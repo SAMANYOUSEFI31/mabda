@@ -191,7 +191,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [farList, setFarList] = useState(false);
   const stepIntent = useRef<ZoomSteps['intent']>(() => false);
   const steps = useMemo<ZoomSteps | undefined>(() => (layoutEff === 'overview' ? { floor: LOD_FAR_BELOW, intent: (f, x, y, atFloor) => stepIntent.current(f, x, y, atFloor) } : undefined), [layoutEff]);
-  const { box, view, setView, size, range, fit, zoomAt, reveal, toStage, panned, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps);
+  // the board reaches to the bottom of the window (see the layout effect below); then nothing around it scrolls and a wheel pans it
+  const [fitH, setFitH] = useState<number | null>(null);
+  const wheelPans = fullscreen || fitH !== null;
+  const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
   useEffect(() => { setFarList(false); }, [shapeKey]);
   const sceneRef = useRef(scene); sceneRef.current = scene;
   const viewRef = useRef(view); viewRef.current = view;
@@ -712,9 +715,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const dismissRotateHint = () => { setRotateSeen(true); try { localStorage.setItem('mabda.canvas.rotateHint', '1'); } catch { /* the hint simply comes back */ } };
   // desktop, not full screen: the board reaches from where it starts to the bottom of the window, so the page itself never
   // scrolls up and down and a long «جزئیات» scrolls inside its own column (one scroll per region; decisions.md §۴۵)
-  const [fitH, setFitH] = useState<number | null>(null);
   useLayoutEffect(() => {
-    if (fullscreen || !isDesktop) { setFitH(null); return; }
+    if (fullscreen) { setFitH(null); return; }
     let raf = 0;
     const update = () => {
       const row = stageRow.current; const card = root.current; if (!row || !card) return;
@@ -722,7 +724,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       const px = (el: Element | null, prop: string) => (el ? parseFloat(getComputedStyle(el).getPropertyValue(prop)) || 0 : 0);
       const top = row.getBoundingClientRect().top + window.scrollY;
       const reserve = px(card, 'padding-bottom') + px(card, 'border-bottom-width') + px(main, 'padding-bottom');
-      const h = Math.max(340, Math.floor(window.innerHeight - top - reserve));
+      // a phone: the bottom bar covers the window's last strip, so the board ends above it
+      const bar = document.querySelector('nav[aria-label="منوی پایینی موبایل"]');
+      const bottom = bar && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : window.innerHeight;
+      const h = Math.max(isDesktop ? 340 : 300, Math.floor(bottom - top - reserve - (isDesktop ? 0 : 8)));
       setFitH((cur) => (cur === h ? cur : h));
     };
     const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
@@ -732,7 +737,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     if (ro && root.current) ro.observe(root.current);
     void document.fonts?.ready?.then(schedule);
     return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', schedule); ro?.disconnect(); };
-  }, [fullscreen, isDesktop]);
+  }, [fullscreen, isDesktop, isMobile]);
   const fitted = fitH !== null && !sheet && !fullscreen;
 
   const aboutText = LAYOUT_ABOUT[layoutEff];
@@ -891,7 +896,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     </aside>
   );
 
-  const rootClass = fullscreen ? 'fixed top-space-0 bottom-space-0 start-space-0 end-space-0 z-dialog flex flex-col gap-stack-sm bg-surface-page p-inset-md' : 'flex flex-col gap-stack-md rounded-container border border-border-default bg-surface-raised p-inset-lg';
+  const rootClass = fullscreen ? 'fixed top-space-0 bottom-space-0 start-space-0 end-space-0 z-dialog flex flex-col gap-stack-sm bg-surface-page p-inset-md' : isMobile ? 'flex flex-col gap-stack-sm' /* a phone: one container level, the stage itself (no card around a card) */ : 'flex flex-col gap-stack-md rounded-container border border-border-default bg-surface-raised p-inset-lg';
   const viewLabel = mode === 'truth' ? 'نمای کلی حقیقت' : 'بوم فکر';
   const body = (
     <div ref={root} onKeyDown={onRootKey} className={rootClass} role={fullscreen ? 'dialog' : 'region'} aria-modal={fullscreen || undefined} data-add-host={fullscreen ? '' : undefined} aria-label={viewLabel} data-fullscreen={fullscreen ? 'true' : 'false'} data-testid="canvas-root">
@@ -919,12 +924,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی حقیقت" onClick={p.onPreviewTruth}>اگر همه را تأیید کنم</Button>}
         </div>
       )}
-      {tip !== undefined && !stageEmpty && (
-        <div role="note" data-testid="canvas-tip" className="flex items-center justify-between gap-inline-sm rounded-control border border-border-info-subtle bg-bg-info-subtle px-inset-md py-inset-xs">
-          <p className="body-sm text-text-default"><b>نکته:</b> {tips[tip]}</p>
-          <Button size="sm" variant="ghost" onClick={() => dismissTip(tip)}>فهمیدم</Button>
-        </div>
-      )}
 
       <div ref={stageRow} style={fitted ? { blockSize: fitH! } : undefined} className={`flex min-h-space-0 gap-stack-md ${fitted ? 'flex-none' : 'flex-1'} ${fullscreen && !sheet ? 'flex-row' : 'flex-col lg:flex-row'}`}>
         <div className="relative flex min-w-space-0 flex-1 flex-col">
@@ -943,7 +942,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             data-testid="canvas-stage"
             data-lod={lod}
           >
-            <div className="absolute top-space-0 start-space-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0', willChange: 'transform', inlineSize: scene.width, blockSize: scene.height }}>
+            <div className="absolute top-space-0 start-space-0" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})`, transformOrigin: '0 0', willChange: moving ? 'transform' : undefined, inlineSize: scene.width, blockSize: scene.height }}>
               {/* far, the overview is one summary per row: the column heads belong to the cards, which are not drawn. A column head whose
                   strip is too short to hold its name at 13px on screen is not drawn rather than shrunk (§۵۰: never below 13); an empty
                   strip would be noise */}
@@ -1000,9 +999,17 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             )}
             {/* the minimap: whenever the canvas is larger than the window (and the window is wide enough not to hide cards), at the START-bottom corner where nothing else lives */}
             <div className="pointer-events-none absolute bottom-space-2 start-space-2 flex flex-col items-start gap-stack-xs">
-              {!isMobile && !overviewFar && size.w >= 640 && scene.items.length > 0 && (fullscreen || scene.width * view.k > size.w * 1.15 || scene.height * view.k > size.h * 1.15) && <CanvasMinimap items={scene.items} width={scene.width} height={scene.height} view={view} size={size} selected={selSet} onJump={(x, y) => setView((cur) => ({ ...cur, x: size.w / 2 - x * cur.k, y: size.h / 2 - y * cur.k }))} />}
+              {!isMobile && !overviewFar && fullscreen && size.w >= 640 && scene.items.length > 0 && ( scene.width * view.k > size.w * 1.15 || scene.height * view.k > size.h * 1.15) && <CanvasMinimap items={scene.items} width={scene.width} height={scene.height} view={view} size={size} selected={selSet} onJump={(x, y) => setView((cur) => ({ ...cur, x: size.w / 2 - x * cur.k, y: size.h / 2 - y * cur.k }))} />}
             </div>
-            {!inspectorOpen && !sheet && <div className="absolute start-space-2 top-space-2" data-no-pan=""><Button size="sm" variant="secondary" iconStart="PanelLeft" onClick={() => setInspectorMode('docked')}>جزئیات</Button></div>}
+            {!inspectorOpen && !sheet && !isMobile && <div className="absolute start-space-2 top-space-2" data-no-pan=""><Button size="sm" variant="secondary" iconStart="PanelLeft" onClick={() => setInspectorMode('docked')}>جزئیات</Button></div>}
+            {/* the one-time tip floats at the bottom of the board, over it rather than above it: it no longer pushes the board down
+                (on a phone it took 120px of a 340px board), and it sits where the hands are */}
+            {tip !== undefined && !stageEmpty && (
+              <div role="note" data-testid="canvas-tip" data-no-pan="" className="absolute bottom-space-2 end-space-2 start-space-2 mx-auto flex max-w-overlay-sm items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-overlay px-inset-md py-inset-xs shadow-raised" dir="rtl">
+                <p className="body-sm text-text-default"><b>نکته:</b> {tips[tip]}</p>
+                <Button size="sm" variant="ghost" onClick={() => dismissTip(tip)}>فهمیدم</Button>
+              </div>
+            )}
             
           </div>
           {layoutEff === 'overview' && scene.overview && (
@@ -1045,8 +1052,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           )}
           {inspectorOpen && floating && inspector}
         </div>
-        {inspectorOpen && !sheet && !floating && inspector}
+        {inspectorOpen && !sheet && !floating && !isMobile && inspector}
       </div>
+      {inspectorOpen && !sheet && !floating && isMobile && inspector}
       {sheet && inspectorOpen && inspector}
       {sheet && !compact && toolbar}
 
