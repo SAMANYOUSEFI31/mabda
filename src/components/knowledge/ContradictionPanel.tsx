@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
@@ -70,7 +71,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
       </div>
       <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)} · نسخهٔ {formatNumber(o.version)}</span>
-      <p className="body text-text-default">{o.content}</p>
+      {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
           buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,

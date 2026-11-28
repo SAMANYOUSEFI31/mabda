@@ -102,10 +102,10 @@ Every number the design-system docs rely on, resolved from the DTCG source for b
 | style | size | weight | line-height |
 | --- | --- | --- | --- |
 | `display` | 2rem (32px) | 700 | 1.4062 |
-| `title-1` | 1.5rem (24px) | 700 | 1.5 |
+| `title-1` | 1.375rem (22px) | 700 | 1.4545 |
 | `title-2` | 1.25rem (20px) | 600 | 1.5 |
 | `title-3` | 1.125rem (18px) | 600 | 1.5556 |
-| `headline` | 1rem (16px) | 600 | 1.625 |
+| `headline` | 1.0625rem (17px) | 600 | 1.6471 |
 | `body-reading` | 1.0625rem (17px) | 400 | 1.8824 |
 | `body` | 1rem (16px) | 400 | 1.75 |
 | `body-sm` | 0.875rem (14px) | 400 | 1.7143 |

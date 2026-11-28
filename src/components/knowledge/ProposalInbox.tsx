@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import React, { useRef, useState } from 'react';
 import { proposalContext } from '../../core/proposalContext';
 import { useAiStatus } from '../../services/aiStatus';
@@ -112,7 +113,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                       <p className="body-sm text-text-default">جای «{ctx.replaces.title}» را می‌گیرد{ctx.replaces.title !== o.title ? ` با عنوان «${o.title}»` : ''}:</p>
                       <BeforeAfter before={ctx.replaces.content} after={o.content} />
                     </div>
-                  ) : o.content.trim() !== o.title.trim() && (
+                  ) : !restatesTitle(o.title, o.content) && (
                     <p className="body text-text-default">{o.content}</p>
                   )}
                   {!ctx.replaces && ctx.related.length > 0 && (

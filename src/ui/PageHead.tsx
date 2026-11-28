@@ -43,7 +43,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
         <div className="min-w-space-0">
           {/* ⓘ is glued to the title's last word (one no-wrap run), so it never wraps to a line of its own. It sits in the heading
               for that, and the heading's name stays the title alone (aria-label) */}
-          <h1 className="text-title-2 font-bold text-pretty text-text-default" aria-label={info || context ? full : undefined}>
+          <h1 className="title-1 text-pretty text-text-default" aria-label={info || context ? full : undefined}>
             {context ? (
               <>{title}<span className="mb-page-head__context">: {lead}</span><span className="whitespace-nowrap"><span className="mb-page-head__context">{last}</span>{info && <span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span>}</span></>
             ) : info ? <>{lead}<span className="whitespace-nowrap">{last}<span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span></span></> : title}

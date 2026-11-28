@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import type { Contradiction } from '../../types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { NodePickerField } from '../structure/NodePicker';
@@ -191,7 +192,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
                 <span className="headline text-text-default">{obj.title}</span>
                 <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
-              <p className="body-sm line-clamp-2 text-text-subtle">{obj.content}</p>
+              {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{obj.content}</p>}
               <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners)]} · `}{getNodeLabel(obj.nodeId)} · از «{PROVENANCE_LABEL[obj.provenance]}»</p>
             </Card>
           ))}

@@ -80,7 +80,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     return (
       <div className="min-h-screen bg-surface-page text-text-default">
         <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex flex-col gap-stack-md">
-          <h1 className="title-2">پیش از شروع، {user.name}</h1>
+          <h1 className="title-1">پیش از شروع، {user.name}</h1>
           <p className="body">{OWNER_ACCESS_NOTICE}</p>
           <p className="body-sm text-text-subtle">دادهٔ تو از دید افراد آزمون دیگر جداست؛ فقط صاحب مبدأ آن را می‌بیند.</p>
           {consentError && <p role="alert" className="body-sm text-text-danger">{consentError}</p>}

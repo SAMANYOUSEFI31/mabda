@@ -95,9 +95,9 @@ const TIPS_THINKING = [
 ];
 // the same tip for a finger: no double-click (a double tap zooms the page), the note comes from «⋯» like every other add on touch
 const TIPS_THINKING_TOUCH = [
-  'فکرها و پیشنهادهایی که هنوز روی بوم نیامده‌اند در ستون «هنوز روی بوم نیامده»اند؛ بکش و هرجا خواستی بگذار. یادداشت آزاد و کارت حقیقت را از «⋯» بیاور؛ برای ایده یا سؤال باز «افزودن» را بزن.',
+  'کارت را کمی نگه دار تا بلند شود، بعد بکش؛ بی‌حرکت رها کنی منویش باز می‌شود. فکرهایی که هنوز روی بوم نیامده‌اند در ستون «هنوز روی بوم نیامده»اند.',
 ];
-const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن', 'منوی کارت']];
+const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
 
 // three looks, one engine: the overview and «دور یک مورد» (the truth canvas), the free canvas (thinking). «تابلو» is gone: see docs/canvas-design.md
 const MODE_LAYOUTS: Record<'truth' | 'thinking', CanvasLayout[]> = { truth: ['overview'], thinking: ['free'] };
@@ -194,7 +194,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // the board reaches to the bottom of the window (see the layout effect below); then nothing around it scrolls and a wheel pans it
   const [fitH, setFitH] = useState<number | null>(null);
   const wheelPans = fullscreen || fitH !== null;
-  const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
+  const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, holdPointer, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
   useEffect(() => { setFarList(false); }, [shapeKey]);
   const sceneRef = useRef(scene); sceneRef.current = scene;
   const viewRef = useRef(view); viewRef.current = view;
@@ -500,36 +500,92 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     setPending(null);
   };
 
+  /** stage coordinates of a pointer from the CURRENT view (a drag can pan the board under the finger, so no closure over `view`) */
+  const stageAt = (clientX: number, clientY: number) => {
+    const r = box.current?.getBoundingClientRect(); const v = viewRef.current;
+    return r ? { x: (clientX - r.left - v.x) / v.k, y: (clientY - r.top - v.y) / v.k } : { x: 0, y: 0 };
+  };
+  /** where a moved card lands (mouse or finger): into another section's frame (its section changes), or a new place; both undoable */
+  const dropCard = (item: SceneItem, s: { x: number; y: number }, grab: { x: number; y: number }) => {
+    const nx = Math.max(0, Math.round(s.x - grab.x)), ny = Math.max(0, Math.round(s.y - grab.y));
+    if (layout !== 'free') return;
+    const target = frameAt(frames, s.x, s.y, item.nodeId);
+    if (target) { void changeSection(item, target.nodeId, { x: nx, y: ny }); return; }
+    if (item.kind === 'note' && item.noteId) { const was = { x: item.x, y: item.y }; p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, ...was }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
+    else if (item.objectId) { const was = { x: item.x, y: item.y }; void p.onPlaceObject(item.objectId, nx, ny); push({ label: 'جابه‌جایی کارت', undo: [{ type: 'placeObject', objectId: item.objectId, ...was }], redo: [{ type: 'placeObject', objectId: item.objectId, x: nx, y: ny }] }); }
+  };
   const startDrag = (e: React.PointerEvent, item: SceneItem) => {
-    if (e.pointerType === 'touch' || e.button !== 0 || !dragEnabled) return;
+    if (e.pointerType === 'touch') { onCardDown(e, item); return; } // a finger: hold, then drag (below)
+    if (e.button !== 0 || !dragEnabled) return;
     if ((e.target as HTMLElement).closest('button, textarea')) return;
     e.stopPropagation();
-    const origin = toStage(e.clientX, e.clientY);
+    const origin = stageAt(e.clientX, e.clientY);
     const grab = { x: origin.x - item.x, y: origin.y - item.y };
     const start = { x: e.clientX, y: e.clientY };
     let moved = false;
-    const isNote = item.kind === 'note';
     const move = (ev: PointerEvent) => {
       if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return;
       moved = true;
-      const s = toStage(ev.clientX, ev.clientY);
+      const s = stageAt(ev.clientX, ev.clientY);
       setNoteDrag({ id: item.id, x: s.x - grab.x, y: s.y - grab.y });
     };
     const up = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
       setNoteDrag(null);
-      if (!moved) return;
-      const s = toStage(ev.clientX, ev.clientY);
-      const nx = Math.max(0, Math.round(s.x - grab.x)), ny = Math.max(0, Math.round(s.y - grab.y));
-      if (layout === 'free') {
-        const target = frameAt(frames, s.x, s.y, item.nodeId);
-        if (target) { void changeSection(item, target.nodeId, { x: nx, y: ny }); return; }
-        if (isNote && item.noteId) { const was = { x: item.x, y: item.y }; p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, ...was }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
-        else if (item.objectId) { const was = { x: item.x, y: item.y }; void p.onPlaceObject(item.objectId, nx, ny); push({ label: 'جابه‌جایی کارت', undo: [{ type: 'placeObject', objectId: item.objectId, ...was }], redo: [{ type: 'placeObject', objectId: item.objectId, x: nx, y: ny }] }); }
-        return;
-      }
+      if (moved) dropCard(item, stageAt(ev.clientX, ev.clientY), grab);
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+  };
+
+  /**
+   * A finger on a card of the free board: the iOS grammar (drag and drop + context menu on the same item). A finger that MOVES at once
+   * pans the board (most of a dense board is cards, so panning must work on them too). A finger that RESTS lifts the card (a small
+   * buzz, a shadow); moving it then carries the card, near an edge the board scrolls along, and letting go puts it down (into another
+   * section's frame = that section). Letting go without moving opens the card's menu, as a long press did before. A second finger
+   * puts the card back where it was and makes the gesture a pinch.
+   */
+  const liftTouch = (item: SceneItem, pointerId: number, x0: number, y0: number) => {
+    holdPointer(pointerId);
+    try { navigator.vibrate?.(8); } catch { /* optional */ }
+    const origin = stageAt(x0, y0);
+    const grab = { x: origin.x - item.x, y: origin.y - item.y };
+    let moved = false; let last = { x: x0, y: y0 }; let raf = 0;
+    setNoteDrag({ id: item.id, x: item.x, y: item.y });
+    // near an edge of the board the view follows the finger, faster the closer it is (Freeform, iOS Home Screen)
+    const edgePan = () => {
+      const r = box.current?.getBoundingClientRect();
+      if (r && moved) {
+        const zone = 40, speed = 14;
+        const f = (d: number) => (d < zone ? (1 - Math.max(d, 0) / zone) * speed : 0);
+        const dx = f(last.x - r.left) - f(r.right - last.x), dy = f(last.y - r.top) - f(r.bottom - last.y);
+        if (dx || dy) {
+          setView((v) => ({ ...v, x: v.x + dx, y: v.y + dy }));
+          const s = stageAt(last.x, last.y); setNoteDrag({ id: item.id, x: s.x - grab.x, y: s.y - grab.y });
+        }
+      }
+      raf = requestAnimationFrame(edgePan);
+    };
+    raf = requestAnimationFrame(edgePan);
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== pointerId) return;
+      last = { x: ev.clientX, y: ev.clientY };
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+      moved = true;
+      const s = stageAt(ev.clientX, ev.clientY);
+      setNoteDrag({ id: item.id, x: s.x - grab.x, y: s.y - grab.y });
+    };
+    const end = (ev: PointerEvent, drop: boolean) => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); window.removeEventListener('pointerdown', second, true);
+      setNoteDrag(null);
+      if (!drop) return;
+      if (moved) dropCard(item, stageAt(ev.clientX, ev.clientY), grab);
+      else setCtx({ item, x: x0, y: y0 });
+    };
+    const up = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(ev, true); };
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(ev, false); };
+    const second = (ev: PointerEvent) => { if (ev.pointerId !== pointerId && ev.pointerType === 'touch') end(ev, false); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel); window.addEventListener('pointerdown', second, true);
   };
 
   const startLink = (e: React.PointerEvent, item: SceneItem) => {
@@ -577,7 +633,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       if (e.shiftKey && layout === 'free' && (item.noteId || item.objectId)) { // Shift + arrow moves a free card by a step
         const step = 24; const dir = dirs[e.key]; const d = dir === 'up' ? [0, -step] : dir === 'down' ? [0, step] : dir === 'left' ? [-step, 0] : [step, 0];
         const nx = Math.max(0, item.x + d[0]), ny = Math.max(0, item.y + d[1]);
-        if (item.noteId) p.onMoveNote(item.noteId, nx, ny); else void p.onPlaceObject(item.objectId!, nx, ny);
+        if (item.noteId) { p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
+        else { void p.onPlaceObject(item.objectId!, nx, ny); push({ label: 'جابه‌جایی کارت', undo: [{ type: 'placeObject', objectId: item.objectId!, x: item.x, y: item.y }], redo: [{ type: 'placeObject', objectId: item.objectId!, x: nx, y: ny }] }); }
         return;
       }
       const to = neighbourInDirection(scene.items, item.id, dirs[e.key]);
@@ -648,19 +705,27 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // the fingers on the screen now: a second one makes the gesture a pinch, and a pinch never opens a card's menu (even when both
   // fingers start on a card and stay still for a moment)
   const touches = useRef(new Set<number>());
-  const onCardDown = (e: React.PointerEvent, item: SceneItem) => {
+  // where the finger went down: a move beyond a tap's wobble cancels the hold (it is a pan), a tremble does not
+  const pressAt = useRef<{ x: number; y: number } | null>(null);
+  function onCardDown(e: React.PointerEvent, item: SceneItem) {
     if (e.pointerType === 'touch') {
       window.clearTimeout(press.current);
-      if (touches.current.size > 1) return;
-      const { clientX, clientY } = e; press.current = window.setTimeout(() => setCtx({ item, x: clientX, y: clientY }), 520); return;
+      if (touches.current.size > 1 || (e.target as HTMLElement).closest('button, textarea')) return;
+      const { clientX, clientY, pointerId } = e;
+      pressAt.current = { x: clientX, y: clientY };
+      // the free board: hold = lift (then drag, or let go for the menu); elsewhere cards keep their place and hold = the menu
+      const liftable = dragEnabled && !!(item.noteId || item.objectId);
+      press.current = window.setTimeout(() => { pressAt.current = null; if (liftable) liftTouch(item, pointerId, clientX, clientY); else setCtx({ item, x: clientX, y: clientY }); }, liftable ? 400 : 520);
+      return;
     }
     startDrag(e, item);
-  };
+  }
   useEffect(() => {
-    const clear = () => window.clearTimeout(press.current);
+    const cancelHold = () => { window.clearTimeout(press.current); pressAt.current = null; };
+    const clear = (e?: PointerEvent) => { if (e && e.type === 'pointermove' && pressAt.current && Math.hypot(e.clientX - pressAt.current.x, e.clientY - pressAt.current.y) < 8) return; cancelHold(); };
     // capture: counted before any card's own handler runs
-    const down = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; touches.current.add(e.pointerId); if (touches.current.size > 1) clear(); };
-    const up = (e: PointerEvent) => { touches.current.delete(e.pointerId); clear(); };
+    const down = (e: PointerEvent) => { if (e.pointerType !== 'touch') return; touches.current.add(e.pointerId); if (touches.current.size > 1) cancelHold(); };
+    const up = (e: PointerEvent) => { touches.current.delete(e.pointerId); cancelHold(); };
     window.addEventListener('pointerdown', down, true);
     window.addEventListener('pointerup', up, true);
     window.addEventListener('pointercancel', up, true);
@@ -978,7 +1043,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   const at = inGroup ? { ...at0, x: at0.x + groupDrag!.dx, y: at0.y + groupDrag!.dy } : at0;
                   const common = { lod, k: view.k, selected: selSet.has(i.id), dimmed: false, draggable: dragEnabled, onSelect: select, onFocus: (it: SceneItem) => { if (document.activeElement?.matches(':focus-visible')) reveal(it.x, it.y, it.w, it.h); }, /* keyboard focus only: a tap that pans the card away mid-press would land its click on the empty stage (§۴۸) */ onKey: onCardKey };
                   if (i.kind === 'note') {
-                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} onPointerDown={startDrag}
+                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag}
                       onEdit={(it) => setEditing({ id: it.id, text: it.summary ?? '', base: p.notes.find((n) => n.id === it.noteId)?.updatedAt })} onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
                       onSave={async () => { if (editing && i.noteId) { if ((await p.onUpdateNote(i.noteId, editing.text, editing.base)) !== false) setEditing(null); } }} onCancel={() => setEditing(null)} onConvert={(it) => setToKnowledge(it.noteId ?? null)} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
                   }
