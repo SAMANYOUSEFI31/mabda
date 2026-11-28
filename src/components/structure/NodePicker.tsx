@@ -134,7 +134,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
               <div id={optionId(i)} role="treeitem" aria-level={r.extra || needle ? 1 : r.depth + 1} aria-selected={on} aria-disabled={r.disabled || undefined} aria-expanded={r.kids ? r.open : undefined}
                 tabIndex={i === active ? 0 : -1} data-value={r.value} onClick={() => choose(r)} onFocus={() => setActive(i)}
                 className={cx('mb-nodepicker__row', r.path && 'has-path', r.disabled && 'is-disabled', on && 'is-current')}
-                style={needle || r.extra ? undefined : { paddingInlineStart: `calc(var(--inset-sm) + ${r.depth} * var(--space-6))` }}>
+                style={needle || r.extra ? undefined : { paddingInlineStart: `calc(var(--inset-sm) + ${Math.min(r.depth, 4)} * var(--nodepicker-step))` }}>
                 {folds && !needle && !r.extra && (r.kids
                   ? <span className="mb-nodepicker__twisty" aria-hidden="true" onClick={(e) => { e.stopPropagation(); toggle(r.value); }}><Icon name={r.open ? 'ChevronDown' : 'ChevronLeft'} size="md" /></span>
                   : <span className="mb-nodepicker__twisty" aria-hidden="true" />)}

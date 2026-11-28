@@ -923,7 +923,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 
 /* ---------- section picker (src/components/structure/NodePicker.tsx) ---------- */
 @layer components{
-.mb-nodepicker__tree{display:flex;flex-direction:column;gap:var(--space-1)}
+/* depth is shown by indentation (the tree's shape at a glance: a child sits under its parent's name, as in Files, Finder and Notion's
+   «انتقال به»); a smaller step on a phone and no deeper than four steps, so a deep name keeps its width and wraps whole, never «…» */
+.mb-nodepicker__tree{display:flex;flex-direction:column;gap:var(--space-1);--nodepicker-step:var(--space-6)}
+@media (max-width:767px){.mb-nodepicker__tree{--nodepicker-step:var(--space-4)}}
 .mb-nodepicker__row{display:flex;align-items:center;gap:var(--inline-sm);min-block-size:var(--touch-target-min);inline-size:100%;padding-inline:var(--inset-sm);border-radius:var(--radius-control-sm);text-align:start;cursor:pointer;outline-offset:calc(var(--space-1) * -0.5)}
 .mb-nodepicker__row:is(:hover,:focus-visible):not(.is-disabled){background:var(--interaction-hover)}
 .mb-nodepicker__row:active:not(.is-disabled){background:var(--interaction-pressed)}
@@ -1003,3 +1006,9 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
 /* a pair of claims to compare (ContradictionPanel): side by side only when the pair itself has room, one column under it */
 @layer components{ .mb-pair{container:mb-pair / inline-size} }
 @container mb-pair (min-width: 40rem){ .mb-pair__sides{grid-template-columns:repeat(2,minmax(0,1fr))} }
+
+/* «لایهٔ باز»: while a menu or popover is open, the page and any dialog under it take no pointer. A press outside closes the layer
+   and does nothing else (useDismiss); without this the button under the finger still lit up as pressed and hovered, a promise of
+   an action that never came (round 4, the user). The open layers themselves (.is-portal) stay live */
+:root[data-floating] :is(#root, body > .mb-dialog-layer){pointer-events:none}
+:root[data-floating] .is-portal{pointer-events:auto}
