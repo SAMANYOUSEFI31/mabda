@@ -83,9 +83,8 @@ const audit = () => {
       if (!seen.has(key)) {
         seen.add(key);
         if (fs < 12) out.tiny.push(`${fs}px "${own.slice(0, 40)}"`);
-        // a sentence: 14 on touch; with a fine pointer the desktop idiom's secondary text (body-sm) is 13, as Kafebazaar sets its
-        // secondary Persian text (13 / 1.69) and macOS its Callout (12): read at desk distance, never below 13
-        else if (own.length > 45 && fs < (matchMedia('(pointer: fine)').matches && innerWidth >= 768 ? 13 : 14) && !el.closest('pre, code')) out.smallBody.push(`${fs}px "${own.slice(0, 40)}"`);
+        // a sentence: never under 14px on any platform: secondary text (body-sm) is 14 on every idiom (Vazirmatn eye, Taaghche, Divar)
+        else if (own.length > 45 && fs < 14 && !el.closest('pre, code')) out.smallBody.push(`${fs}px "${own.slice(0, 40)}"`);
       }
     }
     if (el.matches('button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=menuitem], summary') && !el.matches('input[type=file]')) {

@@ -688,7 +688,7 @@
   },
   "type": {
     "$type": "typography",
-    "$description": "App type ramp per platform idiom, not fluid scaling: the base value is the phone; $extensions[\"mabda.idiom\"] gives the tablet (touch, ≥768 wide and ≥600 tall) and the desktop (fine pointer, ≥768). Touch follows iOS/iPadOS Dynamic Type and M3; the desktop follows macOS/Fluent/desktop apps (chrome compact, reading text kept). Persian is set about 1px above the Latin standard (smaller x-height). Line-heights: titles ≥1.4, running text ≥1.6; letter-spacing 0; weights 400/500/600/700",
+    "$description": "App type ramp per platform idiom, not fluid scaling: the base value is the phone; $extensions[\"mabda.idiom\"] gives the tablet (touch, ≥768×600) and the desktop (fine pointer, ≥768). Sizes are set by the EYE of Vazirmatn, not by Latin numbers: its «ه» is 0.45 em tall against IRANYekan's 0.50 and a Latin x-height near 0.52 (measured 2026-11-28), so a Latin or Yekan size reads about 10–15% smaller in Vazirmatn. Reading text stays 17 on every device (Taaghche reads at 16 Yekan ≈ 17.8 Vazirmatn on phone and desktop); the desktop compacts the chrome only (body 15, titles), never under 14 for a sentence or a control. Line-heights: titles ≥1.4, running text ≥1.6",
     "display": {
       "$value": {
         "fontFamily": "{font.family.sans}",
@@ -749,10 +749,10 @@
           },
           "desktop": {
             "fontSize": {
-              "value": 22,
+              "value": 24,
               "unit": "px"
             },
-            "lineHeight": 1.4545
+            "lineHeight": 1.4167
           }
         }
       }
@@ -776,10 +776,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 18,
+              "value": 20,
               "unit": "px"
             },
-            "lineHeight": 1.5556
+            "lineHeight": 1.5
           }
         }
       }
@@ -803,10 +803,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 17,
+              "value": 18,
               "unit": "px"
             },
-            "lineHeight": 1.6471
+            "lineHeight": 1.5556
           }
         }
       }
@@ -830,10 +830,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 16,
+              "value": 17,
               "unit": "px"
             },
-            "lineHeight": 1.625
+            "lineHeight": 1.6471
           }
         }
       }
@@ -857,10 +857,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 16,
+              "value": 17,
               "unit": "px"
             },
-            "lineHeight": 1.875
+            "lineHeight": 1.8824
           }
         }
       }
@@ -911,10 +911,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 13,
+              "value": 14,
               "unit": "px"
             },
-            "lineHeight": 1.6923
+            "lineHeight": 1.7143
           }
         }
       }
@@ -965,10 +965,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 14,
+              "value": 15,
               "unit": "px"
             },
-            "lineHeight": 1.4286
+            "lineHeight": 1.4667
           }
         }
       }
@@ -992,10 +992,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 13,
+              "value": 14,
               "unit": "px"
             },
-            "lineHeight": 1.5385
+            "lineHeight": 1.4286
           }
         }
       }
