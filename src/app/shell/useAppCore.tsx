@@ -126,7 +126,10 @@ export function useAppCore() {
   // the page is in the history (Android «Principles of navigation»: one fixed start, and back = up): «خانه» is the start; going
   // from it to another page adds ONE entry, moving between the other pages replaces that entry (no trap of tabs to back out of),
   // so the system's back from any page lands on «خانه» and from «خانه» leaves. A reload keeps the page it was on
-  const tabOfHistory = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : 'home'; } catch { return 'home'; } };
+  // a document address (#o-<object> / #n-<section>, «پیوند این بخش») opens «حقیقت › سند» at it: a pasted link, or one typed into
+  // the address bar, had landed on «خانه» (no page in the history entry)
+  const docAnchor = () => { try { return /^#[on]-/.test(window.location.hash) && !(window.history.state as { tab?: unknown } | null)?.tab; } catch { return false; } };
+  const tabOfHistory = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : docAnchor() ? 'context' : 'home'; } catch { return 'home'; } };
   const [activeTab, setTab] = useState<string>(tabOfHistory);
   // every change of page goes through one door, so it moves the same way wherever it starts (motion.md «رفتن بین صفحه‌ها»)
   // the page we are going to, set at once: a second call for the same page in the same click (a section link asks for «حقیقت» and
@@ -147,7 +150,7 @@ export function useAppCore() {
     goingTo.current = tab;
     switchPage(() => setTab(tab));
   }, []);
-  const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>('doc');
+  const [contextViewMode, setContextViewMode] = useState<'doc' | 'read' | 'table' | 'canvas'>(() => (docAnchor() ? 'read' : 'doc'));
   // «فکر» is its own destination (not a view of the truth): a list to review and decide, and a canvas to think on
   const [thinkingView, setThinkingView] = useState<'list' | 'canvas'>('list');
   /** a new value makes the truth map show what is on its way (the thinking space asks «اگر همه را تأیید کنم؟») */
@@ -199,7 +202,7 @@ export function useAppCore() {
   const workspaceContexts = data?.objects ?? [];
   // the old «گفتگو» destination: it left the navigation; anything that still points to it lands in «درخواست برای AI»
   useEffect(() => {
-    const on = () => setActiveTab(tabOfHistory(), { restore: true, fromHistory: true });
+    const on = () => { if (docAnchor()) setContextViewMode('read'); setActiveTab(tabOfHistory(), { restore: true, fromHistory: true }); };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, [setActiveTab]); // eslint-disable-line react-hooks/exhaustive-deps
