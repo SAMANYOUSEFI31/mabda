@@ -1083,7 +1083,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                     onContext={(it, x, y) => setCtx({ item: it, x, y })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && setActions(it.objectId)} />;
                 })}
             </div>
-            {overviewFar && <OverviewFarList scene={scene} listRef={farListEl} topRoom={!inspectorOpen && !sheet} onZoomRow={(id) => { setFarList(false); zoomRow(id); }} onZoomRows={(a, b) => { setFarList(false); zoomRows(a, b); }} />}
+            {overviewFar && <OverviewFarList scene={scene} listRef={farListEl} topRoom={!inspectorOpen && !sheet && !isMobile} onZoomRow={(id) => { setFarList(false); zoomRow(id); }} onZoomRows={(a, b) => { setFarList(false); zoomRows(a, b); }} />}
             {layoutEff === 'overview' && !overviewFar && <RowRail scene={scene} view={view} size={size} opened={openedRows} onToggleRow={toggleRow} onMoveRow={moveRow} />}
             {stageEmpty && (
               <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center p-inset-lg">
