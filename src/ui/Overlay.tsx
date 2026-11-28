@@ -383,6 +383,16 @@ export function preventClickThrough() {
   t = window.setTimeout(done, 5000);
 }
 
+/** how many menus and popovers are open: while one is, what lies under it takes no pointer (components.css «لایهٔ باز») */
+let floating = 0;
+function useBlockUnder(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    floating += 1; document.documentElement.dataset.floating = '';
+    return () => { floating -= 1; if (floating <= 0) { floating = 0; delete document.documentElement.dataset.floating; } };
+  }, [active]);
+}
+
 function useDismiss(active: boolean, refs: Array<React.RefObject<HTMLElement | null>>, onDismiss: (viaEscape?: boolean) => void) {
   const cb = useRef(onDismiss);
   cb.current = onDismiss;
@@ -528,6 +538,7 @@ export function Popover({ trigger, children, label, align = 'start', side = 'bot
   useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open, place]);
   useFollow(open, panel, place);
   useDismiss(open, [root, panel], (esc) => { setOpen(false); if (esc) btn.current?.focus(); });
+  useBlockUnder(open);
   return (
     <span className={cx('mb-popover', className)} ref={root}>
       {cloneElement(trigger, {
@@ -637,6 +648,7 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
   // the position is kept while the menu fades out; it is measured again on the next open
   const close = (refocus?: boolean) => { setOpen(false); if (refocus) btn.current?.focus(); };
   useDismiss(open, [root, menu], (esc) => close(esc));
+  useBlockUnder(open);
   const enabled = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled),[role="menuitemradio"]') ?? []);
   // The panel lives in the document's overlay layer (a portal), never inside the trigger's container (a scrolling
   // sidebar would clip it). Placed by placeAgainst inside floatArea: below the pinned bars, above the bottom bar, within
