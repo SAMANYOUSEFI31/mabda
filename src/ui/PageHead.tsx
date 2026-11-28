@@ -36,6 +36,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
   // the words before the last one, and the last one, which is glued to ⓘ; with a context, the last word is the context's
   const lead = context ? context.slice(0, context.lastIndexOf(' ') + 1) : title.slice(0, title.lastIndexOf(' ') + 1);
   const last = context ? context.slice(context.lastIndexOf(' ') + 1) : title.slice(title.lastIndexOf(' ') + 1);
+  const titleLead = title.slice(0, title.lastIndexOf(' ') + 1), titleLast = title.slice(title.lastIndexOf(' ') + 1);
   const overflowItemsNarrow: MenuItem[] = [...actions.map((a) => ({ label: a.label, icon: a.icon, onSelect: a.onSelect })), ...(actions.length && more.length ? [{ divider: true }] : []), ...more];
   return (
     <div className="mb-page-head">
@@ -45,7 +46,9 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
               for that, and the heading's name stays the title alone (aria-label) */}
           <h1 className="title-1 text-pretty text-text-default" aria-label={info || context ? full : undefined}>
             {context ? (
-              <>{title}<span className="mb-page-head__context">: {lead}</span><span className="whitespace-nowrap"><span className="mb-page-head__context">{last}</span>{info && <span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span>}</span></>
+              // where the context is hidden (a phone), the title's last word is the last word: it and ⓘ stay one run. Inside that run the
+              // context wraps as normal text (whitespace-normal), and only its last word stays glued to ⓘ
+              <>{titleLead}<span className="whitespace-nowrap">{titleLast}<span className="mb-page-head__context whitespace-normal">: {lead}</span><span className="mb-page-head__context">{last}</span>{info && <span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span>}</span></>
             ) : info ? <>{lead}<span className="whitespace-nowrap">{last}<span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span></span></> : title}
           </h1>
         </div>
