@@ -129,7 +129,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
   );
 });
 
-interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: Lod; k?: number; editing?: { text: string }; draggable: boolean;
+interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: Lod; k?: number; editing?: { text: string }; draggable: boolean; dragging?: boolean;
   onSelect: (id: string, additive: boolean) => void; onPointerDown: (e: React.PointerEvent, item: SceneItem) => void; onFocus: (item: SceneItem) => void; onKey: (e: React.KeyboardEvent, item: SceneItem) => void;
   onEdit: (item: SceneItem) => void; onEditText: (text: string) => void; onSave: () => void; onCancel: () => void; onConvert: (item: SceneItem) => void; onDelete: (item: SceneItem) => void }
 
@@ -137,7 +137,7 @@ interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: 
 export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
   const { item } = p;
   const style = { transform: `translate(${item.x}px, ${item.y}px)`, inlineSize: item.w, blockSize: item.h };
-  const base = `canvas-card canvas-glide absolute top-space-0 start-space-0 overflow-hidden rounded-control border ${p.dimmed ? 'border-border-subtle bg-surface-sunken' : `${p.selected ? 'border-border-selected' : 'border-border-default'} bg-bg-warning-subtle`}`;
+  const base = `canvas-card canvas-glide absolute top-space-0 start-space-0 overflow-hidden rounded-control border ${p.dragging ? 'is-lifted is-note' : ''} ${p.dimmed ? 'border-border-subtle bg-surface-sunken' : `${p.selected ? 'border-border-selected' : 'border-border-default'} bg-bg-warning-subtle`}`;
   const nm = p.lod === 'mid' ? midLayout(p.k ?? 1, item.h, (p.k ?? 1) >= MID_MARKS_FROM || p.selected) : null;
   if (p.lod === 'far') return <div data-item-id={item.id} data-no-pan="" data-lod="far" role="button" tabIndex={0} aria-label={`یادداشت آزاد روی بوم: ${item.label}`} onClick={(e) => p.onSelect(item.id, e.shiftKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={base} style={style} />;
   return (

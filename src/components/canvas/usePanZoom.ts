@@ -162,6 +162,8 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     d.last = d.pts.size === 1 ? [...d.pts.values()][0] : undefined;
     if (!d.pts.size) drag.current = null;
   };
+  /** a finger that lifted a card: from now on its moves carry the card, not the board */
+  const holdPointer = useCallback((id: number) => { const d = drag.current; if (d?.pts.has(id)) d.last = undefined; }, []);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('button, input, textarea, select, [role=menu]')) return;
     const step = 80;
@@ -190,5 +192,5 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     return r ? { x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k } : { x: 0, y: 0 };
   }, [view]);
 
-  return { box, view, moving, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
+  return { box, view, moving, holdPointer, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
 }
