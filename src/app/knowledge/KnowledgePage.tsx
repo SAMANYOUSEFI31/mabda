@@ -42,7 +42,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   const scopeLabel = focusNodeId ? nodes.find((n) => n.id === focusNodeId)?.label : undefined;
   const scope = nodes.length > 0 && (
     <>
-      <Button ref={scopeBtn} size="sm" variant={focusNodeId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
+      <Button ref={scopeBtn} personal={!!focusNodeId} size="sm" variant={focusNodeId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
       <NodePicker open={scopeOpen} onClose={() => setScopeOpen(false)} anchor={scopeBtn} title="کدام بخش را ببینی؟" nodes={nodes} value={focusNodeId ?? ''}
         extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); goFocus(v || null); }} />
     </>
