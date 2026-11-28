@@ -98,15 +98,15 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           {editing.kind
             ? <TextField label={`درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با دانش همان روز ساخته می‌شود؛ بخش اول دامنه است." />
             : <Textarea label="دستور کوتاه همراه بسته (اختیاری)" rows={2} value={editing.instruction} onChange={(e) => setEditing({ ...editing, instruction: e.target.value })} placeholder="مثلاً: فقط از همین بسته کار کن و اگر چیزی کم بود بپرس." />}
-          <fieldset className="flex flex-col gap-stack-xs"><legend className="label-md text-text-default">برای کدام بخش‌ها؟ (هیچ‌کدام = کل درخت)</legend>
+          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">برای کدام بخش‌ها؟ (هیچ‌کدام = کل درخت)</legend>
             <div className="grid grid-cols-1 gap-inline-xs">{flatten(nodes).map(({ node, depth }) => <Checkbox key={node.id} label={`${treeIndent(depth)}${node.label}`} checked={editing.selection.nodeIds.includes(node.id)} onChange={() => toggle('nodeIds', node.id)} />)}</div>
           </fieldset>
           {facetNames.length > 0 && (
-            <fieldset className="flex flex-col gap-stack-xs"><legend className="label-md text-text-default">فقط این بُعدها (هیچ‌کدام = همه)</legend>
+            <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">فقط این بُعدها (هیچ‌کدام = همه)</legend>
               <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
             </fieldset>
           )}
-          <fieldset className="flex flex-col gap-stack-xs"><legend className="label-md text-text-default">چه چیزی علاوه بر دانش تأییدشده بیاید؟</legend>
+          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">چه چیزی علاوه بر دانش تأییدشده بیاید؟</legend>
             <Checkbox label="فرض‌های فعال (جدا، با دستور «واقعیت نیست»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
             <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
             <Checkbox label="نیازمند بررسی (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
@@ -117,7 +117,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           </div>
 
           <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="پیش‌نمایش بسته" data-testid="pack-preview">
-            <h3 className="title text-text-default">این بسته چه می‌آورد؟</h3>
+            <h3 className="headline text-text-default">این بسته چه می‌آورد؟</h3>
             {previewError && <Alert intent="danger">{previewError}</Alert>}
             {!preview && !previewError && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body-sm">در حال ساخت…</span></div>}
             {preview && (
@@ -145,7 +145,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           {packs.map((p) => (
             <li key={p.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="label-md text-text-default">{p.name}</span>
+                <span className="label text-text-default">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-inline-xs">
                   <Badge intent="neutral" icon={false}>{formatNumber(p.tokens)} توکن</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} واقعیت</Badge>

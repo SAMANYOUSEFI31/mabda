@@ -99,7 +99,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
       >
         <span className="mt-stack-xs text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={ICON[h.kind]} size="md" />}</span>
         <span className="flex min-w-space-0 flex-1 flex-col">
-          <span className="body-md text-text-default">{h.title}</span>
+          <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
           {h.subtitle && <span className="body-sm truncate text-text-subtle" title={h.subtitle}>{shortPath(h.subtitle)}</span>}
         </span>
@@ -118,12 +118,12 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
             id={`${uid}-q`} ref={input} autoFocus type="search" role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-autocomplete="list"
             aria-activedescendant={flat.length ? optionId(active) : undefined} aria-label="جستجو" autoComplete="off"
             value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثلاً: بودجه، سفر، افزودن…"
-            className="body-md min-h-touch-comfortable w-full min-w-space-0 bg-transparent text-text-default outline-none"
+            className="body min-h-touch-comfortable w-full min-w-space-0 bg-transparent text-text-default outline-none"
           />
         </div>
         {flat.length === 0 && (
             <div className="flex flex-col items-start gap-stack-sm" role="status">
-              <p className="body-md text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'هر چیزی را با چند حرف پیدا کن یا یک فرمان را اجرا کن. یادداشت‌ها فقط برای پیدا کردن‌اند و به هیچ ابزاری فرستاده نمی‌شوند.'}</p>
+              <p className="body text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'هر چیزی را با چند حرف پیدا کن یا یک فرمان را اجرا کن. یادداشت‌ها فقط برای پیدا کردن‌اند و به هیچ ابزاری فرستاده نمی‌شوند.'}</p>
               {query.trim() && onAddThought && <Button size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => { onAddThought(query.trim()); onClose(); }}>افزودن به‌عنوان فکر</Button>}
             </div>
           )}

@@ -73,7 +73,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
               key={o.id} id={optId(i)} role="option" aria-selected={i === pos} onMouseDown={(e) => { e.preventDefault(); choose(o); }} onMouseMove={() => setPos(i)}
               className={`flex min-h-touch cursor-pointer items-center justify-between gap-inline-sm rounded-control-sm px-inset-sm ${i === pos ? 'bg-bg-neutral-subtle' : ''}`}
             >
-              <span className="body-md text-text-default">{o.title}</span>
+              <span className="body text-text-default">{o.title}</span>
               <span className="caption text-text-subtle">{TYPE_META[o.type].label}</span>
             </div>
           ))}

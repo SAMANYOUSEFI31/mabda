@@ -43,7 +43,7 @@ function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; tex
     <li className="flex items-start justify-between gap-inline-md py-stack-sm sm:items-center">
       <span className="flex min-w-space-0 flex-1 items-start gap-inline-sm">
         <span className="mt-stack-xs flex shrink-0 text-icon-subtle">{lead}</span>
-        <span className="body-md text-text-default">{text}</span>
+        <span className="body text-text-default">{text}</span>
       </span>
       {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
           so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
@@ -58,7 +58,7 @@ function Section<T>({ id, title, items, render, info }: { id: string; title: str
   const shown = all ? items : items.slice(0, FIRST);
   return (
     <section aria-labelledby={id} className="flex flex-col">
-      <div className="flex items-center gap-inline-xs"><h2 id={id} className="heading-sm text-text-default">{title}</h2>{info && <InfoTip term={title}>{info}</InfoTip>}</div>
+      <div className="flex items-center gap-inline-xs"><h2 id={id} className="title-3 text-text-default">{title}</h2>{info && <InfoTip term={title}>{info}</InfoTip>}</div>
       {/* no entrance of its own (motion.md «هماهنگی» 5): the page arrives as one piece; rows coming in one after another on top of it
           was a second motion for the same arrival (round 4, the user) */}
       <ul className="flex flex-col divide-y divide-border-subtle">{shown.map(render)}</ul>
@@ -131,20 +131,20 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
             // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="heading-sm text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'یادداشت‌هایت اینجاست؛ هنوز چیزی حقیقت نشده است.'}</h2>
-              <p className="body-md text-text-subtle">وقتی یکی روشن شد، در «فکر» تأییدش کن تا حقیقت شود و هر خروجی از آن ساخته شود.</p>
+              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'یادداشت‌هایت اینجاست؛ هنوز چیزی حقیقت نشده است.'}</h2>
+              <p className="body text-text-subtle">وقتی یکی روشن شد، در «فکر» تأییدش کن تا حقیقت شود و هر خروجی از آن ساخته شود.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
             </section>
           ) : sections.empty ? (
             <section aria-labelledby="home-clear" className="flex flex-col gap-stack-sm">
-              <h2 id="home-clear" className="heading-sm text-text-default">همه‌چیز به‌روز است.</h2>
+              <h2 id="home-clear" className="title-3 text-text-default">همه‌چیز به‌روز است.</h2>
               {recent.length > 0 && (
                 <>
                   <p className="body-sm text-text-subtle">آخرین تغییرها:</p>
                   <ul className="flex flex-col divide-y divide-border-subtle">
                     {recent.map((c) => (
                       <li key={c.id} className="flex items-baseline justify-between gap-inline-md py-stack-xs">
-                        <span className="body-md min-w-space-0 text-text-default">{c.text}</span>
+                        <span className="body min-w-space-0 text-text-default">{c.text}</span>
                         <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
                       </li>
                     ))}

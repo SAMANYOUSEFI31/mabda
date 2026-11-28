@@ -621,7 +621,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <div className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" role="group" aria-label="رکورد تصمیم">
                 <TextField label="سؤال" value={question} onChange={(e) => setQuestion(e.target.value)} />
                 <div className="flex flex-col gap-stack-xs">
-                  <span className="label-md text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
+                  <span className="label text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
                   {options.map((o, i) => (
                     <div key={i} className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
                       <TextField label={`گزینهٔ ${formatNumber(i + 1)}`} value={o.title} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
@@ -636,7 +636,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 {metrics.length === 0 && <p className="body-sm text-text-subtle">{MX.expectationEmpty}</p>}
                 {metrics.length > 0 && (
                   <div className="flex flex-col gap-stack-sm" role="group" aria-label={MX.expectationField}>
-                    <span className="label-md text-text-default">{MX.expectationField}</span>
+                    <span className="label text-text-default">{MX.expectationField}</span>
                     <Select label={MX.expectationMetric} value={expMetric} onChange={(e) => { setExpMetric(e.target.value); const m = metrics.find((x) => x.id === e.target.value); if (m) { setExpDir(m.direction); if (!expTarget && m.target !== undefined) setExpTarget(String(m.target)); } }} options={[{ value: '', label: MX.expectationNone }, ...metrics.filter((m) => !m.archived || m.id === expMetric).map((m) => ({ value: m.id, label: metricLabel(m, allObjects) }))]} />
                     {expMetric && (
                       <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
@@ -676,7 +676,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           if (!about.length) return null;
           return (
             <section className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" aria-label="فکرهای باز دربارهٔ این" data-testid="thoughts-about">
-              <h4 className="label-md text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
+              <h4 className="label text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
               <ul className="flex flex-col gap-stack-xs">{about.slice(0, 5).map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
               {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در فضای فکر</Button></div>}
             </section>
@@ -732,7 +732,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
             {content.trim() && (
               <div className="flex flex-col gap-stack-xs">
-                <span className="label-md text-text-default">پیش‌نمایش متن</span>
+                <span className="label text-text-default">پیش‌نمایش متن</span>
                 <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{content}</Markdown></div>
               </div>
             )}

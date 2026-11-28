@@ -270,7 +270,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
         <div className={cx('mb-dialog__top', scrolled && 'is-scrolled')} onPointerDown={drag}>
           <span className="mb-dialog__grab" aria-hidden="true" />
           <div className="mb-dialog__head">
-            <h2 id={`${id}-t`} className="heading-md"><UiText personal={personal}>{title}</UiText></h2>
+            <h2 id={`${id}-t`} className="title-2"><UiText personal={personal}>{title}</UiText></h2>
             {requestClose && <IconButton icon="X" label="بستن" onClick={requestClose} />}
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
@@ -606,11 +606,11 @@ export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: stri
   const c = item.choice!;
   return (
     <div className="mb-menu__choice" role="group" aria-labelledby={labelId}>
-      <span id={labelId} className="mb-menu__choice-label body-md">{item.icon && <Icon name={item.icon} size="md" />}<span>{item.label}</span></span>
+      <span id={labelId} className="mb-menu__choice-label body">{item.icon && <Icon name={item.icon} size="md" />}<span>{item.label}</span></span>
       <span className="mb-tabs mb-seg mb-tabs--full">
         {c.options.map((o) => (
           <button key={o.value} type="button" role="menuitemradio" aria-checked={o.value === c.value} tabIndex={-1}
-            className="mb-tab label-md"
+            className="mb-tab label"
             onClick={(e) => { e.stopPropagation(); c.onChoose(o.value); }}>{o.label}</button>
         ))}
       </span>
@@ -703,13 +703,13 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
             // the field is not a row: role «none» keeps the menu's own rows the only thing a screen reader lists in it
             <div role="none" className="mb-menu__search">
               <input ref={search} type="text" role="searchbox" dir="auto" aria-label={filter!.label} placeholder={filter!.label} value={query}
-                onChange={(e) => setQuery(e.target.value)} className="mb-field__input body-md" />
+                onChange={(e) => setQuery(e.target.value)} className="mb-field__input body" />
             </div>
           )}
           {searchable && q && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
           {items.map((it, i) => it.divider ? <Fragment key={i}><div role="separator" className="mb-menu__sep" />{it.heading && !q && <div role="none" className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
             <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
-              className={cx('mb-menu__item', 'body-md', it.intent === 'danger' && 'is-danger')}
+              className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
               onClick={() => { it.onSelect?.(); close(true); }}>
               {it.icon && <Icon name={it.icon} size="md" />}
               <span>{it.label}</span>

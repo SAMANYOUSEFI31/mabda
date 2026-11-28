@@ -137,7 +137,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const facets = (
     <div className="flex flex-col gap-stack-lg">
       <fieldset className="flex flex-col gap-stack-sm">
-        <legend className="label-md mb-stack-sm text-text-default">چه چیزی؟</legend>
+        <legend className="label mb-stack-sm text-text-default">چه چیزی؟</legend>
         {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(count(c.id))})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
       </fieldset>
       <NodePickerField label="کدام بخش؟" nodes={p.nodes} value={p.nodeId ?? ''} onChange={(v) => p.onNodeChange(v || undefined)} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
@@ -183,7 +183,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {view.waiting.length > 0 && (
         <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <h2 className="heading-sm text-text-default">منتظر تو ({formatNumber(view.waiting.length)})</h2>
+            <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(view.waiting.length)})</h2>
             {previewItems.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">اگر همه را تأیید کنم</Button>} items={previewItems} />}
           </div>
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
@@ -236,7 +236,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       {view.thoughts.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <h2 className="heading-sm text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
+          <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="عملیات فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the main thing to do, the rest under ⋯, and a way out */}
@@ -268,7 +268,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {view.assumptions.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فرض‌های فعال">
           <div className="flex flex-col gap-stack-xs">
-            <h2 className="heading-sm text-text-default">فرض‌های فعال ({formatNumber(view.assumptions.length)})</h2>
+            <h2 className="title-3 text-text-default">فرض‌های فعال ({formatNumber(view.assumptions.length)})</h2>
             <p className="body-sm text-text-subtle">تأییدشده‌اند و در خروجی‌ها در بخش جدای «فرض» می‌آیند؛ واقعیت نیستند.</p>
           </div>
           <ul className="flex flex-col gap-stack-xs">
@@ -299,7 +299,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                 <li key={o.id}>
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
-                    <p className="body-md whitespace-pre-wrap text-text-default">{o.content}</p>
+                    <p className="body whitespace-pre-wrap text-text-default">{o.content}</p>
                     <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? ' · فرض' : ''}{o.nodeId !== p.nodeId ? ` · از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
                   </Card>
                 </li>

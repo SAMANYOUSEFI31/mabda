@@ -14,7 +14,7 @@ export function InfoTip({ term, children }: { term: string; children: ReactNode 
   return (
     <Popover label={`دربارهٔ «${term}»`} trigger={<IconButton icon="Info" size="sm" variant="ghost" label={`«${term}» یعنی چه؟`} />}>
       <div className="flex max-w-overlay-xs flex-col gap-stack-xs p-inset-md">
-        <p className="label-md text-text-default">{term}</p>
+        <p className="label text-text-default">{term}</p>
         <div className="body-sm text-text-subtle">{children}</div>
       </div>
     </Popover>

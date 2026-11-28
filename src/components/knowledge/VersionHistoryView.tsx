@@ -34,7 +34,7 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
   const texts = useMemo(() => versionTexts(changes), [changes]);
   const [from, setFrom] = useState<number | null>(null);
   const [to, setTo] = useState<number | null>(null);
-  if (!entries.length) return <p className="body-md text-text-subtle">هنوز تغییری ثبت نشده است.</p>;
+  if (!entries.length) return <p className="body text-text-subtle">هنوز تغییری ثبت نشده است.</p>;
   const a = texts.find((t) => t.version === (from ?? texts[texts.length - 2]?.version));
   const b = texts.find((t) => t.version === (to ?? texts[texts.length - 1]?.version));
   // the newest draft group is open: the last change is seen without a hunt
@@ -63,7 +63,7 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
             return (
               <li key={e.id} className="flex flex-col gap-stack-xs border-s border-border-bold ps-inset-md py-inset-xs">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-center gap-inline-xs label-md text-text-default"><Nuqta state="truth" size="sm" />{milestoneLabel(e, formatNumber)}</span>
+                  <span className="inline-flex items-center gap-inline-xs label text-text-default"><Nuqta state="truth" size="sm" />{milestoneLabel(e, formatNumber)}</span>
                   <span className="body-sm text-text-subtle">{ACTOR_FA[e.actor]}{e.actorLabel ? ` (${e.actorLabel})` : ''} · {formatJalaliDate(e.at)}</span>
                 </div>
                 {e.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{e.reason}</p>}
@@ -75,7 +75,7 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
             <li key={e.id} className="border-s border-border-default ps-inset-md py-inset-xs">
               <details open={e.id === newestDrafts || undefined}>
                 <summary className="flex min-h-touch cursor-pointer flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-center gap-inline-xs body-md text-text-default"><Nuqta state="proposed" size="sm" />{draftsLabel(e, formatNumber)}</span>
+                  <span className="inline-flex items-center gap-inline-xs body text-text-default"><Nuqta state="proposed" size="sm" />{draftsLabel(e, formatNumber)}</span>
                   <span className="body-sm text-text-subtle">نسخهٔ {formatNumber(e.fromVersion)} تا {formatNumber(e.toVersion)} · {formatJalaliDate(e.at)}</span>
                 </summary>
                 <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="پیش‌نویس‌ها (جدیدترین اول)">

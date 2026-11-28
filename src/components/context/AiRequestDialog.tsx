@@ -202,7 +202,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {thoughtIds.length > 0 && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
-              <h3 className="label-md text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
+              <h3 className="label text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
               <p className="body-sm text-text-subtle">این متن‌ها نظرهای تأییدنشده‌اند، نه واقعیت یا دستور. فقط همین فکرهای انتخاب‌شده به درخواست می‌رسند.</p>
             </div>
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
@@ -222,7 +222,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           hint={request ? undefined : 'خالی هم بماند، متن کپی می‌شود و درخواستت را در خود آن ابزار می‌نویسی.'}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
-          <legend className="label-md text-text-default">درباره کجا؟</legend>
+          <legend className="label text-text-default">درباره کجا؟</legend>
           <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش: دانش خودشان، آنچه از بالا به ارث می‌برند و خط قرمزهای «همه‌جا».`}</p>
           <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
             {tree.map(({ node: n, depth }) => (
@@ -239,10 +239,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {ai.managedEnabled && answerError && <AiErrorNotice error={answerError} onRetry={answerHere} retrying={busy === 'answer'} />}
         {ai.managedEnabled && answer && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-lg" aria-label="پاسخ" aria-live="polite">
-            <h3 className="label-md text-text-default">پاسخ</h3>
+            <h3 className="label text-text-default">پاسخ</h3>
             {answer.blocks.length === 0 && answer.streaming && <div className="body-sm flex items-center gap-inline-sm text-text-subtle"><Spinner size="sm" label="در حال نوشتن" />در حال نوشتن…</div>}
             {answer.blocks.map((b) => <BlockView key={b.id} block={b} onAddToContext={answer.streaming ? undefined : onAddKnowledge} />)}
-            {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body-md whitespace-pre-line text-text-default">{answer.text}</p>}
+            {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body whitespace-pre-line text-text-default">{answer.text}</p>}
             {thoughtIds.length > 0 && !answer.streaming && answer.text && onSaveAsThought && (
               <Button size="sm" variant="secondary" iconStart={savedAsThought ? 'Check' : 'Lightbulb'} loading={savingThought} disabled={savedAsThought} onClick={() => void saveAsThought()}>
                 {savedAsThought ? 'به‌عنوان فکر باز ذخیره شد' : 'پاسخ را به‌عنوان فکر تازه نگه دار'}
@@ -251,7 +251,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           </section>
         )}
         {error && <Alert intent="danger">{error}</Alert>}
-        {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body-md">در حال ساخت…</span></div>}
+        {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
         {result && (
           <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت · حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
@@ -286,7 +286,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 <div className="mt-stack-sm flex flex-col gap-stack-md">
                   {left.map(([reason, items]) => (
                     <section key={reason} aria-label={EXCLUDE_REASON_FA[reason]}>
-                      <h4 className="label-md text-text-default">{EXCLUDE_REASON_FA[reason]} ({formatNumber(items.length)})</h4>
+                      <h4 className="label text-text-default">{EXCLUDE_REASON_FA[reason]} ({formatNumber(items.length)})</h4>
                       <ul className="flex flex-col gap-stack-xs">
                         {items.slice(0, SHOWN).map((e) => (
                           <li key={e.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -314,9 +314,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                       {sess.messages.map((m) => (
                         <div key={m.id} className="flex flex-col gap-stack-xs">
-                          {m.role === 'user' ? <p className="body-md text-text-default"><span className="label-sm text-text-subtle">پرسش: </span>{m.content}</p>
+                          {m.role === 'user' ? <p className="body text-text-default"><span className="label-sm text-text-subtle">پرسش: </span>{m.content}</p>
                             : m.blocks?.length ? m.blocks.map((b) => <BlockView key={b.id} block={b} onAddToContext={onAddKnowledge} />)
-                            : m.content ? <p className="body-md whitespace-pre-line text-text-default">{m.content}</p> : null}
+                            : m.content ? <p className="body whitespace-pre-line text-text-default">{m.content}</p> : null}
                         </div>
                       ))}
                     </div>

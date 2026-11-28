@@ -30,7 +30,7 @@ export const LedgerPanel: React.FC<LedgerPanelProps> = ({ currentWorkspace, ledg
     <div className="flex flex-col gap-stack-lg">
       <Card panel className="flex flex-col gap-stack-md">
         <div className="border-b border-border-default pb-inset-lg">
-          <h2 className="heading-sm text-text-default">مصرف</h2>
+          <h2 className="title-3 text-text-default">مصرف</h2>
           <p className="body-sm mt-stack-xs text-text-subtle">سقف‌های منصفانهٔ روزانه و هزینهٔ واقعی هر فراخوانی هوش مصنوعی؛ هیچ مصرفی پنهان نیست.</p>
         </div>
 
@@ -65,7 +65,7 @@ export const LedgerPanel: React.FC<LedgerPanelProps> = ({ currentWorkspace, ledg
           empty="هنوز تراکنشی ثبت نشده است."
           columns={[
             { key: 'timestamp', label: 'زمان', render: (e) => <span className="tabular-nums text-text-subtle">{formatTime(e.timestamp)}</span> },
-            { key: 'action', label: 'عملیات / کار', render: (e) => <span className="label-md text-text-default">{e.action}</span> },
+            { key: 'action', label: 'عملیات / کار', render: (e) => <span className="label text-text-default">{e.action}</span> },
             {
               key: 'mode',
               label: 'الگوی اجرا',

@@ -138,10 +138,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const sampleCard = (obj: ContextObject) => (
     <Card key={obj.id} padding="lg" onClick={() => props.onSelectObject(obj)} knowledge="sample" className="flex flex-col gap-stack-sm">
       <div className="flex items-start justify-between gap-inline-sm">
-        <h4 className="title min-w-space-0 flex-1 text-text-subtle">{obj.title}</h4>
+        <h4 className="headline min-w-space-0 flex-1 text-text-subtle">{obj.title}</h4>
         <div className="flex max-w-1/2 flex-wrap justify-end gap-inline-xs"><SampleBadge /><TypeBadge value={obj.type} /></div>
       </div>
-      <p className="body-md line-clamp-3 text-text-subtle">{obj.content}</p>
+      <p className="body line-clamp-3 text-text-subtle">{obj.content}</p>
       <p className="body-sm text-text-subtle">با نوشتن متن خودت روی این مثال، مال خودت می‌شود.</p>
     </Card>
   );
@@ -162,8 +162,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
       <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
         <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
-            <span className="label-md tabular-nums text-text-subtlest">{path}</span>
-            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor heading-xs text-text-default">{node.label}</h3>
+            <span className="label tabular-nums text-text-subtlest">{path}</span>
+            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">{node.label}</h3>
             {node.description && <span className="body-sm hidden text-text-subtle sm:inline">({node.description})</span>}
           </div>
           <div className="mb-section-head__actions">
@@ -225,14 +225,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {(established.length > 0 || nodeObjects.length > 0) && (
               <div role="group" className="flex flex-col gap-stack-sm" aria-label="الان درست است">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label-md text-text-default">الان درست است</h4>
+                  <h4 className="label text-text-default">الان درست است</h4>
                   {/* said once where it changes: a sub-section that receives exactly what its parent does would repeat the same
                       line under every heading (root-cause audit, blind spot 4) */}
                   {(!node.parentId || props.effectCount(node.id) !== props.effectCount(node.parentId)) && <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(node.id)}>{formatNumber(props.effectCount(node.id))} چیز اینجا اعمال می‌شود</Button><InfoTip term="چیزهایی که اینجا اعمال می‌شود">خط قرمزها و تصمیم‌هایی که برای «همه‌جا» یا برای بخش بالاتر ثبت شده‌اند، اینجا هم معتبرند، حتی اگر در این بخش نوشته نشده باشند. هر خروجی که از این بخش ساخته شود آن‌ها را رعایت می‌کند.</InfoTip></span>}
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body-md text-text-subtle"><Nuqta state="gap" className="mt-space-1" /><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><Nuqta state="gap" className="mt-space-1" /><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map(card)}</MarginList></div>
@@ -270,7 +270,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {nodeSamples.length > 0 && (
               <section className="flex flex-col gap-stack-sm" aria-label="نمونه‌ها">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label-md text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
+                  <h4 className="label text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
                   <Button size="sm" variant="ghost" iconStart="Trash2" onClick={() => props.onDeleteSamples([node.id])}>حذف نمونه‌های این بخش</Button>
                 </div>
                 <div className="grid grid-cols-1 gap-inline-lg md:grid-cols-2">{nodeSamples.map(sampleCard)}</div>
@@ -282,7 +282,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {/* از کجا آمده: the files of this node and where the proposals came from */}
             {(nodeFiles.length > 0 || sources.length > 0) && (
               <section className="flex flex-col gap-stack-xs" aria-label={`از کجا آمده: ${node.label}`}>
-                <h4 className="label-md text-text-default">از کجا آمده</h4>
+                <h4 className="label text-text-default">از کجا آمده</h4>
                 {nodeFiles.length > 0 && <p className="caption text-text-subtle">فایل‌های این بخش: {nodeFiles.map((f) => f.name).join('، ')}</p>}
                 {sources.length > 0 && <p className="body-sm text-text-subtle">ورودی‌ها: {sources.map(([label, n]) => `${label} (${formatNumber(n)})`).join('، ')}</p>}
               </section>
@@ -412,7 +412,7 @@ const FocusBar: React.FC<{ path: Array<{ id: string; label: string }>; onGo: (id
               )}
               <li className="flex items-center gap-inline-xs"><Icon name="ChevronLeft" size="sm" className="text-icon-subtle" />
                 {i === shown.length - 1
-                  ? <span aria-current="page" className="label-md px-inset-xs text-text-default">{c.label}</span>
+                  ? <span aria-current="page" className="label px-inset-xs text-text-default">{c.label}</span>
                   : <button type="button" className={crumb} onClick={() => onGo(c.id)}>{c.label}</button>}
               </li>
             </React.Fragment>
@@ -429,7 +429,7 @@ const FromAbove: React.FC<{ items: ReturnType<typeof fromAbove>; onOpen: (o: Con
     <ul className="flex flex-col">
       {items.map(({ item, fromLabel }) => (
         <li key={item.object.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-          <button type="button" className="body-md inline-flex min-h-touch items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(item.object)}>{item.object.title}</button>
+          <button type="button" className="body inline-flex min-h-touch items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(item.object)}>{item.object.title}</button>
           <span className="caption text-text-subtle">{item.origin === 'global' ? ORIGIN_FA.global : `از «${fromLabel}»`}</span>
         </li>
       ))}
@@ -440,7 +440,7 @@ const FromAbove: React.FC<{ items: ReturnType<typeof fromAbove>; onOpen: (o: Con
 /** sub-sections as cards with calm counters; one tap goes in */
 const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOpen: (id: string) => void }> = ({ summaries, onOpen }) => (
   <section className="flex flex-col gap-stack-sm" aria-label="زیربخش‌ها">
-    <h4 className="label-md text-text-default">زیربخش‌ها ({formatNumber(summaries.length)})</h4>
+    <h4 className="label text-text-default">زیربخش‌ها ({formatNumber(summaries.length)})</h4>
     <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2" onKeyDown={(e) => {
       // ↑ ↓ (and Home / End) move between sub-sections without Tab; Enter / Space goes in (it is a button)
       const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
@@ -455,7 +455,7 @@ const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOp
         <li key={s.node.id}>
           <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
             <span className="flex min-w-space-0 flex-col gap-stack-xs">
-              <span className="title text-text-default">{s.node.label}</span>
+              <span className="headline text-text-default">{s.node.label}</span>
               <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? ` · ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? ` · ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? ` · ${formatNumber(s.subSections)} زیربخش` : ''}</span>
             </span>
             <Icon name="ChevronLeft" size="md" className="mb-fwd shrink-0 text-icon-subtle" />

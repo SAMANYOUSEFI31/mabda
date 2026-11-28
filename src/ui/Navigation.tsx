@@ -46,7 +46,7 @@ export function Tabs({ items, value, defaultValue, onChange, label = 'بخش‌�
           <button
             key={it.id} ref={(n) => { refs.current[it.id] = n; }} role="tab" type="button" id={`${uid}-t-${it.id}`}
             aria-selected={current === it.id} aria-controls={renderPanel ? `${uid}-p-${it.id}` : undefined}
-            tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label-md"
+            tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label"
             onClick={() => pick(it.id)} onKeyDown={(e) => onKey(e, i)} title={typeof it.label === 'string' ? it.label : undefined}
           ><span className="mb-tab__label"><UiText personal={personal}>{it.label}</UiText></span></button>
         ))}
@@ -100,7 +100,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
       {items.map((it, i) => (
         <button
           key={it.id} ref={(n) => { refs.current[it.id] = n; }} type="button" role="radio" aria-checked={current === it.id}
-          tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label-md"
+          tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label"
           onClick={() => pick(it.id)} onKeyDown={(e) => onKey(e, i)}
         >
           {it.icon && <Icon name={it.icon} size="sm" />}
@@ -133,7 +133,7 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
   return (
     <div ref={wrap} data-fit={fit || undefined} className={cx('mb-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
       <table className="mb-table">
-        {caption && <caption className="mb-table__caption label-md">{caption}</caption>}
+        {caption && <caption className="mb-table__caption label">{caption}</caption>}
         <thead>
           <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('label-sm', c.numeric && 'is-num')}>{c.label}</th>)}</tr>
         </thead>
@@ -173,7 +173,7 @@ export function ListItem({ leading, title, description, trailing, chevron = fals
     <>
       {leading && <span className="mb-li__lead">{leading}</span>}
       <span className="mb-li__text">
-        <span className="mb-li__title body-md">{title}</span>
+        <span className="mb-li__title body">{title}</span>
         {description && <span className="mb-li__desc body-sm">{description}</span>}
       </span>
       {trailing && <span className="mb-li__trail">{trailing}</span>}
@@ -284,7 +284,7 @@ export function NavItem({ label, icon, trailing, selected, expanded, nested = fa
       className={cx(
         'relative flex w-full min-h-touch items-center gap-inline-md rounded-control px-inset-md py-inset-xs text-start transition-colors',
         compact && 'justify-center px-inset-xs',
-        nested ? 'body-sm' : 'label-md',
+        nested ? 'body-sm' : 'label',
         selected
           ? 'mb-nav-current bg-bg-selected font-semibold text-text-default'
           : 'text-text-subtle hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed',

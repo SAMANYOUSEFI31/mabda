@@ -67,8 +67,8 @@ export const ChangeEntry: React.FC<{ change: ContextChange; objectTitle?: string
       {!bare && <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <span className="flex flex-wrap items-center gap-inline-sm">
           {/* the state the change left the item in, as its dot; the change itself in words (plan 2.2: no coloured pill) */}
-          <span className="inline-flex items-center gap-inline-xs label-md text-text-default">{stateAfter(c) && <Nuqta state={stateAfter(c)!} size="sm" />}{CHANGE_KIND_FA[c.kind]}</span>
-          {objectTitle && <span className="label-md text-text-default">{objectTitle}</span>}
+          <span className="inline-flex items-center gap-inline-xs label text-text-default">{stateAfter(c) && <Nuqta state={stateAfter(c)!} size="sm" />}{CHANGE_KIND_FA[c.kind]}</span>
+          {objectTitle && <span className="label text-text-default">{objectTitle}</span>}
           <span className="body-sm text-text-subtle">{ACTOR_FA[c.actor]}{c.actorLabel ? ` (${c.actorLabel})` : ''}</span>
         </span>
         <span className="body-sm text-text-subtle">{formatJalaliDate(c.at)}</span>

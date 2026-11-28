@@ -38,11 +38,11 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
     <section id="due-items" tabIndex={-1} className="flex flex-col gap-stack-md" aria-label="سررسیدها">
       {assumptions.length > 0 && (
         <div className="flex flex-col gap-stack-sm">
-          <h3 className="label-md text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده</h3>
+          <h3 className="label text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده</h3>
           {assumptions.map((o) => (
             <div key={o.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="label-md text-text-default">{o.title}</span>
+                <span className="label text-text-default">{o.title}</span>
                 <span className="flex items-center gap-inline-xs"><AssumptionBadge object={o} /><Caution>موعد {formatJalaliDate(o.reviewBy!)}</Caution></span>
               </div>
               <p className="body-sm text-text-subtle">{titleOfNode(o.nodeId)}{sampleMark(o)} · {o.content}</p>
@@ -57,7 +57,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
       )}
       {decisions.length > 0 && (
         <div className="flex flex-col gap-stack-sm">
-          <h3 className="label-md text-text-default">تصمیم‌هایی که وقت نگاه به عقب‌شان رسیده</h3>
+          <h3 className="label text-text-default">تصمیم‌هایی که وقت نگاه به عقب‌شان رسیده</h3>
           {decisions.map((o) => {
             const ex = expectations.find((e) => e.decision.id === o.id);
             const suggested = ex ? suggestVerdict(ex.reading) : null;
@@ -67,7 +67,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
             return (
               <div key={o.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="label-md text-text-default">{o.title}</span>
+                  <span className="label text-text-default">{o.title}</span>
                   {due && <Caution>موعد {formatJalaliDate(due)}</Caution>}
                 </div>
                 {o.record?.expectation && <p className="body-sm text-text-subtle">انتظار ما: {o.record.expectation}</p>}

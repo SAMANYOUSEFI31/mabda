@@ -329,7 +329,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
           <div className="grid grid-cols-1 gap-inline-xl lg:grid-cols-3">
             {/* step 1: which output */}
             <div className="flex flex-col gap-stack-sm lg:col-span-1">
-              <h3 className="title text-text-default">کدام خروجی؟</h3>
+              <h3 className="headline text-text-default">کدام خروجی؟</h3>
               <List label="خروجی‌های این جریان کار">
                 {orderedDeliverables.map((del, idx) => {
                   const dl = lockOf(del, currentSpec.deliverables, builtIds);
@@ -356,7 +356,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
             <Card panel className="flex flex-col gap-stack-md lg:col-span-2">
               <div className="flex items-start justify-between gap-inline-sm">
                 <div className="flex min-w-space-0 flex-col gap-stack-xs">
-                  <h3 className="heading-xs text-text-default">{currentDeliverableSpec.title}</h3>
+                  <h3 className="title-3 text-text-default">{currentDeliverableSpec.title}</h3>
                   <p className="body-sm text-text-subtle">{currentDeliverableSpec.description}</p>
                 </div>
                 <Menu
@@ -375,7 +375,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
 
               {/* step 2: one sentence about readiness, then at most three questions, answered right here */}
               <div className="flex flex-col gap-stack-sm" data-testid="readiness-line">
-                <p className="body-md text-text-default">
+                <p className="body text-text-default">
                   {todo.length === 0
                     ? (managed ? 'همه‌چیز لازم را داریم؛ آمادهٔ ساخت است.' : 'همه‌چیز لازم را داریم؛ بسته آمادهٔ کپی است.')
                     : `${managed ? 'برای ساخت بهتر' : 'برای نتیجهٔ بهتر'} ${formatNumber(todo.length)} چیز کم است${readiness.gaps.length > todo.length ? ` (${formatNumber(readiness.gaps.length - todo.length)} مورد دیگر در «چه چیزی کم است»)` : ''}؛ می‌توانی همین‌جا جواب بدهی${managed ? ' یا بدون آن‌ها بسازی' : ' یا بدون آن‌ها کپی کنی'}.`}
@@ -394,13 +394,13 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               {moreOpen && (
                 <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" id="run-details">
                   <div className="flex flex-col gap-stack-sm">
-                    <span className="label-md text-text-default">معیار پذیرش خروجی</span>
+                    <span className="label text-text-default">معیار پذیرش خروجی</span>
                     <ul className="body-sm list-inside list-disc text-text-subtle">
                       {currentDeliverableSpec.acceptanceCriteria.map((c, idx) => (<li key={idx}>{c}</li>))}
                     </ul>
                     {(currentSpec.guardrails?.length ?? 0) > 0 && (
                       <>
-                        <span className="label-md mt-stack-sm text-text-default">خط قرمزهای این جریان کار</span>
+                        <span className="label mt-stack-sm text-text-default">خط قرمزهای این جریان کار</span>
                         <ul className="body-sm list-inside list-disc text-text-subtle">{currentSpec.guardrails!.map((g, idx) => <li key={idx}>{g}</li>)}</ul>
                       </>
                     )}
@@ -507,7 +507,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
       {activeTab === 'history' && (
         <div className="flex flex-col gap-stack-lg">
           <div className="flex items-center justify-between gap-inline-md border-b border-border-default pb-inset-md">
-            <h3 className="title text-text-default">{managed ? 'دارایی‌های تولیدشده' : 'خروجی‌های ثبت‌شده'} در این جریان کار ({formatNumber(workstreamDeliverables.length)})</h3>
+            <h3 className="headline text-text-default">{managed ? 'دارایی‌های تولیدشده' : 'خروجی‌های ثبت‌شده'} در این جریان کار ({formatNumber(workstreamDeliverables.length)})</h3>
             <Button variant="secondary" size="sm" iconStart="Plus" onClick={() => setActiveTab('create')}>{managed ? 'تولید مورد دیگر' : 'آماده‌سازی مورد دیگر'}</Button>
           </div>
 

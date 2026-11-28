@@ -114,7 +114,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
 
   const ctxEditor = (key: 'required' | 'suggested' | 'optional', title: string, hint: string) => (
     <Card padding="lg" className="flex flex-col gap-stack-md">
-      <div><h4 className="title text-text-default">{title}</h4><p className="caption text-text-subtle">{hint}</p></div>
+      <div><h4 className="headline text-text-default">{title}</h4><p className="caption text-text-subtle">{hint}</p></div>
       <Rows<CtxItem>
         items={draft[key]} onChange={(next) => set({ [key]: next } as Partial<Draft>)} addLabel="افزودن مورد"
         add={() => ({ uid: uid(), key: '', label: '', description: '', nodeId: defaultNodeId(nodes) })} // the branch the picker shows is the one saved
@@ -164,7 +164,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         )}
 
         <Card padding="lg" className="flex flex-col gap-stack-md">
-          <h4 className="title text-text-default">مشخصات کلی</h4>
+          <h4 className="headline text-text-default">مشخصات کلی</h4>
           <TextField label="عنوان جریان کار" required value={draft.title} onChange={(e) => set({ title: e.target.value })} placeholder="مثلاً: برنامهٔ سفر، خلاصهٔ پروژه…" />
           <TextField label="هدف" required value={draft.target} onChange={(e) => set({ target: e.target.value })} placeholder="چه نتیجه‌ای ساخته شود؟" />
           <Textarea label="توضیح (اختیاری)" rows={2} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
@@ -175,7 +175,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         {ctxEditor('optional', 'دانش اختیاری', 'اگر باشد استفاده می‌شود.')}
 
         <Card padding="lg" className="flex flex-col gap-stack-md">
-          <div><h4 className="title text-text-default">خروجی‌ها و وابستگی‌ها</h4><p className="caption text-text-subtle">ترتیب اجرا از گراف وابستگی می‌آید؛ هر خروجی تا ساخته‌شدن وابستگی‌هایش قفل است.</p></div>
+          <div><h4 className="headline text-text-default">خروجی‌ها و وابستگی‌ها</h4><p className="caption text-text-subtle">ترتیب اجرا از گراف وابستگی می‌آید؛ هر خروجی تا ساخته‌شدن وابستگی‌هایش قفل است.</p></div>
           <Rows<DelItem>
             items={draft.deliverables} onChange={(next) => set({ deliverables: next })} addLabel="افزودن خروجی"
             add={() => ({ id: `del_${uid()}`, title: '', type: 'Asset', description: '', band: 'medium', dependsOn: [], criteria: lines(['']) })}
@@ -183,7 +183,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
               const others = draft.deliverables.filter((x) => x.id !== it.id);
               return (
                 <div className="flex flex-col gap-stack-sm">
-                  <span className="label-md text-text-default">خروجی {formatNumber(index + 1)}</span>
+                  <span className="label text-text-default">خروجی {formatNumber(index + 1)}</span>
                   <TextField label="عنوان خروجی" value={it.title} onChange={(e) => patch({ title: e.target.value })} />
                   <TextField label="توضیح" value={it.description} onChange={(e) => patch({ description: e.target.value })} />
                   <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-2">
@@ -191,7 +191,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
                     <Select label="طول خروجی" value={it.band} onChange={(e) => patch({ band: e.target.value as OutputBandId })} options={BAND_OPTIONS} />
                   </div>
                   <fieldset className="flex flex-col gap-stack-xs">
-                    <legend className="label-md text-text-default">وابسته به (چندانتخابی)</legend>
+                    <legend className="label text-text-default">وابسته به (چندانتخابی)</legend>
                     {others.length === 0 && <span className="caption text-text-subtle">خروجی دیگری برای انتخاب نیست.</span>}
                     {others.map((o) => {
                       const checked = it.dependsOn.includes(o.id);
@@ -209,7 +209,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
                     })}
                   </fieldset>
                   <div className="flex flex-col gap-stack-xs">
-                    <span className="label-md text-text-default">معیارهای پذیرش</span>
+                    <span className="label text-text-default">معیارهای پذیرش</span>
                     <Rows<Line>
                       items={it.criteria} onChange={(next) => patch({ criteria: next })} addLabel="افزودن معیار" add={() => ({ uid: uid(), text: '' })}
                       render={(c, p) => <TextField label="معیار" value={c.text} onChange={(e) => p({ text: e.target.value })} />}
@@ -222,7 +222,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         </Card>
 
         <Card padding="lg" className="flex flex-col gap-stack-md">
-          <div><h4 className="title text-text-default">خط قرمزها</h4><p className="caption text-text-subtle">قوانینی که هیچ خروجی نباید نقض کند. نقض هر کدام، خروجی را «تأییدنشده» می‌کند.</p></div>
+          <div><h4 className="headline text-text-default">خط قرمزها</h4><p className="caption text-text-subtle">قوانینی که هیچ خروجی نباید نقض کند. نقض هر کدام، خروجی را «تأییدنشده» می‌کند.</p></div>
           <Rows<Line> items={draft.guardrails} onChange={(next) => set({ guardrails: next })} addLabel="افزودن خط قرمز" add={() => ({ uid: uid(), text: '' })} empty="خط قرمزی تعریف نشده؛ فقط خط قرمزهای تأییدشدهٔ فضای کار اعمال می‌شوند."
             render={(g, p) => <TextField label="خط قرمز" value={g.text} onChange={(e) => p({ text: e.target.value })} />} />
         </Card>

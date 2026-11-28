@@ -130,10 +130,10 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
         {/* the browser's own picker says «No file chosen» in English: a Persian row instead, the real input stays for the keyboard */}
         <div className="flex flex-col gap-stack-xs">
-          <span id="file-add-label" className="label-md text-text-default">کدام فایل؟</span>
+          <span id="file-add-label" className="label text-text-default">کدام فایل؟</span>
           <div className="flex flex-wrap items-center gap-inline-md">
             <Button type="button" variant="secondary" iconStart="Upload" aria-describedby="file-add-name" onClick={() => pick.current?.click()}>{file ? 'فایل دیگر' : 'انتخاب فایل'}</Button>
-            <span id="file-add-name" className={file ? 'body-md text-text-default min-w-space-0 break-all' : 'body-md text-text-subtle'}>{file ? file.name : 'هنوز فایلی انتخاب نشده.'}</span>
+            <span id="file-add-name" className={file ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{file ? file.name : 'هنوز فایلی انتخاب نشده.'}</span>
           </div>
           <input ref={pick} type="file" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}

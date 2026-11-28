@@ -81,7 +81,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
   return (
     <section className="flex flex-col gap-stack-md">
       <div>
-        <h2 className="heading-sm text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
+        <h2 className="title-3 text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
         <p className="body-sm mt-stack-xs text-text-subtle">جستجو کن، بر اساس نوع، وضعیت یا بخش فیلتر کن و ببین هر مورد از کجا آمده.</p>
       </div>
 
@@ -188,7 +188,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           {filteredObjects.map((obj) => (
             <Card key={obj.id} padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners)} onClick={() => onSelectObject(obj)} className="flex flex-col gap-stack-xs">
               <div className="flex items-start justify-between gap-inline-sm">
-                <span className="title text-text-default">{obj.title}</span>
+                <span className="headline text-text-default">{obj.title}</span>
                 <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
               <p className="body-sm line-clamp-2 text-text-subtle">{obj.content}</p>
@@ -206,7 +206,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
             rows={rows}
             onRowClick={(row) => onSelectObject(row)}
             columns={[
-              { key: 'title', label: 'عنوان', render: (r) => <span className="label-md text-text-default">{r.title}</span> },
+              { key: 'title', label: 'عنوان', render: (r) => <span className="label text-text-default">{r.title}</span> },
               { key: 'type', label: 'نوع', render: (r) => <span className="flex items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
               { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={r.status} conflict={!r.sample && partners.has(r.id)} /> },
               { key: 'nodeId', label: 'شاخه', render: (r) => getNodeLabel(r.nodeId) },

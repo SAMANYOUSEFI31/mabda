@@ -88,7 +88,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           {/* the facts sit beside the title where the line holds both (a computer), under it where it does not (a phone): one
               wrapping line, never a row reserved for them (round 4; Mail, Linear) */}
           <div className="flex min-w-space-0 flex-1 flex-wrap items-baseline gap-x-inline-md gap-y-stack-xs">
-          <h2 className="title min-w-space-0 text-text-default">{deliverable.title}</h2>
+          <h2 className="headline min-w-space-0 text-text-default">{deliverable.title}</h2>
           <p className="caption flex flex-wrap items-center gap-inline-xs text-text-subtle">
           {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
           {(sample || ai.managedEnabled) && <span aria-hidden="true">·</span>}
@@ -187,7 +187,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
               if (!then || !now || (then.content === now.content && then.title === now.title)) return null;
               return (
                 <div key={`${obj.id}-diff`} className="flex flex-col gap-stack-xs" data-testid="replay-diff">
-                  <span className="label-md text-text-default">«{obj.title}» از نسخهٔ {formatNumber(ref.version)} به {formatNumber(obj.version)}</span>
+                  <span className="label text-text-default">«{obj.title}» از نسخهٔ {formatNumber(ref.version)} به {formatNumber(obj.version)}</span>
                   <BeforeAfter before={then.content} after={now.content} />
                 </div>
               );
@@ -201,7 +201,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
               <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-md">
                 {usedObjects.map(({ ref, obj: ctx }) => (
                   <div key={`${ref.id}-${ref.version}`} className="rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                    <span className="label-md mb-stack-xs block text-text-default">{ctx.title}</span>
+                    <span className="label mb-stack-xs block text-text-default">{ctx.title}</span>
                     <span className="body-sm text-text-subtle">{ctx.content}</span>
                   </div>
                 ))}
@@ -210,13 +210,13 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
             {deliverable.checks && deliverable.checks.length > 0 && (
               <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-md" aria-label="نتیجهٔ بررسی معیارها و خط قرمزها">
-                <span className="label-md text-text-default">معیارهای پذیرش و خط قرمزها</span>
+                <span className="label text-text-default">معیارهای پذیرش و خط قرمزها</span>
                 <ul className="flex flex-col gap-stack-xs">
                   {deliverable.checks.map((c, i) => (
                     <li key={i} className="flex items-start gap-inline-sm">
                       {c.passed ? <Badge icon="Check">برقرار</Badge> : <Caution tone="danger">نقض</Caution>}
                       <div className="flex min-w-space-0 flex-col">
-                        <span className="body-md text-text-default">{c.kind === 'guardrail' ? 'خط قرمز: ' : ''}{c.text}</span>
+                        <span className="body text-text-default">{c.kind === 'guardrail' ? 'خط قرمز: ' : ''}{c.text}</span>
                         <span className="caption text-text-subtle">{c.reason}</span>
                       </div>
                     </li>
@@ -227,14 +227,14 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
             {showCritique && deliverable.critiqueFeedback && (
               <div className="flex flex-col gap-stack-md border-t border-border-default pt-inset-md">
-                <span className="label-md text-text-default">ارزیابی منتقد و چک‌لیست پذیرش</span>
+                <span className="label text-text-default">ارزیابی منتقد و چک‌لیست پذیرش</span>
                 <div className="grid grid-cols-1 gap-inline-md md:grid-cols-2">
                   <div className="flex flex-col gap-stack-xs">
-                    <span className="label-md text-text-success">نقاط قوت محتوا</span>
+                    <span className="label text-text-success">نقاط قوت محتوا</span>
                     <ul className="body-sm list-inside list-disc text-text-default">{deliverable.critiqueFeedback.strengths.map((x, idx) => (<li key={idx}>{x}</li>))}</ul>
                   </div>
                   <div className="flex flex-col gap-stack-xs">
-                    <span className="label-md text-text-warning">اصلاحات اعمال‌شده</span>
+                    <span className="label text-text-warning">اصلاحات اعمال‌شده</span>
                     <ul className="body-sm list-inside list-disc text-text-default">{deliverable.critiqueFeedback.improvementsMade.map((x, idx) => (<li key={idx}>{x}</li>))}</ul>
                   </div>
                 </div>

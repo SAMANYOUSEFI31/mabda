@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 
 // a phone is a phone: touch and no hover (a 390 shot taken with a mouse showed hover, keyboard hints and focus rings no phone shows)
 const SIZES = process.env.ALL_WIDTHS
-  ? [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [1920, 1080]].map(([width, height]) => ({ name: String(width) + (width > height ? 'l' : ''), width, height }))
+  ? [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [1920, 1080]].map(([width, height]) => ({ name: String(width) + (width > height ? 'l' : ''), width, height, touch: Math.min(width, height) < 600 }))
   // plus a short laptop and a short phone: menus and dialogs that fit 900/844 can still break at 768/667 (implementation-plan 0.7)
   // plus 768 (day and night, for the gallery), 1440, 1920 and 2560 (light only: the app frame is centred past 1440): no page, dialog, sheet or tab bar may scroll sideways, or a tab bar up and down, at any of the five widths
   : [{ name: '390', width: 390, height: 844, touch: true }, { name: '1280', width: 1280, height: 900 }, { name: '1024', width: 1024, height: 768, touch: true }, { name: '390s', width: 390, height: 667, touch: true }, { name: '768', width: 768, height: 1024 }, { name: '1440', width: 1440, height: 900, lightOnly: true }, { name: '1920', width: 1920, height: 1080, lightOnly: true }, { name: '2560', width: 2560, height: 1440, lightOnly: true }, { name: '844l', width: 844, height: 390, touch: true }].filter((s) => !process.env.ONLY || process.env.ONLY.split(',').includes(s.name));
@@ -83,18 +83,25 @@ const audit = () => {
       if (!seen.has(key)) {
         seen.add(key);
         if (fs < 12) out.tiny.push(`${fs}px "${own.slice(0, 40)}"`);
-        else if (own.length > 45 && fs < 14 && !el.closest('pre, code')) out.smallBody.push(`${fs}px "${own.slice(0, 40)}"`);
+        // a sentence: 14 on touch; with a fine pointer the desktop idiom's secondary text (body-sm) is 13, as Kafebazaar sets its
+        // secondary Persian text (13 / 1.69) and macOS its Callout (12): read at desk distance, never below 13
+        else if (own.length > 45 && fs < (matchMedia('(pointer: fine)').matches && innerWidth >= 768 ? 13 : 14) && !el.closest('pre, code')) out.smallBody.push(`${fs}px "${own.slice(0, 40)}"`);
       }
     }
     if (el.matches('button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=menuitem], summary') && !el.matches('input[type=file]')) {
       const r = el.getBoundingClientRect();
-      // phones: a button, icon button or tab is 44 by its own box; an invisible hit area counts only on wider screens
-      const hitPseudo = innerWidth >= 768 ? /mb-btn--sm|mb-iconbtn--sm|mb-tab\b|mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className) : /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      // the TARGET is measured, not the paint (WCAG 2.5.5/2.5.8): a control drawn at 32 or 36 on touch is hit through its invisible
+      // 44px ::after (components.css «target vs paint»); a few form controls carry their hit area on a wrapper (hitPseudo)
+      const hitPseudo = /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      const af = getComputedStyle(el, '::after');
+      const hit = af.content !== 'none' && af.position === 'absolute' ? { width: Math.max(r.width, parseFloat(af.width) || 0), height: Math.max(r.height, parseFloat(af.height) || 0) } : r;
       // controls INSIDE the canvas stage scale with the zoom by design (docs/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
       if (el.closest('[data-testid=canvas-stage]')) continue;
-      // 44 is the touch standard (HIG 44pt, M3 48dp); with a fine pointer a dense list's row may be 36 (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32)
-      const min = !matchMedia('(pointer: coarse)').matches && el.matches('[role=menuitem], [role=treeitem], [role=menuitemradio]') ? 35.5 : 43.5;
-      if ((r.height < min || r.width < 43.5) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
+      // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 28 (desktop apps, Fluent 32/24 compact) and a dense row 32
+      // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 27.5 is the floor there
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      const min = coarse ? 43.5 : 27.5;
+      if ((hit.height < min || hit.width < min) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
         out.touch.push(`${Math.round(r.width)}x${Math.round(r.height)} <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`);
       }
     }

@@ -39,7 +39,7 @@ export const BlockView: React.FC<BlockViewProps> = ({ block, onAddToContext, onS
       {block.proposal && onApproveProposal && (
         <Card padding="md" className="flex flex-col gap-stack-sm">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <span className="label-md text-text-default">پیشنهاد افزودن به حقیقت: {block.proposal.title}</span>
+            <span className="label text-text-default">پیشنهاد افزودن به حقیقت: {block.proposal.title}</span>
             <TypeBadge value={block.proposal.type} />
           </div>
           <p className="body-sm text-text-subtle">{block.proposal.content}</p>

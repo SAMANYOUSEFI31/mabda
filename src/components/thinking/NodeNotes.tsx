@@ -48,7 +48,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
   return (
     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">
       <div className="flex flex-wrap items-center gap-inline-sm">
-        <span className="label-md text-text-default">یادداشت آزاد</span>
+        <span className="label text-text-default">یادداشت آزاد</span>
         <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ در خروجی‌ها و بسته‌ها نمی‌آید</Badge>
       </div>
 

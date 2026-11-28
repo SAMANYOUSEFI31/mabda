@@ -69,13 +69,13 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={() => void (chosen ? confirm() : add())}>دوباره</Button>}>{error}</Alert>}
         {!chosen && (
           <>
-            {options.length === 0 && <p className="body-md text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. هر گزینه یک جملهٔ کوتاه است؛ دست‌کم دو تا بنویس تا بشود مقایسه کرد.</p>}
+            {options.length === 0 && <p className="body text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. هر گزینه یک جملهٔ کوتاه است؛ دست‌کم دو تا بنویس تا بشود مقایسه کرد.</p>}
             {options.length > 0 && (
               <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2 xl:grid-cols-3" data-testid="decision-options">
                 {options.map((o, i) => (
                   <li key={o.line} className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-raised p-inset-lg">
                     <div className="flex items-start justify-between gap-inline-sm">
-                      <p className="title min-w-space-0 flex-1 text-text-default">{o.title}</p>
+                      <p className="headline min-w-space-0 flex-1 text-text-default">{o.title}</p>
                       <IconButton icon="X" label={`برداشتن گزینه «${o.title}»`} size="sm" onClick={() => void run(() => p.onChangeNote(removeOption(p.noteContent, o.line)))} />
                     </div>
                     {o.restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر: {o.restsOn.map((id) => `«${title(id)}»`).join('، ')}</p>}
@@ -96,10 +96,10 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
         )}
         {chosen && (
           <ul className="flex flex-col gap-stack-md">
-            {others.length === 0 && <li className="body-md text-text-subtle">گزینهٔ دیگری نیست؛ تصمیم همین‌طور ثبت می‌شود.</li>}
+            {others.length === 0 && <li className="body text-text-subtle">گزینهٔ دیگری نیست؛ تصمیم همین‌طور ثبت می‌شود.</li>}
             {others.map((o) => (
               <li key={o.line} className="flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised p-inset-lg">
-                <p className="title text-text-default">{o.title}</p>
+                <p className="headline text-text-default">{o.title}</p>
                 {(conflicts[options.findIndex((x) => x.line === o.line)] ?? []).length > 0 && <p className="body-sm text-text-subtle">با «{conflicts[options.findIndex((x) => x.line === o.line)][0].constraint.title}» تناقض دارد.</p>}
                 <Textarea label="چرا کنار رفت؟" required rows={2} error={tried && !(reasons[o.line] ?? '').trim() ? 'یک دلیل کوتاه بنویس.' : undefined} value={reasons[o.line] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [o.line]: e.target.value }))} />
               </li>

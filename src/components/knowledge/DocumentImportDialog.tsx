@@ -158,7 +158,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                       </div>
                     ) : (
                       <>
-                        <p dir="auto" className="body-md whitespace-pre-wrap text-text-default">{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</p>
+                        <p dir="auto" className="body whitespace-pre-wrap text-text-default">{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</p>
                         <div className="flex flex-wrap gap-inline-sm">
                           {c.text.length > PREVIEW_CHARS && <Button size="sm" variant="ghost" onClick={() => setExpanded((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>{long ? 'بیشتر' : 'کمتر'}</Button>}
                           <Button size="sm" variant="ghost" onClick={() => setSplitting({ id: c.id, caret: 0 })}>دو تکه کن</Button>

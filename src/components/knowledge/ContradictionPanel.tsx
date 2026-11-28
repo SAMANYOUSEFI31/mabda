@@ -39,7 +39,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
     <Card panel id="contradictions" className="flex flex-col gap-stack-md" aria-label="تناقض‌ها">
       <div className="flex flex-col gap-stack-xs border-b border-border-default pb-inset-lg">
         <div className="flex items-center gap-inline-sm">
-          <h2 className="heading-sm text-text-default">تناقض‌ها</h2>
+          <h2 className="title-3 text-text-default">تناقض‌ها</h2>
           <Caution>{formatNumber(contradictions.length)} مورد</Caution>
         </div>
         <p className="body-sm text-text-subtle">دو مورد با هم نمی‌خوانند. یکی را نگه دار تا دیگری «جایگزین‌شده» شود، یا اگر هر دو درست‌اند آن‌ها را در بخش‌های جدا بگذار. چیزی پاک نمی‌شود.</p>
@@ -66,11 +66,11 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   const column = (o: ContextObject, ordinal: string) => (
     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-        <span className="label-md text-text-default">{ordinal}: {o.title}</span>
+        <span className="label text-text-default">{ordinal}: {o.title}</span>
         <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
       </div>
       <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)} · نسخهٔ {formatNumber(o.version)}</span>
-      <p className="body-md text-text-default">{o.content}</p>
+      <p className="body text-text-default">{o.content}</p>
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
           buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
@@ -82,7 +82,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   );
   return (
     <div className="mb-group-rule mb-pair flex flex-col gap-stack-md">
-      <p className="label-md text-text-default">{c.reason}</p>
+      <p className="label text-text-default">{c.reason}</p>
       {/* side by side only when the PAIR has room (≥40rem), not the screen: at 768 beside the rail two 300px columns made each claim
           a narrow strip; Wikipedia's diff does the same, one column on a narrow width, earlier at the start */}
       <div className="mb-pair__sides grid gap-inline-lg">

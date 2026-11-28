@@ -37,7 +37,7 @@ export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }
   const add = (t: AboutTarget) => { if (value.length < MAX) onChange([...value, t]); setQ(''); };
   return (
     <div className="flex flex-col gap-stack-xs" role="group" aria-label="دربارهٔ">
-      <span className="label-md text-text-default">دربارهٔ چه چیز دیگری هم هست؟ (اختیاری){value.length ? ` (${formatNumber(value.length)})` : ''}</span>
+      <span className="label text-text-default">دربارهٔ چه چیز دیگری هم هست؟ (اختیاری){value.length ? ` (${formatNumber(value.length)})` : ''}</span>
       {value.length > 0 && (
         <div className="flex flex-wrap gap-inline-xs">
           {value.map((t) => <Button personal key={`${t.kind}:${t.id}`} type="button" size="sm" variant="secondary" iconStart={t.kind === 'node' ? 'FolderTree' : 'BookOpen'} iconEnd="X" aria-label={`برداشتن ${t.label}`} onClick={() => onChange(value.filter((x) => !(x.kind === t.kind && x.id === t.id)))}>{t.label}</Button>)}
@@ -48,7 +48,7 @@ export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }
         <ul className="flex flex-col gap-stack-xs" aria-label="نتیجهٔ جستجو">
           {matches.map((t) => (
             <li key={`${t.kind}:${t.id}`}>
-              <button type="button" onClick={() => add(t)} className="body-md flex min-h-touch w-full items-center gap-inline-sm rounded-control-sm border border-border-subtle px-inset-md text-start text-text-default hover:bg-interaction-hover">
+              <button type="button" onClick={() => add(t)} className="body flex min-h-touch w-full items-center gap-inline-sm rounded-control-sm border border-border-subtle px-inset-md text-start text-text-default hover:bg-interaction-hover">
                 <Icon name={t.kind === 'node' ? 'FolderTree' : 'BookOpen'} size="md" className="text-icon-subtle" />
                 <span className="flex-1">{t.label}</span>
                 <span className="caption text-text-subtle">{t.kind === 'node' ? 'بخش' : 'دانش'}</span>

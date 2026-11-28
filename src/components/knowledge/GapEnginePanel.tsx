@@ -48,7 +48,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
       <div className="flex flex-col justify-between gap-inline-lg border-b border-border-default pb-inset-lg md:flex-row md:items-center">
         <div className="flex flex-col gap-stack-xs">
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <h3 className="heading-xs text-text-default">چه چیزی کم است؟</h3>
+            <h3 className="title-3 text-text-default">چه چیزی کم است؟</h3>
             <ReadinessBadge value={readiness.status} />
           </div>
           <p className="body-sm text-text-subtle">{readiness.summary}</p>
@@ -56,19 +56,19 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
 
         <div className="flex min-w-overlay-xs shrink-0 flex-col gap-stack-xs rounded-control border border-border-default bg-surface-sunken px-inset-lg py-inset-md">
           <span className="caption text-text-subtle">آمادگی برای ساخت خروجی</span>
-          <span className="text-numeric-md tabular-nums text-text-default">{formatNumber(readiness.score)}٪</span>
+          <span className="text-numeric tabular-nums text-text-default">{formatNumber(readiness.score)}٪</span>
           <Progress value={readiness.score} label="آمادگی خروجی" showValue={false} intent={readiness.score >= 85 ? 'success' : 'warning'} />
         </div>
       </div>
 
       {/* Gaps */}
       <div className="flex flex-col gap-stack-md">
-        <h4 className="title text-text-default">جاهای خالیِ شناسایی‌شده ({formatNumber(readiness.gaps.length)} مورد)</h4>
+        <h4 className="headline text-text-default">جاهای خالیِ شناسایی‌شده ({formatNumber(readiness.gaps.length)} مورد)</h4>
 
         {readiness.gaps.length === 0 ? (
           <div className="flex flex-col items-center gap-stack-sm rounded-control-sm border border-border-success-subtle bg-surface-sunken p-inset-xl text-center">
             <Icon name="CircleCheck" size="2xl" className="text-icon-success" />
-            <p className="title text-text-success">هیچ جای خالی‌ای نیست! تمام مؤلفه‌های لازم و پیشنهادی ثبت شده‌اند.</p>
+            <p className="headline text-text-success">هیچ جای خالی‌ای نیست! تمام مؤلفه‌های لازم و پیشنهادی ثبت شده‌اند.</p>
             <p className="body-sm text-text-subtle">می‌توانی خروجی‌های این جریان کاری را با حداکثر انسجام و غنای تخصصی تولید کنی.</p>
           </div>
         ) : (
@@ -89,7 +89,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
                       </span>
                       <span className="flex flex-col gap-stack-xs">
                         <span className="flex flex-wrap items-center gap-inline-sm">
-                          <span className="title text-text-default">{gap.label}</span>
+                          <span className="headline text-text-default">{gap.label}</span>
                           <GapBadge value={gap.importance} />
                           {gap.status === 'ambiguous' && <Caution>مبهم</Caution>}
                         </span>

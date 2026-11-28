@@ -95,7 +95,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
         {!impact && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال بررسی" /><span className="body-sm">در حال بررسی…</span></div>}
         {impact && step === 1 && (
           <>
-            <ul className="body-md flex list-disc flex-col gap-stack-xs ps-inset-lg text-text-default" data-testid="purge-effects">
+            <ul className="body flex list-disc flex-col gap-stack-xs ps-inset-lg text-text-default" data-testid="purge-effects">
               <li>{formatNumber(impact.versions)} نسخه و {formatNumber(impact.changes)} ردّ تغییر (قبل و بعد) پاک می‌شود.</li>
               {impact.monitor && <li>پایش آن و {formatNumber(impact.monitor.numbers)} عدد ثبت‌شده‌اش هم پاک می‌شود.</li>}
               {impact.relationships > 0 && <li>{formatNumber(impact.relationships)} رابطه با دانش‌های دیگر برداشته می‌شود.</li>}
@@ -105,7 +105,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
             </ul>
             {copies && (copies.notes.length + copies.thoughts.length + copies.sessions.length + copies.deliverables.length + copies.files.length) > 0 && (
               <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="جاهای دیگری که همین متن هست" data-testid="purge-copies">
-                <h3 className="label-md text-text-default">همین متن جاهای دیگر هم هست</h3>
+                <h3 className="label text-text-default">همین متن جاهای دیگر هم هست</h3>
                 {copies.notes.map((n) => <Checkbox key={n.id} label={`خط‌های یادداشتِ بخش «${n.nodeLabel}» که این را می‌گویند (${formatNumber(n.lines)} خط) پاک شود`} checked={picked.notes.includes(n.id)} onChange={() => toggle('notes', n.id)} />)}
                 {copies.thoughts.map((t) => <Checkbox key={t.id} label={`${t.status === 'open' ? 'فکرِ باز' : 'فکرِ حل‌شده'} در بخش «${t.nodeLabel}» که این را می‌گوید (با همهٔ بازنگری‌هایش) پاک شود`} checked={picked.thoughts.includes(t.id)} onChange={() => toggle('thoughts', t.id)} />)}
                 {copies.sessions.map((c) => <Checkbox key={c.id} label={`گفتگوی «${c.title}» حذف شود`} checked={picked.sessions.includes(c.id)} onChange={() => toggle('sessions', c.id)} />)}
@@ -116,7 +116,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
           </>
         )}
         {impact && step === 2 && (
-          <ul className="body-md flex list-disc flex-col gap-stack-xs ps-inset-lg text-text-default" data-testid="purge-summary">
+          <ul className="body flex list-disc flex-col gap-stack-xs ps-inset-lg text-text-default" data-testid="purge-summary">
             <li>«{object.title}»، با همهٔ نسخه‌ها و تاریخچه‌اش، پاک می‌شود.</li>
             {picked.notes.length + picked.thoughts.length + picked.sessions.length + picked.deliverables.length > 0
               ? <li>همین متن از {[picked.notes.length && `${formatNumber(picked.notes.length)} یادداشت`, picked.thoughts.length && `${formatNumber(picked.thoughts.length)} فکر`, picked.sessions.length && `${formatNumber(picked.sessions.length)} گفتگو`, picked.deliverables.length && `${formatNumber(picked.deliverables.length)} خروجی`].filter(Boolean).join('، ')} هم پاک می‌شود.</li>

@@ -105,7 +105,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
     // the source of a Persian document: every line takes its own direction (plaintext bidi), so «#» and «>» stay at the start of a
     // Persian line and its full stop at its end; and the text face, not a monospace one — no monospace face has Persian letters,
     // and the fallback drew them apart. Copy and download still give the exact source.
-    <pre dir="auto" style={{ unicodeBidi: 'plaintext' }} className="body-md overflow-auto whitespace-pre-wrap rounded-control border border-border-default bg-surface-sunken p-inset-lg text-start">{markdown}</pre>
+    <pre dir="auto" style={{ unicodeBidi: 'plaintext' }} className="body overflow-auto whitespace-pre-wrap rounded-control border border-border-default bg-surface-sunken p-inset-lg text-start">{markdown}</pre>
   );
 
   return (
@@ -158,7 +158,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
                     href={`#${i.id}`}
                     aria-current={i.id === active ? 'location' : undefined}
                     onClick={(e) => { e.preventDefault(); goTo(i.id); }}
-                    className={`flex min-h-touch items-center rounded-control-sm border-s-2 px-inset-sm ${i.level <= 1 ? 'label-md' : 'body-sm'} ${i.id === active ? 'border-border-bold bg-bg-neutral-subtle font-bold text-text-default' : 'border-transparent text-text-subtle'}`}
+                    className={`flex min-h-touch items-center rounded-control-sm border-s-2 px-inset-sm ${i.level <= 1 ? 'label' : 'body-sm'} ${i.id === active ? 'border-border-bold bg-bg-neutral-subtle font-bold text-text-default' : 'border-transparent text-text-subtle'}`}
                   >{i.text}</a>
                 </li>
               ))}

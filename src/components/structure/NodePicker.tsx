@@ -139,7 +139,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
                   ? <span className="mb-nodepicker__twisty" aria-hidden="true" onClick={(e) => { e.stopPropagation(); toggle(r.value); }}><Icon name={r.open ? 'ChevronDown' : 'ChevronLeft'} size="md" /></span>
                   : <span className="mb-nodepicker__twisty" aria-hidden="true" />)}
                 <span className="flex min-w-space-0 flex-1 flex-col">
-                  <span className={cx(!needle && r.depth === 0 ? 'label-lg' : 'body-md', r.disabled ? 'text-text-disabled' : 'text-text-default')}>
+                  <span className={cx(!needle && r.depth === 0 ? 'label-lg' : 'body', r.disabled ? 'text-text-disabled' : 'text-text-default')}>
                     {r.label}{r.mark && <span className={cx('body-sm font-normal', r.disabled ? 'text-text-disabled' : 'text-text-subtle')}> ({r.mark})</span>}
                   </span>
                   {r.path && <span className="body-sm text-text-subtle">{r.path}</span>}
@@ -150,7 +150,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
             </React.Fragment>
           );
         })}
-        {needle && rows.length === 0 && <p className="body-md px-inset-sm py-stack-sm text-text-subtle">بخشی با «{q.trim()}» نیست.</p>}
+        {needle && rows.length === 0 && <p className="body px-inset-sm py-stack-sm text-text-subtle">بخشی با «{q.trim()}» نیست.</p>}
       </div>
       {needle && <p className="body-sm text-text-subtle" aria-live="polite">{formatNumber(rows.length)} بخش</p>}
     </div>
@@ -188,7 +188,7 @@ export function NodePickerField({ label, hint, nodes, value, onChange, extra = [
       <span className="mb-select">
         <button ref={btn} id={id} type="button" aria-haspopup="dialog" aria-expanded={open} disabled={disabled}
           aria-label={`${label}، ${current ?? placeholder}`} aria-describedby={hint ? `${id}-hint` : undefined}
-          className={cx('mb-field__input mb-select__input body-md text-start', !current && 'text-text-subtlest')} onClick={() => setOpen((o) => !o)}>
+          className={cx('mb-field__input mb-select__input body text-start', !current && 'text-text-subtlest')} onClick={() => setOpen((o) => !o)}>
           {current ?? placeholder}
         </button>
         <Icon name="ChevronDown" size="md" className="mb-select__chev" />

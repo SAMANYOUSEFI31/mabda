@@ -8,7 +8,7 @@
 html[data-keyboard] .mb-bottomnav.is-fixed{display:none}
 /*
  * Mabda components (src/ui). Reads component tokens (--button-*, --card-*, …) and semantic tokens only;
- * text is set with the generated type-style classes (body-md, label-md …). Logical properties only (RTL first).
+ * text is set with the generated type-style classes (roles: title-2, headline, body, label …). Logical properties only (RTL first).
  * Meaning of every visual choice: docs/ux/meaning-map.md · rules: docs/design-system/components.md
  * Media queries cannot read custom properties: 640px = the sheet/dialog breakpoint.
  */
@@ -75,11 +75,17 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 :is(.mb-btn,.mb-iconbtn,.mb-link,.mb-card--interactive,.mb-tab,.mb-field__input,.mb-bottomnav__item,.mb-li__row)[data-force~=focus]{
   outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 
-/* touch target: a control drawn smaller than 44px gets an invisible 44px hit area */
-.mb-btn--sm,.mb-iconbtn--sm,.mb-tab,.mb-tag__remove{position:relative}
-.mb-btn--sm::after,.mb-tab::after{content:"";position:absolute;inset-inline:0;inset-block:calc((var(--touch-target-min) - 100%) / -2);min-block-size:var(--touch-target-min)}
-.mb-iconbtn--sm::after,.mb-tag__remove::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
-.mb-iconbtn--sm:dir(rtl)::after,.mb-tag__remove:dir(rtl)::after{translate:50% -50%}
+/* target vs paint: a control is DRAWN at its idiom's size (control.* tokens: 32/36/48 on touch, 28/32/40 with a mouse) and on
+   touch it is HIT through an invisible 44px area (HIG 44pt, WCAG 2.5.5). With a fine pointer the drawn box is the target
+   (≥ 28, above WCAG 2.5.8's 24), so a dense desktop toolbar never steals a neighbour's click */
+.mb-btn,.mb-iconbtn,.mb-tab,.mb-tag--toggle,.mb-tag__remove{position:relative}
+@media (pointer:coarse){
+.mb-btn::after,.mb-tab::after,.mb-tag--toggle::after{content:"";position:absolute;inset-inline:0;inset-block:calc((var(--touch-target-min) - 100%) / -2);min-block-size:var(--touch-target-min)}
+.mb-iconbtn::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:max(100%, var(--touch-target-min));block-size:max(100%, var(--touch-target-min));translate:-50% -50%}
+.mb-iconbtn:dir(rtl)::after{translate:50% -50%}
+}
+.mb-tag__remove::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
+.mb-tag__remove:dir(rtl)::after{translate:50% -50%}
 
 /* ---------- Button ---------- */
 .mb-btn,.mb-iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:var(--inline-sm);border:var(--border-width-thin) solid transparent;
@@ -124,6 +130,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-iconbtn--sm{inline-size:var(--button-height-sm);block-size:var(--button-height-sm)}
 .mb-iconbtn--md{inline-size:var(--button-height-md);block-size:var(--button-height-md)}
 .mb-iconbtn--lg{inline-size:var(--button-height-lg);block-size:var(--button-height-lg)}
+/* the glyph follows the idiom: 20 in a 36 touch button, 16 in a 32 desktop one (M3 24 in 40; desktop apps 16 in 28–32) */
+.mb-iconbtn--sm>svg{inline-size:var(--button-glyph-sm);block-size:var(--button-glyph-sm)}.mb-iconbtn:is(.mb-iconbtn--md,.mb-iconbtn--lg)>svg{inline-size:var(--button-glyph-md);block-size:var(--button-glyph-md)}
+/* label weight by emphasis: a filled button speaks at 600 (HIG prominent = semibold), every other button at 500 */
+.mb-btn:is(.mb-btn--primary,.mb-btn--inverse,.mb-btn--danger-bold){--type-label-weight:var(--font-weight-semibold);--type-label-lg-weight:var(--font-weight-semibold)}
 .mb-iconbtn.mb-btn--ghost{color:var(--icon-subtle)}
 .mb-iconbtn.mb-btn--ghost[data-force~=hover]{color:var(--icon-default)}@media (hover:hover){.mb-iconbtn.mb-btn--ghost:hover:not(:disabled){color:var(--icon-default)}}
 
@@ -155,7 +165,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tag__remove{display:grid;place-items:center;inline-size:var(--space-6);block-size:var(--space-6);padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--icon-subtle);cursor:pointer}
 @media (hover:hover){.mb-tag__remove:hover{background:var(--interaction-hover);color:var(--icon-default)}}
 .mb-tag__remove:active{background:var(--interaction-pressed)}
-.mb-tag--toggle{cursor:pointer;font:inherit;min-block-size:var(--touch-target-min);transition:background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard)}
+.mb-tag--toggle{cursor:pointer;font:inherit;min-block-size:var(--control-sm);transition:background-color var(--duration-fast) var(--ease-standard),border-color var(--duration-fast) var(--ease-standard)}
 @media (hover:hover){.mb-tag--toggle:hover:not(:disabled){background:var(--bg-neutral-subtle-hover)}}
 .mb-tag--toggle:active:not(:disabled){background:var(--bg-neutral-subtle-pressed)}
 .mb-tag--toggle.is-selected{background:var(--bg-selected);border-color:var(--border-selected)}
@@ -231,16 +241,16 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-field__req{color:var(--text-danger)}
 .mb-field__foot{display:flex;justify-content:space-between;gap:var(--inline-md)}
 .mb-field__foot:has(> span:only-child:empty){display:none}
-.mb-field__input{inline-size:100%;min-block-size:var(--control-md);padding-inline:var(--inset-md);background:var(--field-surface);color:var(--text-default);border:var(--border-width-thin) solid var(--field-border);border-radius:var(--field-radius);
+.mb-field__input{inline-size:100%;min-block-size:var(--field-height-md);padding-inline:var(--inset-md);background:var(--field-surface);color:var(--text-default);border:var(--border-width-thin) solid var(--field-border);border-radius:var(--field-radius);
   transition:border-color var(--duration-fast) var(--ease-standard),box-shadow var(--duration-fast) var(--ease-standard)}
 .mb-inputwrap{position:relative;display:block}
 .mb-inputwrap__icon{position:absolute;inset-block-start:50%;translate:0 -50%;color:var(--icon-subtle);pointer-events:none}
 .mb-inputwrap__icon.is-start{inset-inline-start:var(--inset-md)}.mb-inputwrap__icon.is-end{inset-inline-end:var(--inset-md)}
 .mb-inputwrap.has-start .mb-field__input{padding-inline-start:calc(var(--inset-md) + var(--icon-md) + var(--inline-sm))}
 .mb-inputwrap.has-end .mb-field__input{padding-inline-end:calc(var(--inset-md) + var(--icon-md) + var(--inline-sm))}
-.mb-field__input--sm{min-block-size:var(--control-sm)}.mb-field__input--lg{min-block-size:var(--control-lg)}
+.mb-field__input--sm{min-block-size:var(--field-height-sm)}.mb-field__input--lg{min-block-size:var(--field-height-lg)}
 .mb-field__input:read-only:not(:disabled):not(select):not(button){background:var(--surface-sunken);border-color:var(--border-default)}
-.mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--control-md) * 2);line-height:var(--line-height-relaxed)}
+.mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--field-height-md) * 2);line-height:var(--line-height-relaxed)}
 .mb-field__input[dir=ltr]{font-family:var(--font-latin)}
 .mb-field__input::placeholder{color:var(--text-subtlest);opacity:1}
 .mb-field__input[data-force~=hover]{border-color:var(--field-border-hover)}@media (hover:hover){.mb-field__input:hover:not(:disabled){border-color:var(--field-border-hover)}}
@@ -395,7 +405,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-bottomnav__item:not(.is-action) .mb-bottomnav__icon svg{stroke-width:1.75;transition:stroke-width var(--duration-base) var(--ease-standard)}.mb-bottomnav__item.is-active .mb-bottomnav__icon svg{stroke-width:2.25;color:var(--icon-default)}
 .mb-bottomnav__label::after{content:attr(data-label);display:block;block-size:0;overflow:hidden;visibility:hidden;font-weight:600;overflow-wrap:anywhere}
 .mb-bottomnav__item.is-active .mb-bottomnav__icon::before{background:var(--bg-selected)}
-.mb-bottomnav__label{display:flex;flex-direction:column;align-items:center;font-size:var(--font-size-12);line-height:1.5;font-weight:500;max-inline-size:100%;white-space:normal;overflow-wrap:break-word;text-align:center}
+.mb-bottomnav__label{display:flex;flex-direction:column;align-items:center;font-size:var(--type-label-sm-size);line-height:var(--type-label-sm-lh);font-weight:var(--type-label-sm-weight);max-inline-size:100%;white-space:normal;overflow-wrap:break-word;text-align:center}
 .mb-bottomnav__icon{position:relative;display:grid;place-items:center;inline-size:calc(var(--space-12) + var(--space-2));block-size:var(--space-8)}
 /* «افزودن»: a filled ink tile 52×40, radius 12 (not lapis: the page's own primary keeps the one lapis); its name stays for screen readers */
 .mb-bottomnav__item.is-action .mb-bottomnav__icon{inline-size:calc(var(--space-12) + var(--space-1));block-size:var(--space-10);border-radius:var(--radius-lg);background:var(--surface-inverse);color:var(--text-on-neutral);transition:background-color var(--duration-fast) var(--ease-standard)}
@@ -752,7 +762,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @layer components{ .mb-page-frame{inline-size:100%;container:mb-frame / inline-size} }
 /* the measure belongs to running text, wherever it sits: a paragraph in a full-width list row or card stops at the reading column
    (680 ≈ 70 Persian characters; WCAG 1.4.8 ≤ 80), while the row, card and its actions keep the frame's width (round 4) */
-@layer components{ .mb-page-frame p:is(.body-md,.body-reading,.body-sm){max-inline-size:var(--container-prose)} }
+@layer components{ .mb-page-frame p:is(.body,.body-reading,.body-sm){max-inline-size:var(--container-prose)} }
 /* THE app frame (layout.md «قاب برنامه»): the side bar and the page are one unit. Up to --container-shell it is the window; past it the
    unit is centred and what is left of the window is quiet paper on both sides. The page frame fills the main area of that unit, so
    folding the bar into the rail gives its width to the page (the bar and the page share one width, they never drift apart). Before,
@@ -877,13 +887,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-dialog-layer[data-hold] :is(.mb-dialog,.mb-scrim),
 .mb-dialog-layer[data-noenter]:not([data-state=closed]) :is(.mb-dialog,.mb-scrim){animation:none!important}
 }
-/* phones: every control is at least 44 tall (and an icon button 44 wide) by its own box, not only by an invisible hit area (accessibility.md) */
-@layer components{
-@media (max-width:767px){
-  .mb-btn,.mb-tab{min-block-size:var(--touch-target-min)}
-  .mb-iconbtn{inline-size:var(--touch-target-min);block-size:var(--touch-target-min)}
-}
-}
 /* the month opens IN the flow under its field, never floating: a dialog's body scrolls and its footer would cut a floating panel */
 @layer components{
 .mb-cal.mb-popover__panel{position:static;padding:var(--inset-sm);margin-block-start:var(--stack-xs);inline-size:max-content;max-inline-size:100%;box-shadow:none;border:var(--border-width-thin) solid var(--border-default);animation:none}
@@ -951,11 +954,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-page-head__context{position:static;inline-size:auto;block-size:auto;overflow:visible;clip-path:none;white-space:normal}
 }
 
-/* density by pointer (docs/design-principles.md «قاعده‌های خودمان، زیر سؤال»): 44px is a finger's target; with a mouse a row of a
-   menu or a picker is 36px, so a long list is seen whole (GitHub and Linear: 32; WCAG 2.5.8 floor: 24). Buttons keep 44 */
-@media (pointer:fine){
-  .mb-menu__item,.mb-nodepicker__row{min-block-size:calc(var(--space-8) + var(--space-1))}
-}
+/* density by pointer: rows, menus, pickers and the sidebar follow --touch-target-min, which the desktop idiom sets to 32
+   (tokens: touch-target.min; macOS 28–32, GitHub and Linear 32; WCAG 2.5.8 floor 24). A finger keeps 44 */
 /* a dialog's foot on a phone: the main step on top, a full row under the thumb; the rest share ONE row under it, so an icon-only
    «⋯» never takes a row of its own (it did, centred between «کپی» and «بستن»). Text steps fill that row; «⋯» keeps its size */
 @media (max-width:767px){

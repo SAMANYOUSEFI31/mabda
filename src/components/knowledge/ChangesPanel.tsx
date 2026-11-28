@@ -34,14 +34,14 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
     <Card panel id="changes" className="flex flex-col gap-stack-md" aria-label="چه چیزی عوض شد">
       <div className="flex flex-wrap items-center justify-between gap-inline-md">
         <div className="flex flex-col gap-stack-xs">
-          <h2 className="heading-sm text-text-default">چه چیزی عوض شد؟</h2>
+          <h2 className="title-3 text-text-default">چه چیزی عوض شد؟</h2>
           <p className="body-sm text-text-subtle">تغییرهای دانش در {formatNumber(DEFAULT_DAYS)} روز اخیر به تفکیک عامل، و خروجی‌هایی که با هر تغییر نیاز به بازبینی پیدا کرده‌اند.</p>
         </div>
         {onCompare && <Button variant="secondary" size="sm" iconStart="GitCompareArrows" onClick={onCompare}>مقایسهٔ دو لحظه</Button>}
         <Button variant="secondary" size="sm" aria-expanded={open} iconEnd={open ? 'ChevronUp' : 'ChevronDown'} onClick={onToggle}>{open ? 'بستن' : 'نمایش'}</Button>
       </div>
 
-      {digest && (digest.total === 0 ? <p className="body-md text-text-subtle">در این هفته چیزی عوض نشده است.</p> : (
+      {digest && (digest.total === 0 ? <p className="body text-text-subtle">در این هفته چیزی عوض نشده است.</p> : (
         <div className="flex flex-col gap-stack-lg">
           <div className="flex flex-wrap items-center gap-inline-sm">
             <Badge intent="neutral" icon={false}>{formatNumber(digest.total)} تغییر</Badge>
@@ -49,7 +49,7 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
           </div>
           {digest.groups.map((g) => (
             <section key={g.key} className="flex flex-col gap-stack-sm" aria-label={`تغییرهای ${ACTOR_FA[g.actor]}${g.label ? ` (${g.label})` : ''}`}>
-              <h3 className="title text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)} تغییر</h3>
+              <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)} تغییر</h3>
               <ul className="flex flex-col gap-stack-sm">
                 {g.entries.map((e) => (
                   <React.Fragment key={e.change.id}>

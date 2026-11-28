@@ -106,11 +106,11 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       ) : (
         <>
           <section aria-labelledby="assets-stale" className="flex flex-col gap-stack-md">
-            <h2 id="assets-stale" className="heading-sm text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
+            <h2 id="assets-stale" className="title-3 text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
             <div className="flex flex-col gap-stack-lg">{staleLive.map(card)}</div>
           </section>
           {rest.length > 0 && <section aria-labelledby="assets-rest" className="flex flex-col gap-stack-md">
-            <h2 id="assets-rest" className="heading-sm text-text-default">بقیه ({formatNumber(rest.length)})</h2>
+            <h2 id="assets-rest" className="title-3 text-text-default">بقیه ({formatNumber(rest.length)})</h2>
             <div className="flex flex-col gap-stack-lg">{rest.map(card)}</div>
           </section>}
         </>

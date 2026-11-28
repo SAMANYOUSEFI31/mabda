@@ -191,7 +191,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     >
       <div className="flex flex-col gap-stack-md" data-testid="node-delete">
         {empty ? (
-          <p className="body-md text-text-default">این بخش خالی است و بدون هیچ اثری حذف می‌شود.</p>
+          <p className="body text-text-default">این بخش خالی است و بدون هیچ اثری حذف می‌شود.</p>
         ) : (
           <>
             {hasBranch || content.objects > 0 || content.thoughts > 0 ? (

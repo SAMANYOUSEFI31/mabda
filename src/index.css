@@ -16,8 +16,9 @@
   html { font-family: var(--font-sans); background: var(--surface-page); color: var(--text-default); font-variant-numeric: proportional-nums; }
   body {
     font-family: var(--font-sans);
-    font-size: var(--font-size-16);
-    line-height: var(--line-height-relaxed);
+    /* text without a role class reads as the idiom's body (16 on touch, 15 on the desktop), never a fixed web 16 */
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
     background-color: var(--surface-page);
     color: var(--text-default);
     overflow-x: hidden;
