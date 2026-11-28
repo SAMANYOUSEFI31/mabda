@@ -75,9 +75,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 :is(.mb-btn,.mb-iconbtn,.mb-link,.mb-card--interactive,.mb-tab,.mb-field__input,.mb-bottomnav__item,.mb-li__row)[data-force~=focus]{
   outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 
-/* target vs paint: a control is DRAWN at its idiom's size (control.* tokens: 32/36/48 on touch, 28/32/40 with a mouse) and on
+/* target vs paint: a control is DRAWN at its idiom's size (control.* tokens: 36/40/48 on touch, 32/36/40 with a mouse) and on
    touch it is HIT through an invisible 44px area (HIG 44pt, WCAG 2.5.5). With a fine pointer the drawn box is the target
-   (≥ 28, above WCAG 2.5.8's 24), so a dense desktop toolbar never steals a neighbour's click */
+   (≥ 32, above WCAG 2.5.8's 24), so a dense desktop toolbar never steals a neighbour's click */
 .mb-btn,.mb-iconbtn,.mb-tab,.mb-tag--toggle,.mb-tag__remove{position:relative}
 @media (pointer:coarse){
 .mb-btn::after,.mb-tab::after,.mb-tag--toggle::after{content:"";position:absolute;inset-inline:0;inset-block:calc((var(--touch-target-min) - 100%) / -2);min-block-size:var(--touch-target-min)}
@@ -130,7 +130,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-iconbtn--sm{inline-size:var(--button-height-sm);block-size:var(--button-height-sm)}
 .mb-iconbtn--md{inline-size:var(--button-height-md);block-size:var(--button-height-md)}
 .mb-iconbtn--lg{inline-size:var(--button-height-lg);block-size:var(--button-height-lg)}
-/* the glyph follows the idiom: 20 in a 36 touch button, 16 in a 32 desktop one (M3 24 in 40; desktop apps 16 in 28–32) */
+/* the glyph follows the idiom: 20 in a 40 touch button, 16 in a 36 desktop one (M3 24 in 40; desktop apps 16 in 28–32) */
 .mb-iconbtn--sm>svg{inline-size:var(--button-glyph-sm);block-size:var(--button-glyph-sm)}.mb-iconbtn:is(.mb-iconbtn--md,.mb-iconbtn--lg)>svg{inline-size:var(--button-glyph-md);block-size:var(--button-glyph-md)}
 /* label weight by emphasis: a filled button speaks at 600 (HIG prominent = semibold), every other button at 500 */
 .mb-btn:is(.mb-btn--primary,.mb-btn--inverse,.mb-btn--danger-bold){--type-label-weight:var(--font-weight-semibold);--type-label-lg-weight:var(--font-weight-semibold)}

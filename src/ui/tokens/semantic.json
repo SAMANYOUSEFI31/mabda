@@ -168,22 +168,8 @@
   },
   "control": {
     "$type": "dimension",
-    "$description": "drawn height of a button, icon button, tab or chip per platform idiom (base = phone). Touch: iOS bordered small/regular/large ≈28/34/50pt, M3 40dp; desktop: macOS/Fluent/desktop apps 24–32. The 44px touch target is the HIT area (an invisible ::after on touch), never the drawn box (WCAG 2.5.5/2.5.8 measure the target, not the paint)",
+    "$description": "drawn height of a button, icon button, tab or chip per platform idiom (base = phone): touch 36/40/48 (M3 button and icon button 40; iOS regular 34–36), desktop 32/36/40 (Fluent and GitHub 32). Touch: iOS bordered small/regular/large ≈28/34/50pt, M3 40dp; desktop: macOS/Fluent/desktop apps 24–32. The 44px touch target is the HIT area (an invisible ::after on touch), never the drawn box (WCAG 2.5.5/2.5.8 measure the target, not the paint)",
     "sm": {
-      "$value": {
-        "value": 32,
-        "unit": "px"
-      },
-      "$extensions": {
-        "mabda.idiom": {
-          "desktop": {
-            "value": 28,
-            "unit": "px"
-          }
-        }
-      }
-    },
-    "md": {
       "$value": {
         "value": 36,
         "unit": "px"
@@ -192,6 +178,20 @@
         "mabda.idiom": {
           "desktop": {
             "value": 32,
+            "unit": "px"
+          }
+        }
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 40,
+        "unit": "px"
+      },
+      "$extensions": {
+        "mabda.idiom": {
+          "desktop": {
+            "value": 36,
             "unit": "px"
           }
         }

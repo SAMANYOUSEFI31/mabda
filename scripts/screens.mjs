@@ -97,10 +97,10 @@ const audit = () => {
       const hit = af.content !== 'none' && af.position === 'absolute' ? { width: Math.max(r.width, parseFloat(af.width) || 0), height: Math.max(r.height, parseFloat(af.height) || 0) } : r;
       // controls INSIDE the canvas stage scale with the zoom by design (docs/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
       if (el.closest('[data-testid=canvas-stage]')) continue;
-      // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 28 (desktop apps, Fluent 32/24 compact) and a dense row 32
-      // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 27.5 is the floor there
+      // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 32 (Fluent and GitHub 32) and a dense row 32
+      // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 31.5 is the floor there
       const coarse = matchMedia('(pointer: coarse)').matches;
-      const min = coarse ? 43.5 : 27.5;
+      const min = coarse ? 43.5 : 31.5;
       if ((hit.height < min || hit.width < min) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
         out.touch.push(`${Math.round(r.width)}x${Math.round(r.height)} <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`);
       }

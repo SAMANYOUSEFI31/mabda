@@ -1128,8 +1128,8 @@
    "type": "dimension",
    "description": null,
    "alias": null,
-   "light": "32px",
-   "dark": "32px"
+   "light": "36px",
+   "dark": "36px"
   },
   {
    "token": "control.md",
@@ -1138,8 +1138,8 @@
    "type": "dimension",
    "description": null,
    "alias": null,
-   "light": "36px",
-   "dark": "36px"
+   "light": "40px",
+   "dark": "40px"
   },
   {
    "token": "control.lg",
@@ -4760,8 +4760,8 @@
    "type": "dimension",
    "description": null,
    "alias": "{control.sm}",
-   "light": "32px",
-   "dark": "32px"
+   "light": "36px",
+   "dark": "36px"
   },
   {
    "token": "button.height-md",
@@ -4770,8 +4770,8 @@
    "type": "dimension",
    "description": null,
    "alias": "{control.md}",
-   "light": "36px",
-   "dark": "36px"
+   "light": "40px",
+   "dark": "40px"
   },
   {
    "token": "button.height-lg",

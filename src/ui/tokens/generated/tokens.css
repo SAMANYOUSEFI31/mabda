@@ -35,8 +35,8 @@
   --inline-md: var(--space-3);
   --inline-lg: var(--space-4);
   --inline-xl: var(--space-6);
-  --control-sm: 32px;
-  --control-md: 36px;
+  --control-sm: 36px;
+  --control-md: 40px;
   --control-lg: 48px;
   --touch-target-min: 44px;
   --touch-target-comfortable: 48px;
@@ -541,8 +541,8 @@
 /* desktop */
 @media (min-width: 768px) and (pointer: fine) {
   :root {
-    --control-sm: 28px;
-    --control-md: 32px;
+    --control-sm: 32px;
+    --control-md: 36px;
     --control-lg: 40px;
     --touch-target-min: 32px;
     --touch-target-comfortable: 36px;
@@ -562,7 +562,7 @@
     --type-code-size: 0.75rem; --type-code-lh: 1.6667;
     --button-glyph-sm: var(--icon-sm);
     --button-glyph-md: var(--icon-md);
-    --field-height-sm: 28px;
+    --field-height-sm: 32px;
     --field-height-md: 36px;
     --field-height-lg: 40px;
   }
