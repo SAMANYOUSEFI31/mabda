@@ -37,6 +37,7 @@ export function registerMetricsRoutes(ctx: RouteContext): void {
     res.json({ added: r.added.length, errors: r.errors, ...metricsState(s) });
   }));
   router.post('/workspaces/:wid/measurements/:id/confirm', wrap((req, res) => { const s = scopeOf(req); const measurement = repo.confirmMeasurement(s, req.params.id, metaOf(body(req))); res.json({ measurement, ...metricsState(s) }); }));
+  router.post('/workspaces/:wid/measurements/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); const m = (b.measurement ?? {}) as Record<string, unknown>; repo.restoreMeasurement(s, { ...m, id: String(m.id ?? ''), metricId: String(m.metricId ?? '') } as never, metaOf(b)); res.json(metricsState(s)); }));
   router.delete('/workspaces/:wid/measurements/:id', wrap((req, res) => { const s = scopeOf(req); repo.removeMeasurement(s, req.params.id, metaOf(body(req))); res.json(metricsState(s)); }));
   router.post('/workspaces/:wid/notes/:id/extract', wrap(async (req, res) => {
     const s = scopeOf(req);

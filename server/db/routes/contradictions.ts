@@ -53,6 +53,18 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       const moved = repo.updateObject(s, moveId, { nodeId: String(b.nodeId ?? '') }, metaOf(b, { kind: 'contradiction_resolved', reason: 'تناقض: هر دو درست‌اند؛ بخش‌ها جدا شد' }));
       impact = moved.impact;
       repo.savePairJudgment(s, a, o, { conflict: false, reason: 'هر دو درست‌اند؛ بخش‌ها جدا شد', resolution: 'separated' });
+    } else if (b.action === 'unseparate') {
+      // «واگرد» of «بخش‌ها را جدا کن»: the moved claim goes back to its section and the pair is open again, with the verdict it had
+      // before (a semantic one, sent back by the client) or none (a pair the rules found)
+      const moveId = String(b.moveId ?? '');
+      if (moveId !== aId && moveId !== bId) throw new RepoError('invalid', 'مورد جابه‌جاشونده مشخص نیست.');
+      const back = String(b.nodeId ?? '');
+      if (!repo.listNodes(s).some((n) => n.id === back)) throw new RepoError('invalid', 'بخش قبلی پیدا نشد.');
+      impact = repo.updateObject(s, moveId, { nodeId: back }, metaOf(b, { reason: 'واگرد جدا کردن بخش‌ها' })).impact;
+      const prev = b.previous as { conflict?: unknown; reason?: unknown } | undefined;
+      const x = repo.getObject(s, aId)!, y = repo.getObject(s, bId)!;
+      if (prev && typeof prev.reason === 'string') repo.savePairJudgment(s, x, y, { conflict: prev.conflict !== false, reason: prev.reason });
+      else repo.deletePairJudgment(s, aId, bId);
     } else throw new RepoError('invalid', 'اقدام نامعتبر است.');
     res.json({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact });
   }));

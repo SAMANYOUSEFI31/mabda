@@ -43,7 +43,8 @@ export function KnowledgeDialogs({ archiveOpen, attempt, compare, contradictions
       allObjects={workspaceContexts}
       onOpenBatch={() => setIsBatchOpen(true)}
       thoughts={thinking.filter((t) => !convertedTo(t, workspaceContexts))}
-      onOpenThinking={() => { setIsContextModalOpen(false); openThinkingSpace(); }}
+      // a thought around this truth opens «فکر» on its section (which also holds the thoughts that name it), not the whole space
+      onOpenThinking={() => { const at = selectedContextObject?.nodeId; setIsContextModalOpen(false); openThinkingSpace(at); }}
       onThinkAbout={(object) => {
         setIsContextModalOpen(false);
         setThoughtDialog({ nodeId: object.nodeId, initialKind: 'question', initialAbout: [{ kind: 'object', id: object.id, label: object.title }] });

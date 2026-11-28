@@ -19,9 +19,9 @@ const ThinkingSpace = lazyNamed(() => import('../../components/thinking/Thinking
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'handleAcceptProposal' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'previewTruth' | 'renderCanvas' | 'scopeChip' | 'setCompare' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setPackTarget' | 'setSpaceNode' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'handleAcceptProposal' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'previewTruth' | 'renderCanvas' | 'scopeChip' | 'setCompare' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setPackTarget' | 'setSpaceNode' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
 
-export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, handleAcceptProposal, handleAcceptReview, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, nodes, openContext, previewTruth, renderCanvas, scopeChip, setCompare, setIsImportOpen, setIsMemoryOpen, setOptionsItemKey, setPackTarget, setSpaceNode, setThinkingView, setThoughtDialog, spaceNode, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
+export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, nodes, openContext, previewTruth, renderCanvas, scopeChip, setCompare, setIsImportOpen, setIsMemoryOpen, setOptionsItemKey, setPackTarget, setSpaceNode, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   return (
         <div className="space-y-stack-lg">
@@ -50,16 +50,19 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
             <PageSuspense><ThinkingSpace
         lead={<>
             {spaceNode === focusNodeId && scopeChip}
-            {/* two truths that do not agree are a decision that waits for her, like a proposal or a draft: «فکر» is where such
-                decisions are made (decisions.md §۴۹الف, §۵۱). Home keeps its line and its «جزئیات بیشتر» mirror, as for proposals */}
-            {vf.contradictions && contradictions.length > 0 && <ContradictionPanel contradictions={contradictions} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
         </>}
+        // two truths that do not agree are a decision that waits for her, like a proposal or a draft: «فکر» is where such decisions
+        // are made (decisions.md §۴۹الف, §۵۱), so they are one group of «منتظر تو» and the filters scope them like the rest
+        contradictions={vf.contradictions ? contradictions : undefined}
+        renderContradictions={(shown) => <ContradictionPanel nested contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
         objects={workspaceContexts}
         notes={data.notes}
         nodes={nodes}
         relationships={data.relationships}
         thoughts={thinking}
         nodeId={spaceNode}
+        presetKinds={spaceKinds}
+        onPresetUsed={() => setSpaceKinds(undefined)}
         onNodeChange={setSpaceNode}
         onNewThought={() => requestAdd({ kind: 'thought', nodeId: spaceNode, scoped: true })}
         onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: spaceNode })}
@@ -81,6 +84,8 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         }}
               onPreviewTruth={previewTruth}
               onToSection={(item) => startSectionFromThought(item)}
+              // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
+              onGoToNode={(nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); }}
             /></PageSuspense>
             </div>
           )}

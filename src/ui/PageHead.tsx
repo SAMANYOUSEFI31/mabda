@@ -5,7 +5,10 @@ import { Button, IconButton } from './Button.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import type { IconName } from './Icon.tsx';
 
-export interface PageAction { label: string; icon: IconName; onSelect: () => void }
+/** `pinned`: the page's main job (Outputs' «درخواست برای ابزار دیگر»). It stays a visible button where the head is narrow too, in
+ *  the title's row before «⋯», instead of folding into it: what a page is for is not an occasional step (HIG: the main action of a
+ *  bar is shown; Divar, Digikala keep it on the bar). At most one per page */
+export interface PageAction { label: string; icon: IconName; onSelect: () => void; pinned?: boolean }
 
 /**
  * A page's head, one grammar for every page (docs/ux/research/headers-trees-persian-type.md §۸ «جای کارها»):
@@ -37,7 +40,9 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
   const lead = context ? context.slice(0, context.lastIndexOf(' ') + 1) : title.slice(0, title.lastIndexOf(' ') + 1);
   const last = context ? context.slice(context.lastIndexOf(' ') + 1) : title.slice(title.lastIndexOf(' ') + 1);
   const titleLead = title.slice(0, title.lastIndexOf(' ') + 1), titleLast = title.slice(title.lastIndexOf(' ') + 1);
-  const overflowItemsNarrow: MenuItem[] = [...actions.map((a) => ({ label: a.label, icon: a.icon, onSelect: a.onSelect })), ...(actions.length && more.length ? [{ divider: true }] : []), ...more];
+  const pinned = actions.filter((a) => a.pinned);
+  const folded = actions.filter((a) => !a.pinned);
+  const overflowItemsNarrow: MenuItem[] = [...folded.map((a) => ({ label: a.label, icon: a.icon, onSelect: a.onSelect })), ...(folded.length && more.length ? [{ divider: true }] : []), ...more];
   return (
     <div className="mb-page-head">
       <div className="mb-page-head__title flex items-start gap-inline-sm">
@@ -53,7 +58,8 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
           </h1>
         </div>
         {tools && <span className={`mb-page-head__tools flex min-w-space-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
-        {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${toolsEnd && tools ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
+        {pinned.length > 0 && <span className={`mb-page-head__overflow--narrow shrink-0 ${toolsEnd && tools ? '' : 'ms-auto'}`}>{pinned.map((a) => <Button key={a.label} size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button>)}</span>}
+        {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || pinned.length ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
       </div>
       {(views || actions.length > 0 || more.length > 0) && (
         <div className={views ? 'mb-page-head__actions' : 'mb-page-head__actions mb-page-head__wide-only'}>

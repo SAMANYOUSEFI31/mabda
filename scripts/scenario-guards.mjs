@@ -123,7 +123,8 @@ try {
       await scrollTo(page, 2400);
       const t = await page.locator('[data-testid=structure-outline]').evaluate((e) => ({ top: e.getBoundingClientRect().top, text: e.textContent }));
       assert.ok(t.top < 140, `pinned near the top (top ${t.top})`);
-      assert.match(t.text, /اکنون: .+›/, `«اکنون» names a path: ${t.text}`);
+      // a section at the top level IS its whole path (no «›»); a deeper one names its branch (sectionPath, ContextTreeDocView)
+      assert.match(t.text, /اکنون: \S/, `«اکنون» names the section being read: ${t.text}`);
     });
     await guard(`[${width}] «فهرست» lists every depth`, async () => {
       await page.locator('[data-testid=structure-outline] button', { hasText: 'فهرست' }).click();
@@ -240,23 +241,20 @@ try {
     await ctx.close();
   }
 
-  step('1B-1.1 · inside a section, a tab of «سند» keeps the section in the address and the history');
+  step('1B-1.1 · inside «سند», choosing a section (the «بخش» control; the document has no tabs of its own since 93ce84c) keeps it in the address and the history');
   {
     const { ctx, page } = await open(1280);
     await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'ساختار');
-    const id = await page.locator('h3[id^=node-]').first().evaluate((h) => h.id.slice('node-'.length));
-    await (async (pg) => { const b = pg.locator('main').getByRole('button', { name: /^رفتن به بخش/ }).locator('visible=true').first(); if (await b.count()) return b.click(); await pg.locator('main').getByRole('button', { name: /^عملیات بخش / }).locator('visible=true').first().click(); return pg.getByRole('menuitem', { name: 'رفتن به بخش' }).first().click(); })(page); // a phone folds it into the section's «⋯»
-    await page.locator('[data-testid=focused-section]').waitFor();
+    await nav(page, 'حقیقت');
     await radio(page, 'سند');
-    await guard('[1280] changing the document tab keeps #node= and the entry\'s state', async () => {
-      const tabs = page.locator('[role=tab]');
-      await tabs.first().waitFor(); // the document view loads on first use
-      const n = await tabs.count();
-      assert.ok(n > 1, 'the document has tabs');
-      assert.equal(await page.evaluate(() => location.hash), `#node=${encodeURIComponent(id)}`, 'setup: in the section before the tab change');
-      const other = (await tabs.nth(0).getAttribute('aria-selected')) === 'true' ? tabs.nth(1) : tabs.nth(0);
-      await other.click(); await settled(page);
+    await guard('[1280] choosing a section keeps #node= and the entry\'s state', async () => {
+      await page.getByRole('button', { name: /^بخش: / }).click();
+      const items = page.getByRole('treeitem');
+      await items.first().waitFor();
+      const target = page.locator('[role=treeitem][aria-selected=false][data-value]:not([data-value=""])').first();
+      const id = await target.getAttribute('data-value');
+      assert.ok(id, 'a section to choose');
+      await target.click(); await settled(page);
       const at = await page.evaluate(() => ({ hash: location.hash, node: history.state?.node }));
       assert.equal(at.hash, `#node=${encodeURIComponent(id)}`, `the address lost the section: ${at.hash}`);
       assert.equal(at.node, id, 'the history entry lost the section (back would not climb)');
@@ -331,7 +329,10 @@ try {
     await guard(`[${width}] a tick on an open thought shows the actions, and «لغو انتخاب» clears`, async () => {
       const box = page.getByRole('checkbox', { name: /^انتخاب فکر/ }).first();
       const hit = await box.evaluate((b) => { const r = b.closest('label').getBoundingClientRect(); return Math.min(r.width, r.height); });
-      assert.ok(hit >= 44, `the box's hit area is ${hit}px, under the 44px touch floor`);
+      // the floor is the context's own touch target (tokens: 44 on touch/coarse, 32 with a fine pointer, Fluent/GitHub): a phone is held to 44
+      const floor = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--touch-target-min')));
+      assert.ok(floor === 44 || width >= 768, `[${width}] a phone's touch target is ${floor}px, not 44`);
+      assert.ok(hit >= floor, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
       await box.evaluate((b) => b.click());
       await page.getByLabel('عملیات فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
       await page.getByRole('button', { name: 'لغو انتخاب' }).click();
@@ -485,6 +486,13 @@ try {
       await page.getByRole('button', { name: /^حساب کاربری/ }).first().click();
       await page.getByRole('menu').first().waitFor();
       await check('account menu');
+      await page.keyboard.press('Escape'); await settled(page);
+      // the section picker lists every section's name and, under a search, its path: names a person gave
+      await page.getByRole('button', { name: /^بخش: / }).click();
+      await page.getByRole('tree').waitFor();
+      await check('section picker');
+      await page.getByRole('textbox', { name: 'جستجوی بخش' }).fill('مشتری');
+      await check('section picker, searched');
       await page.keyboard.press('Escape');
     });
     await ctx.close();

@@ -16,6 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useToast } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
+import type { SpaceKind } from '../../core/thinkingSpace';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
 
@@ -212,7 +213,10 @@ export function useAppCore() {
   // «فضای فکر» (thoughts that are not truth yet) and «فکر تازه»
   const [thoughtDialog, setThoughtDialog] = useState<{ nodeId?: string; initialKind?: ThoughtKind; initialAbout?: AboutTarget[]; initialText?: string } | null>(null);
   const [spaceNode, setSpaceNode] = useState<string | undefined>(undefined);
-  const openThinkingSpace = (nodeId?: string) => { setSpaceNode(nodeId); setThinkingView('list'); setActiveTab('thinking'); };
+  /** what «فکر» opens on: a section, and (from a count that names a kind, Home's «۳ پیشنهاد منتظر تأیید») that kind ticked in its
+   *  filter, so the number she tapped is the list she lands on. A new object each time, so the same ask twice still applies */
+  const [spaceKinds, setSpaceKinds] = useState<{ kinds: SpaceKind[] } | undefined>(undefined);
+  const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[]) => { setSpaceNode(nodeId); setSpaceKinds({ kinds: kinds ?? [] }); setThinkingView('list'); setActiveTab('thinking'); };
 
   // ── removal (docs/removal.md): archive comes back, delete for good does not ──
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -222,5 +226,5 @@ export function useAppCore() {
     setModalDefaultNodeId(nodeId);
     setIsContextModalOpen(true);
   };
-  return { toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
+  return { toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
 }
