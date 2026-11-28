@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import { requestAdd } from '../../core/addRequest';
 import type { Contradiction } from '../../types';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
@@ -15,7 +16,7 @@ import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, quickMoves, sectionPath, treeIndent } from '../../core/nodeTree';
 import { spaceTally } from '../../core/spaceTally';
 import type { MenuItem } from '../../ui';
-import { Badge, Button, InfoTip, StateTally, Card, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
+import { Badge, Button, cx, InfoTip, StateTally, Card, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { NodeNotes } from '../thinking/NodeNotes';
 import { useAiStatus } from '../../services/aiStatus';
@@ -127,7 +128,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
-          <h4 className="headline text-balance text-text-default">{obj.title}</h4>
+          {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
+          <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           <p className="body-reading text-pretty text-text-default">{obj.content}</p>
           <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label} · نسخهٔ {formatNumber(obj.version)} · از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>

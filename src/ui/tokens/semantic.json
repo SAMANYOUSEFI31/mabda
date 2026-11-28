@@ -727,17 +727,17 @@
       "$value": {
         "fontFamily": "{font.family.sans}",
         "fontSize": {
-          "value": 24,
+          "value": 22,
           "unit": "px"
         },
         "fontWeight": 700,
-        "lineHeight": 1.5,
+        "lineHeight": 1.4545,
         "letterSpacing": {
           "value": 0,
           "unit": "em"
         }
       },
-      "$description": "the page title; once per view (HIG Title 1 · macOS Title 1 22pt)",
+      "$description": "the page title (PageHead h1); once per view. Phone 22 (a compact top: the HIG inline title is 17, the large title 34; the page name is short), tablet 28 (iPad large title room), desktop 22 (macOS Title 1)",
       "$extensions": {
         "mabda.idiom": {
           "tablet": {
@@ -803,10 +803,10 @@
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 16,
+              "value": 17,
               "unit": "px"
             },
-            "lineHeight": 1.625
+            "lineHeight": 1.6471
           }
         }
       }
@@ -815,25 +815,25 @@
       "$value": {
         "fontFamily": "{font.family.sans}",
         "fontSize": {
-          "value": 16,
+          "value": 17,
           "unit": "px"
         },
         "fontWeight": 600,
-        "lineHeight": 1.625,
+        "lineHeight": 1.6471,
         "letterSpacing": {
           "value": 0,
           "unit": "em"
         }
       },
-      "$description": "an item's name in a list or card: the body size, semibold (HIG Headline)",
+      "$description": "an item's name above its text: the size of the largest text it heads (a truth's reading text), semibold (HIG Headline = Body 17 semibold), so a title is never smaller than its own text",
       "$extensions": {
         "mabda.idiom": {
           "desktop": {
             "fontSize": {
-              "value": 15,
+              "value": 16,
               "unit": "px"
             },
-            "lineHeight": 1.6
+            "lineHeight": 1.625
           }
         }
       }
