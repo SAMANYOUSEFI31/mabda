@@ -45,6 +45,12 @@ interface Props {
   onNewThought?: () => void;
   /** the truth map with the suggestions shown: «اگر همه را تأیید کنم؟» */
   onPreviewTruth?: () => void;
+  /** the kinds to tick when «فکر» is opened from a count that names one (a new object = apply again) */
+  presetKinds?: { kinds: SpaceKind[] };
+  /** the preset was applied: the page forgets it, so a later visit (the bar's «فکر») starts unfiltered as before */
+  onPresetUsed?: () => void;
+  /** «دیدن این بخش در حقیقت»: the thought's section, in the truth */
+  onGoToNode?: (nodeId: string) => void;
   /** a thought becomes a SECTION of the tree */
   onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
@@ -72,6 +78,7 @@ const KINDS: Array<{ id: SpaceKind; label: string }> = [
 export const ThinkingSpace: React.FC<Props> = (p) => {
   const [kinds, setKinds] = useState<SpaceKind[]>([]);
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
+  useEffect(() => { if (p.presetKinds) { setKinds(p.presetKinds.kinds); p.onPresetUsed?.(); } }, [p.presetKinds]);
   const toggleKind = (k: SpaceKind) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
   const [filtersOpen, setFiltersOpen] = useState(false);
   // the page's title row holds the filter button (PageHead `tools`); the slot is there once the head is on screen
@@ -263,6 +270,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onRevise={p.onReviseThought}
             onDerive={p.onDeriveThought}
             onToSection={p.onToSection}
+            onGoToNode={p.onGoToNode}
             onOptions={p.onOptions}
             optionCount={p.optionCount}
             optionTitles={p.optionTitles}

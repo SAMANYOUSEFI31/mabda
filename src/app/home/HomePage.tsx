@@ -37,9 +37,9 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
   // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
-    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => openThinkingSpace() },
-    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => openThinkingSpace() },
-    { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },
+    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
+    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
+    { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace(undefined, ['idea', 'question', 'assumption', 'open_decision']) },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
