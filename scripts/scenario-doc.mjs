@@ -48,14 +48,13 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'بازنشانی' }).click({ timeout: 1500 }).catch(() => {});
     await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor();
 
-    step(`[${width}] the document: first-level sections are tabs`);
+    // the page's one «بخش» control chooses what the document shows (the tabs that repeated it are gone, round 4)
+    const scope = async (name) => { await page.getByRole('button', { name: /^بخش:/ }).click(); await page.getByRole('treeitem').filter({ hasText: name }).first().click(); await page.waitForTimeout(400); };
+    step(`[${width}] the document: the whole source, or the section chosen with «بخش»`);
     await nav('حقیقت', 'حقیقت');
     await radio('سند');
-    const tabs = page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab]');
-    await tabs.first().waitFor();
-    const labels = await tabs.allInnerTexts();
-    assert.ok(labels.length >= 3, `tabs: ${labels}`);
-    await page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab]', { hasText: 'محصول و خدمت' }).click();
+    await page.locator('article h2').first().waitFor();
+    await scope('محصول و خدمت');
     await page.locator('article h2').first().waitFor();
     await shot('1-tabs');
 
@@ -92,11 +91,11 @@ try {
     else await page.locator(`nav[aria-label="فهرست سند"] a[href="#${target}"]`).click();
     await page.waitForFunction((h) => window.location.hash === h, `#${target}`, { timeout: 5000 });
     await page.waitForFunction((id) => { const r = document.getElementById(id).getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight * 0.5; }, target, { timeout: 5000 });
-    // another tab, then the address of an object that lives elsewhere
-    await page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab]', { hasText: 'برند و پیام' }).click();
+    // another section, then the address of an object that lives elsewhere: the whole document opens, where it is
+    await scope('برند و پیام');
     await page.evaluate(() => { window.location.hash = '#o-dm_price2'; });
     await page.waitForFunction(() => !!document.getElementById('o-dm_price2'));
-    assert.equal(await page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab][aria-selected=true]').innerText(), 'محصول و خدمت');
+    assert.equal(await page.getByRole('button', { name: /^بخش:/ }).getAttribute('aria-label'), 'بخش: همهٔ بخش‌ها');
 
     step(`[${width}] «با ارجاع‌ها»: flat reference lines, only when asked`);
     const refsOff = await page.locator('article').innerText();

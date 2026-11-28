@@ -40,9 +40,6 @@ interface AppNavigationProps {
   deliverablesCount: number;
   /** what waits in «فکر»: suggestions, drafts, open thoughts */
   thinkingCount: number;
-  /** the space's top-level sections: the only places listed under a destination */
-  sections: Array<{ id: string; label: string }>;
-  focusNodeId: string | null;
   /** open a section of «منبع» (null = the whole source) */
   onOpenSection: (id: string | null) => void;
   /** «افزودن»: the one global entry (patterns.md §۳), at the head of the sidebar on a computer, the ink tile of the phone bar */
@@ -257,14 +254,9 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <NavItem icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
           {/* counters only for «منتظر تو» (navigation.md): a destination never shows how much it holds */}
           <NavItem icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-          <NavItem icon="BookOpen" label="حقیقت" selected={activeTab === 'context' && !p.sections.some((n) => n.id === p.focusNodeId)} expanded={activeTab === 'context' && p.sections.length > 0} onClick={() => { go('context'); p.onOpenSection(null); }} />
-          {/* the sidebar holds PLACES, never views or actions (navigation.md): only «منبع» has places inside it, its sections */}
-          {activeTab === 'context' && p.sections.length > 0 && (
-            <div className="mb-reveal ms-inline-xl flex shrink-0 flex-col gap-stack-xs border-s border-border-default ps-inset-sm" role="group" aria-label="بخش‌های حقیقت">
-              {p.sections.map((n) => <NavItem nested personal key={n.id} label={n.label} selected={p.focusNodeId === n.id} onClick={() => { setOverlay(false); p.onOpenSection(n.id); }} />)}
-            </div>
-          )}
-
+          {/* places only (navigation.md). «حقیقت» lists no sections under it: the page's own «بخش» control chooses one, on every
+              device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
+          <NavItem icon="BookOpen" label="حقیقت" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
           <NavItem icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
       </nav>
 

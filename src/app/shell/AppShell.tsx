@@ -16,12 +16,9 @@ import { warmChunks } from '../lazy';
 import { Button } from '../../ui';
 import { cx } from '../../ui/cx';
 import { pageEnterClass } from '../../ui/pageTransition';
-import { primarySections } from '../../core/nodeTree';
 
 export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFocus' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsMemoryOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'thinkingBadge' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode };
 
-/** the places under «حقیقت»: the main sections (src/core/nodeTree.ts primarySections, one rule for every view; §۵۳ ۷) */
-const topSections = (nodes: ReadyScope['nodes']) => primarySections(nodes);
 
 export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsMemoryOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, thinkingBadge, workspaceContexts, workspaces, children, dialogs }: AppShellProps) {
   const [tourAgain, setTourAgain] = useState(0);
@@ -50,8 +47,6 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
         onOpenMemory={() => { setActiveTab('context'); setIsMemoryOpen(true); }}
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab, { restore: true })}
-        sections={topSections(nodes)}
-        focusNodeId={focusNodeId}
         onOpenSection={(id) => { setActiveTab('context'); goFocus(id); }}
         contextCount={workspaceContexts.length}
         deliverablesCount={deliverables.length}

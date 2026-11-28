@@ -98,6 +98,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                 empty={<EmptyState title="هنوز دانشی ثبت نشده است" />}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
+                onShowAll={() => goFocus(null)}
               /></PageSuspense>
             </div>
           ) : contextViewMode === 'doc' ? (

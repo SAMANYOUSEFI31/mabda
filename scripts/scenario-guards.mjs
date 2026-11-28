@@ -142,8 +142,8 @@ try {
     const { ctx, page } = await open(1280, 900);
     await sample(page);
     await nav(page, 'حقیقت'); await radio(page, 'سند');
-    const all = page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab]', { hasText: 'کل سند' });
-    await all.click(); await page.waitForFunction((el) => el.getAttribute('aria-selected') === 'true', await all.elementHandle()); await settled(page);
+    // with no section chosen («بخش: همهٔ بخش‌ها») the document is the whole source of truth
+    await settled(page);
     for (const y of [1200, 2600, 4000]) {
       await scrollTo(page, y);
       await guard(`[1280 @${y}] the lit outline item is the section being read`, async () => {
