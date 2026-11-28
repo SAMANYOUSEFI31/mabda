@@ -87,6 +87,13 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tag__remove::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
 .mb-tag__remove:dir(rtl)::after{translate:50% -50%}
 
+/* ⓘ (InfoTip) is a mark in the text, as an SF Symbol sits in a line: drawn at the size of the words it follows (a 36px button box
+   beside a 22px title made the row taller and pushed «بخش» away), its glyph a little under the letters' height; it is HIT through
+   the idiom's minimum target (44 on touch, 32 with a mouse), invisible and centred, so it stays as easy to tap as before */
+.mb-iconbtn.mb-infotip{inline-size:1.2em;block-size:1.2em;padding:0;vertical-align:middle;border-radius:var(--radius-full)}
+.mb-iconbtn.mb-infotip>svg{inline-size:0.8em;block-size:0.8em}
+.mb-infotip::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
+.mb-infotip:dir(rtl)::after{translate:50% -50%}
 /* ---------- Button ---------- */
 .mb-btn,.mb-iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:var(--inline-sm);border:var(--border-width-thin) solid transparent;
   border-radius:var(--button-radius);cursor:pointer;user-select:none;text-decoration:none;white-space:nowrap;
