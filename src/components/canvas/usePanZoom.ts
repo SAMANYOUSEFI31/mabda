@@ -44,10 +44,12 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
   const [size, setSize] = useState({ w: 800, h: 520 });
   // every change of the view goes through the clamp, so no gesture, button or jump can leave the board off screen
   const bounds = useRef({ size, content, endInset, roam });
+  /** the part of the stage's bottom a sheet covers now (px) */
+  const bottomRoom = useRef(0);
   const setView = useCallback((next: View | ((v: View) => View)) => { nudge(); setRawView((cur) => {
     const v = typeof next === 'function' ? next(cur) : next;
     const b = bounds.current;
-    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k), marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
+    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k), bottomInset: bottomRoom.current, marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
   }); }, [nudge]);
   const [measured, setMeasured] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -192,5 +194,5 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     return r ? { x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k } : { x: 0, y: 0 };
   }, [view]);
 
-  return { box, view, moving, holdPointer, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
+  return { box, view, moving, holdPointer, bottomRoom, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
 }

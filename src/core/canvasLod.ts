@@ -73,14 +73,15 @@ export function zoomRange(o: { stageW: number; stageH: number; contentW: number;
  * `margin` px of empty stage at either edge. Zooming out around the stage centre can no longer push the board off to one side.
  * `endInset` is room kept free at the far end of the x axis (the overview's pinned row labels).
  */
-export function clampView(v: { x: number; y: number; k: number }, o: { stageW: number; stageH: number; contentW: number; contentH: number; marginX: number; marginY: number; endInset?: number }) {
+/** `bottomInset`: the lower part of the stage covered by a sheet (the phone's details): the board is kept in what stays visible */
+export function clampView(v: { x: number; y: number; k: number }, o: { stageW: number; stageH: number; contentW: number; contentH: number; marginX: number; marginY: number; endInset?: number; bottomInset?: number }) {
   const axis = (pos: number, content: number, stage: number, margin: number) => {
     const c = content * v.k;
     const lo = stage - margin - c, hi = margin;
     // smaller than the stage: anywhere inside it; larger: no gap wider than the margin at either edge
     return c <= stage - 2 * margin ? Math.min(Math.max(pos, margin), stage - margin - c) : Math.min(Math.max(pos, lo), hi);
   };
-  return { k: v.k, x: axis(v.x, o.contentW, o.stageW - (o.endInset ?? 0), o.marginX), y: axis(v.y, o.contentH, o.stageH, o.marginY) };
+  return { k: v.k, x: axis(v.x, o.contentW, o.stageW - (o.endInset ?? 0), o.marginX), y: axis(v.y, o.contentH, o.stageH - (o.bottomInset ?? 0), o.marginY) };
 }
 
 export interface Placed { id: string; x: number; y: number; w: number; h: number }
