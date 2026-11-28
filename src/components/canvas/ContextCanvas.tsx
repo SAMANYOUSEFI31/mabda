@@ -29,7 +29,7 @@ import { ConnectDialog } from './ConnectDialog';
 import { connectOptions, connectionUndo } from '../../core/connectRules';
 import type { ConnectOption } from '../../core/connectRules';
 import { lineageText } from '../../core/lineage';
-import { beside, clearOf, frameAt, freeFrames, padded, shiftFrame } from '../../core/canvasFrames';
+import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
 import { GUTTER, PAD } from '../../core/swimlane';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -386,7 +386,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it?.noteId ? { type: 'moveNote', noteId: it.noteId, x: m.x, y: m.y } : it?.objectId ? { type: 'placeObject', objectId: it.objectId, x: m.x, y: m.y } : undefined; };
   const moveFrame = (f: ReturnType<typeof freeFrames>[number], dx0: number, dy0: number) => {
     // it lands next to another section's frame, never across it (the smallest extra move; nothing else on the board moves)
-    const fix = clearOf({ x: f.x + dx0, y: f.y + dy0, w: f.w, h: f.h }, frames.filter((o) => o.key !== f.key && o.nodeId !== f.nodeId));
+    const fix = clearOf(f.parts.map((b) => ({ ...b, x: b.x + dx0, y: b.y + dy0 })), frames.filter((o) => o.nodeId !== f.nodeId).flatMap((o) => o.parts));
     const dx = dx0 + fix.dx, dy = dy0 + fix.dy;
     const next = shiftFrame(f, scene.items, dx, dy);
     const was = next.map((m) => ({ id: m.id, x: byId.get(m.id)!.x, y: byId.get(m.id)!.y }));
@@ -527,11 +527,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     if (layout !== 'free') return;
     const target = frameAt(frames, s.x, s.y, item.nodeId);
     if (target) { void changeSection(item, target.nodeId, { x: nx, y: ny }); return; }
-    // dropped on empty board: its frame (the card's own, or its section's group it joins) keeps clear of other sections' frames,
-    // by the smallest nudge, so two names never print over each other (frames are drawn around cards, they cannot be resized)
+    // dropped on empty board: its part of its section's frame keeps clear of other sections' frames by the smallest nudge (only the
+    // card moves; joining its group adds only its own part). Frames are drawn around cards, so they are never resized by hand
     if (item.nodeId) {
-      const others = frames.filter((f) => f.nodeId !== item.nodeId);
-      const fix = clearOf(padded({ x: nx, y: ny, w: item.w, h: item.h }), others);
+      const fix = clearOf(partsOf({ x: nx, y: ny, w: item.w, h: item.h }), frames.filter((f) => f.nodeId !== item.nodeId).flatMap((f) => f.parts));
       nx = Math.max(0, Math.round(nx + fix.dx)); ny = Math.max(0, Math.round(ny + fix.dy));
     }
     if (item.kind === 'note' && item.noteId) { const was = { x: item.x, y: item.y }; p.onMoveNote(item.noteId, nx, ny); push({ label: 'جابه‌جایی یادداشت', undo: [{ type: 'moveNote', noteId: item.noteId, ...was }], redo: [{ type: 'moveNote', noteId: item.noteId, x: nx, y: ny }] }); }
@@ -1048,18 +1047,30 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   </div>
                 </div>
               ))}
+              {/* section frames: the outline of the room around each member (two passes: every piece stroked, then every piece filled
+                  with the board's colour, so only the outer edge of the union stays), then the name on the top member */}
               {frames.map((f) => {
                 const live = groupDrag?.key === f.key ? { dx: groupDrag.dx, dy: groupDrag.dy } : { dx: 0, dy: 0 };
                 return (
-                  <div key={`frame-${f.key}`} data-testid="section-frame" data-frame={f.nodeId} className="pointer-events-none absolute top-space-0 start-space-0 rounded-container border border-border-bold" style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)`, inlineSize: f.w, blockSize: f.h, zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }}>
-                    {/* far: the cards are shapes and the frame's NAME is what is read, so the head sits above them on the board's own
-                        colour, and a name too long for the frame wraps to a second line instead of being cut to «مالی ش…» (Miro and
-                        FigJam keep frame titles readable at every zoom; Obsidian's users complain when they vanish). Its «⋯» waits for a
-                        nearer view: at this scale it would be a 10px target */}
-                    <div dir="rtl" data-no-pan="" className={`pointer-events-auto flex cursor-grab justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(44, 32 * headScale) }} onPointerDown={(e) => startFrameDrag(e, f)}>
-                      <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
-                      {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ key: f.key, x: r.left, y: r.bottom }); }} />}
-                    </div>
+                  <svg key={`frame-${f.key}`} data-testid="section-frame" data-frame={f.nodeId} aria-hidden="true" className="pointer-events-none absolute top-space-0 start-space-0 overflow-visible" width={f.w} height={f.h} style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)` }}>
+                    <g className="fill-none stroke-border-bold" strokeWidth={2 / Math.max(view.k, 0.5)}>{f.parts.map((b, n) => <rect key={n} x={b.x - f.x} y={b.y - f.y} width={b.w} height={b.h} rx={16} />)}</g>
+                    <g className="fill-surface-sunken">{f.parts.map((b, n) => <rect key={n} x={b.x - f.x} y={b.y - f.y} width={b.w} height={b.h} rx={16} />)}</g>
+                  </svg>
+                );
+              })}
+              {frames.map((f) => {
+                const live = groupDrag?.key === f.key ? { dx: groupDrag.dx, dy: groupDrag.dy } : { dx: 0, dy: 0 };
+                return (
+                  /* far: the cards are shapes and the frame's NAME is what is read, so the head sits above them on the board's own
+                     colour, and a name too long wraps to a second line instead of «مالی ش…» (Miro and FigJam keep frame titles readable
+                     at every zoom; Obsidian's users complain when they vanish). Its «⋯» waits for a nearer view (a 10px target there) */
+                  /* positioned in the stage's own (LTR) coordinates; dir="rtl" sits on the inner row, or `start` would resolve to the stage's right edge */
+                  <div key={`head-${f.key}`} data-testid="section-frame-head" data-frame={f.nodeId} data-no-pan="" className="absolute top-space-0 start-space-0 cursor-grab"
+                    style={{ transform: `translate(${f.head.x + live.dx}px, ${f.head.y + live.dy}px)`, inlineSize: f.head.w, minBlockSize: Math.max(f.head.h, 32 * headScale), zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }} onPointerDown={(e) => startFrameDrag(e, f)}>
+                   <div dir="rtl" className={`flex justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(f.head.h, 32 * headScale) }}>
+                    <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
+                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ key: f.key, x: r.left, y: r.bottom }); }} />}
+                   </div>
                   </div>
                 );
               })}

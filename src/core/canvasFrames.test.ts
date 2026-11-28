@@ -7,11 +7,15 @@ import type { ContextObject, Note, TreeNode } from '../types';
 const nodes: TreeNode[] = [{ id: 'ship', label: 'ارسال', description: '' }, { id: 'sub', label: 'اشتراک', description: '' }];
 const it = (id: string, nodeId: string, x: number, y: number, unplaced = false) => ({ id, nodeId, x, y, w: 220, h: 120, ...(unplaced ? { unplaced } : {}) });
 
-test('one frame per section with placed cards: the box around them, a header on top, nothing for the tray', () => {
+test('one frame per section with placed cards: the room around them, a head on the top member, nothing for the tray', async () => {
+  const { FRAME_MERGE } = await import('./canvasFrames');
   const fr = freeFrames([it('a', 'ship', 100, 100), it('b', 'ship', 400, 300), it('c', 'sub', 900, 50), it('t', 'sub', 0, 0, true)], nodes);
   assert.deepEqual(fr.map((f) => f.nodeId), ['ship', 'sub']);
   const ship = fr[0];
-  assert.deepEqual([ship.x, ship.y, ship.w, ship.h], [100 - FRAME_PAD, 100 - FRAME_HEAD, 520 + 2 * FRAME_PAD, 320 + FRAME_HEAD + FRAME_PAD]);
+  const m = FRAME_MERGE / 2;
+  assert.deepEqual([ship.x, ship.y], [100 - FRAME_PAD - m, 100 - FRAME_HEAD - m]);
+  assert.equal(ship.parts.length, 2, 'one outline piece per member');
+  assert.deepEqual([ship.head.x, ship.head.y], [100 - FRAME_PAD - m, 100 - FRAME_HEAD - m], 'the name sits on the top member');
   assert.deepEqual(ship.ids, ['a', 'b']);
   assert.deepEqual(fr[1].ids, ['c'], 'the unplaced card is not in a frame');
 });
@@ -59,4 +63,11 @@ test('clearOf: the smallest move off another frame, never past the top or start;
   assert.ok(m.dx >= 0 || 310 + m.dx >= 0);
   const b = { x: 310 + m.dx, y: 10 + m.dy, w: 100, h: 100 };
   assert.ok(b.x >= other.x + other.w + 24 || b.x + b.w <= other.x - 24 || b.y >= other.y + other.h + 24 || b.y + b.h <= other.y - 24);
+});
+
+test('an L-shaped group: its outline does not cover the empty corner, so a card set there is not inside it', () => {
+  const fr = freeFrames([it('a', 'ship', 0, 100), it('b', 'ship', 0, 300), it('c', 'ship', 300, 300)], nodes);
+  assert.equal(fr.length, 1);
+  assert.equal(frameAt(fr, 400, 140), undefined, 'the corner beside «a» and above «c» is empty board');
+  assert.equal(frameAt(fr, 100, 140)?.nodeId, 'ship');
 });
