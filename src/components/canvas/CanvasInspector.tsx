@@ -66,8 +66,8 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     return (
       <div className="flex flex-col gap-stack-sm" data-testid="inspector-edge">
         <span className="label-sm text-text-subtle">خط</span>
-        <h3 className="heading-xs text-text-default">{e.label}</h3>
-        <p className="body-md text-text-default">«{titleOf(e.influencer)}» ← «{titleOf(e.influenced)}»</p>
+        <h3 className="title-3 text-text-default">{e.label}</h3>
+        <p className="body text-text-default">«{titleOf(e.influencer)}» ← «{titleOf(e.influenced)}»</p>
         <p className="body-sm text-text-subtle">پیکان همیشه از اثرگذار به اثرپذیر می‌رود. {EDGE_ABOUT[e.kind]}</p>
         {e.redundant && <p className="body-sm text-text-default" data-testid="edge-redundant">این خط لازم نیست؛ همین اثر از راه کارت‌های دیگر هم می‌رسد. می‌توانی آن را از «جزئیات» همان دانش برداری.</p>}
         {e.count > 1 && <p className="body-sm text-text-subtle">{formatNumber(e.count)} رابطه در این خط جمع شده‌اند.</p>}
@@ -78,7 +78,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
   if (p.selection.length > 1) {
     return (
       <div className="flex flex-col gap-stack-sm" data-testid="inspector-multi">
-        <h3 className="heading-xs text-text-default">{formatNumber(p.selection.length)} مورد انتخاب شده</h3>
+        <h3 className="title-3 text-text-default">{formatNumber(p.selection.length)} مورد انتخاب شده</h3>
         <ul className="flex flex-col gap-stack-xs">{p.selection.slice(0, 8).map((id) => <li key={id}><button type="button" className="body-sm text-start text-text-default underline-offset-2 hover:underline" onClick={() => p.onSelect(id)}>{titleOf(id)}</button></li>)}</ul>
         {p.selection.length > 8 && <p className="body-sm text-text-subtle">و {formatNumber(p.selection.length - 8)} مورد دیگر.</p>}
         <div className="flex flex-wrap gap-inline-xs">
@@ -94,7 +94,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
       <div className="flex flex-col gap-stack-md" data-testid="inspector-empty">
         <div className="flex flex-col gap-stack-xs">
           <span className="label-sm text-text-subtle">چیدمان «{LAYOUT_FA[scene.layout]}»</span>
-          <h3 className="heading-xs text-text-default">{about.question}</h3>
+          <h3 className="title-3 text-text-default">{about.question}</h3>
           <p className="body-sm text-text-subtle">{about.what}</p>
         </div>
         {/* choosing several cards was only in the «؟» shortcuts (decisions.md §۴۹): said once here, where the result appears */}
@@ -121,8 +121,8 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     const moveBtn = <Button key="move" size="sm" variant="secondary" iconStart="Link2" onClick={() => p.onActions(o.id)}>انتقال و اتصال</Button>;
     return (
       <div key={o.id} className="flex flex-col gap-stack-sm" data-testid="inspector-object">
-        <h3 className="heading-xs text-text-default">{o.title}</h3>
-        <p className="body-md text-text-default" data-testid="inspector-about">{aboutSentence(o, nodeLabel(o.nodeId), { review: item.review, expired: item.expired })}</p>
+        <h3 className="title-3 text-text-default">{o.title}</h3>
+        <p className="body text-text-default" data-testid="inspector-about">{aboutSentence(o, nodeLabel(o.nodeId), { review: item.review, expired: item.expired })}</p>
         {sum && <p className="body-sm text-text-subtle" data-testid="inspector-summary">{sum.sentence}</p>}
         {/* at most two actions in the first view; everything else is one click away under «بیشتر» */}
         <div className="flex flex-wrap gap-inline-xs" data-testid="inspector-actions">
@@ -137,7 +137,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           />
         </DetailSection>
         <DetailSection title="بیشتر" count={0}>
-          <p className="body-md whitespace-pre-wrap text-text-default">{o.content.length > 400 ? `${o.content.slice(0, 400)}…` : o.content}</p>
+          <p className="body whitespace-pre-wrap text-text-default">{o.content.length > 400 ? `${o.content.slice(0, 400)}…` : o.content}</p>
           <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.assumption && <Badge intent="neutral" icon={false}>فرض</Badge>}{item.expired && <Badge intent="neutral" icon={false}>قدیمی</Badge>}</div>
           <div className="flex flex-wrap gap-inline-xs">
             {(item.review || p.onLineage) && moveBtn}
@@ -149,12 +149,12 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     );
   }
   if (item.kind === 'node') return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="heading-xs text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد در این بخش؛ یک جعبهٔ دامنه است و ترتیب ندارد.</p></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="title-3 text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد در این بخش؛ یک جعبهٔ دامنه است و ترتیب ندارد.</p></div>
   );
   if (item.kind === 'note') return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body-md whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">یادداشت دانش نیست و در خروجی‌ها و بسته‌ها نمی‌آید.</p></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">یادداشت دانش نیست و در خروجی‌ها و بسته‌ها نمی‌آید.</p></div>
   );
   return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="heading-xs text-text-default">{item.label}</h3>{item.review && <Caution>نیاز به بازبینی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی (برای خوانایی یک‌جا جمع شده‌اند).` : 'خروجی ساخته‌شده از Context؛ با تغییر Context قدیمی می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>نیاز به بازبینی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی (برای خوانایی یک‌جا جمع شده‌اند).` : 'خروجی ساخته‌شده از Context؛ با تغییر Context قدیمی می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
   );
 };

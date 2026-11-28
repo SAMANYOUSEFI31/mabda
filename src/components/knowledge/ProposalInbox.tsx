@@ -71,7 +71,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   if (rows.length === 0) {
     return (
       <Card padding="md" id="proposal-inbox" className="flex flex-col justify-between gap-inline-md md:flex-row md:items-center" aria-label="صندوق پیشنهادها">
-        <p className="body-md text-text-subtle">صندوق پیشنهادها خالی است. هر چیزی که وارد کنی و هنوز تأیید نشده باشد اینجا منتظر تأیید تو می‌ماند.</p>
+        <p className="body text-text-subtle">صندوق پیشنهادها خالی است. هر چیزی که وارد کنی و هنوز تأیید نشده باشد اینجا منتظر تأیید تو می‌ماند.</p>
         {actions}
       </Card>
     );
@@ -84,7 +84,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
           {/* one count format everywhere: «عنوان (n)» (§۳۸) */}
           {nested
             ? <h3 className="headline text-text-default">پیشنهادها ({formatNumber(pending.length)})</h3>
-            : <h2 className="heading-sm text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
+            : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
           <p className="body-sm text-text-subtle">پیشنهادها، فایل‌ها و متن‌های واردشده اینجا می‌مانند. تا تأیید نکنی واقعیت نیستند و به‌عنوان واقعیت به هیچ ابزاری داده نمی‌شوند.</p>
         </div>
         {actions}
@@ -113,7 +113,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                       <BeforeAfter before={ctx.replaces.content} after={o.content} />
                     </div>
                   ) : o.content.trim() !== o.title.trim() && (
-                    <p className="body-md text-text-default">{o.content}</p>
+                    <p className="body text-text-default">{o.content}</p>
                   )}
                   {!ctx.replaces && ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">

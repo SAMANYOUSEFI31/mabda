@@ -31,7 +31,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
       {lines.map((raw, i) => {
         if (!raw.trim()) return <div key={i} className="h-stack-sm" aria-hidden="true" />;
         // the 2nd, 3rd… line of ONE thought: it is part of the thought above, so no badge and no marker menu of its own
-        if (continued.has(i)) return <p key={i} data-line={i} className="body-md ps-inset-lg whitespace-pre-wrap text-text-default">{raw.replace(/\\\s*$/, '')}</p>;
+        if (continued.has(i)) return <p key={i} data-line={i} className="body ps-inset-lg whitespace-pre-wrap text-text-default">{raw.replace(/\\\s*$/, '')}</p>;
         const kind = kindOfLine(raw);
         const explicit = !!items.get(i) && !items.get(i)!.inferred;
         const shown = (explicit ? displayLine(raw) : raw).replace(/\\\s*$/, '');
@@ -45,7 +45,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
             onPointerMove={() => window.clearTimeout(press.current)}
             onPointerCancel={() => window.clearTimeout(press.current)}
           >
-            <p className="body-md min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">
+            <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">
               {kind && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
               {shown}
             </p>

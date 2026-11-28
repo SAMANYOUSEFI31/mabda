@@ -55,7 +55,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
           hint={like.length ? 'آن‌هایی که نامشان شبیه این عدد است اول آمده‌اند.' : undefined}
           options={[{ value: '', label: 'انتخاب کن' }, ...candidates.map((c) => ({ value: c.object.id, label: c.object.title }))]}
         />
-      ) : <p className="body-md text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ حقیقت تازه‌ای با همین نام بساز.</p>}
+      ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ حقیقت تازه‌ای با همین نام بساز.</p>}
     </Dialog>
   );
 };

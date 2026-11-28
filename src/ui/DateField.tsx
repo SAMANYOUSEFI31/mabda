@@ -78,12 +78,12 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
 
   return (
     <div className={cx('mb-field', err && 'is-invalid', className)} ref={root}>
-      <label htmlFor={id} className="mb-field__label label-md">{label}</label>
+      <label htmlFor={id} className="mb-field__label label">{label}</label>
       <span className="mb-datefield">
         <input
           id={id} type="text" inputMode="text" autoComplete="off" value={shown} placeholder="مثلاً ۲۰ آبان"
           aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-err` : hint ? `${id}-hint` : undefined}
-          className="mb-field__input body-md"
+          className="mb-field__input body"
           onChange={(e) => { setText(e.target.value); setBad(false); }}
           onBlur={(e) => { if (text !== null) commit(e.target.value); }}
           onKeyDown={(e) => { if (e.key === 'Enter' && text !== null) { e.preventDefault(); commit(text); } }}
@@ -94,7 +94,7 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
         <div role="dialog" aria-label={`تقویم ${J_MONTHS[j.jm - 1]} ${formatNumber(j.jy).replace(/٬/g, '')}`} className="mb-popover__panel mb-cal" onKeyDown={move}>
           <div className="mb-cal__head">
             <IconButton icon="ChevronRight" label="ماه قبل" size="sm" variant="ghost" onClick={() => setCursor(addMonths(cursor, -1))} />
-            <span className="label-md" aria-live="polite">{J_MONTHS[j.jm - 1]} {formatNumber(j.jy).replace(/٬/g, '')}</span>
+            <span className="label" aria-live="polite">{J_MONTHS[j.jm - 1]} {formatNumber(j.jy).replace(/٬/g, '')}</span>
             <IconButton icon="ChevronLeft" label="ماه بعد" size="sm" variant="ghost" onClick={() => setCursor(addMonths(cursor, 1))} />
           </div>
           <div role="grid" ref={grid} className="mb-cal__grid">

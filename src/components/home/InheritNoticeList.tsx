@@ -30,7 +30,7 @@ export const InheritNoticeList: React.FC<Props> = ({ notices, onSeen, onOpenSect
   const shown = all ? notices : notices.slice(0, max);
   return (
     <section className="flex flex-col gap-stack-sm" aria-label="اثر تغییرها در زیربخش‌ها" data-testid="inherit-notices">
-      <h3 className="label-md text-text-subtle">اثر در زیربخش‌ها</h3>
+      <h3 className="label text-text-subtle">اثر در زیربخش‌ها</h3>
       <ul className="flex flex-col gap-stack-sm">
         {shown.map((n) => (
           <li key={n.key} className="flex flex-col gap-stack-xs rounded-control-sm bg-surface-sunken p-inset-md">

@@ -29,7 +29,7 @@ export const StarterDialog: React.FC<Props> = ({ open, samplesCount, onClose, on
         <Alert intent="info">نمونه‌ها «دانش» نیستند: به هیچ موتوری (جای خالی، آمادگی، تناقض) و هیچ بسته‌ای نمی‌رسند و در سقف‌ها شمرده نمی‌شوند. هر کدام را ویرایش کنی مال خودت می‌شود.</Alert>
         {STARTERS.map((st) => (
           <div key={st.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
-            <span className="label-md text-text-default">{st.title}</span>
+            <span className="label text-text-default">{st.title}</span>
             <p className="body-sm text-text-subtle">{st.description} · {formatNumber(st.samples.length)} نمونه</p>
             <div><Button size="sm" variant="secondary" iconStart="Plus" loading={busy === st.id} onClick={() => run(st.id, () => onApply(st.id))}>افزودن نمونه‌ها</Button></div>
           </div>

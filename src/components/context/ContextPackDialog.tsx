@@ -60,7 +60,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       }
     >
       {error ? <Alert intent="danger">{error}</Alert> : !pack ? (
-        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body-md">در حال ساخت بسته…</span></div>
+        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body">در حال ساخت بسته…</span></div>
       ) : (
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-wrap items-center gap-inline-sm">

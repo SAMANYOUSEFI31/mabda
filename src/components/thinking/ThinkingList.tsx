@@ -97,7 +97,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} className={cx(entering && 'mb-appear', 'mb-knowledge flex flex-col gap-stack-sm p-inset-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
             <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
-              <span className={`body-md whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
+              <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
               <span className="body-sm text-text-subtle">
                 {THINKING_LABEL[it.kind]}{done ? ' · حقیقت شد' : ''}{nodes ? ` · ${label(it.nodeId)}` : ''}
                 {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? ` · دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
@@ -185,7 +185,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   <ThinkingBadge kind={historyReport?.thought.kind ?? historyItem.kind} />
                   <span className="caption text-text-subtle">وضعیت: {historyReport?.thought.status === 'resolved' ? 'به نتیجه رسیده' : 'باز'}</span>
                 </span>
-                <p className="body-md text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
+                <p className="body text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
               </div>
 
               {historyReport?.entries && historyReport.entries.length > 0 && (
@@ -253,7 +253,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {historyReport?.proposedObject && (
                 <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
                   <span className="label-xs text-text-subtle">دانش پیشنهادی ایجادشده:</span>
-                  <span className="body-md text-text-default">{historyReport.proposedObject.title}</span>
+                  <span className="body text-text-default">{historyReport.proposedObject.title}</span>
                 </div>
               )}
             </div>

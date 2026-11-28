@@ -88,13 +88,18 @@ const audit = () => {
     }
     if (el.matches('button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=menuitem], summary') && !el.matches('input[type=file]')) {
       const r = el.getBoundingClientRect();
-      // phones: a button, icon button or tab is 44 by its own box; an invisible hit area counts only on wider screens
-      const hitPseudo = innerWidth >= 768 ? /mb-btn--sm|mb-iconbtn--sm|mb-tab\b|mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className) : /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      // the TARGET is measured, not the paint (WCAG 2.5.5/2.5.8): a control drawn at 32 or 36 on touch is hit through its invisible
+      // 44px ::after (components.css «target vs paint»); a few form controls carry their hit area on a wrapper (hitPseudo)
+      const hitPseudo = /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      const af = getComputedStyle(el, '::after');
+      const hit = af.content !== 'none' && af.position === 'absolute' ? { width: Math.max(r.width, parseFloat(af.width) || 0), height: Math.max(r.height, parseFloat(af.height) || 0) } : r;
       // controls INSIDE the canvas stage scale with the zoom by design (docs/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
       if (el.closest('[data-testid=canvas-stage]')) continue;
-      // 44 is the touch standard (HIG 44pt, M3 48dp); with a fine pointer a dense list's row may be 36 (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32)
-      const min = !matchMedia('(pointer: coarse)').matches && el.matches('[role=menuitem], [role=treeitem], [role=menuitemradio]') ? 35.5 : 43.5;
-      if ((r.height < min || r.width < 43.5) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
+      // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 28 (desktop apps, Fluent 32/24 compact) and a dense row 32
+      // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 27.5 is the floor there
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      const min = coarse ? 43.5 : 27.5;
+      if ((hit.height < min || hit.width < min) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
         out.touch.push(`${Math.round(r.width)}x${Math.round(r.height)} <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`);
       }
     }

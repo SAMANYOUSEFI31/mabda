@@ -38,7 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   return (
     <Tag
       ref={ref}
-      className={cx('mb-btn', `mb-btn--${variant}`, `mb-btn--${size}`, size === 'lg' ? 'label-lg' : 'label-md',
+      className={cx('mb-btn', `mb-btn--${variant}`, `mb-btn--${size}`, size === 'lg' ? 'label-lg' : 'label',
         fullWidth && 'mb-btn--full', glow && variant === 'primary' && 'mb-btn--glow', spin && 'is-loading', className)}
       aria-busy={loading || undefined}
       data-force={forceState}

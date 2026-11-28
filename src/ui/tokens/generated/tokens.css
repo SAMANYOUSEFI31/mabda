@@ -35,9 +35,9 @@
   --inline-md: var(--space-3);
   --inline-lg: var(--space-4);
   --inline-xl: var(--space-6);
-  --control-sm: 36px;
-  --control-md: 44px;
-  --control-lg: 52px;
+  --control-sm: 32px;
+  --control-md: 36px;
+  --control-lg: 48px;
   --touch-target-min: 44px;
   --touch-target-comfortable: 48px;
   --icon-xs: 12px;
@@ -356,6 +356,8 @@
   --button-secondary-bg-hover: var(--bg-neutral-subtle-hover);
   --button-secondary-border: var(--border-default-hover);
   --button-secondary-shadow: var(--shadow-seated);
+  --button-glyph-sm: var(--icon-md);
+  --button-glyph-md: var(--icon-lg);
   --card-radius: var(--radius-container);
   --card-surface: var(--surface-raised);
   --card-border: var(--border-default);
@@ -367,6 +369,9 @@
   --field-border: var(--border-input);
   --field-border-hover: var(--border-input-hover);
   --field-border-invalid: var(--border-danger);
+  --field-height-sm: 36px;
+  --field-height-md: var(--touch-target-min);
+  --field-height-lg: 48px;
   --badge-radius: var(--radius-pill);
   --badge-height: var(--space-6);
   --tabs-radius: var(--radius-control);
@@ -391,6 +396,21 @@
   --nav-surface: var(--surface-raised);
   --nav-badge-bg: var(--bg-neutral-bold);
   --nav-badge-fg: var(--text-on-neutral);
+  /* type ramp: phone values; the idiom blocks below re-declare them */
+  --type-display-size: 2rem; --type-display-lh: 1.4062; --type-display-weight: 700;
+  --type-title-1-size: 1.5rem; --type-title-1-lh: 1.5; --type-title-1-weight: 700;
+  --type-title-2-size: 1.25rem; --type-title-2-lh: 1.5; --type-title-2-weight: 600;
+  --type-title-3-size: 1.125rem; --type-title-3-lh: 1.5556; --type-title-3-weight: 600;
+  --type-headline-size: 1rem; --type-headline-lh: 1.625; --type-headline-weight: 600;
+  --type-body-reading-size: 1.0625rem; --type-body-reading-lh: 1.8824; --type-body-reading-weight: 400;
+  --type-body-size: 1rem; --type-body-lh: 1.75; --type-body-weight: 400;
+  --type-body-sm-size: 0.875rem; --type-body-sm-lh: 1.7143; --type-body-sm-weight: 400;
+  --type-caption-size: 0.75rem; --type-caption-lh: 1.6667; --type-caption-weight: 400;
+  --type-label-lg-size: 1rem; --type-label-lg-lh: 1.5; --type-label-lg-weight: 500;
+  --type-label-size: 0.875rem; --type-label-lh: 1.4286; --type-label-weight: 500;
+  --type-label-sm-size: 0.75rem; --type-label-sm-lh: 1.5; --type-label-sm-weight: 500;
+  --type-numeric-size: 1.75rem; --type-numeric-lh: 1.4286; --type-numeric-weight: 600;
+  --type-code-size: 0.8125rem; --type-code-lh: 1.6923; --type-code-weight: 400;
 }
 :root.dark {
   color-scheme: dark;
@@ -511,33 +531,55 @@
   --nuqta-brand: #769dfe;
 }
 
-/* type styles (class = token name) */
-.display-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 3.5rem; line-height: 1.4286; font-weight: 700; letter-spacing: 0em; }
-.display-md { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 2.5rem; line-height: 1.4; font-weight: 700; letter-spacing: 0em; }
-.display-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.875rem; line-height: 1.4; font-weight: 700; letter-spacing: 0em; }
-.heading-xl { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 2.25rem; line-height: 1.4444; font-weight: 700; letter-spacing: 0em; }
-.heading-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.75rem; line-height: 1.5; font-weight: 700; letter-spacing: 0em; }
-.heading-md { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.375rem; line-height: 1.5455; font-weight: 600; letter-spacing: 0em; }
-.heading-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.125rem; line-height: 1.6667; font-weight: 600; letter-spacing: 0em; }
-.heading-xs { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.125rem; line-height: 1.6667; font-weight: 600; letter-spacing: 0em; }
-.title { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1rem; line-height: 1.625; font-weight: 600; letter-spacing: 0em; }
-.body-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.8824; font-weight: 400; letter-spacing: 0em; }
-.body-md { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1rem; line-height: 1.75; font-weight: 400; letter-spacing: 0em; }
-.body-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 0.875rem; line-height: 1.7143; font-weight: 400; letter-spacing: 0em; }
-.caption { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 0.75rem; line-height: 1.6667; font-weight: 400; letter-spacing: 0em; }
-.label-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1rem; line-height: 1.5; font-weight: 500; letter-spacing: 0em; }
-.label-md { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 0.875rem; line-height: 1.4286; font-weight: 500; letter-spacing: 0em; }
-.label-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 0.75rem; line-height: 1.5; font-weight: 500; letter-spacing: 0em; }
-.numeric-xl { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 2.25rem; line-height: 1.3333; font-weight: 700; letter-spacing: 0em; }
-.numeric-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.75rem; line-height: 1.4286; font-weight: 600; letter-spacing: 0em; }
-.numeric-md { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.5rem; line-height: 1.4167; font-weight: 600; letter-spacing: 0em; }
-.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: 0.8125rem; line-height: 1.6923; font-weight: 400; letter-spacing: 0em; }
-.display { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 2.25rem; line-height: 1.4444; font-weight: 700; letter-spacing: 0em; }
-.title-1 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.75rem; line-height: 1.5; font-weight: 700; letter-spacing: 0em; }
-.title-2 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.375rem; line-height: 1.5455; font-weight: 600; letter-spacing: 0em; }
-.title-3 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.125rem; line-height: 1.6667; font-weight: 600; letter-spacing: 0em; }
-.headline { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1rem; line-height: 1.625; font-weight: 600; letter-spacing: 0em; }
-.body-reading { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.0625rem; line-height: 1.8824; font-weight: 400; letter-spacing: 0em; }
-.body { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1rem; line-height: 1.75; font-weight: 400; letter-spacing: 0em; }
-.label { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 0.875rem; line-height: 1.4286; font-weight: 500; letter-spacing: 0em; }
-.numeric { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: 1.75rem; line-height: 1.4286; font-weight: 600; letter-spacing: 0em; }
+/* tablet */
+@media (min-width: 768px) and (min-height: 600px) and (not (pointer: fine)) {
+  :root {
+    --type-display-size: 2.25rem; --type-display-lh: 1.4444;
+    --type-title-1-size: 1.75rem; --type-title-1-lh: 1.4286;
+  }
+}
+/* desktop */
+@media (min-width: 768px) and (pointer: fine) {
+  :root {
+    --control-sm: 28px;
+    --control-md: 32px;
+    --control-lg: 40px;
+    --touch-target-min: 32px;
+    --touch-target-comfortable: 36px;
+    --type-display-size: 2.25rem; --type-display-lh: 1.4444;
+    --type-title-1-size: 1.375rem; --type-title-1-lh: 1.4545;
+    --type-title-2-size: 1.125rem; --type-title-2-lh: 1.5556;
+    --type-title-3-size: 1rem; --type-title-3-lh: 1.625;
+    --type-headline-size: 0.9375rem; --type-headline-lh: 1.6;
+    --type-body-reading-size: 1rem; --type-body-reading-lh: 1.875;
+    --type-body-size: 0.9375rem; --type-body-lh: 1.7333;
+    --type-body-sm-size: 0.8125rem; --type-body-sm-lh: 1.6923;
+    --type-caption-size: 0.75rem; --type-caption-lh: 1.6667;
+    --type-label-lg-size: 0.875rem; --type-label-lg-lh: 1.4286;
+    --type-label-size: 0.8125rem; --type-label-lh: 1.5385;
+    --type-label-sm-size: 0.75rem; --type-label-sm-lh: 1.5;
+    --type-numeric-size: 1.5rem; --type-numeric-lh: 1.4167;
+    --type-code-size: 0.75rem; --type-code-lh: 1.6667;
+    --button-glyph-sm: var(--icon-sm);
+    --button-glyph-md: var(--icon-md);
+    --field-height-sm: 28px;
+    --field-height-md: 36px;
+    --field-height-lg: 40px;
+  }
+}
+
+/* type styles (class = token name); a control may set --type-<role>-weight on itself (a filled button: 600) */
+.display { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-display-size); line-height: var(--type-display-lh); font-weight: var(--type-display-weight); letter-spacing: 0em; }
+.title-1 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-title-1-size); line-height: var(--type-title-1-lh); font-weight: var(--type-title-1-weight); letter-spacing: 0em; }
+.title-2 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-title-2-size); line-height: var(--type-title-2-lh); font-weight: var(--type-title-2-weight); letter-spacing: 0em; }
+.title-3 { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-title-3-size); line-height: var(--type-title-3-lh); font-weight: var(--type-title-3-weight); letter-spacing: 0em; }
+.headline { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-headline-size); line-height: var(--type-headline-lh); font-weight: var(--type-headline-weight); letter-spacing: 0em; }
+.body-reading { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-body-reading-size); line-height: var(--type-body-reading-lh); font-weight: var(--type-body-reading-weight); letter-spacing: 0em; }
+.body { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-body-size); line-height: var(--type-body-lh); font-weight: var(--type-body-weight); letter-spacing: 0em; }
+.body-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); font-weight: var(--type-body-sm-weight); letter-spacing: 0em; }
+.caption { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-caption-size); line-height: var(--type-caption-lh); font-weight: var(--type-caption-weight); letter-spacing: 0em; }
+.label-lg { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-label-lg-size); line-height: var(--type-label-lg-lh); font-weight: var(--type-label-lg-weight); letter-spacing: 0em; }
+.label { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-label-size); line-height: var(--type-label-lh); font-weight: var(--type-label-weight); letter-spacing: 0em; }
+.label-sm { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-label-sm-size); line-height: var(--type-label-sm-lh); font-weight: var(--type-label-sm-weight); letter-spacing: 0em; }
+.numeric { font-family: Vazirmatn, 'Vazirmatn Latin', Tahoma, system-ui, sans-serif; font-size: var(--type-numeric-size); line-height: var(--type-numeric-lh); font-weight: var(--type-numeric-weight); letter-spacing: 0em; }
+.code { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace; font-size: var(--type-code-size); line-height: var(--type-code-lh); font-weight: var(--type-code-weight); letter-spacing: 0em; }

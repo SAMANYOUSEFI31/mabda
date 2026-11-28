@@ -117,8 +117,8 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
   return (
     <section className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={MX.monitorTitle} data-testid="monitor-panel">
       <div className="flex flex-col gap-stack-xs">
-        <h3 className="title text-text-default">{MX.monitorTitle}{metric.cadence ? ` · ${CADENCE_FA[metric.cadence]}` : ''}</h3>
-        <p className="body-md text-text-default" data-testid="monitor-last">
+        <h3 className="headline text-text-default">{MX.monitorTitle}{metric.cadence ? ` · ${CADENCE_FA[metric.cadence]}` : ''}</h3>
+        <p className="body text-text-default" data-testid="monitor-last">
           {last ? `${MX.last}: ${formatNumber(last.value, 2)}${unit} · ${formatJalaliDate(last.at)}` : MX.noNumbers}
           {metric.target !== undefined ? ` · ${MX.targetLine}: ${formatNumber(metric.target, 2)}${unit}` : ''}
         </p>

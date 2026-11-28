@@ -139,17 +139,17 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
           <div className="flex flex-col gap-stack-lg" aria-live="polite">
             {result.counts.total === 0 ? (
               <div className="rounded-control border border-border-subtle bg-surface-sunken p-inset-lg" data-testid="compare-empty">
-                <p className="body-md text-text-default">{mode === 'pending' ? 'چیزی در انتظار تأیید نیست؛ حقیقت همین است که هست.' : 'در این بازه چیزی عوض نشده است.'}</p>
+                <p className="body text-text-default">{mode === 'pending' ? 'چیزی در انتظار تأیید نیست؛ حقیقت همین است که هست.' : 'در این بازه چیزی عوض نشده است.'}</p>
               </div>
             ) : (
               <>
                 <div className="flex flex-col gap-stack-xs" data-testid="compare-summary">
-                  <p className="heading-xs text-text-default">{summarySentence(counted ?? result, formatNumber)}</p>
+                  <p className="title-3 text-text-default">{summarySentence(counted ?? result, formatNumber)}</p>
                   {top && <p className="body-sm text-text-subtle">مهم‌ترین: «{(top.after ?? top.before)!.title}» — {top.kinds.map((k) => KIND_FA[k]).join('، ')}</p>}
                 </div>
                 {outputs.length > 0 && (
                   <section className="flex flex-col gap-stack-xs rounded-control border border-border-warning-subtle bg-bg-warning-subtle p-inset-md" aria-label="خروجی‌های اثرپذیر" data-testid="compare-outputs">
-                    <h3 className="label-md text-text-default">{formatNumber(outputs.length)} خروجی از این تغییرها قدیمی می‌شود</h3>
+                    <h3 className="label text-text-default">{formatNumber(outputs.length)} خروجی از این تغییرها قدیمی می‌شود</h3>
                     <ul className="flex flex-col gap-stack-xs">{outputs.slice(0, 6).map((o) => <li key={o.id} className="body-sm text-text-default">{o.title} <span className="text-text-subtle">— از روی «{o.because.slice(0, 2).join('»، «')}»{o.because.length > 2 ? ` و ${formatNumber(o.because.length - 2)} مورد دیگر` : ''}</span></li>)}</ul>
                     {p.onOpenAssets && <div><Button size="sm" variant="ghost" iconStart="Package" onClick={() => { p.onClose(); p.onOpenAssets?.(); }}>باز کردن خروجی‌ها</Button></div>}
                   </section>
@@ -171,7 +171,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                                       <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
                                         {d.kinds.map((k) => <Badge key={k} icon={false}>{KIND_FA[k]}</Badge>)}
-                                        <span className="label-md text-text-default">{it.title}</span><TypeBadge value={it.type} iconOnly />
+                                        <span className="label text-text-default">{it.title}</span><TypeBadge value={it.type} iconOnly />
                                       </span>
                                       {byId.has(d.id) && <Button size="sm" variant="ghost" onClick={() => open(d)}>جزئیات و تاریخچه</Button>}
                                     </div>

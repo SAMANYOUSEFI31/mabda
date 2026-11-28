@@ -101,32 +101,17 @@ Every number the design-system docs rely on, resolved from the DTCG source for b
 
 | style | size | weight | line-height |
 | --- | --- | --- | --- |
-| `display-lg` | 3.5rem (56px) | 700 | 1.4286 |
-| `display-md` | 2.5rem (40px) | 700 | 1.4 |
-| `display-sm` | 1.875rem (30px) | 700 | 1.4 |
-| `heading-xl` | 2.25rem (36px) | 700 | 1.4444 |
-| `heading-lg` | 1.75rem (28px) | 700 | 1.5 |
-| `heading-md` | 1.375rem (22px) | 600 | 1.5455 |
-| `heading-sm` | 1.125rem (18px) | 600 | 1.6667 |
-| `heading-xs` | 1.125rem (18px) | 600 | 1.6667 |
-| `title` | 1rem (16px) | 600 | 1.625 |
-| `body-lg` | 1.0625rem (17px) | 400 | 1.8824 |
-| `body-md` | 1rem (16px) | 400 | 1.75 |
-| `body-sm` | 0.875rem (14px) | 400 | 1.7143 |
-| `caption` | 0.75rem (12px) | 400 | 1.6667 |
-| `label-lg` | 1rem (16px) | 500 | 1.5 |
-| `label-md` | 0.875rem (14px) | 500 | 1.4286 |
-| `label-sm` | 0.75rem (12px) | 500 | 1.5 |
-| `numeric-xl` | 2.25rem (36px) | 700 | 1.3333 |
-| `numeric-lg` | 1.75rem (28px) | 600 | 1.4286 |
-| `numeric-md` | 1.5rem (24px) | 600 | 1.4167 |
-| `code` | 0.8125rem (13px) | 400 | 1.6923 |
-| `display` | 2.25rem (36px) | 700 | 1.4444 |
-| `title-1` | 1.75rem (28px) | 700 | 1.5 |
-| `title-2` | 1.375rem (22px) | 600 | 1.5455 |
-| `title-3` | 1.125rem (18px) | 600 | 1.6667 |
+| `display` | 2rem (32px) | 700 | 1.4062 |
+| `title-1` | 1.5rem (24px) | 700 | 1.5 |
+| `title-2` | 1.25rem (20px) | 600 | 1.5 |
+| `title-3` | 1.125rem (18px) | 600 | 1.5556 |
 | `headline` | 1rem (16px) | 600 | 1.625 |
 | `body-reading` | 1.0625rem (17px) | 400 | 1.8824 |
 | `body` | 1rem (16px) | 400 | 1.75 |
+| `body-sm` | 0.875rem (14px) | 400 | 1.7143 |
+| `caption` | 0.75rem (12px) | 400 | 1.6667 |
+| `label-lg` | 1rem (16px) | 500 | 1.5 |
 | `label` | 0.875rem (14px) | 500 | 1.4286 |
+| `label-sm` | 0.75rem (12px) | 500 | 1.5 |
 | `numeric` | 1.75rem (28px) | 600 | 1.4286 |
+| `code` | 0.8125rem (13px) | 400 | 1.6923 |

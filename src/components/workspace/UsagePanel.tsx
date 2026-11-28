@@ -37,7 +37,7 @@ export const UsagePanel: React.FC<Props> = ({ workspaceId, refreshKey }) => {
         {rows.map((m) => (
           <Card key={m.key} padding="lg" className="flex flex-col gap-stack-sm">
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <span className="label-md text-text-default">{m.label}</span>
+              <span className="label text-text-default">{m.label}</span>
               {m.exceeded ? <Caution tone="danger">پر شد</Caution> : m.nearLimit ? <Caution>نزدیک سقف</Caution> : null}
             </div>
             <Progress value={Math.min(m.used, m.limit)} max={m.limit} label={m.label} showValue={false} intent={m.exceeded || m.nearLimit ? 'warning' : 'neutral'} />

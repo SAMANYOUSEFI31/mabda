@@ -224,7 +224,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         // whole name is in the menu it opens). The sidebar keeps the full-width row with the chevron at its end (a switcher row)
         <button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} className={`flex min-h-touch min-w-space-0 items-center gap-inline-sm rounded-control px-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed ${compact ? 'max-w-full' : 'w-full'}`}>
           <BrandMark size={compact ? 'sm' : undefined} />
-          <span className={compact ? 'body-sm min-w-space-0 truncate text-text-subtle' : 'label-md min-w-space-0 flex-1 truncate text-text-default'}>{currentWorkspace.name}</span>
+          <span className={compact ? 'body-sm min-w-space-0 truncate text-text-subtle' : 'label min-w-space-0 flex-1 truncate text-text-default'}>{currentWorkspace.name}</span>
           <Icon name="ChevronsUpDown" size="md" className="shrink-0 text-icon-subtle" />
         </button>
       )}
@@ -244,7 +244,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         {/* VIS-02: «افزودن» has one face on every device, the ink of the phone bar's tile; here it heads the places it adds to */}
         {p.addAction && <Button variant="inverse" iconStart="Plus" fullWidth aria-keyshortcuts="N" onClick={p.addAction.onClick}>{p.addAction.label}</Button>}
 
-        <button type="button" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" className="label-md flex min-h-touch w-full items-center gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-md text-start text-text-subtle transition-colors hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed">
+        <button type="button" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" className="label flex min-h-touch w-full items-center gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-md text-start text-text-subtle transition-colors hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed">
           <Icon name="Search" size="lg" className="text-icon-subtle" />
           <span className="flex-1">جستجو</span>
           <span className="caption text-text-subtlest" dir="ltr">{SEARCH_KEYS}</span>
@@ -277,7 +277,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
             <button type="button" aria-label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} className="flex min-h-touch w-full items-center gap-inline-md rounded-control p-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
               <span className="grid size-control-sm shrink-0 place-items-center rounded-control-sm bg-bg-neutral-subtle text-icon-subtle"><Icon name="User" size="lg" /></span>
               <span className="min-w-space-0 flex-1">
-                <span className="label-md block truncate text-text-default">حساب من</span>
+                <span className="label block truncate text-text-default">حساب من</span>
                 <span className="body-sm block truncate whitespace-nowrap text-text-subtle">{accountLine}</span>
               </span>
               <Icon name="ChevronsUpDown" size="md" className="text-icon-subtle" />
@@ -292,7 +292,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const close = () => setDrawer(false);
   const drawerRow = (it: MenuItem, i: number) => it.divider ? <div key={i} role="separator" className="my-stack-xs border-t border-border-default" /> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`drawer-choice-${i}`} /> : (
     <button key={i} type="button" onClick={() => { it.onSelect?.(); close(); }}
-      className="flex min-h-touch w-full items-center gap-inline-md rounded-control px-inset-md text-start body-md text-text-default hover:bg-interaction-hover active:bg-interaction-pressed">
+      className="flex min-h-touch w-full items-center gap-inline-md rounded-control px-inset-md text-start body text-text-default hover:bg-interaction-hover active:bg-interaction-pressed">
       {it.icon ? <Icon name={it.icon as IconName} size="md" /> : <span className="inline-block w-icon-md" aria-hidden="true" />}
       <span>{it.label}</span>
     </button>

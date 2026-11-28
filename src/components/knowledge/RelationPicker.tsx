@@ -30,7 +30,7 @@ export const RelationPicker: React.FC<Props> = ({ label, hint, options, selected
   }, [q, options, selected]);
   return (
     <div className="flex flex-col gap-stack-xs" role="group" aria-label={label}>
-      <span className="label-md text-text-default">{label}{selected.length ? ` (${formatNumber(selected.length)})` : ''}</span>
+      <span className="label text-text-default">{label}{selected.length ? ` (${formatNumber(selected.length)})` : ''}</span>
       <p className="body-sm text-text-subtle">{hint}</p>
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-inline-xs">
@@ -42,7 +42,7 @@ export const RelationPicker: React.FC<Props> = ({ label, hint, options, selected
         <ul className="flex flex-col gap-stack-xs" aria-label={`نتیجهٔ جستجو برای ${label}`}>
           {matches.map((o) => (
             <li key={o.id} className="flex items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
-              <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs"><span className="body-md text-text-default">{o.title}</span><TypeBadge value={o.type} iconOnly /></span>
+              <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs"><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} iconOnly /></span>
               <Button type="button" size="sm" variant="ghost" iconStart="Plus" onClick={() => { onChange([...selected, o.id]); setQ(''); }}>افزودن</Button>
             </li>
           ))}

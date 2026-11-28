@@ -25,7 +25,7 @@ export const ClosedSection: React.FC<Props> = ({ title, count, defaultOpen = fal
   const id = useId();
   return (
     <div className="flex flex-col gap-stack-xs">
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="label-md flex min-h-touch w-full items-center justify-between gap-inline-sm rounded-control-sm px-inset-sm text-start text-text-default hover:bg-bg-neutral-subtle">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="label flex min-h-touch w-full items-center justify-between gap-inline-sm rounded-control-sm px-inset-sm text-start text-text-default hover:bg-bg-neutral-subtle">
         <span>{title}{count ? ` (${formatNumber(count)})` : ''}</span>
         <Icon name={open ? 'ChevronUp' : 'ChevronDown'} size="sm" className="shrink-0 text-icon-subtle" />
       </button>

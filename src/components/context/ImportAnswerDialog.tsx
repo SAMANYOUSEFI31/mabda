@@ -164,7 +164,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                     <div className="flex flex-wrap items-center gap-inline-sm">
                       <Badge icon={false}>{KIND_FA[b.kind]}</Badge>
-                      <span className="label-md text-text-default">{b.title}</span>
+                      <span className="label text-text-default">{b.title}</span>
                     </div>
                     {b.done ? <Badge icon="Check">{b.done}</Badge> : (
                       <div className="flex flex-wrap items-center gap-inline-xs">

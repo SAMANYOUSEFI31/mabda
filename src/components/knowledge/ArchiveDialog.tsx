@@ -76,7 +76,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
             ? <EmptyState title="بایگانی دانش خالی است" description="دانشی که بایگانی می‌کنی اینجا می‌ماند؛ تاریخچه و منشأش سالم است." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="دانش بایگانی‌شده" data-testid="archive-knowledge">
               {data.objects.map((o) => row(o.id,
-                <><span className="body-md text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
+                <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
                 <>{nodeLabel(o.nodeId)} · {formatJalaliDate(o.updatedAt)}</>,
                 <>
                   {o.status === 'Archived' && data.restoreTo?.[o.id] && (
@@ -89,13 +89,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
           {data && section === 'removals' && (data.removals.length === 0
             ? <EmptyState title="حذف تازه‌ای نیست" description="بخشی که حذف یا با شاخه‌اش بایگانی کنی تا وقتی برنگردانی اینجا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="حذف‌های اخیر">
-              {data.removals.map((r) => row(r.id, <span className="body-md text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
+              {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0
             ? <EmptyState title="خروجی بایگانی‌شده‌ای نیست" description="خروجی‌ای که بایگانی کنی از فهرست و از شمار «قدیمی» بیرون می‌رود و اینجا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="خروجی‌های بایگانی‌شده">
-              {data.deliverables.map((d: GeneratedDeliverable) => row(d.id, <span className="body-md text-text-default">{d.title}</span>, formatJalaliDate(d.archivedAt ?? d.createdAt),
+              {data.deliverables.map((d: GeneratedDeliverable) => row(d.id, <span className="body text-text-default">{d.title}</span>, formatJalaliDate(d.archivedAt ?? d.createdAt),
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === d.id} onClick={() => run(d.id, () => dataApi.restoreDeliverable(workspaceId, d.id), `«${d.title}» برگشت.`)}>برگردان</Button>
                   <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف دائمی «${d.title}»`} onClick={() => setDropOut(d)}>حذف دائمی…</Button>
@@ -104,7 +104,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
           {section === 'workspaces' && (archivedWs.length === 0
             ? <EmptyState title="فضا بایگانی‌شده‌ای نیست" description="فضایی که بایگانی کنی از منو بیرون می‌رود و همهٔ داده‌اش می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="فضاهای کاری بایگانی‌شده">
-              {archivedWs.map((w) => row(w.id, <><span className="body-md text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
+              {archivedWs.map((w) => row(w.id, <><span className="body text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === w.id} onClick={() => run(w.id, async () => { onWorkspacesChange((await dataApi.archiveWorkspace(w.id, false)).workspaces); }, `«${w.name}» برگشت.`)}>برگردان</Button>
                   <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف دائمی فضای «${w.name}»`} onClick={() => setDeleteWs(w)}>حذف دائمی…</Button>

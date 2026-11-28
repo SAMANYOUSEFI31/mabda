@@ -122,7 +122,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
           <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>قدیمی</Caution>}</span>
         )}
         {marks && item.kind === 'note' && <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>یادداشت</Badge></span>}
-        <span data-card-title="" className={`body-sm ${mid ? '' : 'line-clamp-2'} ${p.dimmed ? 'text-text-subtle' : 'text-text-default'} ${item.kind === 'node' ? 'label-md' : ''}`} style={m ? clampLines(m.lines) : undefined}>{item.label}</span>
+        <span data-card-title="" className={`body-sm ${mid ? '' : 'line-clamp-2'} ${p.dimmed ? 'text-text-subtle' : 'text-text-default'} ${item.kind === 'node' ? 'label' : ''}`} style={m ? clampLines(m.lines) : undefined}>{item.label}</span>
         {lod === 'near' && item.summary && item.kind !== 'node' && <span className="body-sm line-clamp-1 text-text-subtle">{item.summary}</span>}
       </div>
     </div>

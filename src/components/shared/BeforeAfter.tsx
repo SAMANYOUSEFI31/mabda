@@ -15,7 +15,7 @@ const Side: React.FC<{ title: string; segments: DiffSegment[]; mark: 'del' | 'ad
   <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs border-s border-border-default ps-inset-md">
     <span className="label-sm text-text-subtle">{title}</span>
     {segments.length === 0 ? <p className="body-sm text-text-subtlest">{empty}</p> : (
-      <p dir="auto" className="body-md whitespace-pre-wrap break-words text-text-default">
+      <p dir="auto" className="body whitespace-pre-wrap break-words text-text-default">
         {segments.map((s, i) => s.kind === mark
           ? <mark key={i} className={mark === 'del' ? DEL : ADD}>{s.text}</mark>
           : <span key={i}>{s.text}</span>)}
@@ -27,7 +27,7 @@ const Side: React.FC<{ title: string; segments: DiffSegment[]; mark: 'del' | 'ad
 /** one text with the edits in place (a phone): what went is struck, what came is underlined, like a tracked change; a screen reader
  *  hears «حذف:» / «افزوده:» before each, since <del>/<ins> alone are not announced everywhere */
 const Merged: React.FC<{ segments: DiffSegment[] }> = ({ segments }) => (
-  <p dir="auto" className="body-md whitespace-pre-wrap break-words text-text-default" data-testid="diff-merged">
+  <p dir="auto" className="body whitespace-pre-wrap break-words text-text-default" data-testid="diff-merged">
     {segments.map((s, i) => s.kind === 'same' ? <span key={i}>{s.text}</span>
       : s.kind === 'del' ? <React.Fragment key={i}><del className={DEL}><span className="sr-only">حذف: </span>{s.text}</del>{segments[i + 1]?.kind === 'add' && !/\s$/.test(s.text) ? ' ' : null}</React.Fragment>
       : <ins key={i} className={ADD}><span className="sr-only">افزوده: </span>{s.text}</ins>)}

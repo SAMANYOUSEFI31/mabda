@@ -60,7 +60,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
             <div className="flex flex-col gap-stack-md">
               {left.map(([reason, list]) => (
                 <section key={reason} aria-label={LEFT_REASON_FA[reason]} className="flex flex-col gap-stack-xs">
-                  <h4 className="label-md text-text-default">{LEFT_REASON_FA[reason]} <Badge intent="neutral" icon={false}>{formatNumber(list.length)}</Badge></h4>
+                  <h4 className="label text-text-default">{LEFT_REASON_FA[reason]} <Badge intent="neutral" icon={false}>{formatNumber(list.length)}</Badge></h4>
                   <ul className="flex flex-col gap-stack-xs">
                     {list.slice(0, shown).map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-inline-sm">

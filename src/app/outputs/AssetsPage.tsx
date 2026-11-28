@@ -122,7 +122,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
 function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedSpecId, setActiveTab }: Pick<AssetsPageProps, 'specs' | 'openSpecEditor' | 'setIsSpecLibraryOpen' | 'setSelectedSpecId' | 'setActiveTab'>) {
   return (
     <section className="flex flex-col gap-stack-md" aria-label="بساز" data-testid="outputs-build">
-      <h2 className="heading-sm text-text-default">بساز</h2>
+      <h2 className="title-3 text-text-default">بساز</h2>
       {specs.length === 0 ? (
         <EmptyState title="هنوز چیزی برای ساختن انتخاب نکرده‌ای" description="از کتابخانه یکی را بردار یا خودت یکی بنویس." action={<Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button>} />
       ) : (

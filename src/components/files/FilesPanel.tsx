@@ -68,7 +68,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
     <Card panel className="flex flex-col gap-stack-md">
       <div className="flex flex-col justify-between gap-inline-md sm:flex-row sm:items-start">
         <div className="flex flex-col gap-stack-xs">
-          <h2 className="heading-sm text-text-default">فایل‌ها</h2>
+          <h2 className="title-3 text-text-default">فایل‌ها</h2>
           <p className="body-sm text-text-subtle">
             {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'txt، md، pdf و docx تا ۲۵ مگابایت. فایل‌ها کنار دانشت نگه داشته می‌شوند.'}
           </p>
@@ -102,7 +102,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
             <li key={f.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                 <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
-                  <span className="label-md text-text-default">{f.name}</span>
+                  <span className="label text-text-default">{f.name}</span>
                   {managed && <Badge icon={false}>{STATUS[f.status].label}</Badge>}
                   <span className="body-sm text-text-subtle">{nodeLabel(f.nodeId) ? `${nodeLabel(f.nodeId)} · ` : ''}{kb(f.sizeBytes)}{managed ? ` · حدود ${formatNumber(f.tokens)} توکن${f.chunkCount ? ` · ${formatNumber(f.chunkCount)} قطعه` : ''}` : ''}</span>
                 </div>

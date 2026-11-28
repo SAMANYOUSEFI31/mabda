@@ -19,7 +19,7 @@ export function warmMarkdown(): Promise<unknown> { return fetchImpl().catch(() =
 function Plain({ children, className, variant = 'compact' }: MarkdownProps) {
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <p dir="auto" className="body-md whitespace-pre-wrap text-text-default">{children}</p>
+      <p dir="auto" className="body whitespace-pre-wrap text-text-default">{children}</p>
     </div>
   );
 }

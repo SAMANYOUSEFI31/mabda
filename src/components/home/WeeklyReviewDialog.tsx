@@ -95,12 +95,12 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       </ol>
 
       {step === 0 && (
-        data.digest.total === 0 ? <p className="body-md text-text-subtle">در این هفته چیزی عوض نشده است.</p> : (
+        data.digest.total === 0 ? <p className="body text-text-subtle">در این هفته چیزی عوض نشده است.</p> : (
           <div className="flex flex-col gap-stack-md">
-            <p className="body-md text-text-default">{formatNumber(data.digest.total)} تغییر در هفتهٔ اخیر{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
+            <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر در هفتهٔ اخیر{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
             {data.digest.groups.map((g) => (
               <section key={g.key} aria-label={`تغییرهای ${ACTOR_FA[g.actor]}`} className="flex flex-col gap-stack-xs">
-                <h3 className="title text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)}</h3>
+                <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)}</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {g.entries.slice(0, 6).map((e) => (
                     <li key={e.change.id} className="body-sm flex flex-wrap items-center justify-between gap-inline-sm text-text-default">
@@ -118,13 +118,13 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       )}
 
       {step === 1 && (
-        reviewsLeft.length === 0 ? <p className="body-md text-text-subtle">چیزی نیاز به بازبینی ندارد.</p> : (
+        reviewsLeft.length === 0 ? <p className="body text-text-subtle">چیزی نیاز به بازبینی ندارد.</p> : (
           <div className="flex flex-col gap-stack-md">
             <div><Button size="sm" variant="secondary" loading={busy === 'all-reviews'} onClick={() => run('all-reviews', reviewsLeft.map((r) => r.object.id), onAcceptReview)}>همه را بدون تغییر بپذیر ({formatNumber(reviewsLeft.length)})</Button></div>
             <ul className="flex flex-col gap-stack-sm">
               {reviewsLeft.map((r) => (
                 <li key={r.object.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md sm:flex-row sm:items-center sm:justify-between">
-                  <span className="body-md text-text-default">«{r.object.title}» به {r.dependencyTitles.map((t) => `«${t}»`).join('، ')} وابسته است و آن تغییر کرده.</span>
+                  <span className="body text-text-default">«{r.object.title}» به {r.dependencyTitles.map((t) => `«${t}»`).join('، ')} وابسته است و آن تغییر کرده.</span>
                   <span className="flex gap-inline-xs">
                     <Button size="sm" variant="ghost" onClick={() => open(r.object.id)}>باز کردن</Button>
                     <Button size="sm" variant="secondary" loading={busy === r.object.id} onClick={() => run(r.object.id, [r.object.id], onAcceptReview)}>بدون تغییر بپذیر</Button>
@@ -137,16 +137,16 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       )}
 
       {step === 2 && (
-        data.waiting.ready.length + data.waiting.blocked.length + data.waiting.concurrent.length === 0 && dueProps.assumptions.length + dueProps.decisions.length === 0 ? <p className="body-md text-text-subtle">تصمیم منتظری نیست.</p> : (
+        data.waiting.ready.length + data.waiting.blocked.length + data.waiting.concurrent.length === 0 && dueProps.assumptions.length + dueProps.decisions.length === 0 ? <p className="body text-text-subtle">تصمیم منتظری نیست.</p> : (
           <div className="flex flex-col gap-stack-lg">
             <DueItems {...due} />
             {data.waiting.ready.length > 0 && (
               <section className="flex flex-col gap-stack-xs" aria-label="آمادهٔ تصمیم">
-                <h3 className="title text-text-default">آمادهٔ تصمیم</h3>
+                <h3 className="headline text-text-default">آمادهٔ تصمیم</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {data.waiting.ready.map((u) => (
                     <li key={u.ids[0]} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                      <span className="flex flex-col gap-stack-xs"><span className="body-md text-text-default">«{title(u.ids[0])}»</span>{data.structure[u.ids[0]] ? <span className="body-sm text-text-subtle">{STRUCTURE_REASON}</span> : null}</span>
+                      <span className="flex flex-col gap-stack-xs"><span className="body text-text-default">«{title(u.ids[0])}»</span>{data.structure[u.ids[0]] ? <span className="body-sm text-text-subtle">{STRUCTURE_REASON}</span> : null}</span>
                       <span className="flex gap-inline-xs">
                         <Button size="sm" variant="ghost" onClick={() => open(u.ids[0])}>باز کردن</Button>
                         <Button size="sm" variant="secondary" disabled={!notDone(u.ids).length} loading={busy === u.ids[0]} onClick={() => run(u.ids[0], notDone(u.ids), onConfirm)}>تأیید</Button>
@@ -158,12 +158,12 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             )}
             {data.waiting.concurrent.length > 0 && (
               <section className="flex flex-col gap-stack-xs" aria-label="تصمیم همزمان">
-                <h3 className="title text-text-default">تصمیم همزمان</h3>
+                <h3 className="headline text-text-default">تصمیم همزمان</h3>
                 <p className="body-sm text-text-subtle">هرکدام روی دیگری سوار است؛ با هم بررسی و با هم تأیید می‌شوند.</p>
                 <ul className="flex flex-col gap-stack-sm">
                   {data.waiting.concurrent.map((u) => (
                     <li key={u.ids.join('+')} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
-                      <span className="body-md text-text-default">{u.ids.map((id) => `«${title(id)}»`).join('، ')}</span>
+                      <span className="body text-text-default">{u.ids.map((id) => `«${title(id)}»`).join('، ')}</span>
                       <span><Button size="sm" variant="secondary" disabled={!notDone(u.ids).length} loading={busy === u.ids.join('+')} onClick={() => run(u.ids.join('+'), notDone(u.ids), onConfirm)}>همه را با هم تأیید کن</Button></span>
                     </li>
                   ))}
@@ -172,9 +172,9 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             )}
             {data.waiting.blocked.length > 0 && (
               <section className="flex flex-col gap-stack-xs" aria-label="بلاک‌شده">
-                <h3 className="title text-text-default">بلاک‌شده</h3>
+                <h3 className="headline text-text-default">بلاک‌شده</h3>
                 <ul className="flex flex-col gap-stack-xs">
-                  {data.waiting.blocked.map((u) => <li key={u.ids[0]} className="body-md text-text-default">«{title(u.ids[0])}» منتظر تأیید {u.blockedBy.map((b) => `«${title(b)}»`).join('، ')} است.</li>)}
+                  {data.waiting.blocked.map((u) => <li key={u.ids[0]} className="body text-text-default">«{title(u.ids[0])}» منتظر تأیید {u.blockedBy.map((b) => `«${title(b)}»`).join('، ')} است.</li>)}
                 </ul>
               </section>
             )}
@@ -193,16 +193,16 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
               تا «ثبت عددها» را نزنی در تاریخچه نمی‌آیند.
             </Alert>
           )}
-          <p className="body-md text-text-default">
+          <p className="body text-text-default">
             {weeklySummaryText({ accepted: handled.length, due: dueDone, numbers, outputs })}
           </p>
           {/* «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است» — the one part of the output workshop that helps the loop (product-scope.md) */}
           <section aria-label="آنچه خروجی‌هایت لازم دارند" className="flex flex-col gap-stack-sm">
-            <h3 className="title text-text-default">آنچه خروجی‌هایت لازم دارند</h3>
+            <h3 className="headline text-text-default">آنچه خروجی‌هایت لازم دارند</h3>
             <ul className="flex flex-col gap-stack-sm">
               {readiness.map((r) => (
                 <li key={r.specId} className="flex flex-col gap-stack-xs">
-                  <span className="label-md text-text-default">{r.title}</span>
+                  <span className="label text-text-default">{r.title}</span>
                   <span className="body-sm text-text-subtle">{r.missing ? `${formatNumber(r.missing)} حقیقت لازم هنوز کم است.` : 'هر حقیقتی که لازم دارد، هست.'}</span>
                 </li>
               ))}

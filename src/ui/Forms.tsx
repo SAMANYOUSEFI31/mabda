@@ -19,7 +19,7 @@ export function FieldShell({ id, label, required, hint, error, disabled, classNa
   return (
     <div className={cx('mb-field', error && 'is-invalid', disabled && 'is-disabled', className)}>
       {label && (
-        <label htmlFor={id} className="mb-field__label label-md">
+        <label htmlFor={id} className="mb-field__label label">
           <UiText personal={personal}>{label}</UiText>
           {required && <span className="mb-field__req" aria-hidden="true"> *</span>}
         </label>
@@ -57,7 +57,7 @@ export function TextField({ personal, label, hint, error, required, disabled, id
         <input
           id={fid} type={type} disabled={disabled} aria-required={required || undefined} data-force={forceState}
           aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
-          className={cx('mb-field__input', 'body-md', SIZE_CLS[size])} {...rest}
+          className={cx('mb-field__input', 'body', SIZE_CLS[size])} {...rest}
         />
         {iconEnd && <Icon name={iconEnd} size="md" className="mb-inputwrap__icon is-end" />}
       </span>
@@ -81,7 +81,7 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
         id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
-        className="mb-field__input mb-field__input--multi body-md" {...rest}
+        className="mb-field__input mb-field__input--multi body" {...rest}
       />
     </FieldShell>
   );
@@ -104,7 +104,7 @@ export function Select({ personal, label, hint, error, required, disabled, id, o
           id={fid} disabled={disabled} aria-required={required || undefined} value={value}
           defaultValue={value === undefined ? (defaultValue ?? (placeholder ? '' : undefined)) : undefined}
           onChange={onChange} data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
-          className={cx('mb-field__input', 'mb-select__input', 'body-md', SIZE_CLS[size])} {...rest}
+          className={cx('mb-field__input', 'mb-select__input', 'body', SIZE_CLS[size])} {...rest}
         >
           {placeholder && <option value="" disabled>{placeholder}</option>}
           {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
@@ -137,7 +137,7 @@ export function Checkbox({ label, checked, defaultChecked, indeterminate = false
         <span className="mb-check__box" aria-hidden="true">
           {indeterminate ? <Icon name="Minus" size="sm" strokeWidth={3} /> : isOn && <Icon name="Check" size="sm" strokeWidth={3} />}
         </span>
-        {label && <span className="mb-check__label body-md">{label}</span>}
+        {label && <span className="mb-check__label body">{label}</span>}
       </label>
       {error ? (
         <span id={`${id}-err`} className="mb-field__error body-sm"><Icon name="OctagonAlert" size="sm" />{error}</span>
@@ -159,7 +159,7 @@ export function Switch({ label, checked, defaultChecked, disabled, onChange, for
         onChange={(e) => { setInner(e.target.checked); onChange?.(e); }} {...rest}
       />
       <span className="mb-switch__track" aria-hidden="true"><span className="mb-switch__thumb" /></span>
-      {label && <span className="mb-switch__label body-md">{label}</span>}
+      {label && <span className="mb-switch__label body">{label}</span>}
     </label>
   );
 }
@@ -182,7 +182,7 @@ export function RadioGroup({ legend, name, options, value, defaultValue, onChang
         aria-required={required || undefined} aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
       >
-        {legend && <legend className="label-md">{legend}{required && <span className="mb-field__req" aria-hidden="true"> *</span>}</legend>}
+        {legend && <legend className="label">{legend}{required && <span className="mb-field__req" aria-hidden="true"> *</span>}</legend>}
         {options.map((o) => (
           <label key={o.value} className={cx('mb-radio', o.disabled && 'is-disabled')}>
             <input
@@ -190,7 +190,7 @@ export function RadioGroup({ legend, name, options, value, defaultValue, onChang
               onChange={() => { setInner(o.value); onChange?.(o.value); }}
             />
             <span className="mb-radio__dot" aria-hidden="true" />
-            <span className="mb-radio__label body-md">{o.label}</span>
+            <span className="mb-radio__label body">{o.label}</span>
           </label>
         ))}
       </fieldset>
@@ -231,7 +231,7 @@ export function OptionCard({ title, description, meta, badge, selected, disabled
       )}
     >
       <span className="flex items-center justify-between gap-inline-xs">
-        <span className="label-md text-text-default">{title}</span>
+        <span className="label text-text-default">{title}</span>
         {badge}
       </span>
       {description && <span className="caption text-text-subtle">{description}</span>}

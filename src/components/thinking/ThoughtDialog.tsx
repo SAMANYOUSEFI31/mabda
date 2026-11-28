@@ -102,7 +102,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
               {lines.map((l) => (
                 <li key={l.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised p-inset-sm">
                   <div className="flex items-start justify-between gap-inline-sm">
-                    <p className="body-md min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">{l.text}</p>
+                    <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">{l.text}</p>
                     <IconButton icon="X" label={`برداشتن «${l.text.slice(0, 30)}»`} onClick={() => setDropped((d) => new Set(d).add(l.id))} />
                   </div>
                   <div className="flex flex-wrap gap-inline-xs">
