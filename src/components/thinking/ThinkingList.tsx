@@ -99,8 +99,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
             <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
               <span className="body-sm text-text-subtle">
-                {THINKING_LABEL[it.kind]}{done ? ' · حقیقت شد' : ''}{nodes ? ` · ${label(it.nodeId)}` : ''}
-                {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? ` · دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
+                {THINKING_LABEL[it.kind]}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
               </span>
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
               {!done && it.kind === 'open_decision' && (optionTitles?.(it).length ?? 0) > 0 && (

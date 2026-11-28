@@ -124,14 +124,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const card = (obj: ContextObject) => {
     const state = displayState(obj, conflictWith);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
-    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]} · ` : '';
+    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
           {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           <p className="body-reading text-pretty text-text-default">{obj.content}</p>
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label} · نسخهٔ {formatNumber(obj.version)} · از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );
@@ -458,7 +458,7 @@ const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOp
           <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
             <span className="flex min-w-space-0 flex-col gap-stack-xs">
               <span className="headline text-text-default">{s.node.label}</span>
-              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? ` · ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? ` · ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? ` · ${formatNumber(s.subSections)} زیربخش` : ''}</span>
+              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
             </span>
             <Icon name="ChevronLeft" size="md" className="mb-fwd shrink-0 text-icon-subtle" />
           </button>

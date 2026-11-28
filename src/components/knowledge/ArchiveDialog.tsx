@@ -77,7 +77,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
             : <ul className="flex flex-col gap-stack-xs" aria-label="دانش بایگانی‌شده" data-testid="archive-knowledge">
               {data.objects.map((o) => row(o.id,
                 <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
-                <>{nodeLabel(o.nodeId)} · {formatJalaliDate(o.updatedAt)}</>,
+                <>{nodeLabel(o.nodeId)}، {formatJalaliDate(o.updatedAt)}</>,
                 <>
                   {o.status === 'Archived' && data.restoreTo?.[o.id] && (
                     <NodePickerField label="برگردان به" nodes={nodes} value={dest[o.id] ?? data.restoreTo[o.id]} onChange={(v) => setDest((d) => ({ ...d, [o.id]: v }))} />

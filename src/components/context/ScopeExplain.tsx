@@ -45,7 +45,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
                 <li key={`${i.id ?? 'spec'}-${n}`} className="flex flex-wrap items-start justify-between gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
                   <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
                     <span className="body-sm text-text-default">{i.title}</span>
-                    <span className="caption text-text-subtle" data-testid="explain-from">{i.from}{i.note ? ` · ${i.note}` : ''}</span>
+                    <span className="caption text-text-subtle" data-testid="explain-from">{i.from}{i.note ? `، ${i.note}` : ''}</span>
                   </span>
                   {i.editable && i.id && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id!)}>ببین و ویرایش</Button>}
                 </li>

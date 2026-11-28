@@ -47,7 +47,7 @@ export const AroundPanel: React.FC<Props> = ({ object, around, allObjects, onOpe
               {g.items.map((i) => (
                 <li key={i.key} className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <span className="flex min-w-space-0 flex-1 flex-col">
-                    {i.role && <span className="label-sm text-text-subtle">{i.role}{i.far ? ` · و ${formatNumber(i.far)} مورد دورتر` : ''}</span>}
+                    {i.role && <span className="label-sm text-text-subtle">{i.role}{i.far ? `، و ${formatNumber(i.far)} مورد دورتر` : ''}</span>}
                     <span className="body text-text-default">{i.text}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-inline-xs">

@@ -193,7 +193,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
                 <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
               {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{obj.content}</p>}
-              <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners)]} · `}{getNodeLabel(obj.nodeId)} · از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+              <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners)]}، `}{getNodeLabel(obj.nodeId)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
             </Card>
           ))}
         </div>

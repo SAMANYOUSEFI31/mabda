@@ -74,7 +74,7 @@ const document: Components = {
     const text = typeof children === 'string' ? children : Array.isArray(children) && children.every((c) => typeof c === 'string') ? children.join('') : null;
     const hit = text ? DOC_STATES.find(([w]) => text.includes(w)) : undefined;
     if (!text || !hit) return <span className="body-sm text-text-subtle">{children}</span>;
-    const rest = hit[1] === 'truth' ? text.replace(` · ${hit[0]}`, '') : text;
+    const rest = hit[1] === 'truth' ? text.replace(`، ${hit[0]}`, '') : text;
     return <span className="body-sm inline-flex items-center gap-inline-sm text-text-subtle"><Nuqta state={hit[1]} size="sm" />{rest}</span>;
   },
   blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,

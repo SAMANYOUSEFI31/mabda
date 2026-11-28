@@ -4,7 +4,7 @@
  * TypeScript checker and fails on a label it cannot prove to be the app's words.
  *
  * «Provably the app's words»: a string or JSX text; a number or formatNumber(…); a template whose every ${…} is one of these, or
- * sits inside «…» or after «:», «—», «·» (those parts are masked at run time, privacy.tsx → uiParts); a ?:, ??, || or && of
+ * sits inside «…» or after «:», «—», «·», «،» (those parts are masked at run time, privacy.tsx → uiParts); a ?:, ??, || or && of
  * these; a const (or a const object's property or entry) whose value is one of these. Anything else, such as a prop or a
  * value from the data, needs `personal` (masked), or an entry in TRUSTED with the reason.
  */
@@ -90,7 +90,7 @@ const NUMERIC = /^(formatNumber|formatPercentValue|String|Number|Math\.\w+)\(|\.
 
 /**
  * Reduces an expression to its shape: every string literal, template, word-table read and number becomes `_`. A template's
- * `${…}` must be a number or a word, or sit inside «…» or after «:», «—», «·» (masked at run time); otherwise → null.
+ * `${…}` must be a number or a word, or sit inside «…» or after «:», «—», «·», «،» (masked at run time); otherwise → null.
  */
 function shape(expr: string): string | null {
   let out = '';

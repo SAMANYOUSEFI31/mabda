@@ -91,10 +91,10 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           <h2 className="headline min-w-space-0 text-text-default">{deliverable.title}</h2>
           <p className="caption flex flex-wrap items-center gap-inline-xs text-text-subtle">
           {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
-          {(sample || ai.managedEnabled) && <span aria-hidden="true">·</span>}
+          {(sample || ai.managedEnabled) && <span aria-hidden="true" className="-ms-inline-xs">،</span>}
           <span>{formatJalaliDate(deliverable.createdAt)}</span>
-          {deliverable.rebuildCount > 0 && <><span aria-hidden="true">·</span><span>{formatNumber(deliverable.rebuildCount)} بار بازسازی</span></>}
-          {hasChecks && <><span aria-hidden="true">·</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
+          {deliverable.rebuildCount > 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>{formatNumber(deliverable.rebuildCount)} بار بازسازی</span></>}
+          {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
           </p>
           </div>
           <div className="flex shrink-0 items-center gap-inline-xs">
@@ -174,7 +174,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 >
                   {ctx.title}
                   <span className="caption ms-inline-xs text-text-subtle">
-                    ({TYPE_META[ctx.type].label} · نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
+                    ({TYPE_META[ctx.type].label}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
                   </span>
                 </Button>
               ))}

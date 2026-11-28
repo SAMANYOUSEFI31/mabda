@@ -253,7 +253,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {error && <Alert intent="danger">{error}</Alert>}
         {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
         {result && (
-          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت · حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
+          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت، حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
               <Badge intent="neutral" icon="Hash">حدود {formatNumber(result.tokens)} توکن</Badge>
@@ -271,9 +271,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="شامل‌شده‌ها">
                 {result.included.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                    <span className="body-sm text-text-default">{i.title} <span className="caption text-text-subtle">· {i.nodeLabel}</span></span>
+                    <span className="body-sm text-text-default">{i.title}<span className="caption text-text-subtle">، {i.nodeLabel}</span></span>
                     <span className="flex items-center gap-inline-xs">
-                      <span className="caption text-text-subtle" data-testid="included-from">{i.from} · {INCLUDE_REASON_FA[i.reason]}</span>
+                      <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
                       {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>ببین و ویرایش</Button>}
                       {i.reason === 'manual' && <Button size="sm" variant="ghost" onClick={() => setExtraIds((x) => x.filter((id) => id !== i.id))}>برداشتن</Button>}
                     </span>
@@ -290,7 +290,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                       <ul className="flex flex-col gap-stack-xs">
                         {items.slice(0, SHOWN).map((e) => (
                           <li key={e.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                            <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{e.title} <span className="caption text-text-subtle">· {e.nodeLabel}</span></span><span className="caption text-text-subtle">{e.why}</span></span>
+                            <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{e.title}<span className="caption text-text-subtle">، {e.nodeLabel}</span></span><span className="caption text-text-subtle">{e.why}</span></span>
                             {e.canAdd && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => setExtraIds((x) => [...new Set([...x, e.id])])}>افزودن</Button>}
                           </li>
                         ))}
@@ -309,7 +309,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="پاسخ‌های قبلی">
               {[...sessions].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((sess) => (
                 <li key={sess.id} className="flex flex-col gap-stack-xs">
-                  <Button personal size="sm" variant="ghost" aria-expanded={past === sess.id} onClick={() => setPast(past === sess.id ? null : sess.id)}>{sess.title || 'گفتگو'} · {formatJalaliDate(sess.updatedAt)}</Button>
+                  <Button personal size="sm" variant="ghost" aria-expanded={past === sess.id} onClick={() => setPast(past === sess.id ? null : sess.id)}>{sess.title || 'گفتگو'}، {formatJalaliDate(sess.updatedAt)}</Button>
                   {past === sess.id && (
                     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                       {sess.messages.map((m) => (

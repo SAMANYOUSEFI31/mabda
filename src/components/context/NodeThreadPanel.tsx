@@ -68,7 +68,7 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       side
       size="lg"
       onClose={onClose}
-      title={`گفتگوی متمرکز · ${node.label}`}
+      title={`گفتگوی متمرکز، ${node.label}`}
       description="مدل فقط همین بخش و والدینش را می‌بیند و فقط برای همین بخش پیشنهاد می‌سازد؛ پیشنهادها تا تأیید تو واقعیت نیستند."
       footer={
         summary ? <Button variant="primary" onClick={onClose}>بستن</Button> : (

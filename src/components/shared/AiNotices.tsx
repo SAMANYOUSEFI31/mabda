@@ -63,7 +63,7 @@ export const PlanLine: React.FC<{ plan?: AiPlan; usage?: UsageSummary; className
       <div className="flex flex-wrap items-center gap-x-inline-sm text-text-subtle caption">
         <Icon name="Info" size="xs" />
         <span>
-          با حالت «{TIER_FA[finalTier]}» ساخته شد · effort {EFFORT_FA[plan.effort]} · الگوی {PATTERN_FA[plan.pattern]}
+          با حالت «{TIER_FA[finalTier]}» ساخته شد، effort {EFFORT_FA[plan.effort]}، الگوی {PATTERN_FA[plan.pattern]}
         </span>
         <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>چرا؟</Button>
       </div>
@@ -74,10 +74,10 @@ export const PlanLine: React.FC<{ plan?: AiPlan; usage?: UsageSummary; className
             <ul className="caption tabular-nums" dir="auto">
               {usage.stages.map((s, i) => (
                 <li key={i}>
-                  {s.stage} · ورودی {formatNumber(s.inputTokens + s.cachedTokens)} · خروجی {formatNumber(s.outputTokens + s.thinkingTokens)}
+                  {s.stage}، ورودی {formatNumber(s.inputTokens + s.cachedTokens)}، خروجی {formatNumber(s.outputTokens + s.thinkingTokens)}
                 </li>
               ))}
-              <li className="label-sm text-text-default">جمع: ورودی {formatNumber(usage.totals.inputTokens + usage.totals.cachedTokens)} · خروجی {formatNumber(usage.totals.outputTokens + usage.totals.thinkingTokens)} توکن</li>
+              <li className="label-sm text-text-default">جمع: ورودی {formatNumber(usage.totals.inputTokens + usage.totals.cachedTokens)}، خروجی {formatNumber(usage.totals.outputTokens + usage.totals.thinkingTokens)} توکن</li>
             </ul>
           )}
         </div>

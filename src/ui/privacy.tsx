@@ -34,12 +34,12 @@ const QUOTES = /[«»"“”]/g;
 
 /**
  * Splits the app's words from a person's item inside them. Masked: everything from the first quote mark («, », ", “, ”) to the
- * last one (to the end when there is only one), and everything after the first «:», «—», «·». Greedy on purpose: a name that
+ * last one (to the end when there is only one), and everything after the first «:», «—», «·», «،». Greedy on purpose: a name that
  * itself holds a quote mark or a colon is still masked whole (the app's words between two quoted items are lost instead).
  */
 export function uiParts(s: string): UiPart[] {
   const marks = [...s.matchAll(QUOTES)].map((m) => m.index!);
-  const sep = s.search(/[:—·]/);
+  const sep = s.search(/[:—·،]/);
   let from = marks.length ? marks[0] : -1;
   let to = marks.length > 1 ? marks[marks.length - 1] + 1 : s.length;
   if (sep >= 0 && (from < 0 || sep < from)) { from = sep + 1; to = s.length; }

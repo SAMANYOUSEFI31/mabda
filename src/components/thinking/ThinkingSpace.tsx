@@ -197,7 +197,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {drafts.map((o) => (
             <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label} · {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
+                <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
               </div>
               {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
               <BeforeAfter before={o.content} after={o.draft!.content} />
@@ -221,7 +221,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
                     <span className="body-sm text-text-default">{reasonOf(o.id) || 'چیزی که این حقیقت به آن تکیه دارد عوض شده است.'}</span>
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label} · {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                     <div className="flex flex-wrap gap-inline-sm">
                       {p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
                       <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
@@ -276,7 +276,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               <li key={o.id}>
                 {/* a knowledge item shown as itself opens by itself, the same as in «منبع حقیقت»: the whole card, with its hover */}
                 <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
-                  <span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">فرض · {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+                  <span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">فرض، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                 </Card>
               </li>
             ))}
@@ -300,7 +300,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
                     <p className="body whitespace-pre-wrap text-text-default">{o.content}</p>
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? ' · فرض' : ''}{o.nodeId !== p.nodeId ? ` · از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
+                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? '، فرض' : ''}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
                   </Card>
                 </li>
               ))}

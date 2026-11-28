@@ -98,7 +98,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
               <div className="flex flex-col gap-stack-xs">
                 <span className="headline text-text-default">{o.title}</span>
-                <span className="body-sm text-text-subtle">{TYPE_META[o.type].label} · {label(o.nodeId)}</span>
+                <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {label(o.nodeId)}</span>
               </div>
             </div>
             {hints?.[o.id] && <p className="body-sm text-text-subtle">{hints[o.id]}</p>}
@@ -142,7 +142,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
                   <span className="flex flex-wrap items-center gap-inline-sm">
                     <span className="body-sm text-text-subtle">
-                      منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample} · ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''} · ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]} · ${formatJalaliDate(o.createdAt)}`}
+                      منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample}، ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''}، ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]}، ${formatJalaliDate(o.createdAt)}`}
                     </span>
                     {!narrow && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>

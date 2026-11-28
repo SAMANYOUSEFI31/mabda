@@ -87,3 +87,24 @@ test('every exception says why, and still applies (a stale exception is removed)
     assert.ok(f && readFileSync(f, 'utf8').includes(e.includes), `${e.file}: «${e.includes}» no longer exists`);
   }
 });
+
+// one separator in Persian text: «،». The middle dot «·» beside a Persian numeral reads as the zero «۰» («دانش · ۱» → «۱۰»; found
+// on the canvas, 2026-11-28), and Persian typography lists with «،» anyway. A count that names its label goes in «(n)»
+test('no middle dot as a separator in the interface text', () => {
+  const bad: string[] = [];
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, f.name);
+      if (f.isDirectory()) { walk(p); continue; }
+      if (!f.name.endsWith('.tsx')) continue;
+      readFileSync(p, 'utf8').split('\n').forEach((l, i) => {
+        // comments are not interface text: a line comment, a block or JSX comment (to its end when it runs on), a regex class
+        const code = l.replace(/\/\/.*$/, '').replace(/\{?\/\*.*?(\*\/\}?|$)/g, '').replace(/\/\[[^\]]*\]\//g, '');
+        if (/^\s*\*/.test(l)) return;
+        if (/·/.test(code)) bad.push(`${p}:${i + 1}`);
+      });
+    }
+  };
+  walk(join(import.meta.dirname, '..'));
+  assert.deepEqual(bad, []);
+});

@@ -144,7 +144,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             placeholder="هر طولی، هر شکلی؛ مرتب نبودنش مشکلی نیست."
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             hint={touch ? (split ? 'هر خط یک فکر جدا می‌شود.' : undefined)
-              : split ? 'فکر بعدی با Enter · خط تازه در همین فکر با Shift+Enter · ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter'}
+              : split ? 'فکر بعدی با Enter، خط تازه در همین فکر با Shift+Enter، ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter'}
           />
           <div className="flex flex-wrap items-center gap-inline-sm">
             {several && <Checkbox label="هر خط یک فکر جدا" checked={perLine} onChange={(e) => setPerLine(e.target.checked)} />}

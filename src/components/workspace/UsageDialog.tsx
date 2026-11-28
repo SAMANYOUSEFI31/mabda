@@ -32,7 +32,7 @@ const Usage: React.FC<Props> = ({ onClose }) => {
                 {s.used.map((r) => (
                   <li key={r.key} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-default p-inset-sm">
                     <span className="body text-text-default">{r.label} <Badge intent="neutral" icon={false}>سطح {formatNumber(r.level)}</Badge></span>
-                    <span className="body-sm text-text-subtle">{formatNumber(r.count)} بار · آخرین: {r.lastAt ? formatJalaliDate(r.lastAt) : '—'}</span>
+                    <span className="body-sm text-text-subtle">{formatNumber(r.count)} بار، آخرین: {r.lastAt ? formatJalaliDate(r.lastAt) : '—'}</span>
                   </li>
                 ))}
               </ul>
@@ -41,7 +41,7 @@ const Usage: React.FC<Props> = ({ onClose }) => {
           <section aria-label="بدون استفاده" className="flex flex-col gap-stack-xs">
             <h3 className="label text-text-default">هنوز استفاده نشده ({formatNumber(s.unused.length)})</h3>
             <ul className="flex flex-wrap gap-inline-xs">
-              {s.unused.map((r) => <li key={r.key}><Badge icon={false}>{r.label} · سطح {formatNumber(r.level)}</Badge></li>)}
+              {s.unused.map((r) => <li key={r.key}><Badge icon={false}>{r.label}، سطح {formatNumber(r.level)}</Badge></li>)}
             </ul>
           </section>
         </div>

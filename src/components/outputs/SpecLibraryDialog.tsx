@@ -37,7 +37,7 @@ export const SpecLibraryDialog: React.FC<Props> = ({ open, workspace, onClose, o
           <span className="label text-text-default">{s.title}</span>
           {on && <Badge icon="Check">در این فضا</Badge>}
         </div>
-        <p className="body-sm text-text-subtle">{s.description} · {formatNumber(s.deliverables.length)} خروجی</p>
+        <p className="body-sm text-text-subtle">{s.description}، {formatNumber(s.deliverables.length)} خروجی</p>
         {s.reference && <p className="caption text-text-subtle">منبع: {s.reference}</p>}
         <div>
           <Button variant="secondary" size="sm" iconStart={on ? 'Minus' : 'Plus'} loading={busy === s.id} onClick={() => toggle(s.id)}>{on ? 'حذف از این فضا' : 'افزودن به این فضا'}</Button>

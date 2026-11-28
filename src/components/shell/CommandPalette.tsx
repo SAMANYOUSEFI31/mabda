@@ -33,7 +33,7 @@ interface Props {
  */
 /** a long section path keeps its END — the section the hit is in, which is what tells two hits apart — and drops the middle:
  *  «کسب‌وکار ‹ محصول و خدمت ‹ اشتراک ماهانه» → «… ‹ محصول و خدمت ‹ اشتراک ماهانه» (the same rule as the «اکنون» line of the outline); the full path stays in the tooltip */
-const shortPath = (subtitle: string) => subtitle.split(' · ').map((part) => { const p = part.split(' ‹ '); return p.length > 2 ? `… ‹ ${p.slice(-2).join(' ‹ ')}` : part; }).join(' · ');
+const shortPath = (subtitle: string) => subtitle.split('، ').map((part) => { const p = part.split(' ‹ '); return p.length > 2 ? `… ‹ ${p.slice(-2).join(' ‹ ')}` : part; }).join('، ');
 
 export const CommandPalette: React.FC<Props> = (props) => (props.open ? <Palette {...props} /> : null);
 
@@ -160,7 +160,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
             );
           })}
         </div>
-        <p className="kbd-hint body-sm text-text-subtle">↑ ↓ برای حرکت · Enter برای باز کردن (یا نمایش بیشتر) · Esc برای بستن</p>
+        <p className="kbd-hint body-sm text-text-subtle">↑ ↓ برای حرکت، Enter برای باز کردن (یا نمایش بیشتر)، Esc برای بستن</p>
       </div>
     </Dialog>
   );

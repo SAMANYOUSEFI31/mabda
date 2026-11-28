@@ -49,7 +49,7 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
           </div>
           {digest.groups.map((g) => (
             <section key={g.key} className="flex flex-col gap-stack-sm" aria-label={`تغییرهای ${ACTOR_FA[g.actor]}${g.label ? ` (${g.label})` : ''}`}>
-              <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)} تغییر</h3>
+              <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''}، {formatNumber(g.entries.length)} تغییر</h3>
               <ul className="flex flex-col gap-stack-sm">
                 {g.entries.map((e) => (
                   <React.Fragment key={e.change.id}>

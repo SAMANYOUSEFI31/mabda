@@ -78,7 +78,7 @@ export const LedgerPanel: React.FC<LedgerPanelProps> = ({ currentWorkspace, ledg
               label: 'مدل و الگو',
               render: (e) => e.plan ? (
                 <span className="flex flex-col gap-stack-xs caption text-text-subtle">
-                  <span>{TIER_FA[e.stages?.filter((x) => x.stage !== 'decision' && x.stage !== 'validate').at(-1)?.tier ?? e.plan.tier]} · {EFFORT_FA[e.plan.effort]} · {PATTERN_FA[e.plan.pattern]}</span>
+                  <span>{TIER_FA[e.stages?.filter((x) => x.stage !== 'decision' && x.stage !== 'validate').at(-1)?.tier ?? e.plan.tier]}، {EFFORT_FA[e.plan.effort]}، {PATTERN_FA[e.plan.pattern]}</span>
                 </span>
               ) : <span className="caption text-text-subtlest">—</span>,
             },
@@ -89,7 +89,7 @@ export const LedgerPanel: React.FC<LedgerPanelProps> = ({ currentWorkspace, ledg
               render: (e) => (
                 <span className="flex flex-col">
                   <span>{formatNumber(e.inputTokens)} / {formatNumber(e.outputTokens)}</span>
-                  {(e.cachedTokens || e.thinkingTokens) ? <span className="caption text-text-subtle">cache {formatNumber(e.cachedTokens ?? 0)} · thinking {formatNumber(e.thinkingTokens ?? 0)}</span> : null}
+                  {(e.cachedTokens || e.thinkingTokens) ? <span className="caption text-text-subtle">cache {formatNumber(e.cachedTokens ?? 0)}، thinking {formatNumber(e.thinkingTokens ?? 0)}</span> : null}
                 </span>
               ),
             },

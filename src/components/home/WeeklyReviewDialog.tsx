@@ -100,7 +100,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر در هفتهٔ اخیر{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
             {data.digest.groups.map((g) => (
               <section key={g.key} aria-label={`تغییرهای ${ACTOR_FA[g.actor]}`} className="flex flex-col gap-stack-xs">
-                <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} · {formatNumber(g.entries.length)}</h3>
+                <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} ({formatNumber(g.entries.length)})</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {g.entries.slice(0, 6).map((e) => (
                     <li key={e.change.id} className="body-sm flex flex-wrap items-center justify-between gap-inline-sm text-text-default">

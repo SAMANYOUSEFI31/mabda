@@ -921,7 +921,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         <IconButton icon="Fullscreen" label="متناسب‌سازی" onClick={fitAll} />
         {!isMobile && <IconButton icon="ZoomIn" label="بزرگ‌نمایی" disabled={zoomInOff} onClick={() => (farList ? leaveFar() : zoomAt(1.25))} />}
         {/* how near the camera is, beside the zoom it reports (it used to float over the board's corner and cover the first column's name) */}
-        {!isMobile && <span className="caption whitespace-nowrap px-inset-xs tabular-nums text-text-subtle" data-testid="canvas-zoom-label">{overviewFar ? 'نمای دور · همهٔ بخش‌ها' : `${lod === 'far' ? 'نمای دور' : lod === 'mid' ? 'نمای متوسط' : 'نمای نزدیک'} · ${formatNumber(Math.round(view.k * 100))}٪`}</span>}
+        {!isMobile && <span className="caption whitespace-nowrap px-inset-xs tabular-nums text-text-subtle" data-testid="canvas-zoom-label">{overviewFar ? 'نمای دور، همهٔ بخش‌ها' : `${lod === 'far' ? 'نمای دور' : lod === 'mid' ? 'نمای متوسط' : 'نمای نزدیک'}، ${formatNumber(Math.round(view.k * 100))}٪`}</span>}
       </span>
       <IconButton id="canvas-fs" icon={fullscreen ? 'Minimize2' : 'Maximize'} label={fullscreen ? 'خروج از تمام‌صفحه (ESC)' : 'تمام‌صفحه (F)'} aria-pressed={fullscreen} onClick={() => setFullscreen((v) => !v)} />
       {/* the canvas's own add, in its own kind, only in full screen (decisions.md §۱۸, re-decided in §۲۸): there the layer covers the
@@ -985,7 +985,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {/* the question this layout answers: a line where there is room; on a phone it is one tap away («⋯» › «این چیدمان چیست؟»),
               since a standing sentence is read once and takes a row every time (research س۱) */}
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
-          {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط نیاز به بازبینی' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: بُعد' : ''].filter(Boolean).join(' · ')}</span>}
+          {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط نیاز به بازبینی' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: بُعد' : ''].filter(Boolean).join('، ')}</span>}
           {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی حقیقت" onClick={p.onPreviewTruth}>اگر همه را تأیید کنم</Button>}
         </div>
       )}
@@ -1024,7 +1024,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   <div key={`frame-${f.nodeId}`} data-testid="section-frame" data-frame={f.nodeId} className="pointer-events-none absolute top-space-0 start-space-0 rounded-container border border-border-bold" style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)`, inlineSize: f.w, blockSize: f.h }}>
                     <div dir="rtl" data-no-pan="" className="pointer-events-auto flex cursor-grab items-center justify-between gap-inline-sm px-inset-sm" style={{ blockSize: Math.max(44, 32 * headScale) }} onPointerDown={(e) => startFrameDrag(e, f)}>
                       {/* far and mid: the frame's name is what is read (the cards are shapes), so it keeps a readable size on screen */}
-                      <span className="label truncate text-text-subtle" style={{ fontSize: headPx }}>{f.label} · {formatNumber(f.ids.length)}</span>
+                      <span className="label truncate text-text-subtle" style={{ fontSize: headPx }}>{f.label} ({formatNumber(f.ids.length)})</span>
                       <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ nodeId: f.nodeId, x: r.left, y: r.bottom }); }} />
                     </div>
                   </div>

@@ -59,19 +59,19 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
       </div>
       <figcaption className="body-sm text-text-subtle">
         {MX.chartNote}
-        {metric.target !== undefined && <> · {MX.targetLine}: {formatNumber(metric.target, 2)}{unit}</>}
-        {inRange.length > 0 && <> · {formatNumber(inRange.length)} تصمیم روی خط زمان</>}
+        {metric.target !== undefined && <>، {MX.targetLine}: {formatNumber(metric.target, 2)}{unit}</>}
+        {inRange.length > 0 && <>، {formatNumber(inRange.length)} تصمیم روی خط زمان</>}
       </figcaption>
       {focus.length > 0 && (
         <ol className="flex flex-col gap-stack-xs">
-          {focus.map((d) => <li key={d.id} className="body-sm text-text-default">{formatJalaliDate(d.at)} · «{d.title}»</li>)}
+          {focus.map((d) => <li key={d.id} className="body-sm text-text-default">{formatJalaliDate(d.at)}، «{d.title}»</li>)}
         </ol>
       )}
       {others.length > 0 && (
         <details>
           <summary className="body-sm flex min-h-touch cursor-pointer items-center text-text-subtle">{formatNumber(others.length)} تصمیم دیگر هم در این بازه ثبت شده</summary>
           <ol className="mt-stack-xs flex flex-col gap-stack-xs">
-            {others.map((d) => <li key={d.id} className="body-sm text-text-subtle">{formatJalaliDate(d.at)} · «{d.title}»</li>)}
+            {others.map((d) => <li key={d.id} className="body-sm text-text-subtle">{formatJalaliDate(d.at)}، «{d.title}»</li>)}
           </ol>
         </details>
       )}

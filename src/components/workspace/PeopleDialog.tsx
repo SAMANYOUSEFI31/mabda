@@ -74,7 +74,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
                   <ListItem
                     key={p.id}
                     title={p.name}
-                    description={p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)} · ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'} · کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده · کد بازپخش ${testerCode(p.id)}`}
+                    description={p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`}
                     trailing={(
                       <span className="flex flex-wrap gap-inline-xs">
                         <Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void replace(p)}>لینک تازه</Button>
@@ -95,7 +95,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           {!errors.length ? <p className="body-sm text-text-subtle">خطایی گزارش نشده است.</p> : (
             <List label="خطاهای گزارش‌شده">
               {errors.slice(0, 30).map((e) => (
-                <ListItem key={e.id} title={<span dir="ltr">{e.name}: {e.message || '—'}</span>} description={`${formatJalaliDateTime(e.createdAt)} · ${e.source === 'server' ? 'سرور' : 'دستگاه'} · ${people?.find((p) => p.id === e.userId)?.name ?? (e.userId === 'owner' ? 'خودت' : 'نامعلوم')}${e.path ? ` · ${e.path}` : ''}`} />
+                <ListItem key={e.id} title={<span dir="ltr">{e.name}: {e.message || '—'}</span>} description={`${formatJalaliDateTime(e.createdAt)}، ${e.source === 'server' ? 'سرور' : 'دستگاه'}، ${people?.find((p) => p.id === e.userId)?.name ?? (e.userId === 'owner' ? 'خودت' : 'نامعلوم')}${e.path ? `، ${e.path}` : ''}`} />
               ))}
             </List>
           )}

@@ -137,7 +137,7 @@ export const SectionScrubber: React.FC<{
       className="flex min-h-touch min-w-space-0 flex-1 cursor-pointer touch-pan-y select-none flex-col justify-center gap-stack-xs rounded-control-sm px-inset-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
     >
       <p className={`body-sm truncate ${preview !== null ? 'text-text-default' : 'text-text-subtle'}`} aria-hidden="true">
-        {preview !== null ? `${formatPos(shown + 1, items.length)} · ${cur?.label ?? ''}` : `اکنون: ${now || cur?.label || ''}`}
+        {preview !== null ? `${formatPos(shown + 1, items.length)}، ${cur?.label ?? ''}` : `اکنون: ${now || cur?.label || ''}`}
       </p>
       <div ref={track} className={`flex h-space-1 items-stretch ${dense ? 'gap-space-0' : 'gap-space-1'}`} aria-hidden="true">
         {items.map((i, k) => (
