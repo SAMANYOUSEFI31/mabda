@@ -267,7 +267,7 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).first().click();
       await page.getByRole('dialog').waitFor({ state: 'detached' });
     } else {
-      await click(frameOf(ship).getByRole('button', { name: /جابه‌جا کن: ارسال/ }));
+      await click(page.locator(`[data-testid=section-frame-head][data-frame="${ship}"]`).getByRole("button", { name: /جابه‌جا کن: ارسال/ }));
       await page.getByTestId('frame-menu').getByRole('menuitem', { name: /ببر پایین‌تر/ }).click();
     }
     assert.ok(await until(async () => (await pos(nA.id)).y > before0.y), 'the whole frame moved down by the menu');
