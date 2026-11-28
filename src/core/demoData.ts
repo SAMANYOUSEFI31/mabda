@@ -350,7 +350,7 @@ export function buildDemo(now: Date): DemoData {
   const deliverables: GeneratedDeliverable[] = [
     made('dd_intro', 'demo_spec_intro', 'del_intro', 'معرفی کوتاه برند', `${BRAND} قهوهٔ تخصصی را تازه‌برشته به خانهٔ علاقه‌مندان قهوه می‌رساند؛ هر ماه چهار بسته با تاریخ برشتهٔ روی آن.\nاگر اسپرسوساز یا موکاپات داری، می‌دانی تازگی چقدر فرق می‌کند. ما همان را می‌فرستیم.`, [['dm_domain', 1], ['dm_audience', 2], ['dm_voice', 1]], 1),
     made('dd_campaign', 'demo_spec_campaign', 'del_campaign', 'متن کمپین اشتراک', `**پست:** قهوهٔ تازه‌برشته، هر ماه، درِ خانه — ۴۵۰ هزار تومان برای چهار بسته.\n**استوری:** تاریخ برشته را ببین؛ فرقش را می‌چشی.`, [['dm_channel', 1], ['dm_price', 2], ['dm_nodiscount', 1]], 5),
-    made('dd_calendar', 'demo_spec_calendar', 'del_calendar', 'تقویم هفتگی', `شنبه: پست معرفی منشأ دانه · دوشنبه: استوری پشت‌صحنهٔ برشته‌کاری · چهارشنبه: پست آموزش دم‌کردن · پنجشنبه: استوری نظر مشتری · جمعه: بازنشر بهترین محتوا.\nدرد اصلی: «قهوهٔ خوب پیدا کردن سخت است.»`, [['dm_problem', 1], ['dm_voice', 1], ['dm_channels', 1]], 6),
+    made('dd_calendar', 'demo_spec_calendar', 'del_calendar', 'تقویم هفتگی', `شنبه: پست معرفی منشأ دانه؛ دوشنبه: استوری پشت‌صحنهٔ برشته‌کاری؛ چهارشنبه: پست آموزش دم‌کردن؛ پنجشنبه: استوری نظر مشتری؛ جمعه: بازنشر بهترین محتوا.\nدرد اصلی: «قهوهٔ خوب پیدا کردن سخت است.»`, [['dm_problem', 1], ['dm_voice', 1], ['dm_channels', 1]], 6),
   ];
 
   // ── boards: decision-board ranks (priority inside a column) and free notes with coordinates ─────────────

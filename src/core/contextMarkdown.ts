@@ -68,7 +68,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
     const ap = ctx.approvals?.[o.id];
-    out.push(`_${TYPE_FA[o.type]} · ${STATUS_FA[o.status]} · نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? ` · آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
+    out.push(`_${TYPE_FA[o.type]}، ${STATUS_FA[o.status]}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
     out.push(o.content.trim(), '');
   }

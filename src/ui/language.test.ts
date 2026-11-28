@@ -108,3 +108,17 @@ test('no middle dot as a separator in the interface text', () => {
   walk(join(import.meta.dirname, '..'));
   assert.deepEqual(bad, []);
 });
+
+// the same for the engines' user-facing strings (search results, the Markdown export, sample data); a comment or a regex class is not text
+test('no middle dot as a separator in src/core text', () => {
+  const bad: string[] = [];
+  for (const f of readdirSync(join(import.meta.dirname, '..', 'core'))) {
+    if (!f.endsWith('.ts') || f.endsWith('.test.ts')) continue;
+    readFileSync(join(import.meta.dirname, '..', 'core', f), 'utf8').split('\n').forEach((l, i) => {
+      const code = l.replace(/\/\/.*$/, '').replace(/\/\*.*?(\*\/|$)/g, '').replace(/\/\[[^\]]*\]\//g, '');
+      if (/^\s*\*/.test(l)) return;
+      if (/·/.test(code)) bad.push(`${f}:${i + 1}`);
+    });
+  }
+  assert.deepEqual(bad, []);
+});
