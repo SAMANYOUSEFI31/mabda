@@ -1021,11 +1021,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               {frames.map((f) => {
                 const live = groupDrag?.nodeId === f.nodeId ? { dx: groupDrag.dx, dy: groupDrag.dy } : { dx: 0, dy: 0 };
                 return (
-                  <div key={`frame-${f.nodeId}`} data-testid="section-frame" data-frame={f.nodeId} className="pointer-events-none absolute top-space-0 start-space-0 rounded-container border border-border-bold" style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)`, inlineSize: f.w, blockSize: f.h }}>
-                    <div dir="rtl" data-no-pan="" className="pointer-events-auto flex cursor-grab items-center justify-between gap-inline-sm px-inset-sm" style={{ blockSize: Math.max(44, 32 * headScale) }} onPointerDown={(e) => startFrameDrag(e, f)}>
-                      {/* far and mid: the frame's name is what is read (the cards are shapes), so it keeps a readable size on screen */}
-                      <span className="label truncate text-text-subtle" style={{ fontSize: headPx }}>{f.label} ({formatNumber(f.ids.length)})</span>
-                      <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ nodeId: f.nodeId, x: r.left, y: r.bottom }); }} />
+                  <div key={`frame-${f.nodeId}`} data-testid="section-frame" data-frame={f.nodeId} className="pointer-events-none absolute top-space-0 start-space-0 rounded-container border border-border-bold" style={{ transform: `translate(${f.x + live.dx}px, ${f.y + live.dy}px)`, inlineSize: f.w, blockSize: f.h, zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }}>
+                    {/* far: the cards are shapes and the frame's NAME is what is read, so the head sits above them on the board's own
+                        colour, and a name too long for the frame wraps to a second line instead of being cut to «مالی ش…» (Miro and
+                        FigJam keep frame titles readable at every zoom; Obsidian's users complain when they vanish). Its «⋯» waits for a
+                        nearer view: at this scale it would be a 10px target */}
+                    <div dir="rtl" data-no-pan="" className={`pointer-events-auto flex cursor-grab justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(44, 32 * headScale) }} onPointerDown={(e) => startFrameDrag(e, f)}>
+                      <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
+                      {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ nodeId: f.nodeId, x: r.left, y: r.bottom }); }} />}
                     </div>
                   </div>
                 );
