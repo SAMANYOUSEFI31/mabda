@@ -67,6 +67,7 @@
  "POST /workspaces/:wid/measurements/batch",
  "POST /workspaces/:wid/measurements/csv",
  "POST /workspaces/:wid/measurements/:id/confirm",
+ "POST /workspaces/:wid/measurements/restore",
  "DELETE /workspaces/:wid/measurements/:id",
  "POST /workspaces/:wid/notes/:id/extract",
  "PUT /workspaces/:wid/deliverables/:id",

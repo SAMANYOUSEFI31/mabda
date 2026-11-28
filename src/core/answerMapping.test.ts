@@ -107,3 +107,11 @@ test('سؤالِ پاسخ یک فکر است، نه دانش: بخشش را مث
   assert.deepEqual([para.action, para.nodeId], ['ignore', 'price'], 'a paragraph is not saved unless she asks; its section is ready if she does');
   assert.equal(mapBlock(blk('خروجی', 'خروجی', 'asset'), { objects, nodes }).action, 'ignore');
 });
+
+test('بخشی که پاسخ نام برده و نیست: ساختنش پیشنهاد می‌شود، زیر والدی که پیدا شد', () => {
+  const r = mapBlock(blk('بخش: آفر / قیمت ویژه\nقیمت ویژهٔ نوروز ده درصد کمتر است', 'تخفیف نوروز'), { objects, nodes });
+  assert.deepEqual([r.action, r.nodeId, r.newSection], ['new', '', { label: 'قیمت ویژه', parentId: 'offer' }]);
+  const q = mapBlock(blk('بخش: سفر\nبه کجا برویم؟', 'مقصد', 'question'), { objects, nodes });
+  assert.deepEqual([q.action, q.newSection], ['new', { label: 'سفر' }]);
+  assert.equal(mapBlock(blk('بخش: برند\nلحن گرم', 'لحن'), { objects, nodes }).newSection, undefined, 'an existing section is not made again');
+});

@@ -235,6 +235,7 @@ export const dataApi = {
   addMeasurementsCsv: (id: string, text: string) => call<MetricsBundle & { added: number; errors: Array<{ line: number; text: string; reason: string }> }>('POST', `${ws(id)}/measurements/csv`, { text }),
   confirmMeasurement: (id: string, measurementId: string) => call<MetricsBundle>('POST', `${ws(id)}/measurements/${measurementId}/confirm`, {}),
   removeMeasurement: (id: string, measurementId: string) => call<MetricsBundle>('DELETE', `${ws(id)}/measurements/${measurementId}`),
+  restoreMeasurement: (id: string, measurement: import('../types').Measurement) => call<MetricsBundle>('POST', `${ws(id)}/measurements/restore`, { measurement }),
   listSavedPacks: (id: string) => call<{ packs: Array<import('../types').SavedPack & { tokens: number; counts: Record<string, number> }> }>('GET', `${ws(id)}/saved-packs`),
   createSavedPack: (id: string, p: { name: string; instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ pack: import('../types').SavedPack }>('POST', `${ws(id)}/saved-packs`, p),
   updateSavedPack: (id: string, packId: string, p: { name: string; instruction: string; selection: import('../types').PackSelection; kind?: import('../core/aiRequest').RequestKind; template?: string }) => call<{ pack: import('../types').SavedPack }>('PUT', `${ws(id)}/saved-packs/${packId}`, p),

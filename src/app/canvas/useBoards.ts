@@ -10,7 +10,8 @@ import { ContextDraft, ContextObject, Contradiction } from '../../types';
 import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../../core/judgePolicy';
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
-import { formatNumber } from '../../ui';
+import { askConfirm, formatNumber } from '../../ui';
+import { outputsUsing } from '../../core/weeklyReview';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -24,6 +25,13 @@ const supersedeExtras = (d: ContextDraft) => {
   for (const k of ['reach', 'validUntil', 'facets', 'examples', 'assumption', 'reviewBy', 'record'] as const) if (d[k] !== undefined) (out as Record<string, unknown>)[k] = d[k];
   return out;
 };
+
+/** the one question before approved text gives way to another (a draft, or a suggestion that replaces a truth) */
+export const replaceAsk = (title: string, outputs: number, by?: string) => ({
+  title: `جایگزین «${title}» شود؟`,
+  description: `${by ? `«${by}» جای آن می‌نشیند` : 'متن تازه جای متن تأییدشده می‌نشیند'}. متن قبلی در تاریخچه می‌ماند ولی خودبه‌خود برنمی‌گردد.${outputs ? ` ${formatNumber(outputs)} خروجی که از آن ساخته شده «قدیمی» می‌شود.` : ''}`,
+  confirmLabel: 'جایگزینی',
+});
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
   const { ai, attempt, data, deliverables, patch, reload, showImpact, toast, wid, workspaceContexts } = p;
@@ -74,7 +82,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   /** «جایگزینی» / «رد» for the unapproved rewrite of a confirmed knowledge */
   /** resolves true once the server took it; a 409 (another tab changed it first) or a dropped line leaves the dialog where it was */
   const handleApproveDraft = async (objectId: string): Promise<boolean> => {
-    const seen = workspaceContexts.find((o) => o.id === objectId)?.updatedAt;
+    const o0 = workspaceContexts.find((o) => o.id === objectId);
+    // the approved text gives way to the new one: it stays in the history but no «واگرد» puts it back, so ask first (patterns.md §۴)
+    // and say what leans on it (the outputs that will be «قدیمی»)
+    if (o0 && !(await askConfirm(replaceAsk(o0.title, outputsUsing(objectId, deliverables))))) return false;
+    const seen = o0?.updatedAt;
     const r = await attempt(() => dataApi.approveDraft(wid, objectId, seen));
     if (!r) return false;
     patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale }));

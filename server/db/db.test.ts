@@ -601,10 +601,15 @@ test('a metric and its numbers: every write leaves a Change; metric changes stay
   assert.throws(() => repo.addMeasurement(s, { metricId: 'nope', value: 1 }), RepoError);
   repo.updateMetric(s, m.id, { target: 130 });
   repo.removeMeasurement(s, a.id);
+  // «واگرد»: the same row comes back (id, date, note, source)
+  const back = repo.restoreMeasurement(s, { ...a });
+  assert.deepEqual([back.id, back.value, back.at, back.note, back.source, back.status], [a.id, 100, '2026-03-01', 'خوب', 'manual', 'Confirmed']);
+  assert.equal(repo.restoreMeasurement(s, { ...a }).id, a.id, 'a second undo does not duplicate it');
+  repo.removeMeasurement(s, a.id);
   repo.archiveMetric(s, m.id);
   assert.throws(() => repo.addMeasurement(s, { metricId: m.id, value: 1 }), RepoError, 'an archived metric takes no new numbers');
   const kinds = repo.listChanges(s, { objectId: `metric:${m.id}`, includeNodes: true }).map((c) => c.kind);
-  assert.deepEqual(kinds, ['metric_created', 'measurement_added', 'metric_edited', 'measurement_removed', 'metric_archived']);
+  assert.deepEqual(kinds, ['metric_created', 'measurement_added', 'metric_edited', 'measurement_removed', 'measurement_added', 'measurement_removed', 'metric_archived']);
   assert.deepEqual(repo.listChanges(s), [], 'the Context change list (digest, weekly review) does not see metric changes');
   assert.equal(repo.listMetrics(s).length, 1, 'archived, not deleted');
 });

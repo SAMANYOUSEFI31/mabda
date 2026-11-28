@@ -5,7 +5,8 @@
 
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import type { PageAction } from '../../components/shell/TopStatusBar';
-import { Button, Icon, formatNumber } from '../../ui';
+import { Button, Icon, askConfirm, formatNumber } from '../../ui';
+import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
@@ -114,7 +115,9 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   };
   /** accept a proposal that takes the place of an existing object (that one becomes Superseded, never deleted) */
   const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string) => {
-    const seen = workspaceContexts.find((x) => x.id === replacesId)?.updatedAt; // the text it replaces is the one she saw (409 if not)
+    const old = workspaceContexts.find((x) => x.id === replacesId);
+    if (old && !(await askConfirm(replaceAsk(old.title, outputsUsing(replacesId, deliverables), o.title)))) return;
+    const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
     const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, ObjectSource, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
@@ -13,7 +13,7 @@ import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Dialog, Markdown, Select, Textarea, formatNumber, Caution } from '../../ui';
+import { Alert, Badge, Button, Dialog, Markdown, Select, TextField, Textarea, formatNumber, Caution } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
@@ -36,7 +36,12 @@ interface Props {
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
   /** a question of the answer (or a paragraph she keeps) → a thought in a section: hers, never truth, so no approval (quiet: one toast) */
   onSaveThought?: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
+  /** «بخش تازه»: makes the section an item goes to (once per name, before the item is saved); resolves its id, or null */
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
+
+/** the picker's own value for «a section that is not there yet»: never a real node id */
+const NEW_SECTION = '__new_section__';
 
 /** what is not knowledge but worth thinking about: a question by default, a paragraph only if she picks it */
 const thoughtKindOf = (k: ParsedBlock['kind']): 'question' | 'idea' | null => (k === 'question' ? 'question' : k === 'paragraph' ? 'idea' : null);
@@ -48,9 +53,9 @@ const thoughtKindOf = (k: ParsedBlock['kind']): 'question' | 'idea' | null => (k
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { action: MapAction; nodeId: string }
+interface Choice { action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought }) => {
+const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought, onCreateSection }) => {
   // opened as «افزودن › پاسخ ابزار»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
   useEffect(() => () => markAddSwitchable(false), []);
@@ -68,7 +73,18 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
 
   // the mapping of every item: explicit marks first, then rules among the pack's knowledge — recomputed only when the answer changes
   const maps = useMemo(() => (res ? mapAnswer(res.blocks, { objects, nodes, pack: res.packId ? res.usedContext : null }) : new Map<string, BlockMapping>()), [res, objects, nodes]);
-  useEffect(() => { setChoice(Object.fromEntries([...maps].map(([id, m]) => [id, { action: m.action, nodeId: m.nodeId }]))); }, [maps]);
+  useEffect(() => { setChoice(Object.fromEntries([...maps].map(([id, m]) => [id, m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }]))); }, [maps]);
+  // one new section per name, whatever number of items go to it (a second item waits for the first one's section)
+  const made = useRef(new Map<string, Promise<string | null>>());
+  /** the section an item really goes to: an existing one, or the new one made now; null = could not be made (the error is shown) */
+  const sectionOf = async (c: Choice): Promise<string | null> => {
+    if (c.nodeId !== NEW_SECTION) return c.nodeId;
+    const label = (c.newLabel ?? '').trim();
+    if (!label || !onCreateSection) { setError('نام بخش تازه را بنویس یا بخشی از فهرست انتخاب کن.'); return null; }
+    const key = `${c.parentId ?? ''}|${label}`;
+    if (!made.current.has(key)) made.current.set(key, onCreateSection(label, c.parentId).then((id) => { if (!id) made.current.delete(key); return id; }));
+    return made.current.get(key)!;
+  };
 
   const parse = async () => {
     // too long for one answer: said here, before a request that the server would refuse with the same sentence
@@ -93,7 +109,9 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (m && c && tk && onSaveThought) {
       if (c.action !== 'new') { mark(b.id, 'نادیده گرفته شد'); return false; }
       const words = b.title && !m.body.includes(b.title) ? `${b.title}\n${m.body}` : m.body;
-      const ok = await onSaveThought(c.nodeId, composeThought(words.trim(), tk), true);
+      const at = await sectionOf(c);
+      if (at === null) return false;
+      const ok = await onSaveThought(at, composeThought(words.trim(), tk), true);
       if (ok) mark(b.id, 'به «فکر» رفت');
       return ok;
     }
@@ -106,7 +124,9 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       if (ok) mark(b.id, `پیش‌نویس روی «${target.title}» ساخته شد؛ در «فکر» تأییدش کن`);
       return ok;
     }
-    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId: c.nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() } });
+    const nodeId = await sectionOf(c);
+    if (nodeId === null) return false;
+    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() } });
     if (ok) mark(b.id, 'به صندوق پیشنهادها رفت');
     return ok;
   };
@@ -202,7 +222,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                         <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />
-                        {c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />}
+                        {c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
+                        {c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${nodes.find((n) => n.id === c.parentId)?.label ?? ''}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
                       </div>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن موجود دست نمی‌خورد؛ یک پیش‌نویس ساخته می‌شود و در «فکر» تأییدش می‌کنی.</p>}

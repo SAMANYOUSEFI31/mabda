@@ -34,7 +34,7 @@ export function ContextDialogs({ ai, aiRequest, attempt, data, handleDraftFromIm
       onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }}
     /></Deferred>
     <Deferred when={!!packTarget}><ContextPackDialog workspaceId={wid} target={packTarget} onClose={() => setPackTarget(null)} onOpenImport={() => setIsImportOpen(true)} /></Deferred>
-    <Deferred when={isImportOpen}><ImportAnswerDialog open={isImportOpen} workspaceId={wid} nodes={nodes} objects={workspaceContexts} onClose={() => setIsImportOpen(false)} onProposeContext={handleProposeFromImport} onUpdateDraft={handleDraftFromImport} onSaveAsset={persistDeliverable} onSaveThought={handleSaveThought} /></Deferred>
+    <Deferred when={isImportOpen}><ImportAnswerDialog open={isImportOpen} workspaceId={wid} nodes={nodes} objects={workspaceContexts} onClose={() => setIsImportOpen(false)} onProposeContext={handleProposeFromImport} onUpdateDraft={handleDraftFromImport} onSaveAsset={persistDeliverable} onSaveThought={handleSaveThought} onCreateSection={async (label, parentId) => { const r = await attempt(() => dataApi.createNode(wid, { label, ...(parentId ? { parentId } : {}) })); if (!r) return null; patch((d) => ({ ...d, nodes: r.nodes })); return r.node.id; }} /></Deferred>
     <Deferred when={!!threadNodeId}><NodeThreadPanel
       open={!!threadNodeId}
       workspaceId={wid}
