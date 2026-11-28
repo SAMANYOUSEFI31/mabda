@@ -9,6 +9,7 @@ import type { VersionBaseline } from '../../core/judgePolicy';
 import { ContextDraft, ContextObject, Contradiction } from '../../types';
 import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../../core/judgePolicy';
 import { dataApi } from '../../services/dataApi';
+import { pairKey } from '../../core/contradictionCandidates';
 import { formatNumber } from '../../ui';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
@@ -87,7 +88,15 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.rejectDraft(wid, objectId, seen));
     if (!r) return;
     patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)) }));
-    toast.show({ intent: 'info', message: 'پیش‌نویس رد شد؛ متن تأییدشده همان بود.' });
+    // «رد» like a proposal's: at once, and «واگرد» puts the same text back as the same waiting rewrite (patterns.md §۴). Rejecting
+    // used to throw the text away with no way back, one tap from «جایگزینی»
+    const gone = workspaceContexts.find((o) => o.id === objectId);
+    const draft = gone?.draft;
+    toast.show({ intent: 'info', message: 'پیش‌نویس رد شد؛ متن تأییدشده همان ماند.', ...(draft ? { duration: 10000, action: { label: 'واگرد', onClick: () => {
+      void attempt(() => dataApi.updateObject(wid, objectId, { title: draft.title, content: draft.content, ...(draft.examples ? { examples: draft.examples } : {}), ...(draft.reason ? { reason: draft.reason } : {}), asDraft: true, expectedUpdatedAt: r.object.updatedAt })).then((u) => {
+        if (u) patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === objectId ? u.object : o)), stale: u.stale }));
+      });
+    } } } : {}) });
   };
   const handleSetDependencies = async (objectId: string, dependsOn: string[]) => {
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn));
@@ -147,12 +156,20 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     toast.show({ intent: 'success', message: 'تناقض حل شد؛ مورد دیگر «جایگزین‌شده» است و در تاریخچه می‌ماند.' });
   };
   /** both claims hold: move one claim to another node */
+  // a move, so it is undone by moving back (patterns.md §۴): «واگرد» puts the claim in its section and opens the pair again
   const handleSeparateContradiction = async (c: Contradiction, moveId: string, nodeId: string) => {
+    const from = (moveId === c.itemA.id ? c.itemA : c.itemB).nodeId;
+    const key = pairKey(c.itemA.id, c.itemB.id);
+    const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
-    toast.show({ intent: 'success', message: 'بخش‌ها جدا شدند و دیگر با هم رقابت نمی‌کنند.' });
+    toast.show({ intent: 'success', message: 'بخش‌ها جدا شدند و دیگر با هم رقابت نمی‌کنند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
+      void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
+        if (u) patch((d) => ({ ...d, objects: u.objects, pairJudgments: u.pairJudgments, stale: u.stale }));
+      });
+    } } });
   };
 
   // semantic contradictions (needs the platform's judge model). The judge NEVER runs because a workspace was opened, built or

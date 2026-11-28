@@ -54,7 +54,7 @@ test('NEW-08: the chips count what the section filter will show (not the whole s
   assert.deepEqual(thinkingSpace(base, { nodeId: 'brand', kind: 'idea' }).counts, brand.counts);
   for (const k of ['waiting', 'idea', 'question', 'assumption', 'open_decision'] as const) {
     const shown = thinkingSpace(base, { nodeId: 'product', kind: k });
-    assert.equal(shown.waiting.length + shown.thoughts.length + shown.assumptions.length, thinkingSpace(base, { nodeId: 'product' }).counts[k], `chip ${k} = what it shows`);
+    assert.equal(shown.waiting.length + shown.contradictions.length + shown.thoughts.length + shown.assumptions.length, thinkingSpace(base, { nodeId: 'product' }).counts[k], `chip ${k} = what it shows`);
   }
 });
 
@@ -109,4 +109,21 @@ test('one logic for every filter: «همه (N)» is exactly what «همه» list
     // «همهٔ بخش‌ها» holds everything every section holds
     if (nodeId) for (const k of Object.keys(all.counts) as Array<keyof typeof all.counts>) assert.ok(all.counts[k] <= thinkingSpace(base).counts[k]);
   }
+});
+
+test('contradictions are part of «منتظر تو»: they follow the «what» facet and the section like every other decision (the user, 2026-11-28)', () => {
+  const a = o('x', { status: 'Confirmed', nodeId: 'offer' }), b = o('y', { status: 'Confirmed', nodeId: 'offer' });
+  const pair = { id: 'c1', itemA: a, itemB: b, reason: 'نمی‌خوانند', suggestedResolution: '' };
+  const base = { objects: [a, b], notes, nodes: DEFAULT_TREE_NODES, contradictions: [pair] };
+  assert.equal(thinkingSpace(base).contradictions.length, 1, 'nothing ticked = all');
+  assert.equal(thinkingSpace(base, { kinds: ['waiting'] }).contradictions.length, 1);
+  assert.equal(thinkingSpace(base, { kinds: ['question'] }).contradictions.length, 0, 'questions only: no contradiction');
+  assert.equal(thinkingSpace(base, { nodeId: 'product' }).contradictions.length, 1, 'offer is under product');
+  assert.equal(thinkingSpace(base, { nodeId: 'brand' }).contradictions.length, 0, 'another section: not shown');
+  assert.equal(thinkingSpace(base, { nodeId: 'brand' }).counts.waiting, 0);
+  assert.equal(thinkingSpace(base, { nodeId: 'offer' }).counts.waiting, 1, 'the chip counts it');
+  // one claim in the section is enough: the pair is about this section too
+  const c = o('z', { status: 'Confirmed', nodeId: 'brand' });
+  const mixed = { ...base, objects: [a, c], contradictions: [{ ...pair, itemB: c }] };
+  assert.equal(thinkingSpace(mixed, { nodeId: 'brand' }).contradictions.length, 1);
 });

@@ -4,10 +4,14 @@
  *                    knowledge (a draft) — «منتظر تصمیم تو»; this is a passage, not a place, so it lives here, on top
  *   • thoughts     : open Thoughts that have not become Knowledge
  *   • assumptions  : confirmed working assumptions (they ARE approved and consumed, so they stay visible in the truth too)
+ *   • contradictions: two truths that do not agree. A decision that waits for her like a proposal, so it is part of «منتظر تو»
+ *                    and obeys the same filters: the «what» facet (only with «منتظر تو» or nothing ticked) and the section (a
+ *                    pair is in a section when either claim is in its sub-tree). It used to be drawn above the filters, so it
+ *                    stayed on screen whatever was chosen (the user, 2026-11-28)
  * Pure.
  */
 
-import type { ContextObject, ContextRelationship, Note, TreeNode } from '../types';
+import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
 import { subtreeIds } from './nodeTree';
@@ -21,6 +25,8 @@ export interface SpaceFilter { kind?: SpaceKind; kinds?: SpaceKind[]; nodeId?: s
 export interface WaitingItem { type: 'proposal' | 'review' | 'draft'; object: ContextObject }
 export interface SpaceView {
   waiting: WaitingItem[];
+  /** unresolved contradictions in the view (part of «منتظر تو»; counted in `counts.waiting`) */
+  contradictions: Contradiction[];
   thoughts: NoteThinkingItem[];
   assumptions: ContextObject[];
   /** waiting item id → how many waiting items of its sub-sections come after it (the «اول این را روشن کن» line; display order only) */
@@ -42,7 +48,7 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
 }
 
 /** the three lists, filtered by kind and by node (a node's whole sub-tree) */
-export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[] }, filter: SpaceFilter = {}): SpaceView {
+export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[] }, filter: SpaceFilter = {}): SpaceView {
   const { objects, notes, nodes } = input;
   const waitingAll: WaitingItem[] = [
     ...objects.filter((o) => live(o) && o.status === 'Proposed').map((o) => ({ type: 'proposal' as const, object: o })),
@@ -66,17 +72,20 @@ export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Not
     for (const [id, below] of r.below) structure[id] = below.length;
     return r.items;
   };
+  const pairInNode = (c: Contradiction) => inNode(c.itemA.nodeId) || inNode(c.itemB.nodeId);
+  const contradictionsScoped = (input.contradictions ?? []).filter(pairInNode);
   const waitingShown = has('waiting') ? waitingAll.filter((w) => inNode(w.object.nodeId)) : [];
   const newest = (w: WaitingItem) => w.object.source?.at ?? w.object.createdAt;
   const waitingOrdered = (['proposal', 'review', 'draft'] as const).flatMap((t) => orderWaiting(waitingShown.filter((w) => w.type === t).sort(t === 'proposal' ? (a, b) => newest(b).localeCompare(newest(a)) : () => 0)));
   return {
     structure,
     waiting: waitingOrdered,
+    contradictions: has('waiting') ? contradictionsScoped : [],
     thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind)),
     assumptions: has('assumption') ? assumptionsAll.filter((o) => inNode(o.nodeId)) : [],
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
     counts: {
-      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length,
+      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + contradictionsScoped.length,
       idea: thoughtsScoped.filter((t) => t.kind === 'idea').length,
       question: thoughtsScoped.filter((t) => t.kind === 'question').length,
       assumption: thoughtsScoped.filter((t) => t.kind === 'assumption').length + assumptionsAll.filter((o) => inNode(o.nodeId)).length,

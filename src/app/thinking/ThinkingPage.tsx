@@ -50,10 +50,11 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
             <PageSuspense><ThinkingSpace
         lead={<>
             {spaceNode === focusNodeId && scopeChip}
-            {/* two truths that do not agree are a decision that waits for her, like a proposal or a draft: «فکر» is where such
-                decisions are made (decisions.md §۴۹الف, §۵۱). Home keeps its line and its «جزئیات بیشتر» mirror, as for proposals */}
-            {vf.contradictions && contradictions.length > 0 && <ContradictionPanel contradictions={contradictions} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
         </>}
+        // two truths that do not agree are a decision that waits for her, like a proposal or a draft: «فکر» is where such decisions
+        // are made (decisions.md §۴۹الف, §۵۱), so they are one group of «منتظر تو» and the filters scope them like the rest
+        contradictions={vf.contradictions ? contradictions : undefined}
+        renderContradictions={(shown) => <ContradictionPanel nested contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
         objects={workspaceContexts}
         notes={data.notes}
         nodes={nodes}

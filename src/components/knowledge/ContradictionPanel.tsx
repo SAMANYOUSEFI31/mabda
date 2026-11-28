@@ -7,7 +7,7 @@ import { restatesTitle } from '../../core/persianFold';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
-import { Badge, Button, Card, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 
 interface Props {
   contradictions: Contradiction[];
@@ -16,6 +16,8 @@ interface Props {
   onSeparate: (c: Contradiction, moveId: string, nodeId: string) => Promise<void>;
   /** semantic check (needs an AI key and a plan with it): the button and the quiet daily meter. Absent = not available. */
   check?: { busy: boolean; onCheck: () => void; used: number | null; cap: number };
+  /** one group of «منتظر تو» in «فکر»: a sub-heading like its neighbours («تغییرها»، «نیاز به بازبینی»), not a panel of its own */
+  nested?: boolean;
 }
 
 /**
@@ -32,9 +34,21 @@ const CheckBar: React.FC<{ check: NonNullable<Props['check']> }> = ({ check }) =
   </div>
 );
 
-export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check }) => {
+export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check, nested }) => {
   if (contradictions.length === 0) {
     return check ? <Card padding="lg" id="contradictions" aria-label="تناقض‌ها"><CheckBar check={check} /></Card> : null;
+  }
+  if (nested) {
+    return (
+      <div id="contradictions" className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
+        <div className="flex flex-col gap-stack-xs">
+          <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(contradictions.length)})</h3>
+          <p className="body-sm text-text-subtle">دو مورد با هم نمی‌خوانند. یکی را نگه دار تا دیگری «جایگزین‌شده» شود، یا اگر هر دو درست‌اند آن‌ها را در بخش‌های جدا بگذار. چیزی پاک نمی‌شود.</p>
+        </div>
+        {check && <CheckBar check={check} />}
+        {contradictions.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)}
+      </div>
+    );
   }
   return (
     <Card panel id="contradictions" className="flex flex-col gap-stack-md" aria-label="تناقض‌ها">
@@ -61,6 +75,10 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   // the button that opened the fields is gone: focus goes to the first of them, not to the page
   useEffect(() => { if (both) bothRef.current?.querySelector<HTMLElement>('select, button')?.focus(); }, [both]);
   const [busy, setBusy] = useState<string | null>(null);
+  // «این را نگه دار» asks first (patterns.md §۴): the other claim leaves the truth as «جایگزین‌شده», and that does not come back by a
+  // toast's «واگرد» (it stays in its history, but only a new decision brings it back). A slip on a phone is one tap; the question names
+  // which one goes, because the two often share a title
+  const [keepAsk, setKeepAsk] = useState<{ keep: ContextObject; other: ContextObject; ordinal: string; otherOrdinal: string } | null>(null);
   const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
   const moving = moveId === c.itemA.id ? c.itemA : c.itemB;
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
@@ -77,7 +95,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => run(`keep:${o.id}`, () => onKeep(c, o.id))}>این را نگه دار</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>این را نگه دار</Button>
       </div>
     </div>
   );
@@ -104,6 +122,12 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         </div>
         <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>بخش‌ها را جدا کن</Button>
       </div>}
+      <Dialog
+        open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal
+        title={keepAsk ? `${keepAsk.ordinal} نگه داشته شود؟` : ''}
+        description={keepAsk ? `«${keepAsk.other.title}» (${keepAsk.otherOrdinal}) «جایگزین‌شده» می‌شود و از حقیقت بیرون می‌رود. پاک نمی‌شود و در تاریخچه می‌ماند، اما خودبه‌خود برنمی‌گردد.` : undefined}
+        footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep(c, a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن مورد اول' : 'نگه داشتن مورد دوم'}</Button></>}
+      />
     </div>
   );
 };

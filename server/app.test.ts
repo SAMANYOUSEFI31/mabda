@@ -432,6 +432,11 @@ test('contradiction resolution «both are right»: one object moves to another n
     assert.equal(res.objects.find((o: any) => o.id === b.id).nodeId, 'offer');
     assert.equal(res.objects.find((o: any) => o.id === b.id).status, 'Confirmed', 'nothing is superseded or deleted');
     assert.equal(res.pairJudgments.find((j: any) => j.resolution === 'separated').conflict, false);
+    // «واگرد»: the claim goes back and the pair is open again (no verdict before it → none after)
+    const back = (await t.call('POST', '/workspaces/ws_studio/contradictions/resolve', { aId: a.id, bId: b.id, action: 'unseparate', moveId: b.id, nodeId: a.nodeId })).json;
+    assert.equal(back.objects.find((o: any) => o.id === b.id).nodeId, a.nodeId);
+    assert.ok(!back.pairJudgments.some((j: any) => j.resolution === 'separated'), 'the pair is open again');
+    assert.equal((await t.call('POST', '/workspaces/ws_studio/contradictions/resolve', { aId: a.id, bId: b.id, action: 'unseparate', moveId: b.id, nodeId: 'ghost' })).status, 400);
   } finally { LIMITS.decisionJudgmentsPerDay = cap; t.close(); }
 });
 

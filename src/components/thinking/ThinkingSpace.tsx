@@ -6,7 +6,7 @@
 import type { AboutTarget } from '../../core/thoughtAbout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
+import type { ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
@@ -22,8 +22,12 @@ import { ThinkingList } from './ThinkingList';
 
 type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 interface Props {
-  /** what heads the reading column (the scope chip, contradictions): beside the filters on a wide page, under them on a narrow one */
+  /** what heads the reading column (the scope chip) */
   lead?: React.ReactNode;
+  /** unresolved contradictions: decisions that wait for her, so they sit in «منتظر تو» and obey the filters (src/core/thinkingSpace.ts) */
+  contradictions?: Contradiction[];
+  /** draws the contradictions the filters let through, inside «منتظر تو» */
+  renderContradictions?: (shown: Contradiction[]) => React.ReactNode;
   /** «ببین چه عوض می‌شود»: the list of changes if everything waiting is approved (the same engine as the comparison) */
   onCompareIfApproved?: () => void;
   onOptions?: (item: NoteThinkingItem) => void;
@@ -79,7 +83,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const selectMode = selectedIds.length > 0;
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId]);
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions }, { kinds, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, kinds, p.nodeId]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   const selectableCount = view.thoughts.filter((t) => !!t.id).length;
@@ -116,10 +120,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
   const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
-  const empty = view.waiting.length + view.thoughts.length + view.assumptions.length === 0;
+  const waitingCount = view.waiting.length + view.contradictions.length;
+  const empty = waitingCount + view.thoughts.length + view.assumptions.length === 0;
   const nothingYet = !p.nodeId && Object.values(view.counts).every((n) => !n);
   const count = (k: SpaceKind) => view.counts[k];
-  const shownCount = view.waiting.length + view.thoughts.length + view.assumptions.length;
+  const shownCount = waitingCount + view.thoughts.length + view.assumptions.length;
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
@@ -180,12 +185,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         ? <EmptyState title="اینجا هنوز فکری نیست" description="یک ایده، سؤال یا تصمیم باز را همین‌جا بنویس؛ لازم نیست چیزی بلد باشی." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
         : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک‌کردن فیلترها</Button>} />)}
 
-      {view.waiting.length > 0 && (
+      {waitingCount > 0 && (
         <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(view.waiting.length)})</h2>
-            {previewItems.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">اگر همه را تأیید کنم</Button>} items={previewItems} />}
+            <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(waitingCount)})</h2>
+            {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">اگر همه را تأیید کنم</Button>} items={previewItems} />}
           </div>
+          {/* two truths that do not agree come first: until one is chosen, whatever is approved next may rest on the wrong one */}
+          {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
               rewrites and the reviews did not; decisions.md §۴۹). The name «منتظر تو» stays: it holds more than proposals */}
           {drafts.length > 0 && (

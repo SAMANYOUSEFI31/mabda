@@ -149,9 +149,10 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** what is waiting for her in the thinking space: suggestions, drafts, open thoughts (the badge of «فکر») */
   const thinkingBadge = useMemo(() => {
     if (!data) return 0;
-    const v = thinkingSpace({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes });
-    return v.waiting.length + v.thoughts.length;
-  }, [data, workspaceContexts, nodes, thinking]);
+    // what the page's «منتظر تو» holds, contradictions included: the badge and the page count the same things
+    const v = thinkingSpace({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, contradictions: p.contradictions });
+    return v.waiting.length + v.contradictions.length + v.thoughts.length;
+  }, [data, workspaceContexts, nodes, thinking, p.contradictions]);
 
   const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;
   const scopedIds = new Set(scopedObjects.map((o) => o.id));
