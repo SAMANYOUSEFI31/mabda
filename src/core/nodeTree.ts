@@ -45,6 +45,18 @@ export function ancestorIds(nodes: TreeNode[], id: string): string[] {
   return out;
 }
 
+/** the parents of a node, nearest first, root last (the node itself is not in it). Stops at a node it has already seen or at a parent
+ *  that is not in `byId`, so a loop or a dangling parent in the data ends the walk instead of hanging it. */
+export function parentChain(byId: Map<string, TreeNode>, node: TreeNode): TreeNode[] {
+  const out: TreeNode[] = [];
+  const seen = new Set<string>([node.id]);
+  for (let p = node.parentId ? byId.get(node.parentId) : undefined; p && !seen.has(p.id); p = p.parentId ? byId.get(p.parentId) : undefined) {
+    seen.add(p.id);
+    out.push(p);
+  }
+  return out;
+}
+
 export type Check = { ok: true } | { ok: false; reason: string };
 const no = (reason: string): Check => ({ ok: false, reason });
 
@@ -163,8 +175,11 @@ export const treeIndent = (depth: number): string => (depth > 0 ? `${'\u2003'.re
 /** flattened for pickers: depth-first with depth */
 export function flatten(nodes: TreeNode[]): Array<{ node: TreeNode; depth: number }> {
   const out: Array<{ node: TreeNode; depth: number }> = [];
+  const seen = new Set<string>(); // two nodes with one id (a bad import) must not walk the same branch twice, or forever
   const walk = (parentId: string | undefined, depth: number) => {
     for (const n of childrenOf(nodes, parentId)) {
+      if (seen.has(n.id)) continue;
+      seen.add(n.id);
       out.push({ node: n, depth });
       walk(n.id, depth + 1);
     }

@@ -1,8 +1,8 @@
-import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TreeNode } from '../../types';
-import { ancestorIds, flatten } from '../../core/nodeTree';
+import { ancestorIds, flatten, parentChain, placeOf } from '../../core/nodeTree';
 import { persianFold } from '../../core/persianFold';
-import { AnchoredPanel, Dialog, FieldShell, Icon, TextField, cx, formatNumber } from '../../ui';
+import { AnchoredPanel, Dialog, FieldShell, Icon, TextField, cx, formatNumber, useMedia } from '../../ui';
 
 /**
  * Choosing a section of the tree («کدام بخش؟»). The question is the same in every form, so it has one shape everywhere:
@@ -53,7 +53,9 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   const search = { get current() { return document.getElementById(`${id}-q`) as HTMLInputElement | null; } };
   const flat = useMemo(() => flatten(nodes), [nodes]);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
-  const pathOf = (n: TreeNode) => { const out: string[] = []; for (let p = n.parentId ? byId.get(n.parentId) : undefined; p; p = p.parentId ? byId.get(p.parentId) : undefined) out.unshift(p.label); return out.join(' › '); };
+  // both walks go through parentChain: it stops at a node it has seen, so a tree with a loop (a bad import, a hand-edited file) can
+  // never hang the picker (nodeTree.test.ts «parentChain»)
+  const pathOf = (n: TreeNode) => parentChain(byId, n).reverse().map((p) => p.label).join(' › ');
   const needle = fold(q);
   const parents = useMemo(() => new Set(nodes.map((n) => n.parentId).filter(Boolean) as string[]), [nodes]);
   // a long tree opens folded to its main sections, with only the way to the current one unfolded (Finder, VS Code «reveal»):
@@ -61,7 +63,14 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   const folds = flat.length >= FOLD_FROM;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(value ? ancestorIds(nodes, value) : []));
   const toggle = (v: string, to?: boolean) => setExpanded((e) => { const n = new Set(e); if (to ?? !n.has(v)) n.add(v); else n.delete(v); return n; });
-  const visible = (n: TreeNode) => { for (let p = n.parentId; p; p = byId.get(p)?.parentId) if (!expanded.has(p)) return false; return true; };
+  const visible = (n: TreeNode) => parentChain(byId, n).every((p) => expanded.has(p.id));
+  // the way to the current section stays unfolded when the current section (or where it stands) changes while the picker is open;
+  // keyed by its place, not by `nodes`, so a parent that re-renders with a new array never re-opens what she folded
+  const place = value ? placeOf(nodes, value) : '';
+  useEffect(() => {
+    if (!value) return;
+    setExpanded((e) => { const need = ancestorIds(nodes, value).filter((i) => !e.has(i)); return need.length ? new Set([...e, ...need]) : e; });
+  }, [value, place]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows: Row[] = [
     ...(needle ? [] : extra.map((o) => ({ value: o.value, label: o.label, depth: 0, path: '', disabled: false, extra: true, kids: false, open: false }))),
     ...flat
@@ -73,17 +82,14 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   ];
   const hasSearch = flat.length > 7;
   const current = Math.max(0, rows.findIndex((r) => r.value === value));
-  const [active, setActive] = useState(current);
-  useEffect(() => { setActive(needle ? 0 : current); }, [needle]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the row the keys act on is kept by what it IS (its value), not by its place in the list: the list changes under a search, a fold
+  // and a refreshed tree, and a position would then point at some other section
+  const [activeValue, setActiveValue] = useState(value);
+  const at = rows.findIndex((r) => r.value === activeValue);
+  const active = at >= 0 ? at : needle ? 0 : current;
+  useEffect(() => { setActiveValue(needle ? rows[0]?.value ?? '' : value); }, [needle]); // eslint-disable-line react-hooks/exhaustive-deps
   const optionId = (i: number) => `${id}-o${i}`;
-  // phone sheet: as tall as its content (up to the top of the screen, then it scrolls inside), and never shorter than it has been
-  // while open, so a search that narrows the list does not drop the search field from under the finger
-  useLayoutEffect(() => {
-    const d = inPanel ? null : list.current?.closest<HTMLElement>('.mb-dialog');
-    if (d && window.matchMedia('(max-width: 767px)').matches) d.style.minBlockSize = `${Math.max(parseFloat(d.style.minBlockSize) || 0, d.offsetHeight)}px`;
-  });
-  useEffect(() => { const d = list.current?.closest<HTMLElement>('.mb-dialog'); return () => { if (d) d.style.minBlockSize = ''; }; }, []);
-  const focusRow = (i: number) => { const n = Math.max(0, Math.min(rows.length - 1, i)); setActive(n); document.getElementById(optionId(n))?.focus(); };
+  const focusRow = (i: number) => { const n = Math.max(0, Math.min(rows.length - 1, i)); if (rows[n]) setActiveValue(rows[n].value); document.getElementById(optionId(n))?.focus(); };
 
   // on open: the search (typing is the fastest way to a section in a long tree), else the current section; the current one is
   // brought into view either way. After the dialog's own first focus, which runs after this child's effect.
@@ -113,11 +119,11 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   };
   const onSearchKey = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); focusRow(needle ? 0 : current); }
-    else if (e.key === 'Enter') { e.preventDefault(); const r = rows.find((x) => !x.disabled); if (needle && r) choose(r); }
+    else if (e.key === 'Enter') { e.preventDefault(); const lit = rows[active]; const r = lit && !lit.disabled ? lit : rows.find((x) => !x.disabled); if (needle && r) choose(r); }
   };
 
   return (
-    <div className={cx('flex flex-col gap-stack-sm', inPanel ? 'mb-nodepicker--panel' : 'mb-nodepicker--sheet')}>
+    <div className={cx('flex flex-col gap-stack-sm', inPanel ? 'mb-nodepicker--panel' : 'mb-nodepicker--sheet', hasSearch && 'has-search')}>
       {inPanel && description && <p className="body-sm text-text-subtle">{description}</p>}
       {hasSearch && (
         <div className={cx(inPanel && 'mb-nodepicker__search')}>
@@ -132,7 +138,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
           return (
             <React.Fragment key={`${r.extra ? 'x' : 'n'}-${r.value}`}>
               <div id={optionId(i)} role="treeitem" aria-level={r.extra || needle ? 1 : r.depth + 1} aria-selected={on} aria-disabled={r.disabled || undefined} aria-expanded={r.kids ? r.open : undefined}
-                tabIndex={i === active ? 0 : -1} data-value={r.value} onClick={() => choose(r)} onFocus={() => setActive(i)}
+                tabIndex={i === active ? 0 : -1} data-value={r.value} onClick={() => choose(r)} onFocus={() => setActiveValue(r.value)}
                 className={cx('mb-nodepicker__row', r.path && 'has-path', r.disabled && 'is-disabled', on && 'is-current')}
                 style={needle || r.extra ? undefined : { paddingInlineStart: `calc(var(--inset-sm) + ${Math.min(r.depth, 4)} * var(--nodepicker-step))` }}>
                 {folds && !needle && !r.extra && (r.kids
@@ -158,8 +164,8 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
 }
 
 export function NodePicker({ open, onClose, anchor, title, description, ...body }: NodePickerProps) {
-  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.matchMedia(WIDE).matches);
-  useEffect(() => { if (open) setWide(window.matchMedia(WIDE).matches); }, [open]);
+  // follows the window while open (a phone turned on its side, a window dragged narrower): the held panel and the sheet swap
+  const wide = useMedia(WIDE);
   const pick = (v: string) => { body.onPick(v); onClose(); anchor?.current?.focus(); };
   if (anchor && wide) {
     return (
