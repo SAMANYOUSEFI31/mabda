@@ -815,7 +815,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       // a phone: the bottom bar covers the window's last strip, so the board ends above it
       const bar = document.querySelector('nav[aria-label="منوی پایینی موبایل"]');
       const bottom = bar && bar.getBoundingClientRect().height > 0 ? bar.getBoundingClientRect().top : window.innerHeight;
-      const h = Math.max(isDesktop ? 340 : 300, Math.floor(bottom - top - reserve - (isDesktop ? 0 : 8)));
+      const h = Math.max(isDesktop ? 340 : 240, Math.floor(bottom - top - reserve - (isDesktop ? 0 : 8)));
       setFitH((cur) => (cur === h ? cur : h));
     };
     const schedule = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
@@ -995,9 +995,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div ref={root} onKeyDown={onRootKey} className={rootClass} role={fullscreen ? 'dialog' : 'region'} aria-modal={fullscreen || undefined} data-add-host={fullscreen ? '' : undefined} aria-label={viewLabel} data-fullscreen={fullscreen ? 'true' : 'false'} data-testid="canvas-root">
       {(!sheet || compact) && toolbar}
       {lineage && (
-        <div className="flex flex-wrap items-center gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="lineage-bar" role="status">
-          <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={exitLineage}>برگشت به نمای کلی</Button>
-          <span className="body-sm min-w-space-0 flex-1 text-text-default">دور «{objectById.get(lineage.id)?.title ?? ''}»{scene.lineage && (scene.lineage.hidden.upstream + scene.lineage.hidden.downstream) > 0 ? ` — ${formatNumber(scene.lineage.hidden.upstream + scene.lineage.hidden.downstream)} مورد دورتر هم هست` : ''}</span>
+        // a phone: one row, no box around it (one container level; at 320 the boxed bar took two rows from a 640px screen and the
+        // details sheet fell under the bottom bar). The chosen card is the one in the middle, and the sheet names it
+        <div className={`flex items-center gap-inline-sm ${isMobile ? 'justify-between' : 'flex-wrap rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs'}`} data-testid="lineage-bar" role="status">
+          <Button size="sm" variant="secondary" iconStart="ArrowRight" aria-label="برگشت به نمای کلی" onClick={exitLineage}>{isMobile ? 'برگشت' : 'برگشت به نمای کلی'}</Button>
+          <span className={`body-sm min-w-space-0 flex-1 text-text-default ${isMobile ? 'sr-only' : ''}`}>دور «{objectById.get(lineage.id)?.title ?? ''}»{scene.lineage && (scene.lineage.hidden.upstream + scene.lineage.hidden.downstream) > 0 ? ` — ${formatNumber(scene.lineage.hidden.upstream + scene.lineage.hidden.downstream)} مورد دورتر هم هست` : ''}</span>
           <SegmentedControl label="چند قدم" value={String(lineage.depth)} onChange={(v) => setLineage({ ...lineage, depth: Number(v) })} items={[{ id: '1', label: '۱ قدم' }, { id: '2', label: '۲ قدم' }, { id: '3', label: '۳ قدم' }]} />
         </div>
       )}
@@ -1031,7 +1033,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             onDoubleClick={onStageDouble}
             className="relative min-w-space-0 flex-1 touch-none select-none overflow-hidden rounded-control border border-border-default bg-surface-sunken"
             // in full screen the board takes what is left of the window and never more: a floor here pushed its bottom off a phone on its side (§۵۳ ۸)
-            style={{ blockSize: fullscreen ? undefined : fitted ? '100%' : '66vh', minBlockSize: fullscreen ? 0 : 340 }}
+            style={{ blockSize: fullscreen ? undefined : fitted ? '100%' : '66vh', minBlockSize: fullscreen ? 0 : isMobile ? 240 : 340 }}
             data-testid="canvas-stage"
             data-lod={lod}
           >
@@ -1115,16 +1117,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               <ul aria-label="وابستگی‌های بین ردیف‌ها">{scene.overview.rowEdges.map((e) => <li key={e.id}>{formatNumber(e.count)} مورد از «{scene.overview!.rows.find((r) => r.nodeId === e.to)?.label}» به «{scene.overview!.rows.find((r) => r.nodeId === e.from)?.label}» وابسته است</li>)}</ul>
             </div>
           )}
-          {lineage && scene.lineage && (() => {
-            const t = lineageText(scene.lineage, (id) => objectById.get(id)?.title ?? id);
-            return (
-              <div className="mt-stack-sm grid gap-stack-sm sm:grid-cols-2" data-testid="lineage-text">
-                <section aria-label="بر این‌ها تکیه دارد"><h3 className="label text-text-default">بر این‌ها تکیه دارد</h3>{t.rests.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.rests.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">به چیزی تکیه ندارد.</p>}</section>
-                <section aria-label="این‌ها بر آن تکیه دارند"><h3 className="label text-text-default">این‌ها بر آن تکیه دارند</h3>{t.affects.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.affects.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">چیزی بر آن تکیه ندارد.</p>}</section>
-                {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">اگر این مورد تأیید شود، این‌ها نیاز به بازبینی می‌گیرند</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
-              </div>
-            );
-          })()}
           {frameMenuAt && (() => {
             const f = frames.find((x) => x.key === frameMenuAt.key);
             if (!f) return null;
@@ -1150,6 +1142,16 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         </div>
         {inspectorOpen && !floating && !phoneSheet && inspector}
       </div>
+      {lineage && scene.lineage && (() => {
+        const t = lineageText(scene.lineage, (id) => objectById.get(id)?.title ?? id);
+        return (
+          <div className="mt-stack-sm grid gap-stack-sm sm:grid-cols-2" data-testid="lineage-text">
+            <section aria-label="بر این‌ها تکیه دارد"><h3 className="label text-text-default">بر این‌ها تکیه دارد</h3>{t.rests.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.rests.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">به چیزی تکیه ندارد.</p>}</section>
+            <section aria-label="این‌ها بر آن تکیه دارند"><h3 className="label text-text-default">این‌ها بر آن تکیه دارند</h3>{t.affects.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.affects.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">چیزی بر آن تکیه ندارد.</p>}</section>
+            {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">اگر این مورد تأیید شود، این‌ها نیاز به بازبینی می‌گیرند</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+          </div>
+        );
+      })()}
       {sheet && !compact && toolbar}
 
       <input ref={fileInput} type="file" accept=".canvas,application/json" className="sr-only" aria-label="انتخاب فایل بوم" tabIndex={-1} onChange={(e) => void importCanvas(e.target.files?.[0])} />
