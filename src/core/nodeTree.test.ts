@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canCreateUnder, canDelete, canMove, canRename, reorderSiblings, subtreeIds, ancestorIds, flatten, defaultNodeId, resolveNodeId, treeOrder, defaultTransferTarget } from './nodeTree';
+import { canCreateUnder, canDelete, canMove, canRename, reorderSiblings, subtreeIds, ancestorIds, flatten, parentChain, defaultNodeId, resolveNodeId, treeOrder, defaultTransferTarget } from './nodeTree';
 import { DEFAULT_TREE_NODES } from './specs';
 import type { TreeNode } from '../types';
 
@@ -79,4 +79,17 @@ test('primary sections: one root with children is a wrapper; several roots are t
   assert.deepEqual(sectionPath(life, 'x'), ['سلامت', 'ورزش']);
   const lone = [{ id: 'only', label: 'تنها', description: '' }];
   assert.equal(primaryDepth(lone), 0, 'a single root without children is the main section');
+});
+
+test('parentChain / flatten: a loop, a dangling parent or a repeated id in the data never hangs (the picker walks parents)', () => {
+  const n = (id: string, parentId?: string): TreeNode => ({ id, label: id, parentId, order: 0 } as TreeNode);
+  const nodes = [n('r'), n('a', 'r'), n('x', 'y'), n('y', 'x'), n('self', 'self'), n('lost', 'gone')];
+  const byId = new Map(nodes.map((t) => [t.id, t]));
+  assert.deepEqual(parentChain(byId, byId.get('a')!).map((t) => t.id), ['r']);
+  assert.deepEqual(parentChain(byId, byId.get('x')!).map((t) => t.id), ['y']); // x → y → x: stops at the node it has seen
+  assert.deepEqual(parentChain(byId, byId.get('self')!), []);
+  assert.deepEqual(parentChain(byId, byId.get('lost')!), []);
+  // flatten starts at the roots: nodes in a loop are simply not reachable, and a repeated id is listed once
+  assert.deepEqual(flatten(nodes).map((t) => t.node.id), ['r', 'a']);
+  assert.deepEqual(flatten([n('r'), n('a', 'r'), n('a', 'r')]).map((t) => t.node.id), ['r', 'a']);
 });

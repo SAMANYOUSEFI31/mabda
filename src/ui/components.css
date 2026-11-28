@@ -946,6 +946,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* phone: the picker's sheet takes its content's height (up to the top of the screen), not the «full» stop of a form sheet.
    Not layered, and more specific than that rule (above), on purpose */
 @media (max-width:767px){.mb-dialog-layer.is-side:not(.is-alert):not(.is-top) .mb-dialog.mb-dialog:has(.mb-nodepicker--sheet){block-size:auto;max-block-size:calc(var(--app-h) - var(--safe-top) - var(--space-3))}}
+/* a searchable picker's sheet keeps one height while she types: a search that narrows the list must not drop the field from under her finger (the sheet is bottom-anchored, so a shorter one moves it) */
+@media (max-width:767px){.mb-nodepicker--sheet.has-search .mb-nodepicker__tree{min-block-size:55dvh}}
 /* PageHead: the page's own steps show beside the title only where the frame has room; else they are in the title row's «⋯» */
 @layer components{
 .mb-page-head__wide-only{display:none}
