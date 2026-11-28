@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import React, { useRef, useState } from 'react';
 import { proposalContext } from '../../core/proposalContext';
 import { useAiStatus } from '../../services/aiStatus';
@@ -10,7 +11,7 @@ import { importLabel } from '../../core/importLabel';
 import { SOURCE_FA } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import type { ContextObject, ObjectSource, TreeNode } from '../../types';
-import { Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, TYPE_META, sampleMark, useLeaving } from '../../ui';
+import { Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, TYPE_META, useLeaving, useMedia, PHONE } from '../../ui';
 
 const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
 
@@ -35,6 +36,9 @@ interface Props {
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
 export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested }) => {
+  // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
+  // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
+  const narrow = useMedia(PHONE);
   const pending = objects.filter((o) => o.status === 'Proposed').sort(keepOrder ? () => 0 : (a, b) => (b.source?.at ?? b.createdAt).localeCompare(a.source?.at ?? a.createdAt));
   const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
   const [reasons, setReasons] = useState<Record<string, string | undefined>>({}); // undefined = field closed
@@ -58,7 +62,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       trigger={<Button variant="ghost" size="sm" iconEnd="ChevronDown">آوردن یا بردن دانش</Button>}
       items={[
         { label: 'کپی کل دانش برای استفاده در هر ابزار', icon: 'Copy', onSelect: onOpenPack },
-        { label: 'وارد کردن پاسخ ابزار دیگر', icon: 'Upload', onSelect: onOpenImport },
+        { label: 'وارد کردن پاسخ ابزار دیگر', icon: 'FolderInput', onSelect: onOpenImport },
         { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: onOpenMemory },
       ]}
     />
@@ -68,7 +72,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   if (rows.length === 0) {
     return (
       <Card padding="md" id="proposal-inbox" className="flex flex-col justify-between gap-inline-md md:flex-row md:items-center" aria-label="صندوق پیشنهادها">
-        <p className="body-md text-text-subtle">صندوق پیشنهادها خالی است. هر چیزی که وارد کنی و هنوز تأیید نشده باشد اینجا منتظر تأیید تو می‌ماند.</p>
+        <p className="body text-text-subtle">صندوق پیشنهادها خالی است. هر چیزی که وارد کنی و هنوز تأیید نشده باشد اینجا منتظر تأیید تو می‌ماند.</p>
         {actions}
       </Card>
     );
@@ -81,7 +85,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
           {/* one count format everywhere: «عنوان (n)» (§۳۸) */}
           {nested
             ? <h3 className="headline text-text-default">پیشنهادها ({formatNumber(pending.length)})</h3>
-            : <h2 className="heading-sm text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
+            : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
           <p className="body-sm text-text-subtle">پیشنهادها، فایل‌ها و متن‌های واردشده اینجا می‌مانند. تا تأیید نکنی واقعیت نیستند و به‌عنوان واقعیت به هیچ ابزاری داده نمی‌شوند.</p>
         </div>
         {actions}
@@ -94,7 +98,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
               <div className="flex flex-col gap-stack-xs">
                 <span className="headline text-text-default">{o.title}</span>
-                <span className="body-sm text-text-subtle">{TYPE_META[o.type].label} · {label(o.nodeId)}{sampleMark(o)}</span>
+                <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {label(o.nodeId)}</span>
               </div>
             </div>
             {hints?.[o.id] && <p className="body-sm text-text-subtle">{hints[o.id]}</p>}
@@ -102,17 +106,16 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
               const ctx = proposalContext(o, objects);
               return (
                 <>
-                  <div className="flex flex-col gap-stack-xs">
-                    <span className="label-sm text-text-subtle">تغییر پیشنهادی</span>
-                    {ctx.replaces ? (
-                      <>
-                        <p className="body-sm text-text-default">جای «{ctx.replaces.title}» را می‌گیرد{ctx.replaces.title !== o.title ? ` با عنوان «${o.title}»` : ''}:</p>
-                        <BeforeAfter before={ctx.replaces.content} after={o.content} />
-                      </>
-                    ) : (
-                      <p className="body-md text-text-default">{o.content}</p>
-                    )}
-                  </div>
+                  {/* «تغییر پیشنهادی» names a change; a new item is just its text, and a text that only repeats its title is not said twice */}
+                  {ctx.replaces ? (
+                    <div className="flex flex-col gap-stack-xs">
+                      <span className="label-sm text-text-subtle">تغییر پیشنهادی</span>
+                      <p className="body-sm text-text-default">جای «{ctx.replaces.title}» را می‌گیرد{ctx.replaces.title !== o.title ? ` با عنوان «${o.title}»` : ''}:</p>
+                      <BeforeAfter before={ctx.replaces.content} after={o.content} />
+                    </div>
+                  ) : !restatesTitle(o.title, o.content) && (
+                    <p className="body text-text-default">{o.content}</p>
+                  )}
                   {!ctx.replaces && ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
                       <span className="label-sm text-text-subtle">همین حوالی از قبل ثبت شده؛ ناسازگاری دارند؟</span>
@@ -139,17 +142,20 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
                   <span className="flex flex-wrap items-center gap-inline-sm">
                     <span className="body-sm text-text-subtle">
-                      منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample} · ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''} · ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]} · ${formatJalaliDate(o.createdAt)}`}
+                      منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample}، ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''}، ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]}، ${formatJalaliDate(o.createdAt)}`}
                     </span>
-                    <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>
+                    {!narrow && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>
                   <div className="flex flex-wrap items-center gap-inline-xs">
                     {replaces
                       ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => replace(o, replaces.id, reasonOf(o.id))}>جایگزینی</Button>
                       : <Button size="sm" variant="secondary" iconStart="Check" onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
-                    <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => onEdit(o)}>ویرایش</Button>
+                    {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => onEdit(o)}>ویرایش</Button>}
                     <Button size="sm" variant="ghost" iconStart="X" onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
-                    {replaces && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[{ label: 'تأیید کنار قبلی', icon: 'Check', onSelect: () => accept(o, reasonOf(o.id)) }]} />}
+                    {(replaces || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
+                      ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(o) }, { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason }] : []),
+                      ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, onSelect: () => accept(o, reasonOf(o.id)) }] : []),
+                    ]} />}
                   </div>
                 </div>
               );

@@ -14,10 +14,10 @@ import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture'
 import { ADD_DESCRIPTION, ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch } from '../../components/shared/AddKindSwitch';
-import { Button, Dialog, Select } from '../../ui';
+import { Button, Dialog } from '../../ui';
+import { NodePickerField } from '../../components/structure/NodePicker';
 import { registerPaletteCommand } from '../../core/globalSearch';
 import { Deferred, lazyNamed } from '../lazy';
-import { flatten, treeIndent } from '../../core/nodeTree';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
 
@@ -125,15 +125,15 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   const add = async () => { if (!file) { setErr('هنوز فایلی انتخاب نکرده‌ای.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
   return (
     <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? 'فایل کنار دانش این بخش نگه داشته می‌شود؛ استخراج دانش از آن در «فایل‌ها» است.' : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
-      footer={<><Button variant="ghost" onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
         {/* the browser's own picker says «No file chosen» in English: a Persian row instead, the real input stays for the keyboard */}
         <div className="flex flex-col gap-stack-xs">
-          <span id="file-add-label" className="label-md text-text-default">کدام فایل؟</span>
+          <span id="file-add-label" className="label text-text-default">کدام فایل؟</span>
           <div className="flex flex-wrap items-center gap-inline-md">
             <Button type="button" variant="secondary" iconStart="Upload" aria-describedby="file-add-name" onClick={() => pick.current?.click()}>{file ? 'فایل دیگر' : 'انتخاب فایل'}</Button>
-            <span id="file-add-name" className={file ? 'body-md text-text-default min-w-space-0 break-all' : 'body-md text-text-subtle'}>{file ? file.name : 'هنوز فایلی انتخاب نشده.'}</span>
+            <span id="file-add-name" className={file ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{file ? file.name : 'هنوز فایلی انتخاب نشده.'}</span>
           </div>
           <input ref={pick} type="file" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}
@@ -146,7 +146,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
             <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(file)}>وارد کردن سند به‌جایش</Button>
           </div>
         )}
-        <Select label="کجا برود؟" value={node} onChange={(e) => setNode(e.target.value)} options={flatten(nodes).map(({ node: n, depth }) => ({ value: n.id, label: `${treeIndent(depth)}${n.label}` }))} />
+        <NodePickerField label="کجا برود؟" nodes={nodes} value={node} onChange={setNode} />
       </div>
     </Dialog>
   );

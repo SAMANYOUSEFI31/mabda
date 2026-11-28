@@ -32,7 +32,7 @@ export const ManagerLedger: React.FC = () => {
         rows={rows as unknown as Array<Record<string, unknown> & CostReportRowInfo>}
         empty="دادهای نیست."
         columns={[
-          { key: 'name', label: 'فضا', render: (r) => <span className="flex flex-col"><span className="label-md text-text-default">{r.name}</span><span className="caption text-text-subtle" dir="ltr">{r.userId}</span></span> },
+          { key: 'name', label: 'فضا', render: (r) => <span className="flex flex-col"><span className="label text-text-default">{r.name}</span><span className="caption text-text-subtle" dir="ltr">{r.userId}</span></span> },
           { key: 'cost', label: 'هزینهٔ واقعی ما', numeric: true, render: (r) => formatUsd(r.ourCostUsd, 4) },
           {
             key: 'lines',

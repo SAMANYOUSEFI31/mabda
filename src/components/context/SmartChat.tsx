@@ -23,7 +23,8 @@ import { asAiError, streamChat } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice, PlanLine } from '../shared/AiNotices';
 import { BlockView } from '../shared/BlockView';
-import { flatten, treeIndent, subtreeIds, ancestorIds } from '../../core/nodeTree';
+import { flatten, subtreeIds, ancestorIds } from '../../core/nodeTree';
+import { NodePickerField } from '../structure/NodePicker';
 import {
   Badge, Button, Card, Dialog, Icon, IconButton, Markdown, Select, Spinner, Switch, TextField,
   formatJalaliDate, formatNumber, formatTime, useToast,
@@ -396,7 +397,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
             >
               <span className="hidden sm:inline">گفتگوها </span>({formatNumber(sessions.length)})
             </Button>
-            <h3 className="title truncate text-text-default">{activeSession.title}</h3>
+            <h3 className="headline truncate text-text-default">{activeSession.title}</h3>
           </div>
 
           <div className="flex shrink-0 items-center gap-inline-sm">
@@ -406,12 +407,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
 
         <div className="flex flex-col gap-inline-sm border-t border-border-subtle pt-inset-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
-            <Select
-              label="محدودهٔ گفتگو"
-              value={activeSession.scopeNodeId ?? ''}
-              onChange={(e) => handleScope(e.target.value)}
-              options={[{ value: '', label: 'کل درخت' }, ...flatten(nodes).map(({ node, depth }) => ({ value: node.id, label: `${treeIndent(depth)}${node.label}` }))]}
-            />
+            <NodePickerField label="محدودهٔ گفتگو" nodes={nodes} value={activeSession.scopeNodeId ?? ''} onChange={handleScope} extra={[{ value: '', label: 'کل درخت' }]} />
           </div>
           <div className="sm:flex-1">
             <Select
@@ -439,7 +435,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
         {isSidebarOpen && (
           <div className="absolute inset-y-space-0 end-space-0 z-raised flex w-full max-w-overlay-xs flex-col gap-stack-sm border-s border-border-default bg-surface-overlay p-inset-md shadow-overlay">
             <div className="flex items-center justify-between border-b border-border-default pb-inset-sm">
-              <span className="label-md text-text-default">نشست‌های گفتگوی تو</span>
+              <span className="label text-text-default">نشست‌های گفتگوی تو</span>
               <IconButton icon="X" label="بستن فهرست گفتگوها" size="sm" onClick={() => setIsSidebarOpen(false)} />
             </div>
 
@@ -476,7 +472,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
                           }}
                           className="flex min-h-touch min-w-space-0 flex-1 flex-col justify-center text-start"
                         >
-                          <span className="label-md truncate text-text-default">{sess.title}</span>
+                          <span className="label truncate text-text-default">{sess.title}</span>
                           <span className="caption flex justify-between gap-inline-sm text-text-subtle">
                             <span>{formatNumber(sess.messages.length)} پیام</span>
                             <span>{formatJalaliDate(sess.updatedAt)}</span>
@@ -505,7 +501,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
           {activeSession.messages.length <= 2 && (
             <Card padding="md" className="flex flex-col gap-stack-sm">
               <div className="flex items-center justify-between gap-inline-sm">
-                <span className="label-md inline-flex items-center gap-inline-sm text-text-default">
+                <span className="label inline-flex items-center gap-inline-sm text-text-default">
                   <Icon name="Compass" size="md" className="text-icon-subtle" />
                   پیشنهادهای شروع بر اساس جاهای خالیِ دانش فعلی
                 </span>
@@ -514,7 +510,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
               <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-2">
                 {gapsPrompts.map((p, idx) => (
                   <Card key={idx} padding="md" onClick={() => handleSend(undefined, p.text)} className="flex flex-col gap-stack-xs">
-                    <span className="label-md inline-flex items-center gap-inline-sm text-text-default">
+                    <span className="label inline-flex items-center gap-inline-sm text-text-default">
                       <Icon name={p.icon} size="md" className="text-icon-subtle" />
                       {p.label}
                     </span>
@@ -552,7 +548,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
                     )}
 
                     {m.role === 'user' ? (
-                      <div className="body-md whitespace-pre-line">{m.content}</div>
+                      <div className="body whitespace-pre-line">{m.content}</div>
                     ) : m.blocks && m.blocks.length > 0 ? (
                       m.blocks.map((b) => (
                         <BlockView
@@ -637,7 +633,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
         description="با حذف نشست، پیام‌های آن از این دستگاه پاک می‌شود."
         footer={
           <>
-            <Button variant="ghost" onClick={() => setPendingDeleteId(null)}>انصراف</Button>
+            <Button variant="ghost" data-cancel onClick={() => setPendingDeleteId(null)}>انصراف</Button>
             <Button variant="danger-bold" onClick={confirmDeleteSession}>حذف گفتگو</Button>
           </>
         }

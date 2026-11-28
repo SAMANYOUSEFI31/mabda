@@ -4,11 +4,11 @@
  */
 
 import type { Contradiction } from '../../types';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
-import { DELETED_SECTION, defaultNodeId, flatten, treeIndent } from '../../core/nodeTree';
+import { DELETED_SECTION, defaultNodeId } from '../../core/nodeTree';
 import { scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
 import { thoughtsAbout, stripAbout } from '../../core/thoughtAbout';
@@ -40,6 +40,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Markdown, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
+import { NodePicker, NodePickerField } from '../structure/NodePicker';
 
 interface ContextDetailModalProps {
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
@@ -215,6 +216,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [nodeId, setNodeId] = useState(object?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
   /** switching to «فکر» carries the section only when she picked it here; otherwise the thought keeps its own default («تازه‌ها») */
   const [nodePicked, setNodePicked] = useState(false);
+  const [nodePickerOpen, setNodePickerOpen] = useState(false);
+  const nodePickerBtn = useRef<HTMLButtonElement>(null);
   const [provenance, setProvenance] = useState<ContextProvenance>(
     object?.provenance || 'User Input'
   );
@@ -414,7 +417,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       footer={
         isEditing && tab !== 'edit' ? (
           // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
-          <Button variant="secondary" onClick={onClose}>بستن</Button>
+          <Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>
         ) : (
           <>
             {isEditing && !isSupersedingMode && object && (
@@ -423,13 +426,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={[
-                  { label: 'جایگزین کردن', icon: 'History', onSelect: () => setIsSupersedingMode(true) },
+                  { label: 'جایگزین کردن', icon: 'Replace', onSelect: () => setIsSupersedingMode(true) },
                   ...(currentMonitor && onStopMonitor ? [{ label: MX.stop, icon: 'TrendingUp' as const, onSelect: () => { void onStopMonitor(currentMonitor.id); onClose(); } }] : []),
                   { label: 'بایگانی', icon: 'Archive', onSelect: () => { onArchive(object.id); onClose(); } },
                 ]}
               />
             )}
-            <Button variant="ghost" onClick={onClose}>انصراف</Button>
+            <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
             {approveMode
               ? <Button variant="primary" type="button" iconStart="Check" onClick={async () => { if (await onApproveDraft!(object!.id)) onClose(); }}>جایگزینی</Button>
               : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>
@@ -519,22 +522,17 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           hint={titleTouched || !content.trim() ? undefined : 'خودکار از متن ساخته شد.'}
         />
         <div className="flex flex-wrap items-center gap-inline-sm">
-          <div role="radiogroup" aria-label="نوع" className="flex flex-wrap gap-inline-xs">
-            {KIND_CHIPS.map(({ id, label }) => {
-              const on = id === 'Assumption' ? type === 'Fact' && assumption : type === id && !(id === 'Fact' && assumption);
-              return <Button key={id} type="button" size="sm" role="radio" aria-checked={on} variant={on ? 'secondary' : 'ghost'} iconStart={on ? 'Check' : undefined} onClick={() => { setType(id === 'Assumption' ? 'Fact' : id); setAssumption(id === 'Assumption'); setTypeTouched(true); }}>{label}</Button>;
-            })}
-          </div>
-          <Menu
-            label="این دانش در کدام بخش باشد؟"
-            className="scroll-menu"
-            trigger={<Button type="button" size="sm" variant="ghost" iconStart="FolderTree">در: {nodes.find((n) => n.id === nodeId)?.label ?? nodes[0]?.label ?? 'بدون بخش'}</Button>}
-            items={flatten(nodes).map(({ node, depth }) => ({ label: `${treeIndent(depth)}${node.label}`, icon: node.id === nodeId ? 'Check' as const : undefined, onSelect: () => { setNodeId(node.id); setNodePicked(true); } }))}
-          />
+          {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
+          <SegmentedControl label="نوع" fullWidth="phone" value={type === 'Fact' && assumption ? 'Assumption' : (KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact')}
+            onChange={(id) => { setType(id === 'Assumption' ? 'Fact' : id as ContextObject['type']); setAssumption(id === 'Assumption'); setTypeTouched(true); }}
+            items={KIND_CHIPS} />
+          {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
+          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {nodes.find((n) => n.id === nodeId)?.label ?? nodes[0]?.label ?? 'بدون بخش'}</Button>
+          <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
         </div>
         {!typeTouched && content.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
         {type === 'Fact' && assumption && <p className="body-sm text-text-subtle">فرض یعنی هنوز ثابت نشده: هرگز به‌عنوان واقعیت در خروجی‌ها و بسته‌ها نمی‌آید و جدا، زیر «فرض‌های فعال» می‌آید. تاریخ بازبینی‌اش در «جزئیات بیشتر» است.</p>}
-        {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListChecks" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}
+        {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
@@ -623,7 +621,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <div className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" role="group" aria-label="رکورد تصمیم">
                 <TextField label="سؤال" value={question} onChange={(e) => setQuestion(e.target.value)} />
                 <div className="flex flex-col gap-stack-xs">
-                  <span className="label-md text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
+                  <span className="label text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
                   {options.map((o, i) => (
                     <div key={i} className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
                       <TextField label={`گزینهٔ ${formatNumber(i + 1)}`} value={o.title} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
@@ -638,7 +636,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 {metrics.length === 0 && <p className="body-sm text-text-subtle">{MX.expectationEmpty}</p>}
                 {metrics.length > 0 && (
                   <div className="flex flex-col gap-stack-sm" role="group" aria-label={MX.expectationField}>
-                    <span className="label-md text-text-default">{MX.expectationField}</span>
+                    <span className="label text-text-default">{MX.expectationField}</span>
                     <Select label={MX.expectationMetric} value={expMetric} onChange={(e) => { setExpMetric(e.target.value); const m = metrics.find((x) => x.id === e.target.value); if (m) { setExpDir(m.direction); if (!expTarget && m.target !== undefined) setExpTarget(String(m.target)); } }} options={[{ value: '', label: MX.expectationNone }, ...metrics.filter((m) => !m.archived || m.id === expMetric).map((m) => ({ value: m.id, label: metricLabel(m, allObjects) }))]} />
                     {expMetric && (
                       <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
@@ -663,7 +661,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               const reachChanges = promote.to === 'global' || object.reach === 'global';
               return (
                 <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا اعمال شود">
-                  <Select label="این دانش در کدام بخش خانه دارد؟" value={promote.to} onChange={(e) => setPromote({ ...promote, to: e.target.value })} options={[{ value: 'global', label: 'همه‌جا' }, ...flatten(nodes).map(({ node: n, depth }) => ({ value: n.id, label: `${treeIndent(depth)}${n.label}${n.id === object.nodeId && object.reach !== 'global' ? ' (الان)' : ''}` }))]} hint="بالاتر = به بخش‌های بیشتری می‌رسد. هر دانش یک خانه دارد؛ برای چند بخش، اولین والد مشترکشان را انتخاب کن." />
+                  <NodePickerField label="این دانش در کدام بخش خانه دارد؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="بالاتر = به بخش‌های بیشتری می‌رسد. هر دانش یک خانه دارد؛ برای چند بخش، اولین والد مشترکشان را انتخاب کن." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : eff.sentence}</p>
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
                   <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال به این جا</Button></div>
@@ -678,7 +676,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           if (!about.length) return null;
           return (
             <section className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" aria-label="فکرهای باز دربارهٔ این" data-testid="thoughts-about">
-              <h4 className="label-md text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
+              <h4 className="label text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
               <ul className="flex flex-col gap-stack-xs">{about.slice(0, 5).map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
               {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در فضای فکر</Button></div>}
             </section>
@@ -734,7 +732,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
             {content.trim() && (
               <div className="flex flex-col gap-stack-xs">
-                <span className="label-md text-text-default">پیش‌نمایش متن</span>
+                <span className="label text-text-default">پیش‌نمایش متن</span>
                 <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{content}</Markdown></div>
               </div>
             )}

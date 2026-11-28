@@ -5,14 +5,12 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
-import { contextDoc, docTabs, nodeAnchor, pendingInTab, tabOfAnchor, withWholeTab } from '../../core/contextMarkdown';
-import { Button, Tabs, formatNumber } from '../../ui';
+import { WHOLE_TAB_ID, contextDoc, pendingInTab } from '../../core/contextMarkdown';
+import type { DocTab } from '../../core/contextMarkdown';
+import { Button, formatNumber } from '../../ui';
 import { DocReader } from './DocReader';
 
 const REFS_KEY = 'mabda.doc.refs';
-/** a tab change drops a document anchor (#o-…) from the address, never the section she is in (#node=…) nor the entry's state:
- *  the phone's back still climbs one level at a time (useSearchAndFocus) */
-const clearAnchor = () => { try { const keep = /^#node=/.test(window.location.hash) ? window.location.hash : ''; window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + keep); } catch { /* optional */ } };
 const readRefs = () => { try { return localStorage.getItem(REFS_KEY) === '1'; } catch { return false; } };
 
 interface Props {
@@ -27,50 +25,39 @@ interface Props {
   onOpenSuggestions?: () => void;
   /** the section she was in («رفتن به بخش» in «ساختار»): the document opens on its tab, at its heading — a view changes how, not where */
   focusNodeId?: string | null;
+  /** leave the chosen section for the whole document (an address that lives elsewhere) */
+  onShowAll?: () => void;
 }
 
 /**
- * The document view, the way a long document is read: the first-level sections are tabs; each tab has an outline of its own
- * headings that shows where you are (scroll-spy) and links every section by a stable address (#o-<object id>). The Markdown
- * stays linear — «با ارجاع‌ها» only adds flat «وابسته به» / «برگرفته از» lines.
+ * The document view, the way a long document is read: the whole source of truth, or the section chosen with the page's «بخش»
+ * control (KnowledgePage), with an outline of its own headings that shows where you are (scroll-spy) and links every section by a
+ * stable address (#o-<object id>). The sections were also tabs here: the same choice a second time, right under «بخش» (round 4,
+ * the user: cognitive load), so the document follows that one control. The Markdown stays linear — «با ارجاع‌ها» only adds flat
+ * «وابسته به» / «برگرفته از» lines.
  */
-export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, fileName, empty, onOpenSuggestions, focusNodeId }) => {
-  const tabs = useMemo(() => withWholeTab(docTabs(nodes, objects)), [nodes, objects]);
-  const fromHash = () => { const h = typeof window !== 'undefined' ? window.location.hash.slice(1) : ''; return h ? tabOfAnchor(h, tabs, nodes, objects)?.id : undefined; };
-  const fromFocus = () => (focusNodeId ? tabOfAnchor(nodeAnchor(focusNodeId), tabs, nodes, objects)?.id : undefined);
-  const [tabId, setTabId] = useState<string | undefined>(() => fromHash() ?? fromFocus() ?? tabs[0]?.id);
-  // …and at the section's own heading when it is not the tab itself (the doc renders after this; try a few frames). The section
-  // can change while the document is open (back / forward, «بیرون بیا»): the tab follows it then, like the first time
-  const firstFocus = React.useRef(true);
-  useEffect(() => {
-    const first = firstFocus.current; firstFocus.current = false;
-    if (first && fromHash()) return;
-    if (!first) setTabId(fromFocus() ?? tabs[0]?.id);
-    if (!focusNodeId) return;
-    let tries = 0;
-    const t = setInterval(() => { const el = document.getElementById(nodeAnchor(focusNodeId)); if (el || ++tries > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 60);
-    return () => clearInterval(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusNodeId]);
+export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, fileName, empty, onOpenSuggestions, focusNodeId, onShowAll }) => {
+  const scoped = React.useRef(!!focusNodeId); scoped.current = !!focusNodeId;
+  const showAll = React.useRef(onShowAll); showAll.current = onShowAll;
+  const focus = focusNodeId ? nodes.find((n) => n.id === focusNodeId) : undefined;
+  const tab: DocTab = focus ? { id: focus.id, nodeId: focus.id, label: focus.label } : { id: WHOLE_TAB_ID, nodeId: '', label: fileName, whole: true };
   const [refs, setRefs] = useState(readRefs);
-  const tab = tabs.find((t) => t.id === tabId) ?? tabs[0];
-
-  // an address with #o-… / #n-… opens its tab (also when the address changes while the view is open)
-  useEffect(() => {
-    const on = () => { const id = fromHash(); if (id) setTabId(id); };
-    window.addEventListener('hashchange', on);
-    return () => window.removeEventListener('hashchange', on);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabs, nodes, objects]);
-
   const doc = useMemo(
-    () => (tab ? contextDoc({ nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId, ownOnly: tab.own }), refs, relationships, approvals }) : { markdown: '', outline: [] }),
-    [tab, nodes, objects, refs, relationships, approvals, fileName],
+    () => contextDoc({ nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tab.id, nodes, objects, refs, relationships, approvals, fileName],
   );
-  // the whole document, for «کپی/دانلود کل سند» from any tab (DATA-03): built only when asked
-  const whole = useMemo(() => (tabs.length > 1 && !tab?.whole ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals }).markdown : undefined), [tabs.length, tab, nodes, objects, fileName, refs, relationships, approvals]);
-  const pending = tab ? pendingInTab(tab, nodes, objects) : 0;
-  if (!tab) return <>{empty}</>;
+  // the whole document, for «کپی/دانلود کل سند» while one section is shown (DATA-03): built only when asked
+  const whole = useMemo(() => (!tab.whole ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals }).markdown : undefined), [tab.whole, nodes, objects, fileName, refs, relationships, approvals]);
+  // an address with #o-… / #n-… scrolls to it once the document is drawn (the reader renders after this; try a few frames). An
+  // address outside the section being read opens the whole document, where every address is
+  useEffect(() => {
+    const go = () => { const h = window.location.hash.slice(1); if (!h || h.startsWith('node=')) return; if (scoped.current && !document.getElementById(h)) showAll.current?.(); let tries = 0; const t = setInterval(() => { const el = document.getElementById(h); if (el || ++tries > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 60); };
+    go(); window.addEventListener('hashchange', go);
+    return () => window.removeEventListener('hashchange', go);
+  }, []);
+  const pending = pendingInTab(tab, nodes, objects);
+  if (!objects.length) return <>{empty}</>;
 
   return (
     <DocReader
@@ -86,7 +73,6 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
       ) : undefined}
       empty={empty}
       refs={{ checked: refs, onChange: (on) => { setRefs(on); try { localStorage.setItem(REFS_KEY, on ? '1' : '0'); } catch { /* optional */ } } }}
-      header={tabs.length > 1 ? <div className="max-w-full overflow-x-auto"><Tabs personal label="بخش‌های سند" value={tab.id} onChange={(id) => { setTabId(id); clearAnchor(); }} items={tabs.map((t) => ({ id: t.id, label: t.label }))} /></div> : undefined}
     />
   );
 };

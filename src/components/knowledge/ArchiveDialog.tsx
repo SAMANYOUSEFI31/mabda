@@ -6,9 +6,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Dialog, EmptyState, SegmentedControl, Select, Spinner, StatusBadge, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, EmptyState, SegmentedControl, Spinner, StatusBadge, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { DangerDialog, PurgeDialog } from '../shared/Removal';
-import { DELETED_SECTION, flatten, treeIndent } from '../../core/nodeTree';
+import { DELETED_SECTION } from '../../core/nodeTree';
+import { NodePickerField } from '../structure/NodePicker';
 
 type Section = 'knowledge' | 'removals' | 'outputs' | 'workspaces';
 interface Props {
@@ -41,7 +42,6 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
   const [dropOut, setDropOut] = useState<GeneratedDeliverable | null>(null);
   /** knowledge whose section is gone: where she wants it back (default: the server's nearest living section above) */
   const [dest, setDest] = useState<Record<string, string>>({});
-  const nodeOptions = flatten(nodes).map(({ node, depth }) => ({ value: node.id, label: `${treeIndent(depth)}${node.label}` }));
   const load = useCallback(async () => { try { setData(await dataApi.archive(workspaceId)); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); } }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
   const nodeLabel = (id: string) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION;
@@ -64,7 +64,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
   return (
     <>
       <Dialog open onClose={onClose} size="lg" title="بایگانی" description="هرچه کنار گذاشته‌ای اینجاست. «برگردان» همه‌چیز را همان‌طور که بود برمی‌گرداند؛ «حذف دائمی» برنمی‌گردد."
-        footer={<Button variant="ghost" onClick={onClose}>بستن</Button>}>
+        footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
         <div className="flex flex-col gap-stack-md">
           <SegmentedControl label="بخش بایگانی" value={section} onChange={(v) => setSection(v as Section)} items={[
             { id: 'knowledge', label: label('knowledge', 'دانش') }, { id: 'removals', label: label('removals', 'بخش‌ها') },
@@ -76,11 +76,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
             ? <EmptyState title="بایگانی دانش خالی است" description="دانشی که بایگانی می‌کنی اینجا می‌ماند؛ تاریخچه و منشأش سالم است." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="دانش بایگانی‌شده" data-testid="archive-knowledge">
               {data.objects.map((o) => row(o.id,
-                <><span className="body-md text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
-                <>{nodeLabel(o.nodeId)} · {formatJalaliDate(o.updatedAt)}</>,
+                <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
+                <>{nodeLabel(o.nodeId)}، {formatJalaliDate(o.updatedAt)}</>,
                 <>
                   {o.status === 'Archived' && data.restoreTo?.[o.id] && (
-                    <Select label="برگردان به" options={nodeOptions} value={dest[o.id] ?? data.restoreTo[o.id]} onChange={(e) => setDest((d) => ({ ...d, [o.id]: e.target.value }))} />
+                    <NodePickerField label="برگردان به" nodes={nodes} value={dest[o.id] ?? data.restoreTo[o.id]} onChange={(v) => setDest((d) => ({ ...d, [o.id]: v }))} />
                   )}
                   {o.status === 'Archived' && <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === `r${o.id}`} onClick={() => { const to = data.restoreTo?.[o.id] ? (dest[o.id] ?? data.restoreTo[o.id]) : undefined; void run(`r${o.id}`, () => dataApi.restoreObject(workspaceId, o.id, to), to ? `«${o.title}» به «${nodeLabel(to)}» برگشت.` : `«${o.title}» برگشت.`); }}>برگردان</Button>}
                   <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف دائمی «${o.title}»`} onClick={() => setPurge(o)}>حذف دائمی…</Button>
@@ -89,13 +89,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
           {data && section === 'removals' && (data.removals.length === 0
             ? <EmptyState title="حذف تازه‌ای نیست" description="بخشی که حذف یا با شاخه‌اش بایگانی کنی تا وقتی برنگردانی اینجا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="حذف‌های اخیر">
-              {data.removals.map((r) => row(r.id, <span className="body-md text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
+              {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0
             ? <EmptyState title="خروجی بایگانی‌شده‌ای نیست" description="خروجی‌ای که بایگانی کنی از فهرست و از شمار «قدیمی» بیرون می‌رود و اینجا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="خروجی‌های بایگانی‌شده">
-              {data.deliverables.map((d: GeneratedDeliverable) => row(d.id, <span className="body-md text-text-default">{d.title}</span>, formatJalaliDate(d.archivedAt ?? d.createdAt),
+              {data.deliverables.map((d: GeneratedDeliverable) => row(d.id, <span className="body text-text-default">{d.title}</span>, formatJalaliDate(d.archivedAt ?? d.createdAt),
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === d.id} onClick={() => run(d.id, () => dataApi.restoreDeliverable(workspaceId, d.id), `«${d.title}» برگشت.`)}>برگردان</Button>
                   <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف دائمی «${d.title}»`} onClick={() => setDropOut(d)}>حذف دائمی…</Button>
@@ -104,7 +104,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
           {section === 'workspaces' && (archivedWs.length === 0
             ? <EmptyState title="فضا بایگانی‌شده‌ای نیست" description="فضایی که بایگانی کنی از منو بیرون می‌رود و همهٔ داده‌اش می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="فضاهای کاری بایگانی‌شده">
-              {archivedWs.map((w) => row(w.id, <><span className="body-md text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
+              {archivedWs.map((w) => row(w.id, <><span className="body text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === w.id} onClick={() => run(w.id, async () => { onWorkspacesChange((await dataApi.archiveWorkspace(w.id, false)).workspaces); }, `«${w.name}» برگشت.`)}>برگردان</Button>
                   <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف دائمی فضای «${w.name}»`} onClick={() => setDeleteWs(w)}>حذف دائمی…</Button>

@@ -84,8 +84,8 @@ export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolea
       <div ref={card} role="dialog" aria-modal="true" aria-labelledby="mb-tour-title" aria-describedby="mb-tour-body" dir="rtl" {...UI_WORDS}
         className="mb-tour__card flex flex-col gap-stack-sm rounded-container border border-border-default bg-surface-overlay p-inset-lg shadow-raised" style={pos}>
         <p className="caption text-text-subtle">{formatNumber(i + 1)} از {formatNumber(steps.length)}</p>
-        <h2 id="mb-tour-title" className="heading-sm text-text-default">{step.title}</h2>
-        <p id="mb-tour-body" className="body-md text-text-default">{step.body}</p>
+        <h2 id="mb-tour-title" className="title-3 text-text-default">{step.title}</h2>
+        <p id="mb-tour-body" className="body text-text-default">{step.body}</p>
         <div className="flex flex-wrap items-center justify-between gap-inline-sm pt-stack-xs">
           <Button size="sm" variant="ghost" onClick={() => { say(last ? 'done' : 'skip', i); onClose(); }}>{last ? 'بستن' : 'بعداً'}</Button>
           <span className="flex gap-inline-xs">

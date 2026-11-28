@@ -61,7 +61,7 @@ export function Tag({ children, selected, onToggle, onRemove, removeLabel = 'ح�
         aria-pressed={Boolean(selected)}
         disabled={disabled}
         onClick={() => onToggle(!selected)}
-        className={cx('mb-tag', 'mb-tag--toggle', 'label-md', selected && 'is-selected', className)}
+        className={cx('mb-tag', 'mb-tag--toggle', 'label', selected && 'is-selected', className)}
       >
         {selected && <Icon name="Check" size="sm" />}
         {children}
@@ -69,7 +69,7 @@ export function Tag({ children, selected, onToggle, onRemove, removeLabel = 'ح�
     );
   }
   return (
-    <span className={cx('mb-tag', 'label-md', className)}>
+    <span className={cx('mb-tag', 'label', className)}>
       {children}
       {onRemove && (
         <button type="button" className="mb-tag__remove" aria-label={`${removeLabel} ${typeof children === 'string' ? children : ''}`.trim()} onClick={onRemove} disabled={disabled}>
@@ -81,7 +81,7 @@ export function Tag({ children, selected, onToggle, onRemove, removeLabel = 'ح�
 }
 
 /* ---------------- Avatar ---------------- */
-const AVATAR_TEXT = { xs: 'label-sm', sm: 'label-sm', md: 'label-md', lg: 'title' } as const;
+const AVATAR_TEXT = { xs: 'label-sm', sm: 'label-sm', md: 'label', lg: 'headline' } as const;
 export function Avatar({ name, size = 'md', className }: { name: string; size?: 'xs' | 'sm' | 'md' | 'lg'; className?: string }) {
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('‌');
   return (
@@ -94,6 +94,9 @@ export function Avatar({ name, size = 'md', className }: { name: string; size?: 
 /* ---------------- Card / Divider / Stat / EmptyState ---------------- */
 export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick'> {
   padding?: 'none' | 'md' | 'lg' | 'xl';
+  /** a section of a page (a panel with its own heading and items), not an item: a card where there is room; on a phone a plain
+   *  part of the page, its heading on the page and only its items in boxes (one container level, as in iOS Settings) */
+  panel?: boolean;
   interactive?: boolean;
   href?: string;
   onClick?: (e: React.SyntheticEvent) => void;
@@ -107,9 +110,9 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
 /** sample: an example Mabda wrote to show the shape of things; not the user's knowledge, not a thought of theirs */
 export type KnowledgeState = 'thought' | 'proposed' | 'truth' | 'stale' | 'conflict' | 'past' | 'gap' | 'sample';
 
-export function Card({ interactive = false, href, selected, knowledge, padding = 'lg', className, children, onClick, ...rest }: CardProps) {
+export function Card({ interactive = false, href, selected, knowledge, padding = 'lg', panel = false, className, children, onClick, ...rest }: CardProps) {
   const isInteractive = interactive || Boolean(href) || Boolean(onClick);
-  const cls = cx('mb-card', knowledge && 'mb-knowledge', padding !== 'none' && `mb-card--pad-${padding}`, isInteractive && 'mb-card--interactive', selected && 'is-selected', className);
+  const cls = cx('mb-card', knowledge && 'mb-knowledge', panel ? 'mb-card--panel' : padding !== 'none' && `mb-card--pad-${padding}`, isInteractive && 'mb-card--interactive', selected && 'is-selected', className);
   if (knowledge) (rest as Record<string, unknown>)['data-knowledge'] = knowledge;
   // «مورد دانش»: one Nuqta component (shape + readable name) hangs at the inline start; samples are not knowledge, so none
   if (knowledge && knowledge !== 'sample') children = <><Nuqta state={knowledge} className="mb-knowledge__nuqta" />{children}</>;
@@ -148,8 +151,8 @@ export function Stat({ label, value, delta, trend, className }: StatProps) {
   const t = trend === 'up' ? 'success' : trend === 'down' ? 'danger' : null;
   return (
     <div className={cx('mb-stat', className)}>
-      <span className="mb-stat__label label-md">{label}</span>
-      <span className="mb-stat__value numeric-md">{value}</span>
+      <span className="mb-stat__label label">{label}</span>
+      <span className="mb-stat__value numeric">{value}</span>
       {delta && (
         <span className={cx('mb-stat__delta', 'body-sm', t && `is-${t}`)}>
           {t && <Icon name={t === 'success' ? 'CircleCheck' : 'OctagonAlert'} size="sm" />}
@@ -168,7 +171,7 @@ export function EmptyState({ kind = 'none', title, description, action, classNam
     <div className={cx('mb-empty', className)} data-empty={kind}>
       <Nuqta state={kind === 'done' ? 'truth' : 'gap'} size="xl" label={false} className="mb-empty__dot" />
       <p className="mb-empty__title title-3"><UiText personal={personal}>{title}</UiText></p>
-      {description && <p className="mb-empty__desc body-md">{description}</p>}
+      {description && <p className="mb-empty__desc body">{description}</p>}
       {action && kind !== 'done' && <div className="mb-empty__action">{action}</div>}
     </div>
   );
@@ -183,7 +186,7 @@ export function ErrorState({ title, description, onRetry, retrying, details, cla
     <div role="alert" className={cx('mb-empty mb-error', className)}>
       <Icon name="OctagonAlert" size="xl" className="mb-error__icon" />
       <p className="mb-empty__title title-3"><UiText personal={personal}>{title}</UiText></p>
-      {description && <p className="mb-empty__desc body-md">{description}</p>}
+      {description && <p className="mb-empty__desc body">{description}</p>}
       {onRetry && <div className="mb-empty__action"><Button variant="secondary" iconStart="RotateCcw" onClick={onRetry} disabled={retrying}>{retrying ? 'در حال تلاش…' : 'تلاش دوباره'}</Button></div>}
       {details && (
         <details className="mb-error__details body-sm">
@@ -221,7 +224,7 @@ export function Alert({ intent = 'info', title, children, action, onClose, class
     <div role={intent === 'danger' || intent === 'warning' ? 'alert' : 'status'} className={cx('mb-alert', `mb-alert--${intent}`, className)}>
       <Icon name={STATUS_ICON[intent]} size="lg" className="mb-alert__icon" />
       <div className="mb-alert__content">
-        {title && <p className="mb-alert__title title">{title}</p>}
+        {title && <p className="mb-alert__title headline">{title}</p>}
         {children && <div className="mb-alert__text body-sm">{children}</div>}
         {action && <div className="mb-alert__action">{action}</div>}
       </div>

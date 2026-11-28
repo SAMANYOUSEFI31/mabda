@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { restatesTitle } from '../../core/persianFold';
 import { requestAdd } from '../../core/addRequest';
 import type { Contradiction } from '../../types';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
@@ -12,14 +13,16 @@ import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '
 import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, quickMoves, sectionPath, treeIndent } from '../../core/nodeTree';
-import { spaceTally } from '../../core/spaceTally';
-import { Badge, Button, InfoTip, StateTally, Card, Dialog, EmptyState, Icon, Menu, IconButton, Switch, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState } from '../../ui';
+import type { MenuItem } from '../../ui';
+import { Badge, Button, cx, InfoTip, Card, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { NodeNotes } from '../thinking/NodeNotes';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
 
 interface ContextTreeDocViewProps {
+  /** show the superseded truths too (the page's «⋯ › نمایش گذشته‌ها») */
+  showPast?: boolean;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
   objects: ContextObject[];
@@ -71,8 +74,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const { managedEnabled } = useAiStatus();
   const activeObjects = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded');
   /** «نمایش گذشته‌ها» (NEW-06): what was replaced stays out of the way by default and comes back, in its section, on request */
-  const [showPast, setShowPast] = useState(false);
-  const pastCount = objects.filter((o) => o.status === 'Superseded').length;
+  const narrow = useMedia(PHONE); // a phone: the section's steps fold into its «⋯» (mb-section-head__wide hides them)
+  const showPast = !!props.showPast;
   const shownObjects = showPast ? objects.filter((o) => o.status !== 'Archived') : activeObjects;
   /** «پیش‌تر» → the two texts side by side */
   const [compare, setCompare] = useState<{ before: ContextObject; after: ContextObject } | null>(null);
@@ -84,6 +87,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   // in a transition the browser can interrupt for a click or a key. Drawing all 34 sections of the sample at once held the page for
   // 180–220ms on a desktop and about 900ms on a mid-range phone, with no answer to the press (INP)
   const [allRoots, setAllRoots] = useState(false);
+  // the page head's slot for the tally (KnowledgePage passes it as PageHead `tools` in this view)
   useEffect(() => { const t = requestAnimationFrame(() => startTransition(() => setAllRoots(true))); return () => cancelAnimationFrame(t); }, []);
   const [showAllIn, setShowAllIn] = useState<Set<string>>(new Set());
   const toggleAll = (id: string) => setShowAllIn((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -98,9 +102,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const marginFor = (obj: ContextObject) => {
     const reach = obj.reach ?? (obj.type === 'Constraint' ? 'global' : 'position');
     const notes: React.ReactNode[] = [];
-    if (obj.status === 'Needs Review') notes.push(<MarginNote key="s" icon="TriangleAlert">چیزی که این به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.</MarginNote>);
-    else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="Lightbulb">هنوز پیشنهاد است؛ تا تأیید نکنی به هیچ ابزاری داده نمی‌شود.</MarginNote>);
-    else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="History">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
+    if (obj.status === 'Needs Review') notes.push(<MarginNote key="s" icon="Clock">چیزی که این به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.</MarginNote>);
+    else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأیید نکنی به هیچ ابزاری داده نمی‌شود.</MarginNote>);
+    else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
     if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="proposed" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز جایگزین نشده؛ تا تأییدش نکنی، همین متن معتبر است.</MarginNote>);
     const other = conflictWith.get(obj.id);
@@ -108,19 +112,22 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // past: what this replaced, in the margin of the item that replaced it (the newest one; the rest are counted)
     const before = objects.filter((o) => o.supersededById === obj.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (before.length) notes.push(<MarginNote key="p" lead={<Nuqta state="past" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => setCompare({ before: before[0], after: obj })}>مقایسه</button>}>پیش‌تر: {before[0].content}{before.length > 1 ? ` (و ${formatNumber(before.length - 1)} مورد پیش‌تر)` : ''}</MarginNote>);
-    if (obj.type === 'Constraint' || reach !== 'position') notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'Target'}>{reach === 'global' ? 'همه‌جای این فضا اعمال می‌شود.' : 'فقط در همین بخش اعمال می‌شود.'}</MarginNote>);
+    // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
+    // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
+    if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا اعمال می‌شود.' : 'فقط در همین بخش اعمال می‌شود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   const card = (obj: ContextObject) => {
     const state = displayState(obj, conflictWith);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
-    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]} · ` : '';
+    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
-          <h4 className="headline text-balance text-text-default">{obj.title}</h4>
+          {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
+          <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           <p className="body-reading text-pretty text-text-default">{obj.content}</p>
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label} · نسخهٔ {formatNumber(obj.version)} · از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );
@@ -129,10 +136,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const sampleCard = (obj: ContextObject) => (
     <Card key={obj.id} padding="lg" onClick={() => props.onSelectObject(obj)} knowledge="sample" className="flex flex-col gap-stack-sm">
       <div className="flex items-start justify-between gap-inline-sm">
-        <h4 className="title min-w-space-0 flex-1 text-text-subtle">{obj.title}</h4>
+        <h4 className="headline min-w-space-0 flex-1 text-text-subtle">{obj.title}</h4>
         <div className="flex max-w-1/2 flex-wrap justify-end gap-inline-xs"><SampleBadge /><TypeBadge value={obj.type} /></div>
       </div>
-      <p className="body-md line-clamp-3 text-text-subtle">{obj.content}</p>
+      <p className="body line-clamp-3 text-text-subtle">{obj.content}</p>
       <p className="body-sm text-text-subtle">با نوشتن متن خودت روی این مثال، مال خودت می‌شود.</p>
     </Card>
   );
@@ -150,35 +157,45 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const sources = [...nodeObjects.filter((o) => o.source).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
 
     return (
-      <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'ps-inset-lg border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
+      <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
         <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
-            <span className="label-md tabular-nums text-text-subtlest">{path}</span>
-            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor heading-xs text-text-default">{node.label}</h3>
+            <span className="label tabular-nums text-text-subtlest">{path}</span>
+            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">{node.label}</h3>
             {node.description && <span className="body-sm hidden text-text-subtle sm:inline">({node.description})</span>}
           </div>
           <div className="mb-section-head__actions">
-            {/* one main action; everything else is under «⋯» */}
+            {/* one main action; everything else is under «⋯». On a phone even that one folds into «⋯» beside the title: it repeated
+                under every section (34 times in the full sample), two rows of the same buttons per section (root-cause audit, blind
+                spot 4: a step that is the same on every item and used now and then belongs once, in the item's «⋯») */}
             {/* a scoped add: it says WHAT it adds (this list is truth) and opens locked to it, on this section (docs/ux/decisions.md §۲) */}
-            <Button size="sm" variant="secondary" iconStart="Plus" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>
-            <span className="mb-section-head__more">
+            <span className="mb-section-head__wide">
+            <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>
             {!focused && props.onFocus && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>رفتن به بخش</Button>}
+            </span>
+            <span className="mb-section-head__more">
             <Menu
               label={`عملیات بخش ${node.label}`}
               align="end"
               trigger={<IconButton icon="Ellipsis" label={`عملیات بخش ${node.label}`} size="sm" />}
               items={[
+                ...(narrow ? [
+                  { label: 'افزودن حقیقت', icon: 'Plus' as const, onSelect: () => props.onAddNewToNode(node.id) },
+                  ...(!focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
+                  { divider: true },
+                ] : []),
+                ...([
                 { label: 'روی این بخش فکر کن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
                 { label: 'خواندن سند', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
-                ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'Pencil' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
+                ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
                 { divider: true },
                 { label: 'افزودن فایل به این بخش', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },
                 { label: 'افزودن زیربخش', icon: 'Plus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
-                ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'Target' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),
-                { label: 'ذخیره به‌عنوان قالب', icon: 'Package', onSelect: () => props.onSaveAsTemplate(node.id) },
+                ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),
+                { label: 'ذخیره به‌عنوان قالب', icon: 'LayoutTemplate', onSelect: () => props.onSaveAsTemplate(node.id) },
                 { label: 'تغییر نام', icon: 'Pencil', onSelect: () => props.onNodeAction({ kind: 'rename', nodeId: node.id }) },
-                { label: 'جابه‌جایی…', icon: 'Network', onSelect: () => props.onNodeAction({ kind: 'move', nodeId: node.id }) },
+                { label: 'جابه‌جایی…', icon: 'Move', onSelect: () => props.onNodeAction({ kind: 'move', nodeId: node.id }) },
                 // the quick moves: reorder at once (nothing changes for what reaches it); a change of level shows its effect first
                 { label: 'بالاتر ببر', icon: 'ChevronUp', disabled: quick(node.id).up === undefined, onSelect: () => void props.onReorderNode(node.id, quick(node.id).up!) },
                 { label: 'پایین‌تر ببر', icon: 'ChevronDown', disabled: quick(node.id).down === undefined, onSelect: () => void props.onReorderNode(node.id, quick(node.id).down!) },
@@ -186,6 +203,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { label: 'بگذار زیر بخش قبلی', icon: 'ArrowLeft', disabled: !quick(node.id).indent, onSelect: () => props.onNodeAction({ kind: 'move', nodeId: node.id, preset: quick(node.id).indent!.parentId }) },
                 { divider: true },
                 { label: 'حذف', icon: 'Trash2', intent: 'danger', onSelect: () => props.onNodeAction({ kind: 'delete', nodeId: node.id }) },
+              ] as MenuItem[]),
               ]}
             />
             </span>
@@ -197,7 +215,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
             <p className="body-sm text-text-subtle">هنوز چیزی در این شاخه نیست.</p>
-            <Button variant="ghost" size="sm" iconStart="FileText" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
+            <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
           </div>
         ) : (
           <>
@@ -205,12 +223,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {(established.length > 0 || nodeObjects.length > 0) && (
               <div role="group" className="flex flex-col gap-stack-sm" aria-label="الان درست است">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label-md text-text-default">الان درست است</h4>
-                  <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(node.id)}>{formatNumber(props.effectCount(node.id))} چیز اینجا اعمال می‌شود</Button><InfoTip term="چیزهایی که اینجا اعمال می‌شود">خط قرمزها و تصمیم‌هایی که برای «همه‌جا» یا برای بخش بالاتر ثبت شده‌اند، اینجا هم معتبرند، حتی اگر در این بخش نوشته نشده باشند. هر خروجی که از این بخش ساخته شود آن‌ها را رعایت می‌کند.</InfoTip></span>
+                  <h4 className="label text-text-default">الان درست است</h4>
+                  {/* said once where it changes: a sub-section that receives exactly what its parent does would repeat the same
+                      line under every heading (root-cause audit, blind spot 4) */}
+                  {(!node.parentId || props.effectCount(node.id) !== props.effectCount(node.parentId)) && <span className="flex items-center"><Button size="sm" variant="ghost" iconStart="Layers" onClick={() => props.onShowEffect(node.id)}>{formatNumber(props.effectCount(node.id))} چیز اینجا اعمال می‌شود</Button><InfoTip term="چیزهایی که اینجا اعمال می‌شود">خط قرمزها و تصمیم‌هایی که برای «همه‌جا» یا برای بخش بالاتر ثبت شده‌اند، اینجا هم معتبرند، حتی اگر در این بخش نوشته نشده باشند. هر خروجی که از این بخش ساخته شود آن‌ها را رعایت می‌کند.</InfoTip></span>}
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body-md text-text-subtle"><Nuqta state="gap" className="mt-space-1" /><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><Nuqta state="gap" className="mt-space-1" /><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map(card)}</MarginList></div>
@@ -226,7 +246,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               <section className="flex flex-col gap-stack-sm" aria-label={`فکر و یادداشتِ ${node.label}`}>
                 <div className="flex flex-wrap items-center gap-inline-xs">
                   {props.openCount(node.id) > 0 && <Button size="sm" variant="ghost" iconStart="Lightbulb" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id)}>{formatNumber(props.openCount(node.id))} فکر باز</Button>}
-                  {(nodeNotes.length > 0 || notesOpen) && <Button size="sm" variant="ghost" iconStart="FileText" aria-expanded={notesOpen} onClick={() => toggleNotes(node.id)}>یادداشت‌ها ({formatNumber(nodeNotes.length)})</Button>}
+                  {(nodeNotes.length > 0 || notesOpen) && <Button size="sm" variant="ghost" iconStart="StickyNote" aria-expanded={notesOpen} onClick={() => toggleNotes(node.id)}>یادداشت‌ها ({formatNumber(nodeNotes.length)})</Button>}
                 </div>
                 {notesOpen && (
                   <NodeNotes
@@ -248,7 +268,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {nodeSamples.length > 0 && (
               <section className="flex flex-col gap-stack-sm" aria-label="نمونه‌ها">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label-md text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
+                  <h4 className="label text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
                   <Button size="sm" variant="ghost" iconStart="Trash2" onClick={() => props.onDeleteSamples([node.id])}>حذف نمونه‌های این بخش</Button>
                 </div>
                 <div className="grid grid-cols-1 gap-inline-lg md:grid-cols-2">{nodeSamples.map(sampleCard)}</div>
@@ -260,7 +280,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {/* از کجا آمده: the files of this node and where the proposals came from */}
             {(nodeFiles.length > 0 || sources.length > 0) && (
               <section className="flex flex-col gap-stack-xs" aria-label={`از کجا آمده: ${node.label}`}>
-                <h4 className="label-md text-text-default">از کجا آمده</h4>
+                <h4 className="label text-text-default">از کجا آمده</h4>
                 {nodeFiles.length > 0 && <p className="caption text-text-subtle">فایل‌های این بخش: {nodeFiles.map((f) => f.name).join('، ')}</p>}
                 {sources.length > 0 && <p className="body-sm text-text-subtle">ورودی‌ها: {sources.map(([label, n]) => `${label} (${formatNumber(n)})`).join('، ')}</p>}
               </section>
@@ -270,15 +290,17 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
 
         {focused
           ? (kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, props.openCounts ?? new Map(), props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />)
-          : (kids.length > 0 && <div className="flex flex-col gap-stack-xl">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
+          : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
       </section>
     );
   };
 
-  const pastToggle = pastCount > 0 ? <Switch label={`نمایش گذشته‌ها (${formatNumber(pastCount)})`} checked={showPast} onChange={(e) => setShowPast(e.target.checked)} /> : null;
+  // «از بالا به اینجا می‌رسد» in a focused section: closed by default, and closed again when another section is focused
+  const [aboveOpen, setAboveOpen] = useState(false);
+  useEffect(() => { setAboveOpen(false); }, [props.focusId]);
   const compareDialog = (
     <Dialog open={!!compare} onClose={() => setCompare(null)} size="md" title="پیش‌تر و اکنون" description={compare ? `«${compare.after.title}»` : undefined}
-      footer={<><Button variant="ghost" onClick={() => setCompare(null)}>بستن</Button><Button variant="secondary" onClick={() => { const o = compare!.after; setCompare(null); props.onSelectObject(o); }}>تاریخچهٔ کامل</Button></>}>
+      footer={<><Button variant="ghost" data-cancel onClick={() => setCompare(null)}>بستن</Button><Button variant="secondary" onClick={() => { const o = compare!.after; setCompare(null); props.onSelectObject(o); }}>تاریخچهٔ کامل</Button></>}>
       {compare && <BeforeAfter before={compare.before.content} after={compare.after.content} />}
     </Dialog>
   );
@@ -288,12 +310,18 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const path = pathTo(nodes, focusNode.id);
     const above = fromAbove(nodes, objects, props.relationships ?? [], focusNode.id, new Date());
     return (
-      <section className="focus-scope flex flex-col gap-stack-xl" data-testid="focused-section" onKeyDown={(e: React.KeyboardEvent) => { if (e.altKey && e.key === 'ArrowUp' && !e.nativeEvent.isComposing) { e.preventDefault(); props.onFocus!(path.length > 1 ? path[path.length - 2].id : null); } }}>
+      <section className="focus-scope flex flex-col gap-stack-lg" data-testid="focused-section" onKeyDown={(e: React.KeyboardEvent) => { if (e.altKey && e.key === 'ArrowUp' && !e.nativeEvent.isComposing) { e.preventDefault(); props.onFocus!(path.length > 1 ? path[path.length - 2].id : null); } }}>
         <FocusBar path={path} onGo={(id) => props.onFocus!(id)} />
-        {pastToggle}
         {compareDialog}
-        <div key={focusNode.id} className="focus-enter flex flex-col gap-stack-xl">
-          {above.length > 0 && <FromAbove items={above} onOpen={(o) => props.onSelectObject(o)} />}
+        <div key={focusNode.id} className="focus-enter flex flex-col gap-stack-lg">
+          {/* the section's view tools are ONE row, like the structure's own toolbar (research س۲، س۳): what reaches it from above (a
+              disclosure) and the past (a filter). They were two blocks and a framed card, and pushed the section's title to y≈600 at 390 */}
+          {above.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-inline-sm border-b border-border-default pb-inset-sm">
+              {above.length > 0 ? <Button size="sm" variant="ghost" iconStart={aboveOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={aboveOpen} aria-controls="from-above" onClick={() => setAboveOpen((v) => !v)}>از بالا به اینجا می‌رسد ({formatNumber(above.length)})</Button> : <span />}
+            </div>
+          )}
+          {above.length > 0 && aboveOpen && <FromAbove items={above} onOpen={(o) => props.onSelectObject(o)} />}
           {renderNode(focusNode, '', 0, true)}
         </div>
       </section>
@@ -301,23 +329,17 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   }
   return (
     // no frame around the tree: the knowledge cards are the only raised surface, so «raised = recorded» reads at a glance
-    <section className="flex flex-col gap-stack-xl" aria-label="ساختار حقیقت">
-      <div className="flex flex-col gap-inline-md border-b border-border-default pb-inset-lg sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="heading-sm text-text-default">ساختار حقیقت</h2>
-          <p className="body-sm mt-stack-xs text-text-subtle">
-            هر بخش شاخه‌ای از درخت است با حقیقت‌هایش. برای خواندن پیوسته، «سند» را بزن.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-inline-sm">
-          {/* the same count, word and look as «خانه» (src/core/spaceTally.ts): what the document holds, by state */}
-          {activeObjects.length > 0 && (() => { const t = spaceTally(objects, 0); return <span className="flex items-center"><StateTally layout="inline" label="در این فضا" rows={[{ state: 'truth', count: t.truth, label: 'حقیقت', always: true }, { state: 'stale', count: t.stale, label: 'قدیمی' }]} /><InfoTip term="نشانه‌ها">◆ حقیقت: تأییدشده و منبع هر خروجی. ◇ پیشنهاد: هنوز تأیید نشده و به هیچ خروجی نمی‌رود. نشانهٔ دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده و پیش از استفاده باید نگاهش کنی.</InfoTip></span>; })()}
-          {pastToggle}
-          <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => props.onNodeAction({ kind: 'create', parentId: '' })}>بخش اصلی تازه</Button>
-        </div>
-      </div>
-      <OutlineBar nodes={nodes} />
+    <section className="flex flex-col gap-stack-lg" aria-label="ساختار حقیقت">
+      {/* one toolbar row, no second title: «ساختار» is already the chosen view in the switch above it, and its explanation moved to
+          the page title's «؟» (docs/ux/research/headers-trees-persian-type.md §۲). The heading stays for screen readers' heading list */}
+      <h2 className="sr-only">ساختار حقیقت</h2>
+      {/* no page tally in the title row: how many truths and how many are stale is Home's summary (and clickable there), each card
+          carries its own mark and the outline counts each section. A third copy in the header was the same signal again (user, 2026-11-28) */}
+      <OutlineBar nodes={nodes} counts={activeObjects.reduce((m, o) => (o.nodeId ? m.set(o.nodeId, (m.get(o.nodeId) ?? 0) + 1) : m), new Map<string, number>())} />
       <div id="structure-tree" className="flex flex-col gap-stack-xl">{(allRoots ? roots : roots.slice(0, 2)).map((r, i) => renderNode(r, `${formatNumber(i + 1)}.`, 0))}</div>
+      {/* a new main section is added where the main sections end, as a list's «+» row is (Notion, Files): it had a toolbar row of
+          its own at the top of the tree, above the sections it adds to */}
+      <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => props.onNodeAction({ kind: 'create', parentId: '' })}>بخش اصلی تازه</Button></div>
       {compareDialog}
     </section>
   );
@@ -339,7 +361,9 @@ const nodeAnchor = (id: string) => `node-${id}`;
  * from the wrapper, so the sample business space had 3 items and the bar did not show at all.
  * The section being read also inks its own start rule: the page itself says where she is, not only the bar.
  */
-const OutlineBar: React.FC<{ nodes: TreeNode[] }> = ({ nodes }) => {
+/** `counts`: what each section holds itself (not its sub-sections, so the numbers never count twice), shown at the end edge of its
+ * row in «فهرست»: a branch's size is seen before it is opened (Nielsen 1; research د۲). An empty section shows ۰: a gap is news */
+const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> = ({ nodes, counts }) => {
   const all = useMemo(() => { const pd = primaryDepth(nodes); return flatten(nodes).map(({ node, depth }) => ({ id: node.id, label: node.label, level: Math.max(1, depth - pd + 1) })); }, [nodes]);
   const parts = useMemo(() => all.filter((i) => i.level === 1), [all]);
   const on = all.length >= OUTLINE_FROM;
@@ -357,9 +381,9 @@ const OutlineBar: React.FC<{ nodes: TreeNode[] }> = ({ nodes }) => {
   const path = active ? sectionPath(nodes, active) : [];
   const now = path.length > 2 ? `… › ${path.slice(-2).join(' › ')}` : path.join(' › ');
   return (
-    <div data-pin="sub" data-testid="structure-outline" className="doc-bar flex items-center gap-inline-sm">
+    <div data-sticky="secondary" data-testid="structure-outline" className="doc-bar flex items-center gap-inline-sm">
       <Menu label="فهرست بخش‌ها" align="start" trigger={<Button size="sm" variant="secondary" iconStart="ListChecks">فهرست</Button>}
-        items={all.map((i) => ({ label: `${treeIndent(i.level - 1)}${i.label}`, text: i.label, onSelect: () => { setTimeout(() => goTo(i.id), 60); } }))} />
+        items={all.map((i) => ({ label: <span className="mb-menu-row flex w-full items-baseline justify-between gap-inline-md"><span>{`${treeIndent(i.level - 1)}${i.label}`}</span><span className="body-sm tabular-nums text-text-subtle" aria-label={`${formatNumber(counts.get(i.id) ?? 0)} مورد`}>{formatNumber(counts.get(i.id) ?? 0)}</span></span>, text: i.label, onSelect: () => { setTimeout(() => goTo(i.id), 60); } }))} />
       <SectionScrubber items={parts} active={part} now={now} nowFull={path.join(' › ')} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" />
     </div>
   );
@@ -371,7 +395,7 @@ const FocusBar: React.FC<{ path: Array<{ id: string; label: string }>; onGo: (id
   const parent = path.length > 1 ? path[path.length - 2].id : null;
   const crumb = 'body-sm inline-flex min-h-touch min-w-touch items-center justify-center rounded-control-sm px-inset-xs text-text-subtle hover:bg-interaction-hover';
   return (
-    <div data-pin="sub" className="focus-bar flex items-center gap-inline-sm" data-testid="focus-bar">
+    <div data-sticky="secondary" className="focus-bar flex items-center gap-inline-sm" data-testid="focus-bar">
       <IconButton icon="ArrowRight" label={parent ? 'برگشت به بخش بالاتر' : 'برگشت به همهٔ بخش‌ها'} variant="secondary" onClick={() => onGo(parent)} />
       <nav aria-label="مسیر بخش" className="min-w-space-0 flex-1">
         <ol className="flex flex-wrap items-center gap-inline-xs">
@@ -385,7 +409,7 @@ const FocusBar: React.FC<{ path: Array<{ id: string; label: string }>; onGo: (id
               )}
               <li className="flex items-center gap-inline-xs"><Icon name="ChevronLeft" size="sm" className="text-icon-subtle" />
                 {i === shown.length - 1
-                  ? <span aria-current="page" className="label-md px-inset-xs text-text-default">{c.label}</span>
+                  ? <span aria-current="page" className="label px-inset-xs text-text-default">{c.label}</span>
                   : <button type="button" className={crumb} onClick={() => onGo(c.id)}>{c.label}</button>}
               </li>
             </React.Fragment>
@@ -397,29 +421,23 @@ const FocusBar: React.FC<{ path: Array<{ id: string; label: string }>; onGo: (id
 };
 
 /** unlike a folder, a section inherits from above: shown calmly, closed by default, each with where it comes from */
-const FromAbove: React.FC<{ items: ReturnType<typeof fromAbove>; onOpen: (o: ContextObject) => void }> = ({ items, onOpen }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <section className="flex flex-col gap-stack-sm rounded-control border border-border-subtle bg-surface-sunken p-inset-md" aria-label="از بالا به اینجا می‌رسد" data-testid="from-above">
-      <Button size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} onClick={() => setOpen((v) => !v)} className="self-start">از بالا به اینجا می‌رسد ({formatNumber(items.length)})</Button>
-      {open && (
-        <ul className="flex flex-col gap-stack-xs">
-          {items.map(({ item, fromLabel }) => (
-            <li key={item.object.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <button type="button" className="body-md inline-flex min-h-touch items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(item.object)}>{item.object.title}</button>
-              <span className="caption text-text-subtle">{item.origin === 'global' ? ORIGIN_FA.global : `از «${fromLabel}»`}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-};
+const FromAbove: React.FC<{ items: ReturnType<typeof fromAbove>; onOpen: (o: ContextObject) => void }> = ({ items, onOpen }) => (
+  <section id="from-above" className="rounded-control border border-border-subtle bg-surface-sunken px-inset-md py-inset-xs" aria-label="از بالا به اینجا می‌رسد" data-testid="from-above">
+    <ul className="flex flex-col">
+      {items.map(({ item, fromLabel }) => (
+        <li key={item.object.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
+          <button type="button" className="body inline-flex min-h-touch items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(item.object)}>{item.object.title}</button>
+          <span className="caption text-text-subtle">{item.origin === 'global' ? ORIGIN_FA.global : `از «${fromLabel}»`}</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
 
 /** sub-sections as cards with calm counters; one tap goes in */
 const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOpen: (id: string) => void }> = ({ summaries, onOpen }) => (
   <section className="flex flex-col gap-stack-sm" aria-label="زیربخش‌ها">
-    <h4 className="label-md text-text-default">زیربخش‌ها ({formatNumber(summaries.length)})</h4>
+    <h4 className="label text-text-default">زیربخش‌ها ({formatNumber(summaries.length)})</h4>
     <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2" onKeyDown={(e) => {
       // ↑ ↓ (and Home / End) move between sub-sections without Tab; Enter / Space goes in (it is a button)
       const keys = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
@@ -434,8 +452,8 @@ const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOp
         <li key={s.node.id}>
           <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
             <span className="flex min-w-space-0 flex-col gap-stack-xs">
-              <span className="title text-text-default">{s.node.label}</span>
-              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? ` · ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? ` · ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? ` · ${formatNumber(s.subSections)} زیربخش` : ''}</span>
+              <span className="headline text-text-default">{s.node.label}</span>
+              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
             </span>
             <Icon name="ChevronLeft" size="md" className="mb-fwd shrink-0 text-icon-subtle" />
           </button>

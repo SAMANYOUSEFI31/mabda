@@ -45,7 +45,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
                 <li key={`${i.id ?? 'spec'}-${n}`} className="flex flex-wrap items-start justify-between gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
                   <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
                     <span className="body-sm text-text-default">{i.title}</span>
-                    <span className="caption text-text-subtle" data-testid="explain-from">{i.from}{i.note ? ` · ${i.note}` : ''}</span>
+                    <span className="caption text-text-subtle" data-testid="explain-from">{i.from}{i.note ? `، ${i.note}` : ''}</span>
                   </span>
                   {i.editable && i.id && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id!)}>ببین و ویرایش</Button>}
                 </li>
@@ -60,7 +60,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
             <div className="flex flex-col gap-stack-md">
               {left.map(([reason, list]) => (
                 <section key={reason} aria-label={LEFT_REASON_FA[reason]} className="flex flex-col gap-stack-xs">
-                  <h4 className="label-md text-text-default">{LEFT_REASON_FA[reason]} <Badge intent="neutral" icon={false}>{formatNumber(list.length)}</Badge></h4>
+                  <h4 className="label text-text-default">{LEFT_REASON_FA[reason]} <Badge intent="neutral" icon={false}>{formatNumber(list.length)}</Badge></h4>
                   <ul className="flex flex-col gap-stack-xs">
                     {list.slice(0, shown).map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-inline-sm">

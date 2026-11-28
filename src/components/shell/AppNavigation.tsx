@@ -5,7 +5,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Workspace, WorkstreamSpec } from '../../types';
-import { BottomNav, BrandMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, THEME_LABEL, THEME_ORDER } from '../../ui';
+import { BottomNav, BrandMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { importLabel } from '../../core/importLabel';
@@ -40,9 +40,6 @@ interface AppNavigationProps {
   deliverablesCount: number;
   /** what waits in «فکر»: suggestions, drafts, open thoughts */
   thinkingCount: number;
-  /** the space's top-level sections: the only places listed under a destination */
-  sections: Array<{ id: string; label: string }>;
-  focusNodeId: string | null;
   /** open a section of «منبع» (null = the whole source) */
   onOpenSection: (id: string | null) => void;
   /** «افزودن»: the one global entry (patterns.md §۳), at the head of the sidebar on a computer, the ink tile of the phone bar */
@@ -61,12 +58,6 @@ const SEARCH_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(
 // what a space is for; «خالی» named only how it started, and read «… · خالی» beside a space full of truths: no word for it
 const PURPOSE_FA = { personal: 'شخصی', work: 'کاری', project: 'پروژه', empty: '' } as const;
 
-/** a media query as state (navigation.md breakpoints) */
-function useMedia(q: string): boolean {
-  const [m, setM] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches);
-  useEffect(() => { const mq = window.matchMedia(q); const f = () => setM(mq.matches); f(); mq.addEventListener('change', f); return () => mq.removeEventListener('change', f); }, [q]);
-  return m;
-}
 
 export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const { currentWorkspace, allWorkspaces } = p;
@@ -101,7 +92,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
       const next = { top: y > 0, bottom: max - y > 1, titleGone: !!h1 && h1.getBoundingClientRect().bottom < 0 };
       setUnder((u) => (u.top === next.top && u.bottom === next.bottom && u.titleGone === next.titleGone ? u : next));
       const dy = y - lastY.current;
-      const bar = document.querySelector<HTMLElement>('header[data-pin=app]');
+      const bar = document.querySelector<HTMLElement>('header[data-sticky=app]');
       const barH = bar?.offsetHeight ?? 0;
       if (y <= barH || (bar && bar.contains(document.activeElement))) { setTopAway(false); lastY.current = y; }
       else if (dy > 8) { setTopAway(true); lastY.current = y; }
@@ -198,7 +189,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   // navigation.md: the space picker sits at the head of the bar; the account menu is at most 7 rows and has no spaces in it
   const workspaceItems: MenuItem[] = [
     // one's own spaces first, the sample last (§۳۷: «جای من» before «مثال»)
-    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && ` · ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
+    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && `، ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
     { label: 'فضای تازه…', icon: 'Plus', onSelect: p.onOpenNewWorkspace, keep: true },
     { divider: true, keep: true },
     // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the same dialog is the document alone
@@ -209,7 +200,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const [hintsOn, setHints] = useHints();
   const accountItems: MenuItem[] = [
     { label: 'حساب و داده‌ها', icon: 'User', onSelect: p.onOpenAccountModal },
-    ...(online && session?.user?.role === 'owner' ? [{ label: 'افراد آزمون', icon: 'Link2' as const, onSelect: () => setPeopleOpen(true) }] : []),
+    ...(online && session?.user?.role === 'owner' ? [{ label: 'افراد آزمون', icon: 'Users' as const, onSelect: () => setPeopleOpen(true) }] : []),
     ...(ai.managedEnabled ? [{ label: 'مصرف', icon: 'Wallet' as const, onSelect: p.onOpenLedger }] : []),
     ...(p.onOpenUsage && ai.admin ? [{ label: 'استفاده از امکانات', icon: 'ChartColumn' as const, onSelect: p.onOpenUsage }] : []),
     { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: p.onOpenArchive },
@@ -223,11 +214,14 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const workspacePicker = (compact: boolean) => (
     <Menu
       label="فضاها"
-      className="min-w-space-0 flex-1"
+      className={compact ? 'min-w-space-0 max-w-full' : 'min-w-space-0 flex-1'}
       trigger={(
-        <button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} className="flex min-h-touch w-full min-w-space-0 items-center gap-inline-sm rounded-control px-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
+        // the phone's bar: mark, name and ⌃⌄ are one control, as wide as its name (iOS title menu): the chevron follows the name
+        // instead of standing at the far side next to search. A name too long for the bar ends in «…» (a bar is one line; the
+        // whole name is in the menu it opens). The sidebar keeps the full-width row with the chevron at its end (a switcher row)
+        <button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} className={`flex min-h-touch min-w-space-0 items-center gap-inline-sm rounded-control px-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed ${compact ? 'max-w-full' : 'w-full'}`}>
           <BrandMark size={compact ? 'sm' : undefined} />
-          <span className={compact ? 'body-sm min-w-space-0 flex-1 truncate text-text-subtle' : 'label-md min-w-space-0 flex-1 truncate text-text-default'}>{currentWorkspace.name}</span>
+          <span className={compact ? 'body-sm min-w-space-0 truncate text-text-subtle' : 'label min-w-space-0 flex-1 truncate text-text-default'}>{currentWorkspace.name}</span>
           <Icon name="ChevronsUpDown" size="md" className="shrink-0 text-icon-subtle" />
         </button>
       )}
@@ -247,7 +241,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         {/* VIS-02: «افزودن» has one face on every device, the ink of the phone bar's tile; here it heads the places it adds to */}
         {p.addAction && <Button variant="inverse" iconStart="Plus" fullWidth aria-keyshortcuts="N" onClick={p.addAction.onClick}>{p.addAction.label}</Button>}
 
-        <button type="button" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" className="label-md flex min-h-touch w-full items-center gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-md text-start text-text-subtle transition-colors hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed">
+        <button type="button" onClick={p.onOpenSearch} aria-keyshortcuts="Control+K Meta+K" className="label flex min-h-touch w-full items-center gap-inline-md rounded-control border border-border-default bg-surface-raised px-inset-md text-start text-text-subtle transition-colors hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed">
           <Icon name="Search" size="lg" className="text-icon-subtle" />
           <span className="flex-1">جستجو</span>
           <span className="caption text-text-subtlest" dir="ltr">{SEARCH_KEYS}</span>
@@ -260,14 +254,9 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <NavItem icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
           {/* counters only for «منتظر تو» (navigation.md): a destination never shows how much it holds */}
           <NavItem icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-          <NavItem icon="BookOpen" label="حقیقت" selected={activeTab === 'context' && !p.sections.some((n) => n.id === p.focusNodeId)} expanded={activeTab === 'context' && p.sections.length > 0} onClick={() => { go('context'); p.onOpenSection(null); }} />
-          {/* the sidebar holds PLACES, never views or actions (navigation.md): only «منبع» has places inside it, its sections */}
-          {activeTab === 'context' && p.sections.length > 0 && (
-            <div className="mb-reveal ms-inline-xl flex flex-col gap-stack-xs border-s border-border-default ps-inset-sm" role="group" aria-label="بخش‌های حقیقت">
-              {p.sections.map((n) => <NavItem nested personal key={n.id} label={n.label} selected={p.focusNodeId === n.id} onClick={() => { setOverlay(false); p.onOpenSection(n.id); }} />)}
-            </div>
-          )}
-
+          {/* places only (navigation.md). «حقیقت» lists no sections under it: the page's own «بخش» control chooses one, on every
+              device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
+          <NavItem icon="BookOpen" label="حقیقت" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
           <NavItem icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
       </nav>
 
@@ -280,7 +269,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
             <button type="button" aria-label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} className="flex min-h-touch w-full items-center gap-inline-md rounded-control p-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
               <span className="grid size-control-sm shrink-0 place-items-center rounded-control-sm bg-bg-neutral-subtle text-icon-subtle"><Icon name="User" size="lg" /></span>
               <span className="min-w-space-0 flex-1">
-                <span className="label-md block truncate text-text-default">حساب من</span>
+                <span className="label block truncate text-text-default">حساب من</span>
                 <span className="body-sm block truncate whitespace-nowrap text-text-subtle">{accountLine}</span>
               </span>
               <Icon name="ChevronsUpDown" size="md" className="text-icon-subtle" />
@@ -295,7 +284,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const close = () => setDrawer(false);
   const drawerRow = (it: MenuItem, i: number) => it.divider ? <div key={i} role="separator" className="my-stack-xs border-t border-border-default" /> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`drawer-choice-${i}`} /> : (
     <button key={i} type="button" onClick={() => { it.onSelect?.(); close(); }}
-      className="flex min-h-touch w-full items-center gap-inline-md rounded-control px-inset-md text-start body-md text-text-default hover:bg-interaction-hover active:bg-interaction-pressed">
+      className="flex min-h-touch w-full items-center gap-inline-md rounded-control px-inset-md text-start body text-text-default hover:bg-interaction-hover active:bg-interaction-pressed">
       {it.icon ? <Icon name={it.icon as IconName} size="md" /> : <span className="inline-block w-icon-md" aria-hidden="true" />}
       <span>{it.label}</span>
     </button>
@@ -342,7 +331,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
       {/* Rail only: once the page title scrolls away, a compact bar names the space again, like a large title collapsing into
           the toolbar (Apple HIG «Navigation bars»). The open sidebar already shows the name, so it never appears there (§۳۳, §۴۸). */}
       {!docked && under.titleGone && (
-        <div data-testid="rail-title" data-pin="app" data-under className="mb-glass mb-rail-title hidden items-center border-b border-border-default px-inset-lg py-inset-xs md:flex">
+        <div data-testid="rail-title" data-sticky="app" data-under className="mb-glass mb-rail-title hidden items-center border-b border-border-default px-inset-lg py-inset-xs md:flex">
           {/* a name, not a second switcher (§۴۸): the rail's mark at the top already opens the space menu, two controls for one
               action is noise (Nielsen 8). It only answers «where am I» once the page title has gone */}
           <span className="body-sm min-w-space-0 truncate text-text-subtle" aria-hidden="true">{currentWorkspace.name}</span>
@@ -350,7 +339,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
       )}
 
       {/* Mobile top bar: brand + current workspace. The plan is NOT repeated here. */}
-      <header data-pin="app" data-under={under.top || undefined} data-away={topAway || undefined} onFocus={() => setTopAway(false)} className="mb-glass mb-appbar sticky top-space-0 z-chrome flex items-center justify-between gap-inline-md border-b border-border-default px-inset-lg py-inset-sm md:hidden">
+      <header data-sticky="app" data-under={under.top || undefined} data-away={topAway || undefined} onFocus={() => setTopAway(false)} className="mb-glass mb-appbar sticky top-space-0 z-chrome flex items-center justify-between gap-inline-md border-b border-border-default px-inset-lg py-inset-sm md:hidden">
         <span className="flex min-w-space-0 flex-1 items-center">{workspacePicker(true)}</span>
         <span className="flex items-center gap-inline-xs">
           <IconButton icon="Search" label="جستجو" variant="secondary" onClick={p.onOpenSearch} />

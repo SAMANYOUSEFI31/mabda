@@ -53,18 +53,18 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       description="Markdown فشرده با دانش تأییدشده، جاهای خالی، معیارها و خط قرمزها و قالب پاسخی که ابزار باید رعایت کند."
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>بستن</Button>
-          <Button variant="secondary" iconStart="Upload" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن پاسخ ابزار دیگر</Button>
+          <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
+          <Button variant="secondary" iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن پاسخ ابزار دیگر</Button>
           <Button variant="primary" iconStart={copied ? 'Check' : 'Copy'} disabled={!pack} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
         </>
       }
     >
       {error ? <Alert intent="danger">{error}</Alert> : !pack ? (
-        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body-md">در حال ساخت بسته…</span></div>
+        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body">در حال ساخت بسته…</span></div>
       ) : (
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <Badge intent="neutral" icon="FileText">حدود {formatNumber(pack.tokens)} توکن</Badge>
+            <Badge intent="neutral" icon="Hash">حدود {formatNumber(pack.tokens)} توکن</Badge>
             <Badge intent="neutral" icon={false}>{formatNumber(pack.chars)} نویسه</Badge>
             <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
             {pack.counts.proposed > 0 && <Caution>{formatNumber(pack.counts.proposed)} پیشنهادی (تأییدنشده)</Caution>}

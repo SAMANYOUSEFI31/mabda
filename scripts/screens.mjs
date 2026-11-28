@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 
 // a phone is a phone: touch and no hover (a 390 shot taken with a mouse showed hover, keyboard hints and focus rings no phone shows)
 const SIZES = process.env.ALL_WIDTHS
-  ? [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [1920, 1080]].map(([width, height]) => ({ name: String(width) + (width > height ? 'l' : ''), width, height }))
+  ? [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [1920, 1080]].map(([width, height]) => ({ name: String(width) + (width > height ? 'l' : ''), width, height, touch: Math.min(width, height) < 600 }))
   // plus a short laptop and a short phone: menus and dialogs that fit 900/844 can still break at 768/667 (implementation-plan 0.7)
   // plus 768 (day and night, for the gallery), 1440, 1920 and 2560 (light only: the app frame is centred past 1440): no page, dialog, sheet or tab bar may scroll sideways, or a tab bar up and down, at any of the five widths
   : [{ name: '390', width: 390, height: 844, touch: true }, { name: '1280', width: 1280, height: 900 }, { name: '1024', width: 1024, height: 768, touch: true }, { name: '390s', width: 390, height: 667, touch: true }, { name: '768', width: 768, height: 1024 }, { name: '1440', width: 1440, height: 900, lightOnly: true }, { name: '1920', width: 1920, height: 1080, lightOnly: true }, { name: '2560', width: 2560, height: 1440, lightOnly: true }, { name: '844l', width: 844, height: 390, touch: true }].filter((s) => !process.env.ONLY || process.env.ONLY.split(',').includes(s.name));
@@ -60,7 +60,7 @@ const audit = () => {
   }
   const seen = new Set();
   for (const el of document.querySelectorAll('body *')) {
-    if (!vis(el)) continue;
+    if (!vis(el) || el.closest(".sr-only, .mb-sr")) continue; // text only a screen reader hears has no contrast to see
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
     if (own) {
       const fs = parseFloat(getComputedStyle(el).fontSize);
@@ -83,16 +83,24 @@ const audit = () => {
       if (!seen.has(key)) {
         seen.add(key);
         if (fs < 12) out.tiny.push(`${fs}px "${own.slice(0, 40)}"`);
+        // a sentence: never under 14px on any platform: secondary text (body-sm) is 14 on every idiom (Vazirmatn eye, Taaghche, Divar)
         else if (own.length > 45 && fs < 14 && !el.closest('pre, code')) out.smallBody.push(`${fs}px "${own.slice(0, 40)}"`);
       }
     }
     if (el.matches('button, a[href], input, select, textarea, [role=button], [role=tab], [role=radio], [role=menuitem], summary') && !el.matches('input[type=file]')) {
       const r = el.getBoundingClientRect();
-      // phones: a button, icon button or tab is 44 by its own box; an invisible hit area counts only on wider screens
-      const hitPseudo = innerWidth >= 768 ? /mb-btn--sm|mb-iconbtn--sm|mb-tab\b|mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className) : /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      // the TARGET is measured, not the paint (WCAG 2.5.5/2.5.8): a control drawn at 32 or 36 on touch is hit through its invisible
+      // 44px ::after (components.css «target vs paint»); a few form controls carry their hit area on a wrapper (hitPseudo)
+      const hitPseudo = /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
+      const af = getComputedStyle(el, '::after');
+      const hit = af.content !== 'none' && af.position === 'absolute' ? { width: Math.max(r.width, parseFloat(af.width) || 0), height: Math.max(r.height, parseFloat(af.height) || 0) } : r;
       // controls INSIDE the canvas stage scale with the zoom by design (docs/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
       if (el.closest('[data-testid=canvas-stage]')) continue;
-      if ((r.height < 43.5 || r.width < 43.5) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
+      // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 32 (Fluent and GitHub 32) and a dense row 32
+      // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 31.5 is the floor there
+      const coarse = matchMedia('(pointer: coarse)').matches;
+      const min = coarse ? 43.5 : 31.5;
+      if ((hit.height < min || hit.width < min) && !hitPseudo && !(el.type === 'checkbox' || el.type === 'radio')) {
         out.touch.push(`${Math.round(r.width)}x${Math.round(r.height)} <${el.tagName.toLowerCase()}> "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`);
       }
     }
@@ -101,10 +109,11 @@ const audit = () => {
   // a badge over its icon, a floating button over a card, two-line rows spilling into each other
   const label = (e) => `<${e.tagName.toLowerCase()}> "${(e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24)}"`;
   const live = (e) => vis(e) && !e.closest('[inert], [aria-hidden=true]:not(svg), [data-testid=canvas-stage], .mb-sr, .sr-only') && parseFloat(getComputedStyle(e).opacity) > 0.05;
-  const topLayer = document.querySelector('[role=dialog], [role=alertdialog], [role=menu]');
+  // the TOP layer is the last one opened (a picker held against a field of a dialog is over that dialog, not beside it)
+  const topLayer = [...document.querySelectorAll('[role=dialog], [role=alertdialog], [role=menu]')].filter(vis).pop();
   const pieces = [...document.querySelectorAll('button, a[href], input, select, textarea, svg, body *')].filter((e, i, a) => a.indexOf(e) === i).filter((e) => {
     if (!live(e)) return false;
-    if (topLayer && !topLayer.contains(e) && !e.closest('[role=dialog], [role=alertdialog], [role=menu]')) return false; // behind a modal or open menu
+    if (topLayer && !topLayer.contains(e)) return false; // behind a modal, an open menu or a picker
     if (e.matches('button, a[href], input, select, textarea, svg')) return true;
     return [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
   });
@@ -265,9 +274,16 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await page.locator('main .mb-seg [role=radio]', { hasText: 'جدول' }).first().click(); await page.waitForTimeout(600); await shoot('context-table');
   await page.locator('main .mb-seg [role=radio]', { hasText: 'سند' }).first().click(); await page.waitForTimeout(600); await shoot('context-read');
   await page.locator('[role=radio]').filter({ hasText: /^Markdown$/ }).first().click(); await shoot('context-markdown');
-  await page.locator('[role=radio]').filter({ hasText: /^ساختار$/ }).first().click();
+  await page.locator('[role=radio]').filter({ hasText: /^ساختار$/ }).first().click(); await page.waitForTimeout(800);
   // add context dialog
-  await page.getByRole('button', { name: /^افزودن حقیقت به / }).first().click(); await shoot('dialog-context'); await closeDialog();
+  // a section's «افزودن حقیقت»: a button where the head is wide, the first item of the section's «⋯» on a phone
+  const addTruth = page.getByRole('button', { name: /^افزودن حقیقت به / }).locator('visible=true').first();
+  if (await addTruth.count()) await addTruth.click();
+  else { await page.getByRole('button', { name: /^عملیات بخش / }).locator('visible=true').first().click(); await page.getByRole('menuitem', { name: /^افزودن حقیقت/ }).first().click({ timeout: 5000 }).catch(async () => { await page.keyboard.press('Escape'); await page.getByRole('button', { name: /^عملیات بخش / }).locator('visible=true').first().click(); await page.getByRole('menuitem', { name: /^افزودن حقیقت/ }).first().click(); }); }
+  await shoot('dialog-context');
+  // the section picker over it: a panel at the inline-end edge / a sheet on a phone, with the tree and a search (NodePicker)
+  await page.getByRole('dialog').getByRole('button', { name: /^در: / }).first().click(); await shoot('picker-node');
+  await page.getByLabel('جستجوی بخش').fill('مال'); await shoot('picker-node-search'); await closeDialog(); await closeDialog();
 
   await goTab(TABS[2]); await shoot('assets');
 
@@ -315,7 +331,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await page.getByRole('region', { name: 'اعلان‌ها' }).getByRole('button', { name: 'بستن' }).first().click({ timeout: 800 }).catch(() => {});
   await goTab(TABS[1]); await shoot('context-doc-cafe');
   // «واردِ یک بخش شدن»: a section alone, a sub-section deeper, then back out with the on-screen button
-  await page.getByRole('button', { name: /^رفتن به بخش/ }).first().click(); await shoot('context-focus');
+  await (async (pg) => { const b = pg.locator('main').getByRole('button', { name: /^رفتن به بخش/ }).locator('visible=true').first(); if (await b.count()) return b.click(); await pg.locator('main').getByRole('button', { name: /^عملیات بخش / }).locator('visible=true').first().click(); return pg.getByRole('menuitem', { name: 'رفتن به بخش' }).first().click(); })(page); await shoot('context-focus');
   await page.getByTestId('sub-section').first().click(); await shoot('context-focus-deep');
   await page.getByRole('button', { name: /^برگشت به/ }).first().click(); await page.getByRole('button', { name: /^برگشت به/ }).first().click({ timeout: 1500 }).catch(() => {});
   await page.getByRole('radiogroup', { name: 'نمای حقیقت' }).getByRole('radio', { name: 'نمای کلی' }).click();
@@ -368,7 +384,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await shoot('home-demo');
   await page.locator('button[aria-controls="home-all"]').click(); await page.waitForTimeout(250); await shoot('home-all');
   await page.locator('button[aria-controls="home-all"]').click();
-  await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر', exact: true }).first().click();
+  { const b = page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر', exact: true }).first(); if (await b.isVisible().catch(() => false)) await b.click(); else { await page.getByRole('main').getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'درخواست برای ابزار دیگر' }).click(); } } // a page's own steps are in its «⋯» where the head is narrow (PageHead)
   await page.getByRole('dialog').getByRole('radio', { name: 'ممیزی' }).click();
   await page.locator('#ai-request-line').fill('طرح تخفیف پاییز با خط قرمزهای ما جور است؟');
   await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog] textarea[readonly]')].some((t) => t.value.includes('تخفیف پاییز')));

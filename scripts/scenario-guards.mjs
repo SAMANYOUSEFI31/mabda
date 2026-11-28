@@ -85,7 +85,9 @@ try {
       await page.locator('#home-all').waitFor();
       const d = await box(page, '#home-all');
       assert.ok(d.top >= t.bottom - 1, `details (${d.top}) start under the toggle (${t.bottom})`);
-      if (!beside) assert.ok(d.top - t.bottom < 48, `details start right under the toggle (gap ${d.top - t.bottom})`);
+      // every width (round 4): on a wide frame the toggle had moved back into the reading column, so with a taller margin the details opened far below it
+      assert.ok(d.top - t.bottom < 48, `details start right under the toggle (gap ${d.top - t.bottom})`);
+      if (beside) { const m = await page.evaluate(() => { const r = [...document.querySelectorAll('main *')].find((e) => e.textContent?.trim() === 'آخرین فکرها'); return r?.closest('aside, [class*=margin]')?.getBoundingClientRect().bottom + scrollY; }); if (m) assert.ok(t.top >= m - 1, `the toggle (${t.top}) comes after the margin column (${m})`); }
       const margin2 = await page.getByText('آخرین فکرها').first().evaluate((e) => e.getBoundingClientRect().top + scrollY);
       assert.ok(Math.abs(margin2 - margin) < 2, `«آخرین فکرها» moved ${margin2 - margin}px when the details opened`);
     });
@@ -140,14 +142,14 @@ try {
     const { ctx, page } = await open(1280, 900);
     await sample(page);
     await nav(page, 'حقیقت'); await radio(page, 'سند');
-    const all = page.locator('[role=tablist][aria-label="بخش‌های سند"] [role=tab]', { hasText: 'کل سند' });
-    await all.click(); await page.waitForFunction((el) => el.getAttribute('aria-selected') === 'true', await all.elementHandle()); await settled(page);
+    // with no section chosen («بخش: همهٔ بخش‌ها») the document is the whole source of truth
+    await settled(page);
     for (const y of [1200, 2600, 4000]) {
       await scrollTo(page, y);
       await guard(`[1280 @${y}] the lit outline item is the section being read`, async () => {
         const read = () => page.evaluate(() => {
           const s = getComputedStyle(document.documentElement);
-          const pinned = (parseFloat(s.getPropertyValue('--pin-top')) || 0) + (parseFloat(s.getPropertyValue('--pin-sub')) || 0);
+          const pinned = (parseFloat(s.getPropertyValue('--sticky-top')) || 0) + (parseFloat(s.getPropertyValue('--sticky-secondary')) || 0);
           const el = document.scrollingElement; const atEnd = el.scrollTop >= el.scrollHeight - innerHeight - 2;
           const nav = document.querySelector('nav.doc-outline'); const cur = nav.querySelector('[aria-current=location]');
           const ids = [...nav.querySelectorAll('a')].map((a) => a.getAttribute('href').slice(1));
@@ -244,7 +246,7 @@ try {
     await sample(page);
     await nav(page, 'حقیقت'); await radio(page, 'ساختار');
     const id = await page.locator('h3[id^=node-]').first().evaluate((h) => h.id.slice('node-'.length));
-    await page.getByRole('button', { name: /^رفتن به بخش / }).first().click();
+    await (async (pg) => { const b = pg.locator('main').getByRole('button', { name: /^رفتن به بخش/ }).locator('visible=true').first(); if (await b.count()) return b.click(); await pg.locator('main').getByRole('button', { name: /^عملیات بخش / }).locator('visible=true').first().click(); return pg.getByRole('menuitem', { name: 'رفتن به بخش' }).first().click(); })(page); // a phone folds it into the section's «⋯»
     await page.locator('[data-testid=focused-section]').waitFor();
     await radio(page, 'سند');
     await guard('[1280] changing the document tab keeps #node= and the entry\'s state', async () => {
@@ -345,7 +347,7 @@ try {
     const { ctx, page } = await open(1280); await sample(page);
     const staleCount = async () => {
       await nav(page, 'خروجی‌ها');
-      const t = page.getByRole('tab', { name: /^به‌روز نیست/ });
+      const t = page.getByRole('heading', { name: /^به‌روز نیست/ });
       if (!(await t.count())) return 0;
       return Number((await t.first().innerText()).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''));
     };
@@ -369,8 +371,9 @@ try {
       });
       assert.ok(!/^(PATCH|no )/.test(edited), edited);
       // a fresh load reads the server again (and may open another space first: go back to the sample without rebuilding it)
-      await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
-      if (!(await page.getByText('خانه: قهوهٔ تخصصی آنلاین').count())) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /قهوهٔ تخصصی آنلاین/ }).first().click(); await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor(); }
+      // (a reload keeps the page she was on: the tab lives in the history entry, so wait for any page's title, not Home's)
+      await page.reload({ waitUntil: 'networkidle' }); await page.waitForFunction(() => /: /.test(document.querySelector('main h1')?.textContent ?? ''));
+      if (!(await page.evaluate(() => document.querySelector('main h1')?.textContent.includes('قهوهٔ تخصصی آنلاین')))) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /قهوهٔ تخصصی آنلاین/ }).first().click(); await page.waitForFunction(() => document.querySelector('main h1')?.textContent.includes('قهوهٔ تخصصی آنلاین')); }
       const after = await staleCount();
       assert.ok(after > before, `«${edited}» changed, but the outputs page still counts ${after} (was ${before})`);
     });
@@ -495,17 +498,17 @@ try {
     const covered = () => page.evaluate(() => {
       const out = [];
       // by role and by name, so a bar that lost its pin mark is still checked
-      const bars = [...new Set(document.querySelectorAll('[data-pin=app], [data-pin=app-bottom], .mb-bottomnav.is-fixed, [data-testid=rail-title]'))].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; });
+      const bars = [...new Set(document.querySelectorAll('[data-sticky=app], [data-sticky=app-bottom], .mb-bottomnav.is-fixed, [data-testid=rail-title]'))].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; });
       for (const bar of bars) {
         const r = bar.getBoundingClientRect();
         for (let x = r.left + 4; x < r.right - 4; x += 12) {
           const hit = document.elementFromPoint(x, r.top + r.height / 2);
-          if (hit && !bar.contains(hit)) { out.push(`«${(hit.closest('[data-pin]')?.dataset.testid || hit.className || hit.tagName).toString().slice(0, 40)}» over ${bar.dataset.pin}`); break; }
+          if (hit && !bar.contains(hit)) { out.push(`«${(hit.closest('[data-sticky]')?.dataset.testid || hit.className || hit.tagName).toString().slice(0, 40)}» over ${bar.dataset.sticky}`); break; }
         }
       }
       // a page's own bar, once stuck, sits under the top app bars, never on them
       const top = Math.max(0, ...bars.filter((b) => getComputedStyle(b).insetBlockStart === '0px' && b.getBoundingClientRect().top < 1).map((b) => b.getBoundingClientRect().bottom));
-      for (const sub of document.querySelectorAll('[data-pin=sub]')) {
+      for (const sub of document.querySelectorAll('[data-sticky=secondary]')) {
         const r = sub.getBoundingClientRect();
         if (r.height && getComputedStyle(sub).position === 'sticky' && r.top < top - 1 && r.bottom > 0) out.push(`${sub.dataset.testid} sticks at ${Math.round(r.top)}, under the app bar's ${Math.round(top)}`);
       }
@@ -546,15 +549,15 @@ try {
   {
     const { ctx, page } = await open(390, 740); await sample(page);
     await nav(page, 'حقیقت'); await radio(page, 'ساختار');
-    const read = () => page.evaluate(() => ({ away: document.querySelector('header[data-pin=app]').hasAttribute('data-away'), bar: Math.round(document.querySelector('header[data-pin=app]').getBoundingClientRect().bottom), outline: Math.round(document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().top) }));
+    const read = () => page.evaluate(() => ({ away: document.querySelector('header[data-sticky=app]').hasAttribute('data-away'), bar: Math.round(document.querySelector('header[data-sticky=app]').getBoundingClientRect().bottom), outline: Math.round(document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().top) }));
     await guard('[390×740] down: the top bar is away and «فهرست» takes its place; up: the bar is back and «فهرست» is under it', async () => {
       await page.mouse.wheel(0, 1400);
-      await page.waitForFunction(() => document.querySelector('header[data-pin=app]')?.hasAttribute('data-away'));
+      await page.waitForFunction(() => document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400); // the bars travel together for duration-base
       let r = await read();
       assert.ok(r.bar <= 0 && r.outline === 0, `down: bar ends at ${r.bar}, «فهرست» at ${r.outline}`);
       await page.mouse.wheel(0, -120);
-      await page.waitForFunction(() => !document.querySelector('header[data-pin=app]')?.hasAttribute('data-away'));
+      await page.waitForFunction(() => !document.querySelector('header[data-sticky=app]')?.hasAttribute('data-away'));
       await page.waitForTimeout(400);
       r = await read();
       assert.ok(r.bar > 40 && Math.abs(r.outline - r.bar) <= 1, `up: bar ends at ${r.bar}, «فهرست» at ${r.outline}`);

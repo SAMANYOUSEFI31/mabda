@@ -74,8 +74,8 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
     <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <div className="flex flex-wrap items-center gap-inline-sm">
-          <span className="label-md text-text-default">مربی دانش</span>
-          <Badge intent="neutral" icon="Target">سطح متعادل</Badge>
+          <span className="label text-text-default">مربی دانش</span>
+          <Badge intent="neutral" icon="Gauge">سطح متعادل</Badge>
         </div>
         {quota && <span className="caption text-text-subtle">باقی‌ماندهٔ امروز: {formatNumber(quota.remaining)} از {formatNumber(quota.limit)}</span>}
       </div>
@@ -96,20 +96,20 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
         <div className="flex flex-col gap-stack-md">
           {result.questions.length > 0 && (
             <div className="flex flex-col gap-stack-xs">
-              <span className="label-md text-text-default">سؤال‌های روشن‌کننده</span>
-              <ol className="body-md list-inside list-decimal text-text-default">{result.questions.map((q) => <li key={q}>{q}</li>)}</ol>
+              <span className="label text-text-default">سؤال‌های روشن‌کننده</span>
+              <ol className="body list-inside list-decimal text-text-default">{result.questions.map((q) => <li key={q}>{q}</li>)}</ol>
               <span className="caption text-text-subtle">جواب‌ها را به متن بالا اضافه کن و دوباره بپرس.</span>
             </div>
           )}
           {result.ambiguities.length > 0 && (
             <div className="flex flex-col gap-stack-xs">
-              <span className="label-md text-text-default">ابهام‌ها</span>
+              <span className="label text-text-default">ابهام‌ها</span>
               {result.ambiguities.map((a) => <Alert key={a.quote} intent="warning" title={`«${a.quote}»`}>{a.why}</Alert>)}
             </div>
           )}
           {result.proposals.length > 0 && (
             <div className="flex flex-col gap-stack-xs">
-              <span className="label-md text-text-default">پیشنهاد برای ثبت (وضعیت: پیشنهادی)</span>
+              <span className="label text-text-default">پیشنهاد برای ثبت (وضعیت: پیشنهادی)</span>
               {result.proposals.map((p, i) => (
                 <div key={`${p.title}-${i}`} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md">
                   <Checkbox label={<span className="inline-flex flex-wrap items-center gap-inline-sm"><TypeBadge value={p.type} />{p.title}<span className="caption text-text-subtle">({label(p.nodeId)})</span></span>} checked={picked.has(i)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(i); else n.delete(i); return n; })} />

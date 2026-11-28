@@ -61,9 +61,11 @@ try {
     const stage = page.getByTestId('canvas-stage');
     const enter = async () => {
       await page.reload({ waitUntil: 'networkidle' });
-      await page.getByText(/^خانه: /).waitFor();
-      if (!(await page.getByText(`خانه: دنیا ${width}`).count())) await account(`دنیا ${width}`);
-      await page.getByText(`خانه: دنیا ${width}`).waitFor({ timeout: 8000 });
+      // a reload reopens the page that was open (the app remembers it), so any page title will do: «<page>: <space>»
+      const title = (sp) => page.getByRole('heading', { level: 1 }).filter({ hasText: new RegExp(`^(خانه|حقیقت|فکر|خروجی‌ها): ${sp}`) });
+      await title('').first().waitFor();
+      if (!(await title(`دنیا ${width}`).count())) await account(`دنیا ${width}`);
+      await title(`دنیا ${width}`).first().waitFor({ timeout: 8000 });
     };
     const toTruth = async () => { await nav('حقیقت', 'حقیقت'); await click(page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first()); await stage.waitFor(); await page.waitForTimeout(500); };
     const toolbar = page.getByTestId('canvas-toolbar');
@@ -75,7 +77,7 @@ try {
     const zoomTo = async (want) => { for (let i = 0; i < 14 && (await lod()) !== want; i++) { await zoomOnce(want === 'far' ? 'کوچک‌نمایی' : 'بزرگ‌نمایی'); await page.waitForTimeout(60); } };
 
     /** bring a card into view through the canvas search (cards outside the viewport are not drawn) */
-    const goCard = async (title) => { const q = page.locator('#canvas-search'); await q.fill(title); await q.press('Enter'); await page.waitForTimeout(450); };
+    const goCard = async (title) => { const q = page.locator('#canvas-search'); if (!(await q.count())) await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'جستجوی کارت' }).first().click(); await q.fill(title); await q.press('Enter'); await page.waitForTimeout(450); };
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.getByText(/^خانه: /).waitFor();
     await account('فضا تازه');
@@ -175,7 +177,9 @@ try {
     // ── د
     step(`[${width}] د: «تخفیف دانشجویی» affects «قیمت اشتراک» (tap-tap)`);
     const relsBefore = (await state()).relationships.length;
-    await toolbar.getByRole('button', { name: /^وصل کن/ }).click();
+    // a phone keeps «وصل کن» under the toolbar's «⋯»
+    if (mobile) { await toolbar.getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: /^وصل کن/ }).click(); }
+    else await toolbar.getByRole('button', { name: /^وصل کن/ }).click();
     await page.getByTestId('connect-bar').waitFor();
     await goCard('تخفیف دانشجویی');
     await click(card(student.id).first());
@@ -258,7 +262,7 @@ try {
     if (mobile) { // a phone: the same thing from the «⋯» menu, in 44px buttons (the in-stage header scales with the zoom)
       await toolbar.getByRole('button', { name: 'بیشتر', exact: true }).click();
       await page.getByRole('menuitem', { name: 'جابه‌جا کردن یک بخش…' }).click();
-      await page.getByTestId('frame-dialog').getByRole('combobox').first().selectOption(ship);
+      { const sel = page.getByTestId('frame-dialog').getByRole('combobox').first(); const v = await sel.evaluate((el, id) => [...el.options].find((o) => o.value.startsWith(`${id}|`))?.value, ship); await sel.selectOption(v); } // a frame is one group of a section's cards: its value is `<section>|<first card>`
       await page.getByTestId('frame-dialog').getByRole('button', { name: 'پایین‌تر' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).first().click();
       await page.getByRole('dialog').waitFor({ state: 'detached' });
@@ -292,7 +296,9 @@ try {
     await page.keyboard.press('Shift+F10');
     if (process.env.DEBUG_CTX) await shot('dbg-ctx');
     await page.getByRole('menuitem', { name: 'جابه‌جا کن به بخش…' }).click();
-    await page.getByRole('dialog').getByRole('combobox').selectOption(sub);
+    // the section picker (NodePicker): open it, pick the row by its id
+    await page.getByRole('dialog').getByRole('button', { name: /^بخش،/ }).click();
+    await click(page.locator(`[role=treeitem][data-value="${sub}"]`).first());
     await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جا کن' }).click();
     await page.waitForTimeout(700);
     assert.equal((await state()).notes.find((n) => n.id === nA.id).nodeId, sub, 'the menu moved it too');

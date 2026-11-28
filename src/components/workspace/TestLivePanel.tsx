@@ -27,7 +27,7 @@ const value = (k: keyof Kpis['summary'], s: Kpis['summary']) => {
 };
 const pairsOf = <T,>(o: Record<string, T>): Array<[string, T]> => Object.entries(o);
 const shown = (v: unknown) => (typeof v === 'string' ? uiLabel(v) : String(v));
-const propsText = (e: ActivityEvent) => pairsOf(e.props ?? {}).map(([k, v]) => `${k}=${shown(v)}`).join(' · ');
+const propsText = (e: ActivityEvent) => pairsOf(e.props ?? {}).map(([k, v]) => `${k}=${shown(v)}`).join('، ');
 const kpiKeys = Object.keys(KPI_DEFINITIONS) as Array<keyof Kpis['summary']>;
 const csvOf = (rows: ActivityEvent[], name: (id: string) => string) => {
   const q = (v: unknown) => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -84,7 +84,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
       {k.tabs.length > 0 && <List label="صفحه‌ها">{k.tabs.map((t) => <ListItem key={t.tab} title={uiLabel(t.tab)} description={`${formatNumber(t.people)} نفر`} trailing={`${formatNumber(t.views)} بار`} />)}</List>}
       {k.dialogs.length > 0 && (
         <List label="پنجره‌ها: باز شد، به کاری رسید، میانهٔ ماندن">
-          {k.dialogs.map((d) => <ListItem key={d.title} title={d.title} description={`${formatNumber(d.opens)} بار باز شد · ${formatNumber(d.completed)} بار به کاری رسید${d.medianSeconds !== undefined ? ` · میانه ${formatNumber(d.medianSeconds)} ثانیه` : ''}`} />)}
+          {k.dialogs.map((d) => <ListItem key={d.title} title={d.title} description={`${formatNumber(d.opens)} بار باز شد، ${formatNumber(d.completed)} بار به کاری رسید${d.medianSeconds !== undefined ? `، میانه ${formatNumber(d.medianSeconds)} ثانیه` : ''}`} />)}
         </List>
       )}
       {testers.length > 0 && (
@@ -141,7 +141,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
       <div className="flex flex-col gap-stack-md" data-testid="test-live-panel">
         <div className="flex flex-wrap items-center justify-between gap-inline-sm">
           <Switch label="زنده (هر ۱۰ ثانیه)" checked={live} onChange={(e) => setLive(e.target.checked)} />
-          <span className="caption text-text-subtle" aria-live="polite">{updated ? `به‌روز: ${time(updated)} · ${formatNumber(total)} رویداد در کل` : ''}</span>
+          <span className="caption text-text-subtle" aria-live="polite">{updated ? `به‌روز: ${time(updated)}، ${formatNumber(total)} رویداد در کل` : ''}</span>
         </div>
         {error ? <ErrorState title="داده‌ها باز نشد" description={error} onRetry={() => void refresh(true)} />
           : !k ? <PageSkeleton label="در حال حساب کردن" />

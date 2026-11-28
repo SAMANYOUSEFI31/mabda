@@ -21,7 +21,7 @@ interface Lookups { titleOf?: (id: string) => string; nodeLabel?: (id: string) =
 export const ApprovalBadge: React.FC<{ history: VersionHistory; state?: NuqtaState }> = ({ history: h, state = 'truth' }) => (
   <span className="flex flex-wrap items-center gap-inline-xs">
     {h.lastApproval
-      ? <span className="inline-flex items-center gap-inline-xs body-sm text-text-default"><Nuqta state={state} size="sm" />آخرین تأیید: نسخهٔ {formatNumber(h.lastApproval.version)} · {formatJalaliDate(h.lastApproval.at)}</span>
+      ? <span className="inline-flex items-center gap-inline-xs body-sm text-text-default"><Nuqta state={state} size="sm" />آخرین تأیید: نسخهٔ {formatNumber(h.lastApproval.version)}، {formatJalaliDate(h.lastApproval.at)}</span>
       : <span className="inline-flex items-center gap-inline-xs body-sm text-text-subtle"><Nuqta state="proposed" size="sm" />هنوز تأیید نشده</span>}
     {h.draftsSinceApproval > 0 && <span className="inline-flex items-center gap-inline-xs body-sm text-text-subtle"><Nuqta state="proposed" size="sm" />{formatNumber(h.draftsSinceApproval)} پیش‌نویس {h.lastApproval ? 'پس از آن' : ''}</span>}
   </span>
@@ -34,12 +34,12 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
   const texts = useMemo(() => versionTexts(changes), [changes]);
   const [from, setFrom] = useState<number | null>(null);
   const [to, setTo] = useState<number | null>(null);
-  if (!entries.length) return <p className="body-md text-text-subtle">هنوز تغییری ثبت نشده است.</p>;
+  if (!entries.length) return <p className="body text-text-subtle">هنوز تغییری ثبت نشده است.</p>;
   const a = texts.find((t) => t.version === (from ?? texts[texts.length - 2]?.version));
   const b = texts.find((t) => t.version === (to ?? texts[texts.length - 1]?.version));
   // the newest draft group is open: the last change is seen without a hunt
   const newestDrafts = entries.find((e) => e.type === 'drafts')?.id;
-  const opts = texts.map((t) => ({ value: String(t.version), label: `نسخهٔ ${formatNumber(t.version)} · ${formatJalaliDate(t.at)}` }));
+  const opts = texts.map((t) => ({ value: String(t.version), label: `نسخهٔ ${formatNumber(t.version)}، ${formatJalaliDate(t.at)}` }));
   return (
     <div className="flex flex-col gap-stack-sm">
       {texts.length >= 2 && (
@@ -63,8 +63,8 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
             return (
               <li key={e.id} className="flex flex-col gap-stack-xs border-s border-border-bold ps-inset-md py-inset-xs">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-center gap-inline-xs label-md text-text-default"><Nuqta state="truth" size="sm" />{milestoneLabel(e, formatNumber)}</span>
-                  <span className="body-sm text-text-subtle">{ACTOR_FA[e.actor]}{e.actorLabel ? ` (${e.actorLabel})` : ''} · {formatJalaliDate(e.at)}</span>
+                  <span className="inline-flex items-center gap-inline-xs label text-text-default"><Nuqta state="truth" size="sm" />{milestoneLabel(e, formatNumber)}</span>
+                  <span className="body-sm text-text-subtle">{ACTOR_FA[e.actor]}{e.actorLabel ? ` (${e.actorLabel})` : ''}، {formatJalaliDate(e.at)}</span>
                 </div>
                 {e.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{e.reason}</p>}
                 {e.how === 'edited' && <ul className="flex flex-col gap-stack-xs">{e.changes.map((c) => <ChangeEntry key={c.id} bare change={{ ...c, reason: undefined }} {...l} />)}</ul>}
@@ -75,8 +75,8 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
             <li key={e.id} className="border-s border-border-default ps-inset-md py-inset-xs">
               <details open={e.id === newestDrafts || undefined}>
                 <summary className="flex min-h-touch cursor-pointer flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-center gap-inline-xs body-md text-text-default"><Nuqta state="proposed" size="sm" />{draftsLabel(e, formatNumber)}</span>
-                  <span className="body-sm text-text-subtle">نسخهٔ {formatNumber(e.fromVersion)} تا {formatNumber(e.toVersion)} · {formatJalaliDate(e.at)}</span>
+                  <span className="inline-flex items-center gap-inline-xs body text-text-default"><Nuqta state="proposed" size="sm" />{draftsLabel(e, formatNumber)}</span>
+                  <span className="body-sm text-text-subtle">نسخهٔ {formatNumber(e.fromVersion)} تا {formatNumber(e.toVersion)}، {formatJalaliDate(e.at)}</span>
                 </summary>
                 <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="پیش‌نویس‌ها (جدیدترین اول)">
                   {[...e.changes].reverse().map((c) => <ChangeEntry key={c.id} change={c} {...l} />)}
@@ -100,7 +100,7 @@ export const EarlierLives: React.FC<{ chain: Array<{ id: string; title: string; 
   return (
     <section className="flex flex-col gap-stack-xs border-t border-border-subtle pt-stack-sm" aria-label="پیش از جایگزینی" data-testid="earlier-lives">
       {chain.map((c) => (
-        <ClosedSection key={c.id} title={`پیش از جایگزینی: «${c.title}»${c.replacedAt ? ` · تا ${formatJalaliDate(c.replacedAt)}` : ''}`}>
+        <ClosedSection key={c.id} title={`پیش از جایگزینی: «${c.title}»${c.replacedAt ? `، تا ${formatJalaliDate(c.replacedAt)}` : ''}`}>
           <EarlierLife id={c.id} load={load} {...l} />
         </ClosedSection>
       ))}

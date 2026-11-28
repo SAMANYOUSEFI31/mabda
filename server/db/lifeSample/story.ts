@@ -337,11 +337,14 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   // ═══ هفتهٔ ۳ — بوم آزاد و یادداشت‌های بی‌جا ═════════════════════════════════════════════
   at(27, 20, 0);
+  // one column per section, so the section frames the board draws around them sit side by side and never overlap
+  // (a 2×2 grid that ignored the sections made four frames criss-cross, and their names collided on the far view)
   const fn1 = await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.money, content: '- [ایده] سقف خرید ماهانه را به سه میلیون برسانم', x: 120, y: 80 });
   const fn2 = await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.home, content: '- [سؤال] آیا همین محله برای ماندن بلندمدت مناسب است؟', x: 460, y: 80 });
-  await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.plans, content: 'یک روز در هفته بدون صفحه نمایش؛ اول با پنج‌شنبه‌ها شروع کنم', x: 120, y: 260 });
-  await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.me, content: '- [تصمیم باز] امسال یک ماه کامل مرخصی بگیرم یا چند هفتهٔ کوتاه', x: 460, y: 260 });
-  for (const k of ['priority', 'saturday', 'emergRule', 'rent']) await api.put(`${b}/canvas/free/objects/${O[k]}`, { x: 120 + (['priority', 'saturday', 'emergRule', 'rent'].indexOf(k) % 2) * 340, y: 440 + Math.floor(['priority', 'saturday', 'emergRule', 'rent'].indexOf(k) / 2) * 150 });
+  await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.plans, content: 'یک روز در هفته بدون صفحه نمایش؛ اول با پنج‌شنبه‌ها شروع کنم', x: 1140, y: 80 });
+  await api.post<AnyJson>(`${b}/canvas/free/notes`, { nodeId: N.me, content: '- [تصمیم باز] امسال یک ماه کامل مرخصی بگیرم یا چند هفتهٔ کوتاه', x: 800, y: 80 });
+  const spot: Record<string, { x: number; y: number }> = { emergRule: { x: 120, y: 300 }, rent: { x: 460, y: 300 }, priority: { x: 800, y: 260 }, saturday: { x: 800, y: 440 } };
+  for (const k of ['priority', 'saturday', 'emergRule', 'rent']) await api.put(`${b}/canvas/free/objects/${O[k]}`, spot[k]);
   await api.post(`${b}/canvas/free/notes/${fn1.note.id}/to-knowledge`, { type: 'Decision' });
   void fn2;
 

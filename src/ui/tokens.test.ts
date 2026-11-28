@@ -8,7 +8,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildAll, loadSources, flatten, modeMap, resolveFull, OUT_DIR } from '../../scripts/tokens/build.mjs';
 import { over, wcagRatio, apcaLc } from '../../scripts/tokens/color.mjs';
@@ -105,4 +105,46 @@ test('every nuqta size is large enough to tell its seven shapes apart (≥ 12px)
   const sizes = [...css.matchAll(/--nuqta-size-(\w+):\s*(\d+(?:\.\d+)?)px/g)];
   assert.ok(sizes.length >= 3, 'nuqta sizes not found');
   for (const [, name, px] of sizes) assert.ok(Number(px) >= 12, `--nuqta-size-${name} is ${px}px; under 12 the state shapes cannot be told apart`);
+});
+
+// Persian type floor (docs/ux/research/headers-trees-persian-type.md ت۱، ت۲): dots and teeth fall above and below the baseline, so
+// no text style may sit under 1.4 (six Iranian products measured: none sets a title under 1.4), and running text (body, caption)
+// not under 1.6. Digits (numeric-*) and code carry no dots and are exempt. The tokens once drifted to 1.3 for display while
+// typography.md said 1.44, with nothing to catch it
+test('Persian line-height floor: text ≥ 1.4, running text ≥ 1.6, on every platform idiom', () => {
+  type Tok = { $value?: { lineHeight?: number; fontSize?: { value: number } }; $extensions?: { 'mabda.idiom'?: Record<string, { lineHeight?: number; fontSize?: { value: number } }> } };
+  const sem = JSON.parse(readFileSync(join(import.meta.dirname, 'tokens/semantic.json'), 'utf8')) as { type: Record<string, Tok> };
+  const low: string[] = [];
+  for (const [name, tok] of Object.entries(sem.type)) {
+    if (name.startsWith('$') || /^(numeric|code)/.test(name)) continue;
+    const floor = /^(body|caption)/.test(name) ? 1.6 : 1.4;
+    for (const [idiom, v] of [['phone', tok.$value ?? {}], ...Object.entries(tok.$extensions?.['mabda.idiom'] ?? {})] as const) {
+      const lh = v.lineHeight ?? tok.$value?.lineHeight;
+      if (typeof lh === 'number' && lh < floor) low.push(`${name} (${idiom}) ${lh} < ${floor}`);
+      const px = v.fontSize?.value ?? tok.$value?.fontSize?.value;
+      if (typeof px === 'number' && px < 12) low.push(`${name} (${idiom}) ${px}px < 12`);
+    }
+  }
+  assert.deepEqual(low, []);
+});
+
+// one type ramp: the app names a ROLE (title-2, headline, body, label …), never a size. The old size-named classes (body-md,
+// label-md, heading-sm, title …) were aliases of the same values and let a screen pick by size instead of by meaning
+test('type roles only: no retired size-named type class in the app', () => {
+  const retired = /(?:^|[\s"'`])(?:[a-z-]+:)?(body-md|body-lg|label-md|heading-(?:xs|sm|md|lg|xl)|display-(?:sm|md|lg)|numeric-(?:md|lg|xl)|text-heading-(?:xs|sm|md|lg|xl))(?=[\s"'`]|$)/m;
+  const sem = JSON.parse(readFileSync(join(import.meta.dirname, 'tokens/semantic.json'), 'utf8')) as { type: Record<string, unknown> };
+  const roles = Object.keys(sem.type).filter((k) => !k.startsWith('$'));
+  assert.deepEqual(roles, ['display', 'title-1', 'title-2', 'title-3', 'headline', 'body-reading', 'body', 'body-sm', 'caption', 'label-lg', 'label', 'label-sm', 'numeric', 'code']);
+  const bad: string[] = [];
+  const walk = (dir: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, f.name);
+      if (f.isDirectory()) { if (f.name !== 'generated') walk(p); continue; }
+      if (!/\.(tsx|css)$/.test(f.name)) continue;
+      const m = readFileSync(p, 'utf8').match(retired);
+      if (m) bad.push(`${p}: ${m[1]}`);
+    }
+  };
+  walk(join(import.meta.dirname, '..'));
+  assert.deepEqual(bad, []);
 });

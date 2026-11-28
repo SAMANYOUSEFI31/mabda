@@ -144,7 +144,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
             <Button variant="ghost" onClick={() => { setStep('choose'); setError(null); }}>بازگشت</Button>
             {path === 'questions'
               ? <Button variant="primary" loading={busy} onClick={() => { if (answered.length < 2) { setNeed('answers'); return; } setNeed(null); void saveAnswers(); }}>آماده‌سازی بسته</Button>
-              : <Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={() => { if (text.trim().length < 20) { setNeed('text'); return; } setNeed(null); void extract(); }}>استخراج دانش</Button>}
+              : <Button variant="primary" iconStart="ScanText" loading={busy} disabled={!text.trim()} onClick={() => { if (text.trim().length < 20) { setNeed('text'); return; } setNeed(null); void extract(); }}>استخراج دانش</Button>}
           </>
         )
         : step === 'review' ? (
@@ -185,14 +185,14 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
 
         {step === 'review' && (
           <div className="flex flex-col gap-stack-md">
-            {created.length === 0 ? <p className="body-md text-text-subtle">چیز قابل‌استفاده‌ای در این متن پیدا نشد؛ بازگرد و متن دیگری بچسبان.</p> : (
+            {created.length === 0 ? <p className="body text-text-subtle">چیز قابل‌استفاده‌ای در این متن پیدا نشد؛ بازگرد و متن دیگری بچسبان.</p> : (
               <>
-                <p className="body-md text-text-default">مبدأ این‌ها را فهمید. هرکدام را که درست است نگه دار؛ باقی را بردار.</p>
+                <p className="body text-text-default">مبدأ این‌ها را فهمید. هرکدام را که درست است نگه دار؛ باقی را بردار.</p>
                 <ul className="flex flex-col gap-stack-sm">
                   {created.map((o) => (
                     <li key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
-                      <Checkbox label={<span className="flex flex-wrap items-center gap-inline-sm"><TypeBadge value={o.type} /><span className="label-md text-text-default">{o.title}</span></span>} checked={picked.has(o.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(o.id); else n.delete(o.id); return n; })} />
-                      <p className="body-md text-text-default">{o.content}</p>
+                      <Checkbox label={<span className="flex flex-wrap items-center gap-inline-sm"><TypeBadge value={o.type} /><span className="label text-text-default">{o.title}</span></span>} checked={picked.has(o.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(o.id); else n.delete(o.id); return n; })} />
+                      <p className="body text-text-default">{o.content}</p>
                       {o.source?.quote && <p className="body-sm text-text-subtle">نقل از متن: «{o.source.quote}»</p>}
                     </li>
                   ))}
@@ -205,14 +205,14 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
 
         {step === 'pack' && (
           <div className="flex flex-col gap-stack-lg">
-            {!pack && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body-md">در حال ساخت بسته…</span></div>}
+            {!pack && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body">در حال ساخت بسته…</span></div>}
             {made.rows.length > 0 && (
               <section className="flex flex-col gap-stack-sm" aria-label="چه ساخته شد" data-testid="quickstart-made">
-                <h3 className="title text-text-default">چه ساخته شد</h3>
+                <h3 className="headline text-text-default">چه ساخته شد</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {made.rows.map((r) => (
                     <li key={r.nodeId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-md">
-                      <span className="body-md text-text-default">«{r.label}»: {r.confirmed > 0 ? `${formatNumber(r.confirmed)} تأییدشده` : ''}{r.confirmed > 0 && r.proposed > 0 ? '، ' : ''}{r.proposed > 0 ? `${formatNumber(r.proposed)} پیشنهادی` : ''}</span>
+                      <span className="body text-text-default">«{r.label}»: {r.confirmed > 0 ? `${formatNumber(r.confirmed)} تأییدشده` : ''}{r.confirmed > 0 && r.proposed > 0 ? '، ' : ''}{r.proposed > 0 ? `${formatNumber(r.proposed)} پیشنهادی` : ''}</span>
                       <Button size="sm" variant="ghost" onClick={() => { onClose(); onGoToNode(r.nodeId); }}>باز کردن</Button>
                     </li>
                   ))}
@@ -226,12 +226,12 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
             )}
             {pack && (
               <section className="flex flex-col gap-stack-sm" aria-label="بستهٔ دانش">
-                <h3 className="title text-text-default">بستهٔ دانش تو آماده است</h3>
+                <h3 className="headline text-text-default">بستهٔ دانش تو آماده است</h3>
                 <div className="flex flex-wrap items-center gap-inline-sm">
                   <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
                   <Badge intent="neutral" icon={false}>حدود {formatNumber(pack.tokens)} توکن</Badge>
                 </div>
-                <ol className="body-md flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
+                <ol className="body flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
                   <li>کپی کن.</li>
                   <li>اول یک گفتگوی تازه در هر ابزاری که می‌خواهی بچسبان.</li>
                   <li>بعد سؤالت را بپرس؛ پاسخ را با قبل مقایسه کن.</li>
@@ -240,7 +240,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               </section>
             )}
             {ai.managedEnabled && <section className="flex flex-col gap-stack-sm" aria-label="خروجی نمونه">
-              <h3 className="title text-text-default">یک خروجی نمونه از همین دانش</h3>
+              <h3 className="headline text-text-default">یک خروجی نمونه از همین دانش</h3>
               {!ai.available && <AiErrorNotice error={{ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست؛ بستهٔ بالا همچنان آماده است.', retryable: false }} />}
               {sampleError && <AiErrorNotice error={sampleError} onRetry={makeSample} retrying={sampling} />}
               {sample ? (
@@ -249,7 +249,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                   <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} حقیقت ساخته شد؛ اگر یکی را عوض کنی، خروجی «نیاز به بازبینی» می‌گیرد.</p>
                 </div>
               ) : (
-                <div><Button variant="secondary" iconStart="Eye" loading={sampling} disabled={!ai.available || !pack} onClick={makeSample}>ساخت جملهٔ موقعیت‌یابی</Button></div>
+                <div><Button variant="secondary" iconStart="Shapes" loading={sampling} disabled={!ai.available || !pack} onClick={makeSample}>ساخت جملهٔ موقعیت‌یابی</Button></div>
               )}
             </section>}
           </div>

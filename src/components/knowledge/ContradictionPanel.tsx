@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import { restatesTitle } from '../../core/persianFold';
+import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
-import { flatten, treeIndent } from '../../core/nodeTree';
+import { NodePickerField } from '../structure/NodePicker';
 import { Badge, Button, Card, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 
 interface Props {
@@ -27,7 +28,7 @@ const CheckBar: React.FC<{ check: NonNullable<Props['check']> }> = ({ check }) =
     <span className="body-sm text-text-subtle">
       {check.used === null ? '' : `${formatNumber(check.used)} قضاوت امروز از سقف ${formatNumber(check.cap)}`}
     </span>
-    <Button variant="secondary" size="sm" iconStart="Search" loading={check.busy} onClick={check.onCheck}>بررسی تناقض</Button>
+    <Button variant="secondary" size="sm" iconStart="ScanSearch" loading={check.busy} onClick={check.onCheck}>بررسی تناقض</Button>
   </div>
 );
 
@@ -36,10 +37,10 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
     return check ? <Card padding="lg" id="contradictions" aria-label="تناقض‌ها"><CheckBar check={check} /></Card> : null;
   }
   return (
-    <Card padding="xl" id="contradictions" className="flex flex-col gap-stack-lg" aria-label="تناقض‌ها">
+    <Card panel id="contradictions" className="flex flex-col gap-stack-md" aria-label="تناقض‌ها">
       <div className="flex flex-col gap-stack-xs border-b border-border-default pb-inset-lg">
         <div className="flex items-center gap-inline-sm">
-          <h2 className="heading-sm text-text-default">تناقض‌ها</h2>
+          <h2 className="title-3 text-text-default">تناقض‌ها</h2>
           <Caution>{formatNumber(contradictions.length)} مورد</Caution>
         </div>
         <p className="body-sm text-text-subtle">دو مورد با هم نمی‌خوانند. یکی را نگه دار تا دیگری «جایگزین‌شده» شود، یا اگر هر دو درست‌اند آن‌ها را در بخش‌های جدا بگذار. چیزی پاک نمی‌شود.</p>
@@ -53,43 +54,56 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
 const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
   const [moveId, setMoveId] = useState(c.itemB.id);
   const [target, setTarget] = useState('');
+  // the rarer answer («both are true») is one quiet button until chosen: its two fields were always open, under every pair, and
+  // took more height than the claims themselves (progressive disclosure; the frequent answer, «keep this one», stays one tap)
+  const [both, setBoth] = useState(false);
+  const bothRef = useRef<HTMLDivElement>(null);
+  // the button that opened the fields is gone: focus goes to the first of them, not to the page
+  useEffect(() => { if (both) bothRef.current?.querySelector<HTMLElement>('select, button')?.focus(); }, [both]);
   const [busy, setBusy] = useState<string | null>(null);
   const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
   const moving = moveId === c.itemA.id ? c.itemA : c.itemB;
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   const column = (o: ContextObject, ordinal: string) => (
-    <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">
+    <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-        <span className="label-md text-text-default">{ordinal}: {o.title}</span>
+        <span className="label text-text-default">{ordinal}: {o.title}</span>
         <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
       </div>
-      <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)} · نسخهٔ {formatNumber(o.version)}</span>
-      <p className="body-md text-text-default">{o.content}</p>
+      <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
+      {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
-          buttons share one line however long either text is (decisions.md §۴۹) */}
+          buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
+          meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
+          GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" fullWidth iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => run(`keep:${o.id}`, () => onKeep(c, o.id))}>این را نگه دار</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => run(`keep:${o.id}`, () => onKeep(c, o.id))}>این را نگه دار</Button>
       </div>
     </div>
   );
   return (
-    <div className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
-      <p className="label-md text-text-default">{c.reason}</p>
-      <div className="grid grid-cols-1 gap-inline-lg md:grid-cols-2">
+    <div className="mb-group-rule mb-pair flex flex-col gap-stack-md">
+      <p className="label text-text-default">{c.reason}</p>
+      {/* side by side only when the PAIR has room (≥40rem), not the screen: at 768 beside the rail two 300px columns made each claim
+          a narrow strip; Wikipedia's diff does the same, one column on a narrow width, earlier at the start */}
+      <div className="mb-pair__sides grid gap-inline-lg">
         {column(c.itemA, 'مورد اول')}
         {column(c.itemB, 'مورد دوم')}
       </div>
-      <div className="flex flex-col gap-inline-sm border-t border-border-subtle pt-inset-md lg:flex-row lg:items-end">
-        <span className="label-md text-text-default lg:pb-inset-sm">هر دو درست‌اند؟</span>
+      {/* a disclosure, not a one-way door (round 4): the same button opens and closes the fields, its chevron says which */}
+      <div>
+        <Button variant="ghost" size="sm" iconStart={both ? 'ChevronUp' : 'ChevronDown'} aria-expanded={both} aria-controls={`both-${c.id}`} onClick={() => setBoth((v) => !v)}>هر دو درست‌اند؟ جدا کن</Button>
+      </div>
+      {both && <div id={`both-${c.id}`} className="flex flex-col gap-inline-sm lg:flex-row lg:items-end" data-testid="contradiction-both" ref={bothRef}>
         <div className="lg:flex-1">
           {/* the two claims of a contradiction often share a title («بودجهٔ سفر نوروز» twice): the choice names them as the columns above do */}
           <Select label="کدام را جابه‌جا کنیم" value={moveId} onChange={(e) => setMoveId(e.target.value)} options={[{ value: c.itemA.id, label: `مورد اول: ${c.itemA.title}` }, { value: c.itemB.id, label: `مورد دوم: ${c.itemB.title}` }]} />
         </div>
         <div className="lg:flex-1">
-          <Select label="به این بخش" value={target} onChange={(e) => setTarget(e.target.value)} options={[{ value: '', label: 'انتخاب کن…' }, ...flatten(nodes).map(({ node, depth }) => (node.id === moving.nodeId ? { value: node.id, label: `${treeIndent(depth)}${node.label} (همین‌جاست)`, disabled: true } : { value: node.id, label: `${treeIndent(depth)}${node.label}` }))]} />{/* its own section stays in the list, disabled: dropped, its sub-sections looked like children of the one above (§۴۸) */}
+          <NodePickerField label="به این بخش" nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" disabledIds={new Set([moving.nodeId])} disabledReason="همین‌جاست" />{/* its own section stays in the list, disabled: dropped, its sub-sections looked like children of the one above (§۴۸) */}
         </div>
-        <Button variant="secondary" iconStart="Network" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>بخش‌ها را جدا کن</Button>
-      </div>
+        <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>بخش‌ها را جدا کن</Button>
+      </div>}
     </div>
   );
 };

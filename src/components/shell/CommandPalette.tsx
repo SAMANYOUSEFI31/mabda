@@ -33,7 +33,7 @@ interface Props {
  */
 /** a long section path keeps its END — the section the hit is in, which is what tells two hits apart — and drops the middle:
  *  «کسب‌وکار ‹ محصول و خدمت ‹ اشتراک ماهانه» → «… ‹ محصول و خدمت ‹ اشتراک ماهانه» (the same rule as the «اکنون» line of the outline); the full path stays in the tooltip */
-const shortPath = (subtitle: string) => subtitle.split(' · ').map((part) => { const p = part.split(' ‹ '); return p.length > 2 ? `… ‹ ${p.slice(-2).join(' ‹ ')}` : part; }).join(' · ');
+const shortPath = (subtitle: string) => subtitle.split('، ').map((part) => { const p = part.split(' ‹ '); return p.length > 2 ? `… ‹ ${p.slice(-2).join(' ‹ ')}` : part; }).join('، ');
 
 export const CommandPalette: React.FC<Props> = (props) => (props.open ? <Palette {...props} /> : null);
 
@@ -99,7 +99,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
       >
         <span className="mt-stack-xs text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={ICON[h.kind]} size="md" />}</span>
         <span className="flex min-w-space-0 flex-1 flex-col">
-          <span className="body-md text-text-default">{h.title}</span>
+          <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
           {h.subtitle && <span className="body-sm truncate text-text-subtle" title={h.subtitle}>{shortPath(h.subtitle)}</span>}
         </span>
@@ -107,8 +107,10 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
     );
   };
   const snippetOf = (h: SearchHit) => h.snippet ?? (h.wantsSnippet ? snippetFor(index, query, h) : undefined);
+  // no standing description above the field (root-cause audit: the field and what it finds are the page): the hint is the
+  // field's placeholder and, before anything is typed and nothing was opened yet, the one line in the empty list
   return (
-    <Dialog open top onClose={onClose} size="lg" title="جستجو و فرمان‌ها" description="هر چیزی را با چند حرف پیدا کن یا یک فرمان را اجرا کن. یادداشت‌ها فقط برای پیدا کردن‌اند و به هیچ ابزاری فرستاده نمی‌شوند.">
+    <Dialog open top onClose={onClose} size="lg" title="جستجو و فرمان‌ها">
       <div className="flex flex-col gap-stack-md" onKeyDown={onKey}>
         <div className="flex items-center gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md focus-within:focus-ring">
           <Icon name="Search" size="md" />
@@ -116,12 +118,12 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
             id={`${uid}-q`} ref={input} autoFocus type="search" role="combobox" aria-expanded="true" aria-controls={`${uid}-l`} aria-autocomplete="list"
             aria-activedescendant={flat.length ? optionId(active) : undefined} aria-label="جستجو" autoComplete="off"
             value={query} onChange={(e) => setQuery(e.target.value)} placeholder="مثلاً: بودجه، سفر، افزودن…"
-            className="body-md min-h-touch-comfortable w-full min-w-space-0 bg-transparent text-text-default outline-none"
+            className="body min-h-touch-comfortable w-full min-w-space-0 bg-transparent text-text-default outline-none"
           />
         </div>
         {flat.length === 0 && (
             <div className="flex flex-col items-start gap-stack-sm" role="status">
-              <p className="body-md text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'شروع به نوشتن کن.'}</p>
+              <p className="body text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'هر چیزی را با چند حرف پیدا کن یا یک فرمان را اجرا کن. یادداشت‌ها فقط برای پیدا کردن‌اند و به هیچ ابزاری فرستاده نمی‌شوند.'}</p>
               {query.trim() && onAddThought && <Button size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => { onAddThought(query.trim()); onClose(); }}>افزودن به‌عنوان فکر</Button>}
             </div>
           )}
@@ -158,7 +160,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
             );
           })}
         </div>
-        <p className="kbd-hint body-sm text-text-subtle">↑ ↓ برای حرکت · Enter برای باز کردن (یا نمایش بیشتر) · Esc برای بستن</p>
+        <p className="kbd-hint body-sm text-text-subtle">↑ ↓ برای حرکت، Enter برای باز کردن (یا نمایش بیشتر)، Esc برای بستن</p>
       </div>
     </Dialog>
   );

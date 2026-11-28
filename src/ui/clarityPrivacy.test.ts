@@ -4,7 +4,7 @@
  * TypeScript checker and fails on a label it cannot prove to be the app's words.
  *
  * «Provably the app's words»: a string or JSX text; a number or formatNumber(…); a template whose every ${…} is one of these, or
- * sits inside «…» or after «:», «—», «·» (those parts are masked at run time, privacy.tsx → uiParts); a ?:, ??, || or && of
+ * sits inside «…» or after «:», «—», «·», «،» (those parts are masked at run time, privacy.tsx → uiParts); a ?:, ??, || or && of
  * these; a const (or a const object's property or entry) whose value is one of these. Anything else, such as a prop or a
  * value from the data, needs `personal` (masked), or an entry in TRUSTED with the reason.
  */
@@ -45,7 +45,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('removals', 'بخش‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('outputs', 'خروجی‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('workspaces', 'فضاها')", why: 'label(k, t) = t, or t with a count' },
-  { file: 'src/components/knowledge/ContextDetailModal.tsx', expr: '{label}', why: 'from KIND_CHIPS, a literal list in the same file' },
+  { file: 'src/components/knowledge/ContextDetailModal.tsx', expr: 'items={KIND_CHIPS}', why: 'KIND_CHIPS: a literal list in the same file' },
   { file: 'src/components/home/HomeSections.tsx', expr: '{button}', why: 'HomeAction.button: every one is a literal in src/core/homeActions.ts, or the literal «افزودن»' },
   { file: 'src/components/outputs/SpecEditorModal.tsx', expr: '{addLabel}', why: 'every caller of Rows passes a literal addLabel' },
   { file: 'src/components/shared/AddKindSwitch.tsx', expr: 'items={ADD_KINDS}', why: 'ADD_KINDS in src/core/addRequest.ts: literal labels' },
@@ -56,7 +56,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/shared/Removal.tsx', expr: '{confirmLabel}', why: 'checked at its call sites (CHECKED → DangerDialog)' },
   { file: 'src/components/shell/AppNavigation.tsx', expr: '{p.addAction.label}', why: 'pageAction in src/app/shell/useRemovalAndDialogs.tsx: the literal «افزودن»' },
   { file: 'src/components/structure/QuickStartDialog.tsx', expr: 'q.label', why: 'q is an entry of QUESTIONS (the app\'s questions)' },
-  { file: 'src/components/thinking/ThinkingSpace.tsx', expr: "{c.label}{count(c.id) ? ` (${formatNumber(count(c.id))})` : ''}", why: 'c is an entry of CHIPS, a literal list in the same file' },
+  { file: 'src/components/thinking/ThinkingSpace.tsx', expr: '{c.label} ({formatNumber(count(c.id))})', why: 'c is an entry of KINDS, a literal list in the same file' },
 ];
 
 const walk = (p: string): string[] => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : /\.tsx$/.test(p) && !/\.test\./.test(p) ? [p] : []);
@@ -90,7 +90,7 @@ const NUMERIC = /^(formatNumber|formatPercentValue|String|Number|Math\.\w+)\(|\.
 
 /**
  * Reduces an expression to its shape: every string literal, template, word-table read and number becomes `_`. A template's
- * `${…}` must be a number or a word, or sit inside «…» or after «:», «—», «·» (masked at run time); otherwise → null.
+ * `${…}` must be a number or a word, or sit inside «…» or after «:», «—», «·», «،» (masked at run time); otherwise → null.
  */
 function shape(expr: string): string | null {
   let out = '';

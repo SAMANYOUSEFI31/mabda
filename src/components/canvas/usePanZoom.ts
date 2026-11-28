@@ -26,16 +26,31 @@ const pinchCenter = (pts: Map<number, { x: number; y: number }>) => { const [a, 
 /** `steps`: a board whose far level is a separate representation (the overview's list of rows, §۵۰): the continuous zoom stops at
  *  `floor`, and `intent(factor, x, y, atFloor)` sees every zoom gesture first — returning true takes it (a step to or from that level) */
 export interface ZoomSteps { floor: number; intent: (factor: number, x: number, y: number, atFloor: boolean) => boolean }
-export function usePanZoom(content: { width: number; height: number }, shapeKey: string, readableK = READABLE_K, remountKey: unknown = 0, endInset: (w: number, k: number) => number = () => 0, roam = false, steps?: ZoomSteps) {
+/** `wheelPans`: the stage fills what is left of the window (nothing around it scrolls), so a plain wheel / two-finger trackpad swipe
+ *  pans it, the way every canvas tool does (Figma, FigJam, tldraw, Excalidraw); ctrl/⌘ + wheel and a trackpad pinch zoom */
+export function usePanZoom(content: { width: number; height: number }, shapeKey: string, readableK = READABLE_K, remountKey: unknown = 0, endInset: (w: number, k: number) => number = () => 0, roam = false, steps?: ZoomSteps, wheelPans = false) {
   const [view, setRawView] = useState<View>({ x: 0, y: 0, k: 1 });
+  // «moving»: a gesture is under way. Only then is the stage a fixed bitmap (`will-change: transform`, smooth on a mid phone); once it
+  // rests the hint is dropped and the browser draws the text again at the new scale, so no zoom ever leaves text blurred
+  // (Chrome keeps a will-change layer at the raster scale it had: developer.chrome.com/blog/re-rastering-composite)
+  const [moving, setMoving] = useState(false);
+  const restTimer = useRef<number | undefined>(undefined);
+  const nudge = useCallback(() => {
+    setMoving(true);
+    window.clearTimeout(restTimer.current);
+    restTimer.current = window.setTimeout(() => setMoving(false), 200);
+  }, []);
+  useEffect(() => () => window.clearTimeout(restTimer.current), []);
   const [size, setSize] = useState({ w: 800, h: 520 });
   // every change of the view goes through the clamp, so no gesture, button or jump can leave the board off screen
   const bounds = useRef({ size, content, endInset, roam });
-  const setView = useCallback((next: View | ((v: View) => View)) => setRawView((cur) => {
+  /** the part of the stage's bottom a sheet covers now (px) */
+  const bottomRoom = useRef(0);
+  const setView = useCallback((next: View | ((v: View) => View)) => { nudge(); setRawView((cur) => {
     const v = typeof next === 'function' ? next(cur) : next;
     const b = bounds.current;
-    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k), marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
-  }), []);
+    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k), bottomInset: bottomRoom.current, marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
+  }); }, [nudge]);
   const [measured, setMeasured] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pts: Map<number, { x: number; y: number }>; last?: { x: number; y: number }; pinch?: number } | null>(null);
@@ -79,18 +94,30 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     // a view already outside the range (the stage was resized) is never pushed further out, only back toward it
     setView((v) => { const k = Math.min(Math.max(range.max, v.k), Math.max(Math.min(range.min, v.k), v.k * factor)); const r = k / v.k; return { k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }; });
   }, [size.w, size.h, range.min, range.max, setView]);
-  useEffect(() => { // ctrl/⌘ + wheel zooms (a plain wheel keeps scrolling the page)
+  useEffect(() => { // ctrl/⌘ + wheel (and a trackpad pinch, which the browser sends as one) zooms; a plain wheel pans when `wheelPans`
     const el = box.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
-      if (!e.ctrlKey && !e.metaKey) return;
+      // lines / pages (a mouse wheel on some systems) → px
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
+      const dx = e.deltaX * unit, dy = e.deltaY * unit;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const r = el.getBoundingClientRect();
+        // in proportion to how far the wheel / the fingers moved: a trackpad pinch sends many small steps, a mouse notch one large one
+        // (a fixed ×1.15 per event made a pinch race through the whole range)
+        zoomAt(Math.exp(-Math.max(-60, Math.min(60, dy)) * 0.01), e.clientX - r.left, e.clientY - r.top);
+        return;
+      }
+      if (!wheelPans) return;
       e.preventDefault();
-      const r = el.getBoundingClientRect();
-      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+      // shift + a mouse wheel scrolls sideways, as everywhere
+      if (e.shiftKey && !dx) setView((v) => ({ ...v, x: v.x - dy }));
+      else setView((v) => ({ ...v, x: v.x - dx, y: v.y - dy }));
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [zoomAt, remountKey]);
+  }, [zoomAt, remountKey, wheelPans, setView]);
 
   // how far the last gesture moved: a pan or pinch ends in a click event too, and that click must not clear the selection
   const travel = useRef(0);
@@ -137,6 +164,8 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     d.last = d.pts.size === 1 ? [...d.pts.values()][0] : undefined;
     if (!d.pts.size) drag.current = null;
   };
+  /** a finger that lifted a card: from now on its moves carry the card, not the board */
+  const holdPointer = useCallback((id: number) => { const d = drag.current; if (d?.pts.has(id)) d.last = undefined; }, []);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if ((e.target as HTMLElement).closest('button, input, textarea, select, [role=menu]')) return;
     const step = 80;
@@ -165,5 +194,5 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     return r ? { x: (clientX - r.left - view.x) / view.k, y: (clientY - r.top - view.y) / view.k } : { x: 0, y: 0 };
   }, [view]);
 
-  return { box, view, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
+  return { box, view, moving, holdPointer, bottomRoom, setView, size, range, fit, overview, zoomAt, reveal, toStage, panned, handlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp, onKeyDown } };
 }

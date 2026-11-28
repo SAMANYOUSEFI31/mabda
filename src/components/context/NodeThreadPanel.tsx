@@ -68,7 +68,7 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       side
       size="lg"
       onClose={onClose}
-      title={`گفتگوی متمرکز · ${node.label}`}
+      title={`گفتگوی متمرکز، ${node.label}`}
       description="مدل فقط همین بخش و والدینش را می‌بیند و فقط برای همین بخش پیشنهاد می‌سازد؛ پیشنهادها تا تأیید تو واقعیت نیستند."
       footer={
         summary ? <Button variant="primary" onClick={onClose}>بستن</Button> : (
@@ -80,11 +80,11 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       }
     >
       <div className="flex flex-col gap-stack-md">
-        {turns.length === 0 && <p className="body-md text-text-subtle">بنویس این بخش باید چه چیزی را بگوید؛ مبدأ پیش‌نویس همین بخش را با هم می‌سازید.</p>}
+        {turns.length === 0 && <p className="body text-text-subtle">بنویس این بخش باید چه چیزی را بگوید؛ مبدأ پیش‌نویس همین بخش را با هم می‌سازید.</p>}
         {turns.map((t, i) => (
           <div key={i} className={`flex flex-col gap-stack-xs rounded-control-sm border border-border-default p-inset-md ${t.role === 'user' ? 'bg-surface-sunken' : 'bg-surface-raised'}`}>
-            <span className="label-md text-text-subtle">{t.role === 'user' ? 'تو' : 'مبدأ'}</span>
-            {t.role === 'user' ? <p className="body-md whitespace-pre-wrap text-text-default">{t.content}</p> : <Markdown>{t.content}</Markdown>}
+            <span className="label text-text-subtle">{t.role === 'user' ? 'تو' : 'مبدأ'}</span>
+            {t.role === 'user' ? <p className="body whitespace-pre-wrap text-text-default">{t.content}</p> : <Markdown>{t.content}</Markdown>}
             {t.created && t.created.length > 0 && (
               <div className="flex flex-col gap-stack-xs">
                 <Badge icon={false}>{formatNumber(t.created.length)} پیشنهاد برای این بخش در صندوق</Badge>

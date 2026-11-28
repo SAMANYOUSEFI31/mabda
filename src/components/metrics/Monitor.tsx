@@ -117,10 +117,10 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
   return (
     <section className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={MX.monitorTitle} data-testid="monitor-panel">
       <div className="flex flex-col gap-stack-xs">
-        <h3 className="title text-text-default">{MX.monitorTitle}{metric.cadence ? ` · ${CADENCE_FA[metric.cadence]}` : ''}</h3>
-        <p className="body-md text-text-default" data-testid="monitor-last">
-          {last ? `${MX.last}: ${formatNumber(last.value, 2)}${unit} · ${formatJalaliDate(last.at)}` : MX.noNumbers}
-          {metric.target !== undefined ? ` · ${MX.targetLine}: ${formatNumber(metric.target, 2)}${unit}` : ''}
+        <h3 className="headline text-text-default">{MX.monitorTitle}{metric.cadence ? `، ${CADENCE_FA[metric.cadence]}` : ''}</h3>
+        <p className="body text-text-default" data-testid="monitor-last">
+          {last ? `${MX.last}: ${formatNumber(last.value, 2)}${unit}، ${formatJalaliDate(last.at)}` : MX.noNumbers}
+          {metric.target !== undefined ? `، ${MX.targetLine}: ${formatNumber(metric.target, 2)}${unit}` : ''}
         </p>
       </div>
       {/* the text and the number say two things: one calm line, no warning colour, nothing on Home (owner decision, §۴۲) */}
@@ -146,7 +146,7 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
         <ul className="flex flex-col gap-stack-xs" aria-label="عددهای پیشنهادی">
           {proposed.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <span className="body-sm text-text-default">پیشنهاد: {formatNumber(p.value, 2)}{unit} · {formatJalaliDate(p.at)} (تا تأیید نکنی در نمودار و بسته نمی‌آید)</span>
+              <span className="body-sm text-text-default">پیشنهاد: {formatNumber(p.value, 2)}{unit}، {formatJalaliDate(p.at)} (تا تأیید نکنی در نمودار و بسته نمی‌آید)</span>
               <span className="flex gap-inline-xs">
                 <Button type="button" size="sm" variant="secondary" loading={busy === `c${p.id}`} onClick={() => void run(`c${p.id}`, () => onConfirm(p.id))}>تأیید عدد</Button>
                 <Button type="button" size="sm" variant="ghost" loading={busy === `r${p.id}`} onClick={() => void run(`r${p.id}`, () => onRemove(p.id))}>حذف</Button>

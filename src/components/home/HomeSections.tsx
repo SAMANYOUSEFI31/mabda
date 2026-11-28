@@ -5,10 +5,10 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
-import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, cx, formatJalaliDate, formatNumber } from '../../ui';
+import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
 
-const ICON: Record<HomeAction['kind'], IconName> = { stale: 'RefreshCw', contradiction: 'TriangleAlert', review: 'Network', ready: 'Target', proposals: 'Inbox', weekly: 'ListChecks', due: 'Clock', thinking: 'CircleHelp', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil' };
+const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Clock', contradiction: 'TriangleAlert', review: 'Clock', ready: 'CircleCheck', proposals: 'Inbox', weekly: 'ListChecks', due: 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
 const FIRST = 3;
 
@@ -38,12 +38,16 @@ interface Props {
 
 function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void }) {
   return (
-    <li className="flex flex-col gap-stack-xs py-stack-sm sm:flex-row sm:items-center sm:justify-between sm:gap-inline-md">
-      <span className="flex min-w-space-0 items-start gap-inline-sm">
+    // the action sits at the row's end edge at every width, top-aligned on a phone: one column of actions to scan, and no row of its own
+    // under each item (it doubled every item's height at 390; research «محصولات پردکمه»: Divar, Digikala, GitHub keep a row one row)
+    <li className="flex items-start justify-between gap-inline-md py-stack-sm sm:items-center">
+      <span className="flex min-w-space-0 flex-1 items-start gap-inline-sm">
         <span className="mt-stack-xs flex shrink-0 text-icon-subtle">{lead}</span>
-        <span className="body-md text-text-default">{text}</span>
+        <span className="body text-text-default">{text}</span>
       </span>
-      <Button size="sm" variant="secondary" iconStart={icon} className="self-start sm:self-auto shrink-0" onClick={onClick}>{button}</Button>
+      {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
+          so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
+      <Button size="sm" variant="ghost" iconStart={icon} className="shrink-0" onClick={onClick}>{button}</Button>
     </li>
   );
 }
@@ -54,10 +58,10 @@ function Section<T>({ id, title, items, render, info }: { id: string; title: str
   const shown = all ? items : items.slice(0, FIRST);
   return (
     <section aria-labelledby={id} className="flex flex-col">
-      <div className="flex items-center gap-inline-xs"><h2 id={id} className="heading-sm text-text-default">{title}</h2>{info && <InfoTip term={title}>{info}</InfoTip>}</div>
-      {/* motion.md «هماهنگی» 5: the stagger is for the list's first entry only. «N مورد دیگر» opens the rest at once: staggered, the
-          eighth row came 210ms after the press (rule 2 allows 100) */}
-      <ul className={cx(!all && 'mb-stagger', 'flex flex-col divide-y divide-border-subtle')}>{shown.map(render)}</ul>
+      <div className="flex items-center gap-inline-xs"><h2 id={id} className="title-3 text-text-default">{title}</h2>{info && <InfoTip term={title}>{info}</InfoTip>}</div>
+      {/* no entrance of its own (motion.md «هماهنگی» 5): the page arrives as one piece; rows coming in one after another on top of it
+          was a second motion for the same arrival (round 4, the user) */}
+      <ul className="flex flex-col divide-y divide-border-subtle">{shown.map(render)}</ul>
       {items.length > FIRST && (
         <div className="pt-stack-xs">
           <Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll((v) => !v)}>
@@ -114,9 +118,9 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
       )}
     </div>
   );
-  // one rule at every width (decisions.md §۴۴، §۵۳ ۳): «جزئیات بیشتر» is the last control of the page's own content and what it
-  // opens starts directly under it (proximity). Wide: the margin is beside the list, the toggle closes the reading column and the
-  // details take the page width after both. Narrow: list, margin, toggle, details, in that order
+  // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). «جزئیات بیشتر» sits
+  // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
+  // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
   const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>جزئیات بیشتر</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
@@ -127,20 +131,20 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
             // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="heading-sm text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'یادداشت‌هایت اینجاست؛ هنوز چیزی حقیقت نشده است.'}</h2>
-              <p className="body-md text-text-subtle">وقتی یکی روشن شد، در «فکر» تأییدش کن تا حقیقت شود و هر خروجی از آن ساخته شود.</p>
+              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'یادداشت‌هایت اینجاست؛ هنوز چیزی حقیقت نشده است.'}</h2>
+              <p className="body text-text-subtle">وقتی یکی روشن شد، در «فکر» تأییدش کن تا حقیقت شود و هر خروجی از آن ساخته شود.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
             </section>
           ) : sections.empty ? (
             <section aria-labelledby="home-clear" className="flex flex-col gap-stack-sm">
-              <h2 id="home-clear" className="heading-sm text-text-default">همه‌چیز به‌روز است.</h2>
+              <h2 id="home-clear" className="title-3 text-text-default">همه‌چیز به‌روز است.</h2>
               {recent.length > 0 && (
                 <>
                   <p className="body-sm text-text-subtle">آخرین تغییرها:</p>
                   <ul className="flex flex-col divide-y divide-border-subtle">
                     {recent.map((c) => (
                       <li key={c.id} className="flex items-baseline justify-between gap-inline-md py-stack-xs">
-                        <span className="body-md min-w-space-0 text-text-default">{c.text}</span>
+                        <span className="body min-w-space-0 text-text-default">{c.text}</span>
                         <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
                       </li>
                     ))}
@@ -161,10 +165,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
               )} />
             </>
           )}
-          {/* wide: the notice and the toggle follow the last item in the reading column, next to the list they belong to, not under
-              the (often taller) margin: at 1440 with a short list the toggle sat ~200px below the last item (§۴۴) */}
           {notice}
-          {beside && toggle}
         </div>
       </MarginItem>
     </MarginList>
@@ -172,7 +173,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions.md §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
-    {!beside && toggle}
+    {toggle}
     {more}
     </div>
   );

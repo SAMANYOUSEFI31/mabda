@@ -33,8 +33,10 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
   const testers = k?.people.filter((p) => p.role === 'tester' || p.role === 'local') ?? [];
   return (
     <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="testdata-h">
-      <h3 id="testdata-h" className="label-md text-text-default">دادهٔ آزمون</h3>
-      <p className="body-sm text-text-subtle">کارهایی که افراد کردند، بدون متنی که نوشتند. هر بار از رویدادهای خام دوباره حساب می‌شود؛ فایل خام برای تحلیل‌های دیگر است.</p>
+      <div className="flex flex-col gap-stack-xs">
+        <h3 id="testdata-h" className="label text-text-default">دادهٔ آزمون</h3>
+        <p className="body-sm text-text-subtle">کارهایی که افراد کردند، بدون متنی که نوشتند. هر بار از رویدادهای خام دوباره حساب می‌شود؛ فایل خام برای تحلیل‌های دیگر است.</p>
+      </div>
       {error ? <ErrorState title="داده‌ها باز نشد" description={error} onRetry={() => void load()} />
         : !k || !s ? <PageSkeleton label="در حال حساب کردن" />
         : (
@@ -46,8 +48,8 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
               <ListItem title="برگشت فردا" description="روز بعد از اولین روز دوباره آمدند" trailing={of(s.returnedD1, s.people)} />
               <ListItem title="برگشت از روز سوم" description="روز سوم یا بعدتر هنوز می‌آمدند" trailing={of(s.returnedD3plus, s.people)} />
               <ListItem title="زمان استفاده" description="میانهٔ دقیقه‌های فعال هر نفر (بی‌کاری بیش از ۵ دقیقه حساب نمی‌شود)" trailing={mins(s.medianActiveMinutes)} />
-              <ListItem title="پایش" description="روی یک حقیقت پایش ساختند یا عددی قدیمی را وصل کردند؛ و چند نفر روز دیگری هم عدد ثبت کردند (برای تصمیم ماندن یا «بعداً»)" trailing={`${of(s.monitoring, s.people)} · ${of(s.monitoringKept, s.people)}`} />
-              <ListItem title="خطا" description={`در هر ۱۰۰ کار: ${formatNumber(s.brokePer100, 1)} خرابی سرور، ${formatNumber(s.refusedPer100, 1)} درخواست ردشده · ${formatNumber(s.clientErrors)} خطای دستگاه`} />
+              <ListItem title="پایش" description="روی یک حقیقت پایش ساختند یا عددی قدیمی را وصل کردند؛ و چند نفر روز دیگری هم عدد ثبت کردند (برای تصمیم ماندن یا «بعداً»)" trailing={`${of(s.monitoring, s.people)}، ${of(s.monitoringKept, s.people)}`} />
+              <ListItem title="خطا" description={`در هر ۱۰۰ کار: ${formatNumber(s.brokePer100, 1)} خرابی سرور، ${formatNumber(s.refusedPer100, 1)} درخواست ردشده، ${formatNumber(s.clientErrors)} خطای دستگاه`} />
             </List>
 
             <List label="مسیر افراد">
@@ -73,7 +75,7 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
             {k.dialogs.length > 0 && (
               <List label="پنجره‌ها">
                 {k.dialogs.slice(0, 8).map((d) => (
-                  <ListItem key={d.title} title={d.title} description={`${formatNumber(d.opens)} بار باز شد · ${formatNumber(d.completed)} بار به کاری رسید`} />
+                  <ListItem key={d.title} title={d.title} description={`${formatNumber(d.opens)} بار باز شد، ${formatNumber(d.completed)} بار به کاری رسید`} />
                 ))}
               </List>
             )}
@@ -89,7 +91,7 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
             <Dialog open={purging !== null} onClose={() => { if (purging !== 'busy') setPurging(null); }} size="sm" title="پاک کردن دادهٔ آزمون"
               description="همهٔ رویدادها و گزارش‌های خطای دستگاه برای همیشه پاک می‌شوند. فضاها و دانش افراد دست نمی‌خورند."
               footer={<>
-                <Button variant="ghost" disabled={purging === 'busy'} onClick={() => setPurging(null)}>انصراف</Button>
+                <Button variant="ghost" data-cancel disabled={purging === 'busy'} onClick={() => setPurging(null)}>انصراف</Button>
                 <Button variant="danger" loading={purging === 'busy'} onClick={() => void purge()}>برای همیشه پاک کن</Button>
               </>}>
               <div className="flex flex-col gap-stack-sm">

@@ -40,3 +40,23 @@ test('a free canvas scene carries nothing new in its data: frames are derived fr
   const fr = freeFrames(s.items, nodes);
   assert.deepEqual(fr.map((f) => f.nodeId).sort(), ['ship', 'sub']);
 });
+
+test('a section’s cards far apart get a frame each, with the same name; near ones share one', async () => {
+  const { FRAME_MERGE } = await import('./canvasFrames');
+  const fr = freeFrames([it('a', 'ship', 100, 100), it('b', 'ship', 100 + 220 + 2 * FRAME_PAD + FRAME_MERGE - 1, 100), it('far', 'ship', 2000, 100)], nodes);
+  assert.equal(fr.length, 2);
+  assert.deepEqual(fr.map((f) => f.ids), [['a', 'b'], ['far']]);
+  assert.deepEqual(fr.map((f) => f.label), ['ارسال', 'ارسال']);
+  assert.notEqual(fr[0].key, fr[1].key);
+});
+
+test('clearOf: the smallest move off another frame, never past the top or start; clear = no move', async () => {
+  const { clearOf } = await import('./canvasFrames');
+  const other = { x: 300, y: 0, w: 300, h: 300 };
+  assert.deepEqual(clearOf({ x: 560, y: 100, w: 200, h: 100 }, [other], 24), { dx: 64, dy: 0 }, 'just past its end edge');
+  assert.deepEqual(clearOf({ x: 0, y: 0, w: 200, h: 100 }, [other], 24), { dx: 0, dy: 0 });
+  const m = clearOf({ x: 310, y: 10, w: 100, h: 100 }, [other], 24);
+  assert.ok(m.dx >= 0 || 310 + m.dx >= 0);
+  const b = { x: 310 + m.dx, y: 10 + m.dy, w: 100, h: 100 };
+  assert.ok(b.x >= other.x + other.w + 24 || b.x + b.w <= other.x - 24 || b.y >= other.y + other.h + 24 || b.y + b.h <= other.y - 24);
+});

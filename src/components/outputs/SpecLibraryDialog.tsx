@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { TreeNode } from '../../types';
 import React, { useState } from 'react';
 import { MyTemplates } from '../structure/MyTemplates';
 import type { Workspace } from '../../types';
@@ -17,7 +18,7 @@ interface Props {
   onChange: (ids: string[]) => Promise<void>;
   /** the user's own templates (saved from a node or a custom workstream): bring one into this workspace */
   onApplyTemplate: (templateId: string, parentId?: string) => Promise<void>;
-  nodes: Array<{ id: string; label: string }>;
+  nodes: TreeNode[];
 }
 
 /** The library of ready-made workstreams. A workspace shows only the ones it took from here (plus its own). Removing one only hides it: outputs already built stay in «دارایی‌ها». */
@@ -33,10 +34,10 @@ export const SpecLibraryDialog: React.FC<Props> = ({ open, workspace, onClose, o
     return (
       <div key={s.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
         <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-          <span className="label-md text-text-default">{s.title}</span>
+          <span className="label text-text-default">{s.title}</span>
           {on && <Badge icon="Check">در این فضا</Badge>}
         </div>
-        <p className="body-sm text-text-subtle">{s.description} · {formatNumber(s.deliverables.length)} خروجی</p>
+        <p className="body-sm text-text-subtle">{s.description}، {formatNumber(s.deliverables.length)} خروجی</p>
         {s.reference && <p className="caption text-text-subtle">منبع: {s.reference}</p>}
         <div>
           <Button variant="secondary" size="sm" iconStart={on ? 'Minus' : 'Plus'} loading={busy === s.id} onClick={() => toggle(s.id)}>{on ? 'حذف از این فضا' : 'افزودن به این فضا'}</Button>
@@ -53,8 +54,10 @@ export const SpecLibraryDialog: React.FC<Props> = ({ open, workspace, onClose, o
         {fitting.map(row)}
         {others.length > 0 && (
           <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-label="برای کار و کسب‌وکار">
-            <h3 className="label-md text-text-default">برای کار و کسب‌وکار</h3>
-            <p className="body-sm text-text-subtle">برای فضا نوشته شده‌اند؛ اگر به کارت می‌آیند، اینجا هم می‌شود برداشت.</p>
+            <div className="flex flex-col gap-stack-xs">
+              <h3 className="label text-text-default">برای کار و کسب‌وکار</h3>
+              <p className="body-sm text-text-subtle">برای فضا نوشته شده‌اند؛ اگر به کارت می‌آیند، اینجا هم می‌شود برداشت.</p>
+            </div>
             {others.map(row)}
           </section>
         )}

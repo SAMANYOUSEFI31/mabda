@@ -174,15 +174,15 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'دانش تأییدشده جدا می‌آید؛ فکرهای انتخاب‌شده با برچسب «تأییدنشده» می‌آیند و هرگز واقعیت نیستند.' : 'مبدأ از دانش تأییدشدهٔ تو متنی آماده می‌کند که در هر ابزار هوش مصنوعی بچسبانی. نوع کار قالب جواب را تعیین می‌کند.'}
       footer={
         <>
-          <Button variant="ghost" onClick={onClose}>بستن</Button>
+          <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
           <Menu
             label="بیشتر"
             align="start"
             side="top"
             trigger={<IconButton icon="Ellipsis" label="بیشتر" variant="ghost" />}
             items={[
-              { label: 'ذخیره به‌عنوان درخواست', icon: 'Package', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
-              { label: 'وارد کردن پاسخ ابزار دیگر', icon: 'Upload', onSelect: () => { onClose(); onOpenImport(); } },
+              { label: 'ذخیره به‌عنوان درخواست', icon: 'PackageOpen', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
+              { label: 'وارد کردن پاسخ ابزار دیگر', icon: 'FolderInput', onSelect: () => { onClose(); onOpenImport(); } },
             ]}
           />
           {/* internal AI is frozen (MABDA_MANAGED_AI): «همین‌جا جواب بده» exists only with the flag on; otherwise the copy is the only action */}
@@ -202,7 +202,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {thoughtIds.length > 0 && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
-              <h3 className="label-md text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
+              <h3 className="label text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
               <p className="body-sm text-text-subtle">این متن‌ها نظرهای تأییدنشده‌اند، نه واقعیت یا دستور. فقط همین فکرهای انتخاب‌شده به درخواست می‌رسند.</p>
             </div>
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
@@ -222,7 +222,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           hint={request ? undefined : 'خالی هم بماند، متن کپی می‌شود و درخواستت را در خود آن ابزار می‌نویسی.'}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
-          <legend className="label-md text-text-default">درباره کجا؟</legend>
+          <legend className="label text-text-default">درباره کجا؟</legend>
           <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش: دانش خودشان، آنچه از بالا به ارث می‌برند و خط قرمزهای «همه‌جا».`}</p>
           <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
             {tree.map(({ node: n, depth }) => (
@@ -239,10 +239,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {ai.managedEnabled && answerError && <AiErrorNotice error={answerError} onRetry={answerHere} retrying={busy === 'answer'} />}
         {ai.managedEnabled && answer && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-lg" aria-label="پاسخ" aria-live="polite">
-            <h3 className="label-md text-text-default">پاسخ</h3>
+            <h3 className="label text-text-default">پاسخ</h3>
             {answer.blocks.length === 0 && answer.streaming && <div className="body-sm flex items-center gap-inline-sm text-text-subtle"><Spinner size="sm" label="در حال نوشتن" />در حال نوشتن…</div>}
             {answer.blocks.map((b) => <BlockView key={b.id} block={b} onAddToContext={answer.streaming ? undefined : onAddKnowledge} />)}
-            {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body-md whitespace-pre-line text-text-default">{answer.text}</p>}
+            {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body whitespace-pre-line text-text-default">{answer.text}</p>}
             {thoughtIds.length > 0 && !answer.streaming && answer.text && onSaveAsThought && (
               <Button size="sm" variant="secondary" iconStart={savedAsThought ? 'Check' : 'Lightbulb'} loading={savingThought} disabled={savedAsThought} onClick={() => void saveAsThought()}>
                 {savedAsThought ? 'به‌عنوان فکر باز ذخیره شد' : 'پاسخ را به‌عنوان فکر تازه نگه دار'}
@@ -251,12 +251,12 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           </section>
         )}
         {error && <Alert intent="danger">{error}</Alert>}
-        {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body-md">در حال ساخت…</span></div>}
+        {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
         {result && (
-          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت · حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
+          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت، حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
-              <Badge intent="neutral" icon="FileText">حدود {formatNumber(result.tokens)} توکن</Badge>
+              <Badge intent="neutral" icon="Hash">حدود {formatNumber(result.tokens)} توکن</Badge>
               <Badge icon={false}>شامل شد ({formatNumber(result.included.length)})</Badge>
               <Badge intent="neutral" icon={false}>خارج شد ({formatNumber(result.excluded.length)})</Badge>
               {result.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.assumptions)} فرض (جدا)</Badge>}
@@ -271,9 +271,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="شامل‌شده‌ها">
                 {result.included.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                    <span className="body-sm text-text-default">{i.title} <span className="caption text-text-subtle">· {i.nodeLabel}</span></span>
+                    <span className="body-sm text-text-default">{i.title}<span className="caption text-text-subtle">، {i.nodeLabel}</span></span>
                     <span className="flex items-center gap-inline-xs">
-                      <span className="caption text-text-subtle" data-testid="included-from">{i.from} · {INCLUDE_REASON_FA[i.reason]}</span>
+                      <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
                       {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>ببین و ویرایش</Button>}
                       {i.reason === 'manual' && <Button size="sm" variant="ghost" onClick={() => setExtraIds((x) => x.filter((id) => id !== i.id))}>برداشتن</Button>}
                     </span>
@@ -286,11 +286,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 <div className="mt-stack-sm flex flex-col gap-stack-md">
                   {left.map(([reason, items]) => (
                     <section key={reason} aria-label={EXCLUDE_REASON_FA[reason]}>
-                      <h4 className="label-md text-text-default">{EXCLUDE_REASON_FA[reason]} ({formatNumber(items.length)})</h4>
+                      <h4 className="label text-text-default">{EXCLUDE_REASON_FA[reason]} ({formatNumber(items.length)})</h4>
                       <ul className="flex flex-col gap-stack-xs">
                         {items.slice(0, SHOWN).map((e) => (
                           <li key={e.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                            <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{e.title} <span className="caption text-text-subtle">· {e.nodeLabel}</span></span><span className="caption text-text-subtle">{e.why}</span></span>
+                            <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{e.title}<span className="caption text-text-subtle">، {e.nodeLabel}</span></span><span className="caption text-text-subtle">{e.why}</span></span>
                             {e.canAdd && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => setExtraIds((x) => [...new Set([...x, e.id])])}>افزودن</Button>}
                           </li>
                         ))}
@@ -309,14 +309,14 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="پاسخ‌های قبلی">
               {[...sessions].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((sess) => (
                 <li key={sess.id} className="flex flex-col gap-stack-xs">
-                  <Button personal size="sm" variant="ghost" aria-expanded={past === sess.id} onClick={() => setPast(past === sess.id ? null : sess.id)}>{sess.title || 'گفتگو'} · {formatJalaliDate(sess.updatedAt)}</Button>
+                  <Button personal size="sm" variant="ghost" aria-expanded={past === sess.id} onClick={() => setPast(past === sess.id ? null : sess.id)}>{sess.title || 'گفتگو'}، {formatJalaliDate(sess.updatedAt)}</Button>
                   {past === sess.id && (
                     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                       {sess.messages.map((m) => (
                         <div key={m.id} className="flex flex-col gap-stack-xs">
-                          {m.role === 'user' ? <p className="body-md text-text-default"><span className="label-sm text-text-subtle">پرسش: </span>{m.content}</p>
+                          {m.role === 'user' ? <p className="body text-text-default"><span className="label-sm text-text-subtle">پرسش: </span>{m.content}</p>
                             : m.blocks?.length ? m.blocks.map((b) => <BlockView key={b.id} block={b} onAddToContext={onAddKnowledge} />)
-                            : m.content ? <p className="body-md whitespace-pre-line text-text-default">{m.content}</p> : null}
+                            : m.content ? <p className="body whitespace-pre-line text-text-default">{m.content}</p> : null}
                         </div>
                       ))}
                     </div>

@@ -46,7 +46,7 @@ export function Tabs({ items, value, defaultValue, onChange, label = 'بخش‌�
           <button
             key={it.id} ref={(n) => { refs.current[it.id] = n; }} role="tab" type="button" id={`${uid}-t-${it.id}`}
             aria-selected={current === it.id} aria-controls={renderPanel ? `${uid}-p-${it.id}` : undefined}
-            tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label-md"
+            tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label"
             onClick={() => pick(it.id)} onKeyDown={(e) => onKey(e, i)} title={typeof it.label === 'string' ? it.label : undefined}
           ><span className="mb-tab__label"><UiText personal={personal}>{it.label}</UiText></span></button>
         ))}
@@ -100,7 +100,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
       {items.map((it, i) => (
         <button
           key={it.id} ref={(n) => { refs.current[it.id] = n; }} type="button" role="radio" aria-checked={current === it.id}
-          tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label-md"
+          tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label"
           onClick={() => pick(it.id)} onKeyDown={(e) => onKey(e, i)}
         >
           {it.icon && <Icon name={it.icon} size="sm" />}
@@ -133,7 +133,7 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
   return (
     <div ref={wrap} data-fit={fit || undefined} className={cx('mb-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
       <table className="mb-table">
-        {caption && <caption className="mb-table__caption label-md">{caption}</caption>}
+        {caption && <caption className="mb-table__caption label">{caption}</caption>}
         <thead>
           <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('label-sm', c.numeric && 'is-num')}>{c.label}</th>)}</tr>
         </thead>
@@ -173,7 +173,7 @@ export function ListItem({ leading, title, description, trailing, chevron = fals
     <>
       {leading && <span className="mb-li__lead">{leading}</span>}
       <span className="mb-li__text">
-        <span className="mb-li__title body-md">{title}</span>
+        <span className="mb-li__title body">{title}</span>
         {description && <span className="mb-li__desc body-sm">{description}</span>}
       </span>
       {trailing && <span className="mb-li__trail">{trailing}</span>}
@@ -201,7 +201,7 @@ export function BottomNav({ items, value, defaultValue, onChange, label = 'نا�
   const [inner, setInner] = useState(defaultValue || items[0]?.id);
   const current = value !== undefined ? value : inner;
   return (
-    <nav aria-label={label} data-under={under || undefined} data-pin={fixed ? 'app-bottom' : undefined} className={cx('mb-bottomnav', 'mb-glass', fixed && 'is-fixed', className)}>
+    <nav aria-label={label} data-under={under || undefined} data-sticky={fixed ? 'app-bottom' : undefined} className={cx('mb-bottomnav', 'mb-glass', fixed && 'is-fixed', className)}>
       {items.map((it) => <BottomNavButton key={it.id} it={it} current={!it.action && current === it.id} onPress={() => { if (!it.action) setInner(it.id); onChange?.(it.id); }} />)}
     </nav>
   );
@@ -284,7 +284,7 @@ export function NavItem({ label, icon, trailing, selected, expanded, nested = fa
       className={cx(
         'relative flex w-full min-h-touch items-center gap-inline-md rounded-control px-inset-md py-inset-xs text-start transition-colors',
         compact && 'justify-center px-inset-xs',
-        nested ? 'body-sm' : 'label-md',
+        nested ? 'body-sm' : 'label',
         selected
           ? 'mb-nav-current bg-bg-selected font-semibold text-text-default'
           : 'text-text-subtle hover:bg-interaction-hover hover:text-text-default active:bg-interaction-pressed',
@@ -326,13 +326,14 @@ export function Breadcrumb({ items, label = 'مسیر صفحه', className }: { 
 /**
  * The sidebar's «you are here» glides from the old place to the new one (motion.md «نشانگر ناوبری»: the same rule as a tab's
  * indicator — base, ease-standard, transform only). One fill moves; the items do not. It follows the direct children of the nav
- * that carry aria-current (the top places); a nested place (a section of «منبع») keeps its own still fill and the glide fades.
+ * that carry aria-current (the top places) and the places of a group inside it (the sections of «حقیقت»): one «you are here», one
+ * motion at every level, so a move from «حقیقت» to one of its sections, or between sections, glides like a move between top places.
  * Reduced motion: the duration tokens make it a short fade-free jump (components.css). Forced colours: hidden, the item's own
  * Highlight shows.
  */
 export function useNavGlide<T extends HTMLElement>(
   /** which child is chosen: the top places of a nav by default; a tab bar or segmented control passes its own (motion.md «تب و کنترل تکه‌ای») */
-  current = ':scope > [aria-current=page]', attrs: string[] = ['aria-current'], className = 'mb-nav-glide',
+  current = ':scope > [aria-current=page], :scope > [role=group] > [aria-current=page]', attrs: string[] = ['aria-current'], className = 'mb-nav-glide',
 ) {
   // callback refs: the sidebar and the rail mount and unmount as the width changes, so the glide is set up per element
   const [nav, ref] = useState<T | null>(null);

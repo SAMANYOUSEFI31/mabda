@@ -64,7 +64,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
         {actionError && <Alert intent="danger" title="انجام نشد">{actionError}</Alert>}
 
         <section className="flex flex-col gap-stack-sm" aria-labelledby="people-h">
-          <h3 id="people-h" className="label-md text-text-default">افراد</h3>
+          <h3 id="people-h" className="label text-text-default">افراد</h3>
           {loadError ? <ErrorState title="فهرست باز نشد" description={loadError} onRetry={() => void load()} />
             : !people ? <PageSkeleton label="در حال آوردن فهرست" />
             : !people.length ? <EmptyState title="هنوز کسی دعوت نشده" description="نام اولین نفر را بنویس و «ساختن لینک» را بزن." />
@@ -74,7 +74,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
                   <ListItem
                     key={p.id}
                     title={p.name}
-                    description={p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)} · ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'} · کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده · کد بازپخش ${testerCode(p.id)}`}
+                    description={p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`}
                     trailing={(
                       <span className="flex flex-wrap gap-inline-xs">
                         <Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void replace(p)}>لینک تازه</Button>
@@ -88,12 +88,14 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
         </section>
 
         <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="errors-h">
-          <h3 id="errors-h" className="label-md text-text-default">خطاهای گزارش‌شده</h3>
-          <p className="body-sm text-text-subtle">آنچه روی دستگاه افراد یا سرور خراب شد؛ بدون هیچ متنی که نوشته‌اند.</p>
+          <div className="flex flex-col gap-stack-xs">
+            <h3 id="errors-h" className="label text-text-default">خطاهای گزارش‌شده</h3>
+            <p className="body-sm text-text-subtle">آنچه روی دستگاه افراد یا سرور خراب شد؛ بدون هیچ متنی که نوشته‌اند.</p>
+          </div>
           {!errors.length ? <p className="body-sm text-text-subtle">خطایی گزارش نشده است.</p> : (
             <List label="خطاهای گزارش‌شده">
               {errors.slice(0, 30).map((e) => (
-                <ListItem key={e.id} title={<span dir="ltr">{e.name}: {e.message || '—'}</span>} description={`${formatJalaliDateTime(e.createdAt)} · ${e.source === 'server' ? 'سرور' : 'دستگاه'} · ${people?.find((p) => p.id === e.userId)?.name ?? (e.userId === 'owner' ? 'خودت' : 'نامعلوم')}${e.path ? ` · ${e.path}` : ''}`} />
+                <ListItem key={e.id} title={<span dir="ltr">{e.name}: {e.message || '—'}</span>} description={`${formatJalaliDateTime(e.createdAt)}، ${e.source === 'server' ? 'سرور' : 'دستگاه'}، ${people?.find((p) => p.id === e.userId)?.name ?? (e.userId === 'owner' ? 'خودت' : 'نامعلوم')}${e.path ? `، ${e.path}` : ''}`} />
               ))}
             </List>
           )}
@@ -102,8 +104,10 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
         <TestDataSection open={open} />
 
         <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="backup-h">
-          <h3 id="backup-h" className="label-md text-text-default">پشتیبان کل داده‌ها</h3>
-          <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همهٔ افراد می‌دهد تا جای دیگری هم نگهش داری.</p>
+          <div className="flex flex-col gap-stack-xs">
+            <h3 id="backup-h" className="label text-text-default">پشتیبان کل داده‌ها</h3>
+            <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همهٔ افراد می‌دهد تا جای دیگری هم نگهش داری.</p>
+          </div>
           <div><Button variant="secondary" iconStart="Download" onClick={() => { window.location.href = ownerApi.backupUrl; }}>دانلود نسخهٔ کامل</Button></div>
         </section>
       </div>

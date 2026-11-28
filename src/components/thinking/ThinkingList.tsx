@@ -97,10 +97,10 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} className={cx(entering && 'mb-appear', 'mb-knowledge flex flex-col gap-stack-sm p-inset-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
             <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
-              <span className={`body-md whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
+              <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
               <span className="body-sm text-text-subtle">
-                {THINKING_LABEL[it.kind]}{done ? ' · حقیقت شد' : ''}{nodes ? ` · ${label(it.nodeId)}` : ''}
-                {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? ` · دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
+                {THINKING_LABEL[it.kind]}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
               </span>
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
               {!done && it.kind === 'open_decision' && (optionTitles?.(it).length ?? 0) > 0 && (
@@ -111,23 +111,23 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               )}
               {it.sourceState === 'line_deleted' && <Badge intent="neutral" icon="Info">خط از یادداشت حذف شد؛ فکر می‌ماند</Badge>}
               {it.sourceState === 'note_deleted' && <Badge intent="neutral" icon="Info">یادداشتش حذف شد؛ فکر می‌ماند</Badge>}
-              {it.resolvedRemoved && <Badge intent="neutral" icon="Archive">منبع حذف‌شده</Badge>}
+              {it.resolvedRemoved && <Badge intent="neutral" icon="FileX">منبع حذف‌شده</Badge>}
             </span>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* §۵۴ ۱۵: a box on every open thought, no «انتخاب» mode first. Quiet on a desk until the row is pointed at or focused, or
                   something is ticked; always visible on touch (nothing is hover-only) */}
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
               {onGoToNode && <Button size="sm" variant="ghost" onClick={() => onGoToNode(it.nodeId)}>رفتن به بخش</Button>}
-              {!done && onOptions && it.kind === 'open_decision' && it.noteId && <Button size="sm" variant="secondary" iconStart="Layers" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
+              {!done && onOptions && it.kind === 'open_decision' && it.noteId && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
                   label="انتقال فکر به دانش"
                   align="end"
-                  trigger={<Button size="sm" variant="secondary" iconStart="FolderInput" loading={busy === it.key}>پیشنهاد به حقیقت</Button>}
+                  trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>پیشنهاد به حقیقت</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // where it lands is said, not assumed: the proposal goes to the thought's section (it is changeable when approving)
                     label: `پیشنهاد ${type === 'Fact' ? (it.kind === 'assumption' ? 'فرض' : 'واقعیت') : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
-                    icon: type === 'Fact' ? 'FileText' : type === 'Decision' ? 'Target' : 'Shield',
+                    icon: type === 'Fact' ? 'FileText' : type === 'Decision' ? 'Target' : 'Ban',
                     onSelect: () => void run(it, type),
                   }))}
                 />
@@ -139,10 +139,10 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   trigger={<IconButton icon="Ellipsis" size="sm" label="کارهای بیشتر برای فکر" />}
                   items={[
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
-                    ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش از این فکر', icon: 'Network' as const, onSelect: () => onToSection(it) }] : []),
-                    ...(it.id ? [{ label: 'باز کردن تاریخچه', icon: 'Clock' as const, onSelect: () => void openHistory(it) }] : []),
+                    ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش از این فکر', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
+                    ...(it.id ? [{ label: 'باز کردن تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
                     ...(!done && onRevise ? [{ label: 'بازنگری متن، نوع یا «دربارهٔ»', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
-                    ...(!done && onDerive ? [{ label: 'ساخت فکر تازه از این', icon: 'Network' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
+                    ...(!done && onDerive ? [{ label: 'ساخت فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
                   ]}
                 />
               )}
@@ -157,7 +157,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
           description={manage.mode === 'revise' ? 'تغییر متن یا نوع، شناسهٔ همین فکر را نگه می‌دارد؛ فقط تغییر معنایی متن در تاریخچه می‌آید.' : 'فکر تازه شناسهٔ جدا دارد و به فکر مبدأ پیوند می‌خورد؛ فکر مبدأ دست‌نخورده می‌ماند.'}
-          footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
+          footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
             <Textarea label="متن فکر" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
@@ -174,7 +174,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           size="md"
           title="تاریخچهٔ فکر"
           description="مسیر تغییرات، بازنگری‌ها و منشأ این فکر؛ بدون اثر روی حقیقت."
-          footer={<Button variant="ghost" onClick={() => setHistoryItem(null)}>بستن</Button>}
+          footer={<Button variant="ghost" data-cancel onClick={() => setHistoryItem(null)}>بستن</Button>}
         >
           {historyLoading ? (
             <div className="flex justify-center p-inset-lg"><Spinner size="md" /></div>
@@ -185,7 +185,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   <ThinkingBadge kind={historyReport?.thought.kind ?? historyItem.kind} />
                   <span className="caption text-text-subtle">وضعیت: {historyReport?.thought.status === 'resolved' ? 'به نتیجه رسیده' : 'باز'}</span>
                 </span>
-                <p className="body-md text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
+                <p className="body text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
               </div>
 
               {historyReport?.entries && historyReport.entries.length > 0 && (
@@ -253,7 +253,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {historyReport?.proposedObject && (
                 <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
                   <span className="label-xs text-text-subtle">دانش پیشنهادی ایجادشده:</span>
-                  <span className="body-md text-text-default">{historyReport.proposedObject.title}</span>
+                  <span className="body text-text-default">{historyReport.proposedObject.title}</span>
                 </div>
               )}
             </div>

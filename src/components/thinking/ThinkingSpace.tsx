@@ -4,16 +4,18 @@
  */
 
 import type { AboutTarget } from '../../core/thoughtAbout';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
-import { flatten, treeIndent, subtreeIds } from '../../core/nodeTree';
+import { subtreeIds } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { Badge, Button, Card, Dialog, EmptyState, IconButton, Menu, SegmentedControl, Select, Textarea, formatNumber, Nuqta, TYPE_META, sampleMark } from '../../ui';
+import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE } from '../../ui';
+import { NodePickerField } from '../structure/NodePicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from './ThinkingList';
@@ -54,8 +56,9 @@ interface Props {
   proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;
 }
 
-const CHIPS: Array<{ id: SpaceKind | 'all'; label: string }> = [
-  { id: 'all', label: 'همه' }, { id: 'waiting', label: 'منتظر تو' }, { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
+/** what the list holds, one facet: the decisions waiting for her and the four kinds of thought. Several at once (OR), none = all */
+const KINDS: Array<{ id: SpaceKind; label: string }> = [
+  { id: 'waiting', label: 'منتظر تو' }, { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
 ];
 
 /**
@@ -63,14 +66,20 @@ const CHIPS: Array<{ id: SpaceKind | 'all'; label: string }> = [
  * (a status change, not a move): فکر ← پیشنهادی ← تأییدشده. «منتظر تصمیم تو» is on top: it is a passage, not a place.
  */
 export const ThinkingSpace: React.FC<Props> = (p) => {
-  const [kind, setKind] = useState<SpaceKind | 'all'>('all');
+  const [kinds, setKinds] = useState<SpaceKind[]>([]);
+  const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
+  const toggleKind = (k: SpaceKind) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  // the page's title row holds the filter button (PageHead `tools`); the slot is there once the head is on screen
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => { setSlot(document.getElementById('thinking-filter-slot')); }, []);
   const [anchorsOpen, setAnchorsOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // selecting is not a mode (§۵۴ ۱۵): each open thought has its own box, and the actions appear once one is ticked
   const selectMode = selectedIds.length > 0;
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kind: kind === 'all' ? undefined : kind, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kind, p.nodeId]);
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   const selectableCount = view.thoughts.filter((t) => !!t.id).length;
@@ -109,49 +118,72 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
   const empty = view.waiting.length + view.thoughts.length + view.assumptions.length === 0;
   const nothingYet = !p.nodeId && Object.values(view.counts).every((n) => !n);
-  const count = (k: SpaceKind | 'all') => (k === 'all' ? Object.values(view.counts).reduce((a, b) => a + b, 0) : view.counts[k]);
+  const count = (k: SpaceKind) => view.counts[k];
+  const shownCount = view.waiting.length + view.thoughts.length + view.assumptions.length;
+  const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
+  const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
+  // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
+  const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
 
   // patterns.md «نماها و «…»»: nothing here hides behind «…». Choosing several thoughts is a plain button; «if I approve them all»
   // sits on the «منتظر تصمیم تو» heading it is about, and only when something is waiting
   const previewItems = [
     ...(p.onPreviewTruth ? [{ label: 'نمای کلی حقیقت', icon: 'Workflow' as const, onSelect: p.onPreviewTruth }] : []),
-    ...(p.onCompareIfApproved ? [{ label: 'فهرست تغییرها', icon: 'Layers' as const, onSelect: p.onCompareIfApproved }] : []),
+    ...(p.onCompareIfApproved ? [{ label: 'فهرست تغییرها', icon: 'GitCompareArrows' as const, onSelect: p.onCompareIfApproved }] : []),
   ];
 
+  const phone = useMedia(PHONE);
+  const filterLabel = activeFilters ? `فیلترها (${formatNumber(activeFilters)})` : 'فیلترها';
+  const facets = (
+    <div className="flex flex-col gap-stack-lg">
+      <fieldset className="flex flex-col gap-stack-sm">
+        <legend className="label mb-stack-sm text-text-default">چه چیزی؟</legend>
+        {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(count(c.id))})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
+      </fieldset>
+      <NodePickerField label="کدام بخش؟" nodes={p.nodes} value={p.nodeId ?? ''} onChange={(v) => p.onNodeChange(v || undefined)} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
+    </div>
+  );
   return (
-    // the page frame's text and margin (decisions.md §۵۳ ۹): the filters are the margin (what to show), the list is the text. Wide,
-    // the margin stands beside the list like Home's «در این فضا»; narrow, the filters come first, as before. The DOM order is the
-    // same at every width (filters, then list), so the reading order never differs from what is seen (WCAG 1.3.2)
-    <div className="mb-text-margin" data-testid="thinking-space">
+    // the list fills the page frame, like every page's content (decisions.md §۵۳ ۹): a 680 column at the start of a wide frame left
+    // the other half of the page empty and the page lopsided (the user, round 4). The reading measure belongs to blocks of running
+    // text, not to a list of short rows and side-by-side pairs. Its filters are the title row's «فیلترها (n)»
+    <div className="flex flex-col gap-stack-lg" data-testid="thinking-space">
       {/* a space with no thought at all: no filters to choose from yet, only the empty state and its one action */}
-      {nothingYet ? null : <aside className="mb-text-margin__aside mb-thinking-filters" aria-label="فیلتر فکرها">
-        {/* phone: one row that scrolls sideways (the chip cut at the edge says there is more), as filter chips do on Android and iOS;
-            a narrow frame: the row has the page to itself, the section picker under it (§۳۶، §۳۹); a wide frame: one column in the
-            margin, each kind with its count, like the state tally of Home's margin */}
-        <div role="radiogroup" aria-label="نوع فکر" data-testid="thinking-kind-chips" data-scroll-x className="mb-chip-strip mb-thinking-filters__kinds -mx-inset-lg flex gap-inline-xs overflow-x-auto px-inset-lg py-space-1 sm:mx-space-0 sm:px-space-0">
-          {/* a kind with nothing in it is not offered (decisions.md §۳۰): a filter that can only show «nothing» is noise, and on a phone
-              six chips took two rows. The chosen one stays even at zero, so she can see where she is */}
-          {CHIPS.filter((c) => c.id === 'all' || c.id === kind || count(c.id) > 0).map((c) => (
-            <Button key={c.id} size="sm" className="shrink-0" variant={kind === c.id ? 'secondary' : 'ghost'} role="radio" aria-checked={kind === c.id} onClick={() => setKind(c.id)}>
-              {c.label}{count(c.id) ? ` (${formatNumber(count(c.id))})` : ''}
-            </Button>
-          ))}
-        </div>
-        <div className="mb-thinking-filters__scope flex items-end gap-inline-xs">
-          <div className="w-overlay-xs max-w-full"><Select label="کدام بخش؟" value={p.nodeId ?? ''} onChange={(e) => p.onNodeChange(e.target.value || undefined)} options={[{ value: '', label: 'همهٔ بخش‌ها' }, ...flatten(p.nodes).map(({ node, depth }) => ({ value: node.id, label: `${treeIndent(depth)}${node.label}` }))]} /></div>
-        </div>
-      </aside>}
+      {/* the filters are filters (round 3, «نقش‌کور»): one facet «what» with several at once (OR, faceted search, NN/g) and the
+          section (AND), behind ONE control in the title's row, «فیلترها (n)», at every width (round 4, the user on a computer: the
+          wide margin column was a second way to the same thing, and a facet column is for catalogues with many facets, not six).
+          It opens the facets in a sheet with the live count (iOS Mail and Files; Android Gmail; Divar, Digikala on a phone). What
+          waits for her is the first group of the list under its own heading, so no «منتظر تو» shortcut beside it */}
+      {!nothingYet && <>
+        {/* the same facets in the place that fits the device: a phone gets a sheet with the live count and «نمایش N مورد» (iOS
+            Mail, Android Gmail, Divar); a tablet or a computer gets a panel held against the button (Gmail's and Linear's filter
+            menus): no full-height sheet for six checkboxes, the list stays in view and changes as she ticks (round 4) */}
+        {slot && createPortal(phone
+          ? <Button size="sm" variant={activeFilters ? 'secondary' : 'ghost'} iconStart="Filter" aria-haspopup="dialog" data-testid="thinking-filter-button" onClick={() => setFiltersOpen(true)}>{filterLabel}</Button>
+          : <Popover label="فیلتر فکرها" align="end" trigger={<Button size="sm" variant={activeFilters ? 'secondary' : 'ghost'} iconStart="Filter" data-testid="thinking-filter-button">{filterLabel}</Button>}>
+              <div className="flex w-overlay-xs max-w-full flex-col gap-stack-lg p-inset-lg">{facets}
+                <div className="flex items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
+                  <span className="body-sm text-text-subtle" aria-live="polite">{formatNumber(shownCount)} مورد</span>
+                  {activeFilters > 0 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+                </div>
+              </div>
+            </Popover>, slot)}
+        {phone && <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} side size="md" title="فیلتر فکرها"
+          footer={<><Button variant="primary" onClick={() => setFiltersOpen(false)}>{`نمایش ${formatNumber(shownCount)} مورد`}</Button>{activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}</>}>
+          {facets}
+        </Dialog>}
+      </>}
 
-      <div className="mb-text-margin__main flex flex-col gap-stack-lg">
+      <div className="flex flex-col gap-stack-lg">
       {p.lead}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="یک ایده، سؤال یا تصمیم باز را همین‌جا بنویس؛ لازم نیست چیزی بلد باشی." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
-        : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={() => { setKind('all'); p.onNodeChange(undefined); }}>پاک‌کردن فیلترها</Button>} />)}
+        : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک‌کردن فیلترها</Button>} />)}
 
       {view.waiting.length > 0 && (
         <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <h2 className="heading-sm text-text-default">منتظر تو ({formatNumber(view.waiting.length)})</h2>
+            <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(view.waiting.length)})</h2>
             {previewItems.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">اگر همه را تأیید کنم</Button>} items={previewItems} />}
           </div>
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
@@ -165,7 +197,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {drafts.map((o) => (
             <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label} · {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
+                <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
               </div>
               {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
               <BeforeAfter before={o.content} after={o.draft!.content} />
@@ -189,7 +221,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
                     <span className="body-sm text-text-default">{reasonOf(o.id) || 'چیزی که این حقیقت به آن تکیه دارد عوض شده است.'}</span>
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label} · {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                     <div className="flex flex-wrap gap-inline-sm">
                       {p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
                       <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
@@ -204,12 +236,12 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       {view.thoughts.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <h2 className="heading-sm text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
+          <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="عملیات فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the main thing to do, the rest under ⋯, and a way out */}
               <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} فکر انتخاب شده{selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
-              <Button size="sm" variant="secondary" iconStart="Layers" disabled={selectedThoughts.length < 2} onClick={startSynthesis}>ساخت فکر ترکیبی</Button>
+              <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} onClick={startSynthesis}>ساخت فکر ترکیبی</Button>
               {p.onThinkWithAi && <Menu label="کارهای دیگر با فکرهای انتخاب‌شده" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای دیگر با فکرهای انتخاب‌شده" size="sm" />}
                 items={[{ label: selectedThoughts.length > 12 ? `درخواست برای ابزار دیگر (تا ${formatNumber(12)} فکر)` : 'درخواست برای ابزار دیگر', text: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', disabled: selectedThoughts.length > 12, onSelect: () => { if (p.onThinkWithAi) p.onThinkWithAi(selectedThoughtIds); } }]} />}
               <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />
@@ -235,14 +267,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
 
       {view.assumptions.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فرض‌های فعال">
-          <h2 className="heading-sm text-text-default">فرض‌های فعال ({formatNumber(view.assumptions.length)})</h2>
-          <p className="body-sm text-text-subtle">تأییدشده‌اند و در خروجی‌ها در بخش جدای «فرض» می‌آیند؛ واقعیت نیستند.</p>
+          <div className="flex flex-col gap-stack-xs">
+            <h2 className="title-3 text-text-default">فرض‌های فعال ({formatNumber(view.assumptions.length)})</h2>
+            <p className="body-sm text-text-subtle">تأییدشده‌اند و در خروجی‌ها در بخش جدای «فرض» می‌آیند؛ واقعیت نیستند.</p>
+          </div>
           <ul className="flex flex-col gap-stack-xs">
             {view.assumptions.map((o) => (
               <li key={o.id}>
                 {/* a knowledge item shown as itself opens by itself, the same as in «منبع حقیقت»: the whole card, with its hover */}
                 <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
-                  <span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">فرض · {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+                  <span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">فرض، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                 </Card>
               </li>
             ))}
@@ -265,8 +299,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                 <li key={o.id}>
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
-                    <p className="body-md whitespace-pre-wrap text-text-default">{o.content}</p>
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? ' · فرض' : ''}{o.nodeId !== p.nodeId ? ` · از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
+                    <p className="body whitespace-pre-wrap text-text-default">{o.content}</p>
+                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? '، فرض' : ''}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
                   </Card>
                 </li>
               ))}
@@ -283,12 +317,12 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           size="md"
           title="ساخت فکر ترکیبی"
           description={`یک نتیجهٔ تازه بنویس. ${formatNumber(selectedThoughts.length)} فکر مبدأ دست‌نخورده می‌مانند و فقط پیوند مشتق‌سازی ثبت می‌شود.`}
-          footer={<><Button variant="ghost" disabled={synthesisBusy} onClick={() => setSynthesis(null)}>انصراف</Button><Button variant="primary" loading={synthesisBusy} disabled={!synthesis.text.trim()} onClick={() => void saveSynthesis()}>ساخت فکر تازه</Button></>}
+          footer={<><Button variant="ghost" data-cancel disabled={synthesisBusy} onClick={() => setSynthesis(null)}>انصراف</Button><Button variant="primary" loading={synthesisBusy} disabled={!synthesis.text.trim()} onClick={() => void saveSynthesis()}>ساخت فکر تازه</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
             <Textarea label="نتیجهٔ تازه" rows={4} value={synthesis.text} onChange={(e) => setSynthesis({ ...synthesis, text: e.target.value })} />
             <SegmentedControl label="نوع فکر" value={synthesis.kind} onChange={(value) => setSynthesis({ ...synthesis, kind: value as ThoughtKind })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-            <Select label="بخش فکر تازه" value={synthesis.nodeId} onChange={(e) => setSynthesis({ ...synthesis, nodeId: e.target.value })} options={flatten(p.nodes).map(({ node, depth }) => ({ value: node.id, label: `${treeIndent(depth)}${node.label}` }))} />
+            <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} />
           </div>
         </Dialog>
       )}

@@ -43,13 +43,13 @@ export const Shortcuts: React.FC<Props> = ({ onGoTab, onGoSpace }) => {
   }, []);
   return (
     <Dialog open={open} onClose={() => setOpen(false)} size="sm" title="میان‌برهای صفحه‌کلید"
-      footer={<Button variant="secondary" onClick={() => setOpen(false)}>بستن</Button>}>
+      footer={<Button variant="secondary" data-cancel onClick={() => setOpen(false)}>بستن</Button>}>
       <div className="flex flex-col gap-stack-md">
         <Switch label="میان‌برهای تک‌کلیدی (N، /، ?، G)" checked={on} onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setOn(e.target.checked); setLetterKeys(e.target.checked); }} />
         <dl className="flex flex-col divide-y divide-border-subtle">
           {SHORTCUTS.map((s) => (
             <div key={s.label + s.keys.join()} className={`flex items-center justify-between gap-inline-md py-stack-xs ${s.letter && !on ? 'text-text-subtle' : ''}`}>
-              <dt className="body-md">{s.label}</dt>
+              <dt className="body">{s.label}</dt>
               <dd className="m-space-0 flex shrink-0 items-center gap-inline-xs" dir="ltr">
                 {s.keys.map((k, i) => <React.Fragment key={k}>{i > 0 && <span className="caption text-text-subtle">{s.keys[0] === 'G' ? 'سپس' : '+'}</span>}<kbd className="mb-kbd">{k}</kbd></React.Fragment>)}
               </dd>

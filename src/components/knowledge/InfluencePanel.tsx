@@ -20,13 +20,13 @@ interface Props {
 
 const Row: React.FC<{ o: ContextObject; extra?: React.ReactNode; onOpen?: (o: ContextObject) => void }> = ({ o, extra, onOpen }) => (
   <li className="flex flex-wrap items-center justify-between gap-inline-sm">
-    {onOpen ? <button type="button" className="body-md inline-flex min-h-touch-comfortable items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(o)}>{o.title}</button> : <span className="body-md text-text-default">{o.title}</span>}
+    {onOpen ? <button type="button" className="body inline-flex min-h-touch-comfortable items-center text-start text-text-default underline-offset-2 hover:underline" onClick={() => onOpen(o)}>{o.title}</button> : <span className="body text-text-default">{o.title}</span>}
     <span className="flex flex-wrap items-center gap-inline-xs">{extra}<TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
   </li>
 );
 const Group: React.FC<{ title: string; empty: string; count: number; children: React.ReactNode }> = ({ title, empty, count, children }) => (
   <div className="flex flex-col gap-stack-xs">
-    <h4 className="label-md text-text-default">{title}</h4>
+    <h4 className="label text-text-default">{title}</h4>
     {count === 0 ? <p className="body-sm text-text-subtle">{empty}</p> : <ul className="flex flex-col gap-stack-xs">{children}</ul>}
   </div>
 );
@@ -48,7 +48,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         </Closed>
         <Closed title="اینجا اعمال نشود" count={shapedBy.exceptions.length}>
           {shapedBy.exceptions.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.exceptions.map((e) => (
-            <li key={`${e.by.id}>${e.target.id}`} className="body-md text-text-default">
+            <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیربخش‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای یک بخش پایین‌تر کنار می‌گذارد.</>}
             </li>
           ))}</ul> : <p className="body-sm text-text-subtle">جایی نیست که اعمال نشود.</p>}
@@ -62,7 +62,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         <Closed title="خروجی‌های ساخته‌شده از آن" count={shapes.assets.length}>
           {shapes.assets.length ? <ul className="flex flex-col gap-stack-xs">{shapes.assets.map((d: GeneratedDeliverable) => (
             <li key={d.id} className="flex items-center justify-between gap-inline-sm">
-              <span className="body-md text-text-default">{d.title}</span>
+              <span className="body text-text-default">{d.title}</span>
               {onOpenAssets && <button type="button" className="caption inline-flex min-h-touch-comfortable items-center text-text-subtle underline-offset-2 hover:underline" onClick={onOpenAssets}>خروجی‌ها</button>}
             </li>
           ))}</ul> : <p className="body-sm text-text-subtle">خروجی‌ای از آن ساخته نشده.</p>}
@@ -76,7 +76,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
   return (
     <div className="flex flex-col gap-stack-lg" role="region" aria-label="اثرگذاران و اثرپذیران">
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرگذاران">
-        <h3 className="heading-xs text-text-default">چه چیزی روی این اثر دارد؟</h3>
+        <h3 className="title-3 text-text-default">چه چیزی روی این اثر دارد؟</h3>
         <Group title="وابستگی‌ها" empty="به مورد دیگری وابسته نیست." count={shapedBy.dependencies.length}>
           {shapedBy.dependencies.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}
         </Group>
@@ -85,7 +85,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         </Group>
         <Group title="جاهایی که اعمال نمی‌شود" empty="جایی نیست که اعمال نشود." count={shapedBy.exceptions.length}>
           {shapedBy.exceptions.map((e) => (
-            <li key={`${e.by.id}>${e.target.id}`} className="body-md text-text-default">
+            <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیرشاخه‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای بخشی پایین‌تر کنار گذاشته است.</>}
             </li>
           ))}
@@ -96,15 +96,17 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
       </section>
 
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرپذیران">
-        <h3 className="heading-xs text-text-default">چه چیزی از این اثر می‌گیرد؟</h3>
-        <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? ` (به‌جز ${shapes.scope.exceptNodeIds.slice(0, 3).map(label).join('، ')}${shapes.scope.exceptNodeIds.length > 3 ? '…' : ''} که این‌جا اعمال نمی‌شود)` : ''}</p>
+        <div className="flex flex-col gap-stack-xs">
+          <h3 className="title-3 text-text-default">چه چیزی از این اثر می‌گیرد؟</h3>
+          <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? ` (به‌جز ${shapes.scope.exceptNodeIds.slice(0, 3).map(label).join('، ')}${shapes.scope.exceptNodeIds.length > 3 ? '…' : ''} که این‌جا اعمال نمی‌شود)` : ''}</p>
+        </div>
         <Group title="تصمیم‌هایی که روی آن سوارند" empty="چیزی روی آن سوار نیست." count={shapes.dependents.length}>
           {shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}
         </Group>
         <Group title="خروجی‌های ساخته‌شده از آن" empty="خروجی‌ای از آن (یا از وابسته‌هایش) ساخته نشده." count={shapes.assets.length}>
           {shapes.assets.map((d: GeneratedDeliverable) => (
             <li key={d.id} className="flex items-center justify-between gap-inline-sm">
-              <span className="body-md text-text-default">{d.title}</span>
+              <span className="body text-text-default">{d.title}</span>
               {onOpenAssets && <button type="button" className="caption inline-flex min-h-touch-comfortable items-center text-text-subtle underline-offset-2 hover:underline" onClick={onOpenAssets}>خروجی‌ها</button>}
             </li>
           ))}

@@ -26,22 +26,22 @@ const Usage: React.FC<Props> = ({ onClose }) => {
       {s && (
         <div className="flex flex-col gap-stack-lg">
           <section aria-label="استفاده‌شده‌ها" className="flex flex-col gap-stack-xs">
-            <h3 className="label-md text-text-default">استفاده‌شده‌ها ({formatNumber(s.used.length)})</h3>
+            <h3 className="label text-text-default">استفاده‌شده‌ها ({formatNumber(s.used.length)})</h3>
             {s.used.length === 0 ? <p className="body-sm text-text-subtle">هنوز چیزی شمرده نشده.</p> : (
               <ul className="flex flex-col gap-stack-xs">
                 {s.used.map((r) => (
                   <li key={r.key} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-default p-inset-sm">
-                    <span className="body-md text-text-default">{r.label} <Badge intent="neutral" icon={false}>سطح {formatNumber(r.level)}</Badge></span>
-                    <span className="body-sm text-text-subtle">{formatNumber(r.count)} بار · آخرین: {r.lastAt ? formatJalaliDate(r.lastAt) : '—'}</span>
+                    <span className="body text-text-default">{r.label} <Badge intent="neutral" icon={false}>سطح {formatNumber(r.level)}</Badge></span>
+                    <span className="body-sm text-text-subtle">{formatNumber(r.count)} بار، آخرین: {r.lastAt ? formatJalaliDate(r.lastAt) : '—'}</span>
                   </li>
                 ))}
               </ul>
             )}
           </section>
           <section aria-label="بدون استفاده" className="flex flex-col gap-stack-xs">
-            <h3 className="label-md text-text-default">هنوز استفاده نشده ({formatNumber(s.unused.length)})</h3>
+            <h3 className="label text-text-default">هنوز استفاده نشده ({formatNumber(s.unused.length)})</h3>
             <ul className="flex flex-wrap gap-inline-xs">
-              {s.unused.map((r) => <li key={r.key}><Badge icon={false}>{r.label} · سطح {formatNumber(r.level)}</Badge></li>)}
+              {s.unused.map((r) => <li key={r.key}><Badge icon={false}>{r.label}، سطح {formatNumber(r.level)}</Badge></li>)}
             </ul>
           </section>
         </div>

@@ -41,14 +41,14 @@ export const AroundPanel: React.FC<Props> = ({ object, around, allObjects, onOpe
       <p className="body-sm text-text-subtle">هر چیزی که قطعاً به این مورد وصل است، یک‌جا: رابطه‌ها، فکرهایی که از آن نام برده‌اند، خروجی‌هایی که از آن ساخته شده‌اند و منبعش.</p>
       {around.groups.map((g) => (
         <section key={g.id} className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label={g.title} data-testid={`around-${g.id}`}>
-          <h4 className="label-md text-text-default">{g.title} ({formatNumber(g.items.length)})</h4>
+          <h4 className="label text-text-default">{g.title} ({formatNumber(g.items.length)})</h4>
           {g.items.length === 0 ? <p className="body-sm text-text-subtle">{g.empty}</p> : (
             <ul className="flex flex-col gap-stack-sm">
               {g.items.map((i) => (
                 <li key={i.key} className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <span className="flex min-w-space-0 flex-1 flex-col">
-                    {i.role && <span className="label-sm text-text-subtle">{i.role}{i.far ? ` · و ${formatNumber(i.far)} مورد دورتر` : ''}</span>}
-                    <span className="body-md text-text-default">{i.text}</span>
+                    {i.role && <span className="label-sm text-text-subtle">{i.role}{i.far ? `، و ${formatNumber(i.far)} مورد دورتر` : ''}</span>}
+                    <span className="body text-text-default">{i.text}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-inline-xs">
                     {i.object && <><TypeBadge value={i.object.type} /><StatusBadge value={i.object.status} /></>}
@@ -81,7 +81,7 @@ const Related: React.FC<{ object: ContextObject; allObjects: ContextObject[]; co
   if (state.status === 'error') {
     return (
       <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="مرتبط‌های معنایی" role="alert" data-testid="around-related-error">
-        <p className="body-md text-text-default">پیشنهاد مورد مرتبط در دسترس نشد.</p>
+        <p className="body text-text-default">پیشنهاد مورد مرتبط در دسترس نشد.</p>
         <div><Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={() => setAttempt((n) => n + 1)}>دوباره</Button></div>
       </section>
     );
@@ -89,14 +89,16 @@ const Related: React.FC<{ object: ContextObject; allObjects: ContextObject[]; co
   if (!state.items.length) return null;
   return (
     <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="مرتبط‌های معنایی" data-testid="around-related">
-      <h4 className="label-md text-text-default">مرتبط (پیشنهادی) ({formatNumber(state.items.length)})</h4>
-      <p className="body-sm text-text-subtle">فقط پیشنهاد است؛ هیچ رابطه‌ای ثبت نشده است.</p>
+      <div className="flex flex-col gap-stack-xs">
+        <h4 className="label text-text-default">مرتبط (پیشنهادی) ({formatNumber(state.items.length)})</h4>
+        <p className="body-sm text-text-subtle">فقط پیشنهاد است؛ هیچ رابطه‌ای ثبت نشده است.</p>
+      </div>
       <ul className="flex flex-col gap-stack-sm">
         {state.items.map((s) => {
           const o = allObjects.find((x) => x.id === s.objectId);
           return (
             <li key={s.objectId} className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <span className="flex items-center gap-inline-xs body-md text-text-default"><Icon name="Link2" size="md" className="text-icon-subtle" />{s.label}</span>
+              <span className="flex items-center gap-inline-xs body text-text-default"><Icon name="Link2" size="md" className="text-icon-subtle" />{s.label}</span>
               {o && onOpenObject && <Button size="sm" variant="ghost" onClick={() => onOpenObject(o)}>باز کردن</Button>}
             </li>
           );

@@ -43,15 +43,17 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
       <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description="خروجی داده، بایگانی و حذف فضا.">
         <div className="flex flex-col gap-stack-md">
           <Card padding="lg" className="flex flex-col gap-stack-xs">
-            <span className="label-md text-text-default">داده‌های تو کجاست؟</span>
+            <span className="label text-text-default">داده‌های تو کجاست؟</span>
             <p className="body-sm text-text-subtle">
               دانش، یادداشت‌ها و خروجی‌هایت در پایگاه‌دادهٔ همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود. هیچ‌چیز خودکار به جای دیگری فرستاده نمی‌شود؛ بسته‌های دانش را خودت کپی می‌کنی و یادداشت‌های آزاد هرگز در آن‌ها نمی‌آیند.
             </p>
           </Card>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
-            <span className="label-md text-text-default">پشتیبان‌گیری و خروجی داده</span>
-            <p className="body-sm text-text-subtle">پشتیبان همهٔ این فضا را در یک فایل می‌دهد: دانش با همهٔ نسخه‌ها، فکرها، رابطه‌ها، تغییرها، بوم، فایل‌ها و عددها. برگرداندن پشتیبان همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
+            <div className="flex flex-col gap-stack-xs">
+              <span className="label text-text-default">پشتیبان‌گیری و خروجی داده</span>
+              <p className="body-sm text-text-subtle">پشتیبان همهٔ این فضا را در یک فایل می‌دهد: دانش با همهٔ نسخه‌ها، فکرها، رابطه‌ها، تغییرها، بوم، فایل‌ها و عددها. برگرداندن پشتیبان همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
+            </div>
             <Button variant="secondary" iconStart="Download" fullWidth onClick={onExportAllData}>پشتیبان کامل «{currentWorkspace.name}»</Button>
             <Button variant="secondary" iconStart="Upload" fullWidth disabled={restoring} onClick={() => fileRef.current?.click()}>{restoring ? 'در حال برگرداندن…' : 'برگرداندن از فایل پشتیبان…'}</Button>
             <input
@@ -67,14 +69,16 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
           </div>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
-            <span className="label-md text-text-default">بایگانی و حذف</span>
-            <p className="body-sm text-text-subtle">بایگانی برمی‌گردد و تاریخچه را نگه می‌دارد؛ «حذف دائمی» برنمی‌گردد.</p>
+            <div className="flex flex-col gap-stack-xs">
+              <span className="label text-text-default">بایگانی و حذف</span>
+              <p className="body-sm text-text-subtle">بایگانی برمی‌گردد و تاریخچه را نگه می‌دارد؛ «حذف دائمی» برنمی‌گردد.</p>
+            </div>
             <Button variant="secondary" iconStart="Archive" fullWidth onClick={() => { onClose(); onOpenArchive(); }}>بایگانی و حذف‌های اخیر</Button>
             <Button variant="secondary" iconStart="Archive" fullWidth onClick={async () => { await onArchiveWorkspace(); closeAll(); }}>بایگانی فضا «{currentWorkspace.name}»</Button>
           </div>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
-            <span className="label-md inline-flex items-center gap-inline-xs text-text-danger">
+            <span className="label inline-flex items-center gap-inline-xs text-text-danger">
               <Icon name="OctagonAlert" size="md" />
               منطقهٔ خطر
             </span>

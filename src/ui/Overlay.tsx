@@ -123,6 +123,9 @@ export function Dialog({ open, onClose, title, description, children, footer, in
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
+      // only the top layer hears a key: a picker or a second dialog over this one closes alone, and a menu or popover that
+      // already took this Escape (useDismiss, capture phase) is not a reason to close the dialog under it too
+      if (e.defaultPrevented || overlayStack[overlayStack.length - 1] !== back) return;
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current?.(); }
       if (e.key === 'Tab') {
         const list = Array.from(items());
@@ -186,24 +189,70 @@ export function Dialog({ open, onClose, title, description, children, footer, in
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, inline]);
 
-  // phones: the sheet follows a drag down from its head; a quarter of its height (or a quick flick) closes it, like × (overlays.md «برگه»)
+  // phones: the sheet follows the finger down (overlays.md «برگه»; iOS sheets, M3 bottom sheets): from its head at any time, and
+  // from its body when the body is at its top and the finger moves down first (so the body's own scroll is never taken). A
+  // quarter of its height, or a quick flick, closes it like ×; less and it settles back (not a jump). Pulled up it gives a little
+  // and no more (rubber band: the sheet is already as high as it goes)
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
+  // one rule with the grab handle (components.css): a sheet that shows the handle closes by a pull, every one of them. A side panel
+  // IS a bottom sheet on a phone, and it showed the handle but would not move (the truth table's «فیلترها»); a top sheet and an
+  // alert have no handle and no pull
+  const canDrag = () => !!panel.current && !inline && !top && !alert && !!closeRef.current && window.matchMedia('(max-width: 767px)').matches;
+  const pull = (p: HTMLElement, dy: number) => { p.style.transition = 'none'; p.style.transform = `translateY(${dy >= 0 ? dy : -Math.min(12, -dy / 5)}px)`; };
+  const release = (p: HTMLElement, dy: number, ms: number) => {
+    const flick = dy > 40 && dy / Math.max(1, ms) > 0.5;
+    const closing = dy > p.offsetHeight / 4 || flick;
+    // closing: the exit starts from where the finger left it (the inert copy keeps this offset), never a jump back first
+    if (!closing || dirtyRef.current) { p.style.transition = 'transform var(--duration-base) var(--ease-standard)'; p.style.transform = ''; window.setTimeout(() => { p.style.transition = ''; }, 300); }
+    if (closing) closeRef.current?.();
+  };
   const drag = (e: React.PointerEvent<HTMLDivElement>) => {
     const p = panel.current;
-    if (!p || inline || side || alert || !requestClose || !window.matchMedia('(max-width: 767px)').matches) return;
+    if (!p || !canDrag()) return;
     if ((e.target as HTMLElement).closest('button,a,input,select,textarea')) return;
     const y0 = e.clientY, t0 = performance.now();
     let dy = 0;
-    const move = (ev: PointerEvent) => { dy = Math.max(0, ev.clientY - y0); p.style.transform = `translateY(${dy}px)`; };
+    const move = (ev: PointerEvent) => { dy = ev.clientY - y0; pull(p, dy); };
     const up = () => {
       window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
-      const flick = dy > 40 && dy / Math.max(1, performance.now() - t0) > 0.5;
-      const closing = dy > p.offsetHeight / 4 || flick;
-      // closing: the exit starts from where the finger left it (the inert copy keeps this offset), never a jump back first
-      if (!closing || dirty) p.style.transform = '';
-      if (closing) requestClose();
+      release(p, Math.max(0, dy), performance.now() - t0);
     };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
+  useEffect(() => {
+    const p = panel.current;
+    const body = p?.querySelector<HTMLElement>('.mb-dialog__body');
+    if (!open || !p || !body) return;
+    let state: 'off' | 'maybe' | 'drag' = 'off', x0 = 0, y0 = 0, t0 = 0, dy = 0;
+    const start = (e: TouchEvent) => {
+      state = 'off';
+      if (!canDrag() || e.touches.length !== 1 || body.scrollTop > 0) return;
+      // a field (selecting text), and anything that scrolls or drags sideways of its own (a chip strip, a canvas), keep the finger
+      const t = e.target as HTMLElement;
+      if (t.closest('input,textarea,select,[contenteditable],[data-own-drag]')) return;
+      state = 'maybe'; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0;
+    };
+    const move = (e: TouchEvent) => {
+      if (state === 'off') return;
+      const ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
+      if (state === 'maybe') {
+        if (Math.abs(ddy) < 6 && Math.abs(ddx) < 6) return;
+        state = ddy > 0 && Math.abs(ddy) > Math.abs(ddx) && body.scrollTop <= 0 ? 'drag' : 'off';
+        if (state === 'off') return;
+        y0 = e.touches[0].clientY; t0 = performance.now();
+      }
+      e.preventDefault();
+      dy = e.touches[0].clientY - y0;
+      pull(p, dy);
+    };
+    const end = () => { if (state === 'drag') release(p, Math.max(0, dy), performance.now() - t0); state = 'off'; };
+    body.addEventListener('touchstart', start, { passive: true });
+    body.addEventListener('touchmove', move, { passive: false });
+    body.addEventListener('touchend', end); body.addEventListener('touchcancel', end);
+    return () => { body.removeEventListener('touchstart', start); body.removeEventListener('touchmove', move); body.removeEventListener('touchend', end); body.removeEventListener('touchcancel', end); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, inline, top, alert, !!children]);
 
   if (!open) return null;
   const node = (
@@ -221,7 +270,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
         <div className={cx('mb-dialog__top', scrolled && 'is-scrolled')} onPointerDown={drag}>
           <span className="mb-dialog__grab" aria-hidden="true" />
           <div className="mb-dialog__head">
-            <h2 id={`${id}-t`} className="heading-md"><UiText personal={personal}>{title}</UiText></h2>
+            <h2 id={`${id}-t`} className="title-2"><UiText personal={personal}>{title}</UiText></h2>
             {requestClose && <IconButton icon="X" label="بستن" onClick={requestClose} />}
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
@@ -321,16 +370,44 @@ export function useToast(): ToastApi {
 }
 
 /* ---------------- outside click / Escape ---------------- */
+/** the click of the tap that dismissed a layer is eaten (capture, before anything hears it); a tap that makes no click (a
+ *  scroll: pointercancel; a drag that ends elsewhere) leaves nothing behind: it is cleared just after the finger lifts */
+export function preventClickThrough() {
+  let t = 0;
+  const kill = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); done(); };
+  const lift = () => { clearTimeout(t); t = window.setTimeout(done, 350); };
+  const done = () => { document.removeEventListener('click', kill, true); document.removeEventListener('pointerup', lift, true); document.removeEventListener('pointercancel', done, true); clearTimeout(t); };
+  document.addEventListener('click', kill, true);
+  document.addEventListener('pointerup', lift, true);
+  document.addEventListener('pointercancel', done, true);
+  t = window.setTimeout(done, 5000);
+}
+
+/** how many menus and popovers are open: while one is, what lies under it takes no pointer (components.css «لایهٔ باز») */
+let floating = 0;
+function useBlockUnder(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    floating += 1; document.documentElement.dataset.floating = '';
+    return () => { floating -= 1; if (floating <= 0) { floating = 0; delete document.documentElement.dataset.floating; } };
+  }, [active]);
+}
+
 function useDismiss(active: boolean, refs: Array<React.RefObject<HTMLElement | null>>, onDismiss: (viaEscape?: boolean) => void) {
   const cb = useRef(onDismiss);
   cb.current = onDismiss;
   useEffect(() => {
     if (!active) return;
-    const down = (e: PointerEvent) => { if (!refs.some((r) => r.current?.contains(e.target as Node))) cb.current(); };
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); cb.current(true); } };
+    // a tap outside closes the layer and does nothing else (iOS and Android menus, overlays.md «بستن»): the click that follows
+    // the same tap would otherwise land on what was under it (the phone test: closing the space menu opened a truth)
+    // a layer opened FROM this one (a section picker inside a filter popover) is a later portal: a press in it is not «outside»
+    const nested = (t: Node) => { const layer = (t as Element).closest?.('.is-portal, .mb-dialog-layer'); return !!layer && refs.some((r) => !!r.current?.closest('.is-portal') && !!(r.current.compareDocumentPosition(layer) & Node.DOCUMENT_POSITION_FOLLOWING)); };
+    const down = (e: PointerEvent) => { const t = e.target as Node; if (!refs.some((r) => r.current?.contains(t)) && !nested(t)) { cb.current(); preventClickThrough(); } };
+    // capture, and marked as taken: a dialog under the menu hears the same Escape later and leaves it alone
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); e.stopPropagation(); cb.current(true); } };
     document.addEventListener('pointerdown', down);
-    document.addEventListener('keydown', key);
-    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key); };
+    document.addEventListener('keydown', key, true);
+    return () => { document.removeEventListener('pointerdown', down); document.removeEventListener('keydown', key, true); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active]);
 }
@@ -342,16 +419,19 @@ function useDismiss(active: boolean, refs: Array<React.RefObject<HTMLElement | n
 export function floatArea(trigger: Element): { top: number; bottom: number; left: number; right: number } { // check:design-ignore: viewport geometry is physical (getBoundingClientRect)
   const vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 8;
   const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-lg')) || 16;
-  let top = gap, bottom = vh - gap, left = gutter, right = vw - gutter;
-  for (const bar of document.querySelectorAll<HTMLElement>('[data-pin], .mb-bottomnav.is-fixed')) {
+  // the part of the screen she can see (iOS: above the keyboard, and not the part a toolbar or the home bar takes)
+  const vv = window.visualViewport;
+  const visibleTop = vv ? vv.offsetTop : 0, visibleBottom = vv ? vv.offsetTop + vv.height : vh;
+  let top = visibleTop + gap, bottom = visibleBottom - gap - safeBottom(), left = gutter, right = vw - gutter;
+  for (const bar of document.querySelectorAll<HTMLElement>('[data-sticky], .mb-bottomnav.is-fixed')) {
     if (bar.contains(trigger)) continue;
     // a page's own pinned bar belongs to the page: a menu of the app's shell (the sidebar, the rail) may pass over it, never over the app's bars
     if (bar.closest('main') && !trigger.closest('main')) continue;
     const pos = getComputedStyle(bar).position;
     if (pos !== 'fixed' && pos !== 'sticky') continue;
     const r = bar.getBoundingClientRect();
-    if (!r.width || !r.height || r.bottom <= 0 || r.top >= vh) continue;
-    if (r.top < vh / 3) top = Math.max(top, r.bottom + gap); else bottom = Math.min(bottom, r.top - gap);
+    if (!r.width || !r.height || r.bottom <= visibleTop || r.top >= visibleBottom) continue;
+    if (r.top < visibleTop + (visibleBottom - visibleTop) / 3) top = Math.max(top, r.bottom + gap); else bottom = Math.min(bottom, r.top - gap);
   }
   const main = trigger.closest('main');
   if (main && !trigger.closest('[role=dialog], .mb-dialog-layer')) {
@@ -362,16 +442,40 @@ export function floatArea(trigger: Element): { top: number; bottom: number; left
   return { top, bottom, left, right };
 }
 
+/** the home bar's height (env() is not readable from script: measured once on a probe) */
+let safeAreaBottomCache: number | null = null;
+function safeBottom(): number {
+  if (safeAreaBottomCache !== null) return safeAreaBottomCache;
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom, 0px)';
+  document.body.appendChild(probe); safeAreaBottomCache = probe.offsetHeight; probe.remove();
+  return safeAreaBottomCache;
+}
+
+/** a menu that scrolls ends in the middle of a row (never on a row's edge, which reads as «this is all») */
+function peek(m: HTMLElement, h: number, natural: number): number {
+  if (natural <= h + 1) return h;
+  const rows = Array.from(m.querySelectorAll<HTMLElement>('[role^=menuitem], [role=option], [role=treeitem]'));
+  let best = h;
+  for (const r of rows) {
+    const mid = r.offsetTop + r.offsetHeight / 2;
+    if (mid <= h) best = mid; else break;
+  }
+  return Math.max(Math.min(h, 160), Math.round(best));
+}
+
 /** place a floating panel against its trigger inside floatArea: preferred side, flips when there is no room, slides to fit,
  *  scrolls itself only when taller than the room there is */
 function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', side: 'top' | 'bottom', fill = false): CSSProperties {
   const tr = t.getBoundingClientRect();
   const gap = 8;
   let a = floatArea(t);
-  // the bars give way only when the menu cannot be whole between them (a short window): every item seen beats a bar seen
-  // for the moment the menu is open (overlays.md «جای لایه‌های شناور»)
+  // the app's bars never give way (round 3, the iPhone test: a long «⋯» lay over the top bar and the tab bar, and the frame
+  // she navigates by vanished): a menu taller than the room between them scrolls inside it, and its last row in view is cut
+  // through its middle, so it is seen that more follow (iOS menus, M3 menus). Only a room too short to hold a few rows at all
+  // (a phone on its side with the keyboard up) lets the bars go
   m.style.maxBlockSize = '';
-  if (m.scrollHeight + 2 > a.bottom - a.top) a = { ...a, top: gap, bottom: window.innerHeight - gap };
+  if (a.bottom - a.top < 160) { const vv = window.visualViewport; a = { ...a, top: (vv?.offsetTop ?? 0) + gap, bottom: (vv ? vv.offsetTop + vv.height : window.innerHeight) - gap }; }
   const kept = m.scrollTop;
   requestAnimationFrame(() => { m.scrollTop = kept; });
   m.style.maxBlockSize = '';
@@ -385,7 +489,7 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   // so nothing is hidden behind the menu's own scroll; only a menu taller than the whole area scrolls
   const whole = a.bottom - a.top;
   const cover = natural > Math.max(above, below) && whole > Math.max(above, below);
-  const mh = cover ? Math.min(natural, whole) : Math.max(Math.min(natural, up ? above : below), Math.min(natural, 160));
+  const mh = peek(m, cover ? Math.min(natural, whole) : Math.max(Math.min(natural, up ? above : below), Math.min(natural, 160)), natural);
   let y = cover ? (up ? tr.bottom - mh : tr.top) : up ? tr.top - gap - mh : tr.bottom + gap;
   y = Math.max(a.top, Math.min(y, a.bottom - mh));
   const rtl = getComputedStyle(t).direction === 'rtl';
@@ -406,7 +510,8 @@ function useFollow(open: boolean, panel: React.RefObject<HTMLElement | null>, pl
     window.addEventListener('resize', on);
     window.addEventListener('scroll', on, true);
     window.visualViewport?.addEventListener('resize', on);
-    return () => { window.removeEventListener('resize', on); window.removeEventListener('scroll', on, true); window.visualViewport?.removeEventListener('resize', on); };
+    window.visualViewport?.addEventListener('scroll', on);
+    return () => { window.removeEventListener('resize', on); window.removeEventListener('scroll', on, true); window.visualViewport?.removeEventListener('resize', on); window.visualViewport?.removeEventListener('scroll', on); };
   }, [open, place, panel]);
 }
 
@@ -433,6 +538,7 @@ export function Popover({ trigger, children, label, align = 'start', side = 'bot
   useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open, place]);
   useFollow(open, panel, place);
   useDismiss(open, [root, panel], (esc) => { setOpen(false); if (esc) btn.current?.focus(); });
+  useBlockUnder(open);
   return (
     <span className={cx('mb-popover', className)} ref={root}>
       {cloneElement(trigger, {
@@ -446,6 +552,50 @@ export function Popover({ trigger, children, label, align = 'start', side = 'bot
   );
 }
 
+/* ---------------- AnchoredPanel ---------------- */
+/**
+ * A panel held against a field it belongs to (a picker inside a form or a dialog), in the overlay layer like a popover.
+ * Unlike Popover the caller owns the trigger and the open state. It is a layer of its own: Back and Escape close it before
+ * the dialog under it (overlayStack), an outside press closes it, and Tab past its edge returns to the field.
+ */
+export function AnchoredPanel({ anchor, open, onClose, label, children, className, minWidth = 320 }: {
+  anchor: React.RefObject<HTMLElement | null>; open: boolean; onClose: () => void; label: string; children: ReactNode; className?: string; minWidth?: number;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  const place = useCallback(() => {
+    const a = anchor.current, m = panel.current;
+    if (!a || !m) return;
+    m.style.inlineSize = `${Math.max(a.getBoundingClientRect().width, minWidth)}px`;
+    setPos({ ...placeAgainst(a, m, 'start', 'bottom'), inlineSize: m.style.inlineSize });
+  }, [anchor, minWidth]);
+  useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open, place]);
+  useFollow(open, panel, place);
+  useDismiss(open, [panel, anchor], (esc) => { closeRef.current(); if (esc) anchor.current?.focus(); });
+  useEffect(() => {
+    if (!open) return;
+    const back = () => closeRef.current();
+    overlayStack.push(back);
+    syncOverlayHistory();
+    return () => { const at = overlayStack.lastIndexOf(back); if (at >= 0) overlayStack.splice(at, 1); syncOverlayHistory(); };
+  }, [open]);
+  const onKey = (e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !panel.current) return;
+    const list = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((n) => n.tabIndex >= 0);
+    if (!list.length) return;
+    if ((e.shiftKey && document.activeElement === list[0]) || (!e.shiftKey && document.activeElement === list[list.length - 1])) {
+      e.preventDefault(); closeRef.current(); anchor.current?.focus();
+    }
+  };
+  if (!open) return null;
+  return createPortal(
+    <div ref={panel} role="dialog" aria-label={label} onKeyDown={onKey}
+      style={pos ?? { position: 'fixed', insetBlockStart: 0, insetInlineStart: 0, visibility: 'hidden' }}
+      className={cx('mb-popover__panel', 'is-portal', 'mb-anchored', className)}>{children}</div>, document.body);
+}
+
 /* ---------------- Menu ---------------- */
 /** choice: a row of mutually exclusive options shown together (e.g. appearance); choosing one does not close the menu */
 export interface MenuChoice { value: string; label: string }
@@ -456,11 +606,11 @@ export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: stri
   const c = item.choice!;
   return (
     <div className="mb-menu__choice" role="group" aria-labelledby={labelId}>
-      <span id={labelId} className="mb-menu__choice-label body-md">{item.icon && <Icon name={item.icon} size="md" />}<span>{item.label}</span></span>
+      <span id={labelId} className="mb-menu__choice-label body">{item.icon && <Icon name={item.icon} size="md" />}<span>{item.label}</span></span>
       <span className="mb-tabs mb-seg mb-tabs--full">
         {c.options.map((o) => (
           <button key={o.value} type="button" role="menuitemradio" aria-checked={o.value === c.value} tabIndex={-1}
-            className="mb-tab label-md"
+            className="mb-tab label"
             onClick={(e) => { e.stopPropagation(); c.onChoose(o.value); }}>{o.label}</button>
         ))}
       </span>
@@ -498,6 +648,7 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
   // the position is kept while the menu fades out; it is measured again on the next open
   const close = (refocus?: boolean) => { setOpen(false); if (refocus) btn.current?.focus(); };
   useDismiss(open, [root, menu], (esc) => close(esc));
+  useBlockUnder(open);
   const enabled = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled),[role="menuitemradio"]') ?? []);
   // The panel lives in the document's overlay layer (a portal), never inside the trigger's container (a scrolling
   // sidebar would clip it). Placed by placeAgainst inside floatArea: below the pinned bars, above the bottom bar, within
@@ -552,13 +703,13 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
             // the field is not a row: role «none» keeps the menu's own rows the only thing a screen reader lists in it
             <div role="none" className="mb-menu__search">
               <input ref={search} type="text" role="searchbox" dir="auto" aria-label={filter!.label} placeholder={filter!.label} value={query}
-                onChange={(e) => setQuery(e.target.value)} className="mb-field__input body-md" />
+                onChange={(e) => setQuery(e.target.value)} className="mb-field__input body" />
             </div>
           )}
           {searchable && q && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
           {items.map((it, i) => it.divider ? <Fragment key={i}><div role="separator" className="mb-menu__sep" />{it.heading && !q && <div role="none" className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
             <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
-              className={cx('mb-menu__item', 'body-md', it.intent === 'danger' && 'is-danger')}
+              className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
               onClick={() => { it.onSelect?.(); close(true); }}>
               {it.icon && <Icon name={it.icon} size="md" />}
               <span>{it.label}</span>

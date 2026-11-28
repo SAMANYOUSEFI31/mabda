@@ -1138,8 +1138,8 @@
    "type": "dimension",
    "description": null,
    "alias": null,
-   "light": "44px",
-   "dark": "44px"
+   "light": "40px",
+   "dark": "40px"
   },
   {
    "token": "control.lg",
@@ -1148,8 +1148,8 @@
    "type": "dimension",
    "description": null,
    "alias": null,
-   "light": "52px",
-   "dark": "52px"
+   "light": "48px",
+   "dark": "48px"
   },
   {
    "token": "touch-target.min",
@@ -1918,700 +1918,20 @@
    "dark": "0.02em"
   },
   {
-   "token": "type.display-lg",
-   "css": "--type-display-lg",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 56,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 56,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.display-md",
-   "css": "--type-display-md",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 40,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 40,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.display-sm",
-   "css": "--type-display-sm",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 30,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.35,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 30,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.35,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.heading-xl",
-   "css": "--type-heading-xl",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 36,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.4444,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 36,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.4444,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.heading-lg",
-   "css": "--type-heading-lg",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 28,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 28,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.heading-md",
-   "css": "--type-heading-md",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 22,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.5455,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 22,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.5455,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.heading-sm",
-   "css": "--type-heading-sm",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 18,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 18,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.heading-xs",
-   "css": "--type-heading-xs",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 18,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 18,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.title",
-   "css": "--type-title",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.625,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.625,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.body-lg",
-   "css": "--type-body-lg",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 17,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.8824,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 17,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.8824,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.body-md",
-   "css": "--type-body-md",
-   "level": "semantic",
-   "type": "typography",
-   "description": "long reading text; 60–80 characters per line",
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.75,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.75,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.body-sm",
-   "css": "--type-body-sm",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 14,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.7143,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 14,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.7143,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.caption",
-   "css": "--type-caption",
-   "level": "semantic",
-   "type": "typography",
-   "description": "one or two words only, never a sentence",
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 12,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 12,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.6667,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.label-lg",
-   "css": "--type-label-lg",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 16,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.label-md",
-   "css": "--type-label-md",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 14,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.4286,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 14,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.4286,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.label-sm",
-   "css": "--type-label-sm",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 12,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 12,
-     "unit": "px"
-    },
-    "fontWeight": 500,
-    "lineHeight": 1.5,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.numeric-xl",
-   "css": "--type-numeric-xl",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 36,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3333,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 36,
-     "unit": "px"
-    },
-    "fontWeight": 700,
-    "lineHeight": 1.3333,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.numeric-lg",
-   "css": "--type-numeric-lg",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 28,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.4286,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 28,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.4286,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.numeric-md",
-   "css": "--type-numeric-md",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 24,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.4167,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.sans}",
-    "fontSize": {
-     "value": 24,
-     "unit": "px"
-    },
-    "fontWeight": 600,
-    "lineHeight": 1.4167,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
-   "token": "type.code",
-   "css": "--type-code",
-   "level": "semantic",
-   "type": "typography",
-   "description": null,
-   "alias": null,
-   "light": {
-    "fontFamily": "{font.family.mono}",
-    "fontSize": {
-     "value": 13,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.6923,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   },
-   "dark": {
-    "fontFamily": "{font.family.mono}",
-    "fontSize": {
-     "value": 13,
-     "unit": "px"
-    },
-    "fontWeight": 400,
-    "lineHeight": 1.6923,
-    "letterSpacing": {
-     "value": 0,
-     "unit": "em"
-    }
-   }
-  },
-  {
    "token": "type.display",
    "css": "--type-display",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "first-run and intro only; never inside the app",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 36,
+     "value": 32,
      "unit": "px"
     },
     "fontWeight": 700,
-    "lineHeight": 1.4444,
+    "lineHeight": 1.4062,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2620,11 +1940,11 @@
    "dark": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 36,
+     "value": 32,
      "unit": "px"
     },
     "fontWeight": 700,
-    "lineHeight": 1.4444,
+    "lineHeight": 1.4062,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2636,16 +1956,16 @@
    "css": "--type-title-1",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "the page title (PageHead h1); once per view. Phone 22 (a compact top: the HIG inline title is 17, the large title 34; the page name is short), tablet 28 (iPad large title room), desktop 22 (macOS Title 1)",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 28,
+     "value": 22,
      "unit": "px"
     },
     "fontWeight": 700,
-    "lineHeight": 1.5,
+    "lineHeight": 1.4545,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2654,11 +1974,11 @@
    "dark": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 28,
+     "value": 22,
      "unit": "px"
     },
     "fontWeight": 700,
-    "lineHeight": 1.5,
+    "lineHeight": 1.4545,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2670,16 +1990,16 @@
    "css": "--type-title-2",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "section and dialog/sheet title (HIG Title 2/3 · macOS Title 2)",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 22,
+     "value": 20,
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.5455,
+    "lineHeight": 1.5,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2688,11 +2008,11 @@
    "dark": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 22,
+     "value": 20,
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.5455,
+    "lineHeight": 1.5,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2704,7 +2024,7 @@
    "css": "--type-title-3",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "sub-section, group heading, empty-state title (HIG Title 3 · macOS Title 3)",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
@@ -2713,7 +2033,7 @@
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.6667,
+    "lineHeight": 1.5556,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2726,7 +2046,7 @@
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.6667,
+    "lineHeight": 1.5556,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2738,16 +2058,16 @@
    "css": "--type-headline",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "an item's name above its text: the size of the largest text it heads (a truth's reading text), semibold (HIG Headline = Body 17 semibold), so a title is never smaller than its own text",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 16,
+     "value": 17,
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.625,
+    "lineHeight": 1.6471,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2756,11 +2076,11 @@
    "dark": {
     "fontFamily": "{font.family.sans}",
     "fontSize": {
-     "value": 16,
+     "value": 17,
      "unit": "px"
     },
     "fontWeight": 600,
-    "lineHeight": 1.625,
+    "lineHeight": 1.6471,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2772,7 +2092,7 @@
    "css": "--type-body-reading",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "long reading text: a truth, a document (content-first: never compacted on the desktop)",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
@@ -2806,7 +2126,7 @@
    "css": "--type-body",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "a person's own short text in lists (a thought, a note) and running prose",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
@@ -2829,6 +2149,108 @@
     },
     "fontWeight": 400,
     "lineHeight": 1.75,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   }
+  },
+  {
+   "token": "type.body-sm",
+   "css": "--type-body-sm",
+   "level": "semantic",
+   "type": "typography",
+   "description": "secondary text: a description, a hint under a field, the margin (HIG Callout/Subheadline)",
+   "alias": null,
+   "light": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 14,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.7143,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   },
+   "dark": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 14,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.7143,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   }
+  },
+  {
+   "token": "type.caption",
+   "css": "--type-caption",
+   "level": "semantic",
+   "type": "typography",
+   "description": "metadata of one or two words (time, count); never a sentence",
+   "alias": null,
+   "light": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 12,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.6667,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   },
+   "dark": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 12,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.6667,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   }
+  },
+  {
+   "token": "type.label-lg",
+   "css": "--type-label-lg",
+   "level": "semantic",
+   "type": "typography",
+   "description": "the label of a prominent (lg) button: a sheet's main action",
+   "alias": null,
+   "light": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 16,
+     "unit": "px"
+    },
+    "fontWeight": 500,
+    "lineHeight": 1.5,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   },
+   "dark": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 16,
+     "unit": "px"
+    },
+    "fontWeight": 500,
+    "lineHeight": 1.5,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -2840,7 +2262,7 @@
    "css": "--type-label",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "controls: a button, tab, field label, menu row, navigation",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
@@ -2870,11 +2292,45 @@
    }
   },
   {
+   "token": "type.label-sm",
+   "css": "--type-label-sm",
+   "level": "semantic",
+   "type": "typography",
+   "description": "badge, tab-bar name, table column head",
+   "alias": null,
+   "light": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 12,
+     "unit": "px"
+    },
+    "fontWeight": 500,
+    "lineHeight": 1.5,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   },
+   "dark": {
+    "fontFamily": "{font.family.sans}",
+    "fontSize": {
+     "value": 12,
+     "unit": "px"
+    },
+    "fontWeight": 500,
+    "lineHeight": 1.5,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   }
+  },
+  {
    "token": "type.numeric",
    "css": "--type-numeric",
    "level": "semantic",
    "type": "typography",
-   "description": null,
+   "description": "a key number",
    "alias": null,
    "light": {
     "fontFamily": "{font.family.sans}",
@@ -2897,6 +2353,40 @@
     },
     "fontWeight": 600,
     "lineHeight": 1.4286,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   }
+  },
+  {
+   "token": "type.code",
+   "css": "--type-code",
+   "level": "semantic",
+   "type": "typography",
+   "description": "code, an id, a shortcut",
+   "alias": null,
+   "light": {
+    "fontFamily": "{font.family.mono}",
+    "fontSize": {
+     "value": 13,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.6923,
+    "letterSpacing": {
+     "value": 0,
+     "unit": "em"
+    }
+   },
+   "dark": {
+    "fontFamily": "{font.family.mono}",
+    "fontSize": {
+     "value": 13,
+     "unit": "px"
+    },
+    "fontWeight": 400,
+    "lineHeight": 1.6923,
     "letterSpacing": {
      "value": 0,
      "unit": "em"
@@ -5280,8 +4770,8 @@
    "type": "dimension",
    "description": null,
    "alias": "{control.md}",
-   "light": "44px",
-   "dark": "44px"
+   "light": "40px",
+   "dark": "40px"
   },
   {
    "token": "button.height-lg",
@@ -5290,8 +4780,8 @@
    "type": "dimension",
    "description": null,
    "alias": "{control.lg}",
-   "light": "52px",
-   "dark": "52px"
+   "light": "48px",
+   "dark": "48px"
   },
   {
    "token": "button.padding-sm",
@@ -5404,6 +4894,26 @@
    "dark": "0px 1px 0px 0px rgb(6 8 15 / 0.5), 0px 2px 6px -2px rgb(6 8 15 / 0.55)"
   },
   {
+   "token": "button.glyph-sm",
+   "css": "--button-glyph-sm",
+   "level": "component",
+   "type": "dimension",
+   "description": "an icon button's glyph",
+   "alias": "{icon.md}",
+   "light": "16px",
+   "dark": "16px"
+  },
+  {
+   "token": "button.glyph-md",
+   "css": "--button-glyph-md",
+   "level": "component",
+   "type": "dimension",
+   "description": null,
+   "alias": "{icon.lg}",
+   "light": "20px",
+   "dark": "20px"
+  },
+  {
    "token": "card.radius",
    "css": "--card-radius",
    "level": "component",
@@ -5512,6 +5022,36 @@
    "alias": "{border.danger}",
    "light": "#b63325",
    "dark": "#ee7b6a"
+  },
+  {
+   "token": "field.height-sm",
+   "css": "--field-height-sm",
+   "level": "component",
+   "type": "dimension",
+   "description": "a text field: 44 on touch (HIG text field, iOS 16px text never zooms), 36 on the desktop",
+   "alias": null,
+   "light": "36px",
+   "dark": "36px"
+  },
+  {
+   "token": "field.height-md",
+   "css": "--field-height-md",
+   "level": "component",
+   "type": "dimension",
+   "description": null,
+   "alias": "{touch-target.min}",
+   "light": "44px",
+   "dark": "44px"
+  },
+  {
+   "token": "field.height-lg",
+   "css": "--field-height-lg",
+   "level": "component",
+   "type": "dimension",
+   "description": null,
+   "alias": null,
+   "light": "48px",
+   "dark": "48px"
   },
   {
    "token": "badge.radius",

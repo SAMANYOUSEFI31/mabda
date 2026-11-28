@@ -5,13 +5,14 @@
 
 import { ADD_DESCRIPTION } from '../../core/addRequest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ContextObject, Thought, TreeNode } from '../../types';
-import { Alert, Button, Checkbox, Dialog, Select, formatNumber } from '../../ui';
+import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
+import { Alert, Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
+import { NodePickerField } from '../structure/NodePicker';
 import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { composeThoughtBatch, isBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { insertSoftBreak } from '../../core/batchLines';
-import { defaultNodeId, flatten, treeIndent } from '../../core/nodeTree';
+import { defaultNodeId } from '../../core/nodeTree';
 import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
 import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
@@ -77,7 +78,6 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   // there is no «no place» in the data: a thought with no section chosen lands in the default section (the first one). The list says so
   // by name instead of promising a «تازه‌ها» that does not exist (docs/ux/decisions.md §۷)
   const fallback = defaultNodeId(nodes);
-  const sectionOptions = useMemo(() => flatten(nodes).map(({ node: n, depth }) => ({ value: n.id, label: `${treeIndent(depth)}${n.label}${n.id === fallback ? ' (پیش‌فرض)' : ''}` })), [nodes, fallback]);
   const shownNode = node || fallback;
   const exact = useMemo(() => (open ? findExactDuplicate(text, thoughts, objects) : null), [open, text, thoughts, objects]);
   const slotDup = useSlot('duplicate', text, node, open && !exact);
@@ -127,7 +127,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setPerLine(false); }}
       description={switcher ? ADD_DESCRIPTION : 'هرچه هنوز حقیقت نیست: ایده، سؤال، فرض یا تصمیم باز.'}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
-      footer={<><Button variant="ghost" onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="بعد از ثبت باز بماند" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
@@ -144,7 +144,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             placeholder="هر طولی، هر شکلی؛ مرتب نبودنش مشکلی نیست."
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             hint={touch ? (split ? 'هر خط یک فکر جدا می‌شود.' : undefined)
-              : split ? 'فکر بعدی با Enter · خط تازه در همین فکر با Shift+Enter · ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter'}
+              : split ? 'فکر بعدی با Enter، خط تازه در همین فکر با Shift+Enter، ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter'}
           />
           <div className="flex flex-wrap items-center gap-inline-sm">
             {several && <Checkbox label="هر خط یک فکر جدا" checked={perLine} onChange={(e) => setPerLine(e.target.checked)} />}
@@ -152,17 +152,15 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
           </div>
         </div>
         {!split && (
-          // the same «انتخاب بزرگ» chips as the type of new knowledge (ContextDetailModal): one pattern for «what kind is this?»
-          <div className="flex flex-col gap-stack-xs">
-            <div role="radiogroup" aria-label="نوع فکر" className="flex flex-wrap gap-inline-xs">
-              {THOUGHT_KINDS.map((k) => (
-                <Button key={k} type="button" size="sm" role="radio" aria-checked={kind === k} variant={kind === k ? 'secondary' : 'ghost'} iconStart={kind === k ? 'Check' : undefined} onClick={() => { setKind(k); setKindTouched(true); }}>{THINKING_FA[k]}</Button>
-              ))}
-            </div>
+                    <div className="flex flex-col gap-stack-xs">
+            {/* «what kind is this?» is a choice in a form: one shape everywhere, a segmented control (4 options, HIG: up to 5), as
+                the same choice already was when editing or combining thoughts (ThinkingList, ThinkingSpace). Chips with a tick read
+                as a filter of several (root-cause audit: one role, one shape) */}
+            <SegmentedControl label="نوع فکر" fullWidth="phone" value={kind} onChange={(v) => { setKind(v as ThoughtKind); setKindTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
             {!kindTouched && text.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
           </div>
         )}
-        <Select label="کجا برود؟" value={shownNode} onChange={(e) => onNodeChange(e.target.value)} options={sectionOptions} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${nodes.find((n) => n.id === fallback)?.label ?? ''}» می‌ماند.`} />
+        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${nodes.find((n) => n.id === fallback)?.label ?? ''}» می‌ماند.`} />
         {placeNode && (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="quick-capture-place">
             <span className="body-sm text-text-subtle">جای پیشنهادی: {placeNode.label}</span>

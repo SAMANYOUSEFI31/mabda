@@ -81,49 +81,51 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   return (
     // on the paper, not in a box: a hairline under each one, like the rows of «ساختار»
     <article className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={deliverable.title}>
-      {/* the same anatomy as a canvas card: title · a row of badges · a short line · one action (+ «⋯») */}
-      <div className="flex flex-col justify-between gap-inline-md sm:flex-row sm:items-start">
-        <div className="flex min-w-space-0 flex-col gap-stack-xs">
-          <h2 className="title text-text-default">{deliverable.title}</h2>
-          <div className="flex flex-wrap items-center gap-inline-xs">
-            {sample ? <Badge intent="neutral" icon="Pencil">نمونهٔ دستی</Badge> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
-            {stale && <Caution>به‌روز نیست</Caution>}
-            {deliverable.rebuildCount > 0 && <Badge icon="RefreshCw">بازسازی‌شده ({formatNumber(deliverable.rebuildCount)})</Badge>}
-            {deliverable.checks && deliverable.checks.length > 0 && (passedAll ? <Badge icon={false}>{formatNumber(deliverable.checks.length)} معیار برقرار</Badge> : <Caution>{formatNumber(deliverable.checks.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks.length)} معیار برقرار</Caution>)}
+      {/* one title row (title · copy · «⋯») and ONE quiet line of facts under it (user, 2026-11-28: no row per fact, no repeated signal).
+          «به‌روز نیست» is said by the group heading and the callout below, not a third time as a badge */}
+      <div className="flex flex-col gap-stack-xs">
+        <div className="flex items-start gap-inline-sm">
+          {/* the facts sit beside the title where the line holds both (a computer), under it where it does not (a phone): one
+              wrapping line, never a row reserved for them (round 4; Mail, Linear) */}
+          <div className="flex min-w-space-0 flex-1 flex-wrap items-baseline gap-x-inline-md gap-y-stack-xs">
+          <h2 className="headline min-w-space-0 text-text-default">{deliverable.title}</h2>
+          <p className="caption flex flex-wrap items-center gap-inline-xs text-text-subtle">
+          {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
+          {(sample || ai.managedEnabled) && <span aria-hidden="true" className="-ms-inline-xs">،</span>}
+          <span>{formatJalaliDate(deliverable.createdAt)}</span>
+          {deliverable.rebuildCount > 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>{formatNumber(deliverable.rebuildCount)} بار بازسازی</span></>}
+          {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
+          </p>
           </div>
-          <span className="caption text-text-subtle">
-            {formatJalaliDate(deliverable.createdAt)}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-inline-xs">
-          {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از این دانش</Button>}
-          <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی خروجی'}</Button>
-          <Menu
-            label="بیشتر دربارهٔ این خروجی"
-            align="end"
-            trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
-            items={[
-              ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'Eye' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); } }] : []),
-              ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
-              ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'PackageOpen' as const, onSelect: () => onRerequest(deliverable) }] : []),
-              { label: traceOpen ? 'بستن ردپای دانش' : hasChecks ? 'ردپای دانش و معیارها' : 'ردپای دانش', icon: 'History' as const, onSelect: () => setTraceOpen((v) => !v) },
-              ...(onArchive || onDelete ? [{ divider: true } as const] : []),
-              ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
-              ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
-            ]}
-          />
+          <div className="flex shrink-0 items-center gap-inline-xs">
+            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از این دانش</Button>}
+            <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
+            <Menu
+              label="بیشتر دربارهٔ این خروجی"
+              align="end"
+              trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
+              items={[
+                ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); } }] : []),
+                ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
+                ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
+                // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
+                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
+                ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
+              ]}
+            />
+          </div>
         </div>
       </div>
 
-      {/* «به‌روز نیست»: ONE sentence of reason and ONE action */}
+      {/* «به‌روز نیست»: the reason and ONE action; the heading of its group already says it (the hidden words keep it for a screen reader) */}
       {stale && (
         <Alert
           intent="warning"
-          title="این خروجی به‌روز نیست"
           action={canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
-            : onRerequest ? <Button variant="secondary" size="sm" iconStart="PackageOpen" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : undefined}
+            : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : undefined}
         >
-          {stale.reasons[0]?.message}{stale.reasons.length > 1 ? ` (و ${formatNumber(stale.reasons.length - 1)} دلیل دیگر)` : ''}
+          <span className="sr-only">این خروجی به‌روز نیست: </span>{stale.reasons[0]?.message}{stale.reasons.length > 1 ? ` (و ${formatNumber(stale.reasons.length - 1)} دلیل دیگر)` : ''}
         </Alert>
       )}
 
@@ -134,7 +136,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       )}
 
       {/* Main content (Markdown; blocks keep per-block actions) */}
-      <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg text-text-default">
+      <div className="mb-output-preview flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg text-text-default">
         {deliverable.blocks && deliverable.blocks.length > 0 ? (
           deliverable.blocks.map((b) => (
             <BlockView key={b.id} block={b} onAddToContext={(blk) => onOpenContextObject(contextDraftFromBlock(blk, deliverable.workspaceId))} />
@@ -172,7 +174,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 >
                   {ctx.title}
                   <span className="caption ms-inline-xs text-text-subtle">
-                    ({TYPE_META[ctx.type].label} · نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
+                    ({TYPE_META[ctx.type].label}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
                   </span>
                 </Button>
               ))}
@@ -185,7 +187,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
               if (!then || !now || (then.content === now.content && then.title === now.title)) return null;
               return (
                 <div key={`${obj.id}-diff`} className="flex flex-col gap-stack-xs" data-testid="replay-diff">
-                  <span className="label-md text-text-default">«{obj.title}» از نسخهٔ {formatNumber(ref.version)} به {formatNumber(obj.version)}</span>
+                  <span className="label text-text-default">«{obj.title}» از نسخهٔ {formatNumber(ref.version)} به {formatNumber(obj.version)}</span>
                   <BeforeAfter before={then.content} after={now.content} />
                 </div>
               );
@@ -199,7 +201,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
               <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-md">
                 {usedObjects.map(({ ref, obj: ctx }) => (
                   <div key={`${ref.id}-${ref.version}`} className="rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                    <span className="label-md mb-stack-xs block text-text-default">{ctx.title}</span>
+                    <span className="label mb-stack-xs block text-text-default">{ctx.title}</span>
                     <span className="body-sm text-text-subtle">{ctx.content}</span>
                   </div>
                 ))}
@@ -208,13 +210,13 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
             {deliverable.checks && deliverable.checks.length > 0 && (
               <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-md" aria-label="نتیجهٔ بررسی معیارها و خط قرمزها">
-                <span className="label-md text-text-default">معیارهای پذیرش و خط قرمزها</span>
+                <span className="label text-text-default">معیارهای پذیرش و خط قرمزها</span>
                 <ul className="flex flex-col gap-stack-xs">
                   {deliverable.checks.map((c, i) => (
                     <li key={i} className="flex items-start gap-inline-sm">
                       {c.passed ? <Badge icon="Check">برقرار</Badge> : <Caution tone="danger">نقض</Caution>}
                       <div className="flex min-w-space-0 flex-col">
-                        <span className="body-md text-text-default">{c.kind === 'guardrail' ? 'خط قرمز: ' : ''}{c.text}</span>
+                        <span className="body text-text-default">{c.kind === 'guardrail' ? 'خط قرمز: ' : ''}{c.text}</span>
                         <span className="caption text-text-subtle">{c.reason}</span>
                       </div>
                     </li>
@@ -225,14 +227,14 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
             {showCritique && deliverable.critiqueFeedback && (
               <div className="flex flex-col gap-stack-md border-t border-border-default pt-inset-md">
-                <span className="label-md text-text-default">ارزیابی منتقد و چک‌لیست پذیرش</span>
+                <span className="label text-text-default">ارزیابی منتقد و چک‌لیست پذیرش</span>
                 <div className="grid grid-cols-1 gap-inline-md md:grid-cols-2">
                   <div className="flex flex-col gap-stack-xs">
-                    <span className="label-md text-text-success">نقاط قوت محتوا</span>
+                    <span className="label text-text-success">نقاط قوت محتوا</span>
                     <ul className="body-sm list-inside list-disc text-text-default">{deliverable.critiqueFeedback.strengths.map((x, idx) => (<li key={idx}>{x}</li>))}</ul>
                   </div>
                   <div className="flex flex-col gap-stack-xs">
-                    <span className="label-md text-text-warning">اصلاحات اعمال‌شده</span>
+                    <span className="label text-text-warning">اصلاحات اعمال‌شده</span>
                     <ul className="body-sm list-inside list-disc text-text-default">{deliverable.critiqueFeedback.improvementsMade.map((x, idx) => (<li key={idx}>{x}</li>))}</ul>
                   </div>
                 </div>

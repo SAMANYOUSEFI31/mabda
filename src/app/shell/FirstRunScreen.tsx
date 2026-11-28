@@ -45,8 +45,8 @@ export function FirstRunScreen({ attempt, data, handleCreateWorkspace, newWsName
         )}
         {archived.length > 0 && (
           <div className="flex flex-col gap-stack-xs text-start" aria-label="فضاهای بایگانی‌شده">
-            <span className="label-md text-text-default">بایگانی‌شده‌ها</span>
-            {archived.map((w) => <div key={w.id} className="flex items-center justify-between gap-inline-sm"><span className="body-md">{w.name}</span><Button size="sm" variant="secondary" iconStart="Undo2" onClick={() => { void attempt(() => dataApi.archiveWorkspace(w.id, false)).then((r) => { if (r) { setWs(r.workspaces); setCurrentWorkspaceId(w.id); } }); }}>برگردان</Button></div>)}
+            <span className="label text-text-default">بایگانی‌شده‌ها</span>
+            {archived.map((w) => <div key={w.id} className="flex items-center justify-between gap-inline-sm"><span className="body">{w.name}</span><Button size="sm" variant="secondary" iconStart="Undo2" onClick={() => { void attempt(() => dataApi.archiveWorkspace(w.id, false)).then((r) => { if (r) { setWs(r.workspaces); setCurrentWorkspaceId(w.id); } }); }}>برگردان</Button></div>)}
           </div>
         )}
         {session?.mode === 'invite' && <div><Button size="sm" variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج از این دستگاه</Button></div>}

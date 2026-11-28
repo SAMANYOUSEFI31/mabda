@@ -20,7 +20,7 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
 
 export function useSearchAndFocus(p: AppCoreScope) {
-  const { data, nodes, setSpaceNode, workspaceContexts } = p;
+  const { data, nodes, setSpaceNode, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -58,7 +58,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [focusNodeId, setFocusNodeId] = useState<string | null>(nodeFromUrl);
   const urlOf = (id: string | null) => (id ? `#node=${encodeURIComponent(id)}` : window.location.pathname + window.location.search);
   /** every state remembers where it came FROM, so «برگشت» (the arrow, the phone's back, the browser's back) climbs one level instead of leaving */
-  const pushFocus = (id: string | null, prev: string | null) => { try { window.history.pushState({ node: id, prev }, '', urlOf(id)); } catch { /* optional */ } };
+  const pushFocus = (id: string | null, prev: string | null) => { try { window.history.pushState({ node: id, prev, tab: (window.history.state as { tab?: string } | null)?.tab }, '', urlOf(id)); } catch { /* optional */ } };
   const goFocus = (id: string | null) => {
     const cur = focusNodeId;
     if (id === cur) return;
@@ -84,7 +84,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
     if (!path.length) return; // the section is not in this workspace's tree (yet): wait
     climbedRef.current = true;
     if (path.length < 2) return;
-    try { window.history.replaceState({ node: null, prev: null }, '', window.location.pathname + window.location.search); } catch { return; }
+    try { window.history.replaceState({ node: null, prev: null, tab: (window.history.state as { tab?: string } | null)?.tab }, '', window.location.pathname + window.location.search); } catch { return; }
     let prev: string | null = null;
     for (const step of path) { pushFocus(step, prev); prev = step; }
   }, [nodes, focusNodeId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -112,7 +112,12 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const waiting = waitingOrdered.waiting;
   // «دیدم» for the calm inheritance news is remembered on this device only
   const [inheritSeen, setInheritSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('mabda.inherit.seen') ?? '[]') as string[]; } catch { return []; } });
-  const markInheritSeen = (key: string) => setInheritSeen((cur) => { const next = [...cur, key].slice(-200); try { localStorage.setItem('mabda.inherit.seen', JSON.stringify(next)); } catch { /* optional */ } return next; });
+  const saveSeen = (next: string[]) => { try { localStorage.setItem('mabda.inherit.seen', JSON.stringify(next)); } catch { /* optional */ } return next; };
+  // the row leaves at once, so the press says what happened and gives a way back (the same «واگرد» as every other removal)
+  const markInheritSeen = (key: string) => {
+    setInheritSeen((cur) => saveSeen([...cur, key].slice(-200)));
+    toast.show({ intent: 'success', message: 'از خانه برداشته شد.', duration: 8000, action: { label: 'واگرد', onClick: () => setInheritSeen((cur) => saveSeen(cur.filter((k) => k !== key))) } });
+  };
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
   const weekly = useMemo(() => buildWeeklyReview({ objects: data?.objects ?? [], relationships: data?.relationships ?? [], changes: data?.changes ?? [], deliverables: data?.deliverables ?? [], nodes, lastReviewAt: data?.weeklyReviewAt }), [data?.objects, data?.relationships, data?.changes, data?.deliverables, nodes, data?.weeklyReviewAt]);

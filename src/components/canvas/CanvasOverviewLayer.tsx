@@ -11,7 +11,7 @@ interface View { x: number; y: number; k: number }
 interface Size { w: number; h: number }
 
 const countsText = (c: { knowledge: number; redLines: number; stale: number; openThoughts: number }) =>
-  `${formatNumber(c.knowledge)} دانش${c.redLines ? ` · ${formatNumber(c.redLines)} خط قرمز` : ''}${c.stale ? ` · ${formatNumber(c.stale)} قدیمی` : ''}${c.openThoughts ? ` · ${formatNumber(c.openThoughts)} فکر باز` : ''}`;
+  `${formatNumber(c.knowledge)} دانش${c.redLines ? `، ${formatNumber(c.redLines)} خط قرمز` : ''}${c.stale ? `، ${formatNumber(c.stale)} قدیمی` : ''}${c.openThoughts ? `، ${formatNumber(c.openThoughts)} فکر باز` : ''}`;
 
 /**
  * The semantic-zoom parts of the overview (docs/canvas-design.md):
@@ -48,7 +48,7 @@ export const RowRail: React.FC<{ scene: Scene; view: View; size: Size; opened: S
         return (
           <div key={r.nodeId} data-testid="row-rail" data-row={r.nodeId} data-no-pan="" className="pointer-events-auto absolute end-space-1 flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised px-inset-sm py-inset-xs shadow-raised" style={{ top: y, inlineSize: 168 }}>
             <span dir="rtl" className="flex items-center justify-between gap-inline-xs">
-              <span className="label-md min-w-space-0 text-balance text-text-default">{r.label}</span>
+              <span className="label min-w-space-0 text-balance text-text-default">{r.label}</span>
               {onMoveRow && <span className="flex shrink-0 items-center"><IconButton icon="ChevronUp" label={`ردیف «${r.label}» را بالاتر ببر`} onClick={() => onMoveRow(r.nodeId, -1)} /><IconButton icon="ChevronDown" label={`ردیف «${r.label}» را پایین‌تر ببر`} onClick={() => onMoveRow(r.nodeId, 1)} /></span>}
             </span>
             {parent && <span dir="rtl" className="caption text-text-subtle">زیربخشِ «{parent.label}»</span>}
@@ -94,7 +94,7 @@ export const OverviewFarList: React.FC<{ scene: Scene; onZoomRow: (nodeId: strin
                   drawn smaller (a pill inside its hit area) so a long list stays dense */}
               <button type="button" data-testid="row-summary" aria-label={`${r.label}: ${countsText(r.counts)}؛ بزرگ‌نمایی کن`} onClick={() => onZoomRow(r.nodeId)}
                 className="flex min-h-touch min-w-space-0 basis-full flex-wrap items-baseline sm:flex-1 sm:basis-auto gap-inline-sm rounded-control px-inset-md py-inset-xs text-start hover:bg-interaction-hover">
-                <span className="label-md text-text-default">{r.label}</span>
+                <span className="label text-text-default">{r.label}</span>
                 <span className="body-sm text-text-subtle">{countsText(r.counts)}</span>
               </button>
               {leansOn.map((e) => (

@@ -32,14 +32,14 @@ export const BlockView: React.FC<BlockViewProps> = ({ block, onAddToContext, onS
   return (
     <div className="flex flex-col gap-stack-xs" data-block-kind={block.kind}>
       {(type || block.kind === 'question') && (
-        <div>{type ? <TypeBadge value={type} /> : <Badge icon="Info">سؤال</Badge>}</div>
+        <div>{type ? <TypeBadge value={type} /> : <Badge icon="MessageCircleQuestion">سؤال</Badge>}</div>
       )}
       <Markdown>{block.markdown}</Markdown>
 
       {block.proposal && onApproveProposal && (
         <Card padding="md" className="flex flex-col gap-stack-sm">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <span className="label-md text-text-default">پیشنهاد افزودن به حقیقت: {block.proposal.title}</span>
+            <span className="label text-text-default">پیشنهاد افزودن به حقیقت: {block.proposal.title}</span>
             <TypeBadge value={block.proposal.type} />
           </div>
           <p className="body-sm text-text-subtle">{block.proposal.content}</p>
