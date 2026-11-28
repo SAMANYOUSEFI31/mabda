@@ -17,7 +17,7 @@ import { Alert, Badge, Button, Dialog, Markdown, Select, TextField, Textarea, fo
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
-import { addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
+import { ADD_DESCRIPTION, addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 
 const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', paragraph: 'متن' };
@@ -171,14 +171,17 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     <Dialog
       open
       onClose={onClose}
-      size="xl"
-      title="وارد کردن پاسخ ابزار دیگر"
-      description="متن را همان‌طور که از ابزار گرفتی بچسبان. برای هر مورد می‌گوییم کجا می‌رود و چرا؛ تو تأیید یا عوضش می‌کنی. دانش پیشنهاد می‌شود تا تأییدش کنی و سؤال‌ها فکر می‌شوند؛ هیچ‌چیز خودکار ثبت نمی‌شود."
+      // as «افزودن › پاسخ ابزار» it is one more tab of the same box: the same size and the same title as its neighbours, and no
+      // exit / enter while switching (`steady`), else the switch read as a second dialog opening over the first (the user)
+      size={switchable ? 'md' : 'xl'}
+      steady={switchable}
+      title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
+      description={switchable ? ADD_DESCRIPTION : "متن را همان‌طور که از ابزار گرفتی بچسبان. برای هر مورد می‌گوییم کجا می‌رود و چرا؛ تو تأیید یا عوضش می‌کنی. دانش پیشنهاد می‌شود تا تأییدش کنی و سؤال‌ها فکر می‌شوند؛ هیچ‌چیز خودکار ثبت نمی‌شود."}
       footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Asset: …'} />
+        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Asset: …'} hint={switchable ? 'پاسخ را همان‌طور که گرفتی بچسبان؛ برای هر مورد می‌گوییم کجا می‌رود. دانش پیشنهاد می‌شود و سؤال‌ها فکر؛ چیزی خودکار ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
             <Select label="از کدام بستهٔ دانش؟ (اصالت)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'بدون بسته (اصالت ثبت نمی‌شود)' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر پاسخ نشانهٔ بسته را دارد، همان بسته خودکار انتخاب می‌شود." />
