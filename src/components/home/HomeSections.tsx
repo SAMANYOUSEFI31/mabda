@@ -118,9 +118,9 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
       )}
     </div>
   );
-  // one rule at every width (decisions.md §۴۴، §۵۳ ۳): «جزئیات بیشتر» is the last control of the page's own content and what it
-  // opens starts directly under it (proximity). Wide: the margin is beside the list, the toggle closes the reading column and the
-  // details take the page width after both. Narrow: list, margin, toggle, details, in that order
+  // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). «جزئیات بیشتر» sits
+  // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
+  // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
   const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>جزئیات بیشتر</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
@@ -165,10 +165,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
               )} />
             </>
           )}
-          {/* wide: the notice and the toggle follow the last item in the reading column, next to the list they belong to, not under
-              the (often taller) margin: at 1440 with a short list the toggle sat ~200px below the last item (§۴۴) */}
           {notice}
-          {beside && toggle}
         </div>
       </MarginItem>
     </MarginList>
@@ -176,7 +173,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions.md §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
-    {!beside && toggle}
+    {toggle}
     {more}
     </div>
   );

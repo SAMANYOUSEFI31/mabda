@@ -85,7 +85,9 @@ try {
       await page.locator('#home-all').waitFor();
       const d = await box(page, '#home-all');
       assert.ok(d.top >= t.bottom - 1, `details (${d.top}) start under the toggle (${t.bottom})`);
-      if (!beside) assert.ok(d.top - t.bottom < 48, `details start right under the toggle (gap ${d.top - t.bottom})`);
+      // every width (round 4): on a wide frame the toggle had moved back into the reading column, so with a taller margin the details opened far below it
+      assert.ok(d.top - t.bottom < 48, `details start right under the toggle (gap ${d.top - t.bottom})`);
+      if (beside) { const m = await page.evaluate(() => { const r = [...document.querySelectorAll('main *')].find((e) => e.textContent?.trim() === 'آخرین فکرها'); return r?.closest('aside, [class*=margin]')?.getBoundingClientRect().bottom + scrollY; }); if (m) assert.ok(t.top >= m - 1, `the toggle (${t.top}) comes after the margin column (${m})`); }
       const margin2 = await page.getByText('آخرین فکرها').first().evaluate((e) => e.getBoundingClientRect().top + scrollY);
       assert.ok(Math.abs(margin2 - margin) < 2, `«آخرین فکرها» moved ${margin2 - margin}px when the details opened`);
     });
