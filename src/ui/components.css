@@ -923,7 +923,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 
 /* ---------- section picker (src/components/structure/NodePicker.tsx) ---------- */
 @layer components{
-.mb-nodepicker__tree{display:flex;flex-direction:column;gap:var(--space-1)}
+/* depth is shown by indentation (the tree's shape at a glance: a child sits under its parent's name, as in Files, Finder and Notion's
+   «انتقال به»); a smaller step on a phone and no deeper than four steps, so a deep name keeps its width and wraps whole, never «…» */
+.mb-nodepicker__tree{display:flex;flex-direction:column;gap:var(--space-1);--nodepicker-step:var(--space-6)}
+@media (max-width:767px){.mb-nodepicker__tree{--nodepicker-step:var(--space-4)}}
 .mb-nodepicker__row{display:flex;align-items:center;gap:var(--inline-sm);min-block-size:var(--touch-target-min);inline-size:100%;padding-inline:var(--inset-sm);border-radius:var(--radius-control-sm);text-align:start;cursor:pointer;outline-offset:calc(var(--space-1) * -0.5)}
 .mb-nodepicker__row:is(:hover,:focus-visible):not(.is-disabled){background:var(--interaction-hover)}
 .mb-nodepicker__row:active:not(.is-disabled){background:var(--interaction-pressed)}

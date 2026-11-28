@@ -105,6 +105,9 @@ const readPrefs = (): Partial<{ layouts: Partial<Record<'truth' | 'thinking', Ca
 const readTips = (): number[] => { try { return JSON.parse(localStorage.getItem(TIPS_KEY) ?? '[]'); } catch { return []; } };
 
 /** One scene engine serves the truth overview and the free thinking canvas. See docs/canvas-design.md for their distinct jobs. */
+/** the last «اگر همه را تأیید کنم» request the map has honoured (it outlives a remount of the map) */
+let previewUsed = 0;
+
 export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const toast = useToast();
   const prefs = useMemo(readPrefs, []);
@@ -160,7 +163,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [tipsDone, setTipsDone] = useState<number[]>(readTips);
   const [hist, setHist] = useState(() => createHistory());
   useEffect(() => { try { const old = readPrefs(); localStorage.setItem(PREF_KEY, JSON.stringify({ layouts: { ...old.layouts, [mode]: layout }, rowOrder })); } catch { /* a per-viewer convenience only */ } }, [layout, mode, rowOrder]);
-  useEffect(() => { if (p.previewNonce) setShowPending(true); }, [p.previewNonce]);
+  // the filter comes on with the arrival from «فکر › اگر همه را تأیید کنم» only: each request is used once, so opening «حقیقت»
+  // directly later shows the truth as it is (round 4, the user)
+  useEffect(() => { if (p.previewNonce && p.previewNonce > previewUsed) { previewUsed = p.previewNonce; setShowPending(true); } }, [p.previewNonce]);
 
   const root = useRef<HTMLDivElement>(null);
   const stageRow = useRef<HTMLDivElement>(null);
