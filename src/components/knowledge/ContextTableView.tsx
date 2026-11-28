@@ -5,8 +5,7 @@
 
 import { restatesTitle } from '../../core/persianFold';
 import type { Contradiction } from '../../types';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { NodePickerField } from '../structure/NodePicker';
+import React, { useMemo, useState } from 'react';
 import { ContextObject, ContextStatus, ContextType, TreeNode } from '../../types';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
 import {
@@ -36,15 +35,10 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [selectedNode, setSelectedNode] = useState<string>(() => (focusNodeId && nodes.some((n) => n.id === focusNodeId) ? focusNodeId : 'all'));
+  // the section is the page's «بخش» control (KnowledgePage), not a filter of its own here: the same choice twice was a second
+  // place to look and could disagree with the first (round 4, the user: cognitive load)
+  const selectedNode = focusNodeId && nodes.some((n) => n.id === focusNodeId) ? focusNodeId : 'all';
   const [selectedFacet, setSelectedFacet] = useState<string>('all');
-  // the section she is in can change while the table is open (back / forward, «بیرون بیا»): the section filter follows it
-  const seenFocus = useRef(focusNodeId);
-  useEffect(() => {
-    if (seenFocus.current === focusNodeId) return;
-    seenFocus.current = focusNodeId;
-    setSelectedNode(focusNodeId && nodes.some((n) => n.id === focusNodeId) ? focusNodeId : 'all');
-  }, [focusNodeId, nodes]);
   const partners = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
   const facetNames = [...new Set([...objects, ...samples].flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b));
 
@@ -74,8 +68,8 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
   };
 
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = [selectedType, selectedStatus, selectedNode, selectedFacet].filter((v) => v !== 'all').length;
-  const clearFilters = () => { setSelectedType('all'); setSelectedStatus('all'); setSelectedNode('all'); setSelectedFacet('all'); };
+  const activeFilters = [selectedType, selectedStatus, selectedFacet].filter((v) => v !== 'all').length;
+  const clearFilters = () => { setSelectedType('all'); setSelectedStatus('all'); setSelectedFacet('all'); };
 
   const rows = filteredObjects as unknown as Array<Record<string, unknown> & ContextObject>;
 
@@ -120,14 +114,6 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           onChange={(e) => setSelectedStatus(e.target.value)}
           options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
-        <NodePickerField
-          className={facetNames.length > 0 ? undefined : 'col-span-2 lg:col-span-1'}
-          label="شاخهٔ درخت"
-          nodes={nodes}
-          value={selectedNode}
-          onChange={setSelectedNode}
-          extra={[{ value: 'all', label: 'تمام شاخه‌ها' }]}
-        />
         {facetNames.length > 0 && (
           <Select
             label="بُعد"
@@ -138,9 +124,9 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
         )}
         </div>
       </Dialog>
-      {/* one row on a wide screen for however many filters there are (4, or 5 with «بُعد»), and on a narrow one no select left alone
+      {/* one row on a wide screen for however many filters there are (3, or 4 with «بُعد»; the section is the page's «بخش»), and on a narrow one no select left alone
           on its row: with an odd number of selects the last spans both columns */}
-      <div className={`hidden md:grid grid-cols-2 gap-inline-md ${facetNames.length > 0 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+      <div className={`hidden md:grid grid-cols-2 gap-inline-md ${facetNames.length > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <TextField
           className="col-span-2 lg:col-span-1"
           label="جستجو"
@@ -161,16 +147,9 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           onChange={(e) => setSelectedStatus(e.target.value)}
           options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
-        <NodePickerField
-          className={facetNames.length > 0 ? undefined : 'col-span-2 lg:col-span-1'}
-          label="شاخهٔ درخت"
-          nodes={nodes}
-          value={selectedNode}
-          onChange={setSelectedNode}
-          extra={[{ value: 'all', label: 'تمام شاخه‌ها' }]}
-        />
         {facetNames.length > 0 && (
           <Select
+            className="col-span-2 lg:col-span-1"
             label="بُعد"
             value={selectedFacet}
             onChange={(e) => setSelectedFacet(e.target.value)}
