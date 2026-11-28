@@ -28,14 +28,14 @@ const draftKey = (wid: string) => `mabda.quickDraft.${wid}`;
 const readDraft = (wid: string): string => { try { return sessionStorage.getItem(draftKey(wid)) ?? ''; } catch { return ''; } };
 const writeDraft = (wid: string, text: string) => { try { if (text) sessionStorage.setItem(draftKey(wid), text); else sessionStorage.removeItem(draftKey(wid)); } catch { /* optional */ } };
 
-export type QuickCaptureProps = Pick<ReadyScope, 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsMemoryOpen' | 'workspaceContexts'>;
+export type QuickCaptureProps = Pick<ReadyScope, 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'workspaceContexts'>;
 
 const PREF = 'mabda.quickCapture.continuous';
 // off unless she turned it on (§۴۸): the common case — and the very first save — is one thought, after which the dialog closes and
 // the toast says where it went; «Create more» in Linear is off by default too
 const readContinuous = () => { try { return localStorage.getItem(PREF) === 'on'; } catch { return false; } };
 
-export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleUploadFile, nodes, openContext, setActiveTab, setIsMemoryOpen, workspaceContexts }: QuickCaptureProps) {
+export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, setIsMemoryOpen, workspaceContexts }: QuickCaptureProps) {
   const [open, setOpen] = useState(false);
   // the unsent text survives a refresh (sessionStorage: it goes with the tab, so it never lingers on a shared device), and belongs
   // to the space it was typed in: switching spaces shows that space's own draft (or none)
@@ -72,6 +72,7 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
       const r = (e as CustomEvent<AddRequest>).detail;
       if (r.kind === 'thought') { show(r.text, !!r.scoped); if (r.nodeId) setNode(r.nodeId); }
       else if (r.kind === 'truth') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); openContext(null, r.nodeId || undefined); }
+      else if (r.kind === 'answer') { setPendingAddText(r.text ?? ''); markAddSwitchable(!r.scoped); setIsImportOpen(true); }
       else setFileOpen({ nodeId: r.nodeId || here || nodes[0]?.id || '', scoped: !!r.scoped });
     };
     const onN = (e: KeyboardEvent) => {

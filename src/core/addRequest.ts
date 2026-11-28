@@ -6,9 +6,12 @@
  * Pure rules + a window event, so every entry opens the same dialogs.
  */
 /** one line under «افزودن» for all three kinds, so the box does not change when she switches */
-export const ADD_DESCRIPTION = 'فکر، حقیقت یا فایل؛ جایش را بعد هم می‌شود تعیین کرد.';
-export type AddKind = 'thought' | 'truth' | 'file';
-export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }];
+export const ADD_DESCRIPTION = 'فکر، حقیقت، فایل یا پاسخ ابزار دیگر؛ جایش را بعد هم می‌شود تعیین کرد.';
+/** «پاسخ ابزار»: the answer of another tool (often to a «درخواست برای ابزار دیگر» she made here) is one more thing she brings in,
+ *  so it is one more kind of the same «افزودن», not a door hidden in three «⋯» menus (the user, 2026-11-28). It opens the importer,
+ *  which splits the answer into items and says where each goes; nothing is saved without her */
+export type AddKind = 'thought' | 'truth' | 'file' | 'answer';
+export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'پاسخ ابزار' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
 export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean }
 export const ADD_EVENT = 'mabda:add';

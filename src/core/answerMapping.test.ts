@@ -95,3 +95,15 @@ test('the product word «خط قرمز» (and «قید») is read as a red line 
     assert.equal(blocks?.[0]?.title, 'تخفیف نمی‌دهیم');
   }
 });
+
+test('سؤالِ پاسخ یک فکر است، نه دانش: بخشش را مثل دانش تازه پیدا می‌کنیم (گفته‌شده، شبیه، هیچ)؛ پاراگراف فقط پیشنهاد جا می‌گیرد', () => {
+  const named = mapBlock(blk('بخش: برند\nلحن را برای جوان‌ترها عوض کنیم؟', 'لحن', 'question'), { objects, nodes });
+  assert.deepEqual([named.action, named.nodeId, named.basis], ['new', 'brand', 'explicit']);
+  const near = mapBlock(blk('اشتراک ماهانه را گران‌تر کنیم؟', 'قیمت اشتراک ماهانه', 'question'), { objects, nodes });
+  assert.deepEqual([near.action, near.nodeId, near.basis], ['new', 'price', 'similar']);
+  const none = mapBlock(blk('هوا فردا چطور است؟', 'هوا', 'question'), { objects, nodes });
+  assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
+  const para = mapBlock(blk('اشتراک ماهانه را باید بازبینی کرد', 'متن', 'paragraph'), { objects, nodes });
+  assert.deepEqual([para.action, para.nodeId], ['ignore', 'price'], 'a paragraph is not saved unless she asks; its section is ready if she does');
+  assert.equal(mapBlock(blk('خروجی', 'خروجی', 'asset'), { objects, nodes }).action, 'ignore');
+});

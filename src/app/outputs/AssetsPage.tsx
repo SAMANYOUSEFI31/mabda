@@ -78,7 +78,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         info={{ term: 'خروجی‌ها', text: 'هر چه از حقیقت‌هایت برای جای دیگری ساختی یا فرستادی، با ردپایش اینجا می‌ماند؛ اگر حقیقتی که در آن بود عوض شود، می‌گوید.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
         actions={[
-          ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => void request() }] : []),
+          // the page's main job stays a button on a phone too (PageHead `pinned`); the answer's way back is also «افزودن › پاسخ ابزار»
+          ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => void request(), pinned: true }] : []),
           { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
         ]}
         more={[

@@ -77,7 +77,22 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   const meta = extractMeta(block.markdown);
   const body = meta.body || block.markdown;
   const base = { blockId: block.id, body };
-  if (!isContextKind(block.kind)) return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+  if (!isContextKind(block.kind)) {
+    // a question of the answer (or a paragraph she wants to keep) is not knowledge: it is a THOUGHT, which is hers and never truth,
+    // so it needs no approval to be written down (the user, 2026-11-28). It still needs a home: the section the answer named, else
+    // where similar knowledge lives, else none (the same rules as new knowledge, below)
+    if (block.kind !== 'question' && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+    const place = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
+    if (place) return { ...base, action: block.kind === 'question' ? 'new' : 'ignore', nodeId: place.id, basis: 'explicit', reason: `بخش را پاسخ گفته: «${meta.place}».` };
+    const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
+    const tt = titleTokens(`${block.title} ${body}`);
+    const votes = new Map<string, number>();
+    for (const o of pool) { const sc = jaccard(tt, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
+    const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+    const action = block.kind === 'question' ? 'new' : 'ignore';
+    if (top) return { ...base, action, nodeId: top[0], basis: 'similar', reason: `بخش «${ctx.nodes.find((n) => n.id === top[0])?.label ?? ''}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.` };
+    return { ...base, action, nodeId: '', basis: 'none', reason: 'بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.' };
+  }
   const byId = new Map(ctx.objects.map((o) => [o.id, o]));
   const placed = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
   const placeNote = meta.place && !placed ? ` بخش «${meta.place}» که در پاسخ آمده پیدا نشد.` : '';
