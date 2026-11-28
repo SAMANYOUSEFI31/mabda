@@ -155,6 +155,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
 
   const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;
   const scopedIds = new Set(scopedObjects.map((o) => o.id));
+  // the map draws a row per section: inside a section only its own subtree has rows (empty rows of the rest of the tree said «0»)
+  const scopedNodes = focusScope ? nodes.filter((n) => focusScope.has(n.id)) : nodes;
   const scopedNotes = focusScope ? (data?.notes ?? []).filter((n) => focusScope.has(n.nodeId)) : (data?.notes ?? []);
   const scopedDeliverables = focusScope ? deliverables.filter((d) => d.usedContext.some((u) => scopedIds.has(u.id))) : deliverables;
   /** shown by EVERY view that is limited to the section we are inside (thinking list, both canvases): where we are, and a one-tap way out */
@@ -166,7 +168,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   );
   const renderCanvas = (mode: 'truth' | 'thinking') => (
     <div className="flex flex-col gap-stack-sm">
-    {scopeChip}
+    {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
+    {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
       previewNonce={mode === 'truth' ? previewNonce : undefined}
@@ -181,7 +184,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         toast.show({ intent: 'success', message: `بخش «${r.node.label}» ساخته شد و ${formatNumber(r.moved)} مورد در آن قرار گرفت.` });
         return true;
       } : undefined}
-              nodes={nodes}
+              nodes={scopedNodes}
               objects={scopedObjects}
               relationships={data?.relationships ?? []}
               deliverables={scopedDeliverables}

@@ -8,7 +8,8 @@
 import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocView';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { dataApi } from '../../services/dataApi';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { NodePicker } from '../../components/structure/NodePicker';
 import { Button, Dialog, EmptyState, PageHead, SegmentedControl, formatNumber } from '../../ui';
 import type { MenuItem } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
@@ -33,6 +34,19 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   // «گذشته‌ها» is a view option (what to show, how much), used now and then: in «⋯» with its count, not a switch on a row of the
   // page's own (root-cause audit, the role table: «گزینهٔ نمایش» goes in the view's menu)
   const [showPast, setShowPast] = useState(false);
+  // which part of the tree the page shows («بخش»): the sidebar lists the main sections on a computer, but a phone has no sidebar,
+  // the map and the table had no way in from the page itself, and a deeper section was only a sidebar away from none. One control
+  // in the title row, the same in all four views (the sidebar stays a shortcut to it, not the only door)
+  const scopeBtn = useRef<HTMLButtonElement>(null);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const scopeLabel = focusNodeId ? nodes.find((n) => n.id === focusNodeId)?.label : undefined;
+  const scope = nodes.length > 0 && (
+    <>
+      <Button ref={scopeBtn} size="sm" variant={focusNodeId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
+      <NodePicker open={scopeOpen} onClose={() => setScopeOpen(false)} anchor={scopeBtn} title="کدام بخش را ببینی؟" nodes={nodes} value={focusNodeId ?? ''}
+        extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} onPick={(v) => { setScopeOpen(false); goFocus(v || null); }} />
+    </>
+  );
   const pastCount = workspaceContexts.filter((o) => o.status === 'Superseded').length;
   const moreItems: MenuItem[] = [
                   ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
@@ -52,7 +66,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
             title="حقیقت" context={currentWorkspace.name}
             info={{ term: 'حقیقت', text: 'مبدأ منبع حقیقت توست، برای کار، پروژه و زندگی. هر کار از آن شروع می‌شود و هر خروجی به آن برمی‌گردد. هر بخش شاخه‌ای از درخت است با حقیقت‌هایش؛ برای خواندن پیوسته، «سند» را بزن. ◆ حقیقت: تأییدشده و منبع هر خروجی. ◇ پیشنهاد: هنوز تأیید نشده و به هیچ خروجی نمی‌رود. نشانهٔ دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده و پیش از استفاده باید نگاهش کنی.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
-            tools={contextViewMode === 'doc' ? <span id="truth-tally-slot" className="contents" /> : undefined}
+            tools={<>{scope}{contextViewMode === 'doc' && <span id="truth-tally-slot" className="contents" />}</>}
             moreLabel="کارهای دیگر حقیقت"
             more={moreItems}
             views={<SegmentedControl
