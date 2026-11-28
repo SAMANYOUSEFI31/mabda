@@ -67,7 +67,11 @@
 
 /* Board cards: a gentle lift while dragging; no movement for people who ask for less motion. */
 .canvas-card { transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
-.canvas-card.is-lifted { opacity: 0.35; }
+.canvas-card.is-lifted { box-shadow: var(--shadow-overlay); z-index: var(--layer-raised); transition: box-shadow var(--duration-fast) var(--ease-standard); cursor: grabbing; } /* carried: above the others, follows the pointer with no lag */
+/* opaque while carried: the card backgrounds are washes (5–16% alpha), and a card carried over another showed both texts at once */
+.canvas-card.is-lifted { background: var(--surface-overlay); }
+.canvas-card.is-lifted.is-note { background: linear-gradient(var(--bg-warning-subtle), var(--bg-warning-subtle)) var(--surface-overlay); }
+@media (prefers-reduced-motion: no-preference) { .canvas-card.is-lifted { scale: 1.03; } }
 .canvas-card.is-ghost { box-shadow: var(--shadow-overlay); cursor: grabbing; }
 .canvas-card:focus-visible { outline: var(--focus-width) solid var(--border-focus); outline-offset: var(--focus-offset); }
 @media (prefers-reduced-motion: no-preference) { .canvas-card.is-ghost { rotate: -1.5deg; } }
