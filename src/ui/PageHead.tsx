@@ -41,7 +41,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
   return (
     <div className="mb-page-head">
       <div className="mb-page-head__title flex items-start gap-inline-sm">
-        <div className="min-w-space-0">
+        <div className="min-w-min">
           {/* ⓘ is glued to the title's last word (one no-wrap run), so it never wraps to a line of its own. It sits in the heading
               for that, and the heading's name stays the title alone (aria-label) */}
           <h1 className="title-1 text-pretty text-text-default" aria-label={info || context ? full : undefined}>
@@ -52,7 +52,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
             ) : info ? <>{lead}<span className="whitespace-nowrap">{last}<span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span></span></> : title}
           </h1>
         </div>
-        {tools && <span className={`flex shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
+        {tools && <span className={`mb-page-head__tools flex min-w-space-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
         {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${toolsEnd && tools ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
       </div>
       {(views || actions.length > 0 || more.length > 0) && (
