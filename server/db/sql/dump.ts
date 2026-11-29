@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { currentVersion } from '../migrations.ts';
 import type { SqlDatabase } from './types.ts';
+import { ASSUMPTIONS_MOVED_AT, moveAssumptionsToThinking } from '../assumptionMove.ts';
 
 export const DUMP_FORMAT = 'mabda-db-dump';
 const KEEP_OUT = new Set(['schema_migrations']);
@@ -89,6 +90,8 @@ export function loadRows(db: SqlDatabase, rows: Iterable<{ t: string; r: Record<
       st.run(...names.map((c) => dec(r[c])));
       n++;
     }
+    // a copy from before assumptions moved to «فکر» (migration 34) brings them as Facts: move them the same way
+    if (sourceVersion < ASSUMPTIONS_MOVED_AT && known.has('thoughts') && known.get('thoughts')!.has('working_since')) moveAssumptionsToThinking(db);
   })();
   return { rows: n };
 }

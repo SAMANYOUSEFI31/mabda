@@ -45,6 +45,10 @@ export function KnowledgeDialogs({ archiveOpen, attempt, compare, contradictions
       thoughts={thinking.filter((t) => !convertedTo(t, workspaceContexts))}
       // a thought around this truth opens «فکر» on its section (which also holds the thoughts that name it), not the whole space
       onOpenThinking={() => { const at = selectedContextObject?.nodeId; setIsContextModalOpen(false); openThinkingSpace(at); }}
+      onWriteAsAssumption={(text, nodeId) => {
+        setIsContextModalOpen(false);
+        setThoughtDialog({ nodeId, initialKind: 'assumption', initialText: text });
+      }}
       onThinkAbout={(object) => {
         setIsContextModalOpen(false);
         setThoughtDialog({ nodeId: object.nodeId, initialKind: 'question', initialAbout: [{ kind: 'object', id: object.id, label: object.title }] });

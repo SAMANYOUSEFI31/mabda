@@ -19,7 +19,7 @@ export function renderSavedPack(repo: Repo, s: Scope, pack: SavedPack, now: Date
   }
   const ws = repo.getWorkspace(s.userId, s.workspaceId);
   return buildContextPack({
-    packId: pack.id, workspaceName: ws?.name ?? '', nodes: repo.listNodes(s), objects: repo.listObjects(s), relationships: repo.listRelationships(s), now,
+    packId: pack.id, workspaceName: ws?.name ?? '', nodes: repo.listNodes(s), objects: repo.engineObjects(s), relationships: repo.listRelationships(s), now,
     targetNodeIds: pack.selection.nodeIds, withChildren: pack.selection.withChildren === true, facets: pack.selection.facets, statuses: pack.selection.statuses, includeAssumptions: pack.selection.includeAssumptions, instruction: pack.instruction,
     judgments: repo.listJudgments(s),
     metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes: repo.listChanges(s) },

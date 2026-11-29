@@ -12,10 +12,15 @@ import { promotionTypesForThought, THINKING_FA, THOUGHT_KINDS } from '../../core
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import { AboutPicker } from './AboutPicker';
+import { AssumptionActions } from './AssumptionActions';
+import type { AssumptionHandlers } from './AssumptionActions';
 import { Badge, Button, Checkbox, Dialog, IconButton, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, THINKING_LABEL, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
 import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
+
+/** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions.md §۵۸) */
+const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «حقیقت» به «فکر» آمد' };
 
 interface Props {
   items: NoteThinkingItem[];
@@ -38,12 +43,15 @@ interface Props {
   /** the titles of an open decision's options (shown under it) */
   optionTitles?: (item: NoteThinkingItem) => string[];
   empty?: string;
+  /** an assumption: «رویش کار می‌کنم» and its review (decisions.md §۵۸); `inlineReview`: the three ways as buttons («منتظر تو») */
+  assumption?: AssumptionHandlers;
+  inlineReview?: boolean;
 }
 
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onOptions, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onOptions, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -99,7 +107,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
             <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
               <span className="body-sm text-text-subtle">
-                {THINKING_LABEL[it.kind]}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {THINKING_LABEL[it.kind]}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {it.kind === 'assumption' && it.workingSince && it.reviewBy ? `، بازبینی ${formatJalaliDate(it.reviewBy)}` : ''}
                 {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
               </span>
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
@@ -118,14 +127,16 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   something is ticked; always visible on touch (nothing is hover-only) */}
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
               {!done && onOptions && it.kind === 'open_decision' && it.noteId && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
-              {!done && promotionTypesForThought(it.kind).length > 0 && (
+              {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
+              {/* a working assumption reaches «حقیقت» only by its review («درست بود»); a raw one may be suggested like any thought */}
+              {!done && promotionTypesForThought(it.kind).length > 0 && !(it.kind === 'assumption' && it.workingSince) && (
                 <Menu
                   label="انتقال فکر به دانش"
                   align="end"
                   trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>پیشنهاد به حقیقت</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // where it lands is said, not assumed: the proposal goes to the thought's section (it is changeable when approving)
-                    label: `پیشنهاد ${type === 'Fact' ? (it.kind === 'assumption' ? 'فرض' : 'واقعیت') : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    label: `پیشنهاد ${type === 'Fact' ? 'واقعیت' : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: type === 'Fact' ? 'FileText' : type === 'Decision' ? 'Target' : 'Ban',
                     onSelect: () => void run(it, type),
                   }))}
@@ -205,6 +216,12 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                               : entry.kind === 'source_line_deleted' ? 'خط از یادداشت حذف شد'
                               : entry.kind === 'source_note_deleted' ? 'یادداشت حذف شد'
                               : entry.kind === 'moved' ? 'جابه‌جایی بخش'
+                              : entry.kind === 'working' ? 'رویش کار می‌کنم'
+                              : entry.kind === 'not_working' ? 'دیگر رویش کار نمی‌کنم'
+                              : entry.kind === 'review_date' ? 'تاریخ بازبینی'
+                              : entry.kind === 'confirmed' ? 'بازبینی: درست بود'
+                              : entry.kind === 'refuted' ? 'بازبینی: غلط بود'
+                              : entry.kind === 'truth_history' ? 'از وقتی در «حقیقت» نگه داشته می‌شد'
                               : 'به‌روزرسانی'}
                           </span>
                           <span className="caption text-text-subtle">{formatJalaliDate(entry.at)}</span>
@@ -226,6 +243,10 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                             برگرفته از نقل یادداشت: «{entry.details.sourceQuote}»
                           </p>
                         )}
+                        {(entry.kind === 'working' || entry.kind === 'review_date') && entry.details.reviewBy && <p className="body-sm text-text-subtle">بازبینی {formatJalaliDate(entry.details.reviewBy)}</p>}
+                        {(entry.kind === 'confirmed' || entry.kind === 'refuted') && entry.details.note && <p className="body-sm text-text-subtle">{entry.kind === 'confirmed' ? 'شاهد' : 'چرا'}: {entry.details.note}</p>}
+                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا یک واقعیت در «حقیقت» است.</p>}
+                        {entry.kind === 'truth_history' && entry.details.change && <p className="body-sm text-text-subtle">{entry.details.change.reason ?? TRUTH_HISTORY_FA[entry.details.change.kind] ?? 'تغییر'}</p>}
                         {entry.kind === 'resolved' && (
                           <p className="body-sm text-text-subtle">
                             تبدیل به پیشنهاد یا بخش در درخت

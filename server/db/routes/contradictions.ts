@@ -16,7 +16,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
   const { repo, ai, router, scopeOf, body, metaOf, wrap, userOf, stale, today } = ctx;
   router.post('/workspaces/:wid/contradictions/judge', wrap(async (req, res) => {
     const s = scopeOf(req);
-    const objects = repo.listObjects(s);
+    const objects = repo.engineObjects(s);
     // optional scope: only pairs that involve these objects (the client sends the ones changed in this session)
     const only = Array.isArray(body(req).objectIds) ? new Set((body(req).objectIds as unknown[]).map(String)) : null;
     const todo = pairsToJudge(objects, repo.listPairJudgments(s), undefined, repo.listRelationships(s), repo.listNodes(s)).filter((p) => !only || only.has(p.a.id) || only.has(p.b.id));
@@ -39,10 +39,35 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const b = body(req);
     const aId = String(b.aId ?? ''), bId = String(b.bId ?? '');
-    const a = repo.getObject(s, aId), o = repo.getObject(s, bId);
+    // one side may be a working assumption of «فکر» (decisions.md §۵۸): it is seen by the engines as a flagged Fact, and resolved as a thought
+    const engine = repo.engineObjects(s);
+    const find = (id: string) => repo.getObject(s, id) ?? engine.find((x) => x.id === id && x.assumption);
+    const a = find(aId), o = find(bId);
     if (!a || !o) throw new RepoError('not_found', 'یکی از دو مورد پیدا نشد.');
     let impact = { count: 0, assets: [] as Array<{ id: string; title: string; reasons: string[] }> };
-    if (b.action === 'keep') {
+    const assumed = [a, o].find((x) => x.assumption);
+    if (assumed && b.action === 'keep') {
+      // keep the truth → the assumption was wrong; keep the assumption → it was right: it becomes a fact, which replaces the other side
+      const keepId = String(b.keepId ?? '');
+      if (keepId !== aId && keepId !== bId) throw new RepoError('invalid', 'مورد نگه‌داشتنی مشخص نیست.');
+      const other = keepId === aId ? o : a;
+      const reason = 'تناقض: یکی نگه داشته شد';
+      impact = repo.withImpact(s, () => {
+        if (other.assumption) { repo.reviewAssumption(s, other.id, { verdict: 'wrong', note: reason }); return; }
+        const r = repo.reviewAssumption(s, keepId, { verdict: 'right', note: reason });
+        if (r.object) repo.supersedeBy(s, other.id, r.object.id, metaOf(b, { reason }));
+      }).impact;
+      repo.savePairJudgment(s, a, o, { conflict: true, reason: 'حل‌شده توسط کاربر', resolution: `kept:${keepId}` });
+    } else if (assumed && b.action === 'separate') {
+      const moveId = String(b.moveId ?? '');
+      if (moveId !== aId && moveId !== bId) throw new RepoError('invalid', 'مورد جابه‌جاشونده مشخص نیست.');
+      const nodeId = String(b.nodeId ?? '');
+      if (moveId === assumed.id) {
+        repo.requireNode(s, nodeId);
+        impact = repo.withImpact(s, () => repo.moveThoughtToNode(s, moveId, nodeId)).impact;
+      } else impact = repo.updateObject(s, moveId, { nodeId }, metaOf(b, { kind: 'contradiction_resolved', reason: 'تناقض: هر دو درست‌اند؛ بخش‌ها جدا شد' })).impact;
+      repo.savePairJudgment(s, a, o, { conflict: false, reason: 'هر دو درست‌اند؛ بخش‌ها جدا شد', resolution: 'separated' });
+    } else if (b.action === 'keep') {
       const keepId = String(b.keepId ?? '');
       if (keepId !== aId && keepId !== bId) throw new RepoError('invalid', 'مورد نگه‌داشتنی مشخص نیست.');
       impact = repo.supersedeBy(s, keepId === aId ? bId : aId, keepId, metaOf(b, { reason: 'تناقض: یکی نگه داشته شد' })).impact;
@@ -60,13 +85,16 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       if (moveId !== aId && moveId !== bId) throw new RepoError('invalid', 'مورد جابه‌جاشونده مشخص نیست.');
       const back = String(b.nodeId ?? '');
       if (!repo.listNodes(s).some((n) => n.id === back)) throw new RepoError('invalid', 'بخش قبلی پیدا نشد.');
-      impact = repo.updateObject(s, moveId, { nodeId: back }, metaOf(b, { reason: 'واگرد جدا کردن بخش‌ها' })).impact;
+      impact = moveId === assumed?.id
+        ? repo.withImpact(s, () => repo.moveThoughtToNode(s, moveId, back)).impact
+        : repo.updateObject(s, moveId, { nodeId: back }, metaOf(b, { reason: 'واگرد جدا کردن بخش‌ها' })).impact;
       const prev = b.previous as { conflict?: unknown; reason?: unknown } | undefined;
-      const x = repo.getObject(s, aId)!, y = repo.getObject(s, bId)!;
+      const after = repo.engineObjects(s);
+      const x = repo.getObject(s, aId) ?? after.find((z) => z.id === aId)!, y = repo.getObject(s, bId) ?? after.find((z) => z.id === bId)!;
       if (prev && typeof prev.reason === 'string') repo.savePairJudgment(s, x, y, { conflict: prev.conflict !== false, reason: prev.reason });
       else repo.deletePairJudgment(s, aId, bId);
     } else throw new RepoError('invalid', 'اقدام نامعتبر است.');
-    res.json({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact });
+    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact });
   }));
 
   const coachQuota = (s: Scope) => {

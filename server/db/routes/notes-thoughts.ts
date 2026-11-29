@@ -43,6 +43,20 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const b = body(req);
     res.json({ thought: repo.resolveThought(scopeOf(req), req.params.id, { ...(typeof b.objectId === 'string' ? { objectId: b.objectId } : {}), ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}) }) });
   }));
+  /** an assumption: «رویش کار می‌کنم» on / off and its review date (docs/ux/decisions.md §۵۸) */
+  router.post('/workspaces/:wid/thoughts/:id/working', wrap((req, res) => {
+    const s = scopeOf(req); const b = body(req);
+    const reviewBy = b.reviewBy === null || b.reviewBy === '' ? null : typeof b.reviewBy === 'string' ? b.reviewBy : undefined;
+    const thought = repo.setAssumptionWork(s, req.params.id, { ...(typeof b.working === 'boolean' ? { working: b.working } : {}), ...(reviewBy !== undefined ? { reviewBy } : {}) });
+    res.json({ thought, thoughts: repo.listThoughts(s, { includeResolved: true }), stale: repo.computeStale(s) });
+  }));
+  /** the review of an assumption: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed, in history), «هنوز زود است» (a new date) */
+  router.post('/workspaces/:wid/thoughts/:id/review', wrap((req, res) => {
+    const s = scopeOf(req); const b = body(req);
+    if (!['right', 'wrong', 'later'].includes(String(b.verdict))) throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
+    const r = repo.reviewAssumption(s, req.params.id, { verdict: b.verdict as 'right' | 'wrong' | 'later', ...(typeof b.note === 'string' ? { note: b.note } : {}), ...(typeof b.reviewBy === 'string' ? { reviewBy: b.reviewBy } : {}) });
+    res.json({ ...r, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) });
+  }));
   router.get('/workspaces/:wid/thoughts/:id/history', wrap((req, res) => {
     res.json(repo.getThoughtHistory(scopeOf(req), req.params.id));
   }));
@@ -91,7 +105,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   /** «استخراج»: the note becomes Proposed objects (provenance AI Suggested) — the user confirms them later. */
   /**
    * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — always PROPOSED, with the line as its quote.
-   *   assumption → Fact (assumption = true, optional reviewBy) · open_decision → Decision · idea → Fact or Decision, the user's choice
+   *   assumption → Fact (a plain fact: «فرض» is never a kind of knowledge) · open_decision → Decision · idea → Fact or Decision
    * A question stays a question. The note itself is never rewritten.
    */
   router.post('/workspaces/:wid/notes/:id/items/convert', wrap((req, res) => {

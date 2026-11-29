@@ -8,7 +8,7 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { ContextObject, ThoughtKind } from '../../types';
 import { assumptionsDue, decisionsDue } from '../../core/assumptions';
 import { dataApi } from '../../services/dataApi';
-import { formatNumber } from '../../ui';
+import { formatJalaliDate, formatNumber } from '../../ui';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
@@ -25,7 +25,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const m = new Map<string, number>();
     const v = thinkingSpace({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes });
     for (const w of v.waiting) m.set(w.object.nodeId, (m.get(w.object.nodeId) ?? 0) + 1);
-    for (const t of v.thoughts) m.set(t.nodeId, (m.get(t.nodeId) ?? 0) + 1);
+    for (const t of [...v.due, ...v.thoughts]) m.set(t.nodeId, (m.get(t.nodeId) ?? 0) + 1);
     return m;
   }, [workspaceContexts, data?.notes, nodes, thinking]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
@@ -92,8 +92,29 @@ export function useThinkingItems(p: AppCoreScope) {
     patch((d) => ({ ...d, nodes: r.nodes, notes: r.notes, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: `${formatNumber(r.created.length)} بخش ساخته شد؛ یادداشت اصلی همان‌جا ماند.` });
   };
+  // ── an assumption: two states and a three-way review, all in «فکر» (decisions.md §۵۸) ──
+  const handleAssumptionWork = async (thoughtId: string, input: { working?: boolean; reviewBy?: string | null }): Promise<boolean> => {
+    const r = await attempt(() => dataApi.setAssumptionWork(wid, thoughtId, input));
+    if (!r) return false;
+    patch((d) => ({ ...d, thoughts: r.thoughts, stale: r.stale }));
+    toast.show({ intent: 'success', message: input.working === true
+      ? 'رویش کار می‌کنی؛ در «فکر» می‌ماند و در بسته‌ها با برچسب «فرض، نه واقعیت» می‌آید.'
+      : input.working === false ? 'دوباره یک فرض خام است؛ دیگر به بسته‌ها نمی‌رود.' : 'تاریخ بازبینی ثبت شد.' });
+    return true;
+  };
+  const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string): Promise<boolean> => {
+    const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }));
+    if (!r) return false;
+    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts, changes: r.changes, stale: r.stale }));
+    toast.show({ intent: 'success', message: verdict === 'right'
+      ? 'درست بود: حالا یک واقعیت در «حقیقت» است و ردپای «از فرض آمد» را دارد.'
+      : verdict === 'wrong' ? 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.'
+      : `هنوز زود است: بازبینی بعدی ${r.thought.reviewBy ? formatJalaliDate(r.thought.reviewBy) : 'بعداً'}.` });
+    return true;
+  };
   // due: assumptions to look at again, decisions that ask «نتیجه چه شد؟»
-  const dueAssumptions = useMemo(() => assumptionsDue(data?.objects ?? [], new Date()), [data?.objects]);
+  // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions.md §۵۸)
+  const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
-  return { thinking, openCounts, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
+  return { thinking, openCounts, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
 }

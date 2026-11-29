@@ -42,7 +42,6 @@ export const scopeFields = (i: { reach?: unknown; validUntil?: unknown }): Pick<
   ...(typeof i.validUntil === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.validUntil) ? { validUntil: i.validUntil } : {}),
 });
 
-/** the assumption flag, its review date and a decision record from client input (only valid, non-empty values survive) */
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const str = (v: unknown, max = 600) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 /** a decision's expectation of a Metric: a metric id, a direction, an optional finite target and the date it is looked at */
@@ -69,9 +68,11 @@ export function cleanFacets(v: unknown): string[] | undefined {
   const out = [...new Set(v.map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 40) : '')).filter(Boolean))].slice(0, 8);
   return out.length ? out : undefined;
 }
-export const thinkingFields = (i: { type?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown }): Pick<ContextObject, 'assumption' | 'reviewBy' | 'record'> => ({
-  ...(i.assumption === true && i.type === 'Fact' ? { assumption: true } : {}),
-  ...(typeof i.reviewBy === 'string' && DATE.test(i.reviewBy) && i.assumption === true && i.type === 'Fact' ? { reviewBy: i.reviewBy } : {}),
+/**
+ * A Decision's record from client input. An object is never an assumption any more (assumptions live in «فکر», decisions.md
+ * §۵۸): `assumption` / `reviewBy` from an old client are dropped here, so no write path can put one back into «حقیقت».
+ */
+export const thinkingFields = (i: { type?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown }): Pick<ContextObject, 'record'> => ({
   ...(i.type === 'Decision' && cleanRecord(i.record) ? { record: cleanRecord(i.record) } : {}),
 });
 
@@ -102,6 +103,10 @@ export const rowToThought = (r: Record<string, unknown>, about?: { objectIds: st
   ...(r.source_state ? { sourceState: r.source_state as 'line_deleted' | 'note_deleted' } : {}),
   ...(about?.objectIds?.length ? { aboutObjectIds: about.objectIds } : {}),
   ...(about?.nodeIds?.length ? { aboutNodeIds: about.nodeIds } : {}),
+  ...(r.working_since ? { workingSince: r.working_since as string } : {}),
+  ...(r.review_by ? { reviewBy: r.review_by as string } : {}),
+  ...(r.refuted_at ? { refutedAt: r.refuted_at as string } : {}),
+  ...(typeof r.version === 'number' && r.version > 1 ? { version: r.version } : {}),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
 });
 export const rowToFile = (r: Record<string, unknown>, chunkCount: number): StoredFile => ({

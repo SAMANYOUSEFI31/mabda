@@ -108,7 +108,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   };
 
   // «مورد دانش» (components.md, patterns.md §۲): hanging nuqta · headline · reading text · one trace line. No box, no type colour.
-  // What the engines say about it (needs review, an assumption, where it applies) goes to the margin as one sentence, not a chip.
+  // What the engines say about it (needs review, where it applies) goes to the margin as one sentence, not a chip.
   // the deterministic contradiction engine (same topic, different amounts…): both sides carry the conflict dot and say who the other is
   const conflictWith = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
   const nodeName = (id: string) => labelOf(nodes, id, '');
@@ -146,7 +146,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           <p className="body-reading text-pretty text-text-default">{obj.content}</p>
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );
@@ -169,7 +169,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
     const notesOpen = openNotes.has(node.id);
-    // the truth: approved knowledge only (a confirmed assumption stays, with its badge — it IS approved and the AI reads it in its own section)
+    // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
