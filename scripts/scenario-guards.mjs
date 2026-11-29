@@ -644,7 +644,7 @@ try {
     await ctx.close();
   }
 
-  step('§۵۸ · a new space: the kind picks which templates are offered, the template picks the tree (live preview), examples land in their own branch');
+  step('§۵۹ · a new space: the kind picks which templates are offered, the template picks the tree (live preview), examples land in their own branch');
   {
     const { ctx, page } = await open(390, 844);
     await page.getByRole('button', { name: /^فضا: / }).first().click();

@@ -53,7 +53,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                   ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }, { divider: true }] : []),
                   { label: 'افزودن فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) },
                   ...(data.files.length ? [{ label: `فایل‌ها (${formatNumber(data.files.length)})`, icon: 'Paperclip' as const, onSelect: () => setFilesOpen(true) }] : []),
-                  // her own saved sections (§۵۳ ۱۱, §۵۸): a space's starting tree is chosen when it is made, not here
+                  // her own saved sections (§۵۳ ۱۱, §۵۹): a space's starting tree is chosen when it is made, not here
                   { label: 'قالب‌های بخش', icon: 'LayoutTemplate', onSelect: () => setIsStarterOpen(true) },
                   { divider: true },
                   { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: () => setArchiveOpen(true) },

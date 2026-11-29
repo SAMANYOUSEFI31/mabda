@@ -1,5 +1,5 @@
 /**
- * The start templates a new space can begin from (decisions §۵۸). What the space is for (`WorkspacePurpose`) and which tree it starts
+ * The start templates a new space can begin from (decisions §۵۹). What the space is for (`WorkspacePurpose`) and which tree it starts
  * with are two choices: the kind picks WHICH templates are offered (a personal space is never offered a shop), the template picks the
  * tree. Every kind ends with «بدون قالب». The first template of a kind is its default, so the first-run screen can start in one tap.
  *
@@ -90,7 +90,7 @@ export function templatePreview(t: StartTemplate): Array<{ label: string; depth:
 }
 
 /**
- * What a brand-new space's Home offers as its first step (decisions §۵۸, research: Hoosha and Notion open on starting points, not a
+ * What a brand-new space's Home offers as its first step (decisions §۵۹, research: Hoosha and Notion open on starting points, not a
  * blank page): one example sentence that fits THIS template, and the template's first sections as places to write the first thought.
  * Static text written by us, never generated; a section she already deleted is not offered, one she renamed is offered by HER name.
  */

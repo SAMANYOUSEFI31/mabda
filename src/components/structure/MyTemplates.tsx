@@ -5,7 +5,7 @@
 
 /**
  * «قالب‌های من»: a section saved as a template («ذخیره به‌عنوان قالب») and brought into a space again. It lived in the workstream
- * library; that library is not a place any more (docs/product-scope.md), so it is the heart of «قالب‌های بخش» (decisions §۵۸), the way to add a
+ * library; that library is not a place any more (docs/product-scope.md), so it is the heart of «قالب‌های بخش» (decisions §۵۹), the way to add a
  * tree. A saved workstream template stays stored (the workshop is frozen, not deleted) and is listed only where `kinds` asks.
  */
 

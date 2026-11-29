@@ -1076,7 +1076,7 @@ test('migration 31: untouched examples (first-run spaces, showcase) become «Sam
   db.close();
 });
 
-test('a new space starts from the template she chose for its kind; examples only when asked, each in its own branch (decisions §۵۸)', () => {
+test('a new space starts from the template she chose for its kind; examples only when asked, each in its own branch (decisions §۵۹)', () => {
   const db = openDatabase(':memory:'); const repo = new Repo(db);
   const shop = repo.saveWorkspace(U, { ...ws('shop'), purpose: 'work', startTemplate: 'insta_shop', withSamples: true } as Workspace);
   assert.equal(shop.startTemplate, 'insta_shop');

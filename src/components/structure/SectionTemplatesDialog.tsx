@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * «قالب‌های بخش» (decisions §۵۸): what is left in a space that already has its tree. A section she saved as a template comes in UNDER A
+ * «قالب‌های بخش» (decisions §۵۹): what is left in a space that already has its tree. A section she saved as a template comes in UNDER A
  * SECTION SHE PICKS (NodePicker), never guessed. The tree a space starts with is chosen when the space is made, not here; the old
  * «اسکلت شروع» poured a kind of business's examples into whatever tree was there (into the first root of a personal space).
  */

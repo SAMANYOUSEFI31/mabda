@@ -130,7 +130,7 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
           />
           {!started && (() => {
             // §۳۷، §۴۸: the shortest way to the first real thing is writing it, not a wizard: «شروع سریع» waits in the account menu.
-            // §۵۸: the example and the places fit the template the space was made from (a shop is not asked about allergies)
+            // §۵۹: the example and the places fit the template the space was made from (a shop is not asked about allergies)
             const first = firstSteps(data?.workspace.purpose, data?.workspace.startTemplate, new Map(nodes.map((n) => [n.id, n.label])));
             return (
               <EmptyState

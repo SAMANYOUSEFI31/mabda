@@ -68,7 +68,7 @@ export const BLANK_START: StartTemplate = {
 
 /**
  * What a space is for (audience.md): picks the guide texts, the quick-start questions, the workstreams and WHICH start templates
- * are offered (src/core/spaceTemplates.ts). It no longer fixes the tree: the start template is a separate choice (decisions §۵۸).
+ * are offered (src/core/spaceTemplates.ts). It no longer fixes the tree: the start template is a separate choice (decisions §۵۹).
  * «دیگر» is a space outside the three; it was stored as 'empty' before (read through `purposeOf`). Absent = work, as before.
  */
 export type WorkspacePurpose = 'personal' | 'work' | 'project' | 'other';

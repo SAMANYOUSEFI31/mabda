@@ -4,7 +4,7 @@
  * to every AI path and engine (repo.listObjects), until she writes her own over it. Texts are examples of the SHAPE of a good answer.
  *
  * Every example names a node key OF ITS OWN TEMPLATE, so it lands exactly where it belongs: the tree is brand new when they are
- * placed (no guessing at the ids of a tree she may have changed; the old «اسکلت شروع» did, decisions §۵۸). The root key is
+ * placed (no guessing at the ids of a tree she may have changed; the old «اسکلت شروع» did, decisions §۵۹). The root key is
  * `business` and the keys `brand`, `content`, `product`, `offer` mean what they mean in the default work tree, so the workflow
  * and quick-start hints that name them still find their place.
  */

@@ -6,7 +6,7 @@ import type { WorkspacePurpose } from '../../core/specs';
 import { templatePreview, templatesFor } from '../../core/spaceTemplates';
 
 /**
- * What a new space is for, and the tree it starts with: two choices, not one (decisions §۵۸).
+ * What a new space is for, and the tree it starts with: two choices, not one (decisions §۵۹).
  *  • «این فضا برای چیست؟» picks the wording and WHICH start templates are offered (a personal space is never offered a shop).
  *  • «ساختار شروع» picks the tree, with a live preview of the sections it makes; the kind's default is already chosen and
  *    «بدون قالب» is always the last option. On the first-run screen the list stays folded behind «ساختار دیگر» (Hick): the default
@@ -37,7 +37,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
       <input type="hidden" name="purpose" value={purpose} />
       <input type="hidden" name="startTemplate" value={chosen.id} />
       <input type="hidden" name="withSamples" value={withSamples && chosen.samples.length ? '1' : ''} />
-      <div ref={box} className={choosing && options.length > 1 ? 'grid gap-stack-md sm:grid-cols-2' : 'flex flex-col gap-stack-sm'} data-testid="space-start">
+      <div ref={box} className={!entry && options.length > 1 ? 'grid gap-stack-md sm:grid-cols-2' : 'flex flex-col gap-stack-sm'} data-testid="space-start">
         {options.length > 1 && choosing ? (
           <RadioGroup
             legend="ساختار شروع" value={chosen.id} onChange={(id) => { setTemplateId(id); setWithSamples(false); }}
@@ -50,7 +50,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
           </div>
         )}
         <div className="flex flex-col gap-stack-md">
-          <TreePreview t={chosen} compact={!choosing} />
+          <TreePreview t={chosen} compact={!!entry} />
           {!entry && chosen.samples.length > 0 && (
             <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه دانش تو؛ هر وقت خواستی همه را با هم پاک می‌کنی." />
           )}

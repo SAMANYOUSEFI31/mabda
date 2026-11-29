@@ -414,7 +414,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   const emptyName = `خالی ${size.name}`;
   await spaceItem('فضای تازه…');
   await page.getByRole('radio', { name: 'کسب‌وکار' }).click(); await page.getByLabel('نام فضا', { exact: true }).fill(emptyName);
-  // the kind picks which start templates are offered; the chosen one shows the sections it makes (decisions §۵۸)
+  // the kind picks which start templates are offered; the chosen one shows the sections it makes (decisions §۵۹)
   await page.getByRole('dialog').getByRole('radio', { name: /فروشگاه آنلاین/ }).click(); await shoot('dialog-new-space');
   await page.getByRole('dialog').getByRole('radio', { name: /کسب‌وکار محصولی/ }).click();
   await page.getByRole('button', { name: 'افزودن فضا' }).click();
