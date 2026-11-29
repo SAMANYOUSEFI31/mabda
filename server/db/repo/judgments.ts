@@ -34,4 +34,8 @@ export const judgmentsMethods = {
     this.db.prepare('INSERT OR REPLACE INTO contradiction_judgments (user_id, workspace_id, pair_key, a_id, a_version, b_id, b_version, conflict, reason, resolution, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
       .run(s.userId, s.workspaceId, pairKey(a.id, b.id), lo.id, lo.version, hi.id, hi.version, j.conflict ? 1 : 0, j.reason, j.resolution ?? null, now());
   },
+  /** forget the verdict on a pair (the undo of a user resolution that had no verdict before it) */
+  deletePairJudgment(this: Repo, s: Scope, aId: string, bId: string) {
+    this.db.prepare('DELETE FROM contradiction_judgments WHERE user_id = ? AND workspace_id = ? AND pair_key = ?').run(s.userId, s.workspaceId, pairKey(aId, bId));
+  },
 };

@@ -13,7 +13,7 @@ test('whole tree: title is H1, nodes H2, objects H3; labels are Persian', () => 
   const md = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [o({})], title: 'کارگاه' });
   assert.match(md, /^# کارگاه\n/);
   assert.match(md, /\n## کسب‌وکار\n/);
-  assert.match(md, /\n### مخاطب اصلی\n\n_تصمیم · تأییدشده · نسخهٔ ۲_\n\nفریلنسرها/);
+  assert.match(md, /\n### مخاطب اصلی\n\n_تصمیم، تأییدشده، نسخهٔ ۲_\n\nفریلنسرها/);
   assert.match(md, /#### برند و پیام|### برند و پیام/);
 });
 
@@ -81,7 +81,7 @@ test('the linear Markdown has no references unless asked; «با ارجاع‌ه
 test('«آخرین تأیید» is added to the meta line only when it is not the current version', () => {
   const objs = [o({ id: 'a', nodeId: 'brand', version: 5, status: 'Needs Review' }), o({ id: 'b', nodeId: 'brand', version: 2 })];
   const md = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: objs, nodeId: 'brand', approvals: { a: { version: 3 }, b: { version: 2 } } });
-  assert.match(md, /نسخهٔ ۵ · آخرین تأیید: نسخهٔ ۳_/);
+  assert.match(md, /نسخهٔ ۵، آخرین تأیید: نسخهٔ ۳_/);
   assert.equal((md.match(/آخرین تأیید/g) ?? []).length, 1);
 });
 

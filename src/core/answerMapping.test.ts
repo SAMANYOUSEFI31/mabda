@@ -95,3 +95,23 @@ test('the product word «خط قرمز» (and «قید») is read as a red line 
     assert.equal(blocks?.[0]?.title, 'تخفیف نمی‌دهیم');
   }
 });
+
+test('سؤالِ پاسخ یک فکر است، نه دانش: بخشش را مثل دانش تازه پیدا می‌کنیم (گفته‌شده، شبیه، هیچ)؛ پاراگراف فقط پیشنهاد جا می‌گیرد', () => {
+  const named = mapBlock(blk('بخش: برند\nلحن را برای جوان‌ترها عوض کنیم؟', 'لحن', 'question'), { objects, nodes });
+  assert.deepEqual([named.action, named.nodeId, named.basis], ['new', 'brand', 'explicit']);
+  const near = mapBlock(blk('اشتراک ماهانه را گران‌تر کنیم؟', 'قیمت اشتراک ماهانه', 'question'), { objects, nodes });
+  assert.deepEqual([near.action, near.nodeId, near.basis], ['new', 'price', 'similar']);
+  const none = mapBlock(blk('هوا فردا چطور است؟', 'هوا', 'question'), { objects, nodes });
+  assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
+  const para = mapBlock(blk('اشتراک ماهانه را باید بازبینی کرد', 'متن', 'paragraph'), { objects, nodes });
+  assert.deepEqual([para.action, para.nodeId], ['ignore', 'price'], 'a paragraph is not saved unless she asks; its section is ready if she does');
+  assert.equal(mapBlock(blk('خروجی', 'خروجی', 'asset'), { objects, nodes }).action, 'ignore');
+});
+
+test('بخشی که پاسخ نام برده و نیست: ساختنش پیشنهاد می‌شود، زیر والدی که پیدا شد', () => {
+  const r = mapBlock(blk('بخش: آفر / قیمت ویژه\nقیمت ویژهٔ نوروز ده درصد کمتر است', 'تخفیف نوروز'), { objects, nodes });
+  assert.deepEqual([r.action, r.nodeId, r.newSection], ['new', '', { label: 'قیمت ویژه', parentId: 'offer' }]);
+  const q = mapBlock(blk('بخش: سفر\nبه کجا برویم؟', 'مقصد', 'question'), { objects, nodes });
+  assert.deepEqual([q.action, q.newSection], ['new', { label: 'سفر' }]);
+  assert.equal(mapBlock(blk('بخش: برند\nلحن گرم', 'لحن'), { objects, nodes }).newSection, undefined, 'an existing section is not made again');
+});

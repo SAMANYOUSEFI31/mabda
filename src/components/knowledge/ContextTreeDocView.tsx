@@ -93,6 +93,15 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const toggleAll = (id: string) => setShowAllIn((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const quick = (id: string) => quickMoves(nodes, id);
   const toggleNotes = (id: string) => setOpenNotes((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  /** «افزودن یادداشت به این بخش»: the notes open (never toggled shut) and the new note's field takes the focus */
+  const writeNote = (id: string) => {
+    setOpenNotes((s) => (s.has(id) ? s : new Set(s).add(id)));
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = document.querySelector<HTMLElement>(`[data-notes-for="${CSS.escape(id)}"]`);
+      box?.scrollIntoView({ block: 'nearest' });
+      [...(box?.querySelectorAll<HTMLTextAreaElement>('textarea') ?? [])].pop()?.focus();
+    }));
+  };
 
   // «مورد دانش» (components.md, patterns.md §۲): hanging nuqta · headline · reading text · one trace line. No box, no type colour.
   // What the engines say about it (needs review, an assumption, where it applies) goes to the margin as one sentence, not a chip.
@@ -190,6 +199,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { label: 'خواندن سند', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
                 ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
                 { divider: true },
+                // a section is where she writes, not only where she reads (the user, 2026-11-28): a thought or a note for THIS section
+                // starts here, without a trip to «فکر» and back; the three «افزودن … به این بخش» sit together
+                { label: 'افزودن فکر به این بخش', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
+                { label: 'افزودن یادداشت به این بخش', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 { label: 'افزودن فایل به این بخش', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },
                 { label: 'افزودن زیربخش', icon: 'Plus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
                 ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),

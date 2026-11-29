@@ -153,6 +153,24 @@ export const metricsMethods = {
     return this.getMeasurement(s, id)!;
   },
 
+  /** «واگرد» of a removal: the same row back, as it was (id, status, source), never a new reading */
+  restoreMeasurement(this: Repo, s: Scope, m: { id: string; metricId: string; value: unknown; at: unknown; note?: unknown; source?: unknown; status?: unknown; decisionId?: unknown; createdAt?: unknown }, meta?: ChangeMeta): Measurement {
+    const metric = this.getMetric(s, m.metricId);
+    if (!metric) throw new RepoError('not_found', 'عدد پیدا نشد.');
+    if (this.getMeasurement(s, m.id)) return this.getMeasurement(s, m.id)!;
+    if (typeof m.value !== 'number' || !Number.isFinite(m.value)) throw new RepoError('invalid', 'مقدار باید عدد باشد.');
+    if (typeof m.at !== 'string' || !isIsoDate(m.at)) throw new RepoError('invalid', 'تاریخ معتبر نیست.');
+    const source = (['manual', 'csv', 'extracted', 'mcp'] as string[]).includes(String(m.source)) ? String(m.source) : 'manual';
+    const status = m.status === 'Proposed' ? 'Proposed' : 'Confirmed';
+    const note = typeof m.note === 'string' && m.note.trim() ? m.note.trim().slice(0, 300) : null;
+    const created = typeof m.createdAt === 'string' ? m.createdAt : now();
+    this.db.transaction(() => {
+      this.db.prepare('INSERT INTO measurements (id, user_id, workspace_id, metric_id, value, at, note, source, status, decision_id, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(m.id, s.userId, s.workspaceId, m.metricId, m.value, m.at, note, source, status, typeof m.decisionId === 'string' ? m.decisionId : null, created);
+      this.recordChange(s, { objectId: `metric:${m.metricId}`, fromVersion: 1, toVersion: 1, kind: 'measurement_added', meta: { actor: 'user', reason: 'واگرد حذف عدد', ...meta }, after: { measurementId: m.id, value: m.value, at: m.at, source } });
+    })();
+    return this.getMeasurement(s, m.id)!;
+  },
+
   removeMeasurement(this: Repo, s: Scope, id: string, meta?: ChangeMeta) {
     const m = this.getMeasurement(s, id);
     if (!m) throw new RepoError('not_found', 'عدد پیدا نشد.');

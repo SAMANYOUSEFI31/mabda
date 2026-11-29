@@ -30,6 +30,18 @@ export interface BlockMapping {
   staleRef?: boolean;
   /** the item's text without the «Ref:» / «Section:» lines */
   body: string;
+  /** the answer named a section that is not in the tree: a NEW section to make for it (her choice), under the named parent if that one exists */
+  newSection?: { label: string; parentId?: string };
+}
+
+const SEP = /\s*(?:\/|›|»|«|>|←|\\)\s*/;
+/** «بخش: آفر / قیمت ویژه» where «قیمت ویژه» does not exist: suggest it, under «آفر» when that one is found */
+export function missingSection(nodes: TreeNode[], place: string): { label: string; parentId?: string } | undefined {
+  const segs = place.split(SEP).map((x) => x.trim()).filter(Boolean);
+  if (!segs.length) return undefined;
+  const label = segs[segs.length - 1].slice(0, 80);
+  const parent = segs.length > 1 ? nodeByPath(nodes, segs.slice(0, -1).join(' / ')) : undefined;
+  return { label, ...(parent ? { parentId: parent.id } : {}) };
 }
 
 export interface MapContext { objects: ContextObject[]; nodes: TreeNode[]; /** what the answer's pack was built from (absent = the answer has no pack) */ pack?: UsedContextRef[] | null }
@@ -77,7 +89,24 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   const meta = extractMeta(block.markdown);
   const body = meta.body || block.markdown;
   const base = { blockId: block.id, body };
-  if (!isContextKind(block.kind)) return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+  if (!isContextKind(block.kind)) {
+    // a question of the answer (or a paragraph she wants to keep) is not knowledge: it is a THOUGHT, which is hers and never truth,
+    // so it needs no approval to be written down (the user, 2026-11-28). It still needs a home: the section the answer named, else
+    // where similar knowledge lives, else none (the same rules as new knowledge, below)
+    if (block.kind !== 'question' && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+    const place = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
+    if (place) return { ...base, action: block.kind === 'question' ? 'new' : 'ignore', nodeId: place.id, basis: 'explicit', reason: `بخش را پاسخ گفته: «${meta.place}».` };
+    const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
+    if (fresh) return { ...base, action: block.kind === 'question' ? 'new' : 'ignore', nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.` };
+    const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
+    const tt = titleTokens(`${block.title} ${body}`);
+    const votes = new Map<string, number>();
+    for (const o of pool) { const sc = jaccard(tt, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
+    const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+    const action = block.kind === 'question' ? 'new' : 'ignore';
+    if (top) return { ...base, action, nodeId: top[0], basis: 'similar', reason: `بخش «${ctx.nodes.find((n) => n.id === top[0])?.label ?? ''}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.` };
+    return { ...base, action, nodeId: '', basis: 'none', reason: 'بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.' };
+  }
   const byId = new Map(ctx.objects.map((o) => [o.id, o]));
   const placed = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
   const placeNote = meta.place && !placed ? ` بخش «${meta.place}» که در پاسخ آمده پیدا نشد.` : '';
@@ -124,6 +153,8 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   const votes = new Map<string, number>();
   for (const x of scored.slice(0, 3)) votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score);
   const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+  const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
+  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش را پیشنهاد دادیم.` };
   if (top) { const label = ctx.nodes.find((n) => n.id === top[0])?.label ?? ''; return { ...base, action: 'new', nodeId: top[0], basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${label}» را چون موارد مشابه آنجاست پیشنهاد دادیم.${placeNote}` }; }
   return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${placeNote}` };
 }

@@ -13,11 +13,12 @@ const OUT = process.env.SCREENS_OUT || 'docs/screens';
 mkdirSync(OUT, { recursive: true });
 
 // a phone is a phone: touch and no hover (a 390 shot taken with a mouse showed hover, keyboard hints and focus rings no phone shows)
-const SIZES = process.env.ALL_WIDTHS
+const SIZES_ALL = process.env.ALL_WIDTHS
   ? [[320, 640], [360, 740], [390, 844], [430, 932], [844, 390], [768, 1024], [1024, 768], [1280, 900], [1440, 900], [1920, 1080]].map(([width, height]) => ({ name: String(width) + (width > height ? 'l' : ''), width, height, touch: Math.min(width, height) < 600 }))
   // plus a short laptop and a short phone: menus and dialogs that fit 900/844 can still break at 768/667 (implementation-plan 0.7)
   // plus 768 (day and night, for the gallery), 1440, 1920 and 2560 (light only: the app frame is centred past 1440): no page, dialog, sheet or tab bar may scroll sideways, or a tab bar up and down, at any of the five widths
   : [{ name: '390', width: 390, height: 844, touch: true }, { name: '1280', width: 1280, height: 900 }, { name: '1024', width: 1024, height: 768, touch: true }, { name: '390s', width: 390, height: 667, touch: true }, { name: '768', width: 768, height: 1024 }, { name: '1440', width: 1440, height: 900, lightOnly: true }, { name: '1920', width: 1920, height: 1080, lightOnly: true }, { name: '2560', width: 2560, height: 1440, lightOnly: true }, { name: '844l', width: 844, height: 390, touch: true }].filter((s) => !process.env.ONLY || process.env.ONLY.split(',').includes(s.name));
+const SIZES = process.env.ALL_WIDTHS && process.env.ONLY ? SIZES_ALL.filter((s) => process.env.ONLY.split(',').includes(s.name)) : SIZES_ALL;
 const TABS = [
   { id: 'home', label: 'خانه' },
   { id: 'context', label: 'حقیقت', desktopLabel: 'حقیقت' },
@@ -26,7 +27,7 @@ const TABS = [
 ];
 
 const audit = () => {
-  const out = { overflow: null, tiny: [], smallBody: [], touch: [], contrast: [], edges: [], canvas: [], overlap: [], clipped: [], primaries: 0, dimmedChecked: 0 };
+  const out = { overflow: null, tiny: [], smallBody: [], touch: [], contrast: [], edges: [], canvas: [], overlap: [], clipped: [], primaries: 0, dimmedChecked: 0, wrapped: [] };
   // contrast: composite ancestor backgrounds, compare with text color (WCAG relative luminance)
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
   const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
@@ -214,6 +215,11 @@ const audit = () => {
       if (!marker || parseFloat(marker.getAttribute('markerWidth')) < 10) out.edges.push(`${kind}: arrow head too small`);
     }
   }
+  // a view switch or tab bar is one row at every width (typography.md «گوشی کوچک»: adapt, then wrap): a second row is a finding
+  for (const t of document.querySelectorAll('.mb-tabs')) {
+    const tabs = [...t.querySelectorAll(':scope > .mb-tab')].filter((e) => e.getBoundingClientRect().width > 0);
+    if (tabs.length > 1 && new Set(tabs.map((e) => Math.round(e.getBoundingClientRect().top))).size > 1) out.wrapped.push(`${t.getAttribute('aria-label') ?? 'tabs'}: ${tabs.map((e) => e.textContent.trim()).join('، ')}`);
+  }
   // the bar and the page are one unit (layout.md «قاب برنامه»): the page frame starts one page padding from the side bar at every
   // width, never floating in the middle of what the bar leaves (it was 603px from the bar at 2560); the unit is centred past the cap
   const bar = [...document.querySelectorAll('aside')].find((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).position === 'sticky');
@@ -253,8 +259,8 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
     await page.screenshot({ path: `${OUT}/${name}-${size.name}.png`, fullPage: false });
     const r = await page.evaluate(audit);
     if (r.dimmedChecked) console.log(`  [${size.name}] ${name}: ${r.dimmedChecked} dimmed card titles measured`);
-    const bad = r.overflow || r.scrollX.length || r.tiny.length || r.smallBody.length || r.touch.length || r.contrast.length || r.edges.length || r.canvas.length || r.overlap.length || r.clipped.length || r.primaries > 1;
-    if (bad) { problems++; console.log(`\n[${size.name}] ${name}`); if (r.overflow) console.log('  overflow-x:', r.overflow); if (r.primaries > 1) console.log('  primary buttons visible:', r.primaries); for (const k of ['scrollX', 'tiny', 'smallBody', 'touch', 'contrast', 'edges', 'canvas', 'overlap', 'clipped']) if (r[k].length) console.log(`  ${k}:`, [...new Set(r[k])].slice(0, 8).join(' | ')); }
+    const bad = r.overflow || r.scrollX.length || r.tiny.length || r.smallBody.length || r.touch.length || r.contrast.length || r.edges.length || r.canvas.length || r.overlap.length || r.clipped.length || r.wrapped.length || r.primaries > 1;
+    if (bad) { problems++; console.log(`\n[${size.name}] ${name}`); if (r.overflow) console.log('  overflow-x:', r.overflow); if (r.primaries > 1) console.log('  primary buttons visible:', r.primaries); for (const k of ['scrollX', 'tiny', 'smallBody', 'touch', 'contrast', 'edges', 'canvas', 'overlap', 'clipped', 'wrapped']) if (r[k].length) console.log(`  ${k}:`, [...new Set(r[k])].slice(0, 8).join(' | ')); }
   };
   const goTab = async (t) => {
     const mobile = size.width < 768;

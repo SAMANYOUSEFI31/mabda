@@ -65,6 +65,10 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   // itself is still on its way (src/ui/pageTransition.ts); once the page arrives, or anything else changes the page, the real one rules.
   // Kept here, not in the app state, so the press re-renders only the bars, never the page being left
   const [asked, setAsked] = useState<{ tab: string; from: string } | null>(null);
+  // the ask lasts only until the page moves: once the page is anywhere other than where she was, the real page rules. Kept only by
+  // `from`, a stale ask came back to life when another way (Truth's «روی این بخش فکر کنیم», a Home link, search) led back to the
+  // page she had pressed away from, and the bars marked the page she was no longer on
+  useEffect(() => { if (asked && asked.from !== p.activeTab) setAsked(null); }, [asked, p.activeTab]);
   const activeTab = asked && asked.from === p.activeTab ? asked.tab : p.activeTab;
   const onTabChange = (tab: string) => { setAsked({ tab, from: p.activeTab }); p.onTabChange(tab); };
   const [drawer, setDrawer] = useState(false);
