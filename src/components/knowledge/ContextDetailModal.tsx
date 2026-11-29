@@ -84,7 +84,7 @@ interface ContextDetailModalProps {
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
   /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions.md §۵۸) */
-  onWriteAsAssumption?: (text: string, nodeId: string) => void;
+  onWriteAsAssumption?: (text: string, nodeId?: string) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
   titleOf?: (id: string) => string;
@@ -533,7 +533,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!object && onWriteAsAssumption && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
             <span>هنوز مطمئن نیستی؟ فرض جایش در «فکر» است.</span>
-            <Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={() => onWriteAsAssumption(content, nodeId)}>به‌جایش فرض بنویس</Button>
+            <Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(content, nodePicked ? nodeId : undefined); }}>به‌جایش فرض بنویس</Button>
           </p>
         )}
         {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}

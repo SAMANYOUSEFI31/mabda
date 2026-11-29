@@ -136,6 +136,8 @@ for (const { width: w0, height, touch, rail } of SIZES) {
   // a phone is a phone: touch, and the system's overlay scrollbars that take no room (a desktop window keeps its classic bar)
   const ctx = await browser.newContext({ viewport: { width, height }, locale: 'fa-IR', ...(touch ? { isMobile: true, hasTouch: true } : {}) });
   const page = await ctx.newPage();
+  // a click on something closed or disabled must fail fast (`.click().catch(() => {})` otherwise waits 30 s each and the run never ends); navigation keeps a long timeout
+  page.setDefaultTimeout(2500); page.setDefaultNavigationTimeout(30000);
   // TEXT=200: the browser's own text size at 200% (WCAG 1.4.4); the page zoom at 200% is the 640×450 size (a 1280×900 window)
   if (process.env.TEXT) await page.addInitScript((p) => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = `${p}%`; }); }, Number(process.env.TEXT));
   await page.goto(BASE, { waitUntil: 'networkidle' });
@@ -349,6 +351,8 @@ if (SIZES.some((s) => s.touch && s.width < 768)) {
     document.addEventListener('focusout', () => setTimeout(() => set(false), 30));
   });
   const page = await ctx.newPage();
+  // a click on something closed or disabled must fail fast (`.click().catch(() => {})` otherwise waits 30 s each and the run never ends); navigation keeps a long timeout
+  page.setDefaultTimeout(2500); page.setDefaultNavigationTimeout(30000);
   await page.goto(BASE, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
   const seen = (where) => page.evaluate((where) => {
     const a = document.activeElement, r = a?.getBoundingClientRect(), nav = document.querySelector('.mb-bottomnav.is-fixed');
