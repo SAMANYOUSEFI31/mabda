@@ -249,8 +249,18 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   }, []);
   useEffect(() => () => window.clearTimeout(peekTimer.current), []);
   const focusSet = useMemo(() => (selection.length ? selSet : peek ? new Set([peek]) : selSet), [selection.length, selSet, peek]);
-  const emphasized = useMemo(() => new Set(scene.edges.filter((e) => focusSet.has(e.influencer) || focusSet.has(e.influenced)).map((e) => e.id)), [scene.edges, focusSet]);
-  const neighbours = useMemo(() => { const n = new Set<string>(); for (const e of scene.edges) { if (focusSet.has(e.influencer)) n.add(e.influenced); if (focusSet.has(e.influenced)) n.add(e.influencer); } return n; }, [scene.edges, focusSet]);
+  // what the focused card shakes: everything DOWNSTREAM of it, however far (a change of X reaches the decisions on decisions on X),
+  // and what it rests on, one step up. The inspector says it in words (influenceSummary); here the whole chain stays lit
+  const downstream = useMemo(() => {
+    const out = new Set<string>();
+    const next = new Map<string, string[]>();
+    for (const e of scene.edges) next.set(e.influencer, [...(next.get(e.influencer) ?? []), e.influenced]);
+    const walk = [...focusSet];
+    while (walk.length) for (const t of next.get(walk.pop()!) ?? []) if (!out.has(t) && !focusSet.has(t)) { out.add(t); walk.push(t); }
+    return out;
+  }, [scene.edges, focusSet]);
+  const emphasized = useMemo(() => new Set(scene.edges.filter((e) => focusSet.has(e.influencer) || focusSet.has(e.influenced) || downstream.has(e.influencer)).map((e) => e.id)), [scene.edges, focusSet, downstream]);
+  const neighbours = useMemo(() => { const n = new Set<string>(downstream); for (const e of scene.edges) { if (focusSet.has(e.influenced)) n.add(e.influencer); } return n; }, [scene.edges, focusSet, downstream]);
   const obstacles = useMemo(() => scene.items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })), [scene.items]);
   const routed = useMemo(() => {
     const budget = edgeBudget(lod);

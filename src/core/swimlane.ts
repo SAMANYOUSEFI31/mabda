@@ -26,6 +26,10 @@ import { childrenOf, primaryDepth } from './nodeTree';
 import { openThoughts } from './thinkingSpace';
 import { formatNumber } from '../ui/format';
 
+/** inside one cell, what binds comes first: red lines, then decisions, then facts (read top-down, the map shows what governs what
+ *  even before any «وابسته به» is drawn) */
+const GOVERNS: Record<string, number> = { Constraint: 0, Decision: 1, Fact: 2 };
+
 export const CARD_W = 220;
 export const CARD_H = 120;
 export const GAP_X = 96;
@@ -177,7 +181,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     if (list.length === 0 && thoughts === 0) { hiddenEmptyRows++; continue; }
     const cells = new Map<number, ContextObject[]>();
     for (const o of list) cells.set(layer.get(o.id) ?? 0, [...(cells.get(layer.get(o.id) ?? 0) ?? []), o]);
-    for (const c of cells.values()) c.sort((a, b) => (together.get(a.id) ?? '').localeCompare(together.get(b.id) ?? '') || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    for (const c of cells.values()) c.sort((a, b) => (together.get(a.id) ?? '').localeCompare(together.get(b.id) ?? '') || GOVERNS[a.type] - GOVERNS[b.type] || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
     const most = Math.min(MAX_STACK, Math.max(1, ...[...cells.values()].map((c) => c.length)));
     const slots = Math.ceil(most / QUANTUM) * QUANTUM;
     const h = ROW_HEAD + slots * (CARD_H + GAP_Y) + ROW_PAD;
