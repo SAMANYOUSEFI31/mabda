@@ -109,6 +109,7 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
           continuous={continuous} onContinuousChange={(on) => { setContinuous(on); try { localStorage.setItem(PREF, on ? 'on' : 'off'); } catch { /* a per-viewer convenience only */ } }}
           onSave={handleSaveThought} onSaveMany={handleSaveThoughts}
           onWriteAsTruth={scoped ? undefined : (t) => switchAdd('thought', 'truth', t, node, () => { setOpen(false); setText(''); })}
+          onUseAnswer={scoped ? undefined : (t) => switchAdd('thought', 'answer', t, node, () => { setOpen(false); setText(''); })}
           switcher={scoped ? undefined : <AddKindSwitch value="thought" text={text} nodeId={node} onLeave={() => { setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
         />
       </Deferred>

@@ -16,6 +16,7 @@ import { defaultSplit, hasSeveralLines, thoughtLabel, truthLabel } from '../../c
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
+import { looksStructured } from '../../core/answerStructure';
 import { defaultNodeId , labelOf } from '../../core/nodeTree';
 import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
 import { getSlotProvider } from '../../core/suggestionSlots';
@@ -44,6 +45,8 @@ interface Props {
   switcher?: React.ReactNode;
   /** the same move as the switcher's «حقیقت», for «تصمیم: …» typed here (absent where the box is locked to «فکر») */
   onWriteAsTruth?: (text: string) => void;
+  /** the switcher's «پاسخ ابزار», for a pasted text that has an answer's shape (headings, lists, a table) */
+  onUseAnswer?: (text: string) => void;
 }
 
 /** a connection point of the intelligence layer: nothing at all (no space, no placeholder) while it has no provider or no answer */
@@ -64,7 +67,7 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
  * It saves through the same path as «فکر تازه» (a note with a marker → a Thought); there is no second way to store anything.
  * Enter: new line · Shift+Enter: a line inside the same thought (matters when «هر خط یک فکر») · Ctrl/⌘+Enter: save.
  */
-export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth }) => {
+export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
   // how several lines become thoughts: a visible choice (typedKind.ts), preset from explicit signs only; null = follow that preset
   const [mode, setMode] = useState<SplitMode | null>(null);
   // the kind is guessed from the text (؟ → سؤال, otherwise ایده) and SHOWN, like the type of new knowledge: she sees it and can change it
@@ -82,6 +85,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   useEffect(() => { if (open) { setSaved(0); const t = setTimeout(focusBox, 30); return () => clearTimeout(t); } }, [open]);
 
   const several = hasSeveralLines(text);
+  // a pasted answer (headings, lists, a table) is cut along its own shape in «پاسخ ابزار»; offered once, never moved for her
+  const structured = useMemo(() => !!onUseAnswer && open && looksStructured(text), [onUseAnswer, open, text]);
   const splitMode: SplitMode = several ? (mode ?? defaultSplit(text)) : 'one';
   const split = splitMode !== 'one';
   const lines = split ? parseThoughtBatch(text, 'idea', splitMode) : [];
@@ -162,6 +167,12 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
               : touch ? 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». ثبت با Ctrl/⌘+Enter'}
           />
         </div>
+        {structured && (
+          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
+            <span>این متن تیتر، فهرست یا جدول دارد؛ شبیه پاسخ یک ابزار است.</span>
+            <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی در «پاسخ ابزار»</Button>
+          </p>
+        )}
         {several && <SplitChoice value={splitMode} onChange={setMode} text={text} unit="thought" />}
         {split && lines.length > 0 && (
           // what will be saved, before it is saved (one row per thought, its kind first): nothing is split out of sight
