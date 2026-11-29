@@ -5,23 +5,25 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { labelOf } from '../../core/nodeTree';
-import type { ContextObject, GeneratedDeliverable, ObjectSource, TreeNode } from '../../types';
+import type { ContextObject, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
-import { contextTypeOf, isContextKind } from '../../core/answerParser';
+import { contextTypeOf, isContextKind, isThoughtKind } from '../../core/answerParser';
+import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
+import { recordOfChoice } from '../../core/decisionOptions';
 import { ACTION_FA, mapAnswer } from '../../core/answerMapping';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Dialog, Markdown, Select, TextField, Textarea, formatNumber, Caution } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Textarea, formatNumber, Caution, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
 import { ADD_DESCRIPTION, addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 
-const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', paragraph: 'متن' };
+const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
 const METHOD_FA = { headings: 'بر اساس سرتیترها', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
 const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانهٔ صریح', similar: 'شباهت', none: 'بدون سرنخ' };
 
@@ -31,7 +33,8 @@ interface Props {
   onClose: () => void;
   nodes?: TreeNode[];
   objects?: ContextObject[];
-  onProposeContext: (p: { type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string; source: ObjectSource }) => Promise<boolean>;
+  /** `source.thoughtId`: the open thought this suggestion answers (it is resolved by it, as «تبدیل» in «فکر» does); `record`: a decision's set-aside options */
+  onProposeContext: (p: { type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord }) => Promise<boolean>;
   /** an update of knowledge that already exists: a DRAFT on it (the person approves it later), never an overwrite */
   onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason: string }) => Promise<boolean>;
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
@@ -39,13 +42,19 @@ interface Props {
   onSaveThought?: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
   /** «بخش تازه»: makes the section an item goes to (once per name, before the item is saved); resolves its id, or null */
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
+  /** her thoughts: an answer is checked against the open ones (the same thought is not written twice; an answer can close one) */
+  thoughts?: Thought[];
+  /** a thought that continues the thoughts the request was made from: a NEW thought derived from them (they stay as they are) */
+  onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
 }
 
 /** the picker's own value for «a section that is not there yet»: never a real node id */
 const NEW_SECTION = '__new_section__';
 
-/** what is not knowledge but worth thinking about: a question by default, a paragraph only if she picks it */
-const thoughtKindOf = (k: ParsedBlock['kind']): 'question' | 'idea' | null => (k === 'question' ? 'question' : k === 'paragraph' ? 'idea' : null);
+/** what is not knowledge but worth thinking about: a thought of its own kind, a paragraph only if she picks it (as an idea) */
+const thoughtKindOf = (k: ParsedBlock['kind']): ThoughtKind | null => (isThoughtKind(k) ? k : k === 'paragraph' ? 'idea' : null);
+const THOUGHT_FA: Record<ThoughtKind, string> = { question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز' };
+const clip = (s: string, n = 60) => { const one = s.replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
 /**
  * Paste the answer of an outside AI → items → for each, where it goes (new · update of X · duplicate of X · ignore), with a short
@@ -54,9 +63,10 @@ const thoughtKindOf = (k: ParsedBlock['kind']): 'question' | 'idea' | null => (k
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string }
+interface Choice { action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought, onCreateSection }) => {
+const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
+  const toast = useToast();
   // opened as «افزودن › پاسخ ابزار»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
   useEffect(() => () => markAddSwitchable(false), []);
@@ -69,12 +79,21 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const [res, setRes] = useState<ImportParseResult | null>(null);
   const [blocks, setBlocks] = useState<Array<ParsedBlock & { done?: string }>>([]);
   const [choice, setChoice] = useState<Record<string, Choice>>({});
+  /** the thoughts the pasted request was made from (its marker), read when the answer is split */
+  const [fromThoughts, setFromThoughts] = useState<string[]>([]);
+  // the thoughts as they were when the answer was split: closing one with an item must not re-map the others under her hands
+  const [thoughtsAtParse, setThoughtsAtParse] = useState<Thought[]>([]);
+  const openThought = (id?: string) => (id ? thoughts.find((t) => t.id === id && t.status === 'open') : undefined);
+  const copySummary = async () => {
+    const ok = await navigator.clipboard.writeText(sessionSummaryPrompt(nodes)).then(() => true, () => false);
+    toast.show(ok ? { intent: 'success', message: 'دستور کپی شد. آن را آخرِ همان گفتگو در ابزارت بفرست و جوابش را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
+  };
 
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); setPackId(p[0]?.id ?? ''); }).catch(() => setPacks([])); }, [workspaceId]);
 
   // the mapping of every item: explicit marks first, then rules among the pack's knowledge — recomputed only when the answer changes
-  const maps = useMemo(() => (res ? mapAnswer(res.blocks, { objects, nodes, pack: res.packId ? res.usedContext : null }) : new Map<string, BlockMapping>()), [res, objects, nodes]);
-  useEffect(() => { setChoice(Object.fromEntries([...maps].map(([id, m]) => [id, m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }]))); }, [maps]);
+  const maps = useMemo(() => (res ? mapAnswer(res.blocks, { objects, nodes, pack: res.packId ? res.usedContext : null, thoughts: thoughtsAtParse, fromThoughts }) : new Map<string, BlockMapping>()), [res, objects, nodes, thoughtsAtParse, fromThoughts]);
+  useEffect(() => { setChoice(Object.fromEntries([...maps].map(([id, m]) => [id, { ...(m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) }]))); }, [maps]);
   // one new section per name, whatever number of items go to it (a second item waits for the first one's section)
   const made = useRef(new Map<string, Promise<string | null>>());
   /** the section an item really goes to: an existing one, or the new one made now; null = could not be made (the error is shown) */
@@ -95,6 +114,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       // the marker the pack wrote into the request is the exact pack (it wins over the default of the list)
       const marked = text.match(PACK_MARKER_RE)?.[1];
       const r = await dataApi.parseImport(workspaceId, { text, packId: marked ?? (packId || undefined) });
+      setFromThoughts(thoughtsOfMarker(text)); setThoughtsAtParse(thoughts);
       setRes(r); setBlocks(r.blocks);
     } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); } finally { setBusy(false); }
   };
@@ -108,11 +128,14 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     const m = maps.get(b.id); const c = choice[b.id];
     const tk = thoughtKindOf(b.kind);
     if (m && c && tk && onSaveThought) {
-      if (c.action !== 'new') { mark(b.id, 'نادیده گرفته شد'); return false; }
+      if (c.action !== 'new') { mark(b.id, c.action === 'duplicate' ? 'همین فکر را داری؛ چیزی ثبت نشد' : 'نادیده گرفته شد'); return false; }
       const words = b.title && !m.body.includes(b.title) ? `${b.title}\n${m.body}` : m.body;
       const at = await sectionOf(c);
       if (at === null) return false;
-      const ok = await onSaveThought(at, composeThought(words.trim(), tk), true);
+      // it continues thoughts of hers that are still open: a thought derived from them (they stay as they are), else a plain one
+      const parents = (m.parentIds ?? []).filter((id) => openThought(id));
+      const home = at || openThought(parents[0])?.nodeId || '';
+      const ok = parents.length && onDeriveThought && home ? await onDeriveThought(parents, home, tk, words.trim()) : await onSaveThought(at, composeThought(words.trim(), tk), true);
       if (ok) mark(b.id, 'به «فکر» رفت');
       return ok;
     }
@@ -127,8 +150,11 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     }
     const nodeId = await sectionOf(c);
     if (nodeId === null) return false;
-    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() } });
-    if (ok) mark(b.id, 'به صندوق پیشنهادها رفت');
+    // the thought it answers, if she kept that on and it is still open (an earlier item may have closed it already)
+    const closes = c.closes ? openThought(m.thoughtId) : undefined;
+    const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(closes?.text ?? '', b.title, m.rejected ?? []) : undefined;
+    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}) });
+    if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت');
     return ok;
   };
 
@@ -159,8 +185,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     try { if (await onSaveAsset(asset)) mark(b.id, 'در خروجی‌ها ذخیره شد'); } finally { setSavingAsset(null); }
   };
 
+  const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
   const actionOptions = (m: BlockMapping, b: ParsedBlock) => thoughtKindOf(b.kind) ? [
-    { value: 'new', label: thoughtKindOf(b.kind) === 'question' ? 'فکر تازه (سؤال)' : 'فکر تازه (ایده)' },
+    { value: 'new', label: `فکر تازه (${THOUGHT_FA[thoughtKindOf(b.kind)!]})` },
+    ...(m.thoughtId && m.action === 'duplicate' ? [{ value: 'duplicate', label: `${ACTION_FA.duplicate} «${thoughtText(m.thoughtId)}»` }] : []),
     { value: 'ignore', label: ACTION_FA.ignore },
   ] : [
     { value: 'new', label: ACTION_FA.new },
@@ -177,12 +205,19 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       size={switchable ? 'md' : 'xl'}
       steady={switchable}
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
-      description={switchable ? ADD_DESCRIPTION : "متن را همان‌طور که از ابزار گرفتی بچسبان. برای هر مورد می‌گوییم کجا می‌رود و چرا؛ تو تأیید یا عوضش می‌کنی. دانش پیشنهاد می‌شود تا تأییدش کنی و سؤال‌ها فکر می‌شوند؛ هیچ‌چیز خودکار ثبت نمی‌شود."}
+      description={switchable ? ADD_DESCRIPTION : "متن را همان‌طور که از ابزار گرفتی بچسبان. برای هر مورد می‌گوییم کجا می‌رود و چرا؛ تو تأیید یا عوضش می‌کنی. دانش پیشنهاد می‌شود تا تأییدش کنی و فرض، ایده، تصمیم باز و سؤال به «فکر» می‌روند؛ هیچ‌چیز خودکار ثبت نمی‌شود."}
       footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Asset: …'} hint={switchable ? 'پاسخ را همان‌طور که گرفتی بچسبان؛ برای هر مورد می‌گوییم کجا می‌رود. دانش پیشنهاد می‌شود و سؤال‌ها فکر؛ چیزی خودکار ثبت نمی‌شود.' : undefined} />
+        {/* she talked freely in her own tool: one prompt for the end of that chat, so the answer comes back in these headings */}
+        {!res && (
+          <div className="flex flex-col gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md sm:flex-row sm:items-center" data-testid="summary-prompt">
+            <p className="body-sm min-w-space-0 flex-1 text-text-subtle">گفتگو را آزاد در ابزار خودت کرده‌ای؟ این دستور را آخرِ همان گفتگو بفرست؛ نتیجه‌ها، فرض‌ها و فکرها را با بخش‌های تو مرتب می‌نویسد تا این‌جا بچسبانی.</p>
+            <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary()}>کپی دستور جمع‌بندی</Button>
+          </div>
+        )}
+        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Assumption: …\n## Question: …'} hint={switchable ? 'پاسخ را همان‌طور که گرفتی بچسبان؛ برای هر مورد می‌گوییم کجا می‌رود. دانش پیشنهاد می‌شود و فرض، ایده و سؤال فکر؛ چیزی خودکار ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
             <Select label="از کدام بستهٔ دانش؟ (اصالت)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'بدون بسته (اصالت ثبت نمی‌شود)' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر پاسخ نشانهٔ بسته را دارد، همان بسته خودکار انتخاب می‌شود." />
@@ -217,7 +252,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                     {b.done ? <Badge icon="Check">{b.done}</Badge> : (
                       <div className="flex flex-wrap items-center gap-inline-xs">
                         {ctx && <Button size="sm" variant="secondary" iconStart="Check" loading={applying === b.id} disabled={busy || (!!applying && applying !== b.id)} onClick={() => void applyOne(b)}>{c?.action === 'update' ? 'ساخت پیش‌نویس' : c?.action === 'new' ? (tk ? 'به فکر بفرست' : 'پیشنهاد بده') : 'تأیید انتخاب'}</Button>}
-                        {b.kind !== 'question' && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
+                        {!isThoughtKind(b.kind) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
                         <Button size="sm" variant="ghost" iconStart="X" onClick={() => setBlocks((bs) => bs.filter((x) => x.id !== b.id))}>حذف</Button>
                       </div>
                     )}
@@ -231,6 +266,20 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       </div>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن موجود دست نمی‌خورد؛ یک پیش‌نویس ساخته می‌شود و در «فکر» تأییدش می‌کنی.</p>}
+                      {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
+                        <Checkbox
+                          label={`فکر «${thoughtText(m.thoughtId)}» با همین پیشنهاد بسته شود`}
+                          hint="فکر حل‌شده می‌شود و به این پیشنهاد می‌رسد؛ پیشنهاد را هنوز خودت تأیید می‌کنی."
+                          checked={!!c.closes}
+                          onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, closes: e.target.checked } }))}
+                        />
+                      )}
+                      {!!m.rejected?.length && (
+                        <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">
+                          <span className="body-sm text-text-default">گزینه‌های ردشده؛ در پروندهٔ این تصمیم می‌مانند تا دوباره پیشنهاد نشوند:</span>
+                          <ul className="body-sm list-disc ps-inset-lg text-text-subtle">{m.rejected.map((r) => <li key={r.title}>{r.title}{r.reason ? ` — ${r.reason}` : ''}</li>)}</ul>
+                        </div>
+                      )}
                     </div>
                   )}
                   <Markdown>{m?.body ?? b.markdown}</Markdown>

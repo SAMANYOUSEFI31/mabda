@@ -8,10 +8,11 @@
  * An AI is never the basis of a mapping. Every mapping carries a short reason the person reads, and she can change it. Pure.
  */
 
-import type { ContextObject, TreeNode, UsedContextRef } from '../types';
+import type { ContextObject, ContextType, Thought, TreeNode, UsedContextRef } from '../types';
 import { labelOf } from './nodeTree';
 import type { ParsedBlock } from './answerParser';
-import { isContextKind } from './answerParser';
+import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
+import { promotionTypesForThought } from './thoughts';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
@@ -33,6 +34,18 @@ export interface BlockMapping {
   body: string;
   /** the answer named a section that is not in the tree: a NEW section to make for it (her choice), under the named parent if that one exists */
   newSection?: { label: string; parentId?: string };
+  /**
+   * an OPEN thought of hers this item is about. Knowledge: the suggestion it becomes can close that thought (the same promotion as
+   * «تبدیل» in «فکر»: the thought is resolved by the suggestion, she still approves it). Thought: a duplicate of it (action
+   * 'duplicate'), never written twice
+   */
+  thoughtId?: string;
+  /** knowledge only: close `thoughtId` with this suggestion — on when the answer named the thought itself (Ref), off when only similar */
+  closesThought?: boolean;
+  /** thought only: the thoughts a NEW one continues (her request was made from them): kept as its sources, they stay as they are */
+  parentIds?: string[];
+  /** decision only: the options the answer says were looked at and set aside («Rejected: گزینه — دلیل»), kept in the decision's record */
+  rejected?: Array<{ title: string; reason: string }>;
 }
 
 const SEP = /\s*(?:\/|›|»|«|>|←|\\)\s*/;
@@ -45,7 +58,31 @@ export function missingSection(nodes: TreeNode[], place: string): { label: strin
   return { label, ...(parent ? { parentId: parent.id } : {}) };
 }
 
-export interface MapContext { objects: ContextObject[]; nodes: TreeNode[]; /** what the answer's pack was built from (absent = the answer has no pack) */ pack?: UsedContextRef[] | null }
+export interface MapContext {
+  objects: ContextObject[]; nodes: TreeNode[];
+  /** what the answer's pack was built from (absent = the answer has no pack) */ pack?: UsedContextRef[] | null;
+  /** her thoughts (only the open ones are looked at) */ thoughts?: Array<Pick<Thought, 'id' | 'kind' | 'text' | 'nodeId' | 'status'>>;
+  /** the thoughts the request was made from (its «mabda-thoughts» marker) */ fromThoughts?: string[];
+}
+
+const REJECTED = /^\s*(?:[-*•]\s*)?(?:\*\*)?(?:Rejected|ردشده|رد\s*شده|گزینهٔ?\s*ردشده)(?:\*\*)?\s*[:：]\s*(.+?)\s*$/i;
+/** «Rejected: گزینه — دلیل» lines of a decision, out of its text (title and reason split on a dash or a colon; a reason may be empty) */
+export function extractRejected(body: string): { body: string; rejected: Array<{ title: string; reason: string }> } {
+  const rejected: Array<{ title: string; reason: string }> = [];
+  const kept: string[] = [];
+  for (const l of body.split('\n')) {
+    const m = REJECTED.exec(l);
+    if (!m) { kept.push(l); continue; }
+    const [title, ...rest] = m[1].split(/\s+[—–-]\s+|\s*[:：]\s+/);
+    const t = title.replace(/^[«"“*\s]+|[»"”*\s]+$/g, '').trim().slice(0, 120);
+    if (t) rejected.push({ title: t, reason: rest.join(' — ').trim().slice(0, 300) });
+  }
+  return { body: kept.join('\n').replace(/\n{3,}/g, '\n\n').trim(), rejected };
+}
+
+const SAME_THOUGHT = 0.6;
+const NEAR_THOUGHT = 0.3;
+const clipT = (s: string) => { const one = s.replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
 
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
 const PLACE_LINE = /^\s*(?:Section|Node|Path|بخش|مسیر)\s*[:：]\s*(.+?)\s*$/i;
@@ -90,24 +127,72 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   const meta = extractMeta(block.markdown);
   const body = meta.body || block.markdown;
   const base = { blockId: block.id, body };
+  const open = (ctx.thoughts ?? []).filter((t) => t.status === 'open');
+  const thoughtById = new Map(open.map((t) => [t.id, t]));
+  const refId = meta.ref ? (REF_ID.exec(meta.ref)?.[1] ?? meta.ref.trim()) : undefined;
+  const refThought = refId ? thoughtById.get(refId) : undefined;
   if (!isContextKind(block.kind)) {
-    // a question of the answer (or a paragraph she wants to keep) is not knowledge: it is a THOUGHT, which is hers and never truth,
+    // a thought of the answer (or a paragraph she wants to keep) is not knowledge: it is a THOUGHT, which is hers and never truth,
     // so it needs no approval to be written down (the user, 2026-11-28). It still needs a home: the section the answer named, else
-    // where similar knowledge lives, else none (the same rules as new knowledge, below)
-    if (block.kind !== 'question' && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+    // the thought it continues, else where similar knowledge lives, else none (the same rules as new knowledge, below)
+    if (!isThoughtKind(block.kind) && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+    const action: MapAction = block.kind === 'paragraph' ? 'ignore' : 'new';
+    // the same thought is already open: never written twice (she can still pick «فکر تازه»)
+    const words = titleTokens(`${block.title} ${body}`);
+    const same = block.kind === 'paragraph' ? undefined : open
+      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) ? 1 : jaccard(words, titleTokens(t.text)) }))
+      .filter((x) => x.sc >= SAME_THOUGHT && x.t.id !== refThought?.id).sort((a, b2) => b2.sc - a.sc || a.t.id.localeCompare(b2.t.id))[0];
+    if (same) return { ...base, action: 'duplicate', thoughtId: same.t.id, nodeId: same.t.nodeId, basis: 'similar', reason: `همین را در «فکر» داری: «${clipT(same.t.text)}»${same.t.nodeId ? ` در بخش «${labelOf(ctx.nodes, same.t.nodeId, '')}»` : ''}.` };
+    // what it continues: the thought the answer named, else the thoughts the request was made from
+    const parents = refThought ? [refThought.id] : (ctx.fromThoughts ?? []).filter((id) => thoughtById.has(id));
+    const from = parents.length ? { parentIds: parents } : {};
+    const fromNote = refThought ? ` ادامهٔ فکر «${clipT(refThought.text)}» است؛ آن فکر دست نمی‌خورد و منبع این می‌ماند.` : parents.length ? ` از ${parents.length === 1 ? 'فکری' : 'فکرهایی'} که درخواست از ${parents.length === 1 ? 'آن' : 'آن‌ها'} ساخته شد می‌آید و ${parents.length === 1 ? 'منبعش' : 'منبع‌هایش'} می‌ماند.` : '';
     const place = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
-    if (place) return { ...base, action: block.kind === 'question' ? 'new' : 'ignore', nodeId: place.id, basis: 'explicit', reason: `بخش را پاسخ گفته: «${meta.place}».` };
+    if (place) return { ...base, ...from, action, nodeId: place.id, basis: 'explicit', reason: `بخش را پاسخ گفته: «${meta.place}».${fromNote}` };
     const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-    if (fresh) return { ...base, action: block.kind === 'question' ? 'new' : 'ignore', nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.` };
+    if (fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.${fromNote}` };
+    const parentNodes = [...new Set(parents.map((id) => thoughtById.get(id)!.nodeId).filter(Boolean))];
+    if (parentNodes.length === 1) return { ...base, ...from, action, nodeId: parentNodes[0], basis: refThought ? 'explicit' : 'similar', reason: `بخش «${labelOf(ctx.nodes, parentNodes[0], '')}» همان جای ${parents.length === 1 ? 'فکری' : 'فکرهایی'} است که ادامه می‌دهد.${fromNote}` };
     const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
-    const tt = titleTokens(`${block.title} ${body}`);
     const votes = new Map<string, number>();
-    for (const o of pool) { const sc = jaccard(tt, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
-    const top = [...votes].sort((a, b) => b[1] - a[1])[0];
-    const action = block.kind === 'question' ? 'new' : 'ignore';
-    if (top) return { ...base, action, nodeId: top[0], basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top[0], '')}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.` };
-    return { ...base, action, nodeId: '', basis: 'none', reason: 'بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.' };
+    for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
+    const top = [...votes].sort((a, b2) => b2[1] - a[1])[0];
+    if (top) return { ...base, ...from, action, nodeId: top[0], basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top[0], '')}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.${fromNote}` };
+    return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${fromNote}` };
   }
+  const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
+  if (block.kind !== 'decision') return known;
+  const r = extractRejected(known.body);
+  return r.rejected.length ? { ...known, body: r.body, rejected: r.rejected } : known;
+}
+
+/**
+ * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
+ * default; else the closest thought it could close (the request's thoughts first, then all of them) → offered, off by default.
+ * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
+ * her own «درست بود» (decisions.md §۵۸), so an answer that names one is set aside with that sentence.
+ */
+function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open: NonNullable<MapContext['thoughts']>, refThought: NonNullable<MapContext['thoughts']>[number] | undefined): BlockMapping {
+  if (!isContextKind(block.kind)) return m;
+  const type: ContextType = contextTypeOf(block.kind);
+  const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
+  if (refThought) {
+    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط با «درست بود» خودت حقیقت می‌شود؛ آن را در «فکر» بازبینی کن.` };
+    if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است؛ با پیشنهادش آن فکر بسته می‌شود و به این پیشنهاد می‌رسد.` };
+    return m;
+  }
+  if (m.action !== 'new') return m;
+  const words = titleTokens(`${block.title} ${m.body}`);
+  const fromIds = new Set(ctx.fromThoughts ?? []);
+  const pick = (list: typeof open, min: number) => list.filter(fits).map((t) => ({ t, sc: jaccard(words, titleTokens(t.text)) }))
+    .filter((x) => x.sc >= min).sort((a, b) => b.sc - a.sc || a.t.id.localeCompare(b.t.id))[0]?.t;
+  const fromList = open.filter((t) => fromIds.has(t.id));
+  // the request's own thoughts: the closest one, or the only one that fits; otherwise any open thought that is clearly about the same
+  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined) ?? pick(open, NEAR_THOUGHT);
+  return near ? { ...m, thoughtId: near.id, closesThought: false } : m;
+}
+
+function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<typeof extractMeta>, body: string, base: { blockId: string; body: string }, refThought: unknown): BlockMapping {
   const byId = new Map(ctx.objects.map((o) => [o.id, o]));
   const placed = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
   const placeNote = meta.place && !placed ? ` بخش «${meta.place}» که در پاسخ آمده پیدا نشد.` : '';
@@ -115,7 +200,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   let unknownRef = '';
 
   // ۱) the explicit reference
-  if (meta.ref) {
+  if (meta.ref && !refThought) {
     const m = REF_ID.exec(meta.ref);
     const id = m ? m[1] : meta.ref.trim();
     const hit = byId.get(id);
@@ -130,7 +215,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
       }
       if (head) return { ...base, action: 'duplicate', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این دربارهٔ «${head.title}» است که هنوز در انتظار تأیید است؛ اول آن را تأیید کن.` };
       unknownRef = `«${target.title}» بایگانی یا جایگزین‌شده و بدون نسخهٔ فعلی است.`;
-    } else unknownRef = `شناسهٔ «${meta.ref}» که در پاسخ آمده در این فضا نیست.`;
+    } else if (!refThought) unknownRef = `شناسهٔ «${meta.ref}» که در پاسخ آمده در این فضا نیست.`;
   }
 
   // ۲) similarity, only among what the pack was built from (or everything when there is no pack)

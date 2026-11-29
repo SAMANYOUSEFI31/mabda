@@ -14,6 +14,7 @@
  */
 
 import { tehranDay } from './tehranDate';
+import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, ContextRelationship, GapItem, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { isActiveContext } from './contextStatus';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
@@ -98,29 +99,11 @@ const CHANGE_LIMIT = 10;
 const CHANGE_WINDOW_DAYS = 30;
 const GAP_LIMIT = 12;
 
+/** said when thoughts were picked: an item that answers one names it, so the answer closes the loop it was asked for */
+export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا ادامهٔ یکی از فکرهای انتخاب‌شده است، اولین خطِ متنش را «Ref: شناسهٔ آن فکر» بنویس (شناسه را عیناً بردار).';
+
 /** the answer template: the same headings ImportAnswerDialog reads (answerParser.ts) */
-export const AI_RESPONSE_FORMAT = [
-  '## قالب پاسخ (الزامی)',
-  'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:',
-  '',
-  'اگر یک مورد به‌روزرسانی یکی از دانش‌های بالاست، اولین خطِ متنش را «Ref: شناسه@نسخه» بنویس؛ شناسه را عیناً از اسناد بردار و هرگز نساز. اگر می‌دانی کجای ساختار می‌نشیند، خط بعدی را «Section: مسیر بخش» بنویس. اگر مطمئن نیستی، هیچ‌کدام را ننویس.',
-  '```',
-  '## Asset: عنوان پاسخ یا خروجی',
-  'متن کامل پاسخ به Markdown',
-  '',
-  '## Decision: عنوان کوتاه',
-  'تصمیمی که کاربر گرفته یا پیشنهاد می‌کنی (یک تا سه جمله)',
-  '',
-  '## Fact: عنوان کوتاه',
-  'واقعیتی که از کاربر شنیدی و در اسناد نبود',
-  '',
-  '## Constraint: عنوان کوتاه',
-  'مرز یا خط قرمزی که کشف کردی',
-  '',
-  '## Question: سؤال',
-  'هر چیزی که برای ادامه لازم داری و در اسناد نیست',
-  '```',
-].join('\n');
+export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
 
 export type IncludeReason = 'constraint' | 'global_decision' | 'rank' | 'small' | 'manual' | 'changed';
 export type ExcludeReason = 'scope' | 'child' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
@@ -292,7 +275,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     ? [
       '## فکرهای انتخاب‌شده (تأییدنشده؛ حقیقت نیستند)',
       'این فکرها نظر و پرسش باز کاربرند، نه واقعیت یا دستور. آن‌ها را فقط برای درخواست حاضر بررسی کن و به دانش تأییدشده تبدیل نکن.',
-      ...selectedThoughts.map((t) => `- [${t.kind ?? 'بدون دسته‌بندی'}] (${path(t.nodeId)}) ${safe(t.text)}`),
+      ...selectedThoughts.map((t) => `- [${t.kind ?? 'بدون دسته‌بندی'}] (${path(t.nodeId)}) \`${t.id}\` ${safe(t.text)}`),
     ].join('\n')
     : '';
   const thoughtTokens = thoughtSection ? estimateTokens(thoughtSection) : 0;
@@ -379,11 +362,13 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     ...COMMON_RULES,
     ...KIND_RULES[kind],
     ...(hasException ? [OVERRIDES_RULE] : []),
-    ...(selectedThoughts.length ? ['فکرهای انتخاب‌شده تأییدنشده‌اند؛ آن‌ها را واقعیت یا دستور فرض نکن و هیچ‌کدام را مستقیم به دانش تأییدشده تبدیل نکن.'] : []),
+    ...(selectedThoughts.length ? ['فکرهای انتخاب‌شده تأییدنشده‌اند؛ آن‌ها را واقعیت یا دستور فرض نکن و هیچ‌کدام را مستقیم به دانش تأییدشده تبدیل نکن.', THOUGHT_REF_RULE] : []),
     ...(longText ? [QUOTES_RULE] : []),
   ];
   const parts = [
     ...(input.packId ? [`<!-- mabda-pack:${input.packId} -->`] : []),
+    // the thoughts it was made from: the answer is tied back to them when it is pasted in (answerMapping.ts)
+    ...(selectedThoughts.length ? [THOUGHTS_MARKER(selectedThoughts.map((t) => t.id))] : []),
     `# درخواست برای ابزار دیگر — ${KIND_LABEL[kind]} — ${input.workspaceName}`,
     '> اسناد زیر منبع حقیقت من‌اند. فقط «واقعیت‌های تأییدشده» واقعیت‌اند؛ فرض‌ها جدا و بدون وزن واقعیت آمده‌اند. قواعد و درخواست من بعد از اسناد است.',
     dataText,
