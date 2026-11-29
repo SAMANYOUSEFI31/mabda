@@ -40,7 +40,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         {options.length > 1 && choosing ? (
           <RadioGroup
             legend="ساختار شروع" value={chosen.id} onChange={(id) => { setTemplateId(id); setWithSamples(false); }}
-            options={options.map((t) => ({ value: t.id, label: <span className="flex flex-col"><span>{t.title}</span><span className="caption text-text-subtle">{t.description}</span></span> }))}
+            options={options.map((t) => ({ value: t.id, label: <span className="flex flex-col"><span>{t.title}</span><span className="body-sm text-text-subtle">{t.description}</span></span> }))}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -50,7 +50,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         )}
         {/* the preview: the sections this template makes, as a short outline in the margin (identity «متن و حاشیه», not a box in a box) */}
         <div className="flex flex-col gap-stack-xxs border-s border-border-default ps-inset-md" aria-live="polite">
-          <span className="caption text-text-subtle">{preview.length === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی:' : `${formatNumber(preview.length)} بخش ساخته می‌شود؛ هر کدام را بعداً می‌شود عوض کرد:`}</span>
+          <span className="body-sm text-text-subtle">{preview.length === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی:' : `${formatNumber(preview.length)} بخش ساخته می‌شود؛ هر کدام را بعداً می‌شود عوض کرد:`}</span>
           {/* one line per top section, its sub-sections after it: a short outline, not a tall tree (the phone dialog stays short) */}
           <ul className="flex flex-col gap-stack-xxs" aria-label={`بخش‌های «${chosen.title}»`}>
             {(preview.every((r) => r.depth === 0) ? [preview.map((r) => r.label).join('\u00a0· ')] : groups(preview)).map((line, i) => <li key={i} className="body-sm text-text-default">{line}</li>)}
