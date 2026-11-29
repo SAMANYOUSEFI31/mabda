@@ -62,7 +62,8 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   useEffect(() => { if (open) { setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setLineKind({}); setLineNode({}); setDropped(new Set()); } }, [open, nodeId, initialKind, initialAbout, initialText]);
   const batch = !!onSaveMany && isBatch(text);
   const lines = batch ? parseThoughtBatch(text, defKind).filter((l) => !dropped.has(l.id)) : [];
-  useEffect(() => { if (!touched) setKind(guessThoughtKind(text)); }, [text, touched]);
+  // a kind given on opening (initialKind) is chosen: this effect runs in the same commit as the opening one, before `touched` is true, and used to overwrite it with the guess from the still-empty text
+  useEffect(() => { if (!touched && !initialKind) setKind(guessThoughtKind(text)); }, [text, touched, initialKind]);
 
   const save = async () => {
     if (batch && onSaveMany) {
