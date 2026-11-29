@@ -4,6 +4,7 @@
  */
 
 import { tehranDayPlus } from '../../core/tehranDate';
+import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
@@ -98,7 +99,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const measurements = data?.measurements ?? [];
   const expRows = useMemo(() => expectationRows(data?.objects ?? [], metrics, measurements, data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
-    assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => nodes.find((n) => n.id === id)?.label ?? id,
+    assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => labelOf(nodes, id, id),
     // «هنوز فرض است»: the same rule as «هنوز زود است» — the next look when there can be new evidence: two numbers of the truth's own
     // monitor, else the horizon the user gave it (written → review date), 7–90 days (core/assumptions.ts nextLookDays; decisions.md §۵۱)
     onStillAssumed: async (id: string) => {

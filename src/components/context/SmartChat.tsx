@@ -23,7 +23,7 @@ import { asAiError, streamChat } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice, PlanLine } from '../shared/AiNotices';
 import { BlockView } from '../shared/BlockView';
-import { flatten, subtreeIds, ancestorIds } from '../../core/nodeTree';
+import { flatten, subtreeIds, ancestorIds , labelOf } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
 import {
   Badge, Button, Card, Dialog, Icon, IconButton, Markdown, Select, Spinner, Switch, TextField,
@@ -376,7 +376,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
   const inScope = scopeIds ? live.filter((c) => scopeIds.has(c.nodeId)) : live;
   const groundedCount = !scope && selectedNodes.length > 0 ? live.filter((c) => selectedNodes.includes(c.nodeId)).length : inScope.length;
 
-  const nodeLabel = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const nodeLabel = (id: string) => labelOf(nodes, id, id);
   const handleScope = (nodeId: string) =>
     setSessions((prev) => prev.map((x) => (x.id === activeSession.id ? { ...x, scopeNodeId: nodeId || undefined, selectedNodeIds: [], updatedAt: new Date().toISOString() } : x)));
 

@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
-import { DELETED_SECTION, defaultNodeId } from '../../core/nodeTree';
+import { DELETED_SECTION, defaultNodeId , labelOf } from '../../core/nodeTree';
 import { scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
 import { thoughtsAbout, stripAbout } from '../../core/thoughtAbout';
@@ -449,7 +449,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             // no margin column in a dialog: the contradiction is one short inline sentence beside its dot (meaning-map.md)
             <p className="inline-flex items-start gap-inline-xs body-sm text-text-default">
               <Nuqta state="conflict" size="sm" className="mt-stack-xs" />
-              <span>تناقض: با «{conflictWith.title}» در بخش «{nodes.find((n) => n.id === conflictWith.nodeId)?.label ?? '—'}» نمی‌خواند؛ یکی را نگه دار.</span>
+              <span>تناقض: با «{conflictWith.title}» در بخش «{labelOf(nodes, conflictWith.nodeId, '—')}» نمی‌خواند؛ یکی را نگه دار.</span>
             </p>
           )}
           <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(history.entries.length)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
@@ -463,8 +463,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       )}
       {tab === 'history' && isEditing && (
         <div className="flex flex-col gap-stack-md">
-          <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} />
-          {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} />}
+          <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />
+          {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
         </div>
       )}
       <form id="context-detail-form" noValidate onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.requestSubmit(); } }} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
@@ -527,7 +527,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             onChange={(id) => { setType(id === 'Assumption' ? 'Fact' : id as ContextObject['type']); setAssumption(id === 'Assumption'); setTypeTouched(true); }}
             items={KIND_CHIPS} />
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
-          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {nodes.find((n) => n.id === nodeId)?.label ?? nodes[0]?.label ?? 'بدون بخش'}</Button>
+          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>
           <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
         </div>
         {!typeTouched && content.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}

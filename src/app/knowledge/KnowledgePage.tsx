@@ -6,6 +6,7 @@
 /** Source of truth («منبع»): the structure, the table and the map of the knowledge. */
 
 import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocView';
+import { labelOf } from '../../core/nodeTree';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { dataApi } from '../../services/dataApi';
 import { useRef, useState } from 'react';
@@ -14,7 +15,7 @@ import { Button, Dialog, EmptyState, PageHead, SegmentedControl, formatNumber } 
 import type { MenuItem } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { PageSuspense, lazyNamed } from '../lazy';
-import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
+import { pageEnterClass, switchPage, useEnterOnChange, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
@@ -24,13 +25,15 @@ const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 
 
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'extractingNoteId' | 'focusNodeId' | 'focusNotes' | 'goFocus' | 'handleAddNote' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleExtractNote' | 'handleProcessFile' | 'handleSplitNote' | 'handleUpdateNote' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openCounts' | 'openThinkingSpace' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'setAiRequest' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'setIsPacksOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingNoteId' | 'focusNodeId' | 'focusNotes' | 'goFocus' | 'handleAddNote' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleExtractNote' | 'handleProcessFile' | 'handleSplitNote' | 'handleUpdateNote' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openCounts' | 'openThinkingSpace' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'setIsPacksOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, extractingNoteId, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openCounts, openThinkingSpace, quota, renderCanvas, reviewIdSet, setAiRequest, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, deliverables, extractingNoteId, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openCounts, openThinkingSpace, quota, renderCanvas, reviewIdSet, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // the files are an occasional task (§۵۴ ۱۴): a side panel from «⋯ › فایل‌ها», not a tail under every section
   const [filesOpen, setFilesOpen] = useState(false);
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
   const axis = useViewAxis(contextViewMode, VIEW_ORDER);
+  // a section picked inside «سند»/«جدول» fades in as a page does; entering the view itself already moves (no second entrance on top)
+  const sectionEnter = useEnterOnChange(contextViewMode, focusNodeId ?? '') ? pageEnterClass : undefined;
   // «گذشته‌ها» is a view option (what to show, how much), used now and then: in «⋯» with its count, not a switch on a row of the
   // page's own (root-cause audit, the role table: «گزینهٔ نمایش» goes in the view's menu)
   const [showPast, setShowPast] = useState(false);
@@ -39,7 +42,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   // in the title row, the same in all four views (the sidebar stays a shortcut to it, not the only door)
   const scopeBtn = useRef<HTMLButtonElement>(null);
   const [scopeOpen, setScopeOpen] = useState(false);
-  const scopeLabel = focusNodeId ? nodes.find((n) => n.id === focusNodeId)?.label : undefined;
+  const scopeLabel = focusNodeId ? labelOf(nodes, focusNodeId) || undefined : undefined;
   const scope = nodes.length > 0 && (
     <>
       <Button ref={scopeBtn} personal={!!focusNodeId} size="sm" variant={focusNodeId ? 'secondary' : 'ghost'} iconStart="FolderTree" iconEnd="ChevronDown" aria-haspopup="dialog" aria-expanded={scopeOpen} aria-label={`بخش: ${scopeLabel ?? 'همهٔ بخش‌ها'}`} onClick={() => setScopeOpen((o) => !o)}>{scopeLabel ?? 'همهٔ بخش‌ها'}</Button>
@@ -50,7 +53,6 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   const pastCount = workspaceContexts.filter((o) => o.status === 'Superseded').length;
   const moreItems: MenuItem[] = [
                   ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
-                  ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }, { divider: true }] : []),
                   { label: 'افزودن فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) },
                   ...(data.files.length ? [{ label: `فایل‌ها (${formatNumber(data.files.length)})`, icon: 'Paperclip' as const, onSelect: () => setFilesOpen(true) }] : []),
                   // the start skeletons and her own saved templates (§۵۳ ۱۱): «ذخیره به‌عنوان قالب» in each section's ⋯ had no way back
@@ -67,6 +69,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
             info={{ term: 'حقیقت', text: 'مبدأ منبع حقیقت توست، برای کار، پروژه و زندگی. هر کار از آن شروع می‌شود و هر خروجی به آن برمی‌گردد. هر بخش شاخه‌ای از درخت است با حقیقت‌هایش؛ برای خواندن پیوسته، «سند» را بزن. ◆ حقیقت: تأییدشده و منبع هر خروجی. ◇ پیشنهاد: هنوز تأیید نشده و به هیچ خروجی نمی‌رود. نشانهٔ دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده و پیش از استفاده باید نگاهش کنی.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
             tools={scope}
+            // the packs are a main step of this page (a computer shows the button, as Home and the outputs do); a phone folds it into «⋯»
+            actions={vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) }] : []}
             moreLabel="کارهای دیگر حقیقت"
             more={moreItems}
             views={<SegmentedControl
@@ -89,7 +93,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
           {contextViewMode === 'read' ? (
             // a section chosen in the side bar is a new place, like a page: it arrives with the page's own entrance (motion.md);
             // «ساختار» has its own («رفتن به عمق»), «سند» and «جدول» had none, so a click there seemed to do nothing (round 4)
-            <div key={focusNodeId ?? ''} className="mb-page-enter">            <PageSuspense><DocWorkspace
+            <div key={focusNodeId ?? ''} className={sectionEnter}>
+            <PageSuspense><DocWorkspace
                 nodes={nodes}
                 objects={workspaceContexts}
                 relationships={data.relationships}
@@ -106,6 +111,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               showPast={showPast}
               objects={workspaceContexts}
               conflicts={contradictions}
+              deliverables={deliverables}
+              onOpenAssets={() => setActiveTab('assets')}
               relationships={data.relationships ?? []}
               staleIds={reviewIdSet}
               openCounts={openCounts}
@@ -128,7 +135,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onSplitNote={handleSplitNote}
               samples={data.samples ?? []}
               onDeleteSamples={handleDeleteSamples}
-              onSaveAsTemplate={(nodeId) => setTemplateDraft({ kind: 'node', sourceId: nodeId, name: nodes.find((n) => n.id === nodeId)?.label ?? '' })}
+              onSaveAsTemplate={(nodeId) => setTemplateDraft({ kind: 'node', sourceId: nodeId, name: labelOf(nodes, nodeId, '') })}
               onOpenThread={setThreadNodeId}
               onOpenAiRequest={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
               openNotesFor={focusNotes}
@@ -140,7 +147,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onExtractNote={handleExtractNote}
             />
           ) : (
-            <div key={focusNodeId ?? ''} className="mb-page-enter">            <PageSuspense><ContextTableView
+            <div key={focusNodeId ?? ''} className={sectionEnter}>
+            <PageSuspense><ContextTableView
                 objects={workspaceContexts}
                 conflicts={contradictions}
                 nodes={nodes}

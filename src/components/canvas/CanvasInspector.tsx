@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { labelOf } from '../../core/nodeTree';
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
 import type { Scene, SceneEdge, SceneItem } from '../../core/canvasScene';
 import { EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
@@ -58,7 +59,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
   const { scene } = p;
   const byId = new Map(scene.items.map((i) => [i.id, i]));
   const item = p.selection.length === 1 ? byId.get(p.selection[0]) : undefined;
-  const nodeLabel = (id?: string) => p.nodes.find((n) => n.id === id)?.label ?? '';
+  const nodeLabel = (id?: string) => labelOf(p.nodes, id, '');
   const titleOf = (id: string) => byId.get(id)?.label ?? id;
 
   if (p.selectedEdge) {

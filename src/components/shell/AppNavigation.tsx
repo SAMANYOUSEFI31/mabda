@@ -12,6 +12,7 @@ import { importLabel } from '../../core/importLabel';
 import { useSession } from '../../app/shell/SessionGate';
 import { PeopleDialog } from '../workspace/PeopleDialog';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
+import { prefersReducedMotion } from '../../ui/motion';
 
 
 interface AppNavigationProps {
@@ -113,7 +114,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   // the page she is already on, pressed again: back to its top (as a tab bar does on iOS and Android); otherwise go there
   const go = (tab: Parameters<typeof onTabChange>[0]) => {
     setOverlay(false);
-    if (tab === activeTab) { const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.motion === 'reduced'; window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' }); }
+    if (tab === activeTab) { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' }); }
     onTabChange(tab);
   };
   // the drawer is modal: focus goes in, Tab stays in, Esc closes, and focus returns to what opened it (overlays.md «رفتار»)

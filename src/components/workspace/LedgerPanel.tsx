@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { LedgerEntry, Workspace } from '../../types';
 import { chatCountToday } from '../../core/limits';
 import { tehranDay } from '../../core/tehranDate';
-import { Badge, Card, LedgerStatusBadge, MODE_META, ModeBadge, Stat, Table, Tabs, formatNumber, formatTime } from '../../ui';
+import { Badge, Card, LedgerStatusBadge, MODE_META, ModeBadge, PageHead, Stat, Table, Tabs, formatNumber, formatTime } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { UsagePanel } from './UsagePanel';
 import { ManagerLedger } from './ManagerLedger';
@@ -28,11 +28,9 @@ export const LedgerPanel: React.FC<LedgerPanelProps> = ({ currentWorkspace, ledg
 
   return (
     <div className="flex flex-col gap-stack-lg">
+      {/* the head every page shares: its explanation is ⓘ after the title, not a standing sentence (PageHead) */}
+      <div className="mb-page-frame"><PageHead title="مصرف" context={currentWorkspace.name} info={{ term: 'مصرف', text: 'سقف‌های منصفانهٔ روزانه و هزینهٔ واقعی هر فراخوانی هوش مصنوعی؛ هیچ مصرفی پنهان نیست.' }} /></div>
       <Card panel className="flex flex-col gap-stack-md">
-        <div className="border-b border-border-default pb-inset-lg">
-          <h2 className="title-3 text-text-default">مصرف</h2>
-          <p className="body-sm mt-stack-xs text-text-subtle">سقف‌های منصفانهٔ روزانه و هزینهٔ واقعی هر فراخوانی هوش مصنوعی؛ هیچ مصرفی پنهان نیست.</p>
-        </div>
 
         <div className="grid grid-cols-2 gap-inline-lg sm:grid-cols-4">
           <Stat

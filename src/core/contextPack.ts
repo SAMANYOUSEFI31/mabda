@@ -6,7 +6,7 @@
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
 import type { AmbiguityMap } from './contextEngine';
-import { ancestorIds, placeOf, resolveNodeId, subtreeIds } from './nodeTree';
+import { ancestorIds, placeOf, resolveNodeId, subtreeIds , labelOf } from './nodeTree';
 import { estimateTokens } from './tokens';
 import { IN_FORCE } from './effectiveContext';
 import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
@@ -174,7 +174,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     skipped.push({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), reason, why: leftWhy(reason, o, nodes, { overriddenByTitle: st?.overriddenBy ? input.objects.find((x) => x.id === st.overriddenBy)?.title : undefined }) });
   }
   skipped.sort((a, b) => a.reason.localeCompare(b.reason) || a.nodeLabel.localeCompare(b.nodeLabel) || a.id.localeCompare(b.id));
-  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => nodes.find((n) => n.id === id)?.label ?? id), withChildren: scope.withChildren, sections: scope.seeds.length }, items, skipped };
+  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => labelOf(nodes, id, id)), withChildren: scope.withChildren, sections: scope.seeds.length }, items, skipped };
 
   const markdown = `${parts.join('\n\n')}\n`;
   return {

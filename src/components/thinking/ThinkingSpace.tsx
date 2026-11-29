@@ -12,7 +12,7 @@ import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
-import { subtreeIds } from '../../core/nodeTree';
+import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
@@ -120,7 +120,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       }
     } finally { setSynthesisBusy(false); }
   };
-  const nodeLabel = (id: string) => p.nodes.find((n) => n.id === id)?.label ?? '';
+  const nodeLabel = (id: string) => labelOf(p.nodes, id, '');
   const proposalsHere = view.waiting.filter((w) => w.type === 'proposal').map((w) => w.object);
   const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
   const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);

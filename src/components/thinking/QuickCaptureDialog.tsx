@@ -12,7 +12,7 @@ import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '..
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { composeThoughtBatch, isBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { insertSoftBreak } from '../../core/batchLines';
-import { defaultNodeId } from '../../core/nodeTree';
+import { defaultNodeId , labelOf } from '../../core/nodeTree';
 import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
 import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
@@ -160,7 +160,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             {!kindTouched && text.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
           </div>
         )}
-        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${nodes.find((n) => n.id === fallback)?.label ?? ''}» می‌ماند.`} />
+        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${labelOf(nodes, fallback, '')}» می‌ماند.`} />
         {placeNode && (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="quick-capture-place">
             <span className="body-sm text-text-subtle">جای پیشنهادی: {placeNode.label}</span>

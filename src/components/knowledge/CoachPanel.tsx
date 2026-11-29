@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { labelOf } from '../../core/nodeTree';
 import type { LedgerEntry, TreeNode } from '../../types';
 import type { CoachQuota, CoachResultInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -67,7 +68,7 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
     try { await onSaveProposals(chosen); setSaved(chosen.length); setResult({ ...result, proposals: result.proposals.filter((_, i) => !picked.has(i)) }); setPicked(new Set()); } finally { setSaving(false); }
   };
 
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   const out = quota && quota.remaining <= 0;
 
   return (

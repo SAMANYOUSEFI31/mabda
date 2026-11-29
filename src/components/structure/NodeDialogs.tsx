@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../../types';
-import { canDelete, canMove, contentOf, defaultTransferTarget, ROOT_TARGET, subtreeIds } from '../../core/nodeTree';
+import { canDelete, canMove, contentOf, defaultTransferTarget, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
 import { moveEffect } from '../../core/nodeMove';
 import { Alert, Button, Dialog, RadioGroup, TextField, Textarea, formatNumber } from '../../ui';
 import { NodePickerField } from './NodePicker';
@@ -170,7 +170,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   const content = contentOf(nodes, node.id, objects, notes, files, thoughts);
   const empty = content.objects + content.notes + content.thoughts + content.files + content.children === 0;
   const plan = nodeRemovalPlan({ nodes, objects, notes, files, thoughts, relationships, id: node.id, mode: delMode, transferTo: empty ? undefined : chosen || undefined });
-  const dest = nodes.find((n) => n.id === chosen)?.label ?? '';
+  const dest = labelOf(nodes, chosen, '');
   const parts = [[content.objects, 'دانش'], [content.notes, 'یادداشت'], [content.thoughts, 'فکر'], [content.files, 'فایل'], [content.children, 'زیربخش']].filter(([n]) => (n as number) > 0).map(([n, w]) => `${formatNumber(n as number)} ${w}`).join('، ');
   const archiveMode = delMode === 'archive';
   return (

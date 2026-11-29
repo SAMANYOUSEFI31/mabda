@@ -4,6 +4,7 @@
  */
 
 import { restatesTitle } from '../../core/persianFold';
+import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
@@ -79,7 +80,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   // toast's «واگرد» (it stays in its history, but only a new decision brings it back). A slip on a phone is one tap; the question names
   // which one goes, because the two often share a title
   const [keepAsk, setKeepAsk] = useState<{ keep: ContextObject; other: ContextObject; ordinal: string; otherOrdinal: string } | null>(null);
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   const moving = moveId === c.itemA.id ? c.itemA : c.itemB;
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   const column = (o: ContextObject, ordinal: string) => (
