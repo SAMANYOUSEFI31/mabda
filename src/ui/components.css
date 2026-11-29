@@ -715,9 +715,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @media (prefers-reduced-motion:reduce){.mb-rail-title{animation:none}}
 .mb-rail{inline-size:var(--sidebar-rail);padding-inline:var(--space-2);padding-block:var(--inset-lg);gap:var(--stack-md)}
 .mb-rail__nav{gap:var(--stack-xs)}
-/* a short window (a phone or a tablet on its side): all seven rail controls fit without the destinations scrolling under the search
+/* a short window (a phone or a tablet on its side): all eight rail controls fit without the destinations scrolling under the search
    button (layout.md «چرخش و قد کوتاه»): tighter gaps and padding, never smaller targets */
 @media (max-height:559px){.mb-rail{gap:var(--space-1);padding-block:var(--space-2)}.mb-rail__nav{gap:var(--space-1)}}
+/* below ~420 the eight 44px controls and their gaps no longer fit (a phone on its side is 390 tall): the gaps go, never the targets, so the fourth place does not slide under the account button */
+@media (max-height:419px){.mb-rail{gap:0;padding-block:var(--space-1)}.mb-rail__nav{gap:0}}
 /* opening and narrowing (motion.md «نوار کناری»): the width moves first and the labels come after it, so no label is ever seen cut;
    narrowing starts from the open width. Only on her toggle, never on load; with «کاهش حرکت» the width does not move, labels only fade */
 .mb-side-open{animation:mb-side-grow var(--duration-slow) var(--ease-standard);overflow:clip}

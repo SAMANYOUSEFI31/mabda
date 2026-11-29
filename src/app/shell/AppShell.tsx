@@ -60,7 +60,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
       <div className="flex-1 flex flex-col min-w-space-0">
 
         {/* Main Canvas */}
-        <main id="main" tabIndex={-1} className="w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex-1 space-y-stack-lg">
+        <main id="main" tabIndex={-1} className="w-full overflow-x-clip px-inset-lg sm:px-inset-2xl py-inset-xl flex-1 space-y-stack-lg">
           {(activeTab === 'workstreams' || activeTab === 'chat') && <AiStatusBanner />}
           {/* §۳۷: the sample says what it is, once, quietly — a line of text, not a warning box («متن و حاشیه»); its one action sits at the
               end of that line, not on a row of its own (user, 2026-11-28: no purposeless height) */}
