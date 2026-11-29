@@ -57,7 +57,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
             ) : info ? <>{lead}<span className="whitespace-nowrap">{last}<span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span></span></> : title}
           </h1>
         </div>
-        {tools && <span className={`mb-page-head__tools flex min-w-space-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
+        {tools && <span className={`mb-page-head__tools flex min-w-space-0 shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
         {pinned.length > 0 && <span className={`mb-page-head__overflow--narrow mb-page-head__pinned shrink-0 ${toolsEnd && tools ? '' : 'ms-auto'}`}>{pinned.map((a) => <span key={a.label} className="contents"><Button className="mb-page-head__pinned-text" size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button><IconButton className="mb-page-head__pinned-icon" icon={a.icon} label={a.label} variant="secondary" onClick={a.onSelect} /></span>)}</span>}
         {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || pinned.length ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
       </div>
