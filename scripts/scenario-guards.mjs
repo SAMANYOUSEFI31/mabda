@@ -656,18 +656,18 @@ try {
       assert.equal(await dlg.getByRole('radio', { name: /فروشگاه آنلاین/ }).count(), 0, 'a shop offered in a personal space');
       assert.ok(await dlg.getByRole('radio', { name: /بدون قالب/ }).isChecked() === false);
     });
-    await guard('[390] work → «فروشگاه آنلاین» changes the preview; its examples go to «سفارش، ارسال و پرداخت», not the first section', async () => {
+    await guard('[390] work → «فروشگاه آنلاین» changes the preview; its examples go to «ارسال و پرداخت», not the first section', async () => {
       await dlg.getByRole('radio', { name: 'کسب‌وکار' }).click();
       await dlg.getByRole('radio', { name: /فروشگاه آنلاین/ }).click();
       const p = await preview();
-      assert.ok(p.includes('کالاها') && p.includes('سفارش، ارسال و پرداخت'), p.join('،'));
+      assert.ok(p.includes('کالاها') && p.includes('ارسال و پرداخت'), p.join('،'));
       await dlg.getByRole('checkbox', { name: /نمونهٔ خاکستری/ }).check();
       await dlg.getByLabel('نام فضا', { exact: true }).fill('فروشگاه آزمون');
       await page.getByRole('button', { name: 'افزودن فضا' }).click();
       await page.getByText('خانه: فروشگاه آزمون').waitFor({ timeout: 8000 });
       const st = await page.evaluate(async () => { const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') }; const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'فروشگاه آزمون'); return (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json(); });
       const ship = st.samples.find((o) => o.title === 'ارسال');
-      assert.equal(st.nodes.find((n) => n.id === ship.nodeId)?.label, 'سفارش، ارسال و پرداخت');
+      assert.equal(st.nodes.find((n) => n.id === ship.nodeId)?.label, 'ارسال و پرداخت');
     });
     await ctx.close();
   }

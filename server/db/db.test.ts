@@ -1087,7 +1087,7 @@ test('a new space starts from the template she chose for its kind; examples only
   const samples = repo.listSampleObjects(s);
   assert.equal(samples.length, 8);
   assert.ok(samples.every((o) => nodes.some((n) => n.id === o.nodeId)));
-  assert.equal(samples.find((o) => o.title === 'ارسال')!.nodeId, 'offer', 'lands in «سفارش، ارسال و پرداخت», not the first root');
+  assert.equal(samples.find((o) => o.title === 'ارسال')!.nodeId, 'offer', 'lands in «ارسال و پرداخت», not the first root');
   assert.equal(repo.listObjects(s).length, 0, 'examples are never knowledge');
   // no examples unless asked; a template of another kind is not trusted
   repo.saveWorkspace(U, { ...ws('me'), purpose: 'personal', startTemplate: 'services', withSamples: true } as Workspace);

@@ -53,7 +53,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
           <span className="body-sm text-text-subtle">{preview.length === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی:' : `${formatNumber(preview.length)} بخش ساخته می‌شود؛ هر کدام را بعداً می‌شود عوض کرد:`}</span>
           {/* one line per top section, its sub-sections after it: a short outline, not a tall tree (the phone dialog stays short) */}
           <ul className="flex flex-col gap-stack-xxs" aria-label={`بخش‌های «${chosen.title}»`}>
-            {(preview.every((r) => r.depth === 0) ? [preview.map((r) => r.label).join('\u00a0· ')] : groups(preview)).map((line, i) => <li key={i} className="body-sm text-text-default">{line}</li>)}
+            {(preview.every((r) => r.depth === 0) ? [preview.map((r) => r.label).join('، ')] : groups(preview)).map((line, i) => <li key={i} className="body-sm text-text-default">{line}</li>)}
           </ul>
         </div>
         {!entry && chosen.samples.length > 0 && (
@@ -64,11 +64,11 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
   );
 }
 
-/** «فروشگاه: کالاها · سفارش، ارسال و پرداخت · …»: each top section with the ones under it */
+/** «فروشگاه: کالاها، ارسال و پرداخت، …»: each top section with the ones under it */
 function groups(rows: Array<{ label: string; depth: number }>): string[] {
   const out: Array<{ head: string; kids: string[] }> = [];
   for (const r of rows) if (r.depth === 0 || !out.length) out.push({ head: r.label, kids: [] }); else out[out.length - 1].kids.push(r.label);
-  return out.map((g) => (g.kids.length ? `${g.head}: ${g.kids.join('\u00a0· ')}` : g.head));
+  return out.map((g) => (g.kids.length ? `${g.head}: ${g.kids.join('، ')}` : g.head));
 }
 
 export const NAME_EXAMPLE: Record<WorkspacePurpose, string> = {
