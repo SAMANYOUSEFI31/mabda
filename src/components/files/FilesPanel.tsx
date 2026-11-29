@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { defaultNodeId } from '../../core/nodeTree';
+import { defaultNodeId , labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import type { StoredFile, TreeNode } from '../../types';
 import type { FileChargeInfo, FileQuotaInfo } from '../../types/state';
@@ -41,7 +41,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
   const [pendingDelete, setPendingDelete] = useState<StoredFile | null>(null);
   const [nodeId, setNodeId] = useState(() => defaultNodeId(nodes));
   const [busy, setBusy] = useState<string | null>(null);
-  const nodeLabel = (id?: string) => (id ? nodes.find((n) => n.id === id)?.label : undefined);
+  const nodeLabel = (id?: string) => (id ? labelOf(nodes, id) || undefined : undefined);
 
   const run = async (id: string, fn: () => Promise<void>) => {
     setBusy(id);

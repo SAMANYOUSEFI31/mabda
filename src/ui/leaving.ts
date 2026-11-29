@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { prefersReducedMotion } from './motion';
 
 /**
  * A row that leaves a list (motion.md «حذف و بایگانی ردیف» and «تأیید: پیشنهاد ← حقیقت»): «برو، بعد جا را ببند». The row stays a
@@ -11,8 +12,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from 'react';
  */
 export interface Leaving<T> { item: T; key: string; leaving: boolean; /** just added by a person (one or two new rows, not a filter): give it `mb-appear` */ entering: boolean }
 
-const reduced = () => typeof window !== 'undefined' && (document.documentElement.dataset.motion === 'reduced'
-  || (document.documentElement.dataset.motion !== 'full' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+const reduced = prefersReducedMotion;
 const ms = (el: Element, token: string, fallback: number) => {
   const v = parseFloat(getComputedStyle(el).getPropertyValue(token));
   return Number.isFinite(v) ? v : fallback;

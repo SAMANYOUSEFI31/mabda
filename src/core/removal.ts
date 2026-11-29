@@ -9,7 +9,7 @@
 
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
-import { canDelete, defaultTransferTarget, flatten, subtreeIds } from './nodeTree';
+import { canDelete, defaultTransferTarget, flatten, subtreeIds , labelOf } from './nodeTree';
 import type { NodeContent } from './nodeTree';
 import { isActiveContext } from './contextStatus';
 
@@ -48,7 +48,7 @@ export function nodeRemovalPlan(input: {
   const thoughts = input.thoughts ?? [];
   const rels = input.relationships ?? [];
   const now = input.now ?? new Date();
-  const label = (nid: string) => nodes.find((n) => n.id === nid)?.label ?? nid;
+  const label = (nid: string) => labelOf(nodes, nid, nid);
   const branch = subtreeIds(nodes, id);
   const removed = mode === 'archive' ? branch : [id];
   const inBranch = new Set(branch);

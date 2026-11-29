@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { labelOf } from '../../core/nodeTree';
 import type { ContextObject, GeneratedDeliverable, ObjectSource, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
@@ -226,7 +227,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                         <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />
                         {c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
-                        {c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${nodes.find((n) => n.id === c.parentId)?.label ?? ''}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
+                        {c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
                       </div>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن موجود دست نمی‌خورد؛ یک پیش‌نویس ساخته می‌شود و در «فکر» تأییدش می‌کنی.</p>}

@@ -30,6 +30,8 @@ interface ContextReplayCardProps {
   onDelete?: (deliverable: GeneratedDeliverable) => void;
   /** the outward way back in step (managed AI frozen): a fresh request for another tool from today's truth, to paste its answer back */
   onRerequest?: (deliverable: GeneratedDeliverable) => void;
+  /** a thought about this output (a question or a critique), tied to the truths it rests on: it goes to «فکر», never into the output */
+  onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
   missing?: string[];
 }
@@ -46,6 +48,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onArchive,
   onDelete,
   onRerequest,
+  onThinkAbout,
   missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
@@ -108,8 +111,10 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); } }] : []),
                 ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
                 ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
+                // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
+                ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این خروجی', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
                 // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || onThinkAbout || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                 ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                 ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
               ]}

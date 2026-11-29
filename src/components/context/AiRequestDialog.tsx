@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { ChatMessage, ChatSession, ContentBlock, GenerationResult, TreeNode } from '../../types';
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
-import { flatten } from '../../core/nodeTree';
+import { flatten , labelOf } from '../../core/nodeTree';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { track } from '../../services/usage';
 import { asAiError, streamChat } from '../../services/apiClient';
@@ -158,7 +158,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const save = async () => {
     setBusy('save');
     try {
-      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => nodes.find((n) => n.id === id)?.label ?? '').join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets: [], statuses: [], includeAssumptions: true, withChildren }, kind, template: request.trim() });
+      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => labelOf(nodes, id, '')).join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets: [], statuses: [], includeAssumptions: true, withChildren }, kind, template: request.trim() });
       toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هر بار با دانش روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
@@ -208,7 +208,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
               <ul className="flex flex-col gap-stack-xs">{selectedThoughts.map((t) => (
                 <li key={t.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-                  <span className="flex items-center gap-inline-xs"><ThinkingBadge kind={t.kind} /><span className="caption text-text-subtle">{nodes.find((n) => n.id === t.nodeId)?.label ?? t.nodeId}</span></span>
+                  <span className="flex items-center gap-inline-xs"><ThinkingBadge kind={t.kind} /><span className="caption text-text-subtle">{labelOf(nodes, t.nodeId, t.nodeId)}</span></span>
                   <p className="body-sm whitespace-pre-wrap text-text-default">{t.text}</p>
                 </li>
               ))}</ul>

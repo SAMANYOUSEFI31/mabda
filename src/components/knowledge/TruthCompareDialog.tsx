@@ -4,6 +4,7 @@
  */
 
 import { tehranDay } from '../../core/tehranDate';
+import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
@@ -75,7 +76,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   const outputs = useMemo(() => (counted ? affectedOutputs(counted, p.deliverables, mode === 'pending' ? undefined : range?.b) : []), [counted, p.deliverables, mode, range]);
   const top = counted ? mostImportant(counted) : undefined;
   const byId = useMemo(() => new Map(p.objects.map((o) => [o.id, o])), [p.objects]);
-  const scopeLabel = scope ? p.nodes.find((n) => n.id === scope)?.label : '';
+  const scopeLabel = scope ? labelOf(p.nodes, scope) : '';
   const title = `مقایسهٔ حقیقت${scopeLabel ? ` — ${scopeLabel}` : ''}: ${range?.label ?? ''}`;
 
   const copy = async () => {
@@ -177,7 +178,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     </div>
                                     {mode === 'pending' && <Checkbox label="در این فرض بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
                                     {range && (() => { const why = reasonFor([d.id, d.before?.id ?? d.id, d.after?.id ?? d.id], p.changes, range.a, range.b); return why ? <p className="body-sm text-text-subtle" data-testid="change-reason">دلیل: {why}</p> : null; })()}
-                                    {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{p.nodes.find((n) => n.id === d.before!.nodeId)?.label ?? '؟'}» به «{p.nodes.find((n) => n.id === d.after!.nodeId)?.label ?? '؟'}»</p>}
+                                    {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{labelOf(p.nodes, d.before!.nodeId, '؟')}» به «{labelOf(p.nodes, d.after!.nodeId, '؟')}»</p>}
                                     {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا اعمال می‌شود.' : 'حالا فقط در همین بخش اعمال می‌شود.'}</p>}
                                     {d.diff && d.before && d.after && <BeforeAfter before={`${d.before.title}\n${d.before.content}`} after={`${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}

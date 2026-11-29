@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { labelOf } from '../../core/nodeTree';
 import { ClosedSection } from '../shared/ClosedSection';
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { Influence } from '../../core/influence';
@@ -36,7 +37,7 @@ export const Closed = ClosedSection;
 
 export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject, onOpenAssets, compact }) => {
   const { shapedBy, shapes } = influence;
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   if (compact) {
     return (
       <div className="flex flex-col gap-stack-xs" role="region" aria-label="جزئیات اثرگذاری" data-testid="inspector-details">

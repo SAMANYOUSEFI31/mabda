@@ -7,7 +7,7 @@ import React from 'react';
 import type { SceneItem } from '../../core/canvasScene';
 import type { Lod } from '../../core/canvasLod';
 import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
-import { Badge, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 
 export const FACET_TINT = ['border-border-info-subtle bg-bg-info-subtle', 'border-border-success-subtle bg-bg-success-subtle', 'border-border-warning-subtle bg-bg-warning-subtle', 'border-border-default bg-bg-neutral-subtle'];
 
@@ -148,7 +148,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
         {p.editing ? (
           <>
             <textarea aria-label="متن یادداشت" value={p.editing.text} onChange={(e) => p.onEditText(e.target.value)} className="body-sm min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
-            <span className="flex gap-inline-xs"><button type="button" onClick={p.onSave} className="mb-btn mb-btn--secondary mb-btn--sm">ذخیره</button><button type="button" onClick={p.onCancel} className="mb-btn mb-btn--ghost mb-btn--sm">انصراف</button></span>
+            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
           </>
         ) : (
           <>

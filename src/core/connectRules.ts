@@ -15,6 +15,7 @@
  */
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
+import { labelOf } from './nodeTree';
 import { redundantLinks } from './dependencyReduction';
 import { overrideProblem } from './effectiveContext';
 
@@ -69,7 +70,7 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
   // «استثنای آن است» only means something when A lives BELOW B: otherwise it is not offered at all (no dead button)
   if (!same && !overrideProblem(a, b, nodes)) {
     const blocked = base() ?? (relationships.some((r) => r.type === 'overrides' && r.sourceId === a.id && r.targetId === b.id) ? 'لازم نیست؛ این استثنا از قبل هست.' : undefined);
-    options.push({ choice: 'exception', label: `${B} در بخش «${nodes.find((n) => n.id === a.nodeId)?.label ?? ''}» اعمال نشود (به‌خاطر ${A})`, type: 'overrides', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `در بخش «${nodes.find((n) => n.id === a.nodeId)?.label ?? ''}» و زیربخش‌هایش «${short(b.title)}» کنار گذاشته می‌شود.` }) });
+    options.push({ choice: 'exception', label: `${B} در بخش «${labelOf(nodes, a.nodeId, '')}» اعمال نشود (به‌خاطر ${A})`, type: 'overrides', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `در بخش «${labelOf(nodes, a.nodeId, '')}» و زیربخش‌هایش «${short(b.title)}» کنار گذاشته می‌شود.` }) });
   }
   return options;
 }

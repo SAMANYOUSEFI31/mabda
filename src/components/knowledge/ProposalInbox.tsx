@@ -4,6 +4,7 @@
  */
 
 import { restatesTitle } from '../../core/persianFold';
+import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import { proposalContext } from '../../core/proposalContext';
 import { useAiStatus } from '../../services/aiStatus';
@@ -40,7 +41,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
   const pending = objects.filter((o) => o.status === 'Proposed').sort(keepOrder ? () => 0 : (a, b) => (b.source?.at ?? b.createdAt).localeCompare(a.source?.at ?? a.createdAt));
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   const [reasons, setReasons] = useState<Record<string, string | undefined>>({}); // undefined = field closed
   const reasonOf = (id: string) => reasons[id]?.trim() || undefined;
   const { managedEnabled } = useAiStatus();

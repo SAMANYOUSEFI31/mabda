@@ -13,7 +13,7 @@
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
-import { ancestorIds, subtreeIds } from './nodeTree';
+import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 
 export interface ScopeSeeds {
   /** the nodes whose effective context is read */
@@ -70,7 +70,7 @@ export function relationOf(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, 
   return 'below';
 }
 
-const label = (nodes: TreeNode[], id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+const label = (nodes: TreeNode[], id: string) => labelOf(nodes, id, id);
 
 /** «از "برند"، همه‌جا» · «از بخش بالاتر ("برند")» · «مال "محصول"» · «از زیربخش "قیمت"» — one phrase, never a code */
 export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, scope: ScopeSeeds, nodes: TreeNode[]): string {

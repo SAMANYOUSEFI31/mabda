@@ -11,7 +11,7 @@
 import type { ContextObject, TreeNode } from '../types';
 import { normalizeFa } from './contextEngine';
 import { mentionTitle } from './mentions';
-import { subtreeIds } from './nodeTree';
+import { subtreeIds , labelOf } from './nodeTree';
 
 export interface About { objectIds: string[]; nodeIds: string[] }
 export type AboutTarget = { kind: 'object' | 'node'; id: string; label: string };
@@ -70,7 +70,7 @@ export function aboutTargets(text: string, objects: ContextObject[], nodes: Tree
   const objectIds = [...new Set([...(durable?.aboutObjectIds ?? []), ...a.objectIds])];
   const nodeIds = [...new Set([...(durable?.aboutNodeIds ?? []), ...a.nodeIds])];
   return [
-    ...nodeIds.map((id) => ({ kind: 'node' as const, id, label: nodes.find((n) => n.id === id)?.label ?? id })),
+    ...nodeIds.map((id) => ({ kind: 'node' as const, id, label: labelOf(nodes, id, id) })),
     ...objectIds.map((id) => ({ kind: 'object' as const, id, label: objects.find((o) => o.id === id)?.title ?? id })),
   ];
 }

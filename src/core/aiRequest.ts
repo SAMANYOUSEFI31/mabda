@@ -23,7 +23,7 @@ import type { AmbiguityMap } from './contextEngine';
 import { IN_FORCE, reachOf } from './effectiveContext';
 import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
-import { ancestorIds, placeOf, subtreeIds } from './nodeTree';
+import { ancestorIds, placeOf, subtreeIds, labelOf } from './nodeTree';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { bm25Rank } from './retrieval';
 import { estimateTokens } from './tokens';
@@ -242,8 +242,8 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const budget = clampBudget(input.tokenBudget);
   const selectedThoughts = input.thoughts ?? [];
   const rels = input.relationships ?? [];
-  const labelOf = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
-  const path = (id: string) => ancestorIds(nodes, id).reverse().map(labelOf).join(' ‹ ');
+  const nameOf = (id: string) => labelOf(nodes, id, id);
+  const path = (id: string) => ancestorIds(nodes, id).reverse().map(nameOf).join(' ‹ ');
 
   // 1) where does each live object stand at the scope? (whole tree = the best standing over every node) — src/core/packScope.ts
   const scope = scopeSeeds(nodes, [...(input.scopeNodeIds ?? []), ...(input.scopeNodeId ? [input.scopeNodeId] : [])], !!input.withChildren);
@@ -327,7 +327,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
   const rest = candidates.filter((o) => !takenIds.has(o.id));
   const docText = (o: ContextObject) => `${o.title}\n${o.content}\n${(o.facets ?? []).join(' ')}\n${path(o.nodeId)}\n${o.record?.question ?? ''}`;
-  const query = `${request} ${scope.picked.map(labelOf).join(' ')}`;
+  const query = `${request} ${scope.picked.map(nameOf).join(' ')}`;
   const ranked = bm25Rank(query, rest.map((o) => ({ o, text: docText(o) })));
   // an object of the scope node itself wins a tie; then a stable order
   const ownOf = (o: ContextObject) => (standing.get(o.id)?.own ? 0 : 1);
@@ -402,7 +402,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     kind, markdown, tokens: estimateTokens(markdown), chars: markdown.length, dataTokens, tokenBudget: budget,
     overBudget: used > budget, longText,
     included: includedItems, excluded,
-    scope: { whole: scope.whole, pickedLabels: scope.picked.map(labelOf), withChildren: scope.withChildren, sections: scope.seeds.length },
+    scope: { whole: scope.whole, pickedLabels: scope.picked.map(nameOf), withChildren: scope.withChildren, sections: scope.seeds.length },
     refs: (metricsSection && input.metrics
       ? withNumberRefs(inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) })), input.metrics.metrics, input.metrics.measurements, candidates)
       : inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) }))).sort((a, b) => a.id.localeCompare(b.id)),

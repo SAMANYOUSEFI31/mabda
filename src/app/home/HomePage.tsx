@@ -20,6 +20,7 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
 import { Button, Card, EmptyState, IconButton, Menu, PageHead } from '../../ui';
+import { prefersReducedMotion } from '../../ui/motion';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
@@ -156,7 +157,7 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
               allOpen={homeAllOpen}
               // the details are wide, so they open after the list AND its margin; when the margin runs longer, bring their top into
               // view so opening never looks like nothing happened (§۴۴). Reduced motion: an instant jump
-              onToggleAll={() => setHomeAllOpen((v) => { if (!v) setTimeout(() => document.getElementById('home-all')?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 60); return !v; })}
+              onToggleAll={() => setHomeAllOpen((v) => { if (!v) setTimeout(() => document.getElementById('home-all')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 60); return !v; })}
               more={homeAll || undefined}
               notice={inheritNotice}
             />
