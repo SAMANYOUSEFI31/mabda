@@ -15,7 +15,13 @@ export interface ParsedBlock {
   title: string;
   /** Markdown body (without the heading) */
   markdown: string;
-  method: 'headings' | 'ai' | 'raw';
+  method: 'headings' | 'structure' | 'ai' | 'raw';
+  /** «structure» only: the headings of the answer above this item (outermost first); they can name a section of hers */
+  path?: string[];
+  /** its kind was not written in the answer: a default she is told about and changes */
+  kindGuessed?: boolean;
+  /** one row of a table she split: its «ستون: مقدار» lines are one thing, not a list to split again */
+  atom?: boolean;
 }
 
 const KINDS: Record<string, ParsedKind> = {

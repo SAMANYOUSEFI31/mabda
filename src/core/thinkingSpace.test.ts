@@ -69,6 +69,10 @@ test('guessThoughtKind / composeThought: the marker is written for the user; a q
   assert.equal(composeThought('خط اول\nخط دوم', 'open_decision'), '[تصمیم باز] خط اول\\\nخط دوم');
   assert.deepEqual(parseThinking(composeThought('خط اول\nخط دوم', 'open_decision')).map((b) => b.text), ['خط اول\nخط دوم']);
   assert.equal(composeThought('   ', 'idea'), '');
+  // a blank line inside is kept once (a list, then a table, stays two blocks); blank lines at the end go
+  const withTable = composeThought('شرط‌ها:\n- الف\n\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n', 'idea');
+  assert.equal(withTable, '[ایده] شرط‌ها:\\\n- الف\\\n\\\n| a | b |\\\n|---|---|\\\n| 1 | 2 |');
+  assert.deepEqual(parseThinking(withTable).map((b) => b.text), ['شرط‌ها:\n- الف\n\n| a | b |\n|---|---|\n| 1 | 2 |']);
   // the composed note is read back as exactly that thought
   const back = parseThinking(composeThought('قیمت اشتراک سه‌ماهه؟', 'open_decision'));
   assert.deepEqual(back.map((b) => [b.kind, b.text]), [['open_decision', 'قیمت اشتراک سه‌ماهه؟']]);

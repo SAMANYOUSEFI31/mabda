@@ -10,11 +10,12 @@ import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { promotionTypesForThought, THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
+import { hasMarkdown } from '../../core/answerStructure';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import { AboutPicker } from './AboutPicker';
 import { AssumptionActions } from './AssumptionActions';
 import type { AssumptionHandlers } from './AssumptionActions';
-import { Badge, Button, Checkbox, Dialog, IconButton, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, THINKING_LABEL, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
+import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, THINKING_LABEL, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
 import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
@@ -104,8 +105,11 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
         return (
           <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} className={cx(entering && 'mb-appear', 'mb-knowledge flex flex-col gap-stack-sm p-inset-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
-            <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
-              <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>
+            <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
+              {/* a table or a list pasted from an answer reads as one; a plain thought stays plain text (no Markdown engine for it) */}
+              {!done && hasMarkdown(stripAbout(it.text) || it.text)
+                ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
+                : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
               <span className="body-sm text-text-subtle">
                 {THINKING_LABEL[it.kind]}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
                 {it.kind === 'assumption' && it.workingSince && it.reviewBy ? `، بازبینی ${formatJalaliDate(it.reviewBy)}` : ''}
@@ -121,7 +125,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {it.sourceState === 'line_deleted' && <Badge intent="neutral" icon="Info">خط از یادداشت حذف شد؛ فکر می‌ماند</Badge>}
               {it.sourceState === 'note_deleted' && <Badge intent="neutral" icon="Info">یادداشتش حذف شد؛ فکر می‌ماند</Badge>}
               {it.resolvedRemoved && <Badge intent="neutral" icon="FileX">منبع حذف‌شده</Badge>}
-            </span>
+            </div>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* §۵۴ ۱۵: a box on every open thought, no «انتخاب» mode first. Quiet on a desk until the row is pointed at or focused, or
                   something is ticked; always visible on touch (nothing is hover-only) */}

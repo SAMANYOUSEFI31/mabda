@@ -71,3 +71,31 @@ test('an L-shaped group: its outline does not cover the empty corner, so a card 
   assert.equal(frameAt(fr, 400, 140), undefined, 'the corner beside «a» and above «c» is empty board');
   assert.equal(frameAt(fr, 100, 140)?.nodeId, 'ship');
 });
+
+test('«مرتب کن»: one frame per section, sections side by side and never touching, her order kept, the tray untouched', async () => {
+  const { tidyFree } = await import('./canvasFrames');
+  // «ship» split into two far groups (two frames of one name); «sub» stands higher, so it comes first
+  const items = [it('a', 'ship', 100, 300), it('b', 'ship', 1400, 900), it('c', 'sub', 600, 50), it('d', 'gone', 50, 50), it('t', 'sub', 0, 0, true)];
+  const moves = tidyFree(items, nodes);
+  const at = new Map(items.map((i) => [i.id, { ...i }]));
+  for (const m of moves) Object.assign(at.get(m.id)!, { x: m.x, y: m.y });
+  assert.ok(!moves.some((m) => m.id === 't'), 'the tray stays as it is');
+  const after = [...at.values()];
+  const fr = freeFrames(after, nodes);
+  assert.deepEqual(fr.map((f) => [f.nodeId, f.ids.length]).sort(), [['ship', 2], ['sub', 1]], 'each section is ONE frame again');
+  // reading order in RTL: «sub» (it stood first) at the start edge = the right, then «ship», the item with no section last (left)
+  const x = (id: string) => at.get(id)!.x;
+  // three groups → rows of two: «sub» then «ship» in the first row (from the right), the item with no section below
+  assert.ok(x('c') > x('a'));
+  assert.ok(at.get('d')!.y > at.get('b')!.y, 'the third group starts the next row');
+  assert.equal(x('a'), x('b'), 'one column');
+  assert.ok(at.get('a')!.y < at.get('b')!.y, 'inside a section, her order (a stood above b)');
+  const [f1, f2] = [fr.find((f) => f.nodeId === 'sub')!, fr.find((f) => f.nodeId === 'ship')!];
+  assert.ok(f2.x + f2.w < f1.x, 'the frames do not touch');
+  assert.ok(freeFrames(after, [...nodes, { id: 'gone', label: 'x', description: '' }]).every((f, i, a) => a.every((g, j) => i === j || g.x + g.w < f.x || f.x + f.w < g.x || g.y + g.h < f.y || f.y + f.h < g.y)), 'no two frames overlap');
+  assert.ok(Math.min(...after.filter((i) => !i.unplaced).map((i) => i.x)) >= 40 + FRAME_PAD, 'nothing past the board edge');
+  assert.deepEqual(tidyFree(after, nodes), [], 'tidy twice = nothing moves');
+  const many = Array.from({ length: 8 }, (_, i) => it(`m${i}`, 'ship', 0, i * 200));
+  const m2 = tidyFree(many, nodes);
+  assert.equal(new Set(m2.map((m) => m.x)).size, 2, 'more than six: two columns');
+});

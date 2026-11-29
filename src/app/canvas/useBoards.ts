@@ -63,7 +63,10 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handlePlaceObject = async (id: string, x: number, y: number) => {
     patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.some((i) => i.itemRef === `obj:${id}`) ? d.canvas.free.map((i) => (i.itemRef === `obj:${id}` ? { ...i, x, y } : i)) : [...d.canvas.free, { itemRef: `obj:${id}`, x, y }] } }));
     const r = await attempt(() => dataApi.freeObjectPlace(wid, id, x, y));
-    if (r) patch((d) => ({ ...d, canvas: r.canvas }));
+    // only THIS card's entry from the answer: the whole board in it is a snapshot from before the other moves still on their way
+    // (a section moved or tidied sends many at once), and laying it over them put those cards back where they were
+    const mine = r?.canvas.free.find((i) => i.itemRef === `obj:${id}`);
+    if (mine) patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === mine.itemRef ? mine : i)) } }));
   };
   const handleUnplaceObject = async (id: string) => {
     const r = await attempt(() => dataApi.freeObjectRemove(wid, id));
