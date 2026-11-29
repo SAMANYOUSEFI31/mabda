@@ -9,6 +9,8 @@ import { formatNumber } from '../../ui';
 import { resolveNodeId } from '../../core/nodeTree';
 import type { AppCoreScope } from '../shell/useAppCore';
 
+const broughtMessage = (added: number) => (added ? `بخش‌ها آمدند، با ${formatNumber(added)} نمونهٔ خاکستری.` : 'بخش‌ها آمدند.');
+
 export type StartersScope = ReturnType<typeof useStarters>;
 
 export function useStarters(p: AppCoreScope) {
@@ -29,7 +31,14 @@ export function useStarters(p: AppCoreScope) {
     if (!r) return;
     if (r.nodes) patch((d) => ({ ...d, nodes: r.nodes!, samples: r.samples ?? d.samples }));
     if (r.spec) { patch((d) => ({ ...d, specs: [r.spec!, ...d.specs] })); }
-    toast.show({ intent: 'success', message: r.spec ? 'جریان کار به این فضا آمد.' : `بخش‌ها آمدند و ${formatNumber(r.added ?? 0)} نمونهٔ خاکستری اضافه شد.` });
+    toast.show({ intent: 'success', message: r.spec ? 'جریان کار به این فضا آمد.' : broughtMessage(r.added ?? 0) });
+  };
+  /** a ready template (one a space can start from) brought into this space as one section, with its examples if she asked */
+  const handleApplyStartTemplate = async (templateId: string, parentId: string | undefined, withSamples: boolean) => {
+    const r = await attempt(() => dataApi.applyStartTemplate(wid, templateId, parentId, withSamples));
+    if (!r) return;
+    patch((d) => ({ ...d, nodes: r.nodes, samples: r.samples }));
+    toast.show({ intent: 'success', message: broughtMessage(r.added) });
   };
 
   const handleCreateObjects = async (drafts: ContextDraft[]): Promise<ContextObject[]> => {
@@ -41,5 +50,5 @@ export function useStarters(p: AppCoreScope) {
     patch((d) => ({ ...d, objects: [...out.slice().reverse(), ...d.objects] }));
     return out;
   };
-  return { handleDeleteSamples, handleSaveTemplate, handleApplyTemplate, handleCreateObjects };
+  return { handleDeleteSamples, handleSaveTemplate, handleApplyTemplate, handleApplyStartTemplate, handleCreateObjects };
 }

@@ -8,13 +8,15 @@
  * back to the default place when it is not. A grey example always names a key of ITS OWN template. Pure.
  */
 
-import type { StartTemplate, TemplateNode } from './startTemplate';
+import type { StartTemplate, TemplateNode, TemplateSample } from './startTemplate';
 import { TEMPLATE_SCHEMA } from './startTemplate';
 import { BLANK_START, DEFAULT_START, PERSONAL_START, PROJECT_START, startTemplateFor } from './specs';
 import type { WorkspacePurpose } from './specs';
 import { PRODUCT_SAMPLES, WORK_KIND_STARTS } from './starters';
 
 const n = (key: string, label: string, description: string): TemplateNode => ({ key, label, description });
+/** a grey example: a fact, a decision or a red line only (an assumption is a thought now, decisions §۵۸), in a node of its own template */
+const ex = (type: TemplateSample['type'], node: string, title: string, content: string): TemplateSample => ({ type, node, title, content: `مثال: ${content}` });
 
 const HEALTH_START: StartTemplate = {
   schema: TEMPLATE_SCHEMA, id: 'health', version: 1, title: 'سلامت و درمان', description: 'برای خودت یا یکی از خانواده',
@@ -24,7 +26,13 @@ const HEALTH_START: StartTemplate = {
     n('doctors', 'پزشک‌ها و توصیه‌ها', 'چه کسی چه گفت و قرار بعدی کی است'),
     n('habits', 'عادت‌ها و هدف‌ها', 'خواب، ورزش، غذا و آنچه می‌خواهی عوض شود'),
   ],
-  samples: [],
+  samples: [
+    ex('Fact', 'health', 'آخرین آزمایش', 'TSH ۲٫۱ در آزمایش ۱۰ مهر؛ در محدودهٔ طبیعی.'),
+    ex('Fact', 'meds', 'داروی روزانه', 'روزی یک قرص لووتیروکسین ۵۰، صبح ناشتا.'),
+    ex('Constraint', 'meds', 'حساسیت', 'پنی‌سیلین نه؛ کهیر و تنگی نفس داده است.'),
+    ex('Fact', 'doctors', 'قرار بعدی', 'دکتر احمدی، غدد، ۲۰ آذر؛ آزمایش تیروئید همراه باشد.'),
+    ex('Decision', 'habits', 'ورزش', 'هفته‌ای سه بار پیاده‌روی ۳۰ دقیقه‌ای، عصرها.'),
+  ],
 };
 
 const MONEY_START: StartTemplate = {
@@ -35,7 +43,13 @@ const MONEY_START: StartTemplate = {
     n('contracts', 'قراردادها و بیمه', 'اجاره، بیمه و تمدیدها با تاریخشان'),
     n('plans', 'هدف‌ها و تصمیم‌های مالی', 'پس‌انداز، خرید بزرگ و آنچه تصمیم گرفته‌ای'),
   ],
-  samples: [],
+  samples: [
+    ex('Fact', 'money', 'حقوق', 'حقوق آخر هر ماه واریز می‌شود.'),
+    ex('Constraint', 'spending', 'سقف ماهانه', 'هزینه‌های غیرثابت بیش از ۸ میلیون در ماه نه.'),
+    ex('Fact', 'contracts', 'بیمهٔ ماشین', 'بیمهٔ بدنه اسفند تمدید می‌شود؛ شرکت فعلی تخفیف عدم خسارت داده.'),
+    ex('Fact', 'contracts', 'اجاره', 'قرارداد اجاره تا ۳۱ شهریور است؛ ودیعه ۳۰۰ میلیون.'),
+    ex('Decision', 'plans', 'پس‌انداز', 'ماهی ۵ میلیون برای پیش‌پرداخت خانه کنار می‌رود.'),
+  ],
 };
 
 const THESIS_START: StartTemplate = {
@@ -47,7 +61,13 @@ const THESIS_START: StartTemplate = {
     n('findings', 'یافته‌ها', 'آنچه تا امروز معلوم شده'),
     n('plan', 'برنامه و جلسه‌ها', 'قدم‌ها، مهلت‌ها و قرارهای جلسه با استاد'),
   ],
-  samples: [],
+  samples: [
+    ex('Decision', 'goal', 'پرسش اصلی', 'اثر دورکاری بر رضایت شغلی کارمندان شرکت‌های نرم‌افزاری.'),
+    ex('Fact', 'sources', 'منبع اصلی', 'مقالهٔ مرور نظام‌مند ۲۰۲۲ دربارهٔ دورکاری؛ چارچوب نظری از همین‌جاست.'),
+    ex('Decision', 'method', 'روش', 'پرسش‌نامهٔ آنلاین، دست‌کم ۲۰۰ پاسخ از پنج شرکت.'),
+    ex('Constraint', 'method', 'اخلاق پژوهش', 'نام شرکت و پاسخ‌دهنده در هیچ گزارشی نمی‌آید.'),
+    ex('Fact', 'plan', 'جلسهٔ بعد', 'جلسه با استاد راهنما ۱۵ مهر؛ فصل دوم باید آماده باشد.'),
+  ],
 };
 
 const BUILD_START: StartTemplate = {
@@ -58,7 +78,13 @@ const BUILD_START: StartTemplate = {
     n('decisions', 'انتخاب‌ها', 'مصالح، رنگ‌ها و آنچه انتخاب شد و چرا'),
     n('plan', 'زمان‌بندی و پرداخت‌ها', 'مرحله‌ها، تاریخ‌ها و پرداخت هر مرحله'),
   ],
-  samples: [],
+  samples: [
+    ex('Decision', 'goal', 'دامنه و بودجه', 'آشپزخانه و حمام، تا آخر تابستان، با سقف ۴۰۰ میلیون.'),
+    ex('Fact', 'people', 'پیمانکار', 'آقای کریمی، لوله‌کشی و کاشی؛ با قرارداد مکتوب.'),
+    ex('Decision', 'decisions', 'کاشی آشپزخانه', 'طوسی مات؛ چون لک آب رویش دیده نمی‌شود.'),
+    ex('Constraint', 'decisions', 'دیوار باربر', 'دیوار بین آشپزخانه و پذیرایی تخریب نمی‌شود.'),
+    ex('Fact', 'plan', 'قسط دوم', 'قسط دوم پیمانکار بعد از تحویل لوله‌کشی پرداخت می‌شود.'),
+  ],
 };
 
 /** the default work tree, offered as «کسب‌وکار محصولی» with its own examples */
@@ -80,6 +106,15 @@ export const chooseStartTemplate = (purpose: WorkspacePurpose | undefined, id: u
 
 /** every template of every kind (for tests and the backup reader) */
 export const ALL_START_TEMPLATES: StartTemplate[] = [...new Set((['personal', 'work', 'project', 'other'] as const).flatMap((p) => templatesFor(p)))];
+
+/**
+ * A ready template brought into a space that already has its tree («قالب‌های بخش»): ONE section, so it never scatters four new
+ * sections among hers. A template with one root (the work trees) is that already; a flat one goes under a section named after it.
+ */
+export function asSection(t: StartTemplate): StartTemplate {
+  if (t.nodes.length === 1) return t;
+  return { ...t, nodes: [{ key: `${t.id}__section`, label: t.title, description: t.description, children: t.nodes }] };
+}
 
 /** the branches a template makes, as plain rows for a preview: name and depth, in reading order */
 export function templatePreview(t: StartTemplate): Array<{ label: string; depth: number }> {

@@ -95,6 +95,7 @@
  "POST /workspaces/:wid/templates/restore",
  "POST /workspaces/:wid/templates",
  "POST /workspaces/:wid/templates/:id/apply",
+ "POST /workspaces/:wid/start-templates/:id/apply",
  "GET /workspaces/:wid/saved-packs",
  "POST /workspaces/:wid/saved-packs",
  "PUT /workspaces/:wid/saved-packs/:id",

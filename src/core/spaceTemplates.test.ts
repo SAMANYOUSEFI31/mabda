@@ -45,8 +45,8 @@ test('every grey example names a node key of ITS OWN template (no guessing at th
     assert.ok(t.samples.every((x) => x.content.startsWith('مثال:')), t.id);
     assert.equal(new Set(t.samples.map((x) => `${x.node}|${x.title}`)).size, t.samples.length, `${t.id}: no duplicate (node, title)`);
   }
-  // the four kinds of work carry examples; nothing personal does
-  assert.deepEqual(templatesFor('work').filter((t) => t.samples.length).map((t) => t.id), ['default', 'services', 'insta_shop', 'cohort_course']);
+  // every template but «بدون قالب» carries 4 to 8 examples, so the box shows for every kind of space
+  for (const t of ALL_START_TEMPLATES) assert.ok(t.id === 'blank' ? t.samples.length === 0 : t.samples.length >= 4 && t.samples.length <= 8, `${t.id}: ${t.samples.length}`);
 });
 
 test('quick start still lands in a branch every DEFAULT tree has; another template only moves an answer to the first section', () => {

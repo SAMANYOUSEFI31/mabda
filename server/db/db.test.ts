@@ -1092,7 +1092,10 @@ test('a new space starts from the template she chose for its kind; examples only
   repo.saveWorkspace(U, { ...ws('me'), purpose: 'personal', startTemplate: 'services', withSamples: true } as Workspace);
   const me = { userId: U, workspaceId: 'me' };
   assert.equal(repo.getWorkspace(U, 'me')!.startTemplate, 'personal');
-  assert.equal(repo.listSampleObjects(me).length, 0);
+  // the examples are personal ones, each in its own section, never the services ones she could not choose
+  const meNodes = new Set(repo.listNodes(me).map((n) => n.id));
+  assert.equal(repo.listSampleObjects(me).length, 6);
+  assert.ok(repo.listSampleObjects(me).every((o) => meNodes.has(o.nodeId) && !/بسته|مشتری/.test(o.title)));
   assert.ok(repo.listNodes(me).some((n) => n.label === 'دربارهٔ من'));
   // the template is set once: a later save cannot swap it
   repo.saveWorkspace(U, { ...repo.getWorkspace(U, 'me')!, startTemplate: 'health' });

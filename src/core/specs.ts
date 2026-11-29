@@ -6,7 +6,7 @@
 import { TreeNode, Workspace, WorkstreamSpec } from '../types';
 import { LIBRARY_SPECS } from './specLibrary';
 import { TEMPLATE_SCHEMA, templateTree } from './startTemplate';
-import type { StartTemplate } from './startTemplate';
+import type { StartTemplate, TemplateSample } from './startTemplate';
 
 /**
  * The ordinary starting point of a new workspace (data, not law): five nodes any user may rename, move or delete. The keys are
@@ -34,6 +34,8 @@ export const DEFAULT_START: StartTemplate = {
  * Same rules as the default: data, every node renamable; a workflow hint that names a business node falls back to the default place.
  */
 const leaf = (key: string, label: string, description: string) => ({ key, label, description });
+/** a grey example: always a fact, a decision or a red line (an assumption is a thought now, decisions §۵۸), in a node of its own template */
+const ex = (type: TemplateSample['type'], node: string, title: string, content: string): TemplateSample => ({ type, node, title, content: `مثال: ${content}` });
 export const PERSONAL_START: StartTemplate = {
   schema: TEMPLATE_SCHEMA, id: 'personal', version: 1, title: 'زندگی روزمره', description: 'همهٔ زندگی‌ات، در یک جا',
   nodes: [
@@ -44,7 +46,14 @@ export const PERSONAL_START: StartTemplate = {
     leaf('learning', 'یادگیری', 'آنچه خوانده‌ای و یاد گرفته‌ای، و آنچه می‌خواهی یاد بگیری'),
     leaf('plans', 'سفر و برنامه‌ها', 'برنامه‌های پیش رو و تصمیم‌هایشان'),
   ],
-  samples: [],
+  samples: [
+    ex('Decision', 'me', 'اولویت امسال', 'خواب کافی و وقت با خانواده قبل از کار اضافه.'),
+    ex('Fact', 'health', 'حساسیت دارویی', 'به پنی‌سیلین حساسیت دارم.'),
+    ex('Constraint', 'money', 'سقف خرج ماهانه', 'خرید غیرضروری بیش از ۲ میلیون در ماه نه.'),
+    ex('Fact', 'home', 'اجاره', 'اجاره پنجم هر ماه واریز می‌شود؛ قرارداد تا آخر شهریور است.'),
+    ex('Decision', 'learning', 'یادگیری امسال', 'هفته‌ای سه جلسه زبان انگلیسی، تا سطح B2.'),
+    ex('Decision', 'plans', 'سفر نوروز', 'نوروز به شیراز می‌رویم؛ بلیت تا آخر بهمن گرفته شود.'),
+  ],
 };
 
 export const PROJECT_START: StartTemplate = {
@@ -56,7 +65,13 @@ export const PROJECT_START: StartTemplate = {
     leaf('decisions', 'تصمیم‌ها', 'آنچه تصمیم گرفته شد و چرا'),
     leaf('plan', 'برنامه', 'قدم‌ها و تاریخ‌ها'),
   ],
-  samples: [],
+  samples: [
+    ex('Decision', 'goal', 'هدف پروژه', 'راه‌اندازی کتابخانهٔ محله تا پایان خرداد.'),
+    ex('Constraint', 'scope', 'خارج از دامنه', 'خرید کتاب نو در این مرحله نیست؛ فقط کتاب اهدایی.'),
+    ex('Fact', 'people', 'مسئول جا', 'آقای رضایی کلید سالن را دارد و هماهنگی با اوست.'),
+    ex('Decision', 'decisions', 'ساعت کار', 'پنجشنبه‌ها ۱۶ تا ۲۰ باز است؛ چون داوطلب‌ها آن روز آزادند.'),
+    ex('Fact', 'plan', 'قدم بعد', 'جمع کردن کتاب‌ها تا ۱۵ اردیبهشت.'),
+  ],
 };
 
 /** «بدون قالب»: no starting branches, for any kind of space; one plain place so the first thing written has somewhere to sit */

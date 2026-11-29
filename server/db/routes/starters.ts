@@ -7,9 +7,12 @@ import type { NodeTemplate } from '../../../src/core/templates.ts';
 import type { RouteContext } from './context.ts';
 import type { WorkstreamSpec } from '../../../src/types/index.ts';
 import { RepoError, newId } from '../repo.ts';
-import { resolveNodeId } from '../../../src/core/nodeTree.ts';
 import { nodeTemplateOf, nodeTemplateToStart, workstreamTemplateOf } from '../../../src/core/templates.ts';
 import { planNodes } from '../../../src/core/startTemplate.ts';
+import type { StartTemplate } from '../../../src/core/startTemplate.ts';
+import { ALL_START_TEMPLATES, asSection } from '../../../src/core/spaceTemplates.ts';
+import { BLANK_START } from '../../../src/core/specs.ts';
+import type { Scope } from '../repo.ts';
 
 export function registerStartersRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, wrap, userOf } = ctx;
@@ -46,9 +49,23 @@ export function registerStartersRoutes(ctx: RouteContext): void {
       res.json({ spec: repo.saveSpec(s, spec) });
       return;
     }
-    const parentId = resolveNodeId(repo.listNodes(s), typeof body(req).parentId === 'string' ? String(body(req).parentId) : undefined);
-    // the saved node is read as a start template (one data format): its nodes are planned, then created under `parentId`
-    const tpl = nodeTemplateToStart(t.payload as NodeTemplate, t.id);
+    // the saved node is read as a start template (one data format): its nodes are planned, then created under the chosen place
+    res.json(bring(s, nodeTemplateToStart(t.payload as NodeTemplate, t.id), placeOf(s, body(req).parentId), true));
+  }));
+  /**
+   * bring a READY template (one a space can start from, src/core/spaceTemplates.ts) into a space that already has its tree: a
+   * shop branch into a personal space, a health record into a family one. It comes in as ONE section (`asSection`), with its
+   * grey examples only when she asks for them. «بدون قالب» is not a template to bring.
+   */
+  router.post('/workspaces/:wid/start-templates/:id/apply', wrap((req, res) => {
+    const s = scopeOf(req);
+    const t = ALL_START_TEMPLATES.find((x) => x.id === req.params.id && x.id !== BLANK_START.id);
+    if (!t) throw new RepoError('not_found', 'قالب پیدا نشد.');
+    res.json(bring(s, asSection(t), placeOf(s, body(req).parentId), body(req).withSamples === true));
+  }));
+  /** where a template goes: under a section of this space she picked, or a new top section (no id, or one that is gone) */
+  const placeOf = (s: Scope, raw: unknown): string | undefined => (typeof raw === 'string' && raw && repo.listNodes(s).some((n) => n.id === raw) ? raw : undefined);
+  const bring = (s: Scope, tpl: StartTemplate, parentId: string | undefined, withSamples: boolean) => {
     const plan = planNodes(tpl, repo.listNodes(s), parentId, (k) => k);
     const made = new Map<string, string>(); // template key → the node id that was really created
     for (const n of plan) {
@@ -56,7 +73,7 @@ export function registerStartersRoutes(ctx: RouteContext): void {
       made.set(n.key, node.id);
     }
     let added = 0;
-    for (const o of tpl.samples) { const nid = made.get(o.node); if (nid && repo.createSample(s, { type: o.type, title: o.title, content: o.content, nodeId: nid, facets: o.facets, slotKey: o.slotKey })) added++; }
-    res.json({ nodes: repo.listNodes(s), samples: repo.listSampleObjects(s), added, rootId: made.get(tpl.nodes[0].key) });
-  }));
+    if (withSamples) for (const o of tpl.samples) { const nid = made.get(o.node); if (nid && repo.createSample(s, { type: o.type, title: o.title, content: o.content, nodeId: nid, facets: o.facets, slotKey: o.slotKey })) added++; }
+    return { nodes: repo.listNodes(s), samples: repo.listSampleObjects(s), added, rootId: made.get(tpl.nodes[0].key) };
+  };
 }

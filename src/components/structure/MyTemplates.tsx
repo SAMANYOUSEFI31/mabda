@@ -21,9 +21,14 @@ interface Props {
   nodes: TreeNode[];
   onApplyTemplate: (templateId: string, parentId?: string) => Promise<void>;
   kinds?: Array<'node' | 'workstream'>;
+  /** where a section template goes, when the dialog asks it once for every template (unset: its own picker). '' = a new top section */
+  place?: string;
 }
 
-export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApplyTemplate, kinds = ['node'] }) => {
+/** the place «a new top section» in a picker of where a template goes */
+export const TOP_PLACE = { value: '', label: 'بخش اصلی تازه (سطح اول)' };
+
+export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApplyTemplate, kinds = ['node'], place }) => {
   const [templates, setTemplates] = useState<Array<{ id: string; kind: 'node' | 'workstream'; name: string }>>([]);
   const [parent, setParent] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -35,12 +40,13 @@ export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApply
       <h3 className="label text-text-default">قالب‌های من</h3>
       {shown.length === 0 ? <p className="body-sm text-text-subtle">هنوز قالبی نساخته‌ای: از منوی هر بخش «ذخیره به‌عنوان قالب» را بزن.</p> : (
         <>
-          <NodePickerField label="بخش‌های قالب زیر کدام بخش بیایند؟" nodes={nodes} value={parent || (nodes[0]?.id ?? '')} onChange={setParent} />
+          {/* a new top section by default: a template is not «about me» because «دربارهٔ من» happens to be the first section */}
+          {place === undefined && shown.some((t) => t.kind === 'node') && <NodePickerField label="کجا بیاید؟" nodes={nodes} value={parent} onChange={setParent} extra={[TOP_PLACE]} />}
           {shown.map((t) => (
             <div key={t.id} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default p-inset-lg">
               <span className="label text-text-default">{t.name}{kinds.length > 1 && <> <Badge intent="neutral" icon={false}>{t.kind === 'node' ? 'بخش' : 'جریان کار'}</Badge></>}</span>
               <span className="flex gap-inline-xs">
-                <Button size="sm" variant="secondary" iconStart="Plus" loading={busy === t.id} onClick={async () => { setBusy(t.id); try { await onApplyTemplate(t.id, parent || undefined); } finally { setBusy(null); } }}>افزودن به این فضا</Button>
+                <Button size="sm" variant="secondary" iconStart="Plus" aria-label={`افزودن به این فضا: ${t.name}`} loading={busy === t.id} onClick={async () => { setBusy(t.id); try { await onApplyTemplate(t.id, (place ?? parent) || undefined); } finally { setBusy(null); } }}>افزودن به این فضا</Button>
                 <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف قالب ${t.name}`} onClick={async () => { const r = await dataApi.deleteTemplate(t.id); setTemplates((l) => l.filter((x) => x.id !== t.id)); const gone = r.template; toast.show({ intent: 'success', message: `قالب «${t.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreTemplate(workspaceId, gone).then(() => dataApi.listTemplates()).then((x) => setTemplates(x.templates)); } } } : {}) }); }}>حذف</Button>
               </span>
             </div>
