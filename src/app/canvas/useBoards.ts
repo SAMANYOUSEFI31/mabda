@@ -19,10 +19,10 @@ import type { UsageCountersScope } from '../shell/useUsageCounters';
 
 export type BoardsScope = ReturnType<typeof useBoards>;
 
-/** the fields of a replacement beyond its text (reach, dates, dimensions, examples, assumption, record): the new version keeps what the form said */
+/** the fields of a replacement beyond its text (reach, dates, dimensions, examples, record): the new version keeps what the form said */
 const supersedeExtras = (d: ContextDraft) => {
-  const out: Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'assumption' | 'reviewBy' | 'record'>> = {};
-  for (const k of ['reach', 'validUntil', 'facets', 'examples', 'assumption', 'reviewBy', 'record'] as const) if (d[k] !== undefined) (out as Record<string, unknown>)[k] = d[k];
+  const out: Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'record'>> = {};
+  for (const k of ['reach', 'validUntil', 'facets', 'examples', 'record'] as const) if (d[k] !== undefined) (out as Record<string, unknown>)[k] = d[k];
   return out;
 };
 
@@ -163,9 +163,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleKeepContradiction = async (c: Contradiction, keepId: string) => {
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'keep', keepId }));
     if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
+    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
-    toast.show({ intent: 'success', message: 'تناقض حل شد؛ مورد دیگر «جایگزین‌شده» است و در تاریخچه می‌ماند.' });
+    // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود»
+    const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
+    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچهٔ فکر می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا واقعیتی است که جای مورد دیگر را گرفت.' : 'تناقض حل شد؛ مورد دیگر «جایگزین‌شده» است و در تاریخچه می‌ماند.' });
   };
   /** both claims hold: move one claim to another node */
   // a move, so it is undone by moving back (patterns.md §۴): «واگرد» puts the claim in its section and opens the pair again
@@ -175,7 +177,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
     if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, pairJudgments: r.pairJudgments, stale: r.stale }));
+    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
     toast.show({ intent: 'success', message: 'بخش‌ها جدا شدند و دیگر با هم رقابت نمی‌کنند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
       void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {

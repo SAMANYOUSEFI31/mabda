@@ -131,10 +131,10 @@ export function OriginBadge({ value, className }: { value: keyof typeof ORIGIN_M
   return <MabdaLabel entry={ORIGIN_META[value]} className={className} />;
 }
 
-/** a working assumption: «فرض» — never shown as fact. Label + icon, never colour alone. */
-const ASSUMPTION: Entry = { label: 'فرض', icon: 'FlaskConical', cls: 'bg-surface-sunken text-text-default border-border-default' };
-export function AssumptionBadge({ object, className }: { object: Pick<ContextObject, 'assumption'>; className?: string }) {
-  return object.assumption ? <MabdaLabel entry={ASSUMPTION} className={className} /> : null;
+/** an assumption she works on («رویش کار می‌کنم»): it is a thought, never a fact (decisions.md §۵۸). Label + icon, never colour alone. */
+const WORKING: Entry = { label: 'رویش کار می‌کنم', icon: 'CircleDot', cls: 'bg-surface-sunken text-text-default border-border-default' };
+export function WorkingAssumptionBadge({ thought, className }: { thought: { workingSince?: string }; className?: string }) {
+  return thought.workingSince ? <MabdaLabel entry={WORKING} className={className} /> : null;
 }
 
 /** the kinds of a thinking item (derived from a note line): idea, question, assumption, open decision */

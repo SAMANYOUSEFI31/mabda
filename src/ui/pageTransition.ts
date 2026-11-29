@@ -40,6 +40,19 @@ export function useViewAxis<T extends string>(value: T, order: readonly T[]): 'f
   return axis;
 }
 
+/**
+ * Does the section chosen inside a view arrive with the page's own entrance? Only when it CHANGES while the view stays: the first
+ * render of a view is already moving (the view's own slide from the side), and two entrances on top of each other (24px sideways +
+ * 4px up, both fading) read as a stutter. Decided once per change and kept, so a later re-render does not cut the entrance short.
+ */
+export function useEnterOnChange(view: string, place: string): boolean {
+  const s = useRef({ view, place, enter: false });
+  const r = s.current;
+  if (r.view !== view) { r.view = view; r.place = place; r.enter = false; }
+  else if (r.place !== place) { r.place = place; r.enter = true; }
+  return r.enter;
+}
+
 /** the one door for a change of page or view, so the way it moves stays in this file */
 export function switchPage(update: () => void): void {
   startTransition(update);

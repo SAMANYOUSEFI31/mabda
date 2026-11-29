@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { labelOf } from '../../core/nodeTree';
 import type { TreeNode } from '../../types';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 
@@ -21,7 +22,7 @@ interface Props {
  */
 export const PlacePicker: React.FC<Props> = ({ nodes, value, onChange, label }) => {
   const [open, setOpen] = useState(false);
-  const name = nodes.find((n) => n.id === value)?.label ?? '';
+  const name = labelOf(nodes, value, '');
   if (nodes.length < 2) return null;
   return (
     <>

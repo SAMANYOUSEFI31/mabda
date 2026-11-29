@@ -4,22 +4,21 @@
  */
 
 import React, { useState } from 'react';
-import type { ContextObject, ExpectationVerdict } from '../../types';
+import type { ContextObject, ExpectationVerdict, Thought } from '../../types';
+import { AssumptionActions } from '../thinking/AssumptionActions';
+import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import type { ExpectationRow } from '../../core/metrics';
 import { suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { AssumptionBadge, Badge, Button, Textarea, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
+import { WorkingAssumptionBadge, Badge, Button, Textarea, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
 interface Props {
-  assumptions: ContextObject[];
+  /** working assumptions of «فکر» whose review date has come (decisions.md §۵۸) */
+  assumptions: Thought[];
   decisions: ContextObject[];
   titleOfNode: (nodeId: string) => string;
-  /** «هنوز فرض است»: look again later (the review date moves) */
-  onStillAssumed: (id: string) => Promise<void | boolean>;
-  /** «واقعیت شد»: no longer an assumption; it becomes knowledge */
-  onConfirmed: (id: string) => Promise<void | boolean>;
-  /** «رد شد»: archived, history stays */
-  onDropped: (id: string) => Promise<void | boolean>;
+  /** the review of an assumption, three ways: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed), «هنوز زود است» (a new date) */
+  assumption: AssumptionHandlers;
   /** «نتیجه چه شد؟» → a Change (`outcome_noted`) */
   onOutcome: (id: string, text: string, verdict?: ExpectationVerdict) => Promise<void | boolean>;
   /** «هنوز زود است»: not judged yet; the decision is looked at again later (its review date moves). Not a verdict */
@@ -29,7 +28,7 @@ interface Props {
 }
 
 /** What has come due: assumptions to look at again, and decisions that ask «نتیجه چه شد؟». Derived from dates — nothing notifies anyone. */
-export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, onStillAssumed, onConfirmed, onDropped, onOutcome, onTooEarly, expectations = [] }) => {
+export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [] }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
@@ -39,18 +38,14 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
       {assumptions.length > 0 && (
         <div className="flex flex-col gap-stack-sm">
           <h3 className="label text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده</h3>
-          {assumptions.map((o) => (
-            <div key={o.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
+          {assumptions.map((t) => (
+            <div key={t.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="label text-text-default">{o.title}</span>
-                <span className="flex items-center gap-inline-xs"><AssumptionBadge object={o} /><Caution>موعد {formatJalaliDate(o.reviewBy!)}</Caution></span>
+                <span className="body whitespace-pre-wrap text-text-default">{t.text}</span>
+                <span className="flex items-center gap-inline-xs"><WorkingAssumptionBadge thought={t} /><Caution>موعد {formatJalaliDate(t.reviewBy!)}</Caution></span>
               </div>
-              <p className="body-sm text-text-subtle">{titleOfNode(o.nodeId)}{sampleMark(o)}، {o.content}</p>
-              <div className="flex flex-wrap gap-inline-xs">
-                <Button size="sm" variant="secondary" loading={busy === `s${o.id}`} onClick={() => run(`s${o.id}`, () => onStillAssumed(o.id))}>هنوز فرض است</Button>
-                <Button size="sm" variant="secondary" loading={busy === `c${o.id}`} onClick={() => run(`c${o.id}`, () => onConfirmed(o.id))}>واقعیت شد</Button>
-                <Button size="sm" variant="ghost" loading={busy === `d${o.id}`} onClick={() => run(`d${o.id}`, () => onDropped(o.id))}>رد شد</Button>
-              </div>
+              <p className="body-sm text-text-subtle">فرض در «فکر»، {titleOfNode(t.nodeId)}</p>
+              <div className="flex flex-wrap gap-inline-xs"><AssumptionActions thought={t} handlers={assumption} inline /></div>
             </div>
           ))}
         </div>

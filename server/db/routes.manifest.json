@@ -49,6 +49,8 @@
  "POST /workspaces/:wid/thoughts/:id/reclassify",
  "POST /workspaces/:wid/thoughts/derive",
  "POST /workspaces/:wid/thoughts/:id/resolve",
+ "POST /workspaces/:wid/thoughts/:id/working",
+ "POST /workspaces/:wid/thoughts/:id/review",
  "GET /workspaces/:wid/thoughts/:id/history",
  "POST /workspaces/:wid/thoughts/:id/about",
  "POST /workspaces/:wid/thoughts/:id/split",

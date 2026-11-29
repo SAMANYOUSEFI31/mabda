@@ -22,6 +22,8 @@ interface AssetLibraryProps {
   onRebuild: (del: GeneratedDeliverable) => void;
   /** the outward way to bring an output back in step: a fresh request for another tool from today's truth */
   onRerequest?: (del: GeneratedDeliverable) => void;
+  /** a thought about one output, tied to the truths it rests on (it goes to «فکر») */
+  onThinkAbout?: (d: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** per output: the required truths its recipe still lacks («چه کم است») */
   missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
@@ -49,6 +51,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   extractingId,
   onRebuild,
   onRerequest,
+  onThinkAbout,
   missingOf,
   stale,
   changes,
@@ -78,6 +81,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onOpenContextObject={onOpenContextModal}
         onRebuild={onRebuild}
         onRerequest={onRerequest}
+        onThinkAbout={onThinkAbout}
         missing={missingOf?.(del)}
         onArchive={onArchive}
         onDelete={onDelete}

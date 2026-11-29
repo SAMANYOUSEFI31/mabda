@@ -5,7 +5,7 @@
 
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
-import { ancestorIds } from '../../core/nodeTree';
+import { ancestorIds , labelOf } from '../../core/nodeTree';
 import { effectiveFor, overrideProblem } from '../../core/effectiveContext';
 import type { EffectiveItem } from '../../core/effectiveContext';
 import { formatJalaliDate } from '../../ui';
@@ -29,7 +29,7 @@ export const NodeEffectDialog: React.FC<Props> = (props) => (props.nodeId ? <Bod
 
 const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, relationships, onClose, onOverride, onRemoveOverride, onAddToNode, onOpenObject }) => {
   const node = nodes.find((n) => n.id === nodeId);
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   const title = (id: string) => objects.find((o) => o.id === id)?.title ?? id;
   const items = useMemo(() => effectiveFor(nodeId, objects, nodes, relationships, new Date()), [nodeId, objects, nodes, relationships]);
   const mine = objects.filter((o) => o.nodeId === nodeId && o.status !== 'Archived' && o.status !== 'Superseded');

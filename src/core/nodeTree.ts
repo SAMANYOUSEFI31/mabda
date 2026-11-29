@@ -170,6 +170,9 @@ export function movedNodeTree(nodes: TreeNode[], id: string, parentId: string, i
 /** what a history line says for a section that no longer exists (never its raw id) */
 export const DELETED_SECTION = 'بخش حذف‌شده';
 
+/** the name of a section by its id (the one place this lookup lives); `fallback` when the section is gone */
+export const labelOf = (nodes: Pick<TreeNode, 'id' | 'label'>[], id: string | null | undefined, fallback = ''): string => nodes.find((n) => n.id === id)?.label ?? fallback;
+
 export const treeIndent = (depth: number): string => (depth > 0 ? `${'\u2003'.repeat(2 * depth - 1)}– ` : '');
 
 /** flattened for pickers: depth-first with depth */

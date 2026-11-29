@@ -4,6 +4,7 @@
  */
 
 import { restatesTitle } from '../../core/persianFold';
+import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
@@ -65,6 +66,14 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
   );
 };
 
+/** what keeping one side does to the other, in words: a truth leaves «حقیقت»; a working assumption is closed in «فکر» (§۵۸) */
+const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; other: ContextObject; otherOrdinal: string }) =>
+  other.assumption
+    ? `فرض «${other.title}» (${otherOrdinal}) «غلط بود» ثبت می‌شود و در «فکر» بسته می‌شود. پاک نمی‌شود و در تاریخچهٔ فکر می‌ماند.`
+    : keep.assumption
+      ? `فرض «${keep.title}» «درست بود» ثبت می‌شود و یک واقعیت در «حقیقت» می‌شود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
+      : `«${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و از حقیقت بیرون می‌رود. پاک نمی‌شود و در تاریخچه می‌ماند، اما خودبه‌خود برنمی‌گردد.`;
+
 const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
   const [moveId, setMoveId] = useState(c.itemB.id);
   const [target, setTarget] = useState('');
@@ -79,23 +88,24 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   // toast's «واگرد» (it stays in its history, but only a new decision brings it back). A slip on a phone is one tap; the question names
   // which one goes, because the two often share a title
   const [keepAsk, setKeepAsk] = useState<{ keep: ContextObject; other: ContextObject; ordinal: string; otherOrdinal: string } | null>(null);
-  const label = (id: string) => nodes.find((n) => n.id === id)?.label ?? id;
+  const label = (id: string) => labelOf(nodes, id, id);
   const moving = moveId === c.itemA.id ? c.itemA : c.itemB;
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   const column = (o: ContextObject, ordinal: string) => (
     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <span className="label text-text-default">{ordinal}: {o.title}</span>
-        <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
+        {/* a working assumption is a thought of «فکر», checked against the truth (decisions.md §۵۸): never shown with a truth's type */}
+        <span className="flex items-center gap-inline-xs">{o.assumption ? <Badge intent="neutral" icon={false}>فرض، رویش کار می‌کنی</Badge> : <><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>}</span>
       </div>
-      <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
+      <span className="body-sm text-text-subtle">{o.assumption ? `در «فکر»، بخش: ${label(o.nodeId)}` : `بخش: ${label(o.nodeId)}، نسخهٔ ${formatNumber(o.version)}`}</span>
       {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
           buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>این را نگه دار</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود؛ این را نگه دار' : (c.itemA.assumption || c.itemB.assumption) ? 'این را نگه دار؛ فرض غلط بود' : 'این را نگه دار'}</Button>
       </div>
     </div>
   );
@@ -125,7 +135,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
       <Dialog
         open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal
         title={keepAsk ? `${keepAsk.ordinal} نگه داشته شود؟` : ''}
-        description={keepAsk ? `«${keepAsk.other.title}» (${keepAsk.otherOrdinal}) «جایگزین‌شده» می‌شود و از حقیقت بیرون می‌رود. پاک نمی‌شود و در تاریخچه می‌ماند، اما خودبه‌خود برنمی‌گردد.` : undefined}
+        description={keepAsk ? keepDescription(keepAsk) : undefined}
         footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep(c, a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن مورد اول' : 'نگه داشتن مورد دوم'}</Button></>}
       />
     </div>

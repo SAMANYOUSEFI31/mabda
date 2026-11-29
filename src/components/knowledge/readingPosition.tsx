@@ -12,11 +12,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatNumber } from '../../ui/format';
 import { replayOn } from '../../ui/privacy';
+import { prefersReducedMotion } from '../../ui/motion';
 import { activeIndex, readingLineY } from '../../core/readingLine';
 
 export interface ReadingItem { id: string; label: string; level: number }
 
-const reduceMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const pinned = () => {
   const s = getComputedStyle(document.documentElement);
   return (parseFloat(s.getPropertyValue('--sticky-top')) || 0) + (parseFloat(s.getPropertyValue('--sticky-secondary')) || 0);
@@ -54,7 +54,7 @@ export const useReadingPosition = (items: ReadingItem[], anchorOf: (id: string) 
     if (!el) return false;
     const top = el.getBoundingClientRect().top + window.scrollY - pinned() - 8;
     chosen.current = id;
-    window.scrollTo({ top: Math.max(0, top), behavior: opts.instant || reduceMotion() ? 'auto' : 'smooth' });
+    window.scrollTo({ top: Math.max(0, top), behavior: opts.instant || prefersReducedMotion() ? 'auto' : 'smooth' });
     if (opts.focus !== false) el.focus({ preventScroll: true });
     setActive(id);
     return true;

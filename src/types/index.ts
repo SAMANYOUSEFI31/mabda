@@ -49,6 +49,18 @@ export interface Thought {
   sourceState?: 'line_deleted' | 'note_deleted';
   aboutObjectIds?: string[];
   aboutNodeIds?: string[];
+  /**
+   * An assumption (kind 'assumption') the person works on: «رویش کار می‌کنم» (docs/product-scope.md → «هویت بخش‌ها»). It stays a
+   * thought, never truth; while open it goes to packs in its own labelled section, is checked against red lines and facts, and
+   * waits in «منتظر تو» when `reviewBy` comes. Absent = a raw assumption (or any other thought)
+   */
+  workingSince?: string;
+  /** YYYY-MM-DD: when the working assumption should be looked at again */
+  reviewBy?: string;
+  /** «غلط بود»: the working assumption was reviewed and found wrong (status 'resolved', kept in history) */
+  refutedAt?: string;
+  /** +1 on every revision of the text; what an output carried is compared with it (Context Replay). Absent = 1 */
+  version?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -69,7 +81,11 @@ export interface ThoughtDerivation {
 }
 
 export interface ThoughtHistoryEntry {
-  kind: 'created' | 'revision' | 'reclassification' | 'resolved' | 'derived' | 'about_updated' | 'source_line_deleted' | 'source_note_deleted' | 'moved';
+  kind: 'created' | 'revision' | 'reclassification' | 'resolved' | 'derived' | 'about_updated' | 'source_line_deleted' | 'source_note_deleted' | 'moved'
+    /** an assumption: «رویش کار می‌کنم» on / off, its review date, and the three ways of its review */
+    | 'working' | 'not_working' | 'review_date' | 'confirmed' | 'refuted'
+    /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
+    | 'truth_history';
   at: string;
   actor: string;
   details: {
@@ -84,6 +100,11 @@ export interface ThoughtHistoryEntry {
     /** «moved»: the section before and after */
     beforeNodeId?: string;
     afterNodeId?: string;
+    /** review_date / working: the date; confirmed / refuted: her note (evidence or why) */
+    reviewBy?: string;
+    note?: string;
+    /** truth_history: the Change as it was recorded */
+    change?: { kind: string; reason?: string; fromVersion?: number; toVersion?: number; before?: Record<string, unknown>; after?: Record<string, unknown> };
   };
 }
 
@@ -182,9 +203,13 @@ export interface ContextObject {
   draft?: ObjectDraft;
   /** ISO date after which the object no longer applies (never injected, kept in history). Absent = no end */
   validUntil?: string;
-  /** a Fact that is a working assumption: never «confirmed knowledge», even if its status is Confirmed. It is reviewed by `reviewBy` */
+  /**
+   * NEVER stored on an object (assumptions live in «فکر», docs/ux/decisions.md §۵۸). Set only on the engines' view of a working
+   * assumption (`assumptionAsContext` in src/core/assumptions.ts: a Thought shown to the pack, contradiction and Context Replay
+   * engines as a Fact flagged «not knowledge»), so every engine keeps one rule for it
+   */
   assumption?: boolean;
-  /** YYYY-MM-DD: when the assumption should be looked at again (shows in «این هفته» and «خانه») */
+  /** YYYY-MM-DD: the engines' view of a working assumption carries its review date (see `assumption`) */
   reviewBy?: string;
   /** optional record of how a Decision was made (kept closed by default in the editor) */
   record?: DecisionRecord;

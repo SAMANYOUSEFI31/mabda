@@ -26,7 +26,7 @@ export interface AiRequestOptions {
 export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: Date): AiRequestResult {
   const ws = repo.getWorkspace(s.userId, s.workspaceId);
   const nodes = repo.listNodes(s);
-  const objects = repo.listObjects(s);
+  const objects = repo.engineObjects(s);
   const thoughtIds = [...new Set(o.thoughtIds ?? [])];
   if (thoughtIds.length > 12) throw new RepoError('invalid', 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.');
   const availableThoughts = repo.listThoughts(s).filter((t) => thoughtIds.includes(t.id));

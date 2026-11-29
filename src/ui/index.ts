@@ -32,6 +32,7 @@ export type { NuqtaState, NuqtaSize, NuqtaProps } from './Nuqta.tsx';
 export { StateTally } from './Tally.tsx';
 export type { TallyRow } from './Tally.tsx';
 export { leave, useLeaving } from './leaving.ts';
+export { prefersReducedMotion } from './motion.ts';
 export { useMedia, PHONE } from './useMedia.ts';
 export { askConfirm, ConfirmHost } from './confirm.tsx';
 export type { ConfirmAsk } from './confirm.tsx';

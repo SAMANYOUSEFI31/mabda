@@ -41,6 +41,9 @@ export interface DemoData {
   relationships: ContextRelationship[];
   changes: ContextChange[];
   notes: Note[];
+  /** assumptions she works on («رویش کار می‌کنم»): thoughts of «فکر», never knowledge (decisions.md §۵۸). One was written as a
+   *  thought (`id`); the other is a note's line (`noteId`: the thought that line already is gets «رویش کار می‌کنم») */
+  assumptions: Array<{ id?: string; noteId?: string; nodeId: string; text: string; createdAt: string; reviewBy?: string }>;
   file: DemoFile;
   specs: WorkstreamSpec[];
   deliverables: GeneratedDeliverable[];
@@ -70,9 +73,6 @@ interface Spec {
   log?: Array<{ d: number; h?: number; kind: ContextChangeKind; to: ContextObject['status']; by?: Who; reason?: string }>;
   supersededBy?: { id: string; d: number; h?: number; by?: Who; reason?: string };
   /** how far it applies (docs/spine.md: effective context); absent = the type default */
-  /** a working assumption (Fact) and the day it should be looked at again (days ago; negative = in the future) */
-  assumption?: boolean;
-  reviewByDaysAgo?: number;
   /** the record of a Decision: `reviewOnDaysAgo` becomes a date */
   record?: { question?: string; options?: Array<{ title: string; rejectedReason?: string }>; expectation?: string; reviewOnDaysAgo?: number };
   reach?: 'global' | 'position';
@@ -152,7 +152,7 @@ export function buildDemo(now: Date): DemoData {
     finalVersion.set(s.id, version);
     objects.push({
       id: s.id, workspaceId: W, type: s.type, status, provenance: s.provenance, title: s.title, content, nodeId: s.node, version,
-      ...(s.supersededBy ? { supersededById: s.supersededBy.id } : {}), ...(s.slot ? { slotKey: s.slot } : {}), ...(s.reach ? { reach: s.reach } : {}), ...(s.examples ? { examples: s.examples } : {}), ...(s.draft ? { draft: { title: s.title, content: s.draft.content, at: at(s.draft.daysAgo, 17), ...(s.draft.reason ? { reason: s.draft.reason } : {}) } } : {}), ...(s.assumption ? { assumption: true, ...(s.reviewByDaysAgo !== undefined ? { reviewBy: at(s.reviewByDaysAgo, 12).slice(0, 10) } : {}) } : {}),
+      ...(s.supersededBy ? { supersededById: s.supersededBy.id } : {}), ...(s.slot ? { slotKey: s.slot } : {}), ...(s.reach ? { reach: s.reach } : {}), ...(s.examples ? { examples: s.examples } : {}), ...(s.draft ? { draft: { title: s.title, content: s.draft.content, at: at(s.draft.daysAgo, 17), ...(s.draft.reason ? { reason: s.draft.reason } : {}) } } : {}),
       ...(s.record ? { record: { ...(s.record.question ? { question: s.record.question } : {}), ...(s.record.options ? { options: s.record.options } : {}), ...(s.record.expectation ? { expectation: s.record.expectation } : {}), ...(s.record.reviewOnDaysAgo !== undefined ? { reviewOn: at(s.record.reviewOnDaysAgo, 12).slice(0, 10) } : {}) } } : {}), ...(s.expiredDaysAgo !== undefined ? { validUntil: at(s.expiredDaysAgo, 12).slice(0, 10) } : {}),
       ...(s.source ? { source: { kind: s.source.kind, ...(s.source.label ? { label: s.source.label } : {}), ...(s.source.reason ? { reason: s.source.reason } : {}), ...(s.source.quote ? { quote: s.source.quote } : {}), ...(s.source.noteId ? { noteId: s.source.noteId, lineKey: s.source.lineKey } : {}), at: at(s.source.daysAgo ?? s.created[0], s.created[1] ?? 10) } } : {}),
       createdAt: created, updatedAt: updated,
@@ -235,10 +235,6 @@ export function buildDemo(now: Date): DemoData {
   add({ id: 'dm_calendar', type: 'Decision', node: 'dn_social', title: 'تقویم محتوا', first: 'هفته‌ای ۳ پست و ۲ استوری.', status: 'Needs Review', provenance: 'User Input', slot: 'content_calendar', created: [24],
     log: [{ d: 24, h: 11, kind: 'proposal_accepted', to: 'Confirmed' }, { d: 4, kind: 'status_changed', to: 'Needs Review', reason: 'ظرفیت تیم عوض شد؛ دوباره بررسی شود.' }] });
 
-  // ── the thinking structure: assumptions (one due, one later) — never facts, even when confirmed ──────────────────
-  add({ id: 'dm_assume_msg', type: 'Fact', node: 'dn_social', title: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند', first: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند.', status: 'Confirmed', provenance: 'User Input', created: [14, 12], assumption: true, reviewByDaysAgo: 2 });
-  add({ id: 'dm_assume_renew', type: 'Fact', node: 'dn_sub', title: 'تمدید اشتراک بعد از سه ماه', first: 'بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند.', status: 'Proposed', provenance: 'User Input', created: [3, 11], assumption: true, reviewByDaysAgo: -20,
-    source: { kind: 'note', label: 'یادداشت', quote: 'بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند', noteId: 'dnote_7', lineKey: lineHash('بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند'), daysAgo: 3 } });
 
   // ── effective context: an exception for a sub-tree, and a rule that ended ────────────────────────
   add({ id: 'dm_ws_group', type: 'Decision', node: 'dn_ws', title: 'قیمت کارگاه گروهی', first: 'کارگاه گروهی (۴ نفر به بالا) قیمت جداگانه دارد و با قیمت اشتراک ماهانه یکی نیست.', status: 'Confirmed', provenance: 'User Input', created: [9, 15],
@@ -399,7 +395,7 @@ export function buildDemo(now: Date): DemoData {
   changes.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
   // ── facets: one free axis across the tree (an object may belong to «مشتری ماهانه» in one node and «کارگاه» in another) ──
   const FACETS: Record<string, string[]> = {
-    'مشتری ماهانه': ['dm_price', 'dm_pack', 'dm_ship_policy', 'dm_ship_cost', 'dm_day4', 'dm_ship_time', 'dm_assume_renew', 'dm_discount', 'dm_nodiscount'],
+    'مشتری ماهانه': ['dm_price', 'dm_pack', 'dm_ship_policy', 'dm_ship_cost', 'dm_day4', 'dm_ship_time', 'dm_discount', 'dm_nodiscount'],
     'کارگاه': ['dm_ws_cap', 'dm_ws_plan', 'dm_ws_refund', 'dm_ws_group'],
     'پاییز': ['dm_discount', 'dm_old_promo', 'dm_p_file', 'dm_ws_plan'],
   };
@@ -423,5 +419,10 @@ export function buildDemo(now: Date): DemoData {
     { id: 'smp_demo_2', type: 'Decision' as const, nodeId: 'dn_support', title: 'مثال: کانال پشتیبانی', content: 'مثال: پیام‌رسان اصلی و ایمیل برای فاکتور.', at: at(1, 9, 1) },
     { id: 'smp_demo_3', type: 'Fact' as const, nodeId: 'dn_ws', title: 'مثال: سطح شرکت‌کننده', content: 'مثال: بیشتر شرکت‌کننده‌ها قبلاً قهوه دم کرده‌اند ولی برشته نکرده‌اند.', at: at(1, 9, 2) },
   ];
-  return { nodes, objects, versions, relationships, changes, notes, file, specs, deliverables, canvas, packs, templates, samples, metrics, measurements };
+  // ── the thinking structure: two assumptions she works on (one due two days ago, one in twenty days) — never facts ──
+  const assumptions: DemoData['assumptions'] = [
+    { id: 'dm_assume_msg', nodeId: 'dn_social', text: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند.', createdAt: at(14, 12), reviewBy: at(2, 12).slice(0, 10) },
+    { noteId: 'dnote_7', nodeId: 'dn_sub', text: 'بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند', createdAt: at(3, 11), reviewBy: at(-20, 12).slice(0, 10) },
+  ];
+  return { nodes, objects, versions, relationships, changes, notes, assumptions, file, specs, deliverables, canvas, packs, templates, samples, metrics, measurements };
 }

@@ -4,6 +4,7 @@
  */
 
 import { tehranDayPlus } from '../../core/tehranDate';
+import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
@@ -25,7 +26,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setHomeAllOpen, setSavedPackCount, setWeeklyOpen, stale, thinking, toast, waiting, weekly, weeklyDue, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setHomeAllOpen, setSavedPackCount, setWeeklyOpen, stale, thinking, toast, waiting, weekly, weeklyDue, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -98,16 +99,9 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const measurements = data?.measurements ?? [];
   const expRows = useMemo(() => expectationRows(data?.objects ?? [], metrics, measurements, data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
-    assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => nodes.find((n) => n.id === id)?.label ?? id,
-    // «هنوز فرض است»: the same rule as «هنوز زود است» — the next look when there can be new evidence: two numbers of the truth's own
-    // monitor, else the horizon the user gave it (written → review date), 7–90 days (core/assumptions.ts nextLookDays; decisions.md §۵۱)
-    onStillAssumed: async (id: string) => {
-      const o = (data?.objects ?? []).find((x) => x.id === id); if (!o) return false;
-      const m = metrics.find((x) => x.objectId === id && !x.archived);
-      return !!(await handlePatchObject(id, { reviewBy: plusDays(nextLookDays({ cadence: m?.cadence, decidedAt: lastLookAt(o, data?.changes ?? []), reviewOn: o.reviewBy })), reason: 'بازبینی: هنوز فرض است' }));
-    },
-    onConfirmed: async (id: string) => !!(await handlePatchObject(id, { assumption: false, status: 'Confirmed', reason: 'بازبینی: فرض به واقعیت تبدیل شد' })),
-    onDropped: async (id: string) => !!(await handlePatchObject(id, { status: 'Archived', reason: 'بازبینی: فرض رد شد' })),
+    assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => labelOf(nodes, id, id),
+    // an assumption is a thought (decisions.md §۵۸): its review is the same three ways everywhere (components/thinking/AssumptionActions)
+    assumption: { onWork: handleAssumptionWork, onReview: handleReviewAssumption },
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)
     onTooEarly: async (id: string) => {
       const o = (data?.objects ?? []).find((x) => x.id === id); if (!o) return false;

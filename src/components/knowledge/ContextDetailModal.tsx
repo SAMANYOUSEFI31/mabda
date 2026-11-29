@@ -8,7 +8,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
-import { DELETED_SECTION, defaultNodeId } from '../../core/nodeTree';
+import { DELETED_SECTION, defaultNodeId , labelOf } from '../../core/nodeTree';
 import { scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
 import { thoughtsAbout, stripAbout } from '../../core/thoughtAbout';
@@ -83,6 +83,8 @@ interface ContextDetailModalProps {
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
+  /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions.md §۵۸) */
+  onWriteAsAssumption?: (text: string, nodeId: string) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
   titleOf?: (id: string) => string;
@@ -136,9 +138,9 @@ const PROPOSAL_STATUS_OPTIONS = [
   { value: 'Proposed', label: 'پیشنهاد (هنوز وارد خروجی‌ها نمی‌شود)' },
   { value: 'Confirmed', label: 'حقیقت (تأییدش می‌کنم)' },
 ];
-/** «فرض» is a kind she picks, next to «واقعیت», not a box that says the chip she picked was wrong (stored as a Fact + assumption) */
-type KindChip = ContextType | 'Assumption';
-const KIND_CHIPS: Array<{ id: KindChip; label: string }> = [{ id: 'Fact', label: 'واقعیت' }, { id: 'Assumption', label: 'فرض' }, { id: 'Decision', label: 'تصمیم' }, { id: 'Constraint', label: 'خط قرمز' }];
+/** what is SETTLED (docs/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
+ *  of truth; it lives in «فکر» (decisions.md §۵۸), and the form offers the way there instead of a fourth kind */
+const KIND_CHIPS: Array<{ id: ContextType; label: string }> = [{ id: 'Fact', label: 'واقعیت' }, { id: 'Decision', label: 'تصمیم' }, { id: 'Constraint', label: 'خط قرمز' }];
 
 const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   conflicts,
@@ -167,6 +169,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   thoughts = [],
   onOpenThinking,
   onThinkAbout,
+  onWriteAsAssumption,
   reviewNeed,
   titleOf,
   onAcceptReview,
@@ -231,8 +234,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'nearest' }); }, 30);
   };
   const [facetDraft, setFacetDraft] = useState('');
-  const [assumption, setAssumption] = useState(object?.assumption === true);
-  const [reviewBy, setReviewBy] = useState(object?.reviewBy ?? '');
   const [recordOpen, setRecordOpen] = useState(false);
   const [question, setQuestion] = useState(object?.record?.question ?? '');
   const [options, setOptions] = useState<Array<{ title: string; rejectedReason: string }>>((object?.record?.options ?? []).map((o) => ({ title: o.title, rejectedReason: o.rejectedReason ?? '' })));
@@ -248,7 +249,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const currentMonitor = isEditing && object ? monitorOf(object.id, metrics) : undefined;
   const linkable = unlinkedMetrics(metrics);
   const [monitor, setMonitor] = useState<MonitorDraft>(() => monitorDraftOf(currentMonitor ?? linkable.find((m) => m.id === linkMetricId), currentMonitor ? '' : linkable.some((m) => m.id === linkMetricId) ? linkMetricId! : ''));
-  const canMonitor = type === 'Fact' && !assumption && !!onSaveMonitor;
+  const canMonitor = type === 'Fact' && !!onSaveMonitor;
   const expectationOk = !expMetric || (!!expBy && (!expTarget.trim() || expTargetNum !== null));
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
   const [isSupersedingMode, setIsSupersedingMode] = useState(false);
@@ -322,14 +323,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     if (type === 'Decision' && !expectationOk) { setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { setMoreOpen(true); return; }
 
-    // everything the form says beyond the text (reach, dates, dimensions, examples, assumption, the decision's record): an edit and a
+    // everything the form says beyond the text (reach, dates, dimensions, examples, the decision's record): an edit and a
     // replacement carry the same fields, so what she changed while replacing is in the new version too (before, only the text was)
     const extras: Partial<ContextDraft> = {
       ...(type === 'Constraint' ? { reach } : object?.reach ? { reach: object.reach } : {}),
       ...(validUntil ? { validUntil } : {}),
       ...(facetsFinal().length ? { facets: facetsFinal() } : {}),
       ...(canHaveExamples({ type, reach: type === 'Constraint' ? reach : object?.reach }) && cleanExamples(examples) ? { examples: cleanExamples(examples) } : {}),
-      ...(type === 'Fact' && assumption ? { assumption: true, ...(reviewBy ? { reviewBy } : {}) } : {}),
       ...(type === 'Decision' && (question.trim() || options.some((o) => o.title.trim()) || expectation.trim() || reviewOn || (expMetric && expBy))
         ? { record: { ...(question.trim() ? { question: question.trim() } : {}), ...(options.some((o) => o.title.trim()) ? { options: options.filter((o) => o.title.trim()).map((o) => ({ title: o.title.trim(), ...(o.rejectedReason.trim() ? { rejectedReason: o.rejectedReason.trim() } : {}) })) } : {}), ...(expectation.trim() ? { expectation: expectation.trim() } : {}), ...(reviewOn ? { reviewOn } : {}), ...(expMetric && expBy ? { metricExpectation: { metricId: expMetric, direction: expDir, ...(expTargetNum !== null ? { targetValue: expTargetNum } : {}), by: expBy } } : {}) } }
         : {}),
@@ -349,7 +349,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         // a replacement states the whole new version: a dimension or example she removed is removed (the server otherwise keeps the old one)
         facets: extras.facets ?? [],
         ...(canHaveExamples({ type, reach: extras.reach }) ? { examples: extras.examples ?? [] } : {}),
-        ...(type === 'Fact' ? { assumption: !!extras.assumption } : {}),
       }, supersedeReason.trim() || 'به‌روزرسانی تصمیم'), onClose).then((r) => { setSaving(false); if (!r.ok) setSaveFailed(true); });
       return;
     }
@@ -391,8 +390,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
   };
 
-  // the verb names what is being added: an assumption is not «truth» yet (decisions.md §۱)
-  const addLabel = type === 'Fact' && assumption ? 'افزودن فرض' : 'افزودن حقیقت';
+  const addLabel = 'افزودن حقیقت';
   const title_ = isSupersedingMode
     ? 'جایگزین کردن — قبلی در تاریخچه می‌ماند'
     : isEditing
@@ -401,7 +399,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // a waiting draft and nothing else touched: the one decision of this view is the draft, so the main button IS «تأیید پیش‌نویس»;
   // a «ذخیرهٔ تغییرات» there read as «confirmed» while it confirmed nothing (decisions.md §۱۲). Any other change brings «ذخیره» back.
   const approveMode = isEditing && !!object?.draft && !onDraft && !textChanged && !moreOpen && !isSupersedingMode && !!onApproveDraft
-    && type === object.type && nodeId === object.nodeId && assumption === (object.assumption === true);
+    && type === object.type && nodeId === object.nodeId;
   const saveLabel = confirmedEdit && textChanged ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
 
   return (
@@ -449,7 +447,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             // no margin column in a dialog: the contradiction is one short inline sentence beside its dot (meaning-map.md)
             <p className="inline-flex items-start gap-inline-xs body-sm text-text-default">
               <Nuqta state="conflict" size="sm" className="mt-stack-xs" />
-              <span>تناقض: با «{conflictWith.title}» در بخش «{nodes.find((n) => n.id === conflictWith.nodeId)?.label ?? '—'}» نمی‌خواند؛ یکی را نگه دار.</span>
+              <span>تناقض: با «{conflictWith.title}» در بخش «{labelOf(nodes, conflictWith.nodeId, '—')}» نمی‌خواند؛ یکی را نگه دار.</span>
             </p>
           )}
           <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(history.entries.length)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
@@ -463,8 +461,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       )}
       {tab === 'history' && isEditing && (
         <div className="flex flex-col gap-stack-md">
-          <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} />
-          {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} />}
+          <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />
+          {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
         </div>
       )}
       <form id="context-detail-form" noValidate onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.requestSubmit(); } }} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
@@ -504,7 +502,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           id="context-content"
           // the question opens a blank page; on an item that exists the field holds a text, so it is named like its neighbour
           // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions.md §۴۹)
-          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : type === 'Fact' && assumption ? 'چه چیزی را فرض می‌کنی؟' : 'چه چیزی درست است؟'}
+          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : 'چه چیزی درست است؟'}
           required
           error={contentError || undefined}
           rows={isEditing ? 5 : 6}
@@ -523,15 +521,21 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         />
         <div className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
-          <SegmentedControl label="نوع" fullWidth="phone" value={type === 'Fact' && assumption ? 'Assumption' : (KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact')}
-            onChange={(id) => { setType(id === 'Assumption' ? 'Fact' : id as ContextObject['type']); setAssumption(id === 'Assumption'); setTypeTouched(true); }}
+          <SegmentedControl label="نوع" fullWidth="phone" value={KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
+            onChange={(id) => { setType(id as ContextObject['type']); setTypeTouched(true); }}
             items={KIND_CHIPS} />
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
-          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {nodes.find((n) => n.id === nodeId)?.label ?? nodes[0]?.label ?? 'بدون بخش'}</Button>
+          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>
           <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
         </div>
         {!typeTouched && content.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
-        {type === 'Fact' && assumption && <p className="body-sm text-text-subtle">فرض یعنی هنوز ثابت نشده: هرگز به‌عنوان واقعیت در خروجی‌ها و بسته‌ها نمی‌آید و جدا، زیر «فرض‌های فعال» می‌آید. تاریخ بازبینی‌اش در «جزئیات بیشتر» است.</p>}
+        {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
+        {!object && onWriteAsAssumption && (
+          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
+            <span>هنوز مطمئن نیستی؟ فرض جایش در «فکر» است.</span>
+            <Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={() => onWriteAsAssumption(content, nodeId)}>به‌جایش فرض بنویس</Button>
+          </p>
+        )}
         {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
@@ -613,7 +617,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).slice(0, 8).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
         </div>
         {canMonitor && <MonitorFields value={monitor} onChange={setMonitor} existing={!!currentMonitor} unlinked={currentMonitor ? [] : linkable} />}
-        {type === 'Fact' && assumption && <DateField label="بازبینی این فرض تا (اختیاری)" value={reviewBy} onValueChange={(v) => setReviewBy(v)} hint="در «این هفته» و «خانه» که رسید دوباره می‌پرسیم." />}
         {type === 'Decision' && (
           <div className="flex flex-col gap-stack-sm">
             <div><Button type="button" size="sm" variant="ghost" iconStart={recordOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={recordOpen} onClick={() => setRecordOpen((v) => !v)}>رکورد تصمیم (اختیاری)</Button></div>

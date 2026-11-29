@@ -340,8 +340,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-view-enter[data-axis]{animation:var(--duration-base) var(--ease-enter) backwards}
 .mb-view-enter[data-axis=fwd]:dir(rtl),.mb-view-enter[data-axis=back]:dir(ltr){animation-name:mb-axis-from-left}
 .mb-view-enter[data-axis=back]:dir(rtl),.mb-view-enter[data-axis=fwd]:dir(ltr){animation-name:mb-axis-from-right}
-@keyframes mb-axis-from-left{from{opacity:0;translate:calc(var(--distance-lg) * -1) 0}}
-@keyframes mb-axis-from-right{from{opacity:0;translate:var(--distance-lg) 0}}
+/* the 24px sideways slide must not make the page wider on a phone (the browser would zoom out) nor lean on the page's own
+   overflow-x: clipped sideways while it moves only (the same value in both keyframes holds for the whole run, and nothing is kept
+   after it: focus rings at the edge and pinned bars are untouched once the view has arrived; overflow: clip is no scroll container) */
+@keyframes mb-axis-from-left{from{opacity:0;translate:calc(var(--distance-lg) * -1) 0;overflow-x:clip}to{overflow-x:clip}}
+@keyframes mb-axis-from-right{from{opacity:0;translate:var(--distance-lg) 0;overflow-x:clip}to{overflow-x:clip}}
 /* a part that opens in place (motion.md «بازشدن ردیف و بخش»): its height grows from nothing with ease-standard while its content
    fades in 40 later, so what is under it is pushed, not thrown. Only where the browser can grow to «auto» (interpolate-size);
    elsewhere it simply appears, as before. Closing is still immediate. «کاهش حرکت»: no growth, a fade only. */

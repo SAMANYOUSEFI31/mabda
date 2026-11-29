@@ -4,6 +4,7 @@
  */
 
 import { createPortal } from 'react-dom';
+import { labelOf } from '../../core/nodeTree';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../../types';
 import type { CanvasItem } from '../../types/state';
@@ -379,7 +380,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // ── «وصل کن»: pick a source, then a target (a tap each); the dialog says what each sentence would do ──
   const toggleConnect = useCallback(() => { setConnectMode((v) => !v); setConnectFrom(null); }, []);
   // ── the free canvas: section frames ──
-  const labelOfNode = (id: string) => p.nodes.find((n) => n.id === id)?.label ?? '';
+  const labelOfNode = (id: string) => labelOf(p.nodes, id, '');
   const placeMany = (list: Array<{ id: string; x: number; y: number }>) => {
     for (const m of list) { const it = byId.get(m.id); if (!it) continue; if (it.noteId) p.onMoveNote(it.noteId, m.x, m.y); else if (it.objectId) void p.onPlaceObject(it.objectId, m.x, m.y); }
   };

@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TreeNode } from '../../types';
-import { ancestorIds, flatten, parentChain, placeOf } from '../../core/nodeTree';
+import { ancestorIds, flatten, parentChain, placeOf , labelOf } from '../../core/nodeTree';
 import { persianFold } from '../../core/persianFold';
 import { AnchoredPanel, Dialog, FieldShell, Icon, TextField, cx, formatNumber, useMedia } from '../../ui';
 
@@ -188,7 +188,7 @@ export function NodePickerField({ label, hint, nodes, value, onChange, extra = [
   const id = useId();
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
-  const current = extra.find((o) => o.value === value)?.label ?? nodes.find((n) => n.id === value)?.label;
+  const current = extra.find((o) => o.value === value)?.label ?? (labelOf(nodes, value) || undefined);
   return (
     <FieldShell id={id} label={label} hint={hint} className={className} disabled={disabled}>
       <span className="mb-select">

@@ -5,6 +5,11 @@
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToThought } from './shared.ts';
+import { assumptionNextLookDays } from '../../../src/core/assumptions.ts';
+import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
+import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 import { jaccard, normalizeFa, titleTokens } from '../../../src/core/contextEngine.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
@@ -36,8 +41,10 @@ export const thoughtsMethods = {
     return rowToThought(r, about);
   },
 
-  insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }> }): Thought {
+  insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }>; working?: boolean; reviewBy?: string }): Thought {
     if (!input.text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
+    if (input.working && input.kind !== 'assumption') throw new RepoError('invalid', 'فقط روی یک فرض می‌شود «رویش کار می‌کنم» زد.');
+    if (input.reviewBy !== undefined && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
     this.requireNode(s, input.nodeId);
     if (input.sourceNoteId && !this.getNote(s, input.sourceNoteId)) throw new RepoError('not_found', 'یادداشت منبع پیدا نشد.');
     const at = input.at ?? now();
@@ -59,6 +66,7 @@ export const thoughtsMethods = {
 
     this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(newId('th_ev'), thought.id, s.userId, s.workspaceId, 'created', null, thought.text, 'user', at);
+    if (input.working) this.markWorking(s, thought.id, input.reviewBy ?? null, at);
 
     const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
     if (input.about?.length) {
@@ -219,7 +227,9 @@ export const thoughtsMethods = {
         }
       }
     }
-    this.db.prepare('UPDATE thoughts SET text = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, at, id, s.workspaceId, s.userId);
+    // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
+    const bump = lineHash(cur.text) !== lineHash(text) ? 1 : 0;
+    this.db.prepare('UPDATE thoughts SET text = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, at, bump, id, s.workspaceId, s.userId);
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
 
@@ -411,6 +421,12 @@ export const thoughtsMethods = {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'moved') {
         entries.push({ kind: 'moved', at: ev.at, actor: ev.actor, details: { beforeNodeId: ev.before_value ?? undefined, afterNodeId: ev.after_value ?? undefined } });
+      } else if (ev.event_kind === 'working' || ev.event_kind === 'not_working' || ev.event_kind === 'review_date') {
+        entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: ev.after_value ? { reviewBy: ev.after_value } : {} });
+      } else if (ev.event_kind === 'confirmed' || ev.event_kind === 'refuted') {
+        entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: { ...(ev.after_value ? { objectId: ev.after_value } : {}), ...(ev.before_value ? { note: ev.before_value } : {}) } });
+      } else if (ev.event_kind === 'truth_history') {
+        try { entries.push({ kind: 'truth_history', at: ev.at, actor: ev.actor, details: { change: JSON.parse(ev.after_value ?? '{}') } }); } catch { /* unreadable: skipped, the row stays */ }
       } else if (ev.event_kind === 'resolved') {
         entries.push({
           kind: 'resolved',
@@ -445,5 +461,98 @@ export const thoughtsMethods = {
     this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(newId('th_ev'), id, s.userId, s.workspaceId, 'resolved', 'open', resolution.objectId ?? resolution.nodeId, 'user', at);
     return this.getThought(s, id)!;
+  },
+
+  /** one thought to another section (a contradiction «هر دو درست‌اند؛ بخش‌ها را جدا کن» on an assumption), with its «moved» event */
+  moveThoughtToNode(this: Repo, s: Scope, id: string, nodeId: string): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    this.requireNode(s, nodeId);
+    if (cur.nodeId === nodeId) return cur;
+    const at = now();
+    this.db.prepare('UPDATE thoughts SET node_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, at, id, s.workspaceId, s.userId);
+    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', cur.nodeId, nodeId, 'user', at);
+    return this.getThought(s, id)!;
+  },
+
+  /** the event + columns of «رویش کار می‌کنم» (one place, so a new thought and a raw one turned working are the same) */
+  markWorking(this: Repo, s: Scope, id: string, reviewBy: string | null, at: string = now()): void {
+    this.db.prepare('UPDATE thoughts SET working_since = ?, review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, reviewBy, at, id, s.workspaceId, s.userId);
+    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'working', null, reviewBy, 'user', at);
+  },
+
+  /**
+   * An assumption's state (docs/ux/decisions.md §۵۸): `working: true` = «رویش کار می‌کنم» (with an optional review date),
+   * `working: false` = back to a raw assumption (an undo, or she stopped working on it); `reviewBy` alone moves the date.
+   * Never on another kind, never on a closed thought.
+   */
+  setAssumptionWork(this: Repo, s: Scope, id: string, input: { working?: boolean; reviewBy?: string | null }): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.kind !== 'assumption') throw new RepoError('invalid', 'فقط روی یک فرض می‌شود «رویش کار می‌کنم» زد.');
+    if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
+    if (input.reviewBy !== undefined && input.reviewBy !== null && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
+    const at = now();
+    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
+    if (input.working === true && !cur.workingSince) this.markWorking(s, id, input.reviewBy ?? null, at);
+    else if (input.working === false && cur.workingSince) {
+      this.db.prepare('UPDATE thoughts SET working_since = NULL, review_by = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, id, s.workspaceId, s.userId);
+      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'not_working', cur.reviewBy ?? null, null, 'user', at);
+    } else if (input.reviewBy !== undefined && (cur.workingSince || input.working) && (input.reviewBy ?? undefined) !== cur.reviewBy) {
+      this.db.prepare('UPDATE thoughts SET review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(input.reviewBy, at, id, s.workspaceId, s.userId);
+      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'review_date', cur.reviewBy ?? null, input.reviewBy, 'user', at);
+    }
+    return this.getThought(s, id)!;
+  },
+
+  /** when the review date of a working assumption was last set: its last date event, else when she started working on it */
+  assumptionLastLook(this: Repo, s: Scope, id: string): string | undefined {
+    const r = this.db.prepare("SELECT MAX(at) AS at FROM thought_events WHERE thought_id = ? AND workspace_id = ? AND user_id = ? AND event_kind IN ('working', 'review_date')").get(id, s.workspaceId, s.userId) as { at: string | null } | undefined;
+    return r?.at ?? this.getThought(s, id)?.workingSince;
+  },
+
+  /**
+   * The review of an assumption, three ways, none of them automatic (docs/ux/decisions.md §۵۸):
+   *   • 'right'  «درست بود»: it becomes a fact in «حقیقت» (Confirmed: she just said so), in the same section, with her optional
+   *              evidence or note under the text; the fact keeps «از فرض آمد» (source.thoughtId) and the thought is resolved to it
+   *   • 'wrong'  «غلط بود»: closed and kept in history (refuted_at), with her optional note
+   *   • 'later'  «هنوز زود است»: a new review date — the one she gives, else the next look when there can be new evidence
+   *              (assumptions.ts → nextLookDays), counted from today
+   * A raw assumption can be reviewed too (a fact she just checked needs no working stage first).
+   */
+  reviewAssumption(this: Repo, s: Scope, id: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string; title?: string }): { thought: Thought; object?: ContextObject } {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.kind !== 'assumption') throw new RepoError('invalid', 'فقط یک فرض بازبینی می‌شود.');
+    if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض پیش‌تر بازبینی شده است.');
+    const note = typeof input.note === 'string' ? input.note.trim().slice(0, 2000) : '';
+    const at = now();
+    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
+    if (input.verdict === 'later') {
+      if (!cur.workingSince) throw new RepoError('invalid', 'تاریخ بازبینی فقط برای فرضی است که رویش کار می‌کنی.');
+      let next = input.reviewBy;
+      if (next !== undefined && !DATE.test(next)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
+      if (!next) next = addDays(tehranDay(new Date(at)), assumptionNextLookDays(cur, this.assumptionLastLook(s, id)));
+      return { thought: this.setAssumptionWork(s, id, { reviewBy: next }) };
+    }
+    return this.db.transaction(() => {
+      if (input.verdict === 'wrong') {
+        this.db.prepare("UPDATE thoughts SET status = 'resolved', refuted_at = ?, working_since = COALESCE(working_since, ?), updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, at, at, id, s.workspaceId, s.userId);
+        ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'refuted', note || null, null, 'user', at);
+        return { thought: this.getThought(s, id)! };
+      }
+      if (input.verdict !== 'right') throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
+      const title = (input.title?.trim() || guessTitle(cur.text)).slice(0, 200);
+      const content = note ? `${cur.text}\n\nشاهد: ${note}` : cur.text;
+      const object = this.createObject(s, {
+        type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: cur.nodeId,
+        source: { kind: 'user', thoughtId: id, quote: cur.text, reason: 'از فرض آمد: بازبینی شد و درست بود', at },
+      }, { actor: 'user', reason: note ? `بازبینی فرض: درست بود (شاهد: ${note.slice(0, 120)})` : 'بازبینی فرض: درست بود' }, { reviewedAssumption: true });
+      this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = ?, working_since = COALESCE(working_since, ?), updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(object.id, at, at, id, s.workspaceId, s.userId);
+      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'confirmed', note || null, object.id, 'user', at);
+      return { thought: this.getThought(s, id)!, object };
+    })();
   },
 };

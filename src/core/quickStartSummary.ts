@@ -5,13 +5,14 @@
 
 import type { ContextObject, TreeNode } from '../types';
 
+import { labelOf } from './nodeTree';
 export interface QuickStartRow { nodeId: string; label: string; confirmed: number; proposed: number }
 export interface QuickStartSummary { rows: QuickStartRow[]; confirmed: number; proposed: number }
 
 export function quickStartSummary(objects: Array<Pick<ContextObject, 'nodeId' | 'status'>>, nodes: Array<Pick<TreeNode, 'id' | 'label'>>): QuickStartSummary {
   const by = new Map<string, QuickStartRow>();
   for (const o of objects) {
-    const row = by.get(o.nodeId) ?? { nodeId: o.nodeId, label: nodes.find((n) => n.id === o.nodeId)?.label ?? '', confirmed: 0, proposed: 0 };
+    const row = by.get(o.nodeId) ?? { nodeId: o.nodeId, label: labelOf(nodes, o.nodeId, ''), confirmed: 0, proposed: 0 };
     if (o.status === 'Confirmed') row.confirmed++; else row.proposed++;
     by.set(o.nodeId, row);
   }

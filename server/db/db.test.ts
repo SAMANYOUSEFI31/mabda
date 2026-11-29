@@ -60,7 +60,7 @@ test('Thought backfill preserves notes, stable legacy identity, classification a
   insertObject.run('converted-normalized', U, 'w1', 'Fact', 'Proposed', 'User Input', 'بسته', 'بسته‌ی ویژه', 'business', 't', 't',
     source('normalized', 'legacy-key', 'بسته‌ی ویژه'));
 
-  assert.deepEqual(migrate(db), [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
+  assert.deepEqual(migrate(db), [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
   const repo = new Repo(db);
   const s = { userId: U, workspaceId: 'w1' };
   const thoughts = repo.listThoughts(s, { includeResolved: true });
@@ -84,7 +84,7 @@ test('MCP token shutdown revokes active tokens once and preserves historical tok
     .run('legacy-active', U, 'w1', 'old client', 'hash-active', '1234', 'created', null);
   db.prepare('INSERT INTO mcp_tokens (id,user_id,workspace_id,label,token_hash,last4,created_at,revoked_at) VALUES (?,?,?,?,?,?,?,?)')
     .run('legacy-revoked', U, 'w1', 'revoked client', 'hash-revoked', '5678', 'created', 'already-revoked');
-  assert.deepEqual(migrate(db), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33]);
+  assert.deepEqual(migrate(db), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34]);
   const rows = db.prepare('SELECT id,label,token_hash,last4,created_at,revoked_at FROM mcp_tokens ORDER BY id').all();
   assert.deepEqual(rows.map((r: any) => [r.id, r.label, r.token_hash, r.last4, r.created_at]), [
     ['legacy-active', 'old client', 'hash-active', '1234', 'created'],
@@ -483,7 +483,7 @@ test('overrides: only child-node → ancestor-node, needs a reason (kept in the 
   assert.deepEqual(repo.listChanges(s, { objectId: exc.id }).filter((c) => c.after && 'overrides' in c.after).map((c) => c.after!.overrides), [[rule.id], []]);
 });
 
-test('assumption / reviewBy / decision record: migration 12 leaves old rows alone; only a Fact can be an assumption, only a Decision has a record; edits are Changes', () => {
+test('decision record (migration 12 leaves old rows alone); an object is never an assumption any more: asking for one is refused with the way to «فکر» (decisions.md §۵۸)', () => {
   const db = new Database(':memory:');
   migrate(db, 11);
   new Repo(db).saveWorkspace(U, ws('w1'));
@@ -493,17 +493,16 @@ test('assumption / reviewBy / decision record: migration 12 leaves old rows alon
   const s = { userId: U, workspaceId: 'w1' };
   const old = repo.getObject(s, 'old')!;
   assert.deepEqual([old.assumption, old.reviewBy, old.record], [undefined, undefined, undefined]);
-  const a = repo.createObject(s, { type: 'Fact', status: 'Proposed', provenance: 'User Input', title: 'فرض', content: 'پیام‌رسان بهتر است', nodeId: 'business', assumption: true, reviewBy: '2026-09-01' });
-  assert.deepEqual([a.assumption, a.reviewBy], [true, '2026-09-01']);
-  const notFact = repo.createObject(s, { type: 'Decision', provenance: 'User Input', title: 'تصمیم', content: 'x', nodeId: 'business', assumption: true, reviewBy: '2026-09-01' } as never);
-  assert.deepEqual([notFact.assumption, notFact.reviewBy], [undefined, undefined], 'a Decision is never an assumption');
+  assert.throws(() => repo.createObject(s, { type: 'Fact', status: 'Proposed', provenance: 'User Input', title: 'فرض', content: 'پیام‌رسان بهتر است', nodeId: 'business', assumption: true, reviewBy: '2026-09-01' }), /«فکر»/);
+  assert.throws(() => repo.updateObject(s, 'old', { assumption: true }), /«فکر»/);
+  assert.throws(() => repo.supersedeObject(s, 'old', { type: 'Fact', provenance: 'User Input', title: 'ف', content: 'y', nodeId: 'business', assumption: true }), /«فکر»/);
+  assert.equal(repo.listObjects(s).length, 1, 'nothing was written');
+  const kept = repo.createObject(s, { type: 'Fact', provenance: 'User Input', title: 'ف۲', content: 'x', nodeId: 'business', reviewBy: '2026-09-01' } as never);
+  assert.deepEqual([kept.assumption, kept.reviewBy], [undefined, undefined], 'a review date alone is dropped: a fact has none');
+  assert.equal(repo.updateObject(s, kept.id, { assumption: false }).object.version, 1, '«not an assumption» from an old client changes nothing');
   const d = repo.createObject(s, { type: 'Decision', provenance: 'User Input', title: 'قیمت', content: 'ماهانه', nodeId: 'business', record: { question: 'چه قیمتی؟', options: [{ title: 'سالانه', rejectedReason: 'نقدینگی' }, { title: '' }, { title: 'رایگان' }], expectation: 'فروش بیشتر', reviewOn: '2026-10-01' } });
   assert.deepEqual(d.record?.options, [{ title: 'سالانه', rejectedReason: 'نقدینگی' }, { title: 'رایگان' }]);
   assert.equal(repo.createObject(s, { type: 'Fact', provenance: 'User Input', title: 'ف', content: 'x', nodeId: 'business', record: { question: 'x' } } as never).record, undefined, 'a Fact has no record');
-  const e = repo.updateObject(s, a.id, { assumption: false }, { reason: 'ثابت شد' }).object;
-  assert.deepEqual([e.assumption, e.reviewBy, e.version], [undefined, undefined, 2], 'no longer an assumption → knowledge; the review date goes with it');
-  const ch = repo.listChanges(s, { objectId: a.id }).at(-1)!;
-  assert.deepEqual([ch.kind, ch.before?.assumption, ch.after?.assumption], ['edited', true, null]);
   const e2 = repo.updateObject(s, d.id, { record: { question: 'چه قیمتی؟', reviewOn: '2026-11-01' } }).object;
   assert.deepEqual([e2.record?.options, e2.version], [undefined, 2]);
 });
@@ -1006,7 +1005,7 @@ test('Thought promotion creates only Proposed Knowledge with provenance; user co
   assert.throws(() => repo.createObject(s, { ...input, status: 'Confirmed' }), RepoError, 'a Thought cannot create Truth directly');
   const proposal = repo.createObject(s, input);
   assert.equal(proposal.status, 'Proposed');
-  assert.equal(proposal.assumption, true);
+  assert.equal(proposal.assumption, undefined, 'a raw assumption suggested to «حقیقت» is a plain fact suggestion (decisions.md §۵۸)');
   assert.deepEqual([proposal.source?.thoughtId, proposal.source?.noteId, proposal.source?.quote], [thought.id, note.id, thought.text]);
   assert.equal(repo.getThought(s, thought.id)?.status, 'resolved');
   repo.updateObject(s, proposal.id, { status: 'Confirmed' });

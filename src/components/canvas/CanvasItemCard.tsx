@@ -7,7 +7,7 @@ import React from 'react';
 import type { SceneItem } from '../../core/canvasScene';
 import type { Lod } from '../../core/canvasLod';
 import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
-import { Badge, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 
 export const FACET_TINT = ['border-border-info-subtle bg-bg-info-subtle', 'border-border-success-subtle bg-bg-success-subtle', 'border-border-warning-subtle bg-bg-warning-subtle', 'border-border-default bg-bg-neutral-subtle'];
 
@@ -17,7 +17,6 @@ function Marks({ item }: { item: SceneItem }) {
   return (
     <>
       {item.review && <Caution>بازبینی</Caution>}
-      {item.assumption && <span className={small} title="فرض: واقعیت نیست" role="img" aria-label="فرض"><Icon name="FlaskConical" size="xs" /></span>}
       {item.expired && <span className={small} title="قدیمی شده" role="img" aria-label="قدیمی"><Icon name="Clock" size="xs" /></span>}
       {item.global && <span className={small} title="برای کل درخت" role="img" aria-label="دامنهٔ کل"><Icon name="Globe" size="xs" /></span>}
     </>
@@ -25,7 +24,7 @@ function Marks({ item }: { item: SceneItem }) {
 }
 
 const aria = (item: SceneItem) => {
-  if (item.kind === 'object') return `${item.label}${item.review ? '، نیاز به بازبینی' : ''}${item.assumption ? '، فرض' : ''}${item.expired ? '، قدیمی' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
+  if (item.kind === 'object') return `${item.label}${item.review ? '، نیاز به بازبینی' : ''}${item.expired ? '، قدیمی' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
   if (item.kind === 'node') return `بخش ${item.label}، ${formatNumber(item.count ?? 0)} مورد`;
   if (item.kind === 'assets') return `${formatNumber(item.count ?? 0)} خروجی`;
   if (item.kind === 'note') return `یادداشت آزاد: ${item.label}`;
@@ -148,7 +147,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
         {p.editing ? (
           <>
             <textarea aria-label="متن یادداشت" value={p.editing.text} onChange={(e) => p.onEditText(e.target.value)} className="body-sm min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
-            <span className="flex gap-inline-xs"><button type="button" onClick={p.onSave} className="mb-btn mb-btn--secondary mb-btn--sm">ذخیره</button><button type="button" onClick={p.onCancel} className="mb-btn mb-btn--ghost mb-btn--sm">انصراف</button></span>
+            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
           </>
         ) : (
           <>

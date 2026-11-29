@@ -58,7 +58,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
   const unsaved = Object.values(typed).filter((v) => v.trim()).length;
   /** a handler that says `false` when it did not happen (an error already shown) is not counted */
   const counting = <A extends unknown[]>(fn: ((...a: A) => Promise<unknown>) | undefined, add: (r: unknown, ...a: A) => void) => fn && (async (...a: A) => { const r = await fn(...a); if (r !== false) add(r, ...a); return r as never; });
-  const due = { ...dueProps, onStillAssumed: counting(dueProps.onStillAssumed, () => setDueDone((n) => n + 1))!, onConfirmed: counting(dueProps.onConfirmed, () => setDueDone((n) => n + 1))!, onDropped: counting(dueProps.onDropped, () => setDueDone((n) => n + 1))!, onOutcome: counting(dueProps.onOutcome, () => setDueDone((n) => n + 1))!, onTooEarly: counting(dueProps.onTooEarly, () => setDueDone((n) => n + 1)) };
+  const due = { ...dueProps, assumption: { onWork: dueProps.assumption.onWork, onReview: counting(dueProps.assumption.onReview, () => setDueDone((n) => n + 1))! }, onOutcome: counting(dueProps.onOutcome, () => setDueDone((n) => n + 1))!, onTooEarly: counting(dueProps.onTooEarly, () => setDueDone((n) => n + 1)) };
   const title = (id: string) => objects.find((o) => o.id === id)?.title ?? id;
   const open = (id: string) => { const o = objects.find((x) => x.id === id); if (o) onOpenObject(o); };
 

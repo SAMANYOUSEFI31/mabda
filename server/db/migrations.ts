@@ -2,6 +2,7 @@ import { asSql } from './sql/sqlite.ts';
 import { postgresSchemaAt } from './sql/pgSchema.ts';
 import type { SqlDatabase, SqlLike } from './sql/types.ts';
 import { seededText } from './sampleIds.ts';
+import { moveAssumptionsToThinking } from './assumptionMove.ts';
 
 /**
  * Forward-only, versioned migrations. Every table carries user_id + workspace_id so the same schema moves to
@@ -846,6 +847,17 @@ export const MIGRATIONS: Migration[] = [
     up(db) {
       // one nullable JSON column; older records have none and «درخواست دوباره» falls back to the request line in their title
       db.exec('ALTER TABLE context_packs ADD COLUMN request TEXT');
+    },
+  },
+  {
+    version: 34,
+    name: 'assumptions live in «فکر»: a thought can be worked on (working_since, review_by), reviewed wrong (refuted_at) and has a version; every assumption kept in «حقیقت» moves there with its id, text, section, date and history',
+    up(db) {
+      db.exec('ALTER TABLE thoughts ADD COLUMN working_since TEXT');
+      db.exec('ALTER TABLE thoughts ADD COLUMN review_by TEXT');
+      db.exec('ALTER TABLE thoughts ADD COLUMN refuted_at TEXT');
+      db.exec('ALTER TABLE thoughts ADD COLUMN version INTEGER NOT NULL DEFAULT 1');
+      moveAssumptionsToThinking(db);
     },
   },
 ];

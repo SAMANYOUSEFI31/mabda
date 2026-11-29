@@ -1,10 +1,12 @@
 import type { ChatSession, ContextObject, Note, ContextRelationship, GeneratedDeliverable, LedgerEntry, Workspace, WorkstreamSpec } from '../../src/types/index.ts';
-import { INITIAL_CONTEXT_OBJECTS, INITIAL_DELIVERABLES, INITIAL_LEDGER, INITIAL_NOTES, INITIAL_RELATIONSHIPS, INITIAL_WORKSPACES } from '../../src/core/seedData.ts';
+import { INITIAL_ASSUMPTIONS, INITIAL_CONTEXT_OBJECTS, INITIAL_DELIVERABLES, INITIAL_LEDGER, INITIAL_NOTES, INITIAL_RELATIONSHIPS, INITIAL_WORKSPACES } from '../../src/core/seedData.ts';
 import { LIBRARY } from '../../src/core/specs.ts';
 import type { Repo } from './repo.ts';
 import { LOCAL_USER } from '../auth/http.ts';
 import { idSuffixFor, idsOf, remapIds } from './userIds.ts';
 import { asSample } from './sampleIds.ts';
+import { moveAssumptionsToThinking } from './assumptionMove.ts';
+import type { SeedAssumption } from '../../src/core/seedData.ts';
 
 /** Everything the old localStorage-based client kept. Sent once by the browser to POST /api/bootstrap. */
 export interface LegacyPayload {
@@ -17,6 +19,8 @@ export interface LegacyPayload {
   sessions?: Record<string, ChatSession[]>;
   /** raw notes (only the first-run sample sends them) */
   notes?: Note[];
+  /** assumptions the first-run sample works on: thoughts of «فکر» («رویش کار می‌کنم»; decisions.md §۵۸) */
+  assumptions?: SeedAssumption[];
 }
 
 export interface ImportCounts { workspaces: number; objects: number; deliverables: number; ledger: number; sessions: number; specs: number }
@@ -57,6 +61,9 @@ export function importLegacy(repo: Repo, userId: string, payload: LegacyPayload,
       for (const c of arr<ChatSession>(list)) { repo.saveSession({ userId, workspaceId: wid }, c); counts.sessions++; }
     }
     for (const n of arr<Note>(payload.notes)) if (known.has(n.workspaceId)) repo.importNote({ userId, workspaceId: n.workspaceId }, n);
+    for (const a of arr<SeedAssumption>(payload.assumptions)) if (known.has(a.workspaceId)) repo.insertThought({ userId, workspaceId: a.workspaceId }, { id: a.id, nodeId: a.nodeId, kind: 'assumption', text: a.text, at: a.createdAt, working: true, ...(a.reviewBy ? { reviewBy: a.reviewBy } : {}) });
+    // old browser data kept an assumption as a flagged Fact: it moves to «فکر» like every stored one (migration 34)
+    for (const ws of workspaces) moveAssumptionsToThinking(repo.db, { userId, workspaceId: ws.id });
     // custom specs only; built-ins come from code
     const builtIn = new Set(LIBRARY.map((s) => s.id));
     const first = workspaces[0]?.id;
@@ -74,7 +81,7 @@ export function seedPayload(userId: string = LOCAL_USER): LegacyPayload {
   const raw: LegacyPayload = {
     // pre-written by Mabda: stored as `Sample` so it is never shown as the person's own writing (server/db/sampleIds.ts)
     workspaces: INITIAL_WORKSPACES, contextObjects: INITIAL_CONTEXT_OBJECTS.map(asSample), relationships: INITIAL_RELATIONSHIPS,
-    deliverables: INITIAL_DELIVERABLES, ledger: INITIAL_LEDGER, notes: INITIAL_NOTES,
+    deliverables: INITIAL_DELIVERABLES, ledger: INITIAL_LEDGER, notes: INITIAL_NOTES, assumptions: INITIAL_ASSUMPTIONS,
   };
-  return remapIds(raw, idsOf(raw.workspaces, raw.contextObjects, raw.relationships, raw.deliverables, raw.ledger, raw.notes), idSuffixFor(userId));
+  return remapIds(raw, idsOf(raw.workspaces, raw.contextObjects, raw.relationships, raw.deliverables, raw.ledger, raw.notes, raw.assumptions), idSuffixFor(userId));
 }

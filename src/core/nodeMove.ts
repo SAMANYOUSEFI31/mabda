@@ -7,7 +7,7 @@
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
-import { movedNodeTree, subtreeIds } from './nodeTree';
+import { movedNodeTree, subtreeIds , labelOf } from './nodeTree';
 
 export interface OverrideChange {
   object: ContextObject;
@@ -34,7 +34,7 @@ export function moveEffect(nodes: TreeNode[], objects: ContextObject[], relation
   const lostBy = new Map<string, { object: ContextObject; nodes: string[] }>();
   const gainBy = new Map<string, { object: ContextObject; nodes: string[] }>();
   const overrideBy = new Map<string, OverrideChange>();
-  const label = (nid: string) => nodes.find((n) => n.id === nid)?.label ?? nid;
+  const label = (nid: string) => labelOf(nodes, nid, nid);
   for (const nid of inside) {
     const beforeItems = effectiveFor(nid, context, nodes, relationships, now);
     const afterItems = effectiveFor(nid, context, moved, relationships, now);

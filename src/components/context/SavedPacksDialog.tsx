@@ -85,7 +85,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   return (
     <Dialog
       open onClose={onClose} size="xl" title="بسته‌های دانش"
-      description="یک‌بار بساز، با یک کلیک در هر ابزاری بچسبان. فقط دانش تأییدشده «واقعیت» است؛ فرض‌ها و گزینه‌های ردشده جدا و با دستور صریح می‌روند."
+      description="یک‌بار بساز، با یک کلیک در هر ابزاری بچسبان. فقط دانش تأییدشده «واقعیت» است؛ فرض‌هایی که رویشان کار می‌کنی و گزینه‌های ردشده جدا و با دستور صریح می‌روند."
       footer={editing
         ? <><Button variant="ghost" data-cancel onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
         : <><Button variant="secondary" iconStart="Plus" onClick={() => setEditing({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
@@ -107,7 +107,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             </fieldset>
           )}
           <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">چه چیزی علاوه بر دانش تأییدشده بیاید؟</legend>
-            <Checkbox label="فرض‌های فعال (جدا، با دستور «واقعیت نیست»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
+            <Checkbox label="فرض‌هایی که رویشان کار می‌کنی، از «فکر» (جدا، با دستور «واقعیت نیست»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
             <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
             <Checkbox label="نیازمند بررسی (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
           </fieldset>

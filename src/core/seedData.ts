@@ -137,7 +137,8 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
     createdAt: '2026-10-25T16:00:00Z',
     updatedAt: '2026-10-25T16:00:00Z',
   },
-  // «زندگی من»: a personal sample (docs/ux/audience.md); every state shows once — truth, a red line, needs review, an assumption, a proposal
+  // «زندگی من»: a personal sample (docs/ux/audience.md); every state shows once — truth, a red line, needs review, a proposal.
+  // Its assumption is a thought she works on, in «فکر» (INITIAL_ASSUMPTIONS below; decisions.md §۵۸), never a truth
   {
     id: 'ctx_life_1',
     workspaceId: 'ws_course',
@@ -231,20 +232,6 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
     updatedAt: '2026-10-27T08:30:00Z',
   },
   {
-    id: 'ctx_life_8',
-    workspaceId: 'ws_course',
-    type: 'Fact',
-    status: 'Confirmed',
-    provenance: 'User Input',
-    title: 'افزایش اجارهٔ سال بعد',
-    content: 'صاحب‌خانه اجاره را بیش از ۲۵ درصد بالا نمی‌برد.',
-    nodeId: 'home',
-    version: 1,
-    assumption: true,
-    createdAt: '2026-10-28T08:30:00Z',
-    updatedAt: '2026-10-28T08:30:00Z',
-  },
-  {
     id: 'ctx_life_9',
     workspaceId: 'ws_course',
     type: 'Decision',
@@ -312,6 +299,15 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
     createdAt: '2026-10-12T19:00:00Z',
     updatedAt: '2026-10-30T19:00:00Z',
   },
+];
+
+/**
+ * Assumptions the first-run samples work on: thoughts of «فکر» in the state «رویش کار می‌کنم», with a review date (an assumption
+ * is never a kind of truth; docs/product-scope.md → «هویت بخش‌ها», decisions.md §۵۸). Imported as thoughts (server/db/legacy.ts).
+ */
+export interface SeedAssumption { id: string; workspaceId: string; nodeId: string; text: string; reviewBy?: string; createdAt: string }
+export const INITIAL_ASSUMPTIONS: SeedAssumption[] = [
+  { id: 'ctx_life_8', workspaceId: 'ws_course', nodeId: 'home', text: 'صاحب‌خانه اجاره را سال بعد بیش از ۲۵ درصد بالا نمی‌برد.', reviewBy: '2027-03-01', createdAt: '2026-10-28T08:30:00Z' },
 ];
 
 export const INITIAL_RELATIONSHIPS: ContextRelationship[] = [

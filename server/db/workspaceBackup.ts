@@ -21,6 +21,7 @@ import type { Workspace } from '../../src/types/index.ts';
 import { LIMITS } from '../../src/core/limits.ts';
 import { formatNumber } from '../../src/ui/format.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
+import { ASSUMPTIONS_MOVED_AT, moveAssumptionsToThinking } from './assumptionMove.ts';
 
 export const BACKUP_FORMAT = 'mabda.workspace-backup';
 export const BACKUP_VERSION = 1;
@@ -124,6 +125,8 @@ export function restoreWorkspace(repo: Repo, userId: string, raw: unknown, now: 
       }
     }
     if (typeof b.weeklyReview === 'string') repo.db.prepare('INSERT INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(userId, `weekly_review:${wsId}`, b.weeklyReview);
+    // a backup from before assumptions moved to «فکر» (migration 34) brings them as Facts: they move the same way, never back into «حقیقت»
+    if ((b.schemaVersion ?? 0) < ASSUMPTIONS_MOVED_AT) moveAssumptionsToThinking(repo.db, { userId, workspaceId: wsId });
   });
   return repo.getWorkspace(userId, wsId)!;
 }

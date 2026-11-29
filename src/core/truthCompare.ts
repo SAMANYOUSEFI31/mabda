@@ -18,7 +18,7 @@ import { normalizeFa } from './contextEngine';
 import { reachOf } from './effectiveContext';
 import { isExpired } from './validity';
 import { addDays, jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
-import { subtreeIds } from './nodeTree';
+import { subtreeIds , labelOf } from './nodeTree';
 import { diffWords, isSame } from './textDiff';
 import type { DiffSegment } from './textDiff';
 
@@ -174,7 +174,7 @@ export function groupBySection(c: TruthComparison, nodes: TreeNode[]): SectionGr
   const order = new Map(nodes.map((n, i) => [n.id, i]));
   const by = new Map<string, TruthDelta[]>();
   for (const d of c.deltas) by.set(d.nodeId, [...(by.get(d.nodeId) ?? []), d]);
-  return [...by].map(([nodeId, deltas]) => ({ nodeId, label: nodes.find((n) => n.id === nodeId)?.label ?? 'بخش نامشخص', deltas }))
+  return [...by].map(([nodeId, deltas]) => ({ nodeId, label: labelOf(nodes, nodeId, 'بخش نامشخص'), deltas }))
     .sort((p, q) => (order.get(p.nodeId) ?? 1e9) - (order.get(q.nodeId) ?? 1e9));
 }
 

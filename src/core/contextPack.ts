@@ -6,7 +6,7 @@
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
 import type { AmbiguityMap } from './contextEngine';
-import { ancestorIds, placeOf, resolveNodeId, subtreeIds } from './nodeTree';
+import { ancestorIds, placeOf, resolveNodeId, subtreeIds , labelOf } from './nodeTree';
 import { estimateTokens } from './tokens';
 import { IN_FORCE } from './effectiveContext';
 import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
@@ -94,7 +94,9 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  const facetOk = (o: ContextObject) => !facetSet.size || (o.facets ?? []).some((f) => facetSet.has(f));
+  // a working assumption is a thought of «فکر» (decisions.md §۵۸) and has no dimensions: it comes by its section and its own switch,
+  // so a pack that picked dimensions still carries the assumptions of its sections when the switch is on
+  const facetOk = (o: ContextObject) => !facetSet.size || !!o.assumption || (o.facets ?? []).some((f) => facetSet.has(f));
   const statusOk = (o: ContextObject) => o.status === 'Confirmed' || extra.has(o.status) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
   const assumptionOk = (o: ContextObject) => input.includeAssumptions !== false || !o.assumption;
   const relevant = input.objects.filter((o) => inForce(o) && facetOk(o) && statusOk(o) && assumptionOk(o));
@@ -174,7 +176,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     skipped.push({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), reason, why: leftWhy(reason, o, nodes, { overriddenByTitle: st?.overriddenBy ? input.objects.find((x) => x.id === st.overriddenBy)?.title : undefined }) });
   }
   skipped.sort((a, b) => a.reason.localeCompare(b.reason) || a.nodeLabel.localeCompare(b.nodeLabel) || a.id.localeCompare(b.id));
-  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => nodes.find((n) => n.id === id)?.label ?? id), withChildren: scope.withChildren, sections: scope.seeds.length }, items, skipped };
+  const explain: Explain = { scope: { whole: scope.whole, pickedLabels: scope.picked.map((id) => labelOf(nodes, id, id)), withChildren: scope.withChildren, sections: scope.seeds.length }, items, skipped };
 
   const markdown = `${parts.join('\n\n')}\n`;
   return {

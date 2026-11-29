@@ -5,14 +5,15 @@
 
 import { restatesTitle } from '../../core/persianFold';
 import { requestAdd } from '../../core/addRequest';
-import type { Contradiction } from '../../types';
+import type { Contradiction, GeneratedDeliverable } from '../../types';
+import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { conflictPartners, displayState } from '../../core/displayState';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
 import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
 import { ORIGIN_FA } from '../../core/effectiveContext';
-import { childrenOf, flatten, primaryDepth, quickMoves, sectionPath, treeIndent } from '../../core/nodeTree';
+import { childrenOf, flatten, primaryDepth, quickMoves, sectionPath, treeIndent , labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
 import { Badge, Button, cx, InfoTip, Card, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import type { NodeDialogState } from '../structure/NodeDialogs';
@@ -25,6 +26,9 @@ interface ContextTreeDocViewProps {
   showPast?: boolean;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
+  /** the outputs, to say on a truth what it was used for (the way back from «حقیقت» to «خروجی‌ها») */
+  deliverables?: GeneratedDeliverable[];
+  onOpenAssets?: () => void;
   objects: ContextObject[];
   relationships?: ContextRelationship[];
   /** objects whose dependency changed (the «قدیمی» counter of a sub-section) */
@@ -104,10 +108,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   };
 
   // «مورد دانش» (components.md, patterns.md §۲): hanging nuqta · headline · reading text · one trace line. No box, no type colour.
-  // What the engines say about it (needs review, an assumption, where it applies) goes to the margin as one sentence, not a chip.
+  // What the engines say about it (needs review, where it applies) goes to the margin as one sentence, not a chip.
   // the deterministic contradiction engine (same topic, different amounts…): both sides carry the conflict dot and say who the other is
   const conflictWith = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
-  const nodeName = (id: string) => nodes.find((n) => n.id === id)?.label ?? '';
+  const nodeName = (id: string) => labelOf(nodes, id, '');
+  const usedBy = useMemo(() => outputsByObject(props.deliverables ?? [], objects, nodes), [props.deliverables, objects, nodes]);
   const marginFor = (obj: ContextObject) => {
     const reach = obj.reach ?? (obj.type === 'Constraint' ? 'global' : 'position');
     const notes: React.ReactNode[] = [];
@@ -121,6 +126,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // past: what this replaced, in the margin of the item that replaced it (the newest one; the rest are counted)
     const before = objects.filter((o) => o.supersededById === obj.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     if (before.length) notes.push(<MarginNote key="p" lead={<Nuqta state="past" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => setCompare({ before: before[0], after: obj })}>مقایسه</button>}>پیش‌تر: {before[0].content}{before.length > 1 ? ` (و ${formatNumber(before.length - 1)} مورد پیش‌تر)` : ''}</MarginNote>);
+    // the way back to the outputs: said only where this truth WAS used (nothing under the ones nothing was built from), as the
+    // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
+    // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
+    const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها قدیمی است.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا اعمال می‌شود.' : 'فقط در همین بخش اعمال می‌شود.'}</MarginNote>);
@@ -136,7 +146,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           <p className="body-reading text-pretty text-text-default">{obj.content}</p>
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{obj.assumption ? 'فرض' : TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );
@@ -159,7 +169,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
     const notesOpen = openNotes.has(node.id);
-    // the truth: approved knowledge only (a confirmed assumption stays, with its badge — it IS approved and the AI reads it in its own section)
+    // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);

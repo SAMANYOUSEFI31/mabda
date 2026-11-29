@@ -9,6 +9,7 @@
  */
 
 import type { ContextObject, TreeNode, UsedContextRef } from '../types';
+import { labelOf } from './nodeTree';
 import type { ParsedBlock } from './answerParser';
 import { isContextKind } from './answerParser';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
@@ -104,7 +105,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     for (const o of pool) { const sc = jaccard(tt, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
     const top = [...votes].sort((a, b) => b[1] - a[1])[0];
     const action = block.kind === 'question' ? 'new' : 'ignore';
-    if (top) return { ...base, action, nodeId: top[0], basis: 'similar', reason: `بخش «${ctx.nodes.find((n) => n.id === top[0])?.label ?? ''}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.` };
+    if (top) return { ...base, action, nodeId: top[0], basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top[0], '')}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.` };
     return { ...base, action, nodeId: '', basis: 'none', reason: 'بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.' };
   }
   const byId = new Map(ctx.objects.map((o) => [o.id, o]));
@@ -155,7 +156,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
   const top = [...votes].sort((a, b) => b[1] - a[1])[0];
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
   if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش را پیشنهاد دادیم.` };
-  if (top) { const label = ctx.nodes.find((n) => n.id === top[0])?.label ?? ''; return { ...base, action: 'new', nodeId: top[0], basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${label}» را چون موارد مشابه آنجاست پیشنهاد دادیم.${placeNote}` }; }
+  if (top) { const label = labelOf(ctx.nodes, top[0], ''); return { ...base, action: 'new', nodeId: top[0], basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${label}» را چون موارد مشابه آنجاست پیشنهاد دادیم.${placeNote}` }; }
   return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${placeNote}` };
 }
 

@@ -12,13 +12,14 @@ import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
-import { subtreeIds } from '../../core/nodeTree';
+import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from './ThinkingList';
+import type { AssumptionHandlers } from './AssumptionActions';
 
 type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 interface Props {
@@ -59,6 +60,8 @@ interface Props {
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
+  /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions.md §۵۸) */
+  assumption?: AssumptionHandlers;
   /** «هنوز درست است»: a truth that was flagged for review stays as it is, recorded in its history */
   onAcceptReview?: (id: string) => void;
   onApproveDraft: (id: string) => Promise<unknown>;
@@ -120,18 +123,18 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       }
     } finally { setSynthesisBusy(false); }
   };
-  const nodeLabel = (id: string) => p.nodes.find((n) => n.id === id)?.label ?? '';
+  const nodeLabel = (id: string) => labelOf(p.nodes, id, '');
   const proposalsHere = view.waiting.filter((w) => w.type === 'proposal').map((w) => w.object);
   const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
   const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);
   /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
   const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
-  const waitingCount = view.waiting.length + view.contradictions.length;
-  const empty = waitingCount + view.thoughts.length + view.assumptions.length === 0;
+  const waitingCount = view.waiting.length + view.contradictions.length + view.due.length;
+  const empty = waitingCount + view.thoughts.length === 0;
   const nothingYet = !p.nodeId && Object.values(view.counts).every((n) => !n);
   const count = (k: SpaceKind) => view.counts[k];
-  const shownCount = waitingCount + view.thoughts.length + view.assumptions.length;
+  const shownCount = waitingCount + view.thoughts.length;
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
@@ -200,6 +203,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           </div>
           {/* two truths that do not agree come first: until one is chosen, whatever is approved next may rest on the wrong one */}
           {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}
+          {/* a working assumption whose review date has come: the same three ways as on Home and in the weekly review (§۵۸) */}
+          {view.due.length > 0 && (
+            <div className="flex flex-col gap-stack-xs">
+              <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
+              <p className="body-sm text-text-subtle">رویشان کار می‌کنی؛ حالا بگو درست بود، غلط بود، یا هنوز زود است.</p>
+              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
+            </div>
+          )}
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
               rewrites and the reviews did not; decisions.md §۴۹). The name «منتظر تو» stays: it holds more than proposals */}
           {drafts.length > 0 && (
@@ -276,28 +287,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             optionTitles={p.optionTitles}
             selectedIds={selectedIds}
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
+            assumption={p.assumption}
           />
         </section>
       )}
 
-      {view.assumptions.length > 0 && (
-        <section className="flex flex-col gap-stack-sm" aria-label="فرض‌های فعال">
-          <div className="flex flex-col gap-stack-xs">
-            <h2 className="title-3 text-text-default">فرض‌های فعال ({formatNumber(view.assumptions.length)})</h2>
-            <p className="body-sm text-text-subtle">تأییدشده‌اند و در خروجی‌ها در بخش جدای «فرض» می‌آیند؛ واقعیت نیستند.</p>
-          </div>
-          <ul className="flex flex-col gap-stack-xs">
-            {view.assumptions.map((o) => (
-              <li key={o.id}>
-                {/* a knowledge item shown as itself opens by itself, the same as in «منبع حقیقت»: the whole card, with its hover */}
-                <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
-                  <span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">فرض، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
       {/* the section's truth, for reference only: it is NOT part of «فکر», so it is not counted in the chips, sits after the lists
           and stays folded until asked for (with «همهٔ بخش‌ها» it would be the whole source, so it is offered for one section only) */}
       {p.nodeId && kind === 'all' && truthAnchors.length > 0 && (
@@ -315,7 +309,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
                     <p className="body whitespace-pre-wrap text-text-default">{o.content}</p>
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.assumption ? '، فرض' : ''}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
+                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
                   </Card>
                 </li>
               ))}
