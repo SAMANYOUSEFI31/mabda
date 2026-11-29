@@ -13,6 +13,7 @@ import { WorkspaceDialogs } from '../workspace/WorkspaceDialogs';
 import { QuickCapture } from './QuickCapture';
 import { ShellDialogs } from './ShellDialogs';
 import type { ReadyScope } from '../shared';
+import { ConfirmHost } from '../../ui';
 
 /**
  * Every dialog of the app, one group per domain (each group lives next to the domain's page and hook). Dialogs are portals to
@@ -30,6 +31,7 @@ export function AppDialogs(p: ReadyScope) {
       <HomeDialogs {...p} />
       <ShellDialogs {...p} />
       <QuickCapture {...p} />
+      <ConfirmHost />
     </>
   );
 }

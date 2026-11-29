@@ -49,7 +49,7 @@ try {
     await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor();
 
     // the page's one «بخش» control chooses what the document shows (the tabs that repeated it are gone, round 4)
-    const scope = async (name) => { await page.getByRole('button', { name: /^بخش:/ }).click(); await page.getByRole('treeitem').filter({ hasText: name }).first().click(); await page.waitForTimeout(400); };
+    const scope = async (name) => { await page.getByRole('button', { name: /^بخش:/ }).click(); await page.getByLabel('جستجوی بخش').fill(name); await page.getByRole('treeitem').filter({ hasText: name }).first().click(); await page.waitForTimeout(400); };
     step(`[${width}] the document: the whole source, or the section chosen with «بخش»`);
     await nav('حقیقت', 'حقیقت');
     await radio('سند');
@@ -101,7 +101,8 @@ try {
     const refsOff = await page.locator('article').innerText();
     assert.ok(!/^وابسته به: /m.test(refsOff));
     await page.getByLabel('با ارجاع‌ها').evaluate((n) => n.click());
-    await page.waitForFunction(() => /^وابسته به: /m.test(document.querySelector('article')?.innerText ?? ''));
+    // the whole document is long: textContent, since innerText skips what content-visibility has not drawn yet
+    await page.waitForFunction(() => /وابسته به: /.test(document.querySelector('article')?.textContent ?? ''));
     await radio('Markdown');
     const src = await page.locator('pre').innerText();
     assert.ok(/^وابسته به: «/m.test(src) && !/^\s*[-*] وابسته/m.test(src), 'a flat line, no list nesting');

@@ -87,6 +87,13 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tag__remove::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
 .mb-tag__remove:dir(rtl)::after{translate:50% -50%}
 
+/* ⓘ (InfoTip) is a mark in the text, as an SF Symbol sits in a line: drawn at the size of the words it follows (a 36px button box
+   beside a 22px title made the row taller and pushed «بخش» away), its glyph a little under the letters' height; it is HIT through
+   the idiom's minimum target (44 on touch, 32 with a mouse), invisible and centred, so it stays as easy to tap as before */
+.mb-iconbtn.mb-infotip{inline-size:1.2em;block-size:1.2em;padding:0;vertical-align:middle;border-radius:var(--radius-full)}
+.mb-iconbtn.mb-infotip>svg{inline-size:0.8em;block-size:0.8em}
+.mb-infotip::after{content:"";position:absolute;inset-block-start:50%;inset-inline-start:50%;inline-size:var(--touch-target-min);block-size:var(--touch-target-min);translate:-50% -50%}
+.mb-infotip:dir(rtl)::after{translate:50% -50%}
 /* ---------- Button ---------- */
 .mb-btn,.mb-iconbtn{display:inline-flex;align-items:center;justify-content:center;gap:var(--inline-sm);border:var(--border-width-thin) solid transparent;
   border-radius:var(--button-radius);cursor:pointer;user-select:none;text-decoration:none;white-space:nowrap;
@@ -355,6 +362,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tabs--full{display:flex;inline-size:100%}.mb-tabs--full .mb-tab{flex:1}
 /* full width on a phone only: each segment takes its label's width plus an equal share, so a two-word label does not wrap first */
 @media (max-width:767px){.mb-tabs.mb-tabs--full-phone{display:flex;inline-size:100%}.mb-tabs--full-phone .mb-tab{flex:1 1 auto}}
+/* a compact phone (page frame under 21rem, or a screen under 400px) ADAPTS before it shrinks (typography.md «گوشی کوچک»): text keeps its role's
+   size, the segment first gives up its padding and then its icon, which only repeats the word (so does a page-head tool's leading icon); only a label that still does not fit flows
+   onto a second row (never a smaller font) */
+@container mb-frame (max-width: 20.98rem){ .mb-tabs .mb-tab{padding-inline:var(--inset-sm)} .mb-tabs .mb-tab__label{min-inline-size:calc(var(--touch-target-min) - 2 * var(--inset-sm))} .mb-seg .mb-tab:has(.mb-tab__label) > .mb-icon{display:none} .mb-page-head__tools .mb-btn__content > .mb-icon:first-child:not(:only-child){display:none} }
+/* the same on a compact phone screen (under 400px) for what lives outside the page frame: sheets, dialogs, a card's own controls */
+@media (max-width: 399.98px){ .mb-tabs .mb-tab{padding-inline:var(--inset-sm)} .mb-tabs .mb-tab__label{min-inline-size:calc(var(--touch-target-min) - 2 * var(--inset-sm))} }
 .mb-tab{display:inline-flex;align-items:center;justify-content:center;gap:var(--inline-xs);min-block-size:var(--control-sm);padding-inline:var(--inset-md);border:0;border-radius:var(--tabs-tab-radius);background:transparent;color:var(--text-subtle);cursor:pointer;white-space:nowrap;
   transition:background-color var(--duration-base) var(--ease-standard),color var(--duration-base) var(--ease-standard),box-shadow var(--duration-base) var(--ease-standard)}
 .mb-tab[data-force~=hover]{color:var(--text-default)}@media (hover:hover){.mb-tab:hover:not([aria-selected=true]):not([aria-checked=true]):not(:disabled){background:var(--interaction-hover);color:var(--text-default)}}
@@ -952,6 +965,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @layer components{
 .mb-page-head__wide-only{display:none}
 .mb-page-head__info{display:inline-flex;vertical-align:middle;margin-inline-start:var(--inline-xs)}
+/* the head is one row (a bar): where it is short, the title keeps its words and ⓘ, and a tool's label (the chosen section's name) ends in
+   «…» instead of wrapping or pushing the row past the screen; its full name is its accessible name and the picker it opens */
+.mb-page-head__pinned-icon{display:none}
+/* a pinned step in a compact head becomes its icon button, as a phone's navigation bar shows its actions (HIG); its label is its name */
+@container mb-frame (max-width: 20.98rem){ .mb-page-head__pinned-text{display:none} .mb-page-head__pinned-icon{display:inline-flex} }
+.mb-page-head__tools .mb-btn__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-page-head__context{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @container mb-frame (min-width: 54rem){

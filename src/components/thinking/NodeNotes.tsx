@@ -46,7 +46,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
   // a note added comes in under the others; a deleted one fades and its gap closes (motion.md «حذف و بایگانی ردیف»)
   const { rows, rowRef } = useLeaving(notes, (n) => n.id);
   return (
-    <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">
+    <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" data-notes-for={nodeId}>
       <div className="flex flex-wrap items-center gap-inline-sm">
         <span className="label text-text-default">یادداشت آزاد</span>
         <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ در خروجی‌ها و بسته‌ها نمی‌آید</Badge>
