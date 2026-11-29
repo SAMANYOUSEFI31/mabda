@@ -256,10 +256,8 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   at(39, 22, 10);
   await promote('hourlyRate', 'نرخ ساعتی را از سال بعد', 'Decision');
-  await promote('arianRenew', 'آرین قرارداد را همین شرایط تمدید می‌کند', 'Fact');
-  await confirm('arianRenew');
-  await edit('arianRenew', { reviewBy: day(9) });
-  await dependsOn('arianRenew', 'arianContract');
+  // an assumption reaches «حقیقت» only by «درست بود» (decisions.md §۵۸): she works on it, with the day to look again
+  { const t = await thought('آرین قرارداد را همین شرایط تمدید می‌کند'); await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy: day(9).slice(0, 10) }); }
   const sat = await thought('وقت آزاد شنبه‌ها را به اپ شخصی');
   await api.post(`${b}/thoughts/${sat.id}/about`, { targets: [{ kind: 'object', id: O.saturday }, { kind: 'object', id: O.habitHours }] });
 
@@ -498,7 +496,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   at(2, 21, 30);
   await promote('readMonthly', 'هر ماه یک کتاب غیرکاری', 'Decision');
-  await promote('costsAssume', 'هزینه‌هایم هنوز بیشتر از ۳۲ میلیون', 'Fact');
+  // «هزینه‌هایم هنوز بیشتر از ۳۲ میلیون…» stays a raw assumption of «فکر»: an assumption is never suggested to «حقیقت» (§۵۸)
   await draft('emergRule', { content: 'معادل هشت ماه هزینهٔ ثابت را پول نقد نگه می‌دارم، نه شش ماه؛ با اجارهٔ بالاتر شش ماه کم است.' }, 'عدد جدید را بعد از توافق با مالک می‌پذیرم');
   await output({ ago: 1, node: 'meds', specId: 'lib_health_brief', deliverableId: 'del_health_questions', title: 'سؤال‌های ویزیت بعدی', markdown: '۱. با دوز ۷۵، نتیجهٔ TSH چطور بود؟\n\n۲. ساعت قرص آهن را چه موقع بگذارم؟\n\n۳. خستگی عصرها با دوز ربطی دارد؟' });
 
