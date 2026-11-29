@@ -46,7 +46,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
             <span className="label text-text-default">ساختار شروع: {chosen.title}</span>
-            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر</Button>}
+            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر یا بدون قالب</Button>}
           </div>
         )}
         <div className="flex flex-col gap-stack-md">
@@ -65,7 +65,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
  * its branches indented under a margin line (identity «متن و حاشیه», not a box in a box). Beside the list on a wide dialog; folded
  * (first run) it is `compact`: the branches of one level in two columns, so the screen stays short on a phone.
  */
-function TreePreview({ t, compact }: { t: StartTemplate; compact: boolean }) {
+export function TreePreview({ t, compact }: { t: StartTemplate; compact: boolean }) {
   const count = templatePreview(t).length;
   const root = t.nodes.length === 1 && t.nodes[0].children?.length ? t.nodes[0] : null;
   const level = (list: TemplateNode[]): ReactNode => (

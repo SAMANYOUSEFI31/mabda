@@ -669,6 +669,22 @@ try {
       const ship = st.samples.find((o) => o.title === 'ارسال');
       assert.equal(st.nodes.find((n) => n.id === ship.nodeId)?.label, 'ارسال و پرداخت');
     });
+    await guard('[390] §۵۹ب «قالب‌های بخش»: a ready template of another kind comes in as ONE new top section, not under the first one', async () => {
+      await nav(page, 'حقیقت');
+      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click();
+      await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click();
+      const td = page.getByRole('dialog', { name: 'قالب‌های بخش' });
+      await td.waitFor({ timeout: 3000 });
+      assert.ok(await td.getByRole('button', { name: /کجا بیاید؟، بخش اصلی تازه/ }).isVisible(), 'the place is a new top section by default');
+      await td.getByRole('radio', { name: 'شخصی' }).click();
+      await td.getByRole('radio', { name: /سلامت و درمان/ }).click();
+      await td.getByRole('button', { name: 'افزودن «سلامت و درمان»' }).click();
+      await page.getByText('بخش‌ها آمدند.').first().waitFor({ timeout: 5000 });
+      const st = await page.evaluate(async () => { const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') }; const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'فروشگاه آزمون'); return (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json(); });
+      const h = st.nodes.find((n) => n.label === 'سلامت و درمان');
+      assert.ok(h && !h.parentId, 'a new top section');
+      assert.equal(st.nodes.filter((n) => n.parentId === h.id).length, 4);
+    });
     await ctx.close();
   }
 
