@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
 import { ADD_DESCRIPTION, ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
-import { AddKindSwitch } from '../../components/shared/AddKindSwitch';
+import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
 import { Button, Dialog } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
 import { registerPaletteCommand } from '../../core/globalSearch';
@@ -108,6 +108,7 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
           text={text} onTextChange={setText} node={node} onNodeChange={setNode}
           continuous={continuous} onContinuousChange={(on) => { setContinuous(on); try { localStorage.setItem(PREF, on ? 'on' : 'off'); } catch { /* a per-viewer convenience only */ } }}
           onSave={handleSaveThought} onSaveMany={handleSaveThoughts}
+          onWriteAsTruth={scoped ? undefined : (t) => switchAdd('thought', 'truth', t, node, () => { setOpen(false); setText(''); })}
           switcher={scoped ? undefined : <AddKindSwitch value="thought" text={text} nodeId={node} onLeave={() => { setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
         />
       </Deferred>

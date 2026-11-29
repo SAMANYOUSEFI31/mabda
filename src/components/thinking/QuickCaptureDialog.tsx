@@ -10,8 +10,12 @@ import { Alert, Button, Checkbox, Dialog, SegmentedControl, formatNumber } from 
 import { NodePickerField } from '../structure/NodePicker';
 import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { composeThoughtBatch, isBatch, parseThoughtBatch } from '../../core/thoughtBatch';
+import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { insertSoftBreak } from '../../core/batchLines';
+import { defaultSplit, hasSeveralLines, thoughtLabel, truthLabel } from '../../core/typedKind';
+import type { SplitMode } from '../../core/typedKind';
+import { SplitChoice } from '../shared/SplitChoice';
+import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { defaultNodeId , labelOf } from '../../core/nodeTree';
 import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
 import { getSlotProvider } from '../../core/suggestionSlots';
@@ -38,6 +42,8 @@ interface Props {
   onSaveMany: (notes: NotePayload[], count: number, quiet?: boolean) => Promise<boolean>;
   /** «فکر · حقیقت · فایل» at the top (patterns.md §۳) */
   switcher?: React.ReactNode;
+  /** the same move as the switcher's «حقیقت», for «تصمیم: …» typed here (absent where the box is locked to «فکر») */
+  onWriteAsTruth?: (text: string) => void;
 }
 
 /** a connection point of the intelligence layer: nothing at all (no space, no placeholder) while it has no provider or no answer */
@@ -58,12 +64,16 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
  * It saves through the same path as «فکر تازه» (a note with a marker → a Thought); there is no second way to store anything.
  * Enter: new line · Shift+Enter: a line inside the same thought (matters when «هر خط یک فکر») · Ctrl/⌘+Enter: save.
  */
-export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher }) => {
-  const [perLine, setPerLine] = useState(false);
+export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth }) => {
+  // how several lines become thoughts: a visible choice (typedKind.ts), preset from explicit signs only; null = follow that preset
+  const [mode, setMode] = useState<SplitMode | null>(null);
   // the kind is guessed from the text (؟ → سؤال, otherwise ایده) and SHOWN, like the type of new knowledge: she sees it and can change it
   const [kind, setKind] = useState<ThinkingKind>('idea');
   const [kindTouched, setKindTouched] = useState(false);
-  useEffect(() => { if (!kindTouched) setKind(guessThoughtKind(text)); }, [text, kindTouched]);
+  // «فرض: …» at the start says the kind by typing (typedKind.ts); it wins over the «؟» guess, and her own tap wins over both
+  const typed = thoughtLabel(text);
+  const truthTyped = typed ? null : truthLabel(text);
+  useEffect(() => { if (!kindTouched) setKind(typed?.label.kind ?? guessThoughtKind(text)); }, [text, kindTouched]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (open && !text.trim()) setKindTouched(false); }, [open, text]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
@@ -71,9 +81,10 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const focusBox = () => requestAnimationFrame(() => box.current?.querySelector('textarea')?.focus());
   useEffect(() => { if (open) { setSaved(0); const t = setTimeout(focusBox, 30); return () => clearTimeout(t); } }, [open]);
 
-  const several = isBatch(text);
-  const split = perLine && several;
-  const lines = split ? parseThoughtBatch(text) : [];
+  const several = hasSeveralLines(text);
+  const splitMode: SplitMode = several ? (mode ?? defaultSplit(text)) : 'one';
+  const split = splitMode !== 'one';
+  const lines = split ? parseThoughtBatch(text, 'idea', splitMode) : [];
   const count = split ? lines.length : 1;
   // there is no «no place» in the data: a thought with no section chosen lands in the default section (the first one). The list says so
   // by name instead of promising a «تازه‌ها» that does not exist (docs/ux/decisions.md §۷)
@@ -105,7 +116,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         if (!notes.length) return;
         ok = await onSaveMany(notes, lines.length, continuous);
       } else {
-        const content = composeThought(text, kind);
+        // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
+        const content = composeThought(typed ? typed.rest : text, kind);
         if (!content) return;
         // quiet only while the dialog stays open and its footer says it; closing, the toast says where it went (§۴۸)
         ok = await onSave(node, content, continuous);
@@ -113,7 +125,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       if (!ok) return; // the error toast («دوباره») is already shown and the draft stays
       setSaved((n) => n + count);
       onTextChange('');
-      setPerLine(false);
+      setMode(null);
       setKindTouched(false);
       if (continuous) focusBox(); else onClose();
     } finally { setBusy(false); }
@@ -124,7 +136,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
     <Dialog
       open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
-      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setPerLine(false); }}
+      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); }}
       description={switcher ? ADD_DESCRIPTION : 'هرچه هنوز حقیقت نیست: ایده، سؤال، فرض یا تصمیم باز.'}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
@@ -135,7 +147,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
         if (e.ctrlKey || e.metaKey) { e.preventDefault(); void save(); return; }
-        if (e.shiftKey && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
+        // only where a line IS a thought: Shift+Enter keeps writing the same one (a keyboard nicety; «هر بند» does it on any device)
+        if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         {switcher}
         <div ref={box} className="flex flex-col gap-stack-xs">
@@ -143,21 +156,38 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={onTextChange} objects={objects}
             placeholder="هر طولی، هر شکلی؛ مرتب نبودنش مشکلی نیست."
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
-            hint={touch ? (split ? 'هر خط یک فکر جدا می‌شود.' : undefined)
-              : split ? 'فکر بعدی با Enter، خط تازه در همین فکر با Shift+Enter، ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter'}
+            // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
+            hint={several ? (touch ? undefined : splitMode === 'line' ? 'خط تازه در همین فکر با Shift+Enter، ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter')
+              : typed || truthTyped ? (touch ? undefined : 'ثبت با Ctrl/⌘+Enter') // the label is already in use: no need to teach it again
+              : touch ? 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». ثبت با Ctrl/⌘+Enter'}
           />
-          <div className="flex flex-wrap items-center gap-inline-sm">
-            {several && <Checkbox label="هر خط یک فکر جدا" checked={perLine} onChange={(e) => setPerLine(e.target.checked)} />}
-            {split && <Button type="button" size="sm" variant="ghost" iconStart="CornerDownLeft" onClick={softBreak}>خط تازه در همین فکر</Button>}
-          </div>
         </div>
+        {several && <SplitChoice value={splitMode} onChange={setMode} text={text} unit="thought" />}
+        {split && lines.length > 0 && (
+          // what will be saved, before it is saved (one row per thought, its kind first): nothing is split out of sight
+          <ul className="flex flex-col gap-stack-xs" data-testid="quick-capture-preview" aria-label="فکرهایی که ثبت می‌شوند">
+            {lines.map((l) => (
+              <li key={l.id} className="flex items-baseline gap-inline-sm border-b border-border-subtle pb-inset-xs last:border-b-0">
+                <span className="caption shrink-0 text-text-subtle">{THINKING_FA[l.kind]}</span>
+                <span className="body-sm min-w-space-0 flex-1 whitespace-pre-wrap text-text-default line-clamp-3">{l.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         {!split && (
                     <div className="flex flex-col gap-stack-xs">
             {/* «what kind is this?» is a choice in a form: one shape everywhere, a segmented control (4 options, HIG: up to 5), as
                 the same choice already was when editing or combining thoughts (ThinkingList, ThinkingSpace). Chips with a tick read
                 as a filter of several (root-cause audit: one role, one shape) */}
             <SegmentedControl label="نوع فکر" fullWidth="phone" value={kind} onChange={(v) => { setKind(v as ThoughtKind); setKindTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-            {!kindTouched && text.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
+            {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.'}</p>}
+            {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
+            {truthTyped && onWriteAsTruth && (
+              <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
+                <span>«{truthTyped.word}» نوعی از حقیقت است، نه فکر.</span>
+                <Button type="button" size="sm" variant="secondary" onClick={() => onWriteAsTruth(text)}>به‌عنوان {TYPE_CHIP_FA[truthTyped.label.kind]} بنویس</Button>
+              </p>
+            )}
           </div>
         )}
         <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${labelOf(nodes, fallback, '')}» می‌ماند.`} />

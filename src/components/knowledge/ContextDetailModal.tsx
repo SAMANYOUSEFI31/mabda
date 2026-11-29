@@ -21,6 +21,7 @@ import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
 import { TYPE_CHIP_FA, guessTitle, guessType } from '../../core/knowledgeGuess';
+import { thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { suggestUpstreamLinks } from '../../core/upstreamLinks';
 import { AroundPanel } from './AroundPanel';
@@ -84,7 +85,7 @@ interface ContextDetailModalProps {
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
   /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions.md §۵۸) */
-  onWriteAsAssumption?: (text: string, nodeId?: string) => void;
+  onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
   titleOf?: (id: string) => string;
@@ -268,8 +269,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [supersedeReason, setSupersedeReason] = useState('');
   const [changes, setChanges] = useState<ContextChange[]>([]);
   const [editReason, setEditReason] = useState('');
-  useEffect(() => { if (!typeTouched) setType(guessType(content)); }, [content, typeTouched]);
-  useEffect(() => { if (!titleTouched) setTitle(content.trim() ? guessTitle(content) : ''); }, [content, titleTouched]);
+  // «تصمیم: …» at the start says the kind by typing (typedKind.ts); only while writing something NEW: an existing text is never re-read
+  const typed = !object ? truthLabel(content) : null;
+  /** what is saved: the text without its kind label (the label is a command, not content) */
+  const body = typed ? typed.rest : content;
+  const thoughtTyped = !object && !typed ? thoughtLabel(content) : null;
+  useEffect(() => { if (!typeTouched) setType(typed?.label.kind ?? guessType(content)); }, [content, typeTouched]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!titleTouched) setTitle(body.trim() ? guessTitle(body) : ''); }, [body, titleTouched]);
   // «@» references only SUGGEST a link: nothing is linked until she says yes; «نه» is remembered per pair
   const noKey = (targetId: string) => `${object?.id ?? 'new'}>${targetId}`;
   const readNo = (): string[] => { try { return JSON.parse(localStorage.getItem('mabda.mentions.no') ?? '[]') as string[]; } catch { return []; } };
@@ -318,8 +324,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const textChanged = confirmedEdit && (content.trim() !== object!.content.trim() || (title.trim() || guessTitle(content)) !== object!.title || examplesChanged);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const finalTitle = title.trim() || guessTitle(content);
-    if (!content.trim()) { setContentError('آنچه درست است را بنویس تا ثبت شود.'); document.getElementById('context-content')?.focus(); return; }
+    const finalTitle = title.trim() || guessTitle(body);
+    if (!body.trim()) { setContentError('آنچه درست است را بنویس تا ثبت شود.'); document.getElementById('context-content')?.focus(); return; }
     if (type === 'Decision' && !expectationOk) { setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { setMoreOpen(true); return; }
 
@@ -363,7 +369,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       // a waiting draft she did not touch (the editor still shows the confirmed text) is sent back as it was: saving the type or the
       // place must not throw her draft away (a direct write of the text clears it on the server)
       title: keepDraft ? (object!.draft!.title ?? finalTitle) : finalTitle,
-      content: keepDraft ? object!.draft!.content : content.trim(),
+      content: keepDraft ? object!.draft!.content : body.trim(),
       nodeId,
       supersededById: object?.supersededById,
       source: object?.source,
@@ -516,7 +522,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           label="عنوان"
           value={title}
           onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }}
-          placeholder={content.trim() ? guessTitle(content) : 'با نوشتن متن، عنوان خودکار ساخته می‌شود'}
+          placeholder={body.trim() ? guessTitle(body) : 'با نوشتن متن، عنوان خودکار ساخته می‌شود'}
           hint={titleTouched || !content.trim() ? undefined : 'خودکار از متن ساخته شد.'}
         />
         <div className="flex flex-wrap items-center gap-inline-sm">
@@ -528,12 +534,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>
           <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
         </div>
-        {!typeTouched && content.trim() && <p className="body-sm text-text-subtle">نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.</p>}
+        {!typeTouched && content.trim() && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.'}</p>}
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
         {!object && onWriteAsAssumption && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
-            <span>هنوز مطمئن نیستی؟ فرض جایش در «فکر» است.</span>
-            <Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(content, nodePicked ? nodeId : undefined); }}>به‌جایش فرض بنویس</Button>
+            <span>{thoughtTyped ? `«${thoughtTyped.word}:» نوشتی؛ جای آن در «فکر» است، نه حقیقت.` : 'هنوز مطمئن نیستی؟ فرض جایش در «فکر» است.'}</span>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'به‌جایش در «فکر» بنویس' : 'به‌جایش فرض بنویس'}</Button>
           </p>
         )}
         {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}
