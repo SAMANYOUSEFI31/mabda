@@ -35,7 +35,7 @@ export const DEFAULT_START: StartTemplate = {
  */
 const leaf = (key: string, label: string, description: string) => ({ key, label, description });
 export const PERSONAL_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'personal', version: 1, title: 'زندگی روزمره', description: 'خودت، سلامت، پول، خانه، یادگیری و برنامه‌ها.',
+  schema: TEMPLATE_SCHEMA, id: 'personal', version: 1, title: 'زندگی روزمره', description: 'همهٔ زندگی‌ات، در یک جا',
   nodes: [
     leaf('me', 'دربارهٔ من', 'ارزش‌ها، اولویت‌ها و اصولی که با آن تصمیم می‌گیری'),
     leaf('health', 'سلامت', 'حساسیت‌ها، داروها، عادت‌ها و توصیه‌هایی که باید یادت بماند'),
@@ -48,7 +48,7 @@ export const PERSONAL_START: StartTemplate = {
 };
 
 export const PROJECT_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'project', version: 1, title: 'پروژهٔ عمومی', description: 'هدف، دامنه، آدم‌ها، تصمیم‌ها و برنامه.',
+  schema: TEMPLATE_SCHEMA, id: 'project', version: 1, title: 'پروژهٔ عمومی', description: 'هر کاری با هدف و پایان',
   nodes: [
     leaf('goal', 'هدف', 'این پروژه برای چیست و کی تمام است'),
     leaf('scope', 'دامنه و خط قرمزها', 'چه چیزی در آن هست، چه چیزی نیست، و چه کاری نباید کرد'),
@@ -61,7 +61,7 @@ export const PROJECT_START: StartTemplate = {
 
 /** «بدون قالب»: no starting branches, for any kind of space; one plain place so the first thing written has somewhere to sit */
 export const BLANK_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'blank', version: 1, title: 'بدون قالب', description: 'فقط یک بخش «نوشته‌ها»؛ بخش‌های دیگر را خودت می‌سازی.',
+  schema: TEMPLATE_SCHEMA, id: 'blank', version: 1, title: 'بدون قالب', description: 'یک بخش؛ بقیه را خودت می‌سازی',
   nodes: [leaf('notes', 'نوشته‌ها', 'هر چه درست است؛ بخش‌ها را بعد خودت می‌سازی')],
   samples: [],
 };

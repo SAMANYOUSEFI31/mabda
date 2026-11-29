@@ -51,7 +51,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
     <Dialog
       open={isNewWorkspaceModalOpen}
       onClose={() => { setIsNewWorkspaceModalOpen(false); setNameError(''); }}
-      size="sm"
+      size="lg"
       title="فضای تازه"
       description="هر فضا دانش، خروجی‌ها و تاریخچهٔ جدای خودش را دارد."
       footer={

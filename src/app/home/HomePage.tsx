@@ -19,6 +19,7 @@ import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
+import { firstSteps } from '../../core/spaceTemplates';
 import { Button, Card, EmptyState, IconButton, Menu, PageHead } from '../../ui';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -127,19 +128,33 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
               { label: 'بازبینی هفتگی', icon: 'CalendarCheck', onSelect: () => setWeeklyOpen(true) },
             ] : []}
           />
-          {!started && (
-            // §۳۷، §۴۸: the shortest way to the first real thing is writing it, not a wizard: «شروع سریع» waits in the account menu
-            <EmptyState
-              title="اولین چیزی را که می‌دانی بنویس"
-              description="مثلاً «به پنی‌سیلین حساسیت دارم» یا «جلسه‌های تیم سه‌شنبه‌هاست». اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود تعیین کرد."
-              action={(
-                <span className="flex flex-wrap items-center justify-center gap-inline-sm">
-                  <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
-                  <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>یا یک متن بچسبان</Button>
-                </span>
-              )}
-            />
-          )}
+          {!started && (() => {
+            // §۳۷، §۴۸: the shortest way to the first real thing is writing it, not a wizard: «شروع سریع» waits in the account menu.
+            // §۵۸: the example and the places fit the template the space was made from (a shop is not asked about allergies)
+            const first = firstSteps(data?.workspace.purpose, data?.workspace.startTemplate, new Map(nodes.map((n) => [n.id, n.label])));
+            return (
+              <EmptyState
+                title="اولین چیزی را که می‌دانی بنویس"
+                description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود تعیین کرد.`}
+                action={(
+                  <span className="flex flex-col items-center gap-stack-md">
+                    <span className="flex flex-wrap items-center justify-center gap-inline-sm">
+                      <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
+                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>یا یک متن بچسبان</Button>
+                    </span>
+                    {first.sections.length > 0 && (
+                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">
+                        <span className="body-sm text-text-subtle">یا از یک بخش شروع کن:</span>
+                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                          {first.sections.map((s) => <Button personal key={s.id} size="sm" variant="secondary" onClick={() => requestAdd({ kind: 'thought', nodeId: s.id })}>{s.label}</Button>)}
+                        </span>
+                      </span>
+                    )}
+                  </span>
+                )}
+              />
+            );
+          })()}
           {started && (
             <HomeSections
               sections={homeView}

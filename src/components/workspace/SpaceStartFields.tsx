@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Checkbox, RadioGroup, SegmentedControl, formatNumber } from '../../ui';
+import type { StartTemplate, TemplateNode } from '../../core/startTemplate';
 import type { WorkspacePurpose } from '../../core/specs';
 import { templatePreview, templatesFor } from '../../core/spaceTemplates';
 
@@ -36,11 +37,11 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
       <input type="hidden" name="purpose" value={purpose} />
       <input type="hidden" name="startTemplate" value={chosen.id} />
       <input type="hidden" name="withSamples" value={withSamples && chosen.samples.length ? '1' : ''} />
-      <div ref={box} className="flex flex-col gap-stack-xs" data-testid="space-start">
+      <div ref={box} className={choosing && options.length > 1 ? 'grid gap-stack-md sm:grid-cols-2' : 'flex flex-col gap-stack-sm'} data-testid="space-start">
         {options.length > 1 && choosing ? (
           <RadioGroup
             legend="ساختار شروع" value={chosen.id} onChange={(id) => { setTemplateId(id); setWithSamples(false); }}
-            options={options.map((t) => ({ value: t.id, label: <span className="flex flex-col"><span>{t.title}</span><span className="body-sm text-text-subtle">{t.description}</span></span> }))}
+            options={options.map((t) => ({ value: t.id, label: <span className="flex flex-col"><span>{t.title}</span><span className="mb-radio__desc body-sm text-text-subtle">{t.description}</span></span> }))}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -48,27 +49,46 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
             {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر</Button>}
           </div>
         )}
-        {/* the preview: the sections this template makes, as a short outline in the margin (identity «متن و حاشیه», not a box in a box) */}
-        <div className="flex flex-col gap-stack-xxs border-s border-border-default ps-inset-md" aria-live="polite">
-          <span className="body-sm text-text-subtle">{preview.length === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی:' : `${formatNumber(preview.length)} بخش ساخته می‌شود؛ هر کدام را بعداً می‌شود عوض کرد:`}</span>
-          {/* one line per top section, its sub-sections after it: a short outline, not a tall tree (the phone dialog stays short) */}
-          <ul className="flex flex-col gap-stack-xxs" aria-label={`بخش‌های «${chosen.title}»`}>
-            {(preview.every((r) => r.depth === 0) ? [preview.map((r) => r.label).join('، ')] : groups(preview)).map((line, i) => <li key={i} className="body-sm text-text-default">{line}</li>)}
-          </ul>
+        <div className="flex flex-col gap-stack-md">
+          <TreePreview t={chosen} compact={!choosing} />
+          {!entry && chosen.samples.length > 0 && (
+            <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه دانش تو؛ هر وقت خواستی همه را با هم پاک می‌کنی." />
+          )}
         </div>
-        {!entry && chosen.samples.length > 0 && (
-          <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه دانش تو؛ هر وقت خواستی همه را با هم پاک می‌کنی." />
-        )}
       </div>
     </>
   );
 }
 
-/** «فروشگاه: کالاها، ارسال و پرداخت، …»: each top section with the ones under it */
-function groups(rows: Array<{ label: string; depth: number }>): string[] {
-  const out: Array<{ head: string; kids: string[] }> = [];
-  for (const r of rows) if (r.depth === 0 || !out.length) out.push({ head: r.label, kids: [] }); else out[out.length - 1].kids.push(r.label);
-  return out.map((g) => (g.kids.length ? `${g.head}: ${g.kids.join('، ')}` : g.head));
+/**
+ * The tree this template makes, drawn as the tree it is (the same shape the space's sidebar will show): the root as a heading,
+ * its branches indented under a margin line (identity «متن و حاشیه», not a box in a box). Beside the list on a wide dialog; folded
+ * (first run) it is `compact`: the branches of one level in two columns, so the screen stays short on a phone.
+ */
+function TreePreview({ t, compact }: { t: StartTemplate; compact: boolean }) {
+  const count = templatePreview(t).length;
+  const root = t.nodes.length === 1 && t.nodes[0].children?.length ? t.nodes[0] : null;
+  const level = (list: TemplateNode[]): ReactNode => (
+    <ul className={`border-s border-border-default ps-inset-md ${compact && list.every((x) => !x.children?.length) ? 'grid grid-cols-2 gap-x-inline-md gap-y-stack-xxs' : 'flex flex-col gap-stack-xxs'}`}>
+      {list.map((x) => (
+        <li key={x.key} className="flex flex-col gap-stack-xxs">
+          <span className="body-sm text-text-default">{x.label}</span>
+          {x.children?.length ? level(x.children) : null}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="flex flex-col gap-stack-xs" aria-live="polite" aria-label={`بخش‌های «${t.title}»`} role="group">
+      <span className="body-sm text-text-subtle">{count === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی' : `${formatNumber(count)} بخش ساخته می‌شود؛ بعداً عوض‌شدنی است`}</span>
+      {root ? (
+        <div className="flex flex-col gap-stack-xxs">
+          <span className="label text-text-default">{root.label}</span>
+          {level(root.children ?? [])}
+        </div>
+      ) : level(t.nodes)}
+    </div>
+  );
 }
 
 export const NAME_EXAMPLE: Record<WorkspacePurpose, string> = {

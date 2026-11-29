@@ -30,7 +30,7 @@ export const PRODUCT_SAMPLES: TemplateSample[] = [
 
 export const WORK_KIND_STARTS: StartTemplate[] = [
   {
-    id: 'services', title: 'خدمات و مشاوره', description: 'کار پروژه‌ای یا مشاوره برای مشتری‌های مشخص.', schema: TEMPLATE_SCHEMA, version: 2,
+    id: 'services', title: 'خدمات و مشاوره', description: 'کار برای مشتری‌های مشخص', schema: TEMPLATE_SCHEMA, version: 2,
     nodes: [n('business', 'کسب‌وکار', 'حوزهٔ کار، مشتری ایدئال و این‌که کی سراغت می‌آید', [
       n('packages', 'بسته‌های خدمت', 'بسته‌ها، حد تغییرات و قیمت'),
       n('delivery', 'روند کار با مشتری', 'شروع، تحویل، زمان پاسخ و قرارها'),
@@ -49,7 +49,7 @@ export const WORK_KIND_STARTS: StartTemplate[] = [
     ],
   },
   {
-    id: 'insta_shop', title: 'فروشگاه آنلاین', description: 'فروش مستقیم از صفحه یا سایت، با ارسال پستی.', schema: TEMPLATE_SCHEMA, version: 2,
+    id: 'insta_shop', title: 'فروشگاه آنلاین', description: 'فروش از صفحه یا سایت، با ارسال', schema: TEMPLATE_SCHEMA, version: 2,
     nodes: [n('business', 'فروشگاه', 'چه می‌فروشی و به چه کسی', [
       n('product', 'کالاها', 'کالاها، جنس، اندازه و موجودی'),
       n('offer', 'ارسال و پرداخت', 'قیمت، ارسال، مرجوعی و سفارش سفارشی'),
@@ -68,7 +68,7 @@ export const WORK_KIND_STARTS: StartTemplate[] = [
     ],
   },
   {
-    id: 'cohort_course', title: 'دوره و آموزش', description: 'آموزش گروهی با شروع و پایان مشخص و ظرفیت محدود.', schema: TEMPLATE_SCHEMA, version: 2,
+    id: 'cohort_course', title: 'دوره و آموزش', description: 'آموزش گروهی با ظرفیت محدود', schema: TEMPLATE_SCHEMA, version: 2,
     nodes: [n('business', 'دوره', 'حوزهٔ آموزش، مخاطب و مسئله‌اش', [
       n('offer', 'ساختار و قیمت', 'جلسه‌ها، تمرین‌ها، ظرفیت و شرایط ثبت‌نام'),
       n('content', 'جذب و ثبت‌نام', 'کانال‌ها، وبینار و محتوای معرفی'),

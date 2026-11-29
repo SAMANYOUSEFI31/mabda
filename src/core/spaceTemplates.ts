@@ -17,7 +17,7 @@ import { PRODUCT_SAMPLES, WORK_KIND_STARTS } from './starters';
 const n = (key: string, label: string, description: string): TemplateNode => ({ key, label, description });
 
 const HEALTH_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'health', version: 1, title: 'سلامت و درمان', description: 'برای سلامت خودت یا یکی از خانواده.',
+  schema: TEMPLATE_SCHEMA, id: 'health', version: 1, title: 'سلامت و درمان', description: 'برای خودت یا یکی از خانواده',
   nodes: [
     n('health', 'پرونده و آزمایش‌ها', 'تشخیص‌ها، جواب آزمایش‌ها و تاریخ‌هایشان'),
     n('meds', 'داروها و حساسیت‌ها', 'چه می‌خوری، چقدر، و به چه چیزی حساسیت داری'),
@@ -28,7 +28,7 @@ const HEALTH_START: StartTemplate = {
 };
 
 const MONEY_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'money', version: 1, title: 'مالی و قراردادها', description: 'برای پول خودت یا خانه.',
+  schema: TEMPLATE_SCHEMA, id: 'money', version: 1, title: 'مالی و قراردادها', description: 'پول خودت یا خانه',
   nodes: [
     n('money', 'درآمد', 'از کجا و کی می‌رسد'),
     n('spending', 'هزینه‌ها و بودجه', 'هزینه‌های ثابت، قسط‌ها و سقف هر ماه'),
@@ -39,7 +39,7 @@ const MONEY_START: StartTemplate = {
 };
 
 const THESIS_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'thesis', version: 1, title: 'پایان‌نامه و پژوهش', description: 'برای یک پژوهش با پرسش، منبع و یافته.',
+  schema: TEMPLATE_SCHEMA, id: 'thesis', version: 1, title: 'پایان‌نامه و پژوهش', description: 'پرسش، منبع، روش و یافته',
   nodes: [
     n('goal', 'پرسش و هدف', 'پرسش پژوهش و این‌که کی تمام است'),
     n('sources', 'منابع و خوانده‌ها', 'آنچه خوانده‌ای و از هر کدام چه برداشتی'),
@@ -51,7 +51,7 @@ const THESIS_START: StartTemplate = {
 };
 
 const BUILD_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'renovation', version: 1, title: 'ساخت و بازسازی', description: 'برای بازسازی خانه، اسباب‌کشی یا یک ساخت.',
+  schema: TEMPLATE_SCHEMA, id: 'renovation', version: 1, title: 'ساخت و بازسازی', description: 'خانه، اسباب‌کشی یا یک ساخت',
   nodes: [
     n('goal', 'هدف و بودجه', 'چه می‌خواهی، تا کی و با چه بودجه‌ای'),
     n('people', 'پیمانکارها و آدم‌ها', 'چه کسی چه کاری را با چه قراری انجام می‌دهد'),
@@ -62,7 +62,7 @@ const BUILD_START: StartTemplate = {
 };
 
 /** the default work tree, offered as «کسب‌وکار محصولی» with its own examples */
-const PRODUCT_START: StartTemplate = { ...DEFAULT_START, title: 'کسب‌وکار محصولی', description: 'محصول نرم‌افزاری یا فیزیکی با قیمت و نسخه‌های مشخص.', samples: PRODUCT_SAMPLES };
+const PRODUCT_START: StartTemplate = { ...DEFAULT_START, title: 'کسب‌وکار محصولی', description: 'محصول با قیمت و نسخهٔ مشخص', samples: PRODUCT_SAMPLES };
 
 const BY_PURPOSE: Record<WorkspacePurpose, StartTemplate[]> = {
   personal: [PERSONAL_START, HEALTH_START, MONEY_START],
@@ -87,4 +87,33 @@ export function templatePreview(t: StartTemplate): Array<{ label: string; depth:
   const walk = (list: TemplateNode[], depth: number) => { for (const x of list) { out.push({ label: x.label, depth }); if (x.children) walk(x.children, depth + 1); } };
   walk(t.nodes, 0);
   return out;
+}
+
+/**
+ * What a brand-new space's Home offers as its first step (decisions §۵۸, research: Hoosha and Notion open on starting points, not a
+ * blank page): one example sentence that fits THIS template, and the template's first sections as places to write the first thought.
+ * Static text written by us, never generated; a section she already deleted is not offered, one she renamed is offered by HER name.
+ */
+const FIRST_EXAMPLE: Record<string, string> = {
+  personal: '«به پنی‌سیلین حساسیت دارم» یا «تا آخر سال برای سفر پس‌انداز می‌کنم»',
+  health: '«روزی یک قرص لووتیروکسین ۵۰، ناشتا» یا «به پنی‌سیلین حساسیت دارم»',
+  money: '«اجاره هر ماه پنجم واریز می‌شود» یا «بیمهٔ ماشین اسفند تمدید می‌شود»',
+  default: '«مشتری اصلی ما تیم‌های ۵ تا ۱۵ نفره‌اند» یا «تخفیف بیش از ۲۰ درصد نمی‌دهیم»',
+  services: '«هر بسته دو دور بازبینی دارد» یا «پیام مشتری تا یک روز کاری جواب می‌گیرد»',
+  insta_shop: '«ارسال با پست پیشتاز است» یا «سفارش سفارشی تا ده روز قبل از مناسبت»',
+  cohort_course: '«هر دوره حداکثر ۲۰ نفر» یا «جلسه‌ها پنجشنبه‌ها ساعت ۱۸ است»',
+  project: '«پروژه تا پایان خرداد تمام می‌شود» یا «بودجه ۲۰۰ میلیون است»',
+  thesis: '«پرسش اصلی: اثر دورکاری بر رضایت شغلی» یا «جلسهٔ بعد با استاد ۱۵ مهر است»',
+  renovation: '«کاشی آشپزخانه طوسی مات است» یا «قسط دوم پیمانکار بعد از لوله‌کشی»',
+  blank: '«جلسه‌های تیم سه‌شنبه‌هاست» یا «به پنی‌سیلین حساسیت دارم»',
+};
+
+export function firstSteps(purpose: WorkspacePurpose | undefined, templateId: string | undefined, nodeNames: Map<string, string>): { example: string; sections: Array<{ id: string; label: string }> } {
+  const t = chooseStartTemplate(purpose, templateId);
+  // one root with branches (the work trees): its branches are the places; a flat tree: its sections
+  const level = t.nodes.length === 1 && t.nodes[0].children?.length ? t.nodes[0].children : t.nodes;
+  return {
+    example: FIRST_EXAMPLE[t.id] ?? FIRST_EXAMPLE.blank,
+    sections: level.length > 1 ? level.filter((n) => nodeNames.has(n.key)).slice(0, 4).map((n) => ({ id: n.key, label: nodeNames.get(n.key) ?? n.label })) : [],
+  };
 }

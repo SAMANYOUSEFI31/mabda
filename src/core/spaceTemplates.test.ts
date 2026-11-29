@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ALL_START_TEMPLATES, chooseStartTemplate, templatePreview, templatesFor } from './spaceTemplates';
+import { ALL_START_TEMPLATES, chooseStartTemplate, firstSteps, templatePreview, templatesFor } from './spaceTemplates';
 import { purposeOf, startTemplateFor } from './specs';
 import { templateTree } from './startTemplate';
 import { quickStartQuestions } from './quickStartSummary';
@@ -67,4 +67,16 @@ test('every start template is text the UI shows: none of the banned words', () =
   const texts = ALL_START_TEMPLATES.flatMap((t) => [t.title, t.description, ...templatePreview(t).map((r) => r.label), ...templateTree(t).map((n) => n.description ?? ''), ...t.samples.map((x) => `${x.title} ${x.content}`)]);
   const bad = texts.flatMap((x) => BANNED.filter((b) => b.re.test(x)).map((b) => `«${x}»: ${b.word}`));
   assert.deepEqual(bad, []);
+});
+
+test('a new space\'s first step fits its template: an example of its own, and its first sections only while they exist', () => {
+  const all = (t: string, p: 'personal' | 'work' | 'project' | 'other') => new Map(templateTree(chooseStartTemplate(p, t)).map((n) => [n.id, n.label]));
+  const shop = firstSteps('work', 'insta_shop', all('insta_shop', 'work'));
+  assert.deepEqual(shop.sections.map((s) => s.label), ['کالاها', 'ارسال و پرداخت', 'صفحه و محتوا', 'لحن و اعتماد']);
+  assert.match(shop.example, /پست/);
+  const health = firstSteps('personal', 'health', new Map([['meds', 'داروهای مادر'], ['doctors', 'پزشک‌ها']]));
+  assert.deepEqual(health.sections.map((s) => s.id), ['meds', 'doctors'], 'a section she removed is not offered');
+  assert.equal(health.sections[0].label, 'داروهای مادر', 'a section she renamed is offered by her name');
+  assert.deepEqual(firstSteps('other', 'blank', all('blank', 'other')).sections, [], 'one section: nothing to choose');
+  for (const t of ALL_START_TEMPLATES) assert.ok(firstSteps(undefined, t.id, new Map()).example.length > 10);
 });
