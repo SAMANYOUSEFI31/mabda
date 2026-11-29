@@ -3,6 +3,7 @@
  * knowledge. Pure: the server builds it (so it can store the lineage), the UI only shows and copies it.
  */
 
+import { answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, Measurement, Metric, ContextRelationship, DeliverableSpec, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
 import { calculateReadinessAndGaps } from './contextEngine';
 import type { AmbiguityMap } from './contextEngine';
@@ -55,28 +56,7 @@ export interface ContextPack {
 export const PACK_MARKER = (id: string) => `<!-- mabda-pack:${id} -->`;
 export const PACK_MARKER_RE = /<!--\s*mabda-pack:([A-Za-z0-9_-]+)\s*-->/;
 
-export const RESPONSE_FORMAT = [
-  '## قالب پاسخ (الزامی)',
-  'پاسخ را فقط با این سرتیترهای سطح دو بده و بیرون از آن‌ها چیزی ننویس:',
-  '',
-  'اگر یک مورد به‌روزرسانی یکی از دانش‌های بالاست، اولین خطِ متنش را «Ref: شناسه@نسخه» بنویس؛ شناسه را عیناً از اسناد بردار و هرگز نساز. اگر می‌دانی کجای ساختار می‌نشیند، خط بعدی را «Section: مسیر بخش» بنویس. اگر مطمئن نیستی، هیچ‌کدام را ننویس.',
-  '```',
-  '## Decision: عنوان کوتاه',
-  'تصمیمی که کاربر گرفته یا پیشنهاد می‌کنی (یک تا سه جمله)',
-  '',
-  '## Fact: عنوان کوتاه',
-  'واقعیتی که در این گفتگو از کاربر شنیدی',
-  '',
-  '## Constraint: عنوان کوتاه',
-  'مرز یا خط قرمز',
-  '',
-  '## Question: سؤال',
-  'هر چیزی که برای ادامه لازم داری و در بسته نیست',
-  '',
-  '## Asset: عنوان خروجی',
-  'متن کامل خروجی به Markdown',
-  '```',
-].join('\n');
+export const RESPONSE_FORMAT = answerTemplate({ lead: 'پاسخ را فقط با این سرتیترهای سطح دو بده و بیرون از آن‌ها چیزی ننویس:' });
 
 const line = (o: ContextObject) => `- **[${o.type}] ${o.title}** (\`${o.id}@v${o.version}\`): ${o.content.replace(/\n+/g, ' ')}`;
 

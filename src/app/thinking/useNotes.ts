@@ -45,11 +45,16 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
     return true;
   };
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
+    if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
+    toast.show({ intent: 'success', message: 'پاسخ به‌عنوان فکر بازِ مشتق‌شده ذخیره شد؛ فکرهای مبدأ دست‌نخورده ماندند.' });
+    return true;
+  };
+  /** a thought that continues others (an answer to a request made from them): derived, the sources stay as they are. Quiet: the caller confirms */
+  const handleDeriveFrom = async (parentIds: string[], nodeId: string, kind: import('../../types').ThoughtKind, text: string): Promise<boolean> => {
     if (!text.trim() || !parentIds.length) return false;
-    const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind: 'idea', text: text.trim() }));
+    const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text: text.trim() }));
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
-    toast.show({ intent: 'success', message: 'پاسخ به‌عنوان فکر بازِ مشتق‌شده ذخیره شد؛ فکرهای مبدأ دست‌نخورده ماندند.' });
     return true;
   };
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
@@ -136,5 +141,5 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} مورد پیشنهادی ساخته شد؛ در وضعیت «پیشنهادی» منتظر تأیید توست.` : 'چیزی برای استخراج در این یادداشت پیدا نشد.' });
     } finally { setExtractingNoteId(null); }
   };
-  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleSaveThoughts, setOptionsItemKey, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

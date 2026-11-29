@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AI_RESPONSE_FORMAT, buildAiRequest, COMMON_RULES, gapsInScope, KIND_RULES, LONG_TEXT_TOKENS, OVERRIDES_RULE, QUOTES_RULE, REQUEST_KINDS } from './aiRequest';
+import { thoughtsOfMarker } from './answerFormat';
+import { AI_RESPONSE_FORMAT, THOUGHT_REF_RULE, buildAiRequest, COMMON_RULES, gapsInScope, KIND_RULES, LONG_TEXT_TOKENS, OVERRIDES_RULE, QUOTES_RULE, REQUEST_KINDS } from './aiRequest';
 import type { AiRequestInput, RequestKind } from './aiRequest';
 import { parseByHeadings } from './answerParser';
 import { DEFAULT_TREE_NODES, WORKSTREAM_SPECS } from './specs';
@@ -118,6 +119,11 @@ test('selected Thoughts stay outside Truth documents and precede rules and the u
   assert.ok(!r.markdown.slice(0, at('</documents>')).includes('فرض-تأییدنشده-یکتا'));
   assert.ok(md.includes('تأییدنشده؛ حقیقت نیستند'));
   assert.equal(r.counts.thoughts, 1);
+  // the answer can be tied back: the thought's id is in the list and in the marker, and the rule asks for «Ref:» to it
+  assert.ok(md.includes('`thought_1` فرض-تأییدنشده-یکتا'));
+  assert.deepEqual(thoughtsOfMarker(md), ['thought_1']);
+  assert.ok(md.includes(THOUGHT_REF_RULE));
+  assert.ok(!buildAiRequest(base()).markdown.includes('mabda-thoughts'), 'no marker without thoughts');
 });
 
 function bigWorkspace(): ContextObject[] {
@@ -222,7 +228,7 @@ test('the answer can be imported again: the template parses into the headings th
   const fenced = AI_RESPONSE_FORMAT.match(/```\n([\s\S]*?)\n```/)![1];
   const answer = `نقل‌قول‌ها: «فریلنسرهای طراح» (f_aud@v2)\n\n${fenced}`;
   const blocks = parseByHeadings(answer)!;
-  assert.deepEqual(blocks.map((b) => b.kind), ['paragraph', 'asset', 'decision', 'fact', 'constraint', 'question']);
+  assert.deepEqual(blocks.map((b) => b.kind), ['paragraph', 'asset', 'decision', 'fact', 'constraint', 'assumption', 'open_decision', 'idea', 'question']);
 });
 
 test('deterministic: same input → same text; the pack marker only when an id is given', () => {

@@ -125,10 +125,12 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     toast.show({ intent: 'success', message: `«${o.title}» جای مورد قبلی نشست؛ قبلی در تاریخچه می‌ماند.` });
   };
   /** a block of a pasted answer → a PROPOSED object (never Confirmed) */
-  const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']> }) => {
-    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source }));
-    if (r) patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
-    return !!r;
+  const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record'] }) => {
+    const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.record ? { record: p.record } : {}) }));
+    if (!r) return false;
+    // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
+    patch((d) => ({ ...d, objects: [r.object, ...d.objects], thoughts: r.thoughts }));
+    return true;
   };
   const handleProposeBatch = async (items: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>) => {
     let done = 0;

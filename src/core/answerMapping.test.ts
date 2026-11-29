@@ -115,3 +115,65 @@ test('بخشی که پاسخ نام برده و نیست: ساختنش پیشن�
   assert.deepEqual([q.action, q.newSection], ['new', { label: 'سفر' }]);
   assert.equal(mapBlock(blk('بخش: برند\nلحن گرم', 'لحن'), { objects, nodes }).newSection, undefined, 'an existing section is not made again');
 });
+
+// — the thoughts side of an answer (فرض، ایده، تصمیم باز، سؤال) —
+import { extractRejected } from './answerMapping.ts';
+import type { Thought } from '../types';
+
+const th = (id: string, kind: Thought['kind'], text: string, nodeId = 'price', status: Thought['status'] = 'open') => ({ id, kind, text, nodeId, status });
+
+test('سرتیترهای فکر: فرض، ایده، تصمیم باز (فارسی و انگلیسی)، و «تصمیم» هنوز تصمیم است', () => {
+  const md = '## فرض: الف\nx\n## Idea: ب\ny\n## تصمیم باز: ج\nz\n## Open decision: د\nw\n## تصمیم: ه\nv\n## Assumption: و\nu\n## تصمیم‌باز: ز\nt';
+  assert.deepEqual(parseByHeadings(md)!.map((b) => b.kind), ['assumption', 'idea', 'open_decision', 'open_decision', 'decision', 'assumption', 'open_decision']);
+});
+
+test('فرض و ایده به «فکر» می‌روند، نه پیشنهاد حقیقت', () => {
+  const m = mapBlock(blk('بخش: آفر / قیمت\nمشتری سالانه می‌خرد', 'سالانه', 'assumption'), { objects, nodes });
+  assert.deepEqual([m.action, m.nodeId, m.targetId], ['new', 'price', undefined]);
+});
+
+test('تکرار در فکرهای باز: همان فکر دوباره نوشته نمی‌شود؛ فکر حل‌شده تکرار حساب نمی‌شود', () => {
+  const thoughts = [th('t1', 'question', 'قیمت اشتراک سه‌ماهه چقدر باشد؟'), th('t2', 'idea', 'بستهٔ هدیهٔ عید', 'brand', 'resolved')];
+  const dup = mapBlock(blk('قیمت اشتراک سه‌ماهه چقدر باشد؟', 'قیمت سه‌ماهه', 'question'), { objects, nodes, thoughts });
+  assert.deepEqual([dup.action, dup.thoughtId, dup.nodeId], ['duplicate', 't1', 'price']);
+  const again = mapBlock(blk('بستهٔ هدیهٔ عید', 'هدیه', 'idea'), { objects, nodes, thoughts });
+  assert.equal(again.action, 'new');
+});
+
+test('فکر پاسخِ درخواستی که از فکرها ساخته شد از همان‌ها مشتق می‌شود و در بخششان می‌نشیند', () => {
+  const thoughts = [th('t1', 'question', 'کانال اصلی جذب چیست؟', 'brand')];
+  const m = mapBlock(blk('اینستاگرام را با تبلیغ همکار امتحان کنیم', 'تبلیغ همکار', 'idea'), { objects, nodes, thoughts, fromThoughts: ['t1', 'gone'] });
+  assert.deepEqual([m.action, m.parentIds, m.nodeId], ['new', ['t1'], 'brand']);
+  const named = mapBlock(blk('Ref: t1\nتبلیغ همکار', 'تبلیغ', 'idea'), { objects, nodes, thoughts });
+  assert.deepEqual([named.parentIds, named.basis], [['t1'], 'explicit']);
+});
+
+test('دانشی که پاسخ صریحاً جواب یک فکر می‌گوید، آن فکر را می‌بندد (روشن)؛ فرض هرگز', () => {
+  const thoughts = [th('t_od', 'open_decision', 'کانال فروش کارگاه چه باشد؟', 'brand'), th('t_as', 'assumption', 'مشتری سالانه می‌خرد'), th('t_q', 'question', 'مخاطب کیست؟')];
+  const d = mapBlock(blk('Ref: t_od\nاینستاگرام', 'کانال فروش: اینستاگرام', 'decision'), { objects, nodes, thoughts });
+  assert.deepEqual([d.action, d.thoughtId, d.closesThought, d.nodeId, d.basis], ['new', 't_od', true, 'brand', 'explicit']);
+  // a fact cannot close an open decision (only a decision can)
+  const f = mapBlock(blk('Ref: t_od\nاینستاگرام', 'اینستاگرام', 'fact'), { objects, nodes, thoughts });
+  assert.equal(f.thoughtId, undefined);
+  assert.ok(!f.reason.includes('در این فضا نیست'), 'a thought id is not «an unknown id»');
+  const a = mapBlock(blk('Ref: t_as\nبله سالانه می‌خرند', 'سالانه', 'fact'), { objects, nodes, thoughts });
+  assert.deepEqual([a.action, a.thoughtId, a.closesThought], ['ignore', 't_as', undefined]);
+  assert.ok(a.reason.includes('درست بود'));
+});
+
+test('بدون نشانهٔ صریح: نزدیک‌ترین فکرِ درخواست پیشنهاد می‌شود ولی خاموش', () => {
+  const thoughts = [th('t_od', 'open_decision', 'کانال فروش کارگاه چه باشد؟', 'brand'), th('t_q', 'question', 'لحن پیام‌ها چه باشد؟', 'brand')];
+  const d = mapBlock(blk('فروش کارگاه از اینستاگرام', 'کانال فروش کارگاه', 'decision'), { objects, nodes, thoughts, fromThoughts: ['t_od', 't_q'] });
+  assert.deepEqual([d.action, d.thoughtId, d.closesThought], ['new', 't_od', false]);
+  const none = mapBlock(blk('ارسال با پست پیشتاز', 'ارسال', 'decision'), { objects, nodes, thoughts });
+  assert.equal(none.thoughtId, undefined, 'nothing similar, no marker: no thought');
+});
+
+test('گزینه‌های ردشدهٔ تصمیم از متن جدا و در پرونده نگه داشته می‌شوند', () => {
+  const r = extractRejected('اینستاگرام را می‌گیریم.\nRejected: سایت — هزینهٔ ساخت بالاست\n- ردشده: «فروش حضوری»: وقت نداریم\nRejected: تلگرام');
+  assert.equal(r.body, 'اینستاگرام را می‌گیریم.');
+  assert.deepEqual(r.rejected, [{ title: 'سایت', reason: 'هزینهٔ ساخت بالاست' }, { title: 'فروش حضوری', reason: 'وقت نداریم' }, { title: 'تلگرام', reason: '' }]);
+  const m = mapBlock(blk('Rejected: سایت — گران\nکانال اینستاگرام است', 'کانال', 'decision'), { objects, nodes });
+  assert.deepEqual([m.body, m.rejected], ['کانال اینستاگرام است', [{ title: 'سایت', reason: 'گران' }]]);
+  assert.equal(mapBlock(blk('Rejected: x — y\nمتن', 'ف', 'fact'), { objects, nodes }).rejected, undefined, 'only a decision keeps options');
+});

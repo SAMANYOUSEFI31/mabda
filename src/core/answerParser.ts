@@ -4,7 +4,9 @@
  * back to the cheap decision layer (see AiService.parseExternal) — the shape of both results is the same.
  */
 
-export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'question' | 'paragraph';
+/** knowledge (decision / fact / constraint), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
+ *  truth, docs/ux/decisions.md §۵۸); a paragraph is text outside every heading */
+export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
 
 export interface ParsedBlock {
   id: string;
@@ -17,11 +19,14 @@ export interface ParsedBlock {
 }
 
 const KINDS: Record<string, ParsedKind> = {
-  decision: 'decision', fact: 'fact', constraint: 'constraint', asset: 'asset', question: 'question',
+  decision: 'decision', fact: 'fact', constraint: 'constraint', asset: 'asset', question: 'question', idea: 'idea', assumption: 'assumption', 'open decision': 'open_decision',
   'تصمیم': 'decision', 'واقعیت': 'fact', 'محدودیت': 'constraint', 'خط قرمز': 'constraint', 'قید': 'constraint', 'دارایی': 'asset', 'خروجی': 'asset', 'سؤال': 'question', 'سوال': 'question',
+  'ایده': 'idea', 'فرض': 'assumption', 'تصمیم باز': 'open_decision',
 };
 
-const HEADING = /^##(?!#)\s*(Decision|Fact|Constraint|Asset|Question|تصمیم|واقعیت|محدودیت|خط[\s\u200c]*قرمز|قید|دارایی|خروجی|سؤال|سوال)\s*(?:[:：\-—–]\s*(.*))?$/i;
+// the longer names first («تصمیم باز» before «تصمیم», «Open decision» before «Decision»)
+const HEADING = /^##(?!#)\s*(Open[\s_-]*decision|Decision|Fact|Constraint|Asset|Question|Idea|Assumption|تصمیم[\s\u200c]*باز|تصمیم|واقعیت|محدودیت|خط[\s\u200c]*قرمز|قید|دارایی|خروجی|سؤال|سوال|ایده|فرض)\s*(?:[:：\-—–]\s*(.*))?$/i;
+const kindOf = (name: string): ParsedKind => KINDS[name.toLowerCase().replace(/[\s\u200c_-]+/g, ' ').trim()];
 
 const plain = (s: string) => s.replace(/^[#>*\-\s`]+/, '').replace(/[*_`]/g, '').trim();
 const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -44,7 +49,7 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
     if (/^\s*```/.test(line)) inFence = !inFence;
     const m = inFence ? null : line.match(HEADING);
     if (m) {
-      cur = { kind: KINDS[m[1].toLowerCase()] ?? KINDS[m[1]] ?? KINDS[m[1].replace(/[\s\u200c]+/g, ' ')], title: (m[2] ?? '').trim(), body: [] };
+      cur = { kind: kindOf(m[1]), title: (m[2] ?? '').trim(), body: [] };
       drafts.push(cur);
     } else if (cur) cur.body.push(line);
     else pre.push(line);
@@ -52,7 +57,7 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
   if (!drafts.length) return null;
   const out: ParsedBlock[] = [];
   // the pack marker is bookkeeping, not part of the answer
-  const preText = pre.join('\n').replace(/<!--\s*mabda-pack:[A-Za-z0-9_-]+\s*-->/g, '').trim();
+  const preText = pre.join('\n').replace(/<!--\s*mabda-(?:pack|thoughts):[A-Za-z0-9_,\s-]+-->/g, '').trim();
   if (preText) out.push({ id: 'p0', kind: 'paragraph', title: clip(plain(preText.split('\n')[0])), markdown: preText, method: 'headings' });
   drafts.forEach((d, i) => {
     const body = d.body.join('\n').trim();
@@ -65,4 +70,6 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
 
 /** Context proposals live in the Context tree; the rest are assets / questions / plain text */
 export const isContextKind = (k: ParsedKind): k is 'decision' | 'fact' | 'constraint' => k === 'decision' || k === 'fact' || k === 'constraint';
+/** what goes to «فکر» (hers, no approval): a paragraph only if she picks it, as an idea */
+export const isThoughtKind = (k: ParsedKind): k is 'question' | 'idea' | 'assumption' | 'open_decision' => k === 'question' || k === 'idea' || k === 'assumption' || k === 'open_decision';
 export const contextTypeOf = (k: 'decision' | 'fact' | 'constraint'): 'Decision' | 'Fact' | 'Constraint' => (k === 'decision' ? 'Decision' : k === 'fact' ? 'Fact' : 'Constraint');
