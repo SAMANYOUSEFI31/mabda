@@ -76,6 +76,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const thought = repo.getThought(s, req.params.id);
     if (!thought || !thought.kind) throw new RepoError('not_found', 'فکر قابل تبدیل پیدا نشد.');
+    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
     const type = b.type as import('../../../src/types/index.ts').ContextType;
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
@@ -105,7 +106,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   /** «استخراج»: the note becomes Proposed objects (provenance AI Suggested) — the user confirms them later. */
   /**
    * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — always PROPOSED, with the line as its quote.
-   *   assumption → Fact (a plain fact: «فرض» is never a kind of knowledge) · open_decision → Decision · idea → Fact or Decision
+   *   assumption → never (only its review «درست بود», §۵۸) · open_decision → Decision · idea → Fact or Decision
    * A question stays a question. The note itself is never rewritten.
    */
   router.post('/workspaces/:wid/notes/:id/items/convert', wrap((req, res) => {
@@ -117,6 +118,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!item) throw new RepoError('not_found', 'این خط دیگر در یادداشت نیست.');
     const thought = repo.listThoughts(s, { includeResolved: true }).find((t) => t.sourceNoteId === note.id && t.sourceLine === item.line && t.sourceLineKey === item.hash);
     if (!thought) throw new RepoError('not_found', 'هویت پایدار این فکر پیدا نشد؛ فضا را تازه کن و دوباره تلاش کن.');
+    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {

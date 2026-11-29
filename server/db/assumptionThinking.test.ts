@@ -204,6 +204,28 @@ test('routes: «رویش کار می‌کنم» and the review answer with the n
   } finally { t.close(); }
 });
 
+test('one way to «حقیقت»: an assumption is never suggested like other thoughts (both promote routes refuse it); «درست بود» works on a raw one too', async () => {
+  const t = await boot();
+  try {
+    t.repo.saveWorkspace(t.user, ws('w1'));
+    const ts = { userId: t.user, workspaceId: 'w1' };
+    // a thought of the free list and a line of a note: neither becomes a plain suggestion
+    const free = t.repo.insertThought(ts, { nodeId: 'business', kind: 'assumption', text: 'مشتری‌ها پیام‌رسان را بیشتر می‌خوانند' });
+    const p1 = await t.call('POST', `/workspaces/w1/thoughts/${free.id}/promote`, { type: 'Fact' });
+    assert.equal(p1.status, 400);
+    assert.match(p1.json.error?.message ?? JSON.stringify(p1.json), /درست بود/);
+    const note = t.repo.createNote(ts, 'business', '[فرض] بیشتر مشتری‌ها تمدید می‌کنند');
+    const line = t.repo.listThoughts(ts).find((x) => x.sourceNoteId === note.id)!;
+    const p2 = await t.call('POST', `/workspaces/w1/notes/${note.id}/items/convert`, { kind: 'assumption', hash: line.sourceLineKey, type: 'Fact' });
+    assert.equal(p2.status, 400);
+    assert.equal(t.repo.listObjects(ts).length, 0, 'nothing entered «حقیقت»');
+    // a raw assumption she already knows was right: one review, no «رویش کار می‌کنم» first
+    const right = await t.call('POST', `/workspaces/w1/thoughts/${free.id}/review`, { verdict: 'right' });
+    assert.equal(right.status, 200);
+    assert.deepEqual([right.json.object.type, right.json.object.status, right.json.object.assumption], ['Fact', 'Confirmed', undefined]);
+  } finally { t.close(); }
+});
+
 // ── migration 34, backup and restore, dump ─────────────────────────────────────────────────────────────────────────
 
 /** a database at version 33 with every kind of assumption kept in «حقیقت», its history, an output that carried it, derived rows */

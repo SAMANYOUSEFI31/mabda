@@ -128,8 +128,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
               {!done && onOptions && it.kind === 'open_decision' && it.noteId && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
-              {/* a working assumption reaches «حقیقت» only by its review («درست بود»); a raw one may be suggested like any thought */}
-              {!done && promotionTypesForThought(it.kind).length > 0 && !(it.kind === 'assumption' && it.workingSince) && (
+              {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
+              {!done && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
                   label="انتقال فکر به دانش"
                   align="end"

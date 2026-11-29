@@ -63,7 +63,13 @@ export const AssumptionActions: React.FC<{
   return (
     <>
       {!thought.workingSince
-        ? <Button size="sm" variant="secondary" iconStart="CircleDot" onClick={() => open('work')}>رویش کار می‌کنم</Button>
+        // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «حقیقت» (§۵۸)
+        ? (
+          <span className="flex flex-wrap gap-inline-xs">
+            <Button size="sm" variant="secondary" iconStart="CircleDot" onClick={() => open('work')}>رویش کار می‌کنم</Button>
+            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => open('right')}>درست بود</Button>
+          </span>
+        )
         : inline
           ? (
             <span className="flex flex-wrap gap-inline-xs">

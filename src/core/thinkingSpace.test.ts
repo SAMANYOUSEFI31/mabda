@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openThoughtCount, thinkingSpace } from './thinkingSpace';
-import { composeThought, guessThoughtKind, thoughtToDraft } from './thoughts';
+import { composeThought, guessThoughtKind, promotionTypesForThought, thoughtToDraft } from './thoughts';
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
 import { buildDemo } from './demoData';
@@ -81,8 +81,9 @@ test('thoughtToDraft: promotion is explicit and proposed, with stable Thought pr
   const dq = thoughtToDraft(q, 'w', '2026-01-01', 'Decision');
   assert.deepEqual([dq.type, dq.status, dq.nodeId, dq.assumption], ['Decision', 'Proposed', 'offer', undefined]);
   assert.deepEqual([dq.source?.kind, dq.source?.thoughtId, dq.source?.noteId, dq.source?.lineKey, dq.source?.quote], ['note', 'thought-q', 'n1', q.hash, q.text]);
-  const da = thoughtToDraft(a, 'w', '2026-01-01', 'Fact');
-  assert.deepEqual([da.type, da.assumption, da.status], ['Fact', undefined, 'Proposed'], 'a raw assumption is suggested as a plain fact: no fact is ever flagged «فرض»');
+  // an assumption has one way to «حقیقت»: its review «درست بود» (decisions.md §۵۸); it is never suggested like other thoughts
+  assert.deepEqual(promotionTypesForThought('assumption'), []);
+  assert.throws(() => thoughtToDraft(a, 'w', '2026-01-01', 'Fact'));
 });
 
 test('the showcase in the thinking space: open questions, an assumption and the waiting suggestions are there — built from the same data a user makes', () => {
