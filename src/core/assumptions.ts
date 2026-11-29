@@ -1,8 +1,11 @@
 /**
  * Assumptions and decision records — what a model may be told, and what it must NOT take as fact.
  *
- *  • an assumption is a Fact the user wrote down as «we think so»: it is never «confirmed knowledge», even when its
- *    status is Confirmed; it travels to a model only in its own labelled section, with an explicit instruction
+ *  • an assumption is a THOUGHT (docs/product-scope.md → «هویت بخش‌ها»: «فکر» is what is not settled yet; decisions.md §۵۸). It
+ *    has two states: raw, and «رویش کار می‌کنم» (`workingSince`, with a review date). Only a working one reaches the engines,
+ *    and it reaches them through ONE view, `assumptionAsContext`: a Fact flagged `assumption`, which no engine ever counts as
+ *    knowledge. So the pack, the contradiction finder and Context Replay keep the one rule they already had for it
+ *  • it travels to a model only in its own labelled section, with an explicit instruction
  *  • a Decision's record keeps the options that were weighed; the rejected ones go to the model so it does not propose
  *    them again
  *  • due dates (`reviewBy`, `record.reviewOn`) are derived — nothing is scheduled or sent
@@ -10,8 +13,9 @@
  */
 
 import { tehranDay } from './tehranDate';
-import type { ContextChange, ContextObject } from '../types';
+import type { ContextChange, ContextObject, Thought } from '../types';
 import { isActiveContext } from './contextStatus';
+import { guessTitle } from './knowledgeGuess';
 
 export const ASSUMPTION_RULE = 'این‌ها فرض‌اند، نه واقعیت. آن‌ها را واقعیت نگیر و چیزی را بر پایه‌شان قطعی ننویس؛ اگر لازم شد، صریح بگو «بر پایهٔ فرض …».';
 export const REJECTED_RULE = 'این گزینه‌ها بررسی و رد شده‌اند. دوباره پیشنهادشان نکن مگر کاربر خودش بخواهد.';
@@ -34,10 +38,46 @@ export function rejectedOptions(objects: ContextObject[]): RejectedOption[] {
 // «today» is the Tehran day (tehranDate.ts): a date due today is due from 00:00 in Tehran, not from 03:30
 const today = (now: Date | string | number) => tehranDay(now);
 
-/** assumptions whose review date has come (inclusive) */
-export function assumptionsDue(objects: ContextObject[], now: Date | string | number): ContextObject[] {
+type ThoughtState = Pick<Thought, 'kind' | 'status' | 'workingSince'>;
+/** «رویش کار می‌کنم»: an open assumption the person works on */
+export const isWorkingAssumption = (t: ThoughtState) => t.kind === 'assumption' && t.status === 'open' && !!t.workingSince;
+/** an assumption that was worked on and then reviewed: «درست بود» (it became a fact) or «غلط بود» */
+const isReviewedAssumption = (t: ThoughtState) => t.kind === 'assumption' && t.status === 'resolved' && !!t.workingSince;
+
+/**
+ * The engines' view of a working assumption: the same id (an output that carried it keeps pointing at it), the thought's version,
+ * its section and review date, and the flag that makes every engine treat it as «فرض، نه واقعیت». A reviewed one is shown as
+ * what happened to it, for Context Replay only: «درست بود» = replaced by the fact it became; «غلط بود» = put away.
+ */
+export function assumptionAsContext(t: Thought): ContextObject {
+  const closed = t.status === 'resolved';
+  return {
+    id: t.id, workspaceId: t.workspaceId, type: 'Fact',
+    status: !closed ? 'Confirmed' : t.resolvedObjectId ? 'Superseded' : 'Archived',
+    ...(closed && t.resolvedObjectId ? { supersededById: t.resolvedObjectId } : {}),
+    provenance: 'User Input', title: guessTitle(t.text), content: t.text, nodeId: t.nodeId, version: t.version ?? 1,
+    assumption: true, ...(t.reviewBy ? { reviewBy: t.reviewBy } : {}),
+    source: { kind: 'user', thoughtId: t.id, at: t.workingSince ?? t.createdAt },
+    createdAt: t.createdAt, updatedAt: t.updatedAt,
+  };
+}
+
+/**
+ * What the engines read: the truth plus the working assumptions (flagged). `reviewed: true` adds the ones already reviewed, as
+ * replaced / put away — for Context Replay, so an output that carried an assumption says it is no longer current. One that was
+ * neither (the fact it became was erased for good) is left out: the output then says the item is gone.
+ */
+export function withAssumptions(objects: ContextObject[], thoughts: Thought[] | undefined, opts: { reviewed?: boolean } = {}): ContextObject[] {
+  const extra = (thoughts ?? []).filter((t) => isWorkingAssumption(t) || (opts.reviewed && isReviewedAssumption(t) && (!!t.resolvedObjectId || !!t.refutedAt)));
+  if (!extra.length) return objects;
+  const ids = new Set(objects.map((o) => o.id));
+  return [...objects, ...extra.filter((t) => !ids.has(t.id)).map(assumptionAsContext)];
+}
+
+/** working assumptions whose review date has come (inclusive) — «منتظر تو», Home and the weekly review */
+export function assumptionsDue(thoughts: Thought[], now: Date | string | number): Thought[] {
   const t = today(now);
-  return objects.filter((o) => isAssumption(o) && !!o.reviewBy && o.reviewBy <= t).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!) || a.id.localeCompare(b.id));
+  return thoughts.filter((x) => isWorkingAssumption(x) && !!x.reviewBy && x.reviewBy <= t).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!) || a.id.localeCompare(b.id));
 }
 
 /** decisions whose «look back» date (or the date of their metric expectation) has come and whose outcome nobody has written down yet */
@@ -78,5 +118,9 @@ export const nextLookDays = (input: { cadence?: 'week' | 'month'; decidedAt?: st
   const horizon = Math.round((to - from) / 86_400_000);
   return Math.min(TOO_EARLY_MAX_DAYS, Math.max(TOO_EARLY_MIN_DAYS, horizon));
 };
+/** «هنوز زود است» on an assumption: from the last time its date was set (or since she started working on it) to the date */
+export const assumptionNextLookDays = (t: Pick<Thought, 'workingSince' | 'reviewBy'>, lastSetAt?: string): number =>
+  nextLookDays({ decidedAt: lastSetAt ?? t.workingSince, reviewOn: t.reviewBy });
+
 /** «هنوز زود است» (a decision's look-back) */
 export const tooEarlyWaitDays = nextLookDays;

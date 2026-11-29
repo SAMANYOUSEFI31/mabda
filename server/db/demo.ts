@@ -22,7 +22,7 @@ export function applyDemo(repo: Repo, userId: string, now: Date): Workspace {
   };
   // the same showcase for everyone, under this person's own ids (DB-PG-01: server/db/userIds.ts)
   const raw = buildDemo(now);
-  const data = remapIds(raw, idsOf({ id: DEMO_WORKSPACE_ID }, raw.objects, raw.relationships, raw.changes, raw.notes, raw.file, raw.specs, raw.deliverables, raw.packs, raw.templates, raw.samples, raw.metrics, raw.measurements), idSuffixFor(userId));
+  const data = remapIds(raw, idsOf({ id: DEMO_WORKSPACE_ID }, raw.objects, raw.relationships, raw.changes, raw.notes, raw.file, raw.specs, raw.deliverables, raw.packs, raw.templates, raw.samples, raw.metrics, raw.measurements, raw.assumptions), idSuffixFor(userId));
   repo.db.transaction(() => {
     const exists = !!repo.getWorkspace(userId, wsId);
     repo.saveWorkspace(userId, exists ? { ...repo.getWorkspace(userId, wsId)!, ...ws, createdAt: repo.getWorkspace(userId, wsId)!.createdAt } : ws, { demo: true, skipLimit: true });
@@ -33,6 +33,12 @@ export function applyDemo(repo: Repo, userId: string, now: Date): Workspace {
     for (const r of data.relationships) repo.importRelationship(s, r);
     for (const c of data.changes) repo.importChange(s, c);
     for (const n of data.notes) repo.importNote(s, n);
+    // an assumption she works on is a thought of «فکر» (decisions.md §۵۸), never an object
+    for (const a of data.assumptions) {
+      if (a.id) { repo.insertThought(s, { id: a.id, nodeId: a.nodeId, kind: 'assumption', text: a.text, at: a.createdAt, working: true, ...(a.reviewBy ? { reviewBy: a.reviewBy } : {}) }); continue; }
+      const line = repo.listThoughts(s).find((t) => t.sourceNoteId === a.noteId && t.kind === 'assumption' && t.text === a.text);
+      if (line) repo.markWorking(s, line.id, a.reviewBy ?? null, a.createdAt);
+    }
     repo.importFile(s, data.file);
     data.specs.forEach((sp, i) => repo.importSpec(s, sp, tehranAt(now, 30, 10, data.specs.length - i)));
     for (const d of data.deliverables) repo.saveDeliverable(s, d);

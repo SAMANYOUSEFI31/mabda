@@ -3,7 +3,7 @@
  * (mapModel for «رابطه‌ها», canvasModel for «تابلو», stored positions for «آزاد»). Pure — the view only draws a scene.
  *
  *  · items  — cards (object, node summary, asset, asset cluster, free note) with a fixed anatomy: type icon, title,
- *             status chip, small badges (review, assumption, expired, global reach)
+ *             status chip, small badges (review, expired, global reach; an assumption lives in «فکر», §۵۸)
  *  · boxes  — what the grouping looks like: domain boxes, board columns/rows (they carry no order unless the layout says so)
  *  · edges  — typed, always drawn from the INFLUENCER to the influenced
  * Nothing is stored here: a layout and its options are a changeable view.
@@ -52,7 +52,7 @@ export interface SceneItem {
   type?: ContextObject['type'];
   status?: ContextObject['status'];
   /** badges */
-  review?: boolean; assumption?: boolean; expired?: boolean; global?: boolean; sample?: boolean;
+  review?: boolean; expired?: boolean; global?: boolean; sample?: boolean;
   /** not approved yet (a suggestion or a «needs review»): only drawn when «نشان بده چه در راه است» is on */
   pending?: boolean;
   /** a cycle of dependencies: these are decided together (the same id for every member) */

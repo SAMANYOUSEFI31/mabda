@@ -29,7 +29,7 @@
 | **دانش (Context Object)** | Fact / Decision / Constraint («خط قرمز» در رابط) با وضعیت و نسخه | `src/core/contextEngine.ts`، `contextStatus.ts`؛ repo «context objects» | `context_objects`، `context_object_versions` |
 | **خروجی (Deliverable)** | چیزی که از Context ساخته شده؛ نسخهٔ Contextهای مصرف‌شده را نگه می‌دارد | `src/core/impactEngine.ts`؛ repo «JSON collections» | `deliverables` |
 
-**Truth موجودیت نیست:** دانش با وضعیت `Confirmed` است (و فرض، با برچسب فرض). **Proposed نوع تازه‌ای نیست:** دانش تأییدنشده است. (`docs/spine.md → قرارداد Thinking`)
+**Truth موجودیت نیست:** دانش با وضعیت `Confirmed` است. فرض دانش نیست: یک فکر است (`docs/ux/decisions.md` §۵۸). **Proposed نوع تازه‌ای نیست:** دانش تأییدنشده است. (`docs/spine.md → قرارداد Thinking`)
 
 ## ۳. معناها (روی بنیادی‌ها می‌نشینند)
 
@@ -37,7 +37,7 @@
 | --- | --- | --- |
 | **هویت** | شناسهٔ پایدار؛ ویرایش نمایشی همان هویت را نگه می‌دارد، بازنگری معنایی همان شناسه با یک ردّ، بازنگری یادداشت همان فکر را بازنگری می‌کند | `thoughts.id`، `reviseThought`، `syncNoteThoughts` |
 | **دسته‌بندی** | نوع فکر (ایده، سؤال، فرض، تصمیم باز)؛ نوع دانش (واقعیت، تصمیم، خط قرمز) | `ThinkingKind`، `ContextType`؛ `thinkingMarkers.ts` |
-| **وضعیت و اقتدار** | `Proposed / Confirmed / Needs Review / Superseded / Archived`؛ فقط کاربر تأیید می‌کند؛ فکر: `open / resolved` | `src/core/contextStatus.ts`؛ `thoughts.status`، `context_objects.status` |
+| **وضعیت و اقتدار** | `Proposed / Confirmed / Needs Review / Superseded / Archived`؛ فقط کاربر تأیید می‌کند؛ فکر: `open / resolved`؛ فرض: خام یا «رویش کار می‌کنم» (`working_since`، `review_by`)، و بازبینی‌شده («درست بود» ← `resolved_object_id`، «غلط بود» ← `refuted_at`) | `src/core/contextStatus.ts`؛ `thoughts.status`، `context_objects.status`؛ `src/core/assumptions.ts` |
 | **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / همین بخش)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
 | **رابطه** | «دربارهٔ» (فکر ← دانش یا بخش)؛ «تکیه دارد» (`depends_on`)؛ «جایگزین» (`supersedes`)؛ «اعمال نشود» (`overrides`)؛ «گزینهٔ» یک تصمیم باز | `thought_about`؛ `context_relationships`؛ گزینه‌ها = خطوط `- ` زیر خط تصمیم باز در یادداشت (`src/core/decisionOptions.ts`) |
 | **تبار** | «مشتق از» (فکر از فکر)، «تبدیل‌شده به» (فکر ← دانش پیشنهادی)، «ساخته‌شده از» (خروجی ← دانش) | `thought_derivations`؛ `thoughts.resolved_object_id` + `source.thoughtId`؛ `deliverables.usedContext` |
@@ -51,6 +51,8 @@
 | تاریخچه و تغییر | هر تغییر یک رکورد با قبل/بعد و دلیل (دلیل فقط برای آدم‌ها) | `repo.recordChange`، `changeLog.ts`، `versionHistory.ts` |
 | بازنگری | متن/نوع فکر عوض می‌شود، همان شناسه | `repo.reviseThought`، `reclassifyThought` |
 | ارتقا (فکر ← پیشنهاد) | فقط `Proposed` می‌سازد، هرگز Truth | `repo.createObject` با `source.thoughtId`، `resolveThought` |
+| بازبینی فرض | «درست بود» (واقعیت تأییدشده با «از فرض آمد»)، «غلط بود» (بسته)، «هنوز زود است» (تاریخ تازه)؛ هیچ‌کدام خودکار نیست | `repo.reviewAssumption`، `repo.setAssumptionWork` |
+| نمای موتورها از فرض | فرضِ در دست کار، با همان شناسه، واقعیتی با پرچم `assumption` برای بسته، درخواست، تناقض و Replay؛ یک نما برای همه | `assumptions.ts` (`assumptionAsContext`، `withAssumptions`)، `repo.engineObjects` |
 | تأیید | تغییر صریح وضعیت توسط کاربر | `repo.updateObject`، `src/core/contextStatus.ts` |
 | حل دانش مؤثر | چه چیزی اینجا حاکم است (ارث‌بری، reach، overrides، انقضا) | `effectiveContext.ts` — **یک پاسخ برای همهٔ مصرف‌کننده‌ها** |
 | پخش اثر | تغییر یک دانش ← چه چیزی نیاز به بازبینی می‌گیرد (`needsReview` مشتق، قدیمی‌شدن خروجی) | `decisionGraph.ts`، `impactEngine.ts`، `influence.ts`، `dependencyReduction.ts` |
@@ -152,7 +154,7 @@
 7. **فنی و نامرئی برای کاربر است؟** ← **زیرساخت**.
 8. **با مدل کار می‌کند؟** ← **لایهٔ هوش**: فقط پیشنهاد، هرگز نوشتن مستقیم.
 
-نمونه‌ها: **پروژه** = کاربرد (یک بخش + دانش‌های آماده). **«پشتیبانی می‌کند»** = رابطه (معنا؛ یک ردیف رابطه یا `depends_on`، نه جدول). **بسته** = خروجی. **`lineHash`** = زیرساخت. **«فکر دربارهٔ قیمت»** = بنیادی (فکر) + معنا («دربارهٔ»). **«اگر تأیید کنم»** = قابلیت از سازوکار مقایسه. **دستیار پیشنهاد نوع** = لایهٔ هوش.
+نمونه‌ها: **پروژه** = کاربرد (یک بخش + دانش‌های آماده). **«پشتیبانی می‌کند»** = رابطه (معنا؛ یک ردیف رابطه یا `depends_on`، نه جدول). **بسته** = خروجی. **`lineHash`** = زیرساخت. **«فکر دربارهٔ قیمت»** = بنیادی (فکر) + معنا («دربارهٔ»). **«اگر تأیید کنم»** = قابلیت از سازوکار مقایسه. **دستیار پیشنهاد نوع** = لایهٔ هوش. **«رویش کار می‌کنم» روی فرض** = معنا (حالتی روی فکر: `working_since`، `review_by`)، نه بنیادی تازه؛ «فرض» نوعی از فکر است، پس جدول جدا ندارد (§۵۸ در `decisions.md`).
 
 ## ۱۱. نقشهٔ پوشه‌ها (اجراشده — «۰ب»: تقسیم بدون تغییر رفتار)
 

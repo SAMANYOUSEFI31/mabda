@@ -31,14 +31,15 @@ test('the long-use sample shows every state through the product\'s own engines',
   assert.ok(Math.max(...st.nodes.map((n) => depth(n.id))) >= 4);
   for (const t of ['Fact', 'Decision', 'Constraint']) assert.ok(has((o) => o.type === t) >= 3, t);
   for (const sName of ['Confirmed', 'Proposed', 'Archived', 'Superseded']) assert.ok(has((o) => o.status === sName) >= 2, sName);
-  assert.ok(has((o) => !!o.assumption) >= 3, 'assumptions'); assert.ok(has((o) => !!o.draft) >= 2, 'pending drafts');
+  assert.equal(has((o) => !!o.assumption), 0, 'no assumption in «حقیقت»'); assert.ok(has((o) => !!o.draft) >= 2, 'pending drafts');
+  assert.ok(st.thoughts.filter((t) => t.kind === 'assumption' && t.workingSince).length >= 2, 'assumptions she works on, in «فکر»');
   assert.ok(has((o) => o.version >= 3) >= 3, 'confirmed items with several versions');
   assert.ok(st.relationships.some((r) => r.type === 'overrides') && st.relationships.some((r) => r.type === 'supersedes') && st.relationships.some((r) => r.type === 'depends_on'));
 
   // computed, not written: needs-review, stale outputs, due assumption / decision, contradiction candidates
   assert.ok(needsReview(objs, st.relationships, st.changes).size >= 3);
   assert.ok(st.stale.length >= 2 && st.deliverables.some((d) => d.archivedAt) && st.deliverables.some((d) => !st.stale.some((x) => x.deliverableId === d.id)));
-  assert.ok(assumptionsDue(objs, NOW).length >= 1 && decisionsDue(objs, st.changes, NOW).length >= 1);
+  assert.ok(assumptionsDue(st.thoughts, NOW).length >= 1 && decisionsDue(objs, st.changes, NOW).length >= 1);
   assert.ok(candidatePairs(objs, 10, st.relationships, st.nodes, NOW).length >= 3);
 
   // thoughts of every kind, open and resolved, one whose line was removed and one whose note was removed; placeless ones on the tray

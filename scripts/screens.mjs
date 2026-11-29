@@ -289,7 +289,9 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await shoot('dialog-context');
   // the section picker over it: a panel at the inline-end edge / a sheet on a phone, with the tree and a search (NodePicker)
   await page.getByRole('dialog').getByRole('button', { name: /^در: / }).first().click(); await shoot('picker-node');
-  await page.getByLabel('جستجوی بخش').fill('مال'); await shoot('picker-node-search'); await closeDialog(); await closeDialog();
+  // the search shows only past 7 sections (NodePicker): a fresh, small first space has none, and that is not a failure
+  await page.getByRole('tree').first().waitFor({ timeout: 3000 }).catch(() => {});
+  if (await page.getByLabel('جستجوی بخش').count()) { await page.getByLabel('جستجوی بخش').fill('مال'); await shoot('picker-node-search'); } await closeDialog(); await closeDialog();
 
   await goTab(TABS[2]); await shoot('assets');
 

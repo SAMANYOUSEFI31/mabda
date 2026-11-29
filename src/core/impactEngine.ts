@@ -60,6 +60,14 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   if (!obj) {
     return { kind: 'removed', objectId: used.id, title: used.id, usedVersion: used.version, message: 'یکی از دانش‌های استفاده‌شده دیگر وجود ندارد.' };
   }
+  // a working assumption the output carried (it lives in «فکر»; the engines see it flagged), reviewed since: say which way
+  if (obj.assumption && obj.status === 'Superseded' && obj.supersededById) {
+    const head = headOf(obj, byId);
+    return { kind: 'superseded', objectId: obj.id, currentId: head.id, title: head.title, usedVersion: used.version, currentVersion: head.version, message: `فرض «${obj.title}» بازبینی شد و درست بود؛ حالا واقعیت «${head.title}» است.` };
+  }
+  if (obj.assumption && obj.status === 'Archived') {
+    return { kind: 'archived', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `فرض «${obj.title}» بازبینی شد و غلط بود.` };
+  }
   if (obj.status === 'Superseded') {
     const head = headOf(obj, byId);
     if (head.status === 'Archived') {
@@ -82,7 +90,7 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   if (obj.version > used.version) {
     return {
       kind: 'version_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version,
-      message: `«${obj.title}» از نسخهٔ ${fa(used.version)} به ${fa(obj.version)} تغییر کرد.`,
+      message: `${obj.assumption ? 'فرض ' : ''}«${obj.title}» از نسخهٔ ${fa(used.version)} به ${fa(obj.version)} تغییر کرد.`,
     };
   }
   // the text is the same but the item now stands in another section: what it governs changed (a change of «همه‌جا» / reach or of

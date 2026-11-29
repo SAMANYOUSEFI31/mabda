@@ -46,6 +46,9 @@ export interface NoteThinkingItem extends ThinkingItem {
   sourceLineKey?: string;
   aboutObjectIds?: string[];
   aboutNodeIds?: string[];
+  /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */
+  workingSince?: string;
+  reviewBy?: string;
   /** note id + hash (+ #n for a repeated line), only for legacy-derived results */
   key: string;
 }
@@ -62,6 +65,8 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     ...(thought.resolvedRemoved ? { resolvedRemoved: true } : {}),
     ...(thought.aboutObjectIds ? { aboutObjectIds: thought.aboutObjectIds } : {}),
     ...(thought.aboutNodeIds ? { aboutNodeIds: thought.aboutNodeIds } : {}),
+    ...(thought.workingSince ? { workingSince: thought.workingSince } : {}),
+    ...(thought.reviewBy ? { reviewBy: thought.reviewBy } : {}),
   };
 }
 

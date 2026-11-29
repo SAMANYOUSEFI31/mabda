@@ -76,13 +76,19 @@ test('notes and their derived thinking items never reach a model; a converted on
   assert.deepEqual([o.source?.thoughtId, o.source?.noteId, o.source?.quote], [assumption.id, note.id, assumption.text]);
   const ctx = t.source.forGenerate('w1', { targetNodeId: t.n22, title: 't', criteria: [] });
   const lite = ctx.contextList!.find((c) => c.id === o.id)!;
-  assert.deepEqual([lite.status, lite.assumption], ['Proposed', true]);
-  // even CONFIRMED it stays an assumption for the model
-  t.repo.updateObject(t.s, o.id, { status: 'Confirmed' });
+  // the routes never suggest an assumption to «حقیقت» (only its review «درست بود», §۵۸); even an object made from one at the data
+  // layer is a plain fact suggestion: no fact is ever flagged «فرض», and a suggestion never reaches a model as knowledge
+  assert.deepEqual([lite.status, lite.assumption], ['Proposed', undefined]);
   const { buildPrompt } = await import('../ai/context.ts');
+  const proposed = buildPrompt({ contexts: ctx.contextList!, task: 'بنویس' });
+  assert.ok(!(proposed.prefix ?? '').includes('پیام‌رسان را بیشتر'), 'a suggestion is not in the confirmed prefix');
+  // an assumption she WORKS on reaches the model only in its own section, with the rule
+  const raw = t.repo.listThoughts(t.s).find((x) => x.kind === 'question' && x.text.includes('قیمت گروهی'))!; // by text: two questions share a time
+  t.repo.reclassifyThought(t.s, raw.id, 'assumption');
+  t.repo.setAssumptionWork(t.s, raw.id, { working: true, reviewBy: '2027-01-01' });
   const prompt = buildPrompt({ contexts: t.source.forGenerate('w1', { targetNodeId: t.n22, title: 't', criteria: [] }).contextList!, task: 'بنویس' });
-  assert.ok(!(prompt.prefix ?? '').includes('پیام‌رسان را بیشتر'), 'not in the confirmed prefix');
-  assert.ok(prompt.user.includes('فرض‌های فعال، تأییدنشده') && prompt.user.includes('پیام‌رسان را بیشتر'));
+  assert.ok(!(prompt.prefix ?? '').includes('قیمت گروهی'), 'not in the confirmed prefix');
+  assert.ok(prompt.user.includes('فرض‌های فعال، تأییدنشده') && prompt.user.includes('قیمت گروهی'));
 });
 
 test('SAMPLES never enter an AI context (chat, scoped chat, generation, whole-workspace generation, the validator\'s guardrails); writing over an example makes it hers and only then it is seen', () => {

@@ -53,6 +53,12 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     if (!t) throw new Error(`life sample: no ${status} thought containing «${snippet}»`);
     return t;
   };
+  /** an assumption she works on is a thought of «فکر» (decisions.md §۵۸): written as one, then «رویش کار می‌کنم» with its review date */
+  const assume = async (node: string, text: string, reviewBy: string) => {
+    await api.post<AnyJson>(`${b}/notes`, { nodeId: N[node], content: `[فرض] ${text}` });
+    const t = await thought(text);
+    await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy });
+  };
   const promote = async (key: string, snippet: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const t = await thought(snippet);
     const r = await api.post<AnyJson>(`${b}/thoughts/${t.id}/promote`, { type });
@@ -232,7 +238,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     '- «کار عمیق» — کنار گذاشته‌ام',
     '- [ایده] هر ماه یک کتاب غیرکاری',
   ].join('\n'));
-  await know('assumeIelts', 'ielts', 'Fact', 'نمرهٔ آیلتس', 'تا اسفند با همین برنامهٔ مطالعه به نمرهٔ ۷ می‌رسم.', { assumption: true, reviewBy: day(30), facets: ['یادگیری'] });
+  await assume('ielts', 'تا اسفند با همین برنامهٔ مطالعه به نمرهٔ ۷ می‌رسم.', day(30));
   await know('ielts1', 'ielts', 'Decision', 'برنامهٔ مطالعه', 'هر روز ۴۰ دقیقه، پنج روز در هفته؛ آزمون شبیه‌سازی هر دو هفته یک بار.', { facets: ['یادگیری'] });
   await dependsOn('ielts1', 'tuitionIdea');
 
@@ -250,10 +256,8 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   at(39, 22, 10);
   await promote('hourlyRate', 'نرخ ساعتی را از سال بعد', 'Decision');
-  await promote('arianRenew', 'آرین قرارداد را همین شرایط تمدید می‌کند', 'Fact');
-  await confirm('arianRenew');
-  await edit('arianRenew', { reviewBy: day(9) });
-  await dependsOn('arianRenew', 'arianContract');
+  // an assumption reaches «حقیقت» only by «درست بود» (decisions.md §۵۸): she works on it, with the day to look again
+  { const t = await thought('آرین قرارداد را همین شرایط تمدید می‌کند'); await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy: day(9).slice(0, 10) }); }
   const sat = await thought('وقت آزاد شنبه‌ها را به اپ شخصی');
   await api.post(`${b}/thoughts/${sat.id}/about`, { targets: [{ kind: 'object', id: O.saturday }, { kind: 'object', id: O.habitHours }] });
 
@@ -290,7 +294,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     '  - نه، دسترسی فوری مهم‌تر است',
   ].join('\n'));
   await note('driving', 'car', '- [ایده] ثبت‌نام در کلاس رانندگی دفاعی آخر هفته');
-  await know('inflation', 'money', 'Fact', 'تورم ماهانه', 'فرض می‌کنم تورم ماهانه حدود ۳ درصد می‌ماند و برنامهٔ پس‌اندازم بر همین پایه است.', { assumption: true, reviewBy: day(-6), facets: ['مالی'] });
+  await assume('money', 'تورم ماهانه حدود ۳ درصد می‌ماند و برنامهٔ پس‌اندازم بر همین پایه است.', day(-6));
   await know('insurance', 'tax', 'Fact', 'بیمهٔ تکمیلی', 'بیمهٔ تکمیلی تا ۲۵ آذر معتبر است؛ بعدش باید تمدید شود.', { validUntil: day(7), facets: ['مالی', 'سلامت'] });
   await dependsOn('insurance', 'fixedCost');
 
@@ -492,7 +496,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   at(2, 21, 30);
   await promote('readMonthly', 'هر ماه یک کتاب غیرکاری', 'Decision');
-  await promote('costsAssume', 'هزینه‌هایم هنوز بیشتر از ۳۲ میلیون', 'Fact');
+  // «هزینه‌هایم هنوز بیشتر از ۳۲ میلیون…» stays a raw assumption of «فکر»: an assumption is never suggested to «حقیقت» (§۵۸)
   await draft('emergRule', { content: 'معادل هشت ماه هزینهٔ ثابت را پول نقد نگه می‌دارم، نه شش ماه؛ با اجارهٔ بالاتر شش ماه کم است.' }, 'عدد جدید را بعد از توافق با مالک می‌پذیرم');
   await output({ ago: 1, node: 'meds', specId: 'lib_health_brief', deliverableId: 'del_health_questions', title: 'سؤال‌های ویزیت بعدی', markdown: '۱. با دوز ۷۵، نتیجهٔ TSH چطور بود؟\n\n۲. ساعت قرص آهن را چه موقع بگذارم؟\n\n۳. خستگی عصرها با دوز ربطی دارد؟' });
 

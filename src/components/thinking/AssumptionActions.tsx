@@ -1,0 +1,111 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState } from 'react';
+import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
+
+/**
+ * An assumption in «فکر» (docs/ux/decisions.md §۵۸): two states and a review of three ways, none of them automatic.
+ *   raw              → «رویش کار می‌کنم» (an optional review date)
+ *   working          → «بازبینی»: «درست بود» (a fact in «حقیقت», with optional evidence) · «غلط بود» (closed, kept in history) ·
+ *                      «هنوز زود است» (the next look when there can be new evidence)
+ * The same words and the same dialogs on a thought's row, in «منتظر تو», on Home and in the weekly review.
+ */
+export interface AssumptionHandlers {
+  onWork: (thoughtId: string, input: { working?: boolean; reviewBy?: string | null }) => Promise<boolean>;
+  onReview: (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string) => Promise<boolean>;
+}
+type Mode = 'work' | 'date' | 'right' | 'wrong';
+
+const COPY: Record<Mode, { title: string; description: string; field: string; action: string }> = {
+  work: {
+    title: 'رویش کار می‌کنم',
+    description: 'مبنای کارت می‌شود، ولی حقیقت نمی‌شود و در «فکر» می‌ماند. در بسته‌ها و درخواست‌ها در بخش جدای «فرض، نه واقعیت» می‌آید و با خط قرمزها و واقعیت‌ها سنجیده می‌شود.',
+    field: 'بازبینی تا (اختیاری)', action: 'رویش کار می‌کنم',
+  },
+  date: { title: 'تاریخ بازبینی', description: 'روزی که این فرض در «منتظر تو» می‌آید تا دوباره نگاهش کنی.', field: 'بازبینی تا', action: 'ثبت تاریخ' },
+  'right': {
+    title: 'درست بود',
+    description: 'در همین بخش یک واقعیت در «حقیقت» می‌شود و ردپای «از فرض آمد» را نگه می‌دارد. خروجی‌هایی که آن را به‌عنوان فرض برده‌اند «به‌روز نیست» می‌شوند.',
+    field: 'شاهد یا یادداشت (اختیاری)', action: 'ثبت: درست بود',
+  },
+  wrong: {
+    title: 'غلط بود',
+    description: 'فرض بسته می‌شود و در تاریخچهٔ فکر می‌ماند؛ دیگر به بسته‌ها نمی‌رود. خروجی‌هایی که آن را برده‌اند «به‌روز نیست» می‌شوند.',
+    field: 'چرا؟ (اختیاری)', action: 'ثبت: غلط بود',
+  },
+};
+
+export const AssumptionActions: React.FC<{
+  thought: { id?: string; workingSince?: string; reviewBy?: string };
+  handlers: AssumptionHandlers;
+  /** «منتظر تو» / Home: the three ways as buttons, not under «بازبینی» */
+  inline?: boolean;
+}> = ({ thought, handlers, inline }) => {
+  const [mode, setMode] = useState<Mode | null>(null);
+  const [date, setDate] = useState('');
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState<string | null>(null);
+  const id = thought.id;
+  if (!id) return null;
+  const open = (m: Mode) => { setNote(''); setDate(m === 'date' ? thought.reviewBy ?? '' : ''); setMode(m); };
+  const run = async (key: string, fn: () => Promise<boolean>) => { setBusy(key); try { if (await fn()) setMode(null); } finally { setBusy(null); } };
+  const submit = () => {
+    if (!mode) return;
+    if (mode === 'work') return void run('work', () => handlers.onWork(id, { working: true, ...(date ? { reviewBy: date } : {}) }));
+    if (mode === 'date') return void run('date', () => handlers.onWork(id, { reviewBy: date || null }));
+    return void run(mode, () => handlers.onReview(id, mode, note));
+  };
+  const later = () => void run('later', () => handlers.onReview(id, 'later'));
+  const copy = mode ? COPY[mode] : null;
+  return (
+    <>
+      {!thought.workingSince
+        // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «حقیقت» (§۵۸)
+        ? (
+          <span className="flex flex-wrap gap-inline-xs">
+            <Button size="sm" variant="secondary" iconStart="CircleDot" onClick={() => open('work')}>رویش کار می‌کنم</Button>
+            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => open('right')}>درست بود</Button>
+          </span>
+        )
+        : inline
+          ? (
+            <span className="flex flex-wrap gap-inline-xs">
+              <Button size="sm" variant="secondary" iconStart="Check" onClick={() => open('right')}>درست بود</Button>
+              <Button size="sm" variant="secondary" iconStart="X" onClick={() => open('wrong')}>غلط بود</Button>
+              <Button size="sm" variant="ghost" iconStart="Clock" loading={busy === 'later'} onClick={later}>هنوز زود است</Button>
+            </span>
+          )
+          : (
+            <Menu
+              label="بازبینی فرض"
+              align="end"
+              trigger={<Button size="sm" variant="secondary" iconStart="ListChecks" iconEnd="ChevronDown" loading={busy === 'later'}>بازبینی</Button>}
+              items={[
+                { label: 'درست بود…', icon: 'Check', onSelect: () => open('right') },
+                { label: 'غلط بود…', icon: 'X', onSelect: () => open('wrong') },
+                { label: 'هنوز زود است', icon: 'Clock', onSelect: later },
+                { label: 'تاریخ بازبینی…', icon: 'CalendarDays', onSelect: () => open('date') },
+                { label: 'دیگر رویش کار نمی‌کنم', icon: 'Undo2', onSelect: () => void run('stop', () => handlers.onWork(id, { working: false })) },
+              ]}
+            />
+          )}
+      {mode && copy && (
+        <Dialog
+          open
+          onClose={() => setMode(null)}
+          size="sm"
+          title={copy.title}
+          description={copy.description}
+          footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setMode(null)}>انصراف</Button><Button variant="primary" loading={busy === mode} disabled={mode === 'date' && !date} onClick={submit}>{copy.action}</Button></>}
+        >
+          {mode === 'work' || mode === 'date'
+            ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» و بازبینی هفتگی می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
+            : <Textarea label={copy.field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
+        </Dialog>
+      )}
+    </>
+  );
+};

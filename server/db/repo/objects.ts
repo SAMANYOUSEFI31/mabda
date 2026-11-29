@@ -4,7 +4,8 @@
  * call and every transaction behaves exactly as when it was one class. See docs/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { CONTEXT_TYPES, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanFacets, newId, now, rowToObject, scopeFields, thinkingFields } from './shared.ts';
+import { withAssumptions } from '../../../src/core/assumptions.ts';
+import { CONTEXT_TYPES, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
 import { diffFields, recordSays, statusChangeKind } from '../../../src/core/changeLog.ts';
 import { objectLimitMessage } from '../../../src/core/limits.ts';
 import { computeStaleAssets, newlyStale } from '../../../src/core/impactEngine.ts';
@@ -116,17 +117,28 @@ export const objectsMethods = {
   },
 
   /** stale assets with every reason: changed versions AND decisions they rest on (depends_on) that changed unreviewed */
+  /**
+   * What the engines read (packs, requests, contradictions, Context Replay): the truth plus the working assumptions of «فکر», each
+   * flagged «فرض، نه واقعیت» (src/core/assumptions.ts → withAssumptions). `reviewed` adds the ones already reviewed, for Replay.
+   */
+  engineObjects(this: Repo, s: Scope, opts: { reviewed?: boolean } = {}): ContextObject[] {
+    return withAssumptions(this.listObjects(s), this.listThoughts(s, { includeResolved: !!opts.reviewed }), opts);
+  },
+
   computeStale(this: Repo, s: Scope, dels: GeneratedDeliverable[] = this.listDeliverables(s)): StaleAsset[] {
-    return computeStaleAssets(dels.filter((d) => !d.archivedAt), this.listObjects(s), { relationships: this.listRelationships(s), changes: this.listChanges(s), numbers: { metrics: this.listMetrics(s), measurements: this.listMeasurements(s) }, nodes: this.listNodes(s) });
+    return computeStaleAssets(dels.filter((d) => !d.archivedAt), this.engineObjects(s, { reviewed: true }), { relationships: this.listRelationships(s), changes: this.listChanges(s), numbers: { metrics: this.listMetrics(s), measurements: this.listMeasurements(s) }, nodes: this.listNodes(s) });
   },
 
   describeImpact(this: Repo, list: StaleAsset[], dels: GeneratedDeliverable[]): ImpactResult {
     return { count: list.length, assets: list.map((a) => ({ id: a.deliverableId, title: dels.find((d) => d.id === a.deliverableId)?.title ?? a.deliverableId, reasons: a.reasons.map((r) => r.message) })) };
   },
 
-  createObject(this: Repo, s: Scope, input: ObjectInput & { id?: string }, meta?: ChangeMeta): ContextObject {
+  /** `opts.reviewedAssumption`: the fact an assumption became with «درست بود» (reviewAssumption) — Confirmed by her review, it keeps
+   *  «از فرض آمد» (source.thoughtId) and the caller resolves the thought; every other thought makes only a suggestion */
+  createObject(this: Repo, s: Scope, input: ObjectInput & { id?: string }, meta?: ChangeMeta, opts: { reviewedAssumption?: boolean } = {}): ContextObject {
     this.assertWorkspace(s);
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
+    noAssumption(input);
     input = { ...input, nodeId: this.placeNode(s, input.nodeId) };
     if (!input.title.trim()) throw new RepoError('invalid', 'عنوان لازم است.');
     if (!CONTEXT_TYPES.includes(input.type)) throw new RepoError('invalid', 'نوع Context باید واقعیت، تصمیم یا خط قرمز باشد؛ خروجی‌ها Context نیستند.');
@@ -134,10 +146,10 @@ export const objectsMethods = {
     this.assertRoom(s.userId, (input.title.length + String(input.content ?? '').length) * 2); // the object and its first version
     const promotedThought = input.source?.thoughtId ? this.getThought(s, input.source.thoughtId) : undefined;
     if (input.source?.thoughtId && !promotedThought) throw new RepoError('not_found', 'فکر مبدأ پیدا نشد.');
-    if (promotedThought) {
+    if (promotedThought && !opts.reviewedAssumption) {
       if (promotedThought.status !== 'open') throw new RepoError('invalid', 'این فکر قبلاً به نتیجه رسیده است.');
       if (input.status && input.status !== 'Proposed') throw new RepoError('forbidden', 'فکر فقط می‌تواند دانش پیشنهادی بسازد؛ تأیید با کاربر است.');
-      if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیتِ برچسب‌خورده به دانش می‌رود.');
+      if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به حقیقت می‌رود.');
       if (promotedThought.kind === 'open_decision' && input.type !== 'Decision') throw new RepoError('invalid', 'تصمیم باز فقط به‌صورت تصمیم به دانش می‌رود.');
       const source = {
         ...input.source!,
@@ -148,11 +160,8 @@ export const objectsMethods = {
         quote: promotedThought.text,
       };
       if (!promotedThought.sourceNoteId) { delete source.noteId; delete source.lineKey; }
-      input = {
-        ...input, status: 'Proposed',
-        source,
-        ...(promotedThought.kind === 'assumption' ? { assumption: true } : {}),
-      };
+      // an assumption made into knowledge is a plain fact (a suggestion until she approves it): no fact is ever flagged «فرض»
+      input = { ...input, status: 'Proposed', source };
     }
     // a person never claims `Sample`; knowledge made from one of Mabda's example notes is Mabda's example too (sampleIds.ts)
     if (input.provenance === 'Sample') input = { ...input, provenance: 'User Input' };
@@ -163,7 +172,7 @@ export const objectsMethods = {
     this.db.transaction(() => {
       this.insertObject(s, o);
       this.recordChange(s, { objectId: o.id, fromVersion: 0, toVersion: 1, kind: o.provenance === 'Imported' ? 'imported' : 'created', meta, after: { type: o.type, title: o.title, nodeId: o.nodeId, status: o.status }, source: o.source });
-      if (promotedThought) this.resolveThought(s, promotedThought.id, { objectId: o.id });
+      if (promotedThought && !opts.reviewedAssumption) this.resolveThought(s, promotedThought.id, { objectId: o.id });
     })();
     return o;
   },
@@ -188,6 +197,7 @@ export const objectsMethods = {
   updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey' | 'reach' | 'validUntil'>> & { reach?: unknown; validUntil?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
     const cur = this.getObjectAny(s, id); // an example can be edited: writing over it makes it the user's own
     if (!cur) throw new RepoError('not_found', 'Context پیدا نشد.');
+    noAssumption(patch);
     if (patch.asDraft && cur.status === 'Confirmed' && !cur.sample) {
       // the TEXT (title, text, examples) of confirmed knowledge becomes a draft; the rest of the patch (where it lives, status, reach …) applies as before
       const title = typeof patch.title === 'string' ? patch.title.trim() || cur.title : cur.title;
@@ -255,6 +265,7 @@ export const objectsMethods = {
     // CORE-10: only live knowledge can be replaced; an archived or already replaced item is history
     if (old.status === 'Superseded') throw new RepoError('invalid', 'این مورد قبلاً جایگزین شده است.');
     if (old.status === 'Archived') throw new RepoError('invalid', 'این مورد بایگانی شده است؛ اول آن را برگردان.');
+    noAssumption(input);
     this.requireNode(s, input.nodeId);
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
       const t = now();

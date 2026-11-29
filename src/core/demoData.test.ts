@@ -13,7 +13,8 @@ import { buildCanvasModel, CARD_H, CARD_W } from './canvasModel';
 import { NOTE_H, NOTE_W } from './canvasScene';
 import { freeFrames } from './canvasFrames';
 import { DEFAULT_TREE_NODES } from './specs';
-import { assumptionsDue, decisionsDue, isEstablished, rejectedOptions } from './assumptions';
+import { assumptionsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
+import type { Thought } from '../types';
 import { canSplit, convertedTo, thinkingOf } from './thinkingMarkers';
 import { effectiveFor, effectiveObjects, guardrailsFor } from './effectiveContext';
 
@@ -190,24 +191,24 @@ test('thinking: marked note lines give open questions / decisions / ideas / assu
   const by = (k: string) => items.filter((i) => i.kind === k);
   assert.deepEqual(items.filter((i) => i.noteId === 'dnote_7').map((i) => i.kind), ['question', 'open_decision', 'idea', 'assumption'], 'the line with [فرض] in the middle is not a marker');
   assert.ok(by('question').length >= 2 && by('open_decision').length >= 1 && by('idea').length >= 1);
-  const converted = items.filter((i) => convertedTo(i, d.objects));
-  assert.deepEqual(converted.map((i) => i.text), ['بیشتر مشتری‌ها بعد از سه ماه تمدید می‌کنند'], 'only the assumption was converted ✓');
-  const obj = d.objects.find((o) => o.id === convertedTo(converted[0], d.objects))!;
-  assert.deepEqual([obj.type, obj.status, obj.assumption, obj.provenance], ['Fact', 'Proposed', true, 'User Input']);
+  assert.deepEqual(items.filter((i) => convertedTo(i, d.objects)).map((i) => i.text), [], 'an assumption is never converted into knowledge: it stays a thought (decisions.md §۵۸)');
   assert.ok(d.notes.some((n) => canSplit(n.content)), 'a note with several ## headings suggests «تبدیل به بخش»');
 });
 
-test('assumptions and a decision record: one assumption is due, one is later; a Confirmed assumption is still not knowledge; the rejected option is listed; a due decision asks «نتیجه چه شد؟»', () => {
-  const ass = d.objects.filter((o) => o.assumption);
-  assert.deepEqual(ass.map((o) => [o.id, o.type]).sort(), [['dm_assume_msg', 'Fact'], ['dm_assume_renew', 'Fact']]);
-  assert.deepEqual(assumptionsDue(d.objects, NOW).map((o) => o.id), ['dm_assume_msg']);
-  assert.ok(ass.find((o) => o.id === 'dm_assume_renew')!.reviewBy! > '2026-03-10', 'the other one is due later');
-  const msg = d.objects.find((o) => o.id === 'dm_assume_msg')!;
-  assert.equal(msg.status, 'Confirmed');
-  assert.equal(isEstablished(msg), false, 'Confirmed, yet not knowledge');
+/** the showcase's assumptions as the server stores them: thoughts of «فکر» she works on (server/db/demo.ts) */
+const demoThoughts: Thought[] = d.assumptions.map((a) => ({ id: a.id ?? `line_${a.noteId}`, workspaceId: 'ws_demo', nodeId: a.nodeId, kind: 'assumption', text: a.text, status: 'open', createdAt: a.createdAt, updatedAt: a.createdAt, workingSince: a.createdAt, ...(a.reviewBy ? { reviewBy: a.reviewBy } : {}) }) as Thought);
+
+test('assumptions and a decision record: no assumption in «حقیقت»; two in «فکر», one due and one later; the rejected option is listed; a due decision asks «نتیجه چه شد؟»', () => {
+  assert.equal(d.objects.filter((o) => o.assumption).length, 0, 'the truth holds no assumption');
+  assert.deepEqual(demoThoughts.map((t) => t.nodeId), ['dn_social', 'dn_sub']);
+  assert.deepEqual(assumptionsDue(demoThoughts, NOW).map((t) => t.id), ['dm_assume_msg']);
+  assert.ok(demoThoughts[1].reviewBy! > '2026-03-10', 'the other one is due later');
+  assert.ok(thinkingOf(d.notes).some((i) => i.noteId === 'dnote_7' && i.kind === 'assumption' && i.text === demoThoughts[1].text), 'the later one is the note line itself');
+  const msg = withAssumptions(d.objects, demoThoughts).find((o) => o.id === 'dm_assume_msg')!;
+  assert.equal(isEstablished(msg), false, 'what the engines see: flagged, never knowledge');
   assert.deepEqual(rejectedOptions(d.objects).map((r) => [r.objectId, r.title]), [['dm_ws_group', 'تخفیف ۱۵ درصد روی قیمت کارگاه']]);
   assert.deepEqual(decisionsDue(d.objects, d.changes, NOW).map((o) => o.id).sort(), ['dm_price2', 'dm_ws_group'], 'the decision whose metric expectation date is today is due too');
-  const wk = buildWeeklyReview({ objects: d.objects, relationships: d.relationships, changes: d.changes, deliverables: d.deliverables, now: NOW });
+  const wk = buildWeeklyReview({ objects: d.objects, thoughts: demoThoughts, relationships: d.relationships, changes: d.changes, deliverables: d.deliverables, now: NOW });
   assert.deepEqual([wk.due.assumptions.length, wk.due.decisions.length], [1, 2], 'they show up in «این هفته» too');
 });
 
@@ -219,10 +220,10 @@ import { buildSearchIndex, searchIndex } from './globalSearch';
 import { buildContextPack } from './contextPack';
 
 test('showcase packs: three different selections, resolved through the effective context; assumptions and rejected options apart; no sample anywhere', () => {
-  const packOf = (id: string) => { const p = d.packs.find((x) => x.id === id)!; return buildContextPack({ packId: p.id, workspaceName: 'x', nodes: [...DEFAULT_TREE_NODES, ...d.nodes], objects: d.objects, relationships: d.relationships, now: NOW, targetNodeIds: p.selection.nodeIds, facets: p.selection.facets, statuses: p.selection.statuses, includeAssumptions: p.selection.includeAssumptions, instruction: p.instruction }); };
+  const packOf = (id: string) => { const p = d.packs.find((x) => x.id === id)!; return buildContextPack({ packId: p.id, workspaceName: 'x', nodes: [...DEFAULT_TREE_NODES, ...d.nodes], objects: withAssumptions(d.objects, demoThoughts), relationships: d.relationships, now: NOW, targetNodeIds: p.selection.nodeIds, facets: p.selection.facets, statuses: p.selection.statuses, includeAssumptions: p.selection.includeAssumptions, instruction: p.instruction }); };
   assert.equal(d.packs.filter((p) => !p.kind).length, 3);
   const ads = packOf('pk_demo_ads');
-  assert.ok(ads.markdown.includes('## دستور') && ads.markdown.includes('dm_pack@') && ads.markdown.includes('dm_assume_renew'), 'subscription pack: its decisions and its assumption (apart)');
+  assert.ok(ads.markdown.includes('## دستور') && ads.markdown.includes('dm_pack@') && ads.markdown.includes('line_dnote_7'), 'subscription pack: its decisions and the assumption she works on there (apart)');
   assert.ok(!ads.markdown.includes('dm_ws_refund'), 'a workshop rule (position) never enters the subscription pack');
   assert.ok(ads.markdown.includes('dm_nodiscount'), 'a global rule is in every pack');
   const support = packOf('pk_demo_support');

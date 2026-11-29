@@ -4,7 +4,7 @@
  * Nothing here notifies anyone; `reviewDue` only drives a quiet marker in the attention panel.
  */
 
-import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode, WorkstreamSpec } from '../types';
+import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Thought, TreeNode, WorkstreamSpec } from '../types';
 import { orderWaitingByStructure } from './decisionOrder';
 import { buildChangeDigest, DEFAULT_DAYS } from './changeDigest';
 import type { Digest } from './changeDigest';
@@ -24,7 +24,7 @@ export interface WeeklyReviewData {
   /** decision id → how many waiting decisions of its sub-sections follow it (only when the tree is given; display order only) */
   structure: Record<string, number>;
   /** assumptions whose review date has come, and decisions that ask «نتیجه چه شد؟» */
-  due: { assumptions: ContextObject[]; decisions: ContextObject[] };
+  due: { assumptions: Thought[]; decisions: ContextObject[] };
   /** how many items the three sections hold in total (what the review is about) */
   total: number;
 }
@@ -37,7 +37,7 @@ export function reviewWindowStart(lastAt: string | null | undefined, now: Date =
   return lastAt ?? tehranDayStart(addDays(tehranDay(now), -DEFAULT_DAYS));
 }
 
-export function buildWeeklyReview(input: { objects: ContextObject[]; relationships: ContextRelationship[]; changes: ContextChange[]; deliverables: GeneratedDeliverable[]; now?: Date; nodes?: TreeNode[]; lastReviewAt?: string | null }): WeeklyReviewData {
+export function buildWeeklyReview(input: { objects: ContextObject[]; thoughts?: Thought[]; relationships: ContextRelationship[]; changes: ContextChange[]; deliverables: GeneratedDeliverable[]; now?: Date; nodes?: TreeNode[]; lastReviewAt?: string | null }): WeeklyReviewData {
   const digest = buildChangeDigest({ changes: input.changes, objects: input.objects, relationships: input.relationships, deliverables: input.deliverables, nodes: input.nodes, now: input.now, days: DEFAULT_DAYS, since: reviewWindowStart(input.lastReviewAt, input.now ?? new Date()) });
   const byId = new Map(input.objects.map((o) => [o.id, o]));
   const reviews = [...needsReview(input.objects, input.relationships, input.changes)]
@@ -49,7 +49,7 @@ export function buildWeeklyReview(input: { objects: ContextObject[]; relationshi
   const waiting = ordered?.waiting ?? waitingDecisions(plan);
   const structure = Object.fromEntries([...(ordered?.below ?? [])].map(([id, b]) => [id, b.length]));
   const now = input.now ?? new Date();
-  const due = { assumptions: assumptionsDue(input.objects, now), decisions: decisionsDue(input.objects, input.changes, now) };
+  const due = { assumptions: assumptionsDue(input.thoughts ?? [], now), decisions: decisionsDue(input.objects, input.changes, now) };
   return { digest, reviews, waiting, structure, due, total: digest.total + reviews.length + waiting.ready.length + waiting.blocked.length + waiting.concurrent.length + due.assumptions.length + due.decisions.length };
 }
 
