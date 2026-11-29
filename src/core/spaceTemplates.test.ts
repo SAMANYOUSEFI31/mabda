@@ -80,3 +80,10 @@ test('a new space\'s first step fits its template: an example of its own, and it
   assert.deepEqual(firstSteps('other', 'blank', all('blank', 'other')).sections, [], 'one section: nothing to choose');
   for (const t of ALL_START_TEMPLATES) assert.ok(firstSteps(undefined, t.id, new Map()).example.length > 10);
 });
+
+test('no template example is an assumption kept as truth (assumptions live in «فکر», decisions §۵۸)', () => {
+  for (const t of ALL_START_TEMPLATES) for (const x of t.samples) {
+    assert.ok(['Fact', 'Decision', 'Constraint'].includes(x.type), `${t.id}: ${x.title}`);
+    assert.ok(!('assumption' in x) && !/^مثال: (فرض|فرضم)/.test(x.content), `${t.id}: «${x.title}» reads as an assumption`);
+  }
+});
