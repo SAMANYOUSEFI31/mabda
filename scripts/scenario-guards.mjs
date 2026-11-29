@@ -617,8 +617,10 @@ try {
     await guard('[390] a page she comes back to from the bar opens where she left it; pressing the page she is on takes her to its top', async () => {
       await scrollTo(page, 900);
       await nav(page, 'حقیقت'); await nav(page, 'فکر');
-      await page.waitForFunction(() => Math.abs(scrollY - 900) < 3, null, { timeout: 2000 }).catch(() => {});
-      assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) < 3, `back on «فکر» at ${await page.evaluate(() => scrollY)}, left at 900`);
+      // the same place, not the same number: the page is built in parts, and the browser's scroll anchoring keeps the content she was
+      // reading still when a part above it settles a few px taller (a few px, never a screen)
+      await page.waitForFunction(() => Math.abs(scrollY - 900) < 8, null, { timeout: 2000 }).catch(() => {});
+      assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) < 8, `back on «فکر» at ${await page.evaluate(() => scrollY)}, left at 900`);
       await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('فکر')).click());
       await page.waitForFunction(() => scrollY < 2, null, { timeout: 3000 });
     });
