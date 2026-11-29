@@ -20,6 +20,8 @@ export interface ParsedBlock {
   path?: string[];
   /** its kind was not written in the answer: a default she is told about and changes */
   kindGuessed?: boolean;
+  /** one row of a table she split: its «ستون: مقدار» lines are one thing, not a list to split again */
+  atom?: boolean;
 }
 
 const KINDS: Record<string, ParsedKind> = {

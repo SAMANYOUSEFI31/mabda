@@ -37,3 +37,8 @@ test('فکرهای باز دربارهٔ یک دانش', () => {
   assert.deepEqual(thoughtsAbout(t, 'o1', objs, nodes), [t[0]]);
   assert.equal(thoughtInScope({ nodeId: 'brand', text: t[0].text }, new Set(['price']), objs, nodes), true);
 });
+
+test('stripAbout keeps the lines of a thought (a blank line between a list and a table stays); only runs of spaces go', () => {
+  assert.equal(stripAbout('- الف\n\n| a | b |   \n|---|---|'), '- الف\n\n| a | b |\n|---|---|');
+  assert.equal(stripAbout('متن   با  فاصله'), 'متن با فاصله');
+});

@@ -151,7 +151,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     const tk = thoughtKindOf(b.kind);
     if (m && c && tk && onSaveThought) {
       if (c.action !== 'new') { mark(b.id, c.action === 'duplicate' ? 'همین فکر را داری؛ چیزی ثبت نشد' : 'نادیده گرفته شد'); return false; }
-      const words = b.title && !m.body.includes(b.title) ? `${b.title}\n${m.body}` : m.body;
+      // the heading stays its own line, apart from the text (a blank line between: it is not run into the first sentence)
+      const words = b.title && !m.body.includes(b.title) ? `${b.title}\n\n${m.body}` : m.body;
       const at = await sectionOf(c);
       if (at === null) return false;
       // it continues thoughts of hers that are still open: a thought derived from them (they stay as they are), else a plain one
@@ -275,7 +276,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                     {b.done ? <Badge icon="Check">{b.done}</Badge> : (
                       <div className="flex flex-wrap items-center gap-inline-xs">
                         {ctx && <Button size="sm" variant="secondary" iconStart="Check" loading={applying === b.id} disabled={busy || (!!applying && applying !== b.id)} onClick={() => void applyOne(b)}>{c?.action === 'update' ? 'ساخت پیش‌نویس' : c?.action === 'new' ? (tk ? 'به فکر بفرست' : 'پیشنهاد بده') : 'تأیید انتخاب'}</Button>}
-                        {splitKind(b.markdown) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
+                        {splitKind(b.markdown, b.atom) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
                         {!isThoughtKind(b.kind) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
                         <Button size="sm" variant="ghost" iconStart="X" onClick={() => setBlocks((bs) => bs.filter((x) => x.id !== b.id))}>حذف</Button>
                       </div>
@@ -284,7 +285,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                   {!b.done && (!ctx || (m && c)) && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
-                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'نوعش در پاسخ نوشته نشده بود؛ اگر چیز دیگری است عوضش کن.' : undefined} />
+                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'در پاسخ نوشته نشده بود؛ اگر چیز دیگری است عوضش کن.' : undefined} />
                         {ctx && m && c && <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />}
                         {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
                         {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}

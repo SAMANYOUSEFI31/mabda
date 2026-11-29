@@ -42,7 +42,8 @@ export const stripAbout = (text: string): string => {
   // only the trailing run is the «دربارهٔ» list; a name inside the sentence is part of it and stays, as «name»
   let t = text.trimEnd();
   for (let m = /\s*@«[^»\n]+»[\s،,]*$/.exec(t); m; m = /\s*@«[^»\n]+»[\s،,]*$/.exec(t)) t = t.slice(0, m.index);
-  return t.replace(TOKEN, '«$1»').replace(/\s{2,}/g, ' ').trim();
+  // runs of spaces left by a token go; line breaks stay (a blank line between a list and a table is what keeps them apart)
+  return t.replace(TOKEN, '«$1»').replace(/[^\S\n]{2,}/g, ' ').replace(/[^\S\n]+\n/g, '\n').trim();
 };
 
 /** does a thought belong in the view of this section? its home, a section it names, or the section of a piece of knowledge it names */

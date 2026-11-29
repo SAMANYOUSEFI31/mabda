@@ -92,9 +92,13 @@ function groupsOf(units: Unit[]): Unit[][] {
 /** the source lines a run of units spans, exactly as written (blank lines between them included) */
 const spanOf = (src: string[], g: Unit[]) => src.slice(g[0].from, g[g.length - 1].to + 1).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 const firstWords = (md: string) => clip(plain(md.split('\n').find((l) => plain(l)) ?? ''));
-const kindOf = (md: string): ParsedBlock['kind'] => {
+/** a question only when the item IS one (its heading asks, or it is a single paragraph that ends with «؟»): a closing «سؤالی داری؟»
+ *  under a section of tables and lists does not make that section a question */
+const kindOf = (md: string, heading?: string): ParsedBlock['kind'] => {
+  if (heading && isQuestionLine(heading)) return 'question';
+  const units = unitsOf(md.split('\n'));
   const last = md.split('\n').filter((l) => l.trim()).pop() ?? '';
-  return isQuestionLine(last) && !TABLE_ROW.test(last) ? 'question' : 'idea';
+  return units.length === 1 && units[0].kind === 'text' && isQuestionLine(last) ? 'question' : 'idea';
 };
 
 /**
@@ -139,7 +143,7 @@ export function parseByStructure(input: string): ParsedBlock[] | null {
     if (s.title) {
       // a section is one item, whatever it holds: its heading is the title, the headings above it its path
       const md = spanOf(s.lines, units);
-      out.push({ id: `s${++n}`, kind: kindOf(md), title: s.title, markdown: md, method: 'structure', path: s.path, kindGuessed: true });
+      out.push({ id: `s${++n}`, kind: kindOf(md, s.title), title: s.title, markdown: md, method: 'structure', path: s.path, kindGuessed: true });
       continue;
     }
     // outside every heading: one item per group of lines
@@ -167,7 +171,8 @@ const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split('|').map
 const isDelimiter = (row: string) => cells(row).every((c) => /^:?-{1,}:?$/.test(c));
 
 /** what `splitBlock` can split this item into (for the button's words), or null */
-export function splitKind(markdown: string): 'rows' | 'items' | null {
+export function splitKind(markdown: string, atom = false): 'rows' | 'items' | null {
+  if (atom) return null;
   const units = unitsOf(markdown.split('\n'));
   const table = units.find((u) => u.kind === 'table' && u.lines.length >= 4 && isDelimiter(u.lines[1]));
   if (table) return 'rows';
@@ -176,11 +181,12 @@ export function splitKind(markdown: string): 'rows' | 'items' | null {
 }
 
 /**
- * Her «هر سطر جدا» / «هر مورد جدا» on one item: a table → one item per row, written «ستون: مقدار» so it reads on its own; a list →
+ * Her «هر سطر جدا» / «هر مورد جدا» on one item: a table → one item per row, a list of «ستون: مقدار» so it reads on its own; a list →
  * one item per top-level entry (its sub-lines stay with it). The text around the table or list stays as an item of its own, first.
  * The path of the item is kept by every part. null when there is nothing to split.
  */
 export function splitBlock(block: ParsedBlock): ParsedBlock[] | null {
+  if (block.atom) return null;
   const src = block.markdown.split('\n');
   const units = unitsOf(src);
   // the same order as `splitKind`: a table first, else a list
@@ -195,7 +201,8 @@ export function splitBlock(block: ParsedBlock): ParsedBlock[] | null {
     for (const row of u.lines.slice(2)) {
       const c = cells(row);
       if (!c.some(Boolean)) continue;
-      const md = head.map((h, i) => (c[i] ? `${h ? `**${h}:** ` : ''}${c[i]}` : '')).filter(Boolean).join('\n');
+      // one line per column, as a list: each «ستون: مقدار» stays on its own line wherever it is read
+      const md = head.map((h, i) => (c[i] ? `- ${h ? `**${h}:** ` : ''}${c[i]}` : '')).filter(Boolean).join('\n');
       parts.push({ title: clip(plain(c.find(Boolean) ?? '')), markdown: md });
     }
   } else {
@@ -211,6 +218,6 @@ export function splitBlock(block: ParsedBlock): ParsedBlock[] | null {
     const md = [units.slice(0, at), units.slice(at + 1)].filter((g) => g.length).map((g) => spanOf(src, g)).join('\n\n');
     out.push({ ...base, id: `${block.id}.0`, kind: kindOf(md), title: block.title || firstWords(md), markdown: md });
   }
-  parts.forEach((p, i) => out.push({ ...base, id: `${block.id}.${i + 1}`, kind: kindOf(p.markdown), title: p.title || firstWords(p.markdown), markdown: p.markdown }));
+  parts.forEach((p, i) => out.push({ ...base, id: `${block.id}.${i + 1}`, kind: kindOf(p.markdown), title: p.title || firstWords(p.markdown), markdown: p.markdown, ...(u.kind === 'table' ? { atom: true } : {}) }));
   return out.length > 1 ? out : null;
 }

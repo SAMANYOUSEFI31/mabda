@@ -85,11 +85,14 @@ test('«مرتب کن»: one frame per section, sections side by side and never 
   assert.deepEqual(fr.map((f) => [f.nodeId, f.ids.length]).sort(), [['ship', 2], ['sub', 1]], 'each section is ONE frame again');
   // reading order in RTL: «sub» (it stood first) at the start edge = the right, then «ship», the item with no section last (left)
   const x = (id: string) => at.get(id)!.x;
-  assert.ok(x('c') > x('a') && x('a') > x('d'));
+  // three groups → rows of two: «sub» then «ship» in the first row (from the right), the item with no section below
+  assert.ok(x('c') > x('a'));
+  assert.ok(at.get('d')!.y > at.get('b')!.y, 'the third group starts the next row');
   assert.equal(x('a'), x('b'), 'one column');
   assert.ok(at.get('a')!.y < at.get('b')!.y, 'inside a section, her order (a stood above b)');
   const [f1, f2] = [fr.find((f) => f.nodeId === 'sub')!, fr.find((f) => f.nodeId === 'ship')!];
   assert.ok(f2.x + f2.w < f1.x, 'the frames do not touch');
+  assert.ok(freeFrames(after, [...nodes, { id: 'gone', label: 'x', description: '' }]).every((f, i, a) => a.every((g, j) => i === j || g.x + g.w < f.x || f.x + f.w < g.x || g.y + g.h < f.y || f.y + f.h < g.y)), 'no two frames overlap');
   assert.ok(Math.min(...after.filter((i) => !i.unplaced).map((i) => i.x)) >= 40 + FRAME_PAD, 'nothing past the board edge');
   assert.deepEqual(tidyFree(after, nodes), [], 'tidy twice = nothing moves');
   const many = Array.from({ length: 8 }, (_, i) => it(`m${i}`, 'ship', 0, i * 200));

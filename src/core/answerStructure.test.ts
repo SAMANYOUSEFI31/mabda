@@ -33,7 +33,8 @@ test('ساختار پاسخ: هر تیتر یک مورد با مسیر تیتر�
   // the lead-in governs its list, and the table stays whole with it; the closing line is kept too (she sets it aside)
   assert.match(b[3].markdown, /^تخفیف فقط با این دو شرط مجاز است:\n- خرید سالانه\n- معرفی دوست\n\n\| بسته/);
   assert.match(b[3].markdown, /\| ویژه \| ۲ میلیون \|\n\nامیدوارم کمک کند! سؤال دیگری داری؟$/);
-  assert.equal(b[3].kind, 'question', 'ends with ؟');
+  assert.equal(b[3].kind, 'idea', 'a closing «سؤال دیگری داری؟» under a table does not make the section a question');
+  assert.equal(parseByStructure('بند اول.\n\nقیمت را کی عوض کنیم؟')![1].kind, 'question');
   assert.equal(b[1].kind, 'idea');
   assert.ok(b.every((x) => x.method === 'structure' && x.kindGuessed));
   // nothing lost: every non-empty line of the answer is in some item (headings as titles)
@@ -65,8 +66,9 @@ test('شکستن به انتخاب خودش: جدول ← هر سطر «ستون
   const parts = splitBlock(offer)!;
   assert.equal(parts.length, 3);
   assert.match(parts[0].markdown, /تخفیف فقط با این دو شرط مجاز است:\n- خرید سالانه/, 'the text around the table stays together');
-  assert.deepEqual(parts.slice(1).map((p) => [p.title, p.markdown]), [['پایه', '**بسته:** پایه\n**قیمت:** ۱ میلیون'], ['ویژه', '**بسته:** ویژه\n**قیمت:** ۲ میلیون']]);
+  assert.deepEqual(parts.slice(1).map((p) => [p.title, p.markdown]), [['پایه', '- **بسته:** پایه\n- **قیمت:** ۱ میلیون'], ['ویژه', '- **بسته:** ویژه\n- **قیمت:** ۲ میلیون']]);
   assert.deepEqual(parts[1].path, ['آفر و قیمت']);
+  assert.ok(parts[1].atom && splitBlock(parts[1]) === null && splitKind(parts[1].markdown, parts[1].atom) === null, 'a row is not split again into its columns');
   const list = splitBlock({ id: 'x', kind: 'idea', title: 't', markdown: '- **الف:** یک\n  ادامه\n- **ب** — دو', method: 'structure', path: [] })!;
   assert.deepEqual(list.map((p) => [p.title, p.markdown]), [['الف', '**الف:** یک\nادامه'], ['ب', '**ب** — دو']]);
   assert.equal(splitKind('فقط متن'), null);

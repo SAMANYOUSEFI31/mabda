@@ -118,7 +118,7 @@ const TIDY_CELL_GAP = 24;
 
 /**
  * «مرتب کن»: every placed card and note of a section in ONE grid (one frame per section, never split), the sections side by side
- * in a row from the start edge (the stage is LTR: the start of an RTL row is its right). Nothing changes section, and the ORDER she
+ * in rows of about √n from the start edge (the stage is LTR: the start of an RTL row is its right). Nothing changes section, and the ORDER she
  * made is kept: sections by where their first card stood (reading order: top first, then the start edge), cards inside a section the
  * same way. A section with more than six items gets two columns. Items with no section form a group of their own, last.
  * Unplaced items (the tray) are not touched. Returns the new positions of the items that move. Pure.
@@ -136,20 +136,29 @@ export function tidyFree(items: Placed[], nodes: TreeNode[], origin = { x: 40, y
     const cw = Math.max(...list.map((i) => i.w)), ch = Math.max(...list.map((i) => i.h));
     return { list, cols, cw, ch, w: cols * cw + (cols - 1) * TIDY_CELL_GAP };
   });
-  const total = shapes.reduce((s, g) => s + g.w, 0) + (shapes.length - 1) * TIDY_GAP;
-  // the first section at the start edge (right), the next ones toward the end; the leftmost frame keeps clear of the board's edge
-  let right = origin.x + FRAME_PAD + total;
+  // rows of about √n sections (6 → 3 + 3, 10 → 4 + 4 + 2): the board stays about as wide as it is tall, never one endless row
+  const perRow = Math.max(1, Math.ceil(Math.sqrt(shapes.length)));
+  const rowsOf = Array.from({ length: Math.ceil(shapes.length / perRow) }, (_, r) => shapes.slice(r * perRow, (r + 1) * perRow));
+  const widest = Math.max(...rowsOf.map((r) => r.reduce((s, g) => s + g.w, 0) + (r.length - 1) * TIDY_GAP));
   const out: Array<{ id: string; x: number; y: number }> = [];
-  for (const g of shapes) {
-    const x0 = right - g.w;
-    g.list.forEach((it, i) => {
-      const col = i % g.cols, row = Math.floor(i / g.cols);
-      // the first column at the start edge of the section
-      const x = x0 + (g.cols - 1 - col) * (g.cw + TIDY_CELL_GAP) + (g.cw - it.w);
-      const y = origin.y + FRAME_HEAD + row * (g.ch + TIDY_CELL_GAP);
-      if (x !== it.x || y !== it.y) out.push({ id: it.id, x: Math.round(x), y: Math.round(y) });
-    });
-    right = x0 - TIDY_GAP;
+  let top = origin.y + FRAME_HEAD;
+  for (const row of rowsOf) {
+    // the first section of a row at the start edge (right), the next ones toward the end
+    let right = origin.x + FRAME_PAD + widest;
+    let tallest = 0;
+    for (const g of row) {
+      const x0 = right - g.w;
+      g.list.forEach((it, i) => {
+        const col = i % g.cols, r = Math.floor(i / g.cols);
+        // the first column at the start edge of the section
+        const x = x0 + (g.cols - 1 - col) * (g.cw + TIDY_CELL_GAP) + (g.cw - it.w);
+        const y = top + r * (g.ch + TIDY_CELL_GAP);
+        if (x !== it.x || y !== it.y) out.push({ id: it.id, x: Math.round(x), y: Math.round(y) });
+      });
+      tallest = Math.max(tallest, Math.ceil(g.list.length / g.cols) * (g.ch + TIDY_CELL_GAP) - TIDY_CELL_GAP);
+      right = x0 - TIDY_GAP;
+    }
+    top += tallest + TIDY_GAP + FRAME_HEAD;
   }
   return out;
 }
