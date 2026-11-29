@@ -6,24 +6,34 @@
 import type { Repo } from './index.ts';
 import { RepoError, Scope, now } from './shared.ts';
 import { LIMITS, objectsRemaining, storageAllows, storageLimitMessage, workspaceLimitMessage } from '../../../src/core/limits.ts';
-import { LIBRARY, startTemplateFor } from '../../../src/core/specs.ts';
+import { LIBRARY, purposeOf } from '../../../src/core/specs.ts';
+import { chooseStartTemplate } from '../../../src/core/spaceTemplates.ts';
 import type { Workspace } from '../../../src/types/index.ts';
 
 /** fields of the removed subscription model that old rows, old backups or an old client may still carry (limits.test.ts allows them only here) */
 const REMOVED_PLAN_FIELDS = ['planId', 'creditsRemaining'];
 
+/** a stored row as the app reads it: the old «خالی» purpose is «دیگر» now (no migration: the purpose lives in the JSON `data`) */
+const readWorkspace = (data: string): Workspace => { const ws = JSON.parse(data) as Workspace; const p = purposeOf(ws.purpose); if (p) ws.purpose = p; else delete ws.purpose; return ws; };
+
 export const workspacesMethods = {
   listWorkspaces(this: Repo, userId: string): Workspace[] {
-    return (this.db.prepare('SELECT data FROM workspaces WHERE user_id = ? ORDER BY created_at').all(userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
+    return (this.db.prepare('SELECT data FROM workspaces WHERE user_id = ? ORDER BY created_at').all(userId) as Array<{ data: string }>).map((r) => readWorkspace(r.data));
   },
 
   getWorkspace(this: Repo, userId: string, id: string): Workspace | undefined {
     const r = this.db.prepare('SELECT data FROM workspaces WHERE user_id = ? AND id = ?').get(userId, id) as { data: string } | undefined;
-    return r ? JSON.parse(r.data) : undefined;
+    return r ? readWorkspace(r.data) : undefined;
   },
 
-  /** Create or update the workspace row; a new workspace also gets the 5 system nodes. */
-  saveWorkspace(this: Repo, userId: string, ws: Workspace, opts: { skipLimit?: boolean; demo?: boolean } = {}): Workspace {
+  /**
+   * Create or update the workspace row. A new workspace also gets the tree of its start template (the one she chose, if it belongs to
+   * that kind of space, else the kind's default) and, only when she asked (`withSamples`, never stored), that template's grey examples.
+   */
+  saveWorkspace(this: Repo, userId: string, ws: Workspace & { withSamples?: boolean }, opts: { skipLimit?: boolean; demo?: boolean } = {}): Workspace {
+    const withSamples = ws.withSamples === true;
+    ws = { ...ws };
+    delete ws.withSamples;
     return this.db.transaction(() => {
       const exists = this.db.prepare('SELECT 1 FROM workspaces WHERE id = ?').get(ws.id);
       // `isDemo` is decided by the server only: a client can neither claim nor drop it
@@ -34,16 +44,21 @@ export const workspacesMethods = {
       if (!ws.isDemo) delete ws.isDemo;
       // archived is decided by the server only (a client save must not un-archive, nor archive)
       if (stored?.archivedAt) ws.archivedAt = stored.archivedAt; else delete ws.archivedAt;
-      // the purpose is set once, when the space is made (it chose the starting tree); later saves keep it
-      const purpose = stored ? stored.purpose : ws.purpose;
-      if (purpose === 'personal' || purpose === 'work' || purpose === 'project' || purpose === 'empty') ws.purpose = purpose; else delete ws.purpose;
+      // the purpose and the start template are set once, when the space is made; later saves keep them
+      const purpose = purposeOf(stored ? stored.purpose : ws.purpose);
+      if (purpose) ws.purpose = purpose; else delete ws.purpose;
+      const template = chooseStartTemplate(purpose, stored ? stored.startTemplate : ws.startTemplate);
+      if (stored && !stored.startTemplate) delete ws.startTemplate; else ws.startTemplate = template.id;
       // only ids of the library survive, once, in library order
       if (ws.enabledSpecIds !== undefined) ws.enabledSpecIds = LIBRARY.map((x) => x.id).filter((id) => Array.isArray(ws.enabledSpecIds) && ws.enabledSpecIds.includes(id));
       if (!exists) {
         // the showcase workspace is not counted: it never uses up the workspace limit
         if (!opts.skipLimit && !ws.isDemo && this.listWorkspaces(userId).filter((w) => !w.isDemo && !w.archivedAt).length >= LIMITS.workspaces) throw new RepoError('forbidden', workspaceLimitMessage());
         this.db.prepare('INSERT INTO workspaces (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?)').run(ws.id, userId, ws.id, JSON.stringify(ws), ws.createdAt);
-        this.seedStartNodes({ userId, workspaceId: ws.id }, startTemplateFor(ws.purpose));
+        const s = { userId, workspaceId: ws.id };
+        this.seedStartNodes(s, template);
+        // the tree is brand new, so a template key IS the node id: every example lands exactly in the branch it was written for
+        if (withSamples && !ws.isDemo) for (const x of template.samples) this.createSample(s, { type: x.type, title: x.title, content: x.content, nodeId: x.node, ...(x.slotKey ? { slotKey: x.slotKey } : {}), ...(x.facets ? { facets: x.facets } : {}) });
       } else {
         const r = this.db.prepare('UPDATE workspaces SET data = ? WHERE id = ? AND user_id = ?').run(JSON.stringify(ws), ws.id, userId);
         if (!r.changes) throw new RepoError('forbidden', 'این فضا مال شما نیست.');
@@ -67,7 +82,8 @@ export const workspacesMethods = {
         if (cols.includes('workspace_id') && cols.includes('user_id')) this.db.prepare(`DELETE FROM ${JSON.stringify(t)} WHERE workspace_id = ? AND user_id = ?`).run(s.workspaceId, s.userId);
       }
       this.db.prepare('DELETE FROM kv WHERE user_id = ? AND key = ?').run(s.userId, `weekly_review:${s.workspaceId}`);
-      this.seedStartNodes(s, startTemplateFor(this.getWorkspace(s.userId, s.workspaceId)?.purpose));
+      const ws = this.getWorkspace(s.userId, s.workspaceId);
+      this.seedStartNodes(s, chooseStartTemplate(ws?.purpose, ws?.startTemplate));
     })();
   },
 

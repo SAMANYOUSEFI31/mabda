@@ -9,7 +9,8 @@ import type { AiPlan, ContentBlock, GenerationResult, UsageSummary, UsedContextR
 import { GeneratedDeliverable, LedgerEntry, Workspace } from '../../types';
 import { LIMITS, chatCountToday, workspaceLimitMessage } from '../../core/limits';
 import { tehranDay } from '../../core/tehranDate';
-import { currentSpecIds, starterSpecIds } from '../../core/specs';
+import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
+import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { dataApi } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
@@ -122,23 +123,27 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     }
 
     // what the space is for travels with the form (PurposeField); it picks the starting tree on the server
-    const raw = new FormData(e.currentTarget as HTMLFormElement).get('purpose');
-    const purpose = raw === 'work' || raw === 'project' || raw === 'empty' ? raw : 'personal';
-    // which purpose people choose is a label from a list, never text she typed (src/core/activity.ts cleanProps)
-    logUi('feature', { key: 'action.space-new', purpose });
-    const newWs: Workspace = {
+    const form = new FormData(e.currentTarget as HTMLFormElement);
+    const purpose = purposeOf(form.get('purpose')) ?? 'personal';
+    const startTemplate = chooseStartTemplate(purpose, form.get('startTemplate')).id;
+    const withSamples = form.get('withSamples') === '1';
+    // which kind and template people choose are labels from a list, never text she typed (src/core/activity.ts cleanProps)
+    logUi('feature', { key: 'action.space-new', purpose, template: startTemplate, samples: withSamples });
+    const newWs: Workspace & { withSamples?: boolean } = {
       purpose,
+      startTemplate,
+      ...(withSamples ? { withSamples } : {}),
       id: clientId('ws'),
       name: newWsName.trim(),
       slug: newWsName.trim().toLowerCase().replace(/\s+/g, '-'),
-      description: { personal: 'فضای شخصی در مبدأ', work: 'فضا در مبدأ', project: 'فضای پروژه در مبدأ', empty: 'فضا در مبدأ' }[purpose],
+      description: { personal: 'فضای شخصی در مبدأ', work: 'فضا در مبدأ', project: 'فضای پروژه در مبدأ', other: 'فضا در مبدأ' }[purpose],
       todayChatCount: 0,
-      enabledSpecIds: starterSpecIds(purpose), // personal / project: the ones written for it; work / empty: none, «شروع سریع» or the library brings them in
+      enabledSpecIds: starterSpecIds(purpose), // personal / project: the ones written for it; work / other: none, «شروع سریع» or the library brings them in
       createdAt: new Date().toISOString(),
     };
     const saved = await attempt(() => dataApi.saveWorkspace(newWs));
     if (!saved) return;
-    setWs([...workspacesRef.current, newWs]);
+    setWs([...workspacesRef.current, saved]);
     setCurrentWorkspaceId(newWs.id);
     setNewWsName('');
     setIsNewWorkspaceModalOpen(false);

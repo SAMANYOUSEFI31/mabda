@@ -31,7 +31,7 @@ interface Props {
   /** with the managed AI off, pasted text goes through the deterministic document import (cut by headings and length, all as suggestions) */
   onOpenDocumentImport: () => void;
   /** what the space is for: the questions match it (a personal space is never asked about customers) */
-  purpose?: 'personal' | 'work' | 'project' | 'empty';
+  purpose?: 'personal' | 'work' | 'project' | 'other';
 }
 
 type Path = 'text' | 'memory' | 'questions';

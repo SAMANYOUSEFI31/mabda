@@ -56,7 +56,7 @@ const SEARCH_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(
  */
 /** each space says what kind it is in the picker (navigation.md «انتخابگر فضا») */
 // what a space is for; «خالی» named only how it started, and read «… · خالی» beside a space full of truths: no word for it
-const PURPOSE_FA = { personal: 'شخصی', work: 'کاری', project: 'پروژه', empty: '' } as const;
+const PURPOSE_FA = { personal: 'شخصی', work: 'کاری', project: 'پروژه', other: '' } as const;
 
 
 export const AppNavigation: React.FC<AppNavigationProps> = (p) => {

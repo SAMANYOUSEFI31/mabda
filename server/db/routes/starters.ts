@@ -1,35 +1,18 @@
 /**
- * Starters and templates: grey samples, invisible to every AI path and engine.
+ * Section templates and grey samples (invisible to every AI path and engine). A space's starting tree and its examples are made with
+ * the space (server/db/repo/workspaces.ts, src/core/spaceTemplates.ts).
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
 import type { NodeTemplate } from '../../../src/core/templates.ts';
 import type { RouteContext } from './context.ts';
 import type { WorkstreamSpec } from '../../../src/types/index.ts';
 import { RepoError, newId } from '../repo.ts';
-import { STARTERS } from '../../../src/core/starters.ts';
-import { defaultNodeId, resolveNodeId } from '../../../src/core/nodeTree.ts';
+import { resolveNodeId } from '../../../src/core/nodeTree.ts';
 import { nodeTemplateOf, nodeTemplateToStart, workstreamTemplateOf } from '../../../src/core/templates.ts';
-import { planNodes, sampleNode } from '../../../src/core/startTemplate.ts';
+import { planNodes } from '../../../src/core/startTemplate.ts';
 
 export function registerStartersRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, wrap, userOf } = ctx;
-  router.post('/workspaces/:wid/starters/:id/apply', wrap((req, res) => {
-    const s = scopeOf(req);
-    const st = STARTERS.find((x) => x.id === req.params.id);
-    if (!st) throw new RepoError('not_found', 'اسکلت شروع پیدا نشد.');
-    // a start template may bring nodes (put under the first root; a node of the same name anywhere is reused, so applying twice adds nothing)
-    const under = defaultNodeId(repo.listNodes(s)) || undefined;
-    const created = new Map<string, string>();
-    for (const n of planNodes(st, repo.listNodes(s), under, (k) => k)) {
-      const parent = (n.parentId && created.get(n.parentId)) || under;
-      const same = repo.listNodes(s).find((x) => x.label === n.label); // a node of the same name ANYWHERE in the tree is the one meant (she may have built it herself, elsewhere)
-      created.set(n.key, same?.id ?? repo.createNode(s, { parentId: parent as string, label: n.label, description: n.description }).id);
-    }
-    // the examples: `node` is a node of this template, else a hint for a node of THIS workspace; a node that is not there → the default place
-    const nodes = repo.listNodes(s);
-    const made = st.samples.map((x) => repo.createSample(s, { type: x.type, title: x.title, content: x.content, nodeId: sampleNode(x, created, nodes), ...(x.slotKey ? { slotKey: x.slotKey } : {}), ...(x.facets ? { facets: x.facets } : {}) })).filter(Boolean);
-    res.json({ added: made.length, samples: repo.listSampleObjects(s), nodes });
-  }));
   /** remove the examples (all, or only those of some nodes) */
   router.post('/workspaces/:wid/samples/delete', wrap((req, res) => {
     const s = scopeOf(req);

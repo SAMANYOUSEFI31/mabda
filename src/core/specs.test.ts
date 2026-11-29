@@ -44,7 +44,7 @@ test('a space starts with workstreams written for its kind: a personal space nev
   const personal = enabledBuiltInSpecs({ purpose: 'personal' }).map((s) => s.id);
   assert.deepEqual(personal, ['lib_health_brief', 'lib_trip_plan']);
   assert.deepEqual(enabledBuiltInSpecs({ purpose: 'project' }).map((s) => s.id), ['lib_project_brief']);
-  assert.deepEqual(enabledBuiltInSpecs({ purpose: 'empty' }), []);
+  assert.deepEqual(enabledBuiltInSpecs({ purpose: 'other' }), []);
   assert.deepEqual(enabledBuiltInSpecs({ purpose: 'work' }).map((s) => s.id), LEGACY_SPEC_IDS);
   assert.ok(!specFits(LIBRARY.find((s) => s.id === 'instagram_foundation')!, 'personal'));
   assert.deepEqual(enabledBuiltInSpecs({ purpose: 'personal', enabledSpecIds: ['lib_icp'] }).map((s) => s.id), ['lib_icp'], 'a choice still wins');
@@ -54,7 +54,7 @@ test('a new space is created with the workstreams for its kind', () => {
   assert.deepEqual(starterSpecIds('project'), ['lib_project_brief']);
   assert.deepEqual(starterSpecIds('personal'), ['lib_health_brief', 'lib_trip_plan']);
   assert.deepEqual(starterSpecIds('work'), []);
-  assert.deepEqual(starterSpecIds('empty'), []);
+  assert.deepEqual(starterSpecIds('other'), []);
 });
 
 test('a personal or project space that never chose falls back only to workstreams written for it, never to a work one (UX-02)', () => {
@@ -63,13 +63,13 @@ test('a personal or project space that never chose falls back only to workstream
     assert.ok(specs.length > 0);
     assert.ok(specs.every((s) => s.purposes?.includes(purpose)), `${purpose}: ${specs.map((s) => s.id).join(',')}`);
   }
-  assert.deepEqual(enabledBuiltInSpecs({ purpose: 'empty' }), []);
+  assert.deepEqual(enabledBuiltInSpecs({ purpose: 'other' }), []);
 });
 
 test('the start trees are the first words a new space shows: none of the banned words (a Constraint is only «خط قرمز»)', () => {
   // language.test.ts reads the screens (.tsx); the start trees are text in src/core, shown as section names and their hints
   const BANNED = (JSON.parse(readFileSync('src/ui/bannedWords.json', 'utf8')) as Array<{ pattern: string; flags: string; word: string; say: string }>).map((w) => ({ re: new RegExp(w.pattern, w.flags), word: w.word, say: w.say }));
-  const texts = (['personal', 'work', 'project', 'empty'] as const).flatMap((p) => {
+  const texts = (['personal', 'work', 'project', 'other'] as const).flatMap((p) => {
     const walk = (nodes: Array<{ label: string; description?: string; children?: unknown[] }>): string[] =>
       nodes.flatMap((n) => [n.label, n.description ?? '', ...walk((n.children ?? []) as typeof nodes)]);
     return walk(startTemplateFor(p).nodes);

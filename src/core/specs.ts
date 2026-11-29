@@ -35,7 +35,7 @@ export const DEFAULT_START: StartTemplate = {
  */
 const leaf = (key: string, label: string, description: string) => ({ key, label, description });
 export const PERSONAL_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'personal', version: 1, title: 'شخصی', description: 'برای زندگی خودت؛ هر شاخه‌اش را می‌شود حذف یا عوض کرد.',
+  schema: TEMPLATE_SCHEMA, id: 'personal', version: 1, title: 'زندگی روزمره', description: 'خودت، سلامت، پول، خانه، یادگیری و برنامه‌ها.',
   nodes: [
     leaf('me', 'دربارهٔ من', 'ارزش‌ها، اولویت‌ها و اصولی که با آن تصمیم می‌گیری'),
     leaf('health', 'سلامت', 'حساسیت‌ها، داروها، عادت‌ها و توصیه‌هایی که باید یادت بماند'),
@@ -48,7 +48,7 @@ export const PERSONAL_START: StartTemplate = {
 };
 
 export const PROJECT_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'project', version: 1, title: 'پروژه', description: 'برای یک پروژه؛ هر شاخه‌اش را می‌شود حذف یا عوض کرد.',
+  schema: TEMPLATE_SCHEMA, id: 'project', version: 1, title: 'پروژهٔ عمومی', description: 'هدف، دامنه، آدم‌ها، تصمیم‌ها و برنامه.',
   nodes: [
     leaf('goal', 'هدف', 'این پروژه برای چیست و کی تمام است'),
     leaf('scope', 'دامنه و خط قرمزها', 'چه چیزی در آن هست، چه چیزی نیست، و چه کاری نباید کرد'),
@@ -59,17 +59,25 @@ export const PROJECT_START: StartTemplate = {
   samples: [],
 };
 
-/** «خالی»: no starting branches; one plain place so the first thing written has somewhere to sit */
-export const EMPTY_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'empty', version: 1, title: 'خالی', description: 'بدون شاخهٔ آماده.',
-  nodes: [leaf('notes', 'نوشته‌ها', 'هر چه درست است؛ شاخه‌ها را بعد خودت می‌سازی')],
+/** «بدون قالب»: no starting branches, for any kind of space; one plain place so the first thing written has somewhere to sit */
+export const BLANK_START: StartTemplate = {
+  schema: TEMPLATE_SCHEMA, id: 'blank', version: 1, title: 'بدون قالب', description: 'فقط یک بخش «نوشته‌ها»؛ بخش‌های دیگر را خودت می‌سازی.',
+  nodes: [leaf('notes', 'نوشته‌ها', 'هر چه درست است؛ بخش‌ها را بعد خودت می‌سازی')],
   samples: [],
 };
 
-/** what a space is for (audience.md): picks the starting tree, the guide texts and the examples. Absent = work, as before. */
-export type WorkspacePurpose = 'personal' | 'work' | 'project' | 'empty';
+/**
+ * What a space is for (audience.md): picks the guide texts, the quick-start questions, the workstreams and WHICH start templates
+ * are offered (src/core/spaceTemplates.ts). It no longer fixes the tree: the start template is a separate choice (decisions §۵۸).
+ * «دیگر» is a space outside the three; it was stored as 'empty' before (read through `purposeOf`). Absent = work, as before.
+ */
+export type WorkspacePurpose = 'personal' | 'work' | 'project' | 'other';
+/** a stored or sent purpose, cleaned: the old «خالی» ('empty') is «دیگر» now; anything unknown is no purpose */
+export const purposeOf = (raw: unknown): WorkspacePurpose | undefined =>
+  raw === 'empty' ? 'other' : raw === 'personal' || raw === 'work' || raw === 'project' || raw === 'other' ? raw : undefined;
+/** the default start template of a kind of space (the first one offered) */
 export const startTemplateFor = (purpose: WorkspacePurpose | undefined): StartTemplate =>
-  purpose === 'personal' ? PERSONAL_START : purpose === 'project' ? PROJECT_START : purpose === 'empty' ? EMPTY_START : DEFAULT_START;
+  purpose === 'personal' ? PERSONAL_START : purpose === 'project' ? PROJECT_START : purpose === 'other' ? BLANK_START : DEFAULT_START;
 
 /** the starting tree as rows (some engines and tests want a concrete tree; real workspaces read their own from the database) */
 export const DEFAULT_TREE_NODES: TreeNode[] = templateTree(DEFAULT_START);
@@ -322,7 +330,7 @@ export const specFits = (s: Pick<WorkstreamSpec, 'purposes'>, purpose: Workspace
  * a personal or project space starts with the ones written for it, never with selling (audience.md); an empty space with none */
 const defaultSpecs = (purpose: WorkspacePurpose | undefined): WorkstreamSpec[] =>
   purpose === undefined || purpose === 'work' ? WORKSTREAM_SPECS.filter((s) => LEGACY_SPEC_IDS.includes(s.id))
-    : purpose === 'empty' ? [] : LIBRARY.filter((s) => s.purposes?.includes(purpose));
+    : purpose === 'other' ? [] : LIBRARY.filter((s) => s.purposes?.includes(purpose));
 
 /** what a NEW space is created with: the workstreams written for its kind (a work or empty space starts with none and picks) */
 export const starterSpecIds = (purpose: WorkspacePurpose): string[] =>

@@ -13,13 +13,7 @@ export type StartersScope = ReturnType<typeof useStarters>;
 
 export function useStarters(p: AppCoreScope) {
   const { attempt, nodes, patch, setTemplateDraft, templateDraft, toast, wid } = p;
-  // ── examples (starters / templates) ──
-  const handleApplyStarter = async (starterId: string) => {
-    const r = await attempt(() => dataApi.applyStarter(wid, starterId));
-    if (!r) return;
-    patch((d) => ({ ...d, samples: r.samples, ...(r.nodes ? { nodes: r.nodes } : {}) }));
-    toast.show({ intent: 'success', message: r.added ? `${formatNumber(r.added)} نمونهٔ خاکستری اضافه شد؛ جزو دانش نیستند.` : 'این نمونه‌ها قبلاً اضافه شده‌اند.' });
-  };
+  // ── section templates and their grey examples ──
   const handleDeleteSamples = async (nodeIds?: string[]) => {
     const r = await attempt(() => dataApi.deleteSamples(wid, nodeIds));
     if (r) patch((d) => ({ ...d, samples: r.samples }));
@@ -27,8 +21,8 @@ export function useStarters(p: AppCoreScope) {
   const handleSaveTemplate = async () => {
     if (!templateDraft?.name.trim()) return;
     const r = await attempt(() => dataApi.saveTemplate(wid, { ...templateDraft, name: templateDraft.name.trim() }));
-    // the place it is used is named AND one tap away (§۵۳ ۱۱: before, «اسکلت شروع» had no way in, so a saved template was a dead end)
-    if (r) { toast.show({ intent: 'success', message: 'قالب ذخیره شد؛ از «⋯ › اسکلت شروع و قالب‌ها» در «حقیقت» هر فضایی می‌آوری‌اش.', action: { label: 'دیدن', onClick: () => p.setIsStarterOpen(true) } }); setTemplateDraft(null); }
+    // the place it is used is named AND one tap away (§۵۳ ۱۱: before, the dialog had no way in, so a saved template was a dead end)
+    if (r) { toast.show({ intent: 'success', message: 'قالب ذخیره شد؛ از «⋯ › قالب‌های بخش» در «حقیقت» هر فضایی می‌آوری‌اش.', action: { label: 'دیدن', onClick: () => p.setIsStarterOpen(true) } }); setTemplateDraft(null); }
   };
   const handleApplyTemplate = async (templateId: string, parentId?: string) => {
     const r = await attempt(() => dataApi.applyTemplate(wid, templateId, parentId));
@@ -47,5 +41,5 @@ export function useStarters(p: AppCoreScope) {
     patch((d) => ({ ...d, objects: [...out.slice().reverse(), ...d.objects] }));
     return out;
   };
-  return { handleApplyStarter, handleDeleteSamples, handleSaveTemplate, handleApplyTemplate, handleCreateObjects };
+  return { handleDeleteSamples, handleSaveTemplate, handleApplyTemplate, handleCreateObjects };
 }

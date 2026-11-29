@@ -13,7 +13,7 @@ test('quickStartSummary: per node, how many are approved and how many wait; tree
 });
 
 test('quick start asks what fits the space: never about customers in a personal or project space; every answer lands in a branch that space starts with (FLOW-02)', () => {
-  for (const purpose of ['personal', 'project', 'empty', 'work'] as const) {
+  for (const purpose of ['personal', 'project', 'other', 'work'] as const) {
     const qs = quickStartQuestions(purpose);
     const branches = new Set(templateTree(startTemplateFor(purpose)).map((n) => n.id));
     assert.ok(qs.length >= 3);

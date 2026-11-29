@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { exportTemplate, parseTemplate, planNodes, sampleNode, templateTree, TEMPLATE_SCHEMA } from './startTemplate';
 import type { StartTemplate } from './startTemplate';
 import { DEFAULT_START, DEFAULT_TREE_NODES } from './specs';
-import { STARTERS } from './starters';
+import { ALL_START_TEMPLATES } from './spaceTemplates';
 import { nodeTemplateOf, nodeTemplateToStart } from './templates';
 import { treeOrder } from './nodeTree';
 import type { ContextObject, TreeNode } from '../types';
@@ -55,8 +55,8 @@ test('sampleNode: its own node, else a node of the workspace by that hint, else 
   assert.equal(sampleNode(s('offer'), new Map(), nodes), 'r', 'the hinted node is gone → the first root');
 });
 
-test('starters and a saved node are the SAME format; a saved node round-trips through the file format', () => {
-  for (const st of STARTERS) { const r = parseTemplate(exportTemplate(st)); assert.ok(r.ok, st.id); }
+test('start templates and a saved node are the SAME format; a saved node round-trips through the file format', () => {
+  for (const st of ALL_START_TEMPLATES) { const r = parseTemplate(exportTemplate(st)); assert.ok(r.ok, st.id); }
   const node: TreeNode[] = [{ id: 'w', label: 'کارگاه', description: 'د', order: 0 }, { id: 'w1', label: 'جلسه‌ها', description: '', parentId: 'w', order: 0 }];
   const obj = { id: 'o', nodeId: 'w1', type: 'Decision', status: 'Confirmed', title: 'قیمت', content: 'نود', slotKey: 'price_point' } as ContextObject;
   const st = nodeTemplateToStart(nodeTemplateOf('w', node, [obj])!, 'tpl_1');

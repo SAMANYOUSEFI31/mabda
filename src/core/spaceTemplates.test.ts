@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { ALL_START_TEMPLATES, chooseStartTemplate, templatePreview, templatesFor } from './spaceTemplates';
+import { purposeOf, startTemplateFor } from './specs';
+import { templateTree } from './startTemplate';
+import { quickStartQuestions } from './quickStartSummary';
+
+const PURPOSES = ['personal', 'work', 'project', 'other'] as const;
+const BUSINESS = /کسب‌وکار|کسب و کار|مشتری|بازاریابی|فروش|برند|آفر/;
+
+test('the kind of space and its tree are two choices: every kind offers its default first and «بدون قالب» last (decisions §۵۸)', () => {
+  for (const p of PURPOSES) {
+    const list = templatesFor(p);
+    assert.equal(list[0].id, startTemplateFor(p).id, p);
+    assert.equal(list.at(-1)!.id, 'blank', p);
+    assert.equal(new Set(list.map((t) => t.id)).size, list.length, `${p}: unique ids`);
+  }
+  assert.deepEqual(templatesFor('other').map((t) => t.id), ['blank']);
+  // at most five choices in one list (Hick): the work list is the longest
+  assert.ok(PURPOSES.every((p) => templatesFor(p).length <= 5));
+});
+
+test('a template id is never trusted: one of another kind, or unknown, falls back to the kind\'s default', () => {
+  assert.equal(chooseStartTemplate('personal', 'services').id, 'personal');
+  assert.equal(chooseStartTemplate('work', 'services').id, 'services');
+  assert.equal(chooseStartTemplate('work', 'blank').id, 'blank');
+  assert.equal(chooseStartTemplate(undefined, '<x>').id, 'default');
+  assert.equal(chooseStartTemplate('other', 'default').id, 'blank');
+});
+
+test('a personal or project space is never offered a business tree or business examples (audience.md)', () => {
+  for (const p of ['personal', 'project'] as const) {
+    for (const t of templatesFor(p)) {
+      const all = [t.title, t.description, ...templatePreview(t).map((r) => r.label), ...t.samples.map((x) => x.title + x.content)].join('\n');
+      assert.doesNotMatch(all, BUSINESS, `${p}/${t.id}`);
+    }
+  }
+});
+
+test('every grey example names a node key of ITS OWN template (no guessing at the ids of a tree she changed)', () => {
+  for (const t of ALL_START_TEMPLATES) {
+    const keys = new Set(templateTree(t).map((n) => n.id));
+    for (const x of t.samples) assert.ok(keys.has(x.node), `${t.id}: ${x.node}`);
+    assert.ok(t.samples.every((x) => x.content.startsWith('مثال:')), t.id);
+    assert.equal(new Set(t.samples.map((x) => `${x.node}|${x.title}`)).size, t.samples.length, `${t.id}: no duplicate (node, title)`);
+  }
+  // the four kinds of work carry examples; nothing personal does
+  assert.deepEqual(templatesFor('work').filter((t) => t.samples.length).map((t) => t.id), ['default', 'services', 'insta_shop', 'cohort_course']);
+});
+
+test('quick start still lands in a branch every DEFAULT tree has; another template only moves an answer to the first section', () => {
+  for (const p of PURPOSES) {
+    const branches = new Set(templateTree(startTemplateFor(p)).map((n) => n.id));
+    for (const q of quickStartQuestions(p)) assert.ok(branches.has(q.nodeId), `${p}: ${q.nodeId}`);
+  }
+});
+
+test('the old «خالی» is «دیگر»; anything unknown is no purpose', () => {
+  assert.equal(purposeOf('empty'), 'other');
+  assert.equal(purposeOf('work'), 'work');
+  assert.equal(purposeOf('x'), undefined);
+});
+
+test('every start template is text the UI shows: none of the banned words', () => {
+  const BANNED = (JSON.parse(readFileSync('src/ui/bannedWords.json', 'utf8')) as Array<{ pattern: string; flags: string; word: string }>).map((w) => ({ re: new RegExp(w.pattern, w.flags), word: w.word }));
+  const texts = ALL_START_TEMPLATES.flatMap((t) => [t.title, t.description, ...templatePreview(t).map((r) => r.label), ...templateTree(t).map((n) => n.description ?? ''), ...t.samples.map((x) => `${x.title} ${x.content}`)]);
+  const bad = texts.flatMap((x) => BANNED.filter((b) => b.re.test(x)).map((b) => `«${x}»: ${b.word}`));
+  assert.deepEqual(bad, []);
+});
