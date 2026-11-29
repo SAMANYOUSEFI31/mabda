@@ -30,7 +30,7 @@ import { ConnectDialog } from './ConnectDialog';
 import { connectOptions, connectionUndo } from '../../core/connectRules';
 import type { ConnectOption } from '../../core/connectRules';
 import { lineageText } from '../../core/lineage';
-import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame } from '../../core/canvasFrames';
+import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
 import { GUTTER, PAD } from '../../core/swimlane';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -385,6 +385,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     for (const m of list) { const it = byId.get(m.id); if (!it) continue; if (it.noteId) p.onMoveNote(it.noteId, m.x, m.y); else if (it.objectId) void p.onPlaceObject(it.objectId, m.x, m.y); }
   };
   const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it?.noteId ? { type: 'moveNote', noteId: it.noteId, x: m.x, y: m.y } : it?.objectId ? { type: 'placeObject', objectId: it.objectId, x: m.x, y: m.y } : undefined; };
+  const tidy = () => {
+    const next = tidyFree(scene.items, p.nodes);
+    if (!next.length) { toast.show({ intent: 'info', message: 'بوم مرتب است؛ چیزی جابه‌جا نشد.' }); return; }
+    const was = next.map((m) => ({ id: m.id, x: byId.get(m.id)!.x, y: byId.get(m.id)!.y }));
+    placeMany(next);
+    push({ label: 'مرتب کردن بوم', undo: was.map(toAction).filter(Boolean) as CanvasAction[], redo: next.map(toAction).filter(Boolean) as CanvasAction[] });
+    toast.show({ intent: 'success', message: `مرتب شد: هر بخش در یک قاب، به همان ترتیبی که چیده بودی.`, action: { label: 'واگرد', onClick: () => void undoRef.current() } });
+  };
   const moveFrame = (f: ReturnType<typeof freeFrames>[number], dx0: number, dy0: number) => {
     // it lands next to another section's frame, never across it (the smallest extra move; nothing else on the board moves)
     const fix = clearOf(f.parts.map((b) => ({ ...b, x: b.x + dx0, y: b.y + dy0 })), frames.filter((o) => o.nodeId !== f.nodeId).flatMap((o) => o.parts));
@@ -465,6 +473,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   }, [p]);
   const push = useCallback((e: HistoryEntry) => setHist((h) => record(h, e)), []);
   const doUndo = useCallback(async () => { const r = undo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { await exec(r.entry.undo); toast.show({ intent: 'success', message: `برگشت: ${r.entry.label}` }); } finally { setBusy(false); } }, [hist, exec, toast]);
+  // the toast's «واگرد» runs the undo of the moment it is pressed (the same as Ctrl+Z), not of the render that showed it
+  const undoRef = useRef(doUndo);
+  undoRef.current = doUndo;
   const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { await exec(r.entry.redo); } finally { setBusy(false); } }, [hist, exec]);
 
   const [linkDrag, setLinkDrag] = useState<{ fromId: string; x: number; y: number } | null>(null);
@@ -862,7 +873,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           ...(mode === 'thinking' ? [{ label: 'یادداشت آزاد روی بوم', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'کارت حقیقت را کنار فکرها بیاور…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }, { divider: true, heading: 'چیدمان' } as const] : []),
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
           ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جا کردن یک بخش…', icon: 'FolderTree' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
-          { label: 'چیدمان خودکار (پاک کردن ترتیب دستی)', icon: 'LayoutGrid', onSelect: () => { void (async () => { setBusy(true); try { await p.onAutoLayout(); } finally { setBusy(false); } })(); } },
+          // the free board is arranged by her hand: tidying keeps her order and every section, one frame each, and is undone with «واگرد»
+          layoutEff === 'free'
+            ? { label: 'مرتب کن (هر بخش در یک قاب)', icon: 'LayoutGrid', disabled: !scene.items.some((i) => !i.unplaced), onSelect: tidy }
+            : { label: 'چیدمان خودکار (پاک کردن ترتیب دستی)', icon: 'LayoutGrid', onSelect: () => { void (async () => { setBusy(true); try { await p.onAutoLayout(); } finally { setBusy(false); } })(); } },
           { label: aboutOpen ? 'بستن توضیح این چیدمان' : 'این چیدمان چیست؟', icon: 'CircleHelp', onSelect: () => setAboutOpen((v) => !v) },
           { divider: true, heading: 'فایل JSON Canvas' },
           { label: 'خروجی گرفتن', icon: 'Download', onSelect: exportCanvas },

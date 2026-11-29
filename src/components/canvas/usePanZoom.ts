@@ -134,6 +134,10 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     if (onControl && e.pointerType !== 'touch') return;
     if (!onControl) (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     const d: NonNullable<typeof drag.current> = drag.current ?? { pts: new Map<number, { x: number; y: number }>() };
+    // the first finger of a new touch (and every mouse press) is the PRIMARY pointer: no other contact is down, so whatever is left
+    // in the map is a finger whose «up» never reached the board (its control unmounted under it, a dialog opened over it). Left
+    // there, it turned the next single finger into a pinch: the board zoomed under one finger
+    if (e.isPrimary) d.pts.clear();
     d.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     d.last = onControl && !onCard && d.pts.size === 1 ? undefined : { x: e.clientX, y: e.clientY };
     d.pinch = d.pts.size === 2 ? pinchDistance(d.pts) : undefined;
@@ -164,6 +168,13 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
     d.last = d.pts.size === 1 ? [...d.pts.values()][0] : undefined;
     if (!d.pts.size) drag.current = null;
   };
+  // a finger lifted anywhere leaves the gesture, even when its «up» does not bubble to the board (the element under it is gone)
+  useEffect(() => {
+    const gone = (e: PointerEvent) => { const d = drag.current; if (!d?.pts.has(e.pointerId)) return; d.pts.delete(e.pointerId); d.pinch = undefined; d.last = d.pts.size === 1 ? [...d.pts.values()][0] : undefined; if (!d.pts.size) drag.current = null; };
+    window.addEventListener('pointerup', gone, true);
+    window.addEventListener('pointercancel', gone, true);
+    return () => { window.removeEventListener('pointerup', gone, true); window.removeEventListener('pointercancel', gone, true); };
+  }, []);
   /** a finger that lifted a card: from now on its moves carry the card, not the board */
   const holdPointer = useCallback((id: number) => { const d = drag.current; if (d?.pts.has(id)) d.last = undefined; }, []);
   const onKeyDown = (e: React.KeyboardEvent) => {

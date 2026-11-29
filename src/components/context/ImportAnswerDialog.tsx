@@ -16,6 +16,7 @@ import { ACTION_FA, mapAnswer } from '../../core/answerMapping';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
+import { splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Textarea, formatNumber, Caution, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
@@ -25,6 +26,12 @@ import { ADD_DESCRIPTION, addSwitchable, clearPendingAddText, markAddSwitchable,
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 
 const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
+/** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, a text only stays an output) */
+const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
+  { value: 'fact', label: 'واقعیت (پیشنهاد حقیقت)' }, { value: 'decision', label: 'تصمیم (پیشنهاد حقیقت)' }, { value: 'constraint', label: 'خط قرمز (پیشنهاد حقیقت)' },
+  { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
+  { value: 'asset', label: 'فقط خروجی' },
+];
 const METHOD_FA = { headings: 'بر اساس سرتیترها', structure: 'بر اساس ساختار خود متن', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
 const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانهٔ صریح', similar: 'شباهت', none: 'بدون سرنخ' };
 
@@ -64,7 +71,7 @@ const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, 
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean }
+interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean }
 
 const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
   const toast = useToast();
@@ -93,8 +100,22 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); setPackId(p[0]?.id ?? ''); }).catch(() => setPacks([])); }, [workspaceId]);
 
   // the mapping of every item: explicit marks first, then rules among the pack's knowledge — recomputed only when the answer changes
-  const maps = useMemo(() => (res ? mapAnswer(res.blocks, { objects, nodes, pack: res.packId ? res.usedContext : null, thoughts: thoughtsAtParse, fromThoughts }) : new Map<string, BlockMapping>()), [res, objects, nodes, thoughtsAtParse, fromThoughts]);
-  useEffect(() => { setChoice(Object.fromEntries([...maps].map(([id, m]) => [id, { ...(m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) }]))); }, [maps]);
+  // the items as they are now (her kind changes, splits, «یک فکر»), but not their «done» marks: marking one must not re-map the rest
+  const shape = blocks.map((b) => `${b.id}:${b.kind}`).join('|');
+  const blocksRef = useRef(blocks);
+  blocksRef.current = blocks;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const maps = useMemo(() => (res ? mapAnswer(blocksRef.current, { objects, nodes, pack: res.packId ? res.usedContext : null, thoughts: thoughtsAtParse, fromThoughts }) : new Map<string, BlockMapping>()), [res, shape, objects, nodes, thoughtsAtParse, fromThoughts]);
+  const choiceOf = (b: ParsedBlock, m: BlockMapping): Choice => ({ kind: b.kind, ...(m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) });
+  // a new item, or an item whose kind she changed, gets the mapping's choice; the choices she already made for the others stay
+  useEffect(() => { setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : choiceOf(b, maps.get(b.id)!)]))); }, [maps]);
+  const setKind = (id: string, kind: ParsedBlock['kind']) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, kind, kindGuessed: false } : b)));
+  const split = (id: string) => setBlocks((bs) => bs.flatMap((b) => (b.id === id && !b.done ? splitBlock(b) ?? [b] : [b])));
+  /** «همه یک فکر بماند»: the whole answer as ONE item (an idea, in one section), to be split later if she wants */
+  const keepWhole = () => {
+    const whole = text.replace(PACK_MARKER_RE, '').replace(/<!--\s*mabda-thoughts:[A-Za-z0-9_,\s-]+-->/g, '').trim();
+    setBlocks([{ id: `w${Date.now()}`, kind: 'idea', title: blocks[0]?.title ?? '', markdown: whole, method: res?.method ?? 'raw', path: [], kindGuessed: true }]);
+  };
   // one new section per name, whatever number of items go to it (a second item waits for the first one's section)
   const made = useRef(new Map<string, Promise<string | null>>());
   /** the section an item really goes to: an existing one, or the new one made now; null = could not be made (the error is shown) */
@@ -232,6 +253,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
               <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} بلوک</Badge>
+              {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>همه یک فکر بماند</Button>}
               {res.packId ? <Badge icon="Link2">اصالت: {formatNumber(res.usedContext.length)} حقیقت از «{res.packTitle}»</Badge> : <Caution>بدون بستهٔ مبدأ: شباهت در همهٔ دانش دیده می‌شود</Caution>}
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
@@ -246,26 +268,33 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               return (
                 <div key={b.id} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                    <div className="flex flex-wrap items-center gap-inline-sm">
-                      <Badge icon={false}>{KIND_FA[b.kind]}</Badge>
-                      <span className="label text-text-default">{b.title}</span>
+                    <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
+                      {b.done && <Badge icon={false}>{KIND_FA[b.kind]}</Badge>}
+                      <span className="label min-w-space-0 text-text-default">{b.title}</span>
                     </div>
                     {b.done ? <Badge icon="Check">{b.done}</Badge> : (
                       <div className="flex flex-wrap items-center gap-inline-xs">
                         {ctx && <Button size="sm" variant="secondary" iconStart="Check" loading={applying === b.id} disabled={busy || (!!applying && applying !== b.id)} onClick={() => void applyOne(b)}>{c?.action === 'update' ? 'ساخت پیش‌نویس' : c?.action === 'new' ? (tk ? 'به فکر بفرست' : 'پیشنهاد بده') : 'تأیید انتخاب'}</Button>}
+                        {splitKind(b.markdown) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
                         {!isThoughtKind(b.kind) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
                         <Button size="sm" variant="ghost" iconStart="X" onClick={() => setBlocks((bs) => bs.filter((x) => x.id !== b.id))}>حذف</Button>
                       </div>
                     )}
                   </div>
-                  {ctx && m && c && !b.done && (
+                  {!b.done && (!ctx || (m && c)) && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
-                        <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />
-                        {c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
-                        {c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
+                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'نوعش در پاسخ نوشته نشده بود؛ اگر چیز دیگری است عوضش کن.' : undefined} />
+                        {ctx && m && c && <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />}
+                        {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
+                        {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
                       </div>
+                      {ctx && m && c && (<>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
+                      {/* two sections fit about as well: the second is one tap away, never picked for her */}
+                      {m.altNodeId && c.action === 'new' && c.nodeId !== m.altNodeId && (
+                        <div><Button size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: m.altNodeId! } }))}>به‌جایش در «{labelOf(nodes, m.altNodeId, '')}»</Button></div>
+                      )}
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن موجود دست نمی‌خورد؛ یک پیش‌نویس ساخته می‌شود و در «فکر» تأییدش می‌کنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
                         <Checkbox
@@ -281,6 +310,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                           <ul className="body-sm list-disc ps-inset-lg text-text-subtle">{m.rejected.map((r) => <li key={r.title}>{r.title}{r.reason ? ` — ${r.reason}` : ''}</li>)}</ul>
                         </div>
                       )}
+                      </>)}
                     </div>
                   )}
                   <Markdown>{m?.body ?? b.markdown}</Markdown>

@@ -15,7 +15,8 @@ import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFo
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, quickMoves, sectionPath, treeIndent , labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
-import { Badge, Button, cx, InfoTip, Card, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
+import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
+import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { NodeNotes } from '../thinking/NodeNotes';
 import { useAiStatus } from '../../services/aiStatus';
@@ -145,7 +146,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         <Card padding="md" knowledge={state} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
           {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
-          <p className="body-reading text-pretty text-text-default">{obj.content}</p>
+          {/* its lines as written (a multi-line truth was run into one paragraph); a table or a list from an answer, as one */}
+          {hasMarkdown(obj.content) ? <Markdown>{obj.content}</Markdown> : <p className="body-reading whitespace-pre-line text-pretty text-text-default">{obj.content}</p>}
           <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
