@@ -77,7 +77,7 @@
 | نقد | `SearchCheck` | |
 | نمونه | `Shapes` | |
 | کتابخانه | `Library` | |
-| قالب، «ذخیره به‌عنوان قالب»، «اسکلت شروع و قالب‌ها» | `LayoutTemplate` | |
+| قالب، «ذخیره به‌عنوان قالب»، «قالب‌های بخش» | `LayoutTemplate` | |
 | شمار توکن | `Hash` | |
 | چاپ | `Printer` | |
 | Markdown | `Code` | |

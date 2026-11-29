@@ -14,11 +14,11 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const NodeDialogs = lazyNamed(() => import('../../components/structure/NodeDialogs'), 'NodeDialogs');
 const QuickStartDialog = lazyNamed(() => import('../../components/structure/QuickStartDialog'), 'QuickStartDialog');
-const StarterDialog = lazyNamed(() => import('../../components/structure/StarterDialog'), 'StarterDialog');
+const SectionTemplatesDialog = lazyNamed(() => import('../../components/structure/SectionTemplatesDialog'), 'SectionTemplatesDialog');
 
-export type StructureDialogsProps = Pick<ReadyScope, 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyStarter' | 'handleApplyTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'patch' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setLedger' | 'setNodeDialog' | 'setStatus' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
+export type StructureDialogsProps = Pick<ReadyScope, 'attempt' | 'data' | 'ensureLibrarySpec' | 'handleApplyTemplate' | 'handleCreateObjects' | 'handleDeleteSamples' | 'handleSaveProposals' | 'handleSaveTemplate' | 'handleThoughtSectioned' | 'isOnboardingOpen' | 'isStarterOpen' | 'nodeDialog' | 'nodeOp' | 'nodes' | 'openThinkingSpace' | 'patch' | 'persistDeliverable' | 'persistLedger' | 'reload' | 'revealWhenThere' | 'setActiveTab' | 'setContextViewMode' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsStarterOpen' | 'setLedger' | 'setNodeDialog' | 'setStatus' | 'setTemplateDraft' | 'stale' | 'templateDraft' | 'toast' | 'wid' | 'workspaceContexts'>;
 
-export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApplyStarter, handleApplyTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, patch, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsMemoryOpen, setIsOnboardingOpen, setIsStarterOpen, setLedger, setNodeDialog, setStatus, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
+export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApplyTemplate, handleCreateObjects, handleDeleteSamples, handleSaveProposals, handleSaveTemplate, handleThoughtSectioned, isOnboardingOpen, isStarterOpen, nodeDialog, nodeOp, nodes, openThinkingSpace, patch, persistDeliverable, persistLedger, reload, revealWhenThere, setActiveTab, setContextViewMode, setIsMemoryOpen, setIsOnboardingOpen, setIsStarterOpen, setLedger, setNodeDialog, setStatus, setTemplateDraft, stale, templateDraft, toast, wid, workspaceContexts }: StructureDialogsProps) {
   return (
     <>
     <Deferred when={!!nodeDialog}><NodeDialogs
@@ -76,7 +76,7 @@ export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApply
         })();
       }}
     /></Deferred>
-    <Deferred when={isStarterOpen}><StarterDialog open={isStarterOpen} samplesCount={data?.samples?.length ?? 0} onClose={() => setIsStarterOpen(false)} onApply={handleApplyStarter} onRemoveAll={() => handleDeleteSamples()} templates={{ workspaceId: wid, nodes, onApply: handleApplyTemplate }} /></Deferred>
+    <Deferred when={isStarterOpen}><SectionTemplatesDialog open={isStarterOpen} samplesCount={data?.samples?.length ?? 0} onClose={() => setIsStarterOpen(false)} onRemoveAll={() => handleDeleteSamples()} templates={{ workspaceId: wid, nodes, onApply: handleApplyTemplate }} /></Deferred>
     <Dialog
       open={!!templateDraft}
       onClose={() => setTemplateDraft(null)}

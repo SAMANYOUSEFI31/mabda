@@ -89,7 +89,6 @@
  "POST /workspaces/:wid/contradictions/resolve",
  "GET /workspaces/:wid/coach/quota",
  "POST /workspaces/:wid/coach",
- "POST /workspaces/:wid/starters/:id/apply",
  "POST /workspaces/:wid/samples/delete",
  "GET /templates",
  "DELETE /templates/:id",

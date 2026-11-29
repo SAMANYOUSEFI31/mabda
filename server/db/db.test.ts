@@ -1074,3 +1074,42 @@ test('migration 31: untouched examples (first-run spaces, showcase) become «Sam
   assert.ok([...after.values()].filter((p) => p === 'Sample').length >= all().length - 1);
   db.close();
 });
+
+test('a new space starts from the template she chose for its kind; examples only when asked, each in its own branch (decisions §۵۹)', () => {
+  const db = openDatabase(':memory:'); const repo = new Repo(db);
+  const shop = repo.saveWorkspace(U, { ...ws('shop'), purpose: 'work', startTemplate: 'insta_shop', withSamples: true } as Workspace);
+  assert.equal(shop.startTemplate, 'insta_shop');
+  assert.ok(!('withSamples' in shop) && !('withSamples' in repo.getWorkspace(U, 'shop')!), 'the request flag is never stored');
+  const s = { userId: U, workspaceId: 'shop' };
+  const nodes = repo.listNodes(s);
+  assert.deepEqual(nodes.filter((n) => !n.parentId).map((n) => n.label), ['فروشگاه']);
+  const samples = repo.listSampleObjects(s);
+  assert.equal(samples.length, 8);
+  assert.ok(samples.every((o) => nodes.some((n) => n.id === o.nodeId)));
+  assert.equal(samples.find((o) => o.title === 'ارسال')!.nodeId, 'offer', 'lands in «ارسال و پرداخت», not the first root');
+  assert.equal(repo.listObjects(s).length, 0, 'examples are never knowledge');
+  // no examples unless asked; a template of another kind is not trusted
+  repo.saveWorkspace(U, { ...ws('me'), purpose: 'personal', startTemplate: 'services', withSamples: true } as Workspace);
+  const me = { userId: U, workspaceId: 'me' };
+  assert.equal(repo.getWorkspace(U, 'me')!.startTemplate, 'personal');
+  assert.equal(repo.listSampleObjects(me).length, 0);
+  assert.ok(repo.listNodes(me).some((n) => n.label === 'دربارهٔ من'));
+  // the template is set once: a later save cannot swap it
+  repo.saveWorkspace(U, { ...repo.getWorkspace(U, 'me')!, startTemplate: 'health' });
+  assert.equal(repo.getWorkspace(U, 'me')!.startTemplate, 'personal');
+  // «بدون قالب» for a project
+  repo.saveWorkspace(U, { ...ws('p'), purpose: 'project', startTemplate: 'blank' });
+  assert.deepEqual(repo.listNodes({ userId: U, workspaceId: 'p' }).map((n) => n.label), ['نوشته‌ها']);
+});
+
+test('a space stored as «خالی» (purpose empty) reads as «دیگر» and keeps its tree; nothing is rewritten', () => {
+  const db = openDatabase(':memory:'); const repo = new Repo(db);
+  db.prepare('INSERT INTO workspaces (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?)').run('old', U, 'old', JSON.stringify({ ...ws('old'), purpose: 'empty' }), '2026-01-01T00:00:00Z');
+  assert.equal(repo.getWorkspace(U, 'old')!.purpose, 'other');
+  assert.equal(repo.listWorkspaces(U)[0].purpose, 'other');
+  assert.equal(repo.getWorkspace(U, 'old')!.startTemplate, undefined);
+  repo.saveWorkspace(U, { ...repo.getWorkspace(U, 'old')!, name: 'تازه' });
+  const saved = JSON.parse((db.prepare('SELECT data FROM workspaces WHERE id = ?').get('old') as { data: string }).data);
+  assert.equal(saved.purpose, 'other');
+  assert.equal(saved.startTemplate, undefined, 'a space made before templates does not claim one');
+});

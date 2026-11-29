@@ -297,6 +297,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-radio__input:checked+.mb-radio__dot::after{scale:1}
 .mb-radio__input:focus-visible+.mb-radio__dot,.mb-radio__input[data-force~=focus]+.mb-radio__dot{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 .mb-radiogroup{border:0;margin:0;padding:0;display:flex;flex-direction:column;min-inline-size:0}
+/* an option with a line of explanation under its name: the dot sits on the NAME's line (HIG, Material), and options are spaced so an
+ * explanation reads with its own name, not the next one */
+.mb-radio:has(.mb-radio__desc){align-items:flex-start;padding-block:var(--stack-xs)}
+.mb-radio:has(.mb-radio__desc) .mb-radio__dot{margin-block-start:calc((1lh - var(--indicator-size)) / 2)}
+.mb-radio__desc{display:block}
 .mb-radiogroup.is-horizontal{flex-direction:row;flex-wrap:wrap;column-gap:var(--inline-xl)}
 .mb-radiogroup.is-horizontal legend{inline-size:100%}
 .mb-radiogroup:disabled .mb-radio{color:var(--text-disabled);cursor:not-allowed}

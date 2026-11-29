@@ -52,5 +52,5 @@ const EMPTY: QuickStartQuestion[] = [
 ];
 
 /** the questions match what the space is for (audience.md): a personal or project space is never asked about customers */
-export const quickStartQuestions = (purpose: 'personal' | 'work' | 'project' | 'empty' | undefined): QuickStartQuestion[] =>
-  purpose === 'personal' ? PERSONAL : purpose === 'project' ? PROJECT : purpose === 'empty' ? EMPTY : WORK;
+export const quickStartQuestions = (purpose: 'personal' | 'work' | 'project' | 'other' | undefined): QuickStartQuestion[] =>
+  purpose === 'personal' ? PERSONAL : purpose === 'project' ? PROJECT : purpose === 'other' ? EMPTY : WORK;

@@ -6,7 +6,7 @@
 /** The dialogs of workspace: plans, account, usage, the demo workspace, a new workspace. Each lazy dialog loads the first time it is opened. */
 
 import { useState } from 'react';
-import { NAME_EXAMPLE, PurposeField } from '../../components/workspace/PurposeField';
+import { NAME_EXAMPLE, SpaceStartFields } from '../../components/workspace/SpaceStartFields';
 import type { WorkspacePurpose } from '../../core/specs';
 import { DangerDialog } from '../../components/shared/Removal';
 import { Button, Dialog, TextField } from '../../ui';
@@ -51,7 +51,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
     <Dialog
       open={isNewWorkspaceModalOpen}
       onClose={() => { setIsNewWorkspaceModalOpen(false); setNameError(''); }}
-      size="sm"
+      size="lg"
       title="فضای تازه"
       description="هر فضا دانش، خروجی‌ها و تاریخچهٔ جدای خودش را دارد."
       footer={
@@ -63,16 +63,14 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
     >
       <form id="new-workspace-form" noValidate onSubmit={(e) => { if (!newWsName.trim()) { e.preventDefault(); setNameError('نام فضا را بنویس تا ساخته شود.'); document.getElementById('new-workspace-name')?.focus(); return; } void handleCreateWorkspace(e); }}>
         <div className="flex flex-col gap-stack-md">
-        <PurposeField onChange={setPurpose} />
-        <TextField
+        <SpaceStartFields onPurposeChange={setPurpose} name={<TextField
           label="نام فضا"
           id="new-workspace-name"
           required
           placeholder={NAME_EXAMPLE[purpose]}
           value={newWsName}
           error={nameError || undefined}
-          onChange={(e) => { setNewWsName(e.target.value); if (nameError && e.target.value.trim()) setNameError(''); }}
-        />
+          onChange={(e) => { setNewWsName(e.target.value); if (nameError && e.target.value.trim()) setNameError(''); }} />} />
         </div>
       </form>
     </Dialog>

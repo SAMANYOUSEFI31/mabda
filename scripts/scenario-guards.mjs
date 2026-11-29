@@ -222,8 +222,8 @@ try {
     const { ctx, page } = await open(390, 844);
     await sample(page);
     await nav(page, 'حقیقت');
-    const dlg = page.getByRole('dialog', { name: 'اسکلت شروع' });
-    const openIt = async () => { await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click(); await page.getByRole('menuitem', { name: 'اسکلت شروع و قالب‌ها' }).click(); await dlg.waitFor({ timeout: 3000 }); };
+    const dlg = page.getByRole('dialog', { name: 'قالب‌های بخش' });
+    const openIt = async () => { await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click(); await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click(); await dlg.waitFor({ timeout: 3000 }); };
     await guard('[390] back closes the dialog and stays on the page; × leaves no extra step', async () => {
       const url = page.url();
       const before = await page.evaluate(() => history.length);
@@ -285,10 +285,10 @@ try {
   {
     const { ctx, page } = await open(1280); await sample(page);
     await nav(page, 'حقیقت');
-    await guard('Truth ⋯ opens «اسکلت شروع و قالب‌ها»', async () => {
+    await guard('Truth ⋯ opens «قالب‌های بخش»', async () => {
       await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click();
-      await page.getByRole('menuitem', { name: 'اسکلت شروع و قالب‌ها' }).click();
-      await page.getByRole('dialog', { name: 'اسکلت شروع' }).waitFor({ timeout: 3000 });
+      await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click();
+      await page.getByRole('dialog', { name: 'قالب‌های بخش' }).waitFor({ timeout: 3000 });
     });
     await ctx.close();
   }
@@ -640,6 +640,34 @@ try {
       await page.getByText('سرور این بار نپذیرفت (آزمون)').first().waitFor({ timeout: 3000 });
       await page.waitForFunction((n) => [...document.querySelectorAll('main button')].filter((b) => b.textContent.trim() === 'تأیید' && !b.closest('[inert]')).length === n, before, { timeout: 2000 });
       await page.unroute(/\/objects\/[^/]+$/);
+    });
+    await ctx.close();
+  }
+
+  step('§۵۹ · a new space: the kind picks which templates are offered, the template picks the tree (live preview), examples land in their own branch');
+  {
+    const { ctx, page } = await open(390, 844);
+    await page.getByRole('button', { name: /^فضا: / }).first().click();
+    await page.getByRole('menuitem', { name: 'فضای تازه…' }).click();
+    const dlg = page.getByRole('dialog', { name: 'فضای تازه' });
+    const preview = () => dlg.locator('[data-testid=space-start] ul li').allTextContents();
+    await guard('[390] personal is offered personal templates only, with its default chosen and its preview shown', async () => {
+      assert.ok((await preview()).includes('دربارهٔ من'));
+      assert.equal(await dlg.getByRole('radio', { name: /فروشگاه آنلاین/ }).count(), 0, 'a shop offered in a personal space');
+      assert.ok(await dlg.getByRole('radio', { name: /بدون قالب/ }).isChecked() === false);
+    });
+    await guard('[390] work → «فروشگاه آنلاین» changes the preview; its examples go to «ارسال و پرداخت», not the first section', async () => {
+      await dlg.getByRole('radio', { name: 'کسب‌وکار' }).click();
+      await dlg.getByRole('radio', { name: /فروشگاه آنلاین/ }).click();
+      const p = await preview();
+      assert.ok(p.includes('کالاها') && p.includes('ارسال و پرداخت'), p.join('،'));
+      await dlg.getByRole('checkbox', { name: /نمونهٔ خاکستری/ }).check();
+      await dlg.getByLabel('نام فضا', { exact: true }).fill('فروشگاه آزمون');
+      await page.getByRole('button', { name: 'افزودن فضا' }).click();
+      await page.getByText('خانه: فروشگاه آزمون').waitFor({ timeout: 8000 });
+      const st = await page.evaluate(async () => { const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') }; const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'فروشگاه آزمون'); return (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json(); });
+      const ship = st.samples.find((o) => o.title === 'ارسال');
+      assert.equal(st.nodes.find((n) => n.id === ship.nodeId)?.label, 'ارسال و پرداخت');
     });
     await ctx.close();
   }

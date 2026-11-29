@@ -351,7 +351,7 @@ export interface WorkstreamSpec {
   /** the public framework this workstream follows (named, never quoted) */
   reference?: string;
   /** the kinds of space it is written for (audience.md); absent = work */
-  purposes?: Array<'personal' | 'work' | 'project' | 'empty'>;
+  purposes?: Array<'personal' | 'work' | 'project' | 'other'>;
   /** rules every output of this workstream must obey; Confirmed Constraint objects are applied on top automatically */
   guardrails?: string[];
 }
@@ -531,8 +531,11 @@ export interface SavedPack {
 }
 
 export interface Workspace {
-  /** what the space is for, chosen when it is made: it picks the starting tree and the wording (absent = work, as before) */
-  purpose?: 'personal' | 'work' | 'project' | 'empty';
+  /** what the space is for, chosen when it is made: it picks the wording and which start templates are offered (absent = work, as
+   *  before). «دیگر» ('other') was stored as 'empty' before; the server reads it through `purposeOf` */
+  purpose?: 'personal' | 'work' | 'project' | 'other';
+  /** the start template the space was made from (src/core/spaceTemplates.ts); set once, by the server, when it is made */
+  startTemplate?: string;
   /** the workspace is archived: hidden from the menu, nothing deleted; set only by the server («بایگانی») */
   archivedAt?: string;
   id: string;

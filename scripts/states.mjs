@@ -71,7 +71,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   // empty: a new space
   const name = 'فضای تازه';
   await space('فضای تازه…');
-  await page.getByRole('radio', { name: 'خالی' }).click();
+  await page.getByRole('radio', { name: 'دیگر' }).click();
   await page.getByLabel('نام فضا', { exact: true }).fill(name);
   await page.getByRole('button', { name: 'افزودن فضا' }).click();
   await page.getByText(`خانه: ${name}`).waitFor({ timeout: 8000 }).catch(async (e) => { await page.screenshot({ path: `${OUT}/fail.png` }); throw e; });
