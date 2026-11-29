@@ -6,7 +6,8 @@
  */
 
 import type { ContextType } from '../types';
-import { groupLines } from './batchLines';
+import { splitGroups, truthLabel } from './typedKind';
+import type { SplitMode } from './typedKind';
 import { guessTitle, guessType } from './knowledgeGuess';
 
 export interface KnowledgeLine {
@@ -22,12 +23,16 @@ export interface KnowledgeLine {
 
 const LABELS: Array<[RegExp, ContextType]> = [[/^\[\s*(?:واقعیت|fact)\s*\]/i, 'Fact'], [/^\[\s*(?:تصمیم|decision)\s*\]/i, 'Decision'], [/^\[\s*(?:قید|خط\s*قرمز|constraint)\s*\]/i, 'Constraint']];
 
-export function parseKnowledgeBatch(text: string): KnowledgeLine[] {
+export function parseKnowledgeBatch(text: string, mode: SplitMode = 'line'): KnowledgeLine[] {
   const out: KnowledgeLine[] = [];
-  for (const g of groupLines(text)) {
+  for (const g of splitGroups(text, mode)) {
     let first = g.first;
-    const lab = LABELS.find(([re]) => re.test(first));
-    if (lab) first = first.replace(lab[0], '').replace(/^[\s:：\-–—]+/, '').trim();
+    // «تصمیم: …» (typedKind.ts) or the old bracket «[تصمیم] …»
+    const typed = truthLabel(first);
+    const br = typed ? undefined : LABELS.find(([re]) => re.test(first));
+    const lab: [RegExp, ContextType] | undefined = typed ? [/^/, typed.label.kind] : br;
+    if (typed) first = typed.rest;
+    else if (br) first = first.replace(br[0], '').replace(/^[\s:：\-–—]+/, '').trim();
     const lines = [first, ...g.rest.map((r) => r.text)].filter(Boolean);
     if (!lines.length) continue;
     const content = lines.join('\n');
