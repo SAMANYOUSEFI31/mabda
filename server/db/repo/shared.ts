@@ -72,6 +72,10 @@ export function cleanFacets(v: unknown): string[] | undefined {
  * A Decision's record from client input. An object is never an assumption any more (assumptions live in «فکر», decisions.md
  * §۵۸): `assumption` / `reviewBy` from an old client are dropped here, so no write path can put one back into «حقیقت».
  */
+/** an old client (or a script) that still asks for an assumption in «حقیقت» is told where it lives, instead of getting a plain fact */
+export const noAssumption = (i: { assumption?: unknown }): void => {
+  if (i.assumption === true) throw new RepoError('invalid', 'فرض در «حقیقت» نیست: آن را در «فکر» بنویس و «رویش کار می‌کنم» را بزن.');
+};
 export const thinkingFields = (i: { type?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown }): Pick<ContextObject, 'record'> => ({
   ...(i.type === 'Decision' && cleanRecord(i.record) ? { record: cleanRecord(i.record) } : {}),
 });

@@ -44,7 +44,7 @@ test('CORE-01: a picked date means all of that day in Tehran, not a day earlier'
 
 test('CORE-02: «today» for engines is the Tehran day', () => {
   // reviewBy 16 Nov is due at 00:30 on 16 Nov in Tehran (the UTC day said 15 Nov: not yet)
-  const a = obj({ type: 'Fact', assumption: true, reviewBy: '2026-11-16' });
+  const a = { id: 'x', workspaceId: 'w', nodeId: 'n', kind: 'assumption' as const, text: 'فرض', status: 'open' as const, createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z', workingSince: '2026-11-01T00:00:00Z', reviewBy: '2026-11-16' };
   assert.deepEqual(assumptionsDue([a], AFTER_MIDNIGHT).map((o) => o.id), ['x']);
 });
 

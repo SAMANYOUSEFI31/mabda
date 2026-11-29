@@ -6,6 +6,7 @@ import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
 import { buildDemo } from './demoData';
 import type { ContextObject } from '../types';
+import type { NoteThinkingItem } from './thinkingMarkers';
 
 const o = (id: string, p: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: `عنوان ${id}`, content: `متن ${id}`, nodeId: 'business', version: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01', ...p });
 const notes = [
@@ -13,16 +14,16 @@ const notes = [
   { id: 'n2', nodeId: 'brand', content: 'آیا لحن رسمی بهتر است؟' },
 ];
 
-test('the thinking space: what is not truth yet, from the data that exists — suggestions, reviews, drafts; open thoughts; confirmed assumptions', () => {
+test('the thinking space: what is not truth yet, from the data that exists — suggestions, reviews, drafts; open thoughts, assumptions among them', () => {
   const objects = [
     o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Needs Review' }), o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }),
-    o('e', { assumption: true }), o('f', { status: 'Archived' }), { ...o('g', { status: 'Proposed' }), sample: true },
+    o('f', { status: 'Archived' }), { ...o('g', { status: 'Proposed' }), sample: true },
   ];
   const v = thinkingSpace({ objects, notes, nodes: DEFAULT_TREE_NODES });
   assert.deepEqual(v.waiting.map((w) => [w.type, w.object.id]), [['proposal', 'b'], ['review', 'c'], ['draft', 'd']], 'no archived, no sample');
   assert.deepEqual(v.thoughts.map((t) => t.kind).sort(), ['assumption', 'idea', 'question', 'question']);
-  assert.deepEqual(v.assumptions.map((x) => x.id), ['e']);
-  assert.deepEqual(v.counts, { waiting: 3, idea: 1, question: 2, assumption: 2, open_decision: 0 });
+  assert.deepEqual(v.due, [], 'nothing is worked on, nothing is due');
+  assert.deepEqual(v.counts, { waiting: 3, idea: 1, question: 2, assumption: 1, open_decision: 0 });
   // a thought that became knowledge is not open any more
   const t = thinkingOf(notes).find((x) => x.kind === 'idea')!;
   const conv = o('h', { status: 'Proposed', source: { kind: 'note', noteId: t.noteId, lineKey: t.hash, quote: t.text, at: '' } });
@@ -54,7 +55,7 @@ test('NEW-08: the chips count what the section filter will show (not the whole s
   assert.deepEqual(thinkingSpace(base, { nodeId: 'brand', kind: 'idea' }).counts, brand.counts);
   for (const k of ['waiting', 'idea', 'question', 'assumption', 'open_decision'] as const) {
     const shown = thinkingSpace(base, { nodeId: 'product', kind: k });
-    assert.equal(shown.waiting.length + shown.contradictions.length + shown.thoughts.length + shown.assumptions.length, thinkingSpace(base, { nodeId: 'product' }).counts[k], `chip ${k} = what it shows`);
+    assert.equal(shown.waiting.length + shown.contradictions.length + shown.due.length + shown.thoughts.length, thinkingSpace(base, { nodeId: 'product' }).counts[k], `chip ${k} = what it shows`);
   }
 });
 
@@ -81,23 +82,23 @@ test('thoughtToDraft: promotion is explicit and proposed, with stable Thought pr
   assert.deepEqual([dq.type, dq.status, dq.nodeId, dq.assumption], ['Decision', 'Proposed', 'offer', undefined]);
   assert.deepEqual([dq.source?.kind, dq.source?.thoughtId, dq.source?.noteId, dq.source?.lineKey, dq.source?.quote], ['note', 'thought-q', 'n1', q.hash, q.text]);
   const da = thoughtToDraft(a, 'w', '2026-01-01', 'Fact');
-  assert.deepEqual([da.type, da.assumption, da.status], ['Fact', true, 'Proposed']);
+  assert.deepEqual([da.type, da.assumption, da.status], ['Fact', undefined, 'Proposed'], 'a raw assumption is suggested as a plain fact: no fact is ever flagged «فرض»');
 });
 
 test('the showcase in the thinking space: open questions, an assumption and the waiting suggestions are there — built from the same data a user makes', () => {
   const d = buildDemo(new Date('2026-03-10T08:00:00Z'));
   const v = thinkingSpace({ objects: d.objects, notes: d.notes, nodes: [...DEFAULT_TREE_NODES, ...d.nodes] });
   assert.ok(v.waiting.length >= 3 && v.thoughts.some((t) => t.kind === 'question') && v.thoughts.some((t) => t.kind === 'open_decision') && v.thoughts.some((t) => t.kind === 'idea'));
-  assert.ok(v.assumptions.length >= 1);
+  assert.ok(v.thoughts.some((t) => t.kind === 'assumption'));
 });
 
 test('one logic for every filter: «همه (N)» is exactly what «همه» lists, each chip is exactly what it lists, in every section and in «همهٔ بخش‌ها»', () => {
   const objects = [
     o('a'), o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Needs Review', nodeId: 'brand' }),
-    o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }), o('e', { assumption: true, nodeId: 'offer' }),
+    o('d', { draft: { title: 'x', content: 'نسخهٔ تازه', at: '2026-01-02' }, nodeId: 'offer' }),
   ];
   const base = { objects, notes, nodes: DEFAULT_TREE_NODES };
-  const shown = (v: ReturnType<typeof thinkingSpace>) => v.waiting.length + v.thoughts.length + v.assumptions.length;
+  const shown = (v: ReturnType<typeof thinkingSpace>) => v.waiting.length + v.thoughts.length + v.due.length;
   for (const nodeId of [undefined, ...DEFAULT_TREE_NODES.map((n) => n.id)]) {
     const all = thinkingSpace(base, { nodeId });
     assert.equal(shown(all), Object.values(all.counts).reduce((a, b) => a + b, 0), `«همه» in ${nodeId ?? 'همهٔ بخش‌ها'}`);
@@ -126,4 +127,20 @@ test('contradictions are part of «منتظر تو»: they follow the «what» f
   const c = o('z', { status: 'Confirmed', nodeId: 'brand' });
   const mixed = { ...base, objects: [a, c], contradictions: [{ ...pair, itemB: c }] };
   assert.equal(thinkingSpace(mixed, { nodeId: 'brand' }).contradictions.length, 1);
+});
+
+test('a working assumption whose review date has come waits for her in «منتظر تو», once; under «فرض» alone it is with the other assumptions', () => {
+  const now = new Date('2026-06-10T10:00:00Z');
+  const t = (id: string, p: Partial<NoteThinkingItem>): NoteThinkingItem => ({ id, key: id, kind: 'assumption', text: `فرض ${id}`, nodeId: 'offer', status: 'open', hash: id, line: 0, inferred: false, ...p } as NoteThinkingItem);
+  const thoughts = [t('due', { workingSince: '2026-05-01', reviewBy: '2026-06-10' }), t('later', { workingSince: '2026-05-01', reviewBy: '2026-07-01' }), t('raw', {}), t('idea', { kind: 'idea' })];
+  const base = { objects: [], notes: [], thoughts, nodes: DEFAULT_TREE_NODES, now };
+  const all = thinkingSpace(base);
+  assert.deepEqual(all.due.map((x) => x.id), ['due']);
+  assert.deepEqual(all.thoughts.map((x) => x.id).sort(), ['idea', 'later', 'raw'], 'listed once: not again under «فکرهای باز»');
+  assert.deepEqual([all.counts.waiting, all.counts.assumption], [1, 3], 'it counts for «منتظر تو» and is still an assumption');
+  assert.deepEqual(thinkingSpace(base, { kind: 'waiting' }).due.map((x) => x.id), ['due']);
+  const only = thinkingSpace(base, { kind: 'assumption' });
+  assert.deepEqual([only.due.length, only.thoughts.map((x) => x.id).sort()], [0, ['due', 'later', 'raw']]);
+  assert.deepEqual(thinkingSpace({ ...base, now: new Date('2026-06-01T10:00:00Z') }).due, [], 'not before its day');
+  assert.equal(openThoughtCount({ objects: [], notes: [], thoughts }, 'offer'), 4, 'counted once on its section');
 });

@@ -31,13 +31,12 @@ export function composeThought(text: string, kind: ThinkingKind): string {
 }
 
 /**
- * The target meaning is chosen explicitly; assumptions and open decisions keep their domain meaning.
+ * The target meaning is chosen explicitly. A raw assumption is suggested as a plain fact; one she works on reaches «حقیقت» only by its review (decisions.md §۵۸).
  * Always PROPOSED, with the stable Thought identity and its original Material reference.
  */
 export function thoughtToDraft(item: NoteThinkingItem, workspaceId: string, now: string, type: ContextType): ContextDraft {
   if (!item.id) throw new Error('Thought identity is required before promotion.');
   if (!promotionTypesForThought(item.kind).includes(type)) throw new Error('The selected Knowledge type does not match this Thought.');
-  const assumption = item.kind === 'assumption';
   const source: ObjectSource = {
     kind: item.noteId ? 'note' : 'user', thoughtId: item.id, ...(item.noteId ? { noteId: item.noteId } : {}),
     ...(item.sourceLineKey ? { lineKey: item.sourceLineKey } : { lineKey: item.hash }),
@@ -46,7 +45,6 @@ export function thoughtToDraft(item: NoteThinkingItem, workspaceId: string, now:
   return {
     workspaceId, type, status: 'Proposed', provenance: 'User Input',
     title: guessTitle(item.text), content: item.text, nodeId: item.nodeId, source,
-    ...(assumption ? { assumption: true } : {}),
   };
 }
 

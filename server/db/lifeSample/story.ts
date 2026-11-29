@@ -53,6 +53,12 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     if (!t) throw new Error(`life sample: no ${status} thought containing «${snippet}»`);
     return t;
   };
+  /** an assumption she works on is a thought of «فکر» (decisions.md §۵۸): written as one, then «رویش کار می‌کنم» with its review date */
+  const assume = async (node: string, text: string, reviewBy: string) => {
+    await api.post<AnyJson>(`${b}/notes`, { nodeId: N[node], content: `[فرض] ${text}` });
+    const t = await thought(text);
+    await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy });
+  };
   const promote = async (key: string, snippet: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const t = await thought(snippet);
     const r = await api.post<AnyJson>(`${b}/thoughts/${t.id}/promote`, { type });
@@ -232,7 +238,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     '- «کار عمیق» — کنار گذاشته‌ام',
     '- [ایده] هر ماه یک کتاب غیرکاری',
   ].join('\n'));
-  await know('assumeIelts', 'ielts', 'Fact', 'نمرهٔ آیلتس', 'تا اسفند با همین برنامهٔ مطالعه به نمرهٔ ۷ می‌رسم.', { assumption: true, reviewBy: day(30), facets: ['یادگیری'] });
+  await assume('ielts', 'تا اسفند با همین برنامهٔ مطالعه به نمرهٔ ۷ می‌رسم.', day(30));
   await know('ielts1', 'ielts', 'Decision', 'برنامهٔ مطالعه', 'هر روز ۴۰ دقیقه، پنج روز در هفته؛ آزمون شبیه‌سازی هر دو هفته یک بار.', { facets: ['یادگیری'] });
   await dependsOn('ielts1', 'tuitionIdea');
 
@@ -290,7 +296,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     '  - نه، دسترسی فوری مهم‌تر است',
   ].join('\n'));
   await note('driving', 'car', '- [ایده] ثبت‌نام در کلاس رانندگی دفاعی آخر هفته');
-  await know('inflation', 'money', 'Fact', 'تورم ماهانه', 'فرض می‌کنم تورم ماهانه حدود ۳ درصد می‌ماند و برنامهٔ پس‌اندازم بر همین پایه است.', { assumption: true, reviewBy: day(-6), facets: ['مالی'] });
+  await assume('money', 'تورم ماهانه حدود ۳ درصد می‌ماند و برنامهٔ پس‌اندازم بر همین پایه است.', day(-6));
   await know('insurance', 'tax', 'Fact', 'بیمهٔ تکمیلی', 'بیمهٔ تکمیلی تا ۲۵ آذر معتبر است؛ بعدش باید تمدید شود.', { validUntil: day(7), facets: ['مالی', 'سلامت'] });
   await dependsOn('insurance', 'fixedCost');
 
