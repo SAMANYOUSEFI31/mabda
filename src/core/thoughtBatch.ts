@@ -6,7 +6,8 @@
  * lines is saved with a trailing `\` on every line but the last (src/core/thinkingMarkers.ts). Pure.
  */
 
-import { groupLines } from './batchLines';
+import { splitGroups, thoughtLabel } from './typedKind';
+import type { SplitMode } from './typedKind';
 import { MARKER_OF, isQuestionLine, parseThinking } from './thinkingMarkers';
 import type { ThinkingKind } from './thinkingMarkers';
 
@@ -23,10 +24,12 @@ export interface BatchLine {
 }
 
 /** the non-empty, non-heading items of a pasted text, each with its rule-decided kind */
-export function parseThoughtBatch(text: string, defaultKind: ThinkingKind = 'idea'): BatchLine[] {
+export function parseThoughtBatch(text: string, defaultKind: ThinkingKind = 'idea', mode: SplitMode = 'line'): BatchLine[] {
   const out: BatchLine[] = [];
-  for (const g of groupLines(text)) {
-    const marked = parseThinking(g.first)[0];
+  for (const g of splitGroups(text, mode)) {
+    // «فرض: …» (typedKind.ts) or the old bracket «[فرض] …»
+    const typed = thoughtLabel(g.first);
+    const marked = typed ? { kind: typed.label.kind, text: typed.rest, inferred: false } : parseThinking(g.first)[0];
     const firstText = marked && !marked.inferred ? marked.text : g.first;
     const lines = [firstText, ...g.rest.map((r) => r.text)].filter(Boolean);
     if (!lines.length) continue;
@@ -39,7 +42,7 @@ export function parseThoughtBatch(text: string, defaultKind: ThinkingKind = 'ide
 }
 
 /** one thought (or none): the old single-thought behaviour; two or more: show the preview */
-export const isBatch = (text: string) => parseThoughtBatch(text).length > 1;
+export const isBatch = (text: string, mode: SplitMode = 'line') => mode !== 'one' && parseThoughtBatch(text, 'idea', mode).length > 1;
 
 export interface BatchPick { text: string; kind: ThinkingKind; nodeId: string }
 export interface NotePayload { nodeId: string; content: string }

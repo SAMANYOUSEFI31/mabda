@@ -9,7 +9,10 @@ import { composeThought, guessThoughtKind, THINKING_FA, THOUGHT_KINDS } from '..
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { Button, Dialog, IconButton, SegmentedControl, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
-import { composeThoughtBatch, isBatch, parseThoughtBatch } from '../../core/thoughtBatch';
+import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
+import { defaultSplit, hasSeveralLines, thoughtLabel } from '../../core/typedKind';
+import type { SplitMode } from '../../core/typedKind';
+import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
 import type { NotePayload } from '../../core/thoughtBatch';
 import { MentionTextarea } from '../shared/MentionTextarea';
@@ -59,11 +62,18 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const [lineKind, setLineKind] = useState<Record<number, ThinkingKind>>({});
   const [lineNode, setLineNode] = useState<Record<number, string>>({});
   const [dropped, setDropped] = useState<Set<number>>(new Set());
-  useEffect(() => { if (open) { setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setLineKind({}); setLineNode({}); setDropped(new Set()); } }, [open, nodeId, initialKind, initialAbout, initialText]);
-  const batch = !!onSaveMany && isBatch(text);
-  const lines = batch ? parseThoughtBatch(text, defKind).filter((l) => !dropped.has(l.id)) : [];
+  const [mode, setMode] = useState<SplitMode | null>(null);
+  useEffect(() => { if (open) { setMode(null); setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setLineKind({}); setLineNode({}); setDropped(new Set()); } }, [open, nodeId, initialKind, initialAbout, initialText]);
+  // several lines are never split out of sight: a visible choice, preset from explicit signs only (typedKind.ts)
+  const several = !!onSaveMany && hasSeveralLines(text);
+  const splitMode: SplitMode = several ? (mode ?? defaultSplit(text)) : 'one';
+  const parsed = splitMode !== 'one' ? parseThoughtBatch(text, defKind, splitMode) : [];
+  const batch = parsed.length > 1;
+  const lines = batch ? parsed.filter((l) => !dropped.has(l.id)) : [];
+  // «فرض: …» says the kind by typing; a kind she chose (or the box was opened with) still wins
+  const typed = thoughtLabel(text);
   // a kind given on opening (initialKind) is chosen: this effect runs in the same commit as the opening one, before `touched` is true, and used to overwrite it with the guess from the still-empty text
-  useEffect(() => { if (!touched && !initialKind) setKind(guessThoughtKind(text)); }, [text, touched, initialKind]);
+  useEffect(() => { if (!touched) setKind(typed?.label.kind ?? (initialKind || guessThoughtKind(text))); }, [text, touched, initialKind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     if (batch && onSaveMany) {
@@ -73,26 +83,29 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
       try { await onSaveMany(notes, lines.length); onClose(); } finally { setBusy(false); }
       return;
     }
-    const content = composeThought(tokens ? `${text.trim()} ${tokens}` : text, kind);
+    const own = typed ? typed.rest : text;
+    const content = composeThought(tokens ? `${own.trim()} ${tokens}` : own, kind);
     if (!content) return;
     setBusy(true);
     try { await onSave(node, content); onClose(); } finally { setBusy(false); }
   };
+  const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog
-      open={open} onClose={onClose} size="md" title="افزودن فکر" description="یک فکر یا چند فکر؛ هر خط یک فکر. هرچه هنوز حقیقت نیست: ایده، سؤال، فرض یا تصمیم باز. جدا از دانش می‌ماند و فقط با انتخاب صریح تو در یک درخواست می‌آید."
+      open={open} onClose={onClose} size="md" title="افزودن فکر" description="یک فکر یا چند فکر. هرچه هنوز حقیقت نیست: ایده، سؤال، فرض یا تصمیم باز. جدا از دانش می‌ماند و فقط با انتخاب صریح تو در یک درخواست می‌آید."
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && lines.length === 0)} onClick={save}>{batch ? `ذخیرهٔ ${formatNumber(lines.length)} فکر` : 'ذخیره'}</Button></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
         if (e.ctrlKey || e.metaKey) { e.preventDefault(); void save(); return; }
-        if (e.shiftKey && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
+        if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint="Enter: فکر بعدی، Shift+Enter: خط تازه در همین فکر، Ctrl/⌘+Enter: ذخیره. متنی که با ؟ تمام شود «سؤال» می‌شود؛ می‌توانی عوضش کنی." />
-        <div><Button type="button" size="sm" variant="ghost" iconStart="CornerDownLeft" onClick={softBreak}>خط تازه در همین فکر</Button></div>
+        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={touch ? (typed ? undefined : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»') : `${typed ? '' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». '}${splitMode === 'line' ? 'خط تازه در همین فکر با Shift+Enter، ' : ''}ذخیره با Ctrl/⌘+Enter`} />
         </div>
+        {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="thought" />}
         {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
+        {!batch && typed && !touched && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">نوع از «{typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.</p>}
         {batch && <SegmentedControl label="نوع خط‌هایی که نوعشان معلوم نیست" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         <NodePickerField label={batch ? 'بخش همهٔ فکرها (اختیاری)' : 'دربارهٔ کدام بخش؟ (اختیاری)'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
@@ -107,8 +120,8 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
                     <IconButton icon="X" label={`برداشتن «${l.text.slice(0, 30)}»`} onClick={() => setDropped((d) => new Set(d).add(l.id))} />
                   </div>
                   <div className="flex flex-wrap gap-inline-xs">
-                    {l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setText((t) => joinToPrevious(t, l.id))}>به قبلی بچسبان</Button>}
-                    {l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setText((t) => splitFromPrevious(t, l.rest[l.rest.length - 1]))}>خط آخر را جدا کن</Button>}
+                    {splitMode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setText((t) => joinToPrevious(t, l.id))}>به قبلی بچسبان</Button>}
+                    {splitMode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setText((t) => splitFromPrevious(t, l.rest[l.rest.length - 1]))}>خط آخر را جدا کن</Button>}
                   </div>
                   <SegmentedControl label="نوع" value={lineKind[l.id] ?? l.kind} onChange={(v) => setLineKind((m) => ({ ...m, [l.id]: v as ThinkingKind }))} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
                   <NodePickerField label="بخش این خط" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
