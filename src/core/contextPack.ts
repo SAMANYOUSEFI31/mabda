@@ -94,7 +94,9 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  const facetOk = (o: ContextObject) => !facetSet.size || (o.facets ?? []).some((f) => facetSet.has(f));
+  // a working assumption is a thought of «فکر» (decisions.md §۵۸) and has no dimensions: it comes by its section and its own switch,
+  // so a pack that picked dimensions still carries the assumptions of its sections when the switch is on
+  const facetOk = (o: ContextObject) => !facetSet.size || !!o.assumption || (o.facets ?? []).some((f) => facetSet.has(f));
   const statusOk = (o: ContextObject) => o.status === 'Confirmed' || extra.has(o.status) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
   const assumptionOk = (o: ContextObject) => input.includeAssumptions !== false || !o.assumption;
   const relevant = input.objects.filter((o) => inForce(o) && facetOk(o) && statusOk(o) && assumptionOk(o));

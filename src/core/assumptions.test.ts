@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { assumptionAsContext, assumptionNextLookDays, assumptionsDue, decisionsDue, isAssumption, isEstablished, isWorkingAssumption, rejectedOptions, lastLookAt, nextLookDays, tooEarlyWaitDays, withAssumptions } from './assumptions';
 import { buildPrompt } from '../../server/ai/context';
 import { calculateReadinessAndGaps } from './contextEngine';
+import { buildContextPack } from './contextPack';
+import { DEFAULT_TREE_NODES } from './specs';
 import type { ContextObject, Thought, WorkstreamSpec } from '../types';
 
 const o = (id: string, p: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: id, content: `${id} متن`, nodeId: 'business', version: 1, createdAt: '2026-01-01', updatedAt: '', ...p });
@@ -110,4 +112,13 @@ test('the horizon counts from the last look, not from when the item was written'
   // a year-old item whose last look set a two-week review waits two weeks, not a quarter
   assert.equal(nextLookDays({ decidedAt: lastLookAt(item, changes), reviewOn: '2026-03-15' }), 14);
   assert.equal(nextLookDays({ decidedAt: item.createdAt, reviewOn: '2026-03-15' }), 90, 'from creation it would have been the cap');
+});
+
+test('a pack that picked dimensions still carries the working assumptions of its sections (an assumption has none), only with its switch', () => {
+  const objects = withAssumptions([o('f', { facets: ['قیمت'] }), o('g', { facets: ['ارسال'] })], [th('w', { workingSince: '2026-02-01' })]);
+  const pack = (includeAssumptions: boolean) => buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects, relationships: [], now: new Date('2026-03-01'), targetNodeIds: ['business'], facets: ['قیمت'], statuses: [], includeAssumptions });
+  const on = pack(true);
+  assert.ok(on.markdown.includes('f@') && !on.markdown.includes('g@'), 'the dimension still filters the truth');
+  assert.equal(on.counts.assumptions, 1);
+  assert.equal(pack(false).counts.assumptions, 0);
 });
