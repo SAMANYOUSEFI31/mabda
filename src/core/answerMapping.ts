@@ -13,6 +13,7 @@ import { labelOf } from './nodeTree';
 import type { ParsedBlock } from './answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
+import { stripAbout } from './thoughtAbout';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
@@ -82,7 +83,7 @@ export function extractRejected(body: string): { body: string; rejected: Array<{
 
 const SAME_THOUGHT = 0.6;
 const NEAR_THOUGHT = 0.3;
-const clipT = (s: string) => { const one = s.replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
+const clipT = (s: string) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
 
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
 const PLACE_LINE = /^\s*(?:Section|Node|Path|بخش|مسیر)\s*[:：]\s*(.+?)\s*$/i;
@@ -152,7 +153,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
     if (fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.${fromNote}` };
     const parentNodes = [...new Set(parents.map((id) => thoughtById.get(id)!.nodeId).filter(Boolean))];
-    if (parentNodes.length === 1) return { ...base, ...from, action, nodeId: parentNodes[0], basis: refThought ? 'explicit' : 'similar', reason: `بخش «${labelOf(ctx.nodes, parentNodes[0], '')}» همان جای ${parents.length === 1 ? 'فکری' : 'فکرهایی'} است که ادامه می‌دهد.${fromNote}` };
+    if (parentNodes.length === 1) return { ...base, ...from, action, nodeId: parentNodes[0], basis: 'explicit', reason: `بخش «${labelOf(ctx.nodes, parentNodes[0], '')}» همان جای ${parents.length === 1 ? 'فکری' : 'فکرهایی'} است که ادامه می‌دهد.${fromNote}` };
     const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
     const votes = new Map<string, number>();
     for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
@@ -178,7 +179,7 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
   if (refThought) {
     if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط با «درست بود» خودت حقیقت می‌شود؛ آن را در «فکر» بازبینی کن.` };
-    if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است؛ با پیشنهادش آن فکر بسته می‌شود و به این پیشنهاد می‌رسد.` };
+    if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است.` };
     return m;
   }
   if (m.action !== 'new') return m;

@@ -11,6 +11,7 @@ import type { ParsedBlock } from '../../core/answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from '../../core/answerParser';
 import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
 import { recordOfChoice } from '../../core/decisionOptions';
+import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer } from '../../core/answerMapping';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
@@ -54,7 +55,7 @@ const NEW_SECTION = '__new_section__';
 /** what is not knowledge but worth thinking about: a thought of its own kind, a paragraph only if she picks it (as an idea) */
 const thoughtKindOf = (k: ParsedBlock['kind']): ThoughtKind | null => (isThoughtKind(k) ? k : k === 'paragraph' ? 'idea' : null);
 const THOUGHT_FA: Record<ThoughtKind, string> = { question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز' };
-const clip = (s: string, n = 60) => { const one = s.replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
+const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
 /**
  * Paste the answer of an outside AI → items → for each, where it goes (new · update of X · duplicate of X · ignore), with a short
@@ -152,7 +153,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (nodeId === null) return false;
     // the thought it answers, if she kept that on and it is still open (an earlier item may have closed it already)
     const closes = c.closes ? openThought(m.thoughtId) : undefined;
-    const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(closes?.text ?? '', b.title, m.rejected ?? []) : undefined;
+    const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(stripAbout(closes?.text ?? ''), b.title, m.rejected ?? []) : undefined;
     const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}) });
     if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت');
     return ok;
