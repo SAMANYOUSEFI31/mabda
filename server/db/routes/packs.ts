@@ -11,6 +11,7 @@ import { RepoError, newId } from '../repo.ts';
 import { enabledBuiltInSpecs } from '../../../src/core/specs.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { parseByHeadings } from '../../../src/core/answerParser.ts';
+import { parseByStructure } from '../../../src/core/answerStructure.ts';
 import { renderAiRequest } from '../aiRequests.ts';
 import { toAiError } from '../../ai/errors.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
@@ -77,8 +78,10 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     const packId = typeof body(req).packId === 'string' && body(req).packId ? String(body(req).packId) : text.match(PACK_MARKER_RE)?.[1];
     const pack = packId ? repo.getPack(s, packId) : undefined;
     let blocks: ParsedBlock[] | null = parseByHeadings(text);
-    let method: 'headings' | 'ai' | 'raw' = 'headings';
+    let method: 'headings' | 'structure' | 'ai' | 'raw' = 'headings';
     let warning: string | undefined;
+    // no Mabda headings: the answer's own shape (its headings, paragraphs, lists, tables), cut by rules — free, instant, no model
+    if (!blocks) { blocks = parseByStructure(text); if (blocks) method = 'structure'; }
     if (!blocks) {
       try {
         const ctl = new AbortController();

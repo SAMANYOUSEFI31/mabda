@@ -45,6 +45,8 @@ export interface BlockMapping {
   closesThought?: boolean;
   /** thought only: the thoughts a NEW one continues (her request was made from them): kept as its sources, they stay as they are */
   parentIds?: string[];
+  /** a second section that fits about as well as `nodeId`: offered next to it, never picked for her */
+  altNodeId?: string;
   /** decision only: the options the answer says were looked at and set aside («Rejected: گزینه — دلیل»), kept in the decision's record */
   rejected?: Array<{ title: string; reason: string }>;
 }
@@ -64,6 +66,8 @@ export interface MapContext {
   /** what the answer's pack was built from (absent = the answer has no pack) */ pack?: UsedContextRef[] | null;
   /** her thoughts (only the open ones are looked at) */ thoughts?: Array<Pick<Thought, 'id' | 'kind' | 'text' | 'nodeId' | 'status'>>;
   /** the thoughts the request was made from (its «mabda-thoughts» marker) */ fromThoughts?: string[];
+  /** how many items of the answer sit under each heading path (`a › b`): a heading that gathers two or more may become a section */
+  pathCounts?: Map<string, number>;
 }
 
 const REJECTED = /^\s*(?:[-*•]\s*)?(?:\*\*)?(?:Rejected|ردشده|رد\s*شده|گزینهٔ?\s*ردشده)(?:\*\*)?\s*[:：]\s*(.+?)\s*$/i;
@@ -121,6 +125,58 @@ export function nodeByPath(nodes: TreeNode[], path: string): TreeNode | undefine
 const live = (o: ContextObject) => isActiveContext(o) && !o.sample;
 const headOf = (o: ContextObject, byId: Map<string, ContextObject>): ContextObject | undefined => { let c: ContextObject | undefined = o; for (let i = 0; c && c.status === 'Superseded' && i < 20; i++) c = c.supersededById ? byId.get(c.supersededById) : undefined; return c && live(c) ? c : undefined; };
 
+/**
+ * The answer's own headings against her tree («Tree-to-tree»): the deepest heading of the item's path (its own title included) that
+ * IS one of her sections (the same name, or the same words), and — only when that match is an ancestor heading — the heading right
+ * under it that is not a section yet but gathers two or more items: «make it, under the matched one». At most ONE new level.
+ */
+export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 'method'>, nodes: TreeNode[], pathCounts?: Map<string, number>): { node?: TreeNode; heading?: string; fresh?: { label: string; parentId?: string; heading: string } } {
+  if (block.method !== 'structure' || !block.path) return {};
+  const chain = [...block.path, block.title].filter(Boolean);
+  const byWords = (h: string) => {
+    const exact = nodeByPath(nodes, h.replace(/[/›»«>←\\]/g, ' '));
+    if (exact) return exact;
+    const w = titleTokens(h);
+    if (!w.size) return undefined;
+    const hits = nodes.map((n) => ({ n, sc: jaccard(w, titleTokens(n.label)) })).filter((x) => x.sc >= 0.75).sort((a, b) => b.sc - a.sc);
+    return hits.length && (hits.length === 1 || hits[0].sc > hits[1].sc) ? hits[0].n : undefined;
+  };
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const node = byWords(chain[i]);
+    if (!node) continue;
+    // the heading under the match (an ancestor of the item, not its own title) gathers 2+ items and is not one of her sections
+    const next = i + 1 < chain.length - 1 ? chain[i + 1] : undefined;
+    const key = next ? chain.slice(0, i + 2).join(' › ') : '';
+    if (next && (pathCounts?.get(key) ?? 0) >= 2) return { node, heading: chain[i], fresh: { label: next.slice(0, 80), parentId: node.id, heading: next } };
+    return { node, heading: chain[i] };
+  }
+  return {};
+}
+
+/** the share of a section's own words (its name and path, and its description) that the text uses: a NEW space has no knowledge
+ *  to compare with yet, but its sections have names and descriptions */
+function profileVotes(words: Set<string>, nodes: TreeNode[]): Map<string, number> {
+  const votes = new Map<string, number>();
+  if (!words.size) return votes;
+  const cover = (t: Set<string>) => { if (!t.size) return 0; let k = 0; for (const x of t) if (words.has(x)) k++; return k / t.size; };
+  for (const n of nodes) {
+    const name = cover(titleTokens(n.label));
+    const path = cover(titleTokens(pathTo(nodes, n.id).map((c) => c.label).join(' ')));
+    const desc = cover(titleTokens(n.description ?? ''));
+    const sc = name * 1 + path * 0.3 + desc * 0.6;
+    // a name that is not in the text at all is not evidence, whatever the description shares
+    if (name > 0 && sc >= 0.6) votes.set(n.id, sc);
+  }
+  return votes;
+}
+
+/** the best section from the votes, and a close second (within 15%) to offer beside it */
+function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
+  const r = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  if (!r.length) return {};
+  return { top: r[0][0], ...(r[1] && r[1][1] >= r[0][1] * 0.85 ? { alt: r[1][0] } : {}) };
+}
+
 const DUP_CONTENT = 0.85;
 const SIMILAR_TITLE = 0.6;
 
@@ -154,11 +210,15 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     if (fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.${fromNote}` };
     const parentNodes = [...new Set(parents.map((id) => thoughtById.get(id)!.nodeId).filter(Boolean))];
     if (parentNodes.length === 1) return { ...base, ...from, action, nodeId: parentNodes[0], basis: 'explicit', reason: `بخش «${labelOf(ctx.nodes, parentNodes[0], '')}» همان جای ${parents.length === 1 ? 'فکری' : 'فکرهایی'} است که ادامه می‌دهد.${fromNote}` };
+    const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
+    if (heads.fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.${fromNote}` };
+    if (heads.node) return { ...base, ...from, action, nodeId: heads.node.id, basis: 'explicit', reason: `تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.${fromNote}` };
     const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
-    const votes = new Map<string, number>();
-    for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); }
-    const top = [...votes].sort((a, b2) => b2[1] - a[1])[0];
-    if (top) return { ...base, ...from, action, nodeId: top[0], basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top[0], '')}» را چون دانش نزدیک به آن آنجاست پیشنهاد دادیم.${fromNote}` };
+    const votes = profileVotes(words, ctx.nodes);
+    const byKnowledge = new Set<string>();
+    for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) { votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); } }
+    const { top, alt } = bestOf(votes);
+    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد دادیم.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
     return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
@@ -236,18 +296,34 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   }
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
-  if (placed) return { ...base, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
-  const votes = new Map<string, number>();
-  for (const x of scored.slice(0, 3)) votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score);
-  const top = [...votes].sort((a, b) => b[1] - a[1])[0];
+  const pre = unknownRef ? `${unknownRef} ` : '';
+  if (placed) return { ...base, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش را پیشنهاد دادیم.` };
-  if (top) { const label = labelOf(ctx.nodes, top[0], ''); return { ...base, action: 'new', nodeId: top[0], basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است؛ بخش «${label}» را چون موارد مشابه آنجاست پیشنهاد دادیم.${placeNote}` }; }
+  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش را پیشنهاد دادیم.` };
+  const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
+  if (heads.fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
+  if (heads.node) return { ...base, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
+  const votes = profileVotes(titleTokens(`${block.title} ${body}`), ctx.nodes);
+  const byKnowledge = new Set<string>();
+  for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
+  const { top, alt } = bestOf(votes);
+  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد دادیم.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}` }; }
   return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${placeNote}` };
 }
 
+/** how many items sit under each heading path of the answer (`a`, `a › b`, …) */
+export function headingCounts(blocks: ParsedBlock[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const b of blocks) {
+    const chain = [...(b.path ?? []), b.title].filter(Boolean);
+    for (let i = 1; i < chain.length; i++) { const k = chain.slice(0, i).join(' › '); counts.set(k, (counts.get(k) ?? 0) + 1); }
+  }
+  return counts;
+}
+
 export function mapAnswer(blocks: ParsedBlock[], ctx: MapContext): Map<string, BlockMapping> {
-  return new Map(blocks.map((b) => [b.id, mapBlock(b, ctx)]));
+  const c = { ...ctx, pathCounts: ctx.pathCounts ?? headingCounts(blocks) };
+  return new Map(blocks.map((b) => [b.id, mapBlock(b, c)]));
 }
 
 export const ACTION_FA: Record<MapAction, string> = { new: 'تازه', update: 'به‌روزرسانی', duplicate: 'تکراری', ignore: 'نادیده بگیر' };

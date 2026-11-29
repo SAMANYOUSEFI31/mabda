@@ -101,7 +101,7 @@ export interface PackInfo {
 
 export interface ImportParseResult {
   blocks: import('../core/answerParser').ParsedBlock[];
-  method: 'headings' | 'ai' | 'raw';
+  method: 'headings' | 'structure' | 'ai' | 'raw';
   warning?: string;
   packId: string | null;
   packTitle: string | null;
