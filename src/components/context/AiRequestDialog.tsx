@@ -74,7 +74,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
   const [withChildren, setWithChildren] = useState(initialWithChildren ?? !initialThoughtIds?.length);
   const [extraIds, setExtraIds] = useState<string[]>(initialExtraIds ?? []);
-  const [thoughtIds] = useState(initialThoughtIds ?? []);
+  /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
+  const [thoughtIds, setThoughtIds] = useState(initialThoughtIds ?? []);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<'copy' | 'save' | 'answer' | null>(null);
@@ -85,12 +86,15 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const meta = REQUEST_KINDS.find((k) => k.kind === kind)!;
   const hasKids = scopes.some((id) => nodes.some((n) => n.parentId === id));
   const selectedThoughts = thoughts.filter((t) => t.id && thoughtIds.includes(t.id));
-  const thoughtScopeNodeIds = [...new Set(selectedThoughts.map((t) => t.nodeId))];
+  // opened from selected thoughts: their sections are the starting selection (once known); a thought added here does not move the sections
+  const thoughtScopeNodeIds = [...new Set(thoughts.filter((t) => t.id && initialThoughtIds?.includes(t.id)).map((t) => t.nodeId))];
   const hasMissingThoughts = selectedThoughts.length !== thoughtIds.length;
-  // opened from selected thoughts: their sections are the starting selection (once known)
-  useEffect(() => { if (thoughtIds.length && thoughtScopeNodeIds.length) setScopes((s) => (s.length ? s : thoughtScopeNodeIds)); }, [thoughtScopeNodeIds.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (thoughtScopeNodeIds.length) setScopes((s) => (s.length ? s : thoughtScopeNodeIds)); }, [thoughtScopeNodeIds.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const tree = useMemo(() => flatten(nodes), [nodes]);
   const scopeKey = scopes.join();
+  /** open thoughts she can add: those of the chosen sections (all of them for the whole space), and the ones already going */
+  const openThoughts = thoughts.filter((t) => t.id && t.status !== 'resolved' && (thoughtIds.includes(t.id) || !scopes.length || scopes.includes(t.nodeId)));
+  const toggleThought = (id: string, on: boolean) => setThoughtIds((ids) => (on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((x) => x !== id)));
   const requestScope = { scopeNodeIds: scopes, withChildren };
   const toggleScope = (id: string, on: boolean) => { setScopes((s) => (on ? [...s, id] : s.filter((x) => x !== id))); setExtraIds([]); };
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
@@ -196,7 +200,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       }
     >
       <div className="flex flex-col gap-stack-md">
-        {packs.length > 0 && !thoughtIds.length && <Select label="شروع از درخواست ذخیره‌شده (اختیاری)" value="" onChange={(e) => startFrom(e.target.value)} options={[{ value: '', label: 'از صفر' }, ...packs.map((x) => ({ value: x.id, label: x.name }))]} />}
+        {packs.length > 0 && <Select label="شروع از درخواست ذخیره‌شده (اختیاری)" value="" onChange={(e) => startFrom(e.target.value)} options={[{ value: '', label: 'از صفر' }, ...packs.map((x) => ({ value: x.id, label: x.name }))]} />}
         <div role="radiogroup" aria-label="نوع کار" className="grid grid-cols-2 gap-inline-sm sm:grid-cols-3">
           {REQUEST_KINDS.map((k) => (
             <Button key={k.kind} size="md" className={`w-full ${k.kind === kind ? '' : 'border border-border-default'}`} variant={k.kind === kind ? 'secondary' : 'ghost'} iconStart={k.kind === kind ? 'Check' : undefined} role="radio" aria-checked={k.kind === kind} onClick={() => { setKind(k.kind); setExtraIds([]); }}>{k.label}</Button>
@@ -219,6 +223,21 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             )}
             {thoughtIds.length > 0 && <p className="caption text-text-subtle">با فکرهای انتخاب‌شده نمی‌شود درخواست را ذخیره کرد، چون آن فکرها ممکن است عوض شوند.</p>}
           </section>
+        )}
+        {openThoughts.length > 0 && (
+          // the truth stays the base (sections or a saved request); open thoughts of today can go along, kept apart as «تأییدنشده»
+          <ClosedSection title={initialThoughtIds?.length ? 'افزودن یا برداشتن فکر باز' : 'افزودن فکرهای باز (تأییدنشده)'} count={thoughtIds.length}>
+            <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-thoughts-hint">
+              <legend className="sr-only">فکرهای باز</legend>
+              <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{scopes.length ? 'فکرهای باز همین بخش‌ها.' : 'فکرهای باز کل فضا.'} جدا و با برچسب «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
+              <div className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control border border-border-default p-inset-sm">
+                {openThoughts.map((t) => (
+                  <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= 12} onChange={(e) => toggleThought(t.id!, e.target.checked)}
+                    label={<span className="flex flex-col"><span className="flex items-center gap-inline-xs"><ThinkingBadge kind={t.kind} /><span className="caption text-text-subtle">{labelOf(nodes, t.nodeId, t.nodeId)}</span></span><span className="body-sm text-text-default">{t.text.length > 140 ? `${t.text.slice(0, 140)}…` : t.text}</span></span>} />
+                ))}
+              </div>
+            </fieldset>
+          </ClosedSection>
         )}
         <TextField
           id="ai-request-line" label="درخواستت در یک خط (اختیاری)" value={request} onChange={(e) => setRequest(e.target.value)}

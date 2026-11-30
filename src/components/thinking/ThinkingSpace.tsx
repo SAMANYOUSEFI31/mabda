@@ -96,6 +96,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions }, { kinds, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, kinds, p.nodeId]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
+  /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
+  const tooMany = selectedThoughts.length > 12;
   const selectableCount = view.thoughts.filter((t) => !!t.id).length;
   const truthAnchors = useMemo(() => {
     if (!p.nodeId) return [];
@@ -264,11 +266,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
-              {/* one row at every width (a phone too): the count, the main thing to do, the rest under ⋯, and a way out */}
-              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} فکر انتخاب شده{selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
-              <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} onClick={startSynthesis}>ساخت فکر ترکیبی</Button>
-              {p.onThinkWithAi && <Menu label="کارهای دیگر با فکرهای انتخاب‌شده" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای دیگر با فکرهای انتخاب‌شده" size="sm" />}
-                items={[{ label: selectedThoughts.length > 12 ? `درخواست برای ابزار دیگر (تا ${formatNumber(12)} فکر)` : 'درخواست برای ابزار دیگر', text: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', disabled: selectedThoughts.length > 12, onSelect: () => { if (p.onThinkWithAi) p.onThinkWithAi(selectedThoughtIds); } }]} />}
+              {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
+                  itself (it was under ⋯, and with one thought it was the only thing that worked); on a phone the labels are short */}
+              <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} {phone ? 'انتخاب' : 'فکر انتخاب شده'}{tooMany ? `؛ برای ابزار دیگر تا ${formatNumber(12)} فکر` : !phone && selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
+              <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} aria-label={phone ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{phone ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
+              {p.onThinkWithAi && <Button size="sm" variant="secondary" iconStart="PackageOpen" disabled={tooMany} aria-label={phone ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => { if (p.onThinkWithAi) p.onThinkWithAi(selectedThoughtIds); }}>{phone ? 'ابزار دیگر' : 'درخواست برای ابزار دیگر'}</Button>}
               <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />
             </Card>
           )}
@@ -283,6 +285,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onToSection={p.onToSection}
             onGoToNode={p.onGoToNode}
             onOptions={p.onOptions}
+            onThinkWithAi={p.onThinkWithAi}
             optionCount={p.optionCount}
             optionTitles={p.optionTitles}
             selectedIds={selectedIds}

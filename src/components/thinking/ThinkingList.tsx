@@ -40,6 +40,8 @@ interface Props {
   onToggleSelection?: (id: string, selected: boolean) => void;
   /** an open decision: its options side by side (the count is how many it has) */
   onOptions?: (item: NoteThinkingItem) => void;
+  /** «درخواست برای ابزار دیگر» with this one thought (the same as ticking it and using the selection bar) */
+  onThinkWithAi?: (ids: string[]) => void;
   optionCount?: (item: NoteThinkingItem) => number;
   /** the titles of an open decision's options (shown under it) */
   optionTitles?: (item: NoteThinkingItem) => string[];
@@ -52,7 +54,7 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onOptions, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -156,6 +158,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش از این فکر', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
                     // the way back to where the thought lives in the truth (Thinking → Truth): now and then, so under «بیشتر»
                     ...(onGoToNode && it.nodeId ? [{ label: 'دیدن این بخش در حقیقت', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
+                    ...(!done && it.id && onThinkWithAi ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => { if (it.id) onThinkWithAi([it.id]); } }] : []),
                     ...(it.id ? [{ label: 'باز کردن تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
                     ...(!done && onRevise ? [{ label: 'بازنگری متن، نوع یا «دربارهٔ»', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
                     ...(!done && onDerive ? [{ label: 'ساخت فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
