@@ -10,6 +10,8 @@ import { copyText } from '../../services/clipboard';
 
 interface BlockViewProps {
   block: ContentBlock;
+  /** an output's blocks read as a document in sections (MarkdownImpl `output`); an answer in a dialog stays compact */
+  variant?: 'compact' | 'output';
   /** opens the Context dialog with a *Proposed* draft; the user confirms there */
   onAddToContext?: (block: ContentBlock) => void;
   onSaveAsAsset?: (block: ContentBlock) => void;
@@ -21,7 +23,7 @@ interface BlockViewProps {
 const KIND_TYPE = { fact: 'Fact', decision: 'Decision', constraint: 'Constraint' } as const;
 
 /** One structured answer block: Markdown + per-block actions (add to Context, save as asset, copy). */
-export const BlockView: React.FC<BlockViewProps> = ({ block, onAddToContext, onSaveAsAsset, onApproveProposal, onDismissProposal }) => {
+export const BlockView: React.FC<BlockViewProps> = ({ block, variant = 'compact', onAddToContext, onSaveAsAsset, onApproveProposal, onDismissProposal }) => {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     if (!(await copyText(block.markdown))) return; // «کپی شد» only when it really copied
@@ -35,7 +37,7 @@ export const BlockView: React.FC<BlockViewProps> = ({ block, onAddToContext, onS
       {(type || block.kind === 'question') && (
         <div>{type ? <TypeBadge value={type} /> : <Badge icon="MessageCircleQuestion">سؤال</Badge>}</div>
       )}
-      <Markdown>{block.markdown}</Markdown>
+      <Markdown variant={variant}>{block.markdown}</Markdown>
 
       {block.proposal && onApproveProposal && (
         <Card padding="md" className="flex flex-col gap-stack-sm">
