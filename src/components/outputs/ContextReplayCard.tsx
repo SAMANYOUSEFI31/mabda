@@ -158,10 +158,10 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       <div className="mb-output-preview flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg text-text-default">
         {deliverable.blocks && deliverable.blocks.length > 0 ? (
           deliverable.blocks.map((b) => (
-            <BlockView key={b.id} block={b} onAddToContext={(blk) => onOpenContextObject(contextDraftFromBlock(blk, deliverable.workspaceId))} />
+            <BlockView key={b.id} block={b} variant="output" onAddToContext={(blk) => onOpenContextObject(contextDraftFromBlock(blk, deliverable.workspaceId))} />
           ))
         ) : (
-          <Markdown>{deliverable.content}</Markdown>
+          <Markdown variant="output">{deliverable.content}</Markdown>
         )}
       </div>
       <PlanLine plan={deliverable.plan} usage={deliverable.usage} />

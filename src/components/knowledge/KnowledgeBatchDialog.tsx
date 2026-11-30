@@ -96,16 +96,19 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, on
   const batch = useKnowledgeBatch(text);
   useEffect(() => { if (open) { setText(''); batch.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
-    if (!batch.lines.length) return;
+    if (!batch.lines.length || busy) return;
     setBusy(true);
     try { await onPropose(batch.proposals()); onClose(); } finally { setBusy(false); }
   };
   return (
     <Dialog
       open={open} onClose={onClose} size="lg" title="چند دانش با هم"
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter">{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
     >
-      <KnowledgeBatchBody text={text} onText={setText} nodes={nodes} state={batch} />
+      {/* Ctrl/⌘+Enter presses the one button, as in every «افزودن» */}
+      <div onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void save(); } }}>
+        <KnowledgeBatchBody text={text} onText={setText} nodes={nodes} state={batch} />
+      </div>
     </Dialog>
   );
 };

@@ -3,6 +3,7 @@
  * «افزودن» says only what it read (the precision rule, 2026-11-30) — on a REAL server + temp SQLite, 1280 and 390, light and dark:
  *   • «تخفیف … مجاز نیست» sets «خط قرمز» and says the words; «دفتر حضوری نداریم» stays «واقعیت» and says nothing;
  *   • «هرگز … نمی‌دهیم» is ASKED about («قاعده است؟ خط قرمز»), the kind is not changed until she taps;
+ *   • «چند حقیقت» + Ctrl/⌘+Enter adds proposals (the shortcut follows the mode, like the button);
  *   • «چند حقیقت» opens in the same box with the text still there, and «یک حقیقت» comes back to it;
  *   • the place is the field «کجا برود؟» in «فکر» and «حقیقت» alike; a saved truth written again is said once;
  *   • headings: «تیتر» and «زیرتیتر» are two visible steps in the preview, both under the dialog's own size;
@@ -118,8 +119,11 @@ try {
     const region = dlg.getByRole('region', { name: 'پیش‌نمایش متن' });
     await region.waitFor();
     const sizes = await region.evaluate((r) => ['h5 > span', 'h6 > span', 'p'].map((t) => { const e = r.querySelector(t); return e ? [parseFloat(getComputedStyle(e).fontSize), Number(getComputedStyle(e).fontWeight)] : null; }));
-    assert.ok(sizes[0][0] > sizes[1][0], `heading ${sizes[0]} above subheading ${sizes[1]}`);
-    assert.ok(sizes[0][1] > sizes[2][1], 'heading heavier than its text');
+    // at the text's own size, set apart by weight then colour (Apple Notes): never under the text it heads (found after #153)
+    assert.ok(sizes[0][0] >= sizes[2][0] && sizes[1][0] >= sizes[2][0], `headings ${sizes[0]} / ${sizes[1]} never under their text ${sizes[2]}`);
+    assert.ok(sizes[0][1] > sizes[2][1] && sizes[1][1] > sizes[2][1], 'headings heavier than their text');
+    const colours = await region.evaluate((r) => ['h5', 'h6'].map((t) => getComputedStyle(r.querySelector(t)).color));
+    assert.notEqual(colours[0], colours[1], 'heading and subheading apart by colour');
     await shot('5-headings');
     await press(dlg.getByRole('button', { name: 'نوشتن' }));
 
@@ -134,8 +138,16 @@ try {
     await box.fill('جلسه هفتگی دوشنبه ها ساعت ۱۰ است');
     await dlg.getByTestId('truth-dup').waitFor();
     await shot('6-truth-dup');
-    await box.fill('');
-    await page.keyboard.press('Escape');
+
+    step(`[${tag}] «چند حقیقت» + Ctrl/⌘+Enter adds the proposals, never the whole text as one truth`);
+    await box.fill('کلاس زبان سه‌شنبه‌هاست\nقرارداد اجاره تا خرداد است');
+    await press(dlg.getByRole('button', { name: 'چند حقیقت' }));
+    const many2 = dlg.getByTestId('truth-many');
+    await many2.waitFor();
+    await many2.locator('textarea').focus();
+    await page.keyboard.press('Control+Enter');
+    await page.getByText('۲ پیشنهاد در «فکر» منتظر تأیید توست.').first().waitFor();
+    await page.getByRole('dialog').filter({ has: box }).waitFor({ state: 'detached' });
 
     if (errors.length) throw new Error(errors.join('\n'));
     await ctx.close();

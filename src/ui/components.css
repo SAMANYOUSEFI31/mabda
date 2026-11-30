@@ -1060,6 +1060,8 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
 /* a block of reading text inside a wider frame (an output's text on a wide screen): its lines stop at the reading measure
    (680px ≈ 75 characters; WCAG 1.4.8 ≤ 80, Bringhurst 45–75), the box around it keeps the frame's width */
 .mb-output-preview > *{max-inline-size:var(--container-reading)}
+/* a section of an output (its level-1 heading) starts a new group: room above it, never above the first line of the text */
+@layer components{ .mb-md-section:not(:first-child){margin-block-start:var(--stack-md)} }
 /* a thin upright line between two groups of chips in one row (a state, then kinds): grouping by a line, not by a gap */
 
 /* a pair of claims to compare (ContradictionPanel): side by side only when the pair itself has room, one column under it */

@@ -70,12 +70,13 @@ export function remarkRelativeHeadings() {
  * text: an English list has its bullets on the left, an English table its first column on the left.
  */
 const compact: Components = {
-  // headings INSIDE an item, a card or an answer (remarkRelativeHeadings made the shallowest one level 1): always under the item's
-  // own title (headline, 17/600), never as large as it, and every step visibly apart — size first, then weight, then colour —
-  // the way Apple Notes sets Heading / Subheading against its body. Before: h1 = h2, h3 = h4 one pixel under them, h5/h6 plain text.
-  // The weight is on an inner span: the type role (`.body`) sets its own weight outside the utility layer
+  // headings INSIDE an item or a card (remarkRelativeHeadings made the shallowest one level 1): under the item's own title
+  // (headline, 17/600), and NEVER smaller than the text they head — a heading under its body size reads as a footnote (found after
+  // PR 153). Size stays the body's; the steps are weight, then colour, the way Apple Notes sets «Subheading» at body size, bold.
+  // Deeper levels (only from a pasted answer: the editor offers two) are a quiet label. The weight is on an inner span: the type
+  // role (`.body`) sets its own weight outside the utility layer
   h1: ({ children }) => <h5 dir="auto" className="body text-text-default"><span className="font-bold">{children}</span></h5>,
-  h2: ({ children }) => <h6 dir="auto" className="body-sm text-text-default"><span className="font-bold">{children}</span></h6>,
+  h2: ({ children }) => <h6 dir="auto" className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
   h3: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
   h4: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
   h5: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
@@ -102,6 +103,17 @@ const compact: Components = {
   td: ({ children }) => <td className="body-sm">{children}</td>,
 };
 
+/**
+ * An OUTPUT (a long answer in sections, ContextReplayCard): its sections must read as sections. Level 1 takes the card title's own
+ * size (headline 17, never above it), bold, with room above (`.mb-md-section`); level 2 is the compact level 1 (body, bold); level 3 body, bold, subtle.
+ */
+const output: Components = {
+  ...compact,
+  h1: ({ children }) => <h4 dir="auto" className="mb-md-section headline text-text-default"><span className="font-bold">{children}</span></h4>,
+  h2: ({ children }) => <h5 dir="auto" className="body text-text-default"><span className="font-bold">{children}</span></h5>,
+  h3: ({ children }) => <h6 dir="auto" className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
+};
+
 /** Reading-document typography: real heading hierarchy, roomy rhythm, headings separated like a printed document. */
 const document: Components = {
   ...compact,
@@ -126,10 +138,10 @@ const document: Components = {
 };
 const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
 
-export function MarkdownImpl({ children, className, variant = 'compact', anchors }: { children: string; className?: string; variant?: 'compact' | 'document'; anchors?: HeadingAnchor[] }) {
+export function MarkdownImpl({ children, className, variant = 'compact', anchors }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[] }) {
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : compact}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown>
     </div>
   );
 }
