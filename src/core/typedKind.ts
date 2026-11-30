@@ -107,3 +107,22 @@ export function splitGroups(text: string, mode: SplitMode): LineGroup[] {
     rest: b.slice(1).map((index) => ({ index, text: all[index].trim() })),
   })).filter((g) => g.first);
 }
+
+/** the word that says each kind by typing (the first of its spellings); a truth kind with no word has none */
+export const THOUGHT_WORD: Record<ThinkingKind, string> = { idea: 'ایده', question: 'سؤال', assumption: 'فرض', open_decision: 'تصمیم باز' };
+export const TRUTH_WORD: Partial<Record<ContextType, string>> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
+
+/**
+ * She wrote «فرض: …» and then tapped another kind: the label she typed follows her tap («سؤال: …»), so the box never says one kind
+ * while the control says another. Only a label SHE typed is touched: a text with no label comes back as it is (nothing is ever
+ * written into an empty or unlabelled box), and a kind with no word (`null`) takes the label away, since it is a command that is
+ * not saved anyway. A bullet or number before the label stays. Pure.
+ */
+export function relabel(text: string, word: string | null): string {
+  const src = text.replace(/\r/g, '');
+  if (!readLabel(src)) return text;
+  const m = COLON.exec(src) ?? BRACKET.exec(src);
+  if (!m) return text;
+  const lead = new RegExp(LEAD).exec(src)?.[0] ?? '';
+  return `${lead}${word ? `${word}: ` : ''}${src.slice(m[0].length)}`;
+}
