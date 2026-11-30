@@ -335,6 +335,11 @@ try {
       assert.ok(hit >= floor, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
       await box.evaluate((b) => b.click());
       await page.getByLabel('کار با فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
+      // «درخواست برای ابزار دیگر» is on the bar itself (it was under ⋯), and the bar stays ONE row with nothing cut, a phone too
+      const bar = page.getByLabel('کار با فکرهای انتخاب‌شده');
+      assert.ok(await bar.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).isEnabled(), 'the request for another tool is on the bar and works with one thought');
+      const fit = await bar.evaluate((el) => { const bs = [...el.querySelectorAll('button')].map((x) => x.getBoundingClientRect()); return { rows: new Set(bs.map((r) => Math.round(r.top))).size, over: el.scrollWidth - el.clientWidth }; });
+      assert.ok(fit.rows === 1 && fit.over <= 1, `[${width}] the selection bar is ${fit.rows} rows, ${fit.over}px over`);
       await page.getByRole('button', { name: 'لغو انتخاب' }).click();
       assert.equal(await page.getByLabel('کار با فکرهای انتخاب‌شده').count(), 0);
     });
