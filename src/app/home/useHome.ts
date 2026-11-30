@@ -91,7 +91,8 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     else if (t.type === 'contradictions' || t.type === 'proposals') openThinkingSpace(undefined, ['waiting']);
-    else if (t.type === 'thinking') openThinkingSpace();
+    // the list she lands on holds what the line counted: «N سؤال یا تصمیم باز» opens those two kinds, «N تغییر» what waits for her
+    else if (t.type === 'thinking') openThinkingSpace(undefined, a.kind === 'drafts' ? ['waiting'] : ['question', 'open_decision']);
     // «N مورد موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (its details); due assumptions only in «فکر»
     else if (dueDecisions.length > 0) reveal('due-items');
     else openThinkingSpace(undefined, ['waiting']);

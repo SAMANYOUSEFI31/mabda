@@ -55,13 +55,16 @@ try {
     step(`[${width}] «خانه»: the open question and the open decision are collected; an idea and an assumption are not «open»`);
     await nav('خانه', 'خانه');
     // the home says it in ONE line («N سؤال یا تصمیم باز…» + «ببین»); the full list is under «همه»
-    await page.getByText(/سؤال یا تصمیم باز در یادداشت/).waitFor();
+    await page.getByText(/سؤال یا تصمیم باز منتظر توست/).waitFor();
     await page.getByRole('button', { name: 'باز کردن' }).first().click();
     const space = page.getByTestId('thinking-space');
     await space.waitFor();
     await space.getByText(Q).first().waitFor();
     await space.getByText(D).first().waitFor();
-    await space.getByText(I).first().waitFor(); // the space shows ideas too (they are thoughts); the HOME line counts only questions and open decisions
+    // the line counted questions and open decisions, and the list it opens holds just those (filtered, clearable); ideas are in «فکر» unfiltered
+    assert.equal(await space.getByText(I).count(), 0, 'the Home line opens the kinds it counted');
+    await nav('فکر', 'فکر');
+    await space.getByText(I).first().waitFor();
     assert.equal(await space.getByText(`وسط خط ${unique}`).count(), 0, 'a marker in the middle of a line is nothing');
     await shot('2-home');
 

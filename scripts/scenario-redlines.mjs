@@ -108,7 +108,7 @@ try {
 
     step(`[${width}] home: one calm line about the open question`);
     await nav('خانه', 'خانه');
-    await page.getByText(/[1۱] سؤال یا تصمیم باز در یادداشت/).waitFor();
+    await page.getByText(/[1۱] سؤال یا تصمیم باز منتظر توست/).waitFor();
     await shot('4-home');
     assert.deepEqual(errors, []);
   }
