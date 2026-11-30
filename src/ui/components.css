@@ -958,7 +958,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-nodepicker__row.is-disabled{cursor:not-allowed}
 /* held against its field: the search stays at the top while the tree scrolls under it */
 .mb-anchored.mb-nodepicker{max-inline-size:min(var(--overlay-width-sm), calc(100vw - var(--space-8)));padding:var(--inset-sm)}
-.mb-nodepicker__search{position:sticky;inset-block-start:calc(var(--inset-sm) * -1);margin:calc(var(--inset-sm) * -1) calc(var(--inset-sm) * -1) 0;padding:var(--inset-sm);background:inherit;z-index:var(--layer-raised)}
+/* a held panel keeps the scrollbar's place from the start: a section that unfolds past the room never narrows the rows under her */
+.mb-anchored{scrollbar-gutter:stable}
+/* «more below»: while part of the panel is out of view its lower edge fades into the surface (M3/iOS lists), so an unfolded
+   section that went past the edge reads as «scroll», not as «nothing happened» */
+.mb-anchored[data-more]::after{content:"";position:sticky;display:block;inset-block-end:calc(var(--inset-sm) * -1);block-size:var(--space-8);margin-block-start:calc(var(--space-8) * -1);background:linear-gradient(to bottom, transparent, var(--menu-surface));pointer-events:none}
+.mb-nodepicker__search{position:sticky;inset-block-start:calc(var(--inset-sm) * -1);margin:calc(var(--inset-sm) * -1) calc(var(--inset-sm) * -1) 0;padding:var(--inset-sm);background:var(--menu-surface);z-index:var(--layer-raised)}
 }
 /* the fold toggle of a section with sub-sections: its own full-height tap area at the row's start (the rest of the row picks) */
 @layer components{

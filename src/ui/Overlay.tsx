@@ -476,7 +476,7 @@ function peek(m: HTMLElement, h: number, natural: number): number {
 
 /** place a floating panel against its trigger inside floatArea: preferred side, flips when there is no room, slides to fit,
  *  scrolls itself only when taller than the room there is */
-function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', side: 'top' | 'bottom', fill = false): CSSProperties {
+function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', side: 'top' | 'bottom', fill = false, keepSide = false): CSSProperties {
   const tr = t.getBoundingClientRect();
   const gap = 8;
   let a = floatArea(t);
@@ -487,18 +487,25 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   m.style.maxBlockSize = '';
   if (a.bottom - a.top < 160) { const vv = window.visualViewport; a = { ...a, top: (vv?.offsetTop ?? 0) + gap, bottom: (vv ? vv.offsetTop + vv.height : window.innerHeight) - gap }; }
   const kept = m.scrollTop;
-  requestAnimationFrame(() => { m.scrollTop = kept; });
+  // put back only a scroll the measuring lost (it clamps to 0 while the height is free), never one made since (a row brought into view)
+  requestAnimationFrame(() => { if (m.scrollTop === 0) m.scrollTop = kept; });
   m.style.maxBlockSize = '';
   m.style.minInlineSize = fill ? `${Math.min(Math.max(tr.width, 240), 320)}px` : '';
   const room = a.right - a.left;
   const mw = Math.min(m.offsetWidth, room);
-  const above = tr.top - gap - a.top, below = a.bottom - tr.bottom - gap;
+  // the room is what lies between the trigger and the area's edge, and never more than the area itself: a trigger above a pinned
+  // bar (the panel then starts under the bar) must not count the part the bar takes, or the panel runs off the screen's bottom
+  const above = Math.min(tr.top - gap, a.bottom) - a.top, below = a.bottom - Math.max(tr.bottom + gap, a.top);
   const natural = m.scrollHeight + 2;
-  const up = side === 'top' ? above >= natural || above > below : !(below >= natural || below > above);
+  // a panel whose content grew while open (a section unfolded in the picker) stays on the side it opened on and only grows
+  // there: a panel that jumped over its field mid-tap would lose her place (keepSide; the side is kept on the panel itself)
+  const stay = keepSide ? m.dataset.place : undefined;
+  const up = stay ? stay === 'up' : side === 'top' ? above >= natural || above > below : !(below >= natural || below > above);
   // neither side holds the whole menu (a short window: phone landscape) but the area does: use all of it, over the trigger,
   // so nothing is hidden behind the menu's own scroll; only a menu taller than the whole area scrolls
   const whole = a.bottom - a.top;
-  const cover = natural > Math.max(above, below) && whole > Math.max(above, below);
+  const cover = stay ? stay === 'cover' : natural > Math.max(above, below) && whole > Math.max(above, below);
+  m.dataset.place = cover ? 'cover' : up ? 'up' : 'down';
   const mh = peek(m, cover ? Math.min(natural, whole) : Math.max(Math.min(natural, up ? above : below), Math.min(natural, 160)), natural);
   let y = cover ? (up ? tr.bottom - mh : tr.top) : up ? tr.top - gap - mh : tr.bottom + gap;
   y = Math.max(a.top, Math.min(y, a.bottom - mh));
@@ -507,6 +514,7 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   x = Math.max(a.left, Math.min(x, a.right - mw));
   // the height was freed by hand above; React does not write a style it believes unchanged, so put it back here too
   m.style.maxBlockSize = `${mh}px`;
+  m.scrollTop = kept;
   // measured from the LEFT edge in both directions (inline-end is the left in RTL): counting from the right would include the
   // scrollbar gutter, which a fixed layer's containing block leaves out, and push the layer 10px past the content margin
   return { position: 'fixed', insetBlockStart: y, ...(rtl ? { insetInlineEnd: x, insetInlineStart: 'auto' } : { insetInlineStart: x, insetInlineEnd: 'auto' }), maxBlockSize: mh, maxInlineSize: room, overflowY: 'auto' };
@@ -575,15 +583,29 @@ export function AnchoredPanel({ anchor, open, onClose, label, children, classNam
   const [pos, setPos] = useState<CSSProperties | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  const place = useCallback(() => {
+  // «more below»: the panel's lower edge fades while some of it is out of view (a tree that grew past the room there is)
+  const more = useCallback(() => { const m = panel.current; if (m) m.toggleAttribute('data-more', m.scrollTop + m.clientHeight < m.scrollHeight - 1); }, []);
+  const place = useCallback((grown = false) => {
     const a = anchor.current, m = panel.current;
     if (!a || !m) return;
-    m.style.inlineSize = `${Math.max(a.getBoundingClientRect().width, minWidth)}px`;
-    setPos({ ...placeAgainst(a, m, 'start', 'bottom'), inlineSize: m.style.inlineSize });
-  }, [anchor, minWidth]);
+    // the width is fixed once: a section that unfolds never narrows or widens the panel (the bar's place is kept in CSS)
+    if (!grown) m.style.inlineSize = `${Math.max(a.getBoundingClientRect().width, minWidth)}px`;
+    setPos({ ...placeAgainst(a, m, 'start', 'bottom', false, grown), inlineSize: m.style.inlineSize });
+    requestAnimationFrame(more);
+  }, [anchor, minWidth, more]);
   useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open, place]);
   useFollow(open, panel, place);
   useDismiss(open, [panel, anchor], (esc) => { closeRef.current(); if (esc) anchor.current?.focus(); });
+  useBlockUnder(open);
+  // its content grew or shrank (a section unfolded, a search narrowed the list): the panel follows, up to the room on its side
+  useEffect(() => {
+    const body = panel.current?.firstElementChild;
+    if (!open || !body || typeof ResizeObserver === 'undefined') return;
+    let first = true;
+    const ro = new ResizeObserver(() => { if (first) { first = false; return; } place(true); });
+    ro.observe(body);
+    return () => ro.disconnect();
+  }, [open, place, pos === null]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!open) return;
     const back = () => closeRef.current();
@@ -601,7 +623,7 @@ export function AnchoredPanel({ anchor, open, onClose, label, children, classNam
   };
   if (!open) return null;
   return createPortal(
-    <div ref={panel} role="dialog" aria-label={label} onKeyDown={onKey}
+    <div ref={panel} role="dialog" aria-label={label} onKeyDown={onKey} onScroll={more}
       style={pos ?? { position: 'fixed', insetBlockStart: 0, insetInlineStart: 0, visibility: 'hidden' }}
       className={cx('mb-popover__panel', 'is-portal', 'mb-anchored', className)}>{children}</div>, document.body);
 }
