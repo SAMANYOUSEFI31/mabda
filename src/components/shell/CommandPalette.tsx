@@ -10,6 +10,7 @@ import { MORE_STEP, SEARCH_GROUP_LABEL, groupOrder, pushRecent, recentHits, regi
 import type { SearchHit, SearchIndex, SearchKind } from '../../core/globalSearch';
 import { Button, Dialog, Icon, Nuqta, formatNumber } from '../../ui';
 import type { IconName } from '../../ui';
+import { reveal } from '../../ui/keyboard';
 
 const ICON: Record<SearchHit['kind'], IconName> = { command: 'CornerDownLeft', node: 'FolderTree', object: 'BookOpen', asset: 'Package', note: 'StickyNote', thought: 'Lightbulb', file: 'FileText' };
 
@@ -65,7 +66,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
   const optionId = (i: number) => `${uid}-o${i}`;
 
   useEffect(() => { setActive(0); setExpanded({}); }, [query]);
-  useEffect(() => { listRef.current?.querySelector<HTMLElement>(`[id="${optionId(active)}"]`)?.scrollIntoView({ block: 'nearest' }); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { reveal(listRef.current?.querySelector<HTMLElement>(`[id="${optionId(active)}"]`)); }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const more = (kind: SearchKind) => setExpanded((e) => ({ ...e, [kind]: (e[kind] ?? 0) + 1 }));
   const pick = (r?: Row) => {
