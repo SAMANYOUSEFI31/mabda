@@ -91,7 +91,8 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
 };
 
 /**
- * What came before a replacement (decisions.md §۵۳ ۱۰). «جایگزین کردن» makes a new item and keeps the old one with its own history;
+ * What came before a replacement (decisions.md §۵۳ ۱۰). A replacement made on the canvas («… جایگزین … است»), or by the form's
+ * «جایگزین کردن» before §۶۰ folded it into «ذخیره و جایگزینی», made a new item and kept the old one with its own history;
  * for her it is one decision that changed. So the history of a replacing item goes on into the item it replaced, and the one
  * before that: each earlier item is a closed row («پیش از جایگزینی: «…»») that opens to its own versions, loaded when opened.
  */

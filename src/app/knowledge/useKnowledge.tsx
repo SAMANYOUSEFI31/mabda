@@ -12,6 +12,7 @@ import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import { mergeChanges } from '../../core/mergeChanges';
+import { impactMessage } from '../../core/impactEngine';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
@@ -65,8 +66,17 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
       if (!r) return undefined;
       patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
-      if (opts?.asDraft) toast.show({ intent: 'success', message: r.object.draft ? 'پیش‌نویس ذخیره شد؛ تا در «فکر» تأییدش نکنی، متن فعلی به کار می‌رود.' : 'پیش‌نویس برداشته شد؛ متن تأییدشده همان است.' });
-      else showImpact(r.impact);
+      // one line that says what the save DID (decisions.md §۶۰): a draft kept aside, the text replaced, or just saved. The button
+      // named the choice before the press; this names the result after it, with the outputs it touched in the same line
+      const sameDraft = !!existing.draft && !!r.object.draft && r.object.draft.content === existing.draft.content && r.object.draft.title === existing.draft.title;
+      const replaced = !opts?.asDraft && existing.status === 'Confirmed' && (r.object.content !== existing.content || r.object.title !== existing.title);
+      const said = opts?.asDraft
+        ? r.object.draft
+          ? sameDraft ? 'ذخیره شد؛ پیش‌نویس هنوز منتظر تأیید توست.' : 'پیش‌نویس ذخیره شد؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.'
+          : existing.draft ? 'پیش‌نویس برداشته شد؛ متن تأییدشده همان است.' : 'ذخیره شد؛ متن عوض نشده بود، پس پیش‌نویسی ساخته نشد.'
+        : replaced ? 'جایگزین شد؛ متن قبلی در «نسخه‌ها» می‌ماند.' : 'ذخیره شد.';
+      const effect = opts?.asDraft ? '' : impactMessage(r.impact.count);
+      toast.show(effect ? { intent: 'warning', message: `${said} ${effect}`, duration: 7000 } : { intent: 'success', message: said });
       return r.object;
     }
     const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, record: draft.record, facets: draft.facets, examples: draft.examples }));

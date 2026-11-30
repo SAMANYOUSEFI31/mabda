@@ -19,13 +19,6 @@ import type { UsageCountersScope } from '../shell/useUsageCounters';
 
 export type BoardsScope = ReturnType<typeof useBoards>;
 
-/** the fields of a replacement beyond its text (reach, dates, dimensions, examples, record): the new version keeps what the form said */
-const supersedeExtras = (d: ContextDraft) => {
-  const out: Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'record'>> = {};
-  for (const k of ['reach', 'validUntil', 'facets', 'examples', 'record'] as const) if (d[k] !== undefined) (out as Record<string, unknown>)[k] = d[k];
-  return out;
-};
-
 /** the one question before approved text gives way to another (a draft, or a suggestion that replaces a truth) */
 export const replaceAsk = (title: string, outputs: number, by?: string) => ({
   title: `جایگزین «${title}» شود؟`,
@@ -125,14 +118,6 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
 
-  const handleSupersedeContext = async (oldId: string, input: ContextDraft, reason?: string) => {
-    const seen = workspaceContexts.find((o) => o.id === oldId)?.updatedAt;
-    const r = await attempt(() => dataApi.supersedeObject(wid, oldId, { type: input.type, status: input.status, provenance: input.provenance, title: input.title, content: input.content, nodeId: input.nodeId, ...supersedeExtras(input), ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
-    if (!r) return undefined;
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects.map((o) => (o.id === oldId ? r.previous : o))], relationships: r.relationships, stale: r.stale }));
-    showImpact(r.impact);
-    return r.object;
-  };
 
   // the status changes on the version she saw: confirming a proposal another tab rewrote meanwhile is a 409, never a silent «yes»
   // to a text she did not read (the same rule as edit / replace / supersede, decisions.md §۵۳ ۲)
@@ -229,5 +214,5 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedSig]);
   useEffect(() => { if (canJudge) refreshJudged(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [canJudge, wid]);
-  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleSupersedeContext, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
+  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
 }

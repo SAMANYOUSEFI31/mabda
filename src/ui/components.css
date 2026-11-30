@@ -260,6 +260,13 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--field-height-md) * 2);line-height:var(--line-height-relaxed)}
 .mb-field__input[dir=ltr]{font-family:var(--font-latin)}
 .mb-field__input::placeholder{color:var(--text-subtlest);opacity:1}
+/* a person's words take their direction LINE BY LINE (the Unicode bidi «first strong letter» rule, per paragraph): a Persian line
+   reads from the right, an English line, a URL or a code from the left, in the same box, with nothing to switch. `dir="auto"`
+   would decide the whole box from its first letter (and an empty box would take the Latin direction); `plaintext` decides each line and
+   an empty box keeps the page's direction. The same for every multi-line text shown as she wrote it (pre-wrap / pre-line), and
+   for a formatted paragraph whose lines she broke herself (`.mb-bidi-lines`, MarkdownImpl) */
+.mb-field__input:is(textarea,input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color])),
+.whitespace-pre-wrap,.whitespace-pre-line,.mb-bidi-lines{unicode-bidi:plaintext;text-align:start}
 .mb-field__input[data-force~=hover]{border-color:var(--field-border-hover)}@media (hover:hover){.mb-field__input:hover:not(:disabled){border-color:var(--field-border-hover)}}
 .mb-field__input:focus-visible{border-color:var(--border-focus)}
 .mb-field.is-invalid .mb-field__input{border-color:var(--field-border-invalid);box-shadow:inset 0 0 0 var(--border-width-thin) var(--field-border-invalid)}
@@ -590,6 +597,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-dialog__body{flex:1 1 auto;min-block-size:0;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;padding:var(--space-1) var(--dialog-padding) var(--dialog-padding)}
 .mb-dialog__foot{flex:none;display:flex;flex-direction:column-reverse;gap:var(--stack-sm);padding:var(--space-3) var(--dialog-padding);border-block-start:var(--border-width-thin) solid var(--border-default)}
 .mb-dialog--sm .mb-dialog__foot,.mb-dialog__top+.mb-dialog__foot{border-block-start-color:transparent}
+/* a choice that changes what the main button does (decisions.md §۶۰): a full row of its own just above the buttons, on every width */
+.mb-dialog__foot-row{flex-basis:100%;inline-size:100%}
 @media (min-width:768px){
   /* a dialog hangs from a fixed top edge and grows downward: switching a tab or opening a section never moves its title (layout.md «اسکرول») */
   .mb-dialog-layer{align-items:flex-start;padding:var(--space-6);padding-block-start:min(10dvh, var(--space-20))}
@@ -600,6 +609,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-dialog--sm{max-inline-size:var(--dialog-width-sm)}.mb-dialog--md{max-inline-size:var(--dialog-width-md)}.mb-dialog--lg{max-inline-size:var(--dialog-width-lg)}.mb-dialog--xl{max-inline-size:var(--dialog-width-xl)}
   .mb-dialog__grab{display:none}
   .mb-dialog__foot{flex-direction:row;justify-content:flex-end}
+  .mb-dialog__foot:has(> .mb-dialog__foot-row){flex-wrap:wrap}
+  .mb-dialog__foot > .mb-dialog__foot-row{order:-1}
   /* side panel (the focused per-section thread) */
   .mb-dialog-layer.is-side{align-items:stretch;justify-content:flex-end;padding:0}
   .mb-dialog-layer.is-side .mb-dialog{max-block-size:none;block-size:100%;max-inline-size:var(--overlay-width-lg);border-radius:0;border-block-end:0}

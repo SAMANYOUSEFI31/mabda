@@ -57,8 +57,6 @@ interface ContextDetailModalProps {
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
   onRejectDraft?: (id: string) => Promise<void>;
-  /** the reason is stored in the Change log, never in the object's text */
-  onSupersede: (oldId: string, newObj: ContextDraft, reason?: string) => Promise<ContextObject | undefined>;
   onArchive: (id: string) => void;
   nodes: TreeNode[];
   workspaceId: string;
@@ -151,7 +149,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onSave,
   onApproveDraft,
   onRejectDraft,
-  onSupersede,
   onArchive,
   nodes,
   workspaceId,
@@ -254,7 +251,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const canMonitor = type === 'Fact' && !!onSaveMonitor;
   const expectationOk = !expMetric || (!!expBy && (!expTarget.trim() || expTargetNum !== null));
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
-  const [isSupersedingMode, setIsSupersedingMode] = useState(false);
   const currentDeps = object && isEditing ? relationships.filter((r) => r.type === 'depends_on' && r.sourceId === object.id).map((r) => r.targetId) : [];
   const [deps, setDeps] = useState<string[]>(currentDeps);
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
@@ -267,7 +263,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const around = useMemo(() => (isEditing && object ? aroundOf({ objectId: object.id, objects: allObjects, relationships, nodes, thoughts, notes, deliverables }) : undefined), [isEditing, object, allObjects, relationships, nodes, thoughts, notes, deliverables]);
   const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, new Date()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
   const parentNodeId = object ? nodes.find((n) => n.id === object.nodeId)?.parentId : undefined;
-  const [supersedeReason, setSupersedeReason] = useState('');
   const [changes, setChanges] = useState<ContextChange[]>([]);
   const [editReason, setEditReason] = useState('');
   // «تصمیم: …» at the start says the kind by typing (typedKind.ts); only while writing something NEW: an existing text is never re-read
@@ -318,8 +313,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const shownState = object ? displayState(object, partners) : 'truth';
   const knownFacets = useMemo(() => [...new Set(allObjects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [allObjects]);
 
-  // editing the TEXT of confirmed knowledge: the user chooses — keep it as a draft (nothing downstream sees it) or replace the text now
-  const confirmedEdit = isEditing && !!object && object.status === 'Confirmed' && !object.sample && !isSupersedingMode;
+  // editing the TEXT of confirmed knowledge: the user chooses — keep it as a draft (nothing downstream sees it) or replace the text now.
+  // There is ONE way to change a truth's text: «جایگزین کردن» in «بیشتر» was a second door to the same result (the new text in use,
+  // the old one in «نسخه‌ها»), so it went (decisions.md §۶۰)
+  const confirmedEdit = isEditing && !!object && object.status === 'Confirmed' && !object.sample;
   // the examples are part of a red line's text: changing them is a change of the text (draft or replace, like the rest)
   const examplesChanged = JSON.stringify(cleanExamples(examples) ?? null) !== JSON.stringify(cleanExamples(object?.examples ?? []) ?? null);
   const textChanged = confirmedEdit && (content.trim() !== object!.content.trim() || (title.trim() || guessTitle(content)) !== object!.title || examplesChanged);
@@ -342,23 +339,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         : {}),
     };
     if (saving) return;
-    if (isSupersedingMode && object) {
-      setSaving(true); setSaveFailed(false);
-      void saveThenClose(() => onSupersede(object.id, {
-        workspaceId: object.workspaceId,
-        type,
-        status: 'Confirmed',
-        provenance: 'User Input',
-        title: finalTitle,
-        content: content.trim(),
-        nodeId,
-        ...extras,
-        // a replacement states the whole new version: a dimension or example she removed is removed (the server otherwise keeps the old one)
-        facets: extras.facets ?? [],
-        ...(canHaveExamples({ type, reach: extras.reach }) ? { examples: extras.examples ?? [] } : {}),
-      }, supersedeReason.trim() || 'به‌روزرسانی تصمیم'), onClose).then((r) => { setSaving(false); if (!r.ok) setSaveFailed(true); });
-      return;
-    }
 
     const keepDraft = !!object?.draft && !onDraft && !textChanged && confirmedEdit;
     const updated: ContextDraft = {
@@ -398,16 +378,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   };
 
   const addLabel = 'افزودن حقیقت';
-  const title_ = isSupersedingMode
-    ? 'جایگزین کردن — قبلی در تاریخچه می‌ماند'
-    : isEditing
+  const title_ = isEditing
     ? 'ویرایش دانش'
     : switchable ? 'افزودن' : addLabel;
-  // a waiting draft and nothing else touched: the one decision of this view is the draft, so the main button IS «تأیید پیش‌نویس»;
-  // a «ذخیرهٔ تغییرات» there read as «confirmed» while it confirmed nothing (decisions.md §۱۲). Any other change brings «ذخیره» back.
-  const approveMode = isEditing && !!object?.draft && !onDraft && !textChanged && !moreOpen && !isSupersedingMode && !!onApproveDraft
-    && type === object.type && nodeId === object.nodeId;
-  const saveLabel = confirmedEdit && textChanged ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
+  // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
+  // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
+  // first letter, and the choice appeared out of nowhere; decisions.md §۶۰). A waiting draft is decided in its own box, above
+  const saveLabel = confirmedEdit ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
 
   return (
     <Dialog
@@ -425,24 +402,27 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>
         ) : (
           <>
-            {isEditing && !isSupersedingMode && object && (
+            {isEditing && object && (
               <Menu
                 label="کارهای دیگر با این دانش"
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={[
-                  { label: 'جایگزین کردن', icon: 'Replace', onSelect: () => setIsSupersedingMode(true) },
                   ...(currentMonitor && onStopMonitor ? [{ label: MX.stop, icon: 'TrendingUp' as const, onSelect: () => { void onStopMonitor(currentMonitor.id); onClose(); } }] : []),
                   { label: 'بایگانی', icon: 'Archive', onSelect: () => { onArchive(object.id); onClose(); } },
                 ]}
               />
             )}
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
-            {approveMode
-              ? <Button variant="primary" type="button" iconStart="Check" onClick={async () => { if (await onApproveDraft!(object!.id)) onClose(); }}>جایگزینی</Button>
-              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>
-                  {isSupersedingMode ? 'ثبت جایگزینی' : isEditing ? saveLabel : addLabel}
-                </Button>}
+            <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>
+            {confirmedEdit && (
+              // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
+              // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
+              <div className="mb-dialog__foot-row flex flex-col gap-stack-xs" data-testid="draft-choice">
+                <SegmentedControl label="متن تازه" fullWidth value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
+                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.'}</p>
+              </div>
+            )}
           </>
         )
       }
@@ -493,11 +473,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {object?.draft && (
           <Alert intent="info" title="یک تغییر در انتظار تأیید داری">
             <div className="flex flex-col gap-stack-sm">
-              <p className="body-sm text-text-default">{onDraft ? 'بالا پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : 'بالا متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس کنارش:'}</p>
+              <p className="body-sm text-text-default">{/* the notice sits ABOVE the editor (§۴۹): «زیر» is where the text is */}
+                {onDraft ? 'زیر این کادر پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : textChanged ? 'متن فعلی را زیر این کادر عوض کرده‌ای؛ با ذخیره، همان جای این پیش‌نویس را می‌گیرد.' : 'زیر این کادر متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس در برابرش:'}</p>
               {/* once she edits the draft the editor IS the draft: the before/after would show a text she is already changing */}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
-                {onApproveDraft && !approveMode && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={async () => { if (await onApproveDraft(object.id)) onClose(); }}>جایگزینی</Button>}
+                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={async () => { if (await onApproveDraft(object.id)) onClose(); }}>جایگزینی</Button>}
                 {!onDraft && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>}
                 {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={async () => { await onRejectDraft(object.id); onClose(); }}>رد</Button>}
               </div>
@@ -568,24 +549,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
 
-        {isSupersedingMode && (
-          <Card padding="md" className="flex flex-col gap-stack-sm">
-            <TextField
-              label="دلیل جایگزین کردن"
-              value={supersedeReason}
-              onChange={(e) => setSupersedeReason(e.target.value)}
-              placeholder="مثلاً: عدد تازه‌تری پیدا کردم"
-              hint="متن قبلی پاک نمی‌شود و در تاریخچه می‌ماند."
-            />
-          </Card>
-        )}
-        {confirmedEdit && textChanged && (
-          <div className="flex flex-col gap-stack-xs" data-testid="draft-choice">
-            <SegmentedControl label="این تغییر" value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
-            {object?.draft && !onDraft && !applyNow && <p className="body-sm text-text-default">این متن جای پیش‌نویسی را می‌گیرد که منتظر بود.</p>}
-            <p className="body-sm text-text-subtle">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'تا پیش‌نویس را تأیید نکنی، همه‌جا متن فعلی به کار می‌رود.'}</p>
-          </div>
-        )}
         <div>
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
         </div>
@@ -614,7 +577,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {examples.length > 0 && <p className="body-sm text-text-subtle">مثال‌ها همراه این خط قرمز می‌روند تا مرزش روشن باشد.</p>}
           </div>
         )}
-        {isEditing && !isSupersedingMode && reasonAllowed(object!.status) && (
+        {isEditing && reasonAllowed(object!.status) && (
           <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچهٔ نسخه‌ها می‌ماند، نه در متن." />
         )}
         <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />

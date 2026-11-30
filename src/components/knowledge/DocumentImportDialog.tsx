@@ -8,8 +8,9 @@ import { pendingImportFile, setPendingImportFile } from '../../core/addRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import type { DocumentImportResult, DocumentPreviewInfo } from '../../services/dataApi';
 import { mergeWithNext, splitAt } from '../../core/docImportEdit';
+import { hasMarkdown } from '../../core/answerStructure';
 import type { ImportChunk } from '../../core/docImportEdit';
-import { Alert, Badge, Button, Checkbox, Dialog, Switch, Textarea, formatJalaliDate, formatNumber, useToast, Caution } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Switch, Textarea, formatJalaliDate, formatNumber, useToast, Caution } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { reveal } from '../../ui/keyboard';
 
@@ -103,7 +104,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
               <span className="body-sm text-text-subtle">{file ? file.name : 'txt، md، docx یا pdf متنی، تا ۲۵ مگابایت'}</span>
               {file && <Button size="sm" variant="ghost" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ''; }}>برداشتن فایل</Button>}
             </div>
-            <Textarea label={file ? 'یا متن را بچسبان (با فایل انتخاب‌شده کاری ندارد)' : 'یا متن را بچسبان'} dir="auto" rows={9} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)} error={need === 'source' && !file && !text.trim() ? 'یک فایل انتخاب کن یا متنی اینجا بچسبان.' : undefined} hint="متن بی‌تیتر و نامرتب هم درست وارد می‌شود." />
+            <Textarea label={file ? 'یا متن را بچسبان (با فایل انتخاب‌شده کاری ندارد)' : 'یا متن را بچسبان'} rows={9} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)} error={need === 'source' && !file && !text.trim() ? 'یک فایل انتخاب کن یا متنی اینجا بچسبان.' : undefined} hint="متن بی‌تیتر و نامرتب هم درست وارد می‌شود." />
             {managedEnabled && <div><Button size="sm" variant="ghost" iconStart="FolderInput" onClick={onSwitch}>به‌جای این، حافظهٔ ابزار دیگر را وارد کن</Button></div>}
           </div>
         )}
@@ -148,7 +149,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                     {splitting?.id === c.id ? (
                       <div className="flex flex-col gap-stack-xs">
                         <Textarea
-                          label="مکان‌نما را جایی بگذار که تکه از آنجا دو تا شود" dir="auto" rows={6} defaultValue={c.text}
+                          label="مکان‌نما را جایی بگذار که تکه از آنجا دو تا شود" rows={6} defaultValue={c.text}
                           onSelect={(e) => setSplitting({ id: c.id, caret: e.currentTarget.selectionStart })}
                           onClick={(e) => setSplitting({ id: c.id, caret: e.currentTarget.selectionStart })}
                         />
@@ -159,7 +160,8 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                       </div>
                     ) : (
                       <>
-                        <p dir="auto" className="body whitespace-pre-wrap text-text-default">{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</p>
+                        {/* the same view the thought will have in «فکر» (ThinkingList): headings, bullets and tables shown as written, each block in its own direction */}
+                        {hasMarkdown(c.text) ? <Markdown>{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</Markdown> : <p className="body whitespace-pre-wrap text-text-default">{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</p>}
                         <div className="flex flex-wrap gap-inline-sm">
                           {c.text.length > PREVIEW_CHARS && <Button size="sm" variant="ghost" onClick={() => setExpanded((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>{long ? 'بیشتر' : 'کمتر'}</Button>}
                           <Button size="sm" variant="ghost" onClick={() => setSplitting({ id: c.id, caret: 0 })}>دو تکه کن</Button>
