@@ -337,6 +337,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const textChanged = confirmedEdit && (content.trim() !== object!.content.trim() || (title.trim() || guessTitle(content)) !== object!.title || examplesChanged);
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    // ONE way to submit, whatever pressed it (the button, Ctrl/⌘+Enter, Enter in a field): it follows the mode on screen, so
+    // «چند حقیقت» never saves the whole text as one truth (found after PR 153: the shortcut went to the single form)
+    if (many) { void proposeMany(); return; }
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); document.getElementById('context-content')?.focus(); return; }
     if (type === 'Decision' && !expectationOk) { setRecordOpen(true); return; }
@@ -435,8 +438,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             )}
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
             {many
-              ? <Button variant="primary" type="button" loading={saving} disabled={!batch.lines.length} onClick={() => void proposeMany()}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
-              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>}
+              ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length} aria-keyshortcuts="Control+Enter Meta+Enter">{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
+              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} aria-keyshortcuts="Control+Enter Meta+Enter">{isEditing ? saveLabel : addLabel}</Button>}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk

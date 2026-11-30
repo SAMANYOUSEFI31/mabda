@@ -79,6 +79,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   useEffect(() => { if (!touched) setKind(typed?.label.kind ?? (initialKind || guessThoughtKind(text))); }, [text, touched, initialKind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
+    if (busy) return; // a second Ctrl/⌘+Enter while saving: the button is disabled then, the shortcut must be too
     if (batch && onSaveMany) {
       const notes = composeThoughtBatch(lines.map((l) => ({ text: `${l.text} ${tokens}`.trim(), kind: lineKind[l.id] ?? l.kind, nodeId: lineNode[l.id] ?? node })));
       if (!notes.length) return;
