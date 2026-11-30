@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { ADD_DESCRIPTION } from '../../core/addRequest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
 import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
@@ -150,10 +149,9 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); }}
-      description={switcher ? ADD_DESCRIPTION : 'هرچه هنوز از آن مطمئن نیستی: ایده، سؤال، فرض یا تصمیمی که هنوز نگرفته‌ای.'}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
-        <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="بعد از ثبت باز بماند" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
+        <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
     >
@@ -167,17 +165,19 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         <div ref={box} className="flex flex-col gap-stack-xs">
           <MentionTextarea
             label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={onTextChange} objects={objects}
-            placeholder="هر طولی، هر شکلی؛ مرتب نبودنش مشکلی نیست."
+            placeholder="هر طولی، هر شکلی"
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
-            hint={several ? (touch ? undefined : splitMode === 'line' ? 'خط تازه در همین فکر با Shift+Enter، ثبت با Ctrl/⌘+Enter' : 'ثبت با Ctrl/⌘+Enter')
-              : typed || truthTyped ? (touch ? undefined : 'ثبت با Ctrl/⌘+Enter') // the label is already in use: no need to teach it again
-              : touch ? 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». ثبت با Ctrl/⌘+Enter'}
+            // a hint only for what the design cannot show: the typed kind (hidden until taught) and, where a line is a thought, how
+            // to break a line inside one. Ctrl/⌘+Enter lives on the button it presses (its tooltip and aria-keyshortcuts)
+            hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر')
+              : typed || truthTyped ? undefined // the label is already in use: no need to teach it again
+              : 'نوع با «فرض: …»، «سؤال: …»'}
           />
         </div>
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
-            <span>این متن تیتر یا جدول دارد، مثل پاسخ یک ابزار.</span>
+            <span>تیتر یا جدول دارد.</span>
             <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی در «پاسخ ابزار»</Button>
           </p>
         )}
@@ -208,7 +208,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (
               <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
-                <span>«{truthTyped.word}» نوعی از حقیقت است، نه فکر.</span>
+                <span>«{truthTyped.word}» حقیقت است، نه فکر.</span>
                 <Button type="button" size="sm" variant="secondary" onClick={() => onWriteAsTruth(text)}>به‌عنوان {TYPE_CHIP_FA[truthTyped.label.kind]} بنویس</Button>
               </p>
             )}

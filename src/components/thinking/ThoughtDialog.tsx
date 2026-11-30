@@ -95,8 +95,8 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog
-      open={open} onClose={onClose} size="md" title="افزودن فکر" description="هرچه هنوز از آن مطمئن نیستی: ایده، سؤال، فرض یا تصمیمی که هنوز نگرفته‌ای."
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && lines.length === 0)} onClick={save}>{batch ? `ذخیرهٔ ${formatNumber(lines.length)} فکر` : 'ذخیره'}</Button></>}
+      open={open} onClose={onClose} size="md" title="افزودن فکر"
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && lines.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `ذخیرهٔ ${formatNumber(lines.length)} فکر` : 'ذخیره'}</Button></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -104,18 +104,18 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={touch ? (typed ? undefined : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»') : `${typed ? '' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». '}${splitMode === 'line' ? 'خط تازه در همین فکر با Shift+Enter، ' : ''}ذخیره با Ctrl/⌘+Enter`} />
+        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
         </div>
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="thought" />}
         {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         {!batch && !touched && text.trim() && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
-        {batch && <SegmentedControl label="نوع خط‌هایی که نوعشان معلوم نیست" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
+        {batch && <SegmentedControl label="نوع بقیه" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
         <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !batch} />
         {batch && (
           <div className="flex flex-col gap-stack-sm" data-testid="thought-batch-preview">
-            <p className="body-sm text-text-subtle" aria-live="polite">{formatNumber(lines.length)} فکر پیدا شد. نوع هر خط را می‌توانی عوض کنی یا خطی را برداری؛ چیزی ذخیره نشده است.</p>
+            <p className="sr-only" aria-live="polite">{formatNumber(lines.length)} فکر</p>
             <ul className="flex flex-col gap-stack-sm">
               {lines.map((l) => (
                 <li key={l.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised p-inset-sm">

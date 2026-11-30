@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture';
-import { ADD_DESCRIPTION, ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
+import { ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
 import { Button, Dialog } from '../../ui';
@@ -127,9 +127,9 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const { managedEnabled } = useAiStatus(); // extracting from a file is the frozen managed AI: with it off, only «kept» is promised
-  const add = async () => { if (!file) { setErr('هنوز فایلی انتخاب نکرده‌ای.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
+  const add = async () => { if (!file) { setErr('اول یک فایل انتخاب کن.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
   return (
-    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'فایل کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش از آن، سراغ «فایل‌ها» برو.' : 'فایل کنار این بخش می‌ماند.') : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
+    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={!!file} steady={!scoped}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
@@ -138,7 +138,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
           <span id="file-add-label" className="label text-text-default">کدام فایل؟</span>
           <div className="flex flex-wrap items-center gap-inline-md">
             <Button type="button" variant="secondary" iconStart="Upload" aria-describedby="file-add-name" onClick={() => pick.current?.click()}>{file ? 'فایل دیگر' : 'انتخاب فایل'}</Button>
-            <span id="file-add-name" className={file ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{file ? file.name : 'هنوز فایلی انتخاب نشده.'}</span>
+            <span id="file-add-name" className={file ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{file ? file.name : 'فایلی انتخاب نشده'}</span>
           </div>
           <input ref={pick} type="file" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}
@@ -147,8 +147,8 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
             Said only once a readable file is picked, so the plain «keep this file» path stays one step */}
         {file && importableFile(file.name) && (
           <div className="flex flex-wrap items-center gap-inline-xs">
-            <span className="body-sm text-text-subtle">فایل کنار این بخش می‌ماند. می‌خواهی متنش به یادداشت‌های جدا تقسیم شود؟</span>
-            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(file)}>وارد کردن سند به‌جایش</Button>
+            <span className="body-sm text-text-subtle">متنش تکه‌تکه به یادداشت‌ها برود؟</span>
+            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(file)}>وارد کردن سند</Button>
           </div>
         )}
         <NodePickerField label="کجا برود؟" nodes={nodes} value={node} onChange={setNode} />

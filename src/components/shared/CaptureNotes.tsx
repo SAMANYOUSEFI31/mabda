@@ -14,8 +14,8 @@ const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
 
 /** «سؤال» was read from a line that ends with «؟», or the kind came from a typed word; nothing when it is the plain default */
 export function kindNote(text: string, kind: ThinkingKind, typedWord?: string): string | null {
-  if (typedWord) return `نوع از «${typedWord}:» خوانده شد؛ این واژه در متن نمی‌ماند.`;
-  if (kind === 'question' && text.split('\n').some((l) => isQuestionLine(l))) return 'با «؟» پرسیده‌ای؛ برای همین سؤال گذاشته شد.';
+  if (typedWord) return `نوع از «${typedWord}:»؛ این واژه ذخیره نمی‌شود.`;
+  if (kind === 'question' && text.split('\n').some((l) => isQuestionLine(l))) return 'سؤال، چون «؟» دارد.';
   return null;
 }
 
@@ -25,7 +25,7 @@ export const DuplicateNotice: React.FC<{ text: string; thoughts: Thought[]; obje
   const near = useMemo(() => (enabled && !exact && !extra ? findNearDuplicate(text, thoughts, objects) : null), [enabled, exact, extra, text, thoughts, objects]);
   if (exact) return (
     <Alert intent="warning" title="تکراری است">
-      {exact.kind === 'thought' ? 'همین فکر پیش‌تر ثبت شده' : 'همین دانش پیش‌تر ثبت شده'}: «{clip(exact.text)}». اگر باز هم می‌خواهی، اضافه‌اش کن.
+      «{clip(exact.text)}» پیش‌تر ثبت شده.
     </Alert>
   );
   if (extra) return <p className="body-sm text-text-subtle" data-testid="quick-capture-maybe-dup">شاید تکراری باشد: {extra.label}</p>;
