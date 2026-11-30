@@ -72,13 +72,14 @@ export function remarkRelativeHeadings() {
 const compact: Components = {
   // headings INSIDE an item, a card or an answer (remarkRelativeHeadings made the shallowest one level 1): always under the item's
   // own title (headline, 17/600), never as large as it, and every step visibly apart — size first, then weight, then colour —
-  // the way Apple Notes sets Heading / Subheading against its body. Before: h1 = h2, h3 = h4 one pixel under them, h5/h6 plain text
-  h1: ({ children }) => <h5 dir="auto" className="body font-bold text-text-default">{children}</h5>,
-  h2: ({ children }) => <h6 dir="auto" className="body-sm font-bold text-text-default">{children}</h6>,
-  h3: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
-  h4: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
-  h5: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
-  h6: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
+  // the way Apple Notes sets Heading / Subheading against its body. Before: h1 = h2, h3 = h4 one pixel under them, h5/h6 plain text.
+  // The weight is on an inner span: the type role (`.body`) sets its own weight outside the utility layer
+  h1: ({ children }) => <h5 dir="auto" className="body text-text-default"><span className="font-bold">{children}</span></h5>,
+  h2: ({ children }) => <h6 dir="auto" className="body-sm text-text-default"><span className="font-bold">{children}</span></h6>,
+  h3: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h4: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h5: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h6: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
   p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
   ul: ({ children }) => <ul dir="auto" className="body list-outside list-disc ps-inset-xl text-text-default">{children}</ul>,
   ol: ({ children }) => <ol dir="auto" className="mb-ol body list-outside ps-inset-xl text-text-default">{children}</ol>,
@@ -108,9 +109,9 @@ const document: Components = {
   h2: ({ children, id }) => <h3 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-2 mt-stack-xl border-b border-border-subtle pb-inset-sm text-text-default">{children}</h3>,
   // one step smaller at every level (22 · 20 · 18 · 16 bold · 14 bold · 14 subtle): h4 was 18px under an h3 of 17px
   h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-3 mt-stack-lg text-text-default">{children}</h4>,
-  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body font-bold mt-stack-md text-text-default">{children}</h5>,
-  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm font-bold mt-stack-sm text-text-default">{children}</h6>,
-  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm font-semibold text-text-subtle">{children}</h6>,
+  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body mt-stack-md text-text-default"><span className="font-bold">{children}</span></h5>,
+  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm mt-stack-sm text-text-default"><span className="font-bold">{children}</span></h6>,
+  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
   p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
   // a line written _like this_ is document metadata (type · status · version): quiet, not body text
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
