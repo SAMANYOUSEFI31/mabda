@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { persianFold } from '../../core/persianFold';
 import { restatesTitle } from '../../core/persianFold';
 import type { Contradiction } from '../../types';
 import React, { useMemo, useState } from 'react';
@@ -54,9 +55,10 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
     // a section holds its sub-sections (as a folder holds its folders)
     if (selectedNode !== 'all' && !inSelected.has(o.nodeId)) return false;
     if (search.trim()) {
-      const q = search.toLowerCase();
-      const matchTitle = o.title.toLowerCase().includes(q);
-      const matchContent = o.content.toLowerCase().includes(q);
+      // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»
+      const q = persianFold(search.trim());
+      const matchTitle = persianFold(o.title).includes(q);
+      const matchContent = persianFold(o.content).includes(q);
       if (!matchTitle && !matchContent) return false;
     }
     return true;

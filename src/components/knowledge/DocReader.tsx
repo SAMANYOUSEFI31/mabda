@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { copyText } from '../../services/clipboard';
 import { track } from '../../services/usage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OutlineItem } from '../../core/contextMarkdown';
@@ -53,8 +54,8 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
   }, [active]);
 
   const copy = async (text = markdown, what = 'متن Markdown') => {
-    try { await navigator.clipboard.writeText(text); toast.show({ intent: 'success', message: `${what} کپی شد.` }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); }
+    if (await copyText(text)) toast.show({ intent: 'success', message: `${what} کپی شد.` });
+    else toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' });
   };
   const download = (text = markdown, name = fileName) => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -73,8 +74,8 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
   const copyLink = async () => {
     if (!active) return;
     const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${active}`;
-    try { await navigator.clipboard.writeText(url); toast.show({ intent: 'success', message: 'پیوند این بخش کپی شد.' }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد.' }); }
+    if (await copyText(url)) toast.show({ intent: 'success', message: 'پیوند این بخش کپی شد.' });
+    else toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد.' });
   };
 
   // a new document (another tab): go where the address says, else to the top

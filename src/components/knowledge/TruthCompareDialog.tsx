@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { copyText } from '../../services/clipboard';
 import { tehranDay } from '../../core/tehranDate';
 import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -81,8 +82,8 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
 
   const copy = async () => {
     if (!counted) return;
-    try { await navigator.clipboard.writeText(toMarkdown(counted, p.nodes, title, formatNumber, outputs)); toast.show({ intent: 'success', message: 'کپی شد؛ هر جا خواستی بچسبان.' }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی نشد. دوباره امتحان کن.' }); }
+    if (await copyText(toMarkdown(counted, p.nodes, title, formatNumber, outputs))) toast.show({ intent: 'success', message: 'کپی شد؛ هر جا خواستی بچسبان.' });
+    else toast.show({ intent: 'danger', message: 'کپی نشد. دوباره امتحان کن.' });
   };
   const open = (d: TruthDelta) => { const o = byId.get(d.id); if (o) { p.onClose(); p.onOpenObject(o); } };
   const days = compareDays(now);

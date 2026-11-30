@@ -63,6 +63,9 @@ export const COMMANDS: SearchCommand[] = [
   { id: 'go-assets', title: 'رفتن به خروجی‌ها', keywords: ['دارایی', 'خروجی', 'قدیمی', 'ردپا', 'به‌روز'] },
   { id: 'packs', title: 'بسته‌های دانش', keywords: ['کپی', 'بسته'] },
   { id: 'import', title: 'وارد کردن پاسخ ابزار دیگر', keywords: ['چسباندن', 'پاسخ', 'ابزار'] },
+  { id: 'import-doc', title: 'وارد کردن سند', keywords: ['سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },
+  { id: 'templates', title: 'قالب‌های بخش', keywords: ['قالب', 'بخش آماده', 'ساختار'] },
+  { id: 'files', title: 'فایل‌ها', keywords: ['فایل', 'پیوست', 'سند', 'آپلود'] },
 ];
 
 /** extra palette commands from other features («ثبت سریع» …): they register once and show up in the palette next to the built-in ones */

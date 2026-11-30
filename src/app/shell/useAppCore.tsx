@@ -178,7 +178,7 @@ export function useAppCore() {
   const [isPacksOpen, setIsPacksOpen] = useState(false);
   const approvals = useMemo(() => approvalsOf(data?.changes ?? []), [data?.changes]);
   /** «درخواست برای AI»: open + the node it is about ('' = the whole tree) */
-  const [aiRequest, setAiRequest] = useState<{ scopeNodeId: string; kind?: import('../../core/aiRequest').RequestKind; request?: string; thoughtIds?: string[]; scopeNodeIds?: string[]; withChildren?: boolean; extraIds?: string[] } | null>(null);
+  const [aiRequest, setAiRequest] = useState<{ scopeNodeId: string; kind?: import('../../core/aiRequest').RequestKind; request?: string; thoughtIds?: string[]; scopeNodeIds?: string[]; withChildren?: boolean; extraIds?: string[]; /** «درخواست دوباره» of this output */ replaces?: string } | null>(null);
   const [isStarterOpen, setIsStarterOpen] = useState(false);
   const [templateDraft, setTemplateDraft] = useState<{ kind: 'node' | 'workstream'; sourceId: string; name: string } | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -192,6 +192,8 @@ export function useAppCore() {
   const [packTarget, setPackTarget] = useState<PackTarget | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
+  /** «فایل‌ها» of «حقیقت» (its ⋯ and the palette open the same list) */
+  const [filesOpen, setFilesOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [changesOpen, setChangesOpen] = useState(false);
   const [readNodeId, setReadNodeId] = useState<string | null>(null);
@@ -226,5 +228,5 @@ export function useAppCore() {
     setModalDefaultNodeId(nodeId);
     setIsContextModalOpen(true);
   };
-  return { toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
+  return { toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
 }

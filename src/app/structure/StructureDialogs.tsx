@@ -45,6 +45,7 @@ export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApply
       onRename={(nodeId, label, description) => nodeOp(() => dataApi.renameNode(wid, nodeId, { label, description }))}
       relationships={data.relationships}
       onMove={(nodeId, parentId, reason) => nodeOp(() => dataApi.moveNode(wid, nodeId, parentId, undefined, reason))}
+      onReorder={async (nodeId, index) => { await nodeOp(() => dataApi.moveNode(wid, nodeId, nodes.find((n) => n.id === nodeId)?.parentId ?? '', index)); }}
       onDelete={async (nodeId, transferTo, mode) => {
         const r = await attempt(() => dataApi.deleteNode(wid, nodeId, transferTo, mode));
         if (!r) throw new Error('node delete failed');
