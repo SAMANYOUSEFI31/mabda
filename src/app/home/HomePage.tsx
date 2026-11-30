@@ -9,12 +9,7 @@ import { AttentionPanel } from '../../components/home/AttentionPanel';
 import { DueItems } from '../../components/home/DueItems';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
-import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
-import { ProposalInbox } from '../../components/knowledge/ProposalInbox';
-import { ThinkingList } from '../../components/thinking/ThinkingList';
-import { LIMITS } from '../../core/limits';
 import { requestAdd } from '../../core/addRequest';
-import { convertedTo } from '../../core/thinkingMarkers';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
@@ -28,12 +23,12 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ChangesPanel = lazyNamed(() => import('../../components/knowledge/ChangesPanel'), 'ChangesPanel');
 
-export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'canJudge' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueAssumptions' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptProposal' | 'handleAcceptReview' | 'handleCheckContradictions' | 'handleConvertItem' | 'handleDeriveThought' | 'handleHomeAct' | 'handleKeepContradiction' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSaveContextObject' | 'handleSeparateContradiction' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'judgedToday' | 'judging' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setPackTarget' | 'setWeeklyOpen' | 'stale' |  'thinking' | 'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
+export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setWeeklyOpen' | 'stale' |  'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, contradictions, currentWorkspace, data, deliverables, dueAssumptions, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptProposal, handleAcceptReview, handleCheckContradictions, handleConvertItem, handleDeriveThought, handleHomeAct, handleKeepContradiction, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSaveContextObject, handleSeparateContradiction, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, judgedToday, judging, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setPackTarget, setWeeklyOpen, stale,  thinking, vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
+export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the same thoughts the thinking space lists (thoughtItem drops one without a kind), so the counts agree
   const count = spaceTally(workspaceContexts, openThoughts.length);
   // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are
@@ -75,40 +70,15 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
           {/* «انتظار در برابر نتیجه» is not counted on Home (owner decision, docs/ux/decisions.md §۴۲): a verdict that is due waits in
               «منتظر تو» (the due items below), and each expectation is read on its monitored truth */}
 
-          {(thinking.some((i) => (i.kind === 'question' || i.kind === 'open_decision') && !convertedTo(i, workspaceContexts)) || dueAssumptions.length + dueDecisions.length > 0) && (
-            <Card panel id="open-thinking" className="flex flex-col gap-stack-md" aria-label="سؤال‌ها و تصمیم‌های باز">
-              <div className="flex flex-col gap-stack-xs">
-                <h2 className="title-3 text-text-default">سؤال‌ها و تصمیم‌های باز</h2>
-                <p className="body-sm text-text-subtle">سؤال‌ها و تصمیم‌های بازت، از همهٔ بخش‌ها، یک‌جا.</p>
-              </div>
-              <ThinkingList
-                items={thinking.filter((i) => (i.kind === 'question' || i.kind === 'open_decision') && !convertedTo(i, workspaceContexts))}
-                objects={workspaceContexts}
-                nodes={nodes}
-                onConvert={handleConvertItem}
-                onRevise={handleReviseThought}
-                onDerive={handleDeriveThought}
-                onGoToNode={(nodeId) => { setActiveTab('context'); setContextViewMode('doc'); revealWhenThere(`node-${nodeId}`); /* waits until the section is there, like «رفتن به بخش» elsewhere: not a fixed delay */ }}
-              />
-              <DueItems {...dueProps} />
+          {/* «نتیجه چه شد؟»: a decision whose look-back date has come has no other place than here (a due ASSUMPTION waits in «فکر»,
+              with the proposals, the contradictions and the open questions: one thing, one place; Home only points there) */}
+          {dueDecisions.length > 0 && (
+            <Card panel className="flex flex-col gap-stack-md" aria-label="سررسیدها">
+              <DueItems {...dueProps} assumptions={[]} />
             </Card>
           )}
 
           {changesOpen && <Deferred when={changesOpen}><ChangesPanel onCompare={() => setCompare({ mode: 'week' })} open={changesOpen} onToggle={() => setChangesOpen((v) => !v)} changes={data?.changes ?? []} objects={workspaceContexts} relationships={data?.relationships ?? []} deliverables={deliverables} nodes={nodes} onOpenAssets={() => setActiveTab('assets')} /></Deferred>}
-
-          {vf.contradictions && <ContradictionPanel contradictions={contradictions} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
-
-          {vf.proposals && <ProposalInbox
-            objects={workspaceContexts}
-            nodes={nodes}
-            onAccept={handleAcceptProposal}
-            onReplace={handleReplaceWithProposal}
-            onEdit={(o) => openContext(o)}
-            onReject={handleRejectProposal}
-            onOpenImport={() => setIsImportOpen(true)}
-            onOpenPack={() => setPackTarget({ title: currentWorkspace.name })}
-            onOpenMemory={() => setIsMemoryOpen(true)}
-          />}
 
             </div>
           );

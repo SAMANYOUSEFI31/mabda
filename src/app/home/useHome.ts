@@ -88,11 +88,13 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // «وصل کردن»: a truth she already has first, or a new one with the number's name (LinkMetricDialog)
     else if (t.type === 'link-metric') setLinkingMetricId(t.id);
     else if (t.type === 'weekly') setWeeklyOpen(true);
-    else if (t.type === 'contradictions') reveal('contradictions');
-    else if (t.type === 'proposals') reveal('proposal-inbox');
+    // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
+    // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
+    else if (t.type === 'contradictions' || t.type === 'proposals') openThinkingSpace(undefined, ['waiting']);
     else if (t.type === 'thinking') openThinkingSpace();
-    // «N مورد موعد بازبینی دارد» lands on the due items themselves, not on the open questions above them in the same card
-    else reveal('due-items');
+    // «N مورد موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (its details); due assumptions only in «فکر»
+    else if (dueDecisions.length > 0) reveal('due-items');
+    else openThinkingSpace(undefined, ['waiting']);
   };
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];
