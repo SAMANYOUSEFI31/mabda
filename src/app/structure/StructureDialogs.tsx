@@ -76,7 +76,7 @@ export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApply
         })();
       }}
     /></Deferred>
-    <Deferred when={isStarterOpen}><SectionTemplatesDialog open={isStarterOpen} samplesCount={data?.samples?.length ?? 0} onClose={() => setIsStarterOpen(false)} onRemoveAll={() => handleDeleteSamples()} templates={{ workspaceId: wid, nodes, purpose: data?.workspace.purpose, onApply: handleApplyTemplate, onApplyReady: handleApplyStartTemplate }} /></Deferred>
+    <Deferred when={isStarterOpen}><SectionTemplatesDialog key={wid} open={isStarterOpen} samplesCount={data?.samples?.length ?? 0} onClose={() => setIsStarterOpen(false)} onRemoveAll={() => handleDeleteSamples()} templates={{ workspaceId: wid, nodes, purpose: data?.workspace.purpose, onApply: handleApplyTemplate, onApplyReady: handleApplyStartTemplate }} /></Deferred>
     <Dialog
       open={!!templateDraft}
       onClose={() => setTemplateDraft(null)}

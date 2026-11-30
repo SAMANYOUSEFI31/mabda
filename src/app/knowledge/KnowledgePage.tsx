@@ -17,6 +17,7 @@ import { requestAdd } from '../../core/addRequest';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { pageEnterClass, switchPage, useEnterOnChange, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
+import { useAiStatus } from '../../services/aiStatus';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ContextTableView = lazyNamed(() => import('../../components/knowledge/ContextTableView'), 'ContextTableView', { warm: true });
@@ -28,6 +29,8 @@ const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingNoteId' | 'focusNodeId' | 'focusNotes' | 'goFocus' | 'handleAddNote' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleExtractNote' | 'handleProcessFile' | 'handleSplitNote' | 'handleUpdateNote' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openCounts' | 'openThinkingSpace' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'setIsPacksOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
 export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, deliverables, extractingNoteId, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openCounts, openThinkingSpace, quota, renderCanvas, reviewIdSet, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+  // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
+  const { managedEnabled } = useAiStatus();
   // the files are an occasional task (§۵۴ ۱۴): a side panel from «⋯ › فایل‌ها», not a tail under every section
   const [filesOpen, setFilesOpen] = useState(false);
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
@@ -140,7 +143,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onOpenAiRequest={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
               openNotesFor={focusNotes}
               onReorderNode={async (nodeId, index) => { await nodeOp(() => dataApi.moveNode(wid, nodeId, nodes.find((n) => n.id === nodeId)?.parentId ?? '', index)); }}
-              onUploadFile={async (file, nodeId) => { const r = await handleUploadFile(file, nodeId); if (r) toast.show({ intent: 'success', message: 'فایل اضافه شد؛ برای استخراج دانش، در «⋯ › فایل‌ها» پردازشش کن.', action: { label: 'فایل‌ها', onClick: () => setFilesOpen(true) } }); }}
+              onUploadFile={async (file, nodeId) => { const r = await handleUploadFile(file, nodeId); if (r) toast.show({ intent: 'success', message: managedEnabled ? 'فایل اضافه شد؛ برای استخراج دانش، در «⋯ › فایل‌ها» پردازشش کن.' : 'فایل کنار این بخش نگه داشته شد؛ در «⋯ › فایل‌ها» پیدایش می‌کنی.', action: { label: 'فایل‌ها', onClick: () => setFilesOpen(true) } }); }}
               onAddNote={handleAddNote}
               onUpdateNote={handleUpdateNote}
               onDeleteNote={askDeleteNote}
@@ -161,7 +164,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
 
           {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete)
               is an occasional task, so it opens beside the page from «⋯ › فایل‌ها» instead of waiting at the end of a long page */}
-          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description="فایل‌ها منبع‌اند، نه حقیقت: از هر کدام دانش استخراج کن و پیشنهادها را در «فکر» تأیید کن.">
+          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها منبع‌اند، نه حقیقت: از هر کدام دانش استخراج کن و پیشنهادها را در «فکر» تأیید کن.' : 'فایل‌ها منبع‌اند، نه حقیقت: کنار بخش‌شان نگه داشته می‌شوند.'}>
             {filesOpen && <div id="source-files"><PageSuspense><FilesPanel
             files={data.files}
             nodes={nodes}

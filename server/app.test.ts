@@ -13,11 +13,11 @@ const cfg = loadModelsConfig();
 const KEY = 'AIzaSy' + 'x'.repeat(30);
 const AI_USER = 'user-12345678';
 
-async function boot(script: (c: { kind: string; schema?: unknown; prompt: { user: string; prefix?: string } }) => unknown, opts: { admin?: boolean } = {}) {
+async function boot(script: (c: { kind: string; schema?: unknown; prompt: { user: string; prefix?: string } }) => unknown, opts: { admin?: boolean; noKey?: boolean } = {}) {
   const db = openDatabase(':memory:');
   const p = new MockProvider((c) => script(c as never));
   p.models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'];
-  const sessions = new SessionResolver({ managedEnabled: true, managedKey: KEY, cfg, factory: () => p });
+  const sessions = new SessionResolver({ managedEnabled: !opts.noKey, managedKey: opts.noKey ? undefined : KEY, cfg, factory: () => p });
   const service = new AiService({ sessions, cfg });
   const { app } = createApp(db, { sessions, service, admin: opts.admin });
   const server = app.listen(0);
@@ -377,6 +377,16 @@ test('paste import: headings are parsed for free (no model call); the pack marke
     assert.match(r.warning, /سرتیتر/);
     assert.equal((await raw.call('POST', '/workspaces/ws_studio/imports/parse', { text: '   ' })).status, 400);
   } finally { raw.close(); }
+  // a copy with no model at all (the test copy): one calm block, no «failed» and no «try again later» that would never come true
+  const none = await boot(() => decide, { noKey: true });
+  try {
+    await none.call('POST', '/bootstrap', {});
+    const r = (await none.call('POST', '/workspaces/ws_studio/imports/parse', { text: 'فقط یک متن ساده' })).json;
+    assert.equal(r.method, 'raw');
+    assert.equal(r.blocks[0].markdown, 'فقط یک متن ساده');
+    assert.doesNotMatch(r.warning, /انجام نشد|دوباره|در دسترس نیست/);
+    assert.equal(none.p.calls.length, 0, 'no model is called');
+  } finally { none.close(); }
 });
 
 test('semantic contradictions: code picks candidate pairs, the decision layer judges each once (cached per version), the plan and the daily cap apply, resolution keeps history', async () => {
