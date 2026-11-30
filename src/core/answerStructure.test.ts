@@ -78,6 +78,11 @@ test('نشانهٔ Markdown و «ساختار دارد»', () => {
   assert.ok(hasMarkdown('| a | b |\n|---|---|'));
   assert.ok(hasMarkdown('مقدمه\n- مورد'));
   assert.ok(!hasMarkdown('یک فکر ساده؟ با - وسطش'));
+  // what the writing bar makes is shown formatted: a quote, a link, inline code (they were shown raw)
+  assert.ok(hasMarkdown('> «زود بیا»'));
+  assert.ok(hasMarkdown('ببین [سند](https://x.ir)'));
+  assert.ok(hasMarkdown('کلید `API_KEY` است'));
+  assert.ok(!hasMarkdown('قیمت > ۲۰ است و [یادداشت] دارد'));
   assert.ok(looksStructured(CHAT));
   assert.ok(!looksStructured('یک خط\nدو خط'));
 });

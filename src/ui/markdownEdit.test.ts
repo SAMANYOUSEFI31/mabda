@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeFormats, applyEdit, doubleMarker, formatEdit, listEnter } from './markdownEdit.ts';
+import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, listEnter, pasteLink, tableMarkdown } from './markdownEdit.ts';
 
 const run = (op: Parameters<typeof formatEdit>[0], text: string, s: number, e = s) => {
   const ed = formatEdit(op, text, s, e);
@@ -109,4 +109,74 @@ test('her own marker typed after the one the list began: one marker, hers', () =
   assert.equal(doubleMarker('- -', 3), null);
   assert.equal(doubleMarker('- a - ', 6), null);
   assert.equal(doubleMarker('- - x', 5), null);
+});
+
+test('quote: each line, a second press takes it away, an empty line keeps the next paragraph out', () => {
+  const a = run('quote', 'گفت: «زود بیا»\nبعد رفت', 2);
+  assert.equal(a.out, '> گفت: «زود بیا»\n\nبعد رفت');
+  assert.deepEqual([...activeFormats(a.out, 3, 3)], ['quote']);
+  assert.equal(run('quote', '> یک', 3).out, 'یک');
+  assert.equal(run('quote', 'یک\nدو', 0, 6).out, '> یک\n> دو');
+  const e = run('quote', '', 0);
+  assert.equal(e.out, '> ');
+  assert.equal(e.caret, 2);
+});
+
+test('Enter in a quote continues it; on an empty quote line it ends', () => {
+  const ed = listEnter('> الف', '> الف\n', 5)!;
+  assert.equal(applyEdit('> الف\n', ed), '> الف\n> ');
+  const end = listEnter('> الف\n> ', '> الف\n> \n', 8)!;
+  assert.equal(applyEdit('> الف\n> \n', end), '> الف\n\n');
+});
+
+test('link: words get the address part selected; an address gets the caret for its words; nothing gives []', () => {
+  const a = run('link', 'این سند را ببین', 4, 7);
+  assert.equal(a.out, 'این [سند](https://) را ببین');
+  assert.equal(a.sel, 'https://');
+  const u = run('link', 'https://mabda.ir', 3);
+  assert.equal(u.out, '[](https://mabda.ir)');
+  assert.equal(u.caret, 1);
+  const n = run('link', 'الف ', 4);
+  assert.equal(n.out, 'الف [](https://)');
+  assert.equal(n.caret, 5);
+});
+
+test('a URL pasted over words makes a link, never over an address, a line break or inside a link', () => {
+  const ed = pasteLink('سند ما', 0, 3, 'https://x.ir/a ')!;
+  assert.equal(applyEdit('سند ما', ed), '[سند](https://x.ir/a) ما');
+  assert.equal(pasteLink('سند', 0, 0, 'https://x.ir'), null);
+  assert.equal(pasteLink('سند', 0, 3, 'متن'), null);
+  assert.equal(pasteLink('https://a.ir', 0, 12, 'https://x.ir'), null);
+  assert.equal(pasteLink('یک\nدو', 0, 5, 'https://x.ir'), null);
+});
+
+test('code: a word inline, several lines fenced, a second press takes it away', () => {
+  assert.equal(run('code', 'کد API است', 4).out, 'کد `API` است');
+  const f = run('code', 'a\nb', 0, 3);
+  assert.equal(f.out, '```\na\nb\n```');
+  assert.equal(run('code', f.out, 0, f.out.length).out, 'a\nb');
+});
+
+test('table: on an empty line it takes it, after a sentence it comes below with empty lines around', () => {
+  const a = run('table', 'الف\n', 4);
+  assert.equal(a.out, 'الف\n\n| ستون ۱ | ستون ۲ |\n| --- | --- |\n|  |  |\n|  |  |');
+  assert.equal(a.sel, 'ستون ۱');
+  const b = run('table', 'الف\nب', 1);
+  assert.equal(b.out, 'الف\n\n| ستون ۱ | ستون ۲ |\n| --- | --- |\n|  |  |\n|  |  |\n\nب');
+});
+
+test('Tab: a sub-item by the width of the marker above, a numbered first child starts at 1; Shift+Tab back', () => {
+  const t = '- الف\n- ب';
+  assert.ok(canIndent(t, 7, 7));
+  assert.ok(!canIndent('متن', 1, 1));
+  const a = run('indent', t, 8);
+  assert.equal(a.out, '- الف\n  - ب');
+  assert.equal(run('outdent', a.out, 10).out, t);
+  assert.equal(run('indent', '1. الف\n2. ب', 10).out, '1. الف\n   1. ب');
+  assert.equal(run('indent', '- الف', 3).out, '- الف', 'the first item has nothing to be a child of');
+});
+
+test('a table from a spreadsheet', () => {
+  assert.equal(tableMarkdown([['نام', 'قیمت'], ['چای', '۲۰|۳۰'], ['', '']]), '| نام | قیمت |\n| --- | --- |\n| چای | ۲۰\\|۳۰ |');
+  assert.equal(tableMarkdown([['تنها']]), null);
 });

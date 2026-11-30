@@ -27,8 +27,11 @@ const clip = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : 
 /** «۲. بازاریابی 🚀» → «بازاریابی»: numbering, emoji and trailing punctuation are not part of a heading's name */
 export const headingName = (s: string) => plain(s).replace(/^[\d۰-۹٠-٩]+[.)\-–—:]\s*/, '').replace(/[\p{Extended_Pictographic}\u{FE0F}]/gu, '').replace(/[:：.،؛]+$/, '').trim();
 
-/** Markdown that is more than plain sentences (a table, a list, a code block, a heading, bold): worth rendering as Markdown */
-export const hasMarkdown = (s: string) => /(^|\n)\s*\|.*\|\s*(\n|$)|(^|\n)\s*(?:[-*+]|\d+[.)])\s+\S|```|\*\*[^*\n]+\*\*|(^|\n)#{1,6}\s/.test(s);
+/**
+ * Markdown that is more than plain sentences (a table, a list, a code block, a heading, bold, a quote, a link, inline code): worth
+ * rendering as Markdown. Every structure the writing bar makes is here, so what she made is shown as she made it (§۶۲).
+ */
+export const hasMarkdown = (s: string) => /(^|\n)\s*\|.*\|\s*(\n|$)|(^|\n)\s*(?:[-*+]|\d+[.)])\s+\S|```|\*\*[^*\n]+\*\*|(^|\n)#{1,6}\s|(^|\n)\s*>\s?\S|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|`[^`\n]+`/.test(s);
 
 /** the text has a shape worth cutting along (two or more items, or a table): used to offer «بخش‌بندی» on a pasted text */
 export function looksStructured(text: string): boolean {
