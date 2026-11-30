@@ -79,7 +79,7 @@ try {
     assert.ok(marker, 'the pack marker links the answer');
     assert.ok((await api(`/workspaces/${wid}/packs`)).packs.some((p) => p.id === marker), 'the request is recorded');
 
-    await dlg.getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'وارد کردن پاسخ ابزار دیگر' }).click();
+    await dlg.getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'وارد کردن پاسخ' }).click();
     const imp = page.getByRole('dialog').filter({ hasText: 'وارد کردن پاسخ ابزار دیگر' });
     await imp.waitFor();
     await imp.getByLabel('پاسخ AI').fill(`نقل‌قول‌ها: «فریلنسرهای طراح»\n\n## Asset: گزارش ممیزی\nطرح با خط قرمز «بدون تخفیف» جور است.\n\n## Question: بودجه چقدر است؟\nلازم دارم.`);

@@ -7,7 +7,8 @@ import type { IconName } from './Icon.tsx';
 
 /** `pinned`: the page's main job (Outputs' «درخواست برای ابزار دیگر»). It stays a visible button where the head is narrow too, in
  *  the title's row before «⋯», instead of folding into it: what a page is for is not an occasional step (HIG: the main action of a
- *  bar is shown; Divar, Digikala keep it on the bar). At most one per page */
+ *  bar is shown; Divar, Digikala keep it on the bar). One keeps its words on a phone; two or more are icon buttons there at once (two
+ *  labelled buttons pushed «⋯» off a 390px head): the label is the icon's name and tooltip */
 export interface PageAction { label: string; icon: IconName; onSelect: () => void; pinned?: boolean }
 
 /**
@@ -58,7 +59,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
           </h1>
         </div>
         {tools && <span className={`mb-page-head__tools flex min-w-space-0 shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
-        {pinned.length > 0 && <span className={`mb-page-head__overflow--narrow mb-page-head__pinned shrink-0 ${toolsEnd && tools ? '' : 'ms-auto'}`}>{pinned.map((a) => <span key={a.label} className="contents"><Button className="mb-page-head__pinned-text" size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button><IconButton className="mb-page-head__pinned-icon" icon={a.icon} label={a.label} variant="secondary" onClick={a.onSelect} /></span>)}</span>}
+        {pinned.length > 0 && <span className={`mb-page-head__overflow--narrow mb-page-head__pinned inline-flex shrink-0 items-center gap-inline-xs ${pinned.length > 1 ? 'mb-page-head__pinned--many' : ''} ${toolsEnd && tools ? '' : 'ms-auto'}`}>{pinned.map((a) => <span key={a.label} className="contents"><Button className="mb-page-head__pinned-text" size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button><IconButton className="mb-page-head__pinned-icon" icon={a.icon} label={a.label} variant="secondary" onClick={a.onSelect} /></span>)}</span>}
         {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || pinned.length ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
       </div>
       {(views || actions.length > 0 || more.length > 0) && (

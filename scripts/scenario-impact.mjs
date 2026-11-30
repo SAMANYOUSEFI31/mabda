@@ -71,7 +71,7 @@ async function scenario(width, tag) {
 
   step('tree: user node under «محتوا», rename a node of the default start, a note and «استخراج»');
   await page.getByRole('button', { name: 'کارهای بخش محتوا و بازاریابی' }).click();
-  await page.getByRole('menuitem', { name: 'افزودن زیربخش' }).click();
+  await page.getByRole('menuitem', { name: 'زیربخش' }).click();
   await page.getByLabel('نام بخش').fill('کمپین پاییز');
   await page.getByRole('button', { name: 'افزودن بخش' }).click();
   await page.getByRole('dialog').getByText('مربی دانش').first().waitFor(); // the Coach opens for the new node
