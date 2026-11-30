@@ -60,7 +60,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
       description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="ghost" onClick={onSwitch}>وارد کردن سند خودم</Button><Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={run}>استخراج پیشنهادها</Button></>}
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="ghost" onClick={onSwitch}>وارد کردن سند خودم</Button><Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={run}>پیدا کردن پیشنهادها</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
         <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">

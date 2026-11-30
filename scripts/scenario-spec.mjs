@@ -60,7 +60,7 @@ try {
   await page.getByText('خانه: استودیو').waitFor();
   step('Context Coach right after creating a node');
   await nav('حقیقت');
-  await page.getByRole('button', { name: 'عملیات بخش محتوا و بازاریابی' }).click();
+  await page.getByRole('button', { name: 'کارهای بخش محتوا و بازاریابی' }).click();
   await page.getByRole('menuitem', { name: 'افزودن زیربخش' }).click();
   await page.getByLabel('نام بخش').fill('کمپین عرضه');
   await page.getByLabel('توضیح کوتاه (اختیاری)').fill('مشتری خوب می‌خواهیم');

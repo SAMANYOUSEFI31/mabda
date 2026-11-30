@@ -106,13 +106,13 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           label="نوع"
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'تمام انواع' }, ...CONTEXT_TYPE_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
         />
         <Select
           label="وضعیت"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
         {facetNames.length > 0 && (
           <Select
@@ -139,13 +139,13 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           label="نوع"
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'تمام انواع' }, ...CONTEXT_TYPE_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
         />
         <Select
           label="وضعیت"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
         {facetNames.length > 0 && (
           <Select

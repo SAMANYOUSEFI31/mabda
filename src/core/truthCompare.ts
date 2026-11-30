@@ -197,7 +197,7 @@ export function affectedOutputs(c: TruthComparison, deliverables: Array<Pick<Gen
 export function summarySentence(c: TruthComparison, fa: (n: number) => string = String): string {
   const parts = [
     c.counts.added ? `${fa(c.counts.added)} افزوده` : '', c.counts.changed ? `${fa(c.counts.changed)} تغییر` : '', c.counts.removed ? `${fa(c.counts.removed)} حذف` : '',
-    c.counts.moved ? `${fa(c.counts.moved)} جابه‌جا` : '', c.counts.reach ? `${fa(c.counts.reach)} تغییر در جای اعمال` : '',
+    c.counts.moved ? `${fa(c.counts.moved)} جابه‌جا` : '', c.counts.reach ? `${fa(c.counts.reach)} تغییر در جای اثر` : '',
   ].filter(Boolean);
   return parts.length ? parts.join('، ') : 'چیزی عوض نشده است.';
 }

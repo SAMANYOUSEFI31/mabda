@@ -90,7 +90,7 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
   scope: 'مال بخش دیگری است',
   child: 'زیربخشی که انتخاب نشده',
   expired: 'قدیمی شده',
-  overridden: 'در این بخش اعمال نمی‌شود (کنار گذاشته شده)',
+  overridden: 'در این بخش به کار نمی‌رود (کنار گذاشته شده)',
   facet: 'بُعد دیگری دارد',
   status: 'تأییدنشده؛ تیکش نخورده',
   assumption: 'فرض است؛ تیکش نخورده',

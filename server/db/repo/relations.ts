@@ -90,7 +90,7 @@ export const relationsMethods = {
       if (r.targetId === fromId) add(r.sourceId, toId);
       if (r.sourceId === fromId) add(toId, r.targetId);
     }
-    // CORE-09: exceptions («اینجا اعمال نشود») follow the new version too, so replacing a red line does not silently switch it
+    // CORE-09: exceptions («این‌جا به کار نرود») follow the new version too, so replacing a red line does not silently switch it
     // back on in the sub-section that was excepted. Only where the exception still makes sense (overrideProblem: the excepting
     // item must sit below the one it excepts); an edge that no longer fits is not invented.
     const nodes = this.listNodes(s);

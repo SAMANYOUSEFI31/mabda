@@ -28,7 +28,7 @@ interface Props {
   onOpenAssets?: () => void;
 }
 
-const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'حذف شد', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اعمالش عوض شد' };
+const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'حذف شد', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
 const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'danger', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
 
@@ -179,7 +179,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     {mode === 'pending' && <Checkbox label="در این فرض بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
                                     {range && (() => { const why = reasonFor([d.id, d.before?.id ?? d.id, d.after?.id ?? d.id], p.changes, range.a, range.b); return why ? <p className="body-sm text-text-subtle" data-testid="change-reason">دلیل: {why}</p> : null; })()}
                                     {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{labelOf(p.nodes, d.before!.nodeId, '؟')}» به «{labelOf(p.nodes, d.after!.nodeId, '؟')}»</p>}
-                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا اعمال می‌شود.' : 'حالا فقط در همین بخش اعمال می‌شود.'}</p>}
+                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در همین بخش به کار می‌رود.'}</p>}
                                     {d.diff && d.before && d.after && <BeforeAfter before={`${d.before.title}\n${d.before.content}`} after={`${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}
                                     {d.kinds.includes('removed') && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}

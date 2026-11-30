@@ -5,7 +5,7 @@
  *   «بر آن تکیه دارد»   A depends_on B                (source A, target B)
  *   «روی آن اثر دارد»   B depends_on A                (the same relation, the other direction)
  *   «جایگزینِ آن است»   A supersedes B
- *   «اینجا اعمال نشود»  A overrides B   (the UI never says «استثنا»: forbidden-words list)                  (only when A sits in a sub-section of B's section)
+ *   «این‌جا به کار نرود»  A overrides B   (the UI never says «استثنا»: forbidden-words list)                  (only when A sits in a sub-section of B's section)
  * «ساخته‌شده از» and «تبدیل‌شده به» are written by the system (a thought converted, an output built) — never by hand: a hand-drawn
  * one could claim an origin that never happened.
  *

@@ -40,7 +40,7 @@ test('مقایسه: افزوده، حذف، تغییر با diff، جابه‌ج
   assert.deepEqual(c.counts, { added: 1, removed: 1, changed: 1, moved: 1, reach: 1, total: 5 });
   assert.ok(c.deltas.find((d) => d.id === 'edit')!.diff!.some((s) => s.kind === 'add' && s.text.includes('۵')));
   assert.equal(c.deltas.find((d) => d.id === 'keep'), undefined, 'only spacing differs');
-  assert.equal(summarySentence(c, String), '1 افزوده، 1 تغییر، 1 حذف، 1 جابه‌جا، 1 تغییر در جای اعمال');
+  assert.equal(summarySentence(c, String), '1 افزوده، 1 تغییر، 1 حذف، 1 جابه‌جا، 1 تغییر در جای اثر');
   assert.equal(summarySentence({ deltas: [], counts: { added: 0, removed: 0, changed: 0, moved: 0, reach: 0, total: 0 } }), 'چیزی عوض نشده است.');
 });
 

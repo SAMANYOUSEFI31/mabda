@@ -111,7 +111,7 @@ try {
     await reselect();
     await nav('حقیقت', 'حقیقت');
     await radio('ساختار');
-    await page.getByRole('button', { name: 'عملیات بخش کارگاه' }).click();
+    await page.getByRole('button', { name: 'کارهای بخش کارگاه' }).click();
     await page.getByRole('menuitem', { name: 'حذف' }).click();
     const dd = page.getByRole('dialog').last();
     await dd.getByTestId('node-delete').waitFor();
