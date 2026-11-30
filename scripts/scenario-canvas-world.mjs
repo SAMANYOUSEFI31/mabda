@@ -261,7 +261,7 @@ try {
     const before0 = await pos(nA.id);
     if (mobile) { // a phone: the same thing from the «⋯» menu, in 44px buttons (the in-stage header scales with the zoom)
       await toolbar.getByRole('button', { name: 'بیشتر', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'جابه‌جا کردن یک بخش…' }).click();
+      await page.getByRole('menuitem', { name: 'جابه‌جایی بخش…' }).click();
       { const sel = page.getByTestId('frame-dialog').getByRole('combobox').first(); const v = await sel.evaluate((el, id) => [...el.options].find((o) => o.value.startsWith(`${id}|`))?.value, ship); await sel.selectOption(v); } // a frame is one group of a section's cards: its value is `<section>|<first card>`
       await page.getByTestId('frame-dialog').getByRole('button', { name: 'پایین‌تر' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).first().click();

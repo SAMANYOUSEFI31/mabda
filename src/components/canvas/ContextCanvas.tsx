@@ -882,20 +882,21 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const moreItems: MenuItem[] = [
           // grouped like a well-made menu (decisions.md §۳۲): an unnamed first group of what is made here, then named groups
           // for arranging and for files, and help last; zoom joins on a phone, where its buttons are not in the bar
-          ...(mode === 'thinking' ? [{ label: 'یادداشت آزاد روی بوم', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'کارت حقیقت را کنار فکرها بیاور…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }, { divider: true, heading: 'چیدمان' } as const] : []),
+          ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت حقیقت…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
+          { divider: true, heading: 'چیدمان' },
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
-          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جا کردن یک بخش…', icon: 'FolderTree' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
+          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی بخش…', icon: 'FolderTree' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
           // the free board is arranged by her hand: tidying keeps her order and every section, one frame each, and is undone with «واگرد»
           layoutEff === 'free'
-            ? { label: 'مرتب کن (هر بخش در یک قاب)', icon: 'LayoutGrid', disabled: !scene.items.some((i) => !i.unplaced), onSelect: tidy }
+            ? { label: 'مرتب کردن', icon: 'LayoutGrid', disabled: !scene.items.some((i) => !i.unplaced), onSelect: tidy }
             : { label: 'چیدمان خودکار (پاک کردن ترتیب دستی)', icon: 'LayoutGrid', onSelect: () => { void (async () => { setBusy(true); try { await p.onAutoLayout(); } finally { setBusy(false); } })(); } },
-          { label: aboutOpen ? 'بستن توضیح این چیدمان' : 'این چیدمان چیست؟', icon: 'CircleHelp', onSelect: () => setAboutOpen((v) => !v) },
+          { label: aboutOpen ? 'بستن توضیح' : 'توضیح چیدمان', icon: 'CircleHelp', onSelect: () => setAboutOpen((v) => !v) },
           { divider: true, heading: 'فایل JSON Canvas' },
           { label: 'خروجی گرفتن', icon: 'Download', onSelect: exportCanvas },
           { label: 'وارد کردن', icon: 'Upload', onSelect: () => fileInput.current?.click() },
-          { divider: true },
+          { divider: true, heading: 'کمک و نمایش' },
           { label: 'میان‌برها (؟)', icon: 'Keyboard', onSelect: () => setHelpOpen(true) },
-          ...(fullscreen ? [{ label: 'تمام‌صفحهٔ مرورگر (اختیاری)', icon: 'Maximize' as const, onSelect: browserFullscreen }] : []),
+          ...(fullscreen ? [{ label: 'تمام‌صفحهٔ مرورگر', icon: 'Maximize' as const, onSelect: browserFullscreen }] : []),
   ];
   const addLabel = mode === 'thinking' ? 'افزودن فکر' : 'افزودن حقیقت';
   const addHere = () => requestAdd({ kind: mode === 'thinking' ? 'thought' : 'truth', scoped: true });
@@ -911,12 +912,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         <Popover label="گزینه‌های نما" align="end" trigger={<IconButton icon="Filter" label={`گزینه‌های نما${optionsCount ? ` (${formatNumber(optionsCount)} روشن)` : ''}`} />}>{options}</Popover>
         <IconButton icon="Plus" label={addLabel} onClick={addHere} />
         <Menu label="بیشتر" align="end" trigger={<IconButton icon="Ellipsis" label="بیشتر" />} items={[
+          { divider: true, heading: 'روی بوم' },
           { label: 'متناسب‌سازی', icon: 'Fullscreen', onSelect: fitAll },
           { label: 'واگرد', icon: 'Undo2', disabled: !canUndo(hist) || busy, onSelect: () => void doUndo() },
           { label: 'از نو', icon: 'Redo2', disabled: !canRedo(hist) || busy, onSelect: () => void doRedo() },
-          ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن (دو کارت را پشت‌سرهم بزن)', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
-          ...(layouts.length > 1 ? [{ divider: true, heading: 'چیدمان بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
-          { divider: true },
+          ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
+          ...(layouts.length > 1 ? [{ divider: true, heading: 'نمای بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
           ...moreItems,
         ]} />
       </div>
@@ -941,11 +942,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         <IconButton id="canvas-fs" icon="Maximize" label="تمام‌صفحه (F)" aria-pressed={fullscreen} onClick={() => setFullscreen(true)} />
         <span className="ms-auto">
           <Menu label="بیشتر" align="end" trigger={<IconButton icon="Ellipsis" label="بیشتر" />} items={[
+            { divider: true, heading: 'روی بوم' },
             { label: 'واگرد', icon: 'Undo2', disabled: !canUndo(hist) || busy, onSelect: () => void doUndo() },
             { label: 'از نو', icon: 'Redo2', disabled: !canRedo(hist) || busy, onSelect: () => void doRedo() },
-            ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن (دو کارت را پشت‌سرهم بزن)', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
-            ...(layouts.length > 1 ? [{ divider: true, heading: 'چیدمان بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
-            { divider: true },
+            ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
+            ...(layouts.length > 1 ? [{ divider: true, heading: 'نمای بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
             ...moreItems,
           ]} />
         </span>
@@ -959,7 +960,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       {search}
       <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
       {!lineage && (isMobile
-        ? <IconButton icon="Link2" label="وصل کن (دو کارت را پشت‌سرهم بزن)" aria-pressed={connectMode} onClick={toggleConnect} />
+        ? <IconButton icon="Link2" label="وصل کن" aria-pressed={connectMode} onClick={toggleConnect} />
         : <Button size="sm" variant={connectMode ? 'secondary' : 'ghost'} iconStart="Link2" aria-pressed={connectMode} onClick={toggleConnect}>وصل کن</Button>)}
       <span className="flex items-center gap-inline-xs" role="group" aria-label="واگرد و از نو">
         <IconButton icon="Undo2" label="واگرد (Ctrl+Z)" disabled={!canUndo(hist) || busy} onClick={() => void doUndo()} />

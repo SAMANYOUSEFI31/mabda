@@ -476,8 +476,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @media (hover:hover){.mb-menu__item:hover:not(:disabled){background:var(--interaction-hover)}}
 .mb-menu__item.is-danger,.mb-menu__item.is-danger .mb-icon{color:var(--text-danger)}
 .mb-menu__item:disabled{color:var(--text-disabled);cursor:not-allowed}
-.mb-menu__sep{block-size:var(--border-width-thin);margin-block:var(--space-1);background:var(--border-subtle)}
-.mb-menu__head{padding-inline:var(--inset-md);padding-block:var(--space-1) 0;color:var(--text-subtle)}
+.mb-menu__sep{flex-shrink:0;block-size:var(--border-width-thin);margin-block:var(--space-1);background:var(--border-default)}
+.mb-menu__head{flex-shrink:0;padding-inline:var(--inset-md);padding-block:var(--space-1) 0;color:var(--text-subtle)}
 
 /* ---------- Alert / Toast ---------- */
 .mb-alert{display:flex;align-items:flex-start;gap:var(--inline-md);padding:var(--inset-lg);border-radius:var(--card-radius);border:var(--border-width-thin) solid}
@@ -1002,6 +1002,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-page-head__pinned-icon{display:none}
 /* a pinned step in a compact head becomes its icon button, as a phone's navigation bar shows its actions (HIG); its label is its name */
 @container mb-frame (max-width: 20.98rem){ .mb-page-head__pinned-text{display:none} .mb-page-head__pinned-icon{display:inline-flex} }
+/* two pinned steps (Outputs: the request and the answer) do not both fit with their words beside the title and «⋯» on a phone: both are icons there */
+@container mb-frame (max-width: 53.98rem){ .mb-page-head__pinned--many .mb-page-head__pinned-text{display:none} .mb-page-head__pinned--many .mb-page-head__pinned-icon{display:inline-flex} }
 .mb-page-head__tools .mb-btn__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-page-head__context{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
@@ -1029,7 +1031,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-dialog-layer:not(.is-alert) .mb-dialog__foot > [data-cancel]{display:none}
   .mb-dialog-layer:not(.is-alert) .mb-dialog__foot:not(:has(> :not([data-cancel]))){display:none}
   html[data-keyboard] .mb-dialog__desc,html[data-keyboard] .mb-dialog__grab{display:none}
-  html[data-keyboard] .mb-dialog-layer:not(.is-alert) .mb-dialog__foot{flex-wrap:nowrap;padding-block:var(--space-2)}
+  html[data-keyboard] .mb-dialog-layer:not(.is-alert) .mb-dialog__foot{padding-block:var(--space-2)}
+  html[data-keyboard] .mb-dialog-layer:not(.is-alert) .mb-dialog__foot:not(:has(> .mb-dialog__foot-row)){flex-wrap:nowrap}
+  /* a foot with a choice row (the draft/replace choice, §۶۰) keeps wrapping: the choice stays a full row of its own above the buttons
+     (nowrap squeezed it to a 120px column beside them). Only its sentence steps aside, as the sheet's own line does: the two labels say it */
+  html[data-keyboard] .mb-dialog__foot-row > p{display:none}
   html[data-keyboard] .mb-dialog-layer:not(.is-alert) .mb-dialog__foot > :is(.mb-btn--primary,.mb-btn--danger-bold){flex:0 0 auto}
 }
 /* a group whose parts are boxes (a contradiction and its two sides) is a plain part of the page at every width: its parts are the

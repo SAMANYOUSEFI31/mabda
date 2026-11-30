@@ -156,14 +156,17 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   align="end"
                   trigger={<IconButton icon="Ellipsis" size="sm" label="کارهای بیشتر برای فکر" />}
                   items={[
+                    // a short menu: two groups told apart by a line only, then the quiet way out (overlays.md «منو»); the words are what it does,
+                    // the thought is the menu's own context. First what changes the thought or makes something from it
+                    ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
+                    ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
-                    ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش از این فکر', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
-                    // the way back to where the thought lives in the truth (Thinking → Truth): now and then, so under «بیشتر»
-                    ...(onGoToNode && it.nodeId ? [{ label: 'دیدن این بخش در حقیقت', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
+                    ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
+                    // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
+                    { divider: true },
+                    ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در حقیقت', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
                     ...(!done && it.id && onThinkWithAi ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => { if (it.id) onThinkWithAi([it.id]); } }] : []),
-                    ...(it.id ? [{ label: 'باز کردن تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
-                    ...(!done && onRevise ? [{ label: 'بازنگری متن، نوع یا «دربارهٔ»', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
-                    ...(!done && onDerive ? [{ label: 'ساخت فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
+                    ...(it.id ? [{ label: 'تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
                     // the quiet way out of the list for a thought that no longer matters (an assumption has its own: «غلط بود»)
                     ...(!done && it.id && onSetAside && it.kind !== 'assumption' ? [{ divider: true as const }, { label: 'کنار گذاشتن', icon: 'Archive' as const, onSelect: () => onSetAside(it) }] : []),
                   ]}
