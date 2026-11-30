@@ -156,7 +156,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     if (!data) return 0;
     // what the page's «منتظر تو» holds, contradictions included: the badge and the page count the same things
     const v = thinkingSpace({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, contradictions: p.contradictions });
-    return v.waiting.length + v.contradictions.length + v.thoughts.length;
+    // a due assumption moved from `thoughts` to `due` (listed once, on top): it is still waiting for her
+    return v.waiting.length + v.contradictions.length + v.due.length + v.thoughts.length;
   }, [data, workspaceContexts, nodes, thinking, p.contradictions]);
 
   const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;

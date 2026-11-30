@@ -61,6 +61,7 @@ test('scenario: change the audience → assets become stale with a reason → re
     // the user changes the audience
     const edit = await t.call('PATCH', '/workspaces/ws_studio/objects/ctx_audience', { content: 'مدیران محصول استارتاپ‌ها' });
     assert.equal(edit.json.object.version, 2);
+    assert.ok(edit.json.changes.some((c: any) => c.objectId === 'ctx_audience' && c.toVersion === 2), 'the edit\'s change comes back with it («قبل و بعد» without a reload)');
     assert.ok(edit.json.impact.count >= 2, 'the seeded asset and the new one both used the audience');
     const ids = edit.json.stale.map((s: any) => s.deliverableId);
     assert.ok(ids.includes('del_new') && ids.includes('del_inst_1'));

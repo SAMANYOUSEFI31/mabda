@@ -11,6 +11,7 @@ import { track } from '../../services/usage';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
+import { mergeChanges } from '../../core/mergeChanges';
 
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
@@ -60,7 +61,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (existing) {
       const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
       if (!r) return undefined;
-      patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale }));
+      patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
       if (opts?.asDraft) toast.show({ intent: 'success', message: r.object.draft ? 'پیش‌نویس ذخیره شد؛ خروجی‌ها و بسته‌ها هنوز متن تأییدشده را می‌بینند. در «فضای فکر» تأییدش کن.' : 'پیش‌نویس برداشته شد؛ متن تأییدشده همان است.' });
       else showImpact(r.impact);
       return r.object;
@@ -77,7 +78,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   const handlePatchObject = async (id: string, p: Parameters<typeof dataApi.updateObject>[2]) => {
     const r = await attempt(() => dataApi.updateObject(wid, id, p));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale }));
+    patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, id, r.changes) }));
     showImpact(r.impact);
     return r.object;
   };
