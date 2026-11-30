@@ -88,7 +88,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [res, setRes] = useState<ImportParseResult | null>(null);
-  const [blocks, setBlocks] = useState<Array<ParsedBlock & { done?: string }>>([]);
+  const [blocks, setBlocks] = useState<Array<ParsedBlock & { done?: string; asOutput?: boolean }>>([]);
   const [choice, setChoice] = useState<Record<string, Choice>>({});
   /** the thoughts the pasted request was made from (its marker), read when the answer is split */
   const [fromThoughts, setFromThoughts] = useState<string[]>([]);
@@ -144,7 +144,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
-  const mark = (id: string, done: string) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done } : b)));
+  const mark = (id: string, done: string, asOutput = false) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, asOutput } : b)));
   const at = () => new Date().toISOString();
   const titleOf = (id?: string) => objects.find((o) => o.id === id)?.title ?? '';
 
@@ -218,7 +218,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}),
     };
     setSavingAsset(b.id);
-    try { if (await onSaveAsset(asset)) mark(b.id, 'در خروجی‌ها ذخیره شد'); } finally { setSavingAsset(null); }
+    try { if (await onSaveAsset(asset)) mark(b.id, 'در خروجی‌ها ذخیره شد', true); } finally { setSavingAsset(null); }
   };
 
   const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
@@ -255,10 +255,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
         )}
         <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگر" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
-          <div className="sm:flex-1">
+          {/* only a space that has a «بسته» asks which one: with none, the only answer is «هیچ‌کدام» and the question is noise */}
+          {packs.length > 0 && <div className="sm:flex-1">
             <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} />
-          </div>
-          <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
+          </div>}
+          {/* one primary per view: before the split it is «جدا کردن», after it the step that saves («انجام هر N مورد») */}
+          <Button variant={res && ready.length > 1 ? 'secondary' : 'primary'} loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
         </div>
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={parse}>دوباره</Button>}>{error}</Alert>}
 
@@ -268,12 +270,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
               <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} مورد</Badge>
               {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>همه یک فکر بماند</Button>}
-              {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : <Caution>بستهٔ این جواب معلوم نیست؛ با همهٔ دانش مقایسه شد</Caution>}
+              {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : packs.length > 0 ? <Caution>بستهٔ این جواب معلوم نیست؛ با همهٔ دانش مقایسه شد</Caution> : null}
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
             {ready.length > 1 && (
               <div className="flex flex-wrap items-center gap-inline-sm" data-testid="apply-all">
-                <Button size="sm" variant="secondary" iconStart="Check" loading={busy} onClick={applyAll}>انجام هر {formatNumber(ready.length)} مورد</Button>
+                <Button size="sm" variant="primary" iconStart="Check" loading={busy} onClick={applyAll}>انجام هر {formatNumber(ready.length)} مورد</Button>
                 <span className="body-sm text-text-subtle">موردهای «تکراری» و «نادیده» ثبت نمی‌شوند.</span>
               </div>
             )}
@@ -283,7 +285,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                 <div key={b.id} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                     <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
-                      {b.done && <Badge icon={false}>{KIND_FA[b.kind]}</Badge>}
+                      {/* the kind it was saved as; an output is not «ایده», whatever the split guessed */}
+                      {b.done && !b.asOutput && <Badge icon={false}>{KIND_FA[b.kind]}</Badge>}
                       <span className="label min-w-space-0 text-text-default">{b.title}</span>
                     </div>
                     {b.done ? <Badge icon="Check">{b.done}</Badge> : (

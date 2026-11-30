@@ -9,7 +9,7 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import { flatten, treeIndent } from '../../core/nodeTree';
 import { KIND_LABEL } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
-import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Spinner, TextField, Textarea, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Spinner, TextField, Textarea, formatNumber, useToast, wordCount } from '../../ui';
 import type { Explain } from '../../core/scopeExplain';
 import { ClosedSection } from '../shared/ClosedSection';
 import { ScopeExplain } from './ScopeExplain';
@@ -124,11 +124,11 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             {preview && (
               <>
                 <div className="flex flex-wrap items-center gap-inline-xs" aria-live="polite">
-                  <Badge intent="neutral" icon="Hash">حدود {formatNumber(preview.tokens)} توکن</Badge>
+                  <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(preview.markdown))} واژه</Badge>
                   <Badge icon={false}>{formatNumber(preview.explain.items.length)} مورد می‌آید</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(preview.explain.skipped.length)} نمی‌آید</Badge>
                 </div>
-                {preview.tokens > 6000 && <Alert intent="warning">بسته بلند است (حدود {formatNumber(preview.tokens)} توکن). بخش‌ها را کمتر کن یا «زیربخش‌ها» را بردار.</Alert>}
+                {preview.tokens > 6000 && <Alert intent="warning">بسته بلند است. بخش‌ها را کمتر کن یا «زیربخش‌ها» را بردار.</Alert>}
                 <ScopeExplain explain={preview.explain} onOpenObject={onOpenObject ? openObject : undefined} />
                 <ClosedSection title="متن دقیقی که کپی می‌شود">
                   <Textarea label="متن بسته (فقط‌خواندنی)" rows={10} readOnly value={preview.markdown} className="code bidi-plain" />

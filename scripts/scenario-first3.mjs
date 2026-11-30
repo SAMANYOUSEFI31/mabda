@@ -90,7 +90,7 @@ try {
     await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر', exact: true }).first().click();
     const dlg = page.getByRole('dialog');
     await dlg.getByLabel('درخواستت را در یک خط بنویس').fill('مخاطب اصلی ما کیست؟');
-    await dlg.getByRole('button', { name: 'کپی برای استفاده در هر ابزار' }).click();
+    await dlg.getByRole('button', { name: 'کپی', exact: true }).click();
     await page.getByText(/کپی شد/).first().waitFor();
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /mabda-pack:/);
     await noMachineWords('AI request');

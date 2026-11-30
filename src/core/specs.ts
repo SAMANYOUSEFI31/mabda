@@ -76,7 +76,7 @@ export const PROJECT_START: StartTemplate = {
 
 /** «بدون قالب»: no starting branches, for any kind of space; one plain place so the first thing written has somewhere to sit */
 export const BLANK_START: StartTemplate = {
-  schema: TEMPLATE_SCHEMA, id: 'blank', version: 1, title: 'بدون قالب', description: 'یک بخش؛ بقیه را خودت می‌سازی',
+  schema: TEMPLATE_SCHEMA, id: 'blank', version: 1, title: 'خالی', description: 'یک بخش؛ بقیه را خودت می‌سازی',
   nodes: [leaf('notes', 'نوشته‌ها', 'هر چه درست است؛ بخش‌ها را بعد خودت می‌سازی')],
   samples: [],
 };

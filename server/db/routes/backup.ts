@@ -7,13 +7,23 @@ import express from 'express';
 import type { RouteContext } from './context.ts';
 import { exportWorkspace, restoreWorkspace } from '../workspaceBackup.ts';
 
+/**
+ * The file's name says whose space it is, in her words: «مبدأ-زندگی من-2026-11-30.json» (RFC 6266/5987 `filename*`, which every
+ * current browser reads), with a plain-letters name for an old one. A Persian name used to become «mabda-----2026-11-30.json».
+ */
+export function backupDisposition(name: string, slug: string | undefined, day: string): string {
+  const clean = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  const full = `مبدأ-${clean(name) || 'فضا'}-${day}.json`;
+  const ascii = `mabda-${(slug ?? '').replace(/[^A-Za-z0-9_-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'space'}-${day}.json`;
+  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(full)}`;
+}
+
 export function registerBackupRoutes(ctx: RouteContext): void {
   const { repo, clock, router, scopeOf, wrap, userOf } = ctx;
   router.get('/workspaces/:wid/backup', wrap((req, res) => {
     const s = scopeOf(req);
     const b = exportWorkspace(repo, s, clock());
-    const name = `mabda-${(b.workspace.slug || 'workspace').replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 40) || 'workspace'}-${tehranDay(b.exportedAt)}.json`;
-    res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+    res.setHeader('Content-Disposition', backupDisposition(b.workspace.name, b.workspace.slug, tehranDay(b.exportedAt)));
     res.setHeader('Cache-Control', 'no-store');
     res.json(b);
   }));

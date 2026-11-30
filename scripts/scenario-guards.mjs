@@ -659,7 +659,7 @@ try {
     await guard('[390] personal is offered personal templates only, with its default chosen and its preview shown', async () => {
       assert.ok((await preview()).includes('دربارهٔ من'));
       assert.equal(await dlg.getByRole('radio', { name: /فروشگاه آنلاین/ }).count(), 0, 'a shop offered in a personal space');
-      assert.ok(await dlg.getByRole('radio', { name: /بدون قالب/ }).isChecked() === false);
+      assert.ok(await dlg.getByRole('radio', { name: /^خالی/ }).isChecked() === false);
     });
     await guard('[390] work → «فروشگاه آنلاین» changes the preview; its examples go to «ارسال و پرداخت», not the first section', async () => {
       await dlg.getByRole('radio', { name: 'کسب‌وکار' }).click();

@@ -11,6 +11,7 @@ import { ContextObject, GeneratedDeliverable, ThoughtKind, Workspace, Workstream
 import { approvalsOf } from '../../core/versionHistory';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { defaultNodeId } from '../../core/nodeTree';
+import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '../../ui';
@@ -19,6 +20,11 @@ import { errText } from '../shared';
 import type { SpaceKind } from '../../core/thinkingSpace';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
+
+/** the space she was last in, on this device (a pointer, not data: the server stays the source of truth) */
+const LAST_SPACE_KEY = 'mabda.space';
+const readLastSpace = () => { try { return localStorage.getItem(LAST_SPACE_KEY); } catch { return null; } };
+const rememberLastSpace = (id: string) => { try { localStorage.setItem(LAST_SPACE_KEY, id); } catch { /* private mode: the newest own space opens */ } };
 
 export function useAppCore() {
   const toast = useToast();
@@ -40,7 +46,7 @@ export function useAppCore() {
     try {
       const list = await dataApi.bootstrap();
       setWs(list);
-      setCurrentWorkspaceId((cur) => (list.some((w) => w.id === cur && !w.archivedAt) ? cur : list.find((w) => !w.archivedAt)?.id ?? ''));
+      setCurrentWorkspaceId((cur) => openingSpace(list, cur || readLastSpace()));
       setBoot({ status: 'ready' });
     } catch (e) {
       setBoot({ status: 'error', message: errText(e) });
@@ -64,7 +70,7 @@ export function useAppCore() {
     }
   }, [setWs]);
   // switching spaces keeps the page she was on until the new one arrives (patterns.md §5: nothing jumps, no full-screen wait)
-  useEffect(() => { if (currentWorkspaceId) void reload(currentWorkspaceId); }, [currentWorkspaceId, reload]);
+  useEffect(() => { if (currentWorkspaceId) { void reload(currentWorkspaceId); rememberLastSpace(currentWorkspaceId); } }, [currentWorkspaceId, reload]);
   // back to a tab that was hidden for a while (the laptop after the phone, the phone after a call): the space is read again,
   // quietly. A failed read keeps what is on screen and says nothing — it is not something she asked for.
   useEffect(() => {
@@ -84,7 +90,7 @@ export function useAppCore() {
   const liveWorkspaces = workspaces.filter((w) => !w.archivedAt);
   const currentWorkspace = (data?.workspace.id === currentWorkspaceId ? data.workspace : undefined) ?? liveWorkspaces.find((w) => w.id === currentWorkspaceId) ?? liveWorkspaces[0];
   // the workspace she was in was archived or deleted: go to another one (or to the empty start)
-  useEffect(() => { if (boot.status === 'ready' && currentWorkspaceId && !liveWorkspaces.some((w) => w.id === currentWorkspaceId)) { setData(null); setCurrentWorkspaceId(liveWorkspaces[0]?.id ?? ''); } }, [workspaces, currentWorkspaceId, boot.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (boot.status === 'ready' && currentWorkspaceId && !liveWorkspaces.some((w) => w.id === currentWorkspaceId)) { setData(null); setCurrentWorkspaceId(openingSpace(liveWorkspaces)); } }, [workspaces, currentWorkspaceId, boot.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d ? fn(d) : d));
   const wid = currentWorkspaceId;
 

@@ -9,7 +9,7 @@ import { templatePreview, templatesFor } from '../../core/spaceTemplates';
  * What a new space is for, and the tree it starts with: two choices, not one (decisions §۵۹).
  *  • «این فضا برای چیست؟» picks the wording and WHICH start templates are offered (a personal space is never offered a shop).
  *  • «ساختار شروع» picks the tree, with a live preview of the sections it makes; the kind's default is already chosen and
- *    «بدون قالب» is always the last option. On the first-run screen the list stays folded behind «ساختار دیگر» (Hick): the default
+ *    «خالی» (no starting branches; was «بدون قالب», but «قالب» is not the interface word) is always the last option. On the first-run screen the list stays folded behind «ساختار دیگر» (Hick): the default
  *    and its preview are shown, one tap starts.
  *  • grey examples, only for a template that has them and only when she ticks the box (her own space starts clean, §۳۷).
  * The choices travel with the form as hidden fields (`purpose`, `startTemplate`, `withSamples`); the server checks them again.
@@ -46,7 +46,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
             <span className="label text-text-default">ساختار شروع: {chosen.title}</span>
-            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر یا بدون قالب</Button>}
+            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر</Button>}
           </div>
         )}
         <div className="flex flex-col gap-stack-md">

@@ -271,3 +271,10 @@ test('AI-PROMPT-OVERRIDES: an exception names the rule it sets aside when both a
   assert.ok(!inside.markdown.includes('overrides="'));
   assert.ok(!inside.markdown.includes(OVERRIDES_RULE));
 });
+
+test('a title made from the first sentence is not written twice in a row', () => {
+  const objects = [...base().objects, o('c_rx', { type: 'Constraint', title: 'هیچ دارویی را بدون نسخه مصرف نمی‌کنم', content: 'هیچ دارویی را بدون نسخه مصرف نمی‌کنم.', nodeId: 'offer' })];
+  const md = buildAiRequest(base({ objects })).markdown;
+  assert.equal(md.split('هیچ دارویی را بدون نسخه مصرف نمی‌کنم').length - 1, 1);
+  assert.match(md, /مخاطب اصلی\nفریلنسرهای طراح/, 'a title of its own still comes first');
+});

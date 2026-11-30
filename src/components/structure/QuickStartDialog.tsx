@@ -11,7 +11,7 @@ import { asAiError, generateDeliverableApi } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
-import { Alert, Badge, Button, Checkbox, Dialog, Markdown, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
 import { clientId } from '../../core/ids';
 import { copyText } from '../../services/clipboard';
 
@@ -228,7 +228,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                 <h3 className="headline text-text-default">بستهٔ دانش تو آماده است</h3>
                 <div className="flex flex-wrap items-center gap-inline-sm">
                   <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
-                  <Badge intent="neutral" icon={false}>حدود {formatNumber(pack.tokens)} توکن</Badge>
+                  <Badge intent="neutral" icon={false}>{formatNumber(wordCount(pack.markdown))} واژه</Badge>
                 </div>
                 <ol className="body flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
                   <li>کپی کن.</li>

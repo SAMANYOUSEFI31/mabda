@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FALLBACK_TITLE, guessTitle, guessType, kindSign } from './knowledgeGuess';
+import { FALLBACK_TITLE, guessTitle, guessType, kindSign, previewLine } from './knowledgeGuess';
 
 test('red line: only an explicit prohibition, and the words are said back', () => {
   for (const t of ['بازگشت وجه ممنوع است', 'تخفیف بالای ۲۰ درصد مجاز نیست', 'اجازه نداریم اطلاعات مشتری را بفروشیم', 'تحت هیچ شرایطی پیام شبانه نمی‌فرستیم', 'به هیچ وجه بدون قرارداد شروع نمی‌کنیم']) assert.equal(guessType(t), 'Constraint', t);
@@ -61,4 +61,20 @@ test('a habit said as a rule is asked about with its words, never set; a past, a
   assert.deepEqual(kindSign('هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم'), { type: 'Constraint', word: 'هرگز … نمی\u200cدهیم', sure: false });
   assert.equal(kindSign('نباید قبل از ۹ تماس بگیریم')?.sure, false);
   for (const t of ['هرگز نمی‌دانستیم', 'هیچ‌وقت نمی‌توانیم همه را راضی کنیم', 'هرگز نمی‌خواهیم شعبه بزنیم', 'هرگز به شیراز نرفته‌ام', 'شاید نباید قیمت را بالا ببریم', 'نباید می‌رفتیم']) assert.equal(kindSign(t), null, t);
+});
+
+test('previewLine: a heading and its list on one line without the list signs', () => {
+  assert.equal(previewLine('سلامت\n- هر روز ۸ لیوان آب بنوش.\n- **پنی‌سیلین** نه.'), 'سلامت؛ هر روز ۸ لیوان آب بنوش. پنی‌سیلین نه.');
+  assert.equal(previewLine('یک فکر ساده'), 'یک فکر ساده');
+  assert.equal(previewLine('اول\n\n\nدوم'), 'اول؛ دوم');
+});
+
+test('a number that IS the text is kept in the title; only list and heading signs go', () => {
+  assert.equal(guessTitle('۲۰ درصد درآمد ماهانه را پس‌انداز کن.'), '۲۰ درصد درآمد ماهانه را پس‌انداز کن');
+  assert.equal(guessTitle('30 دقیقه پیاده‌روی'), '30 دقیقه پیاده‌روی');
+  assert.equal(guessTitle('3.5 کیلو قهوه در ماه'), '3.5 کیلو قهوه در ماه');
+  assert.equal(guessTitle('-5 درجه یعنی یخبندان'), '-5 درجه یعنی یخبندان');
+  assert.equal(guessTitle('1. اول این'), 'اول این');
+  assert.equal(guessTitle('- مورد'), 'مورد');
+  assert.equal(guessTitle('## تیتر'), 'تیتر');
 });

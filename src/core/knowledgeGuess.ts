@@ -71,7 +71,9 @@ export const FALLBACK_TITLE = 'دانش تازه';
 
 /** the words of a line without its Markdown: «**پررنگ**» → «پررنگ»، «[متن](نشانی)» → «متن»، «`کد`» → «کد» */
 export const plainLine = (line: string): string => line
-  .replace(/^[\s#>*\-+•\d۰-۹.)]+/, '')
+  // only the SIGNS before a line (heading #, quote >, bullet, «۱.» / «1)» list number): a number that is the text itself stays
+  // («۲۰ درصد درآمد …» used to become «درصد درآمد …», and «-5 درجه» «درجه»)
+  .replace(/^\s*(?:(?:#{1,6}|>|[-*+•])\s+|[\d۰-۹٠-٩]{1,3}[.)]\s+)*/, '')
   .replace(/!\[([^\]\n]*)\]\([^)\s]*\)/g, '$1')
   .replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, '$1')
   .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
@@ -79,6 +81,14 @@ export const plainLine = (line: string): string => line
   .replace(/`([^`\n]+)`/g, '$1')
   .replace(/\*\*|__|~~|`/g, '')
   .trim();
+
+/**
+ * A text of several lines on ONE line (a list row on «خانه»): each written line without its Markdown signs; a line that ends a
+ * sentence is followed by a space, any other by «؛». HTML folds a newline into a space, so «سلامت\n- هر روز …» used to read
+ * «سلامت - هر روز …», the list's dash in the middle of a sentence.
+ */
+export const previewLine = (text: string): string => text.replace(/\r/g, '').split('\n').map(plainLine).filter(Boolean)
+  .reduce((out, line) => (out ? `${out}${/[.!؟?:؛…]$/.test(out) ? ' ' : '؛ '}${line}` : line), '');
 
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}/;

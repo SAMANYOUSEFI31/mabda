@@ -57,3 +57,11 @@ test('1B-3.1: the summary counts every kind of work in the review: due items ans
   assert.match(all, /۲ خروجی/);
   assert.ok(!weeklySummaryText({ accepted: 0, due: 1, numbers: 0, outputs: 2 }).includes('خروجی'), 'the outputs line belongs to what she confirmed');
 });
+
+test('reviewDue: a space never reviewed asks only a week after it was made, not after its first truth', () => {
+  const some = { total: 1 };
+  const now = new Date('2026-03-10T12:00:00Z');
+  assert.equal(reviewDue(null, some, now, '2026-03-10T11:55:00Z'), false, 'made five minutes ago');
+  assert.equal(reviewDue(null, some, now, '2026-03-02T12:00:00Z'), true, 'made over a week ago');
+  assert.equal(reviewDue('2026-03-09T12:00:00Z', some, now, '2026-01-01T00:00:00Z'), false, 'the last review wins over the space date');
+});

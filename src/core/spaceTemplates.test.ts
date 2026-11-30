@@ -9,7 +9,7 @@ import { quickStartQuestions } from './quickStartSummary';
 const PURPOSES = ['personal', 'work', 'project', 'other'] as const;
 const BUSINESS = /کسب‌وکار|کسب و کار|مشتری|بازاریابی|فروش|برند|آفر/;
 
-test('the kind of space and its tree are two choices: every kind offers its default first and «بدون قالب» last (decisions §۵۹)', () => {
+test('the kind of space and its tree are two choices: every kind offers its default first and «خالی» (the blank start) last (decisions §۵۹)', () => {
   for (const p of PURPOSES) {
     const list = templatesFor(p);
     assert.equal(list[0].id, startTemplateFor(p).id, p);
