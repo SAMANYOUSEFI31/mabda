@@ -35,6 +35,8 @@ interface Props {
   initialScopes?: string[];
   initialWithChildren?: boolean;
   initialExtraIds?: string[];
+  /** «درخواست دوباره» of an output: its id travels with the request, so the answer can update it instead of making a twin */
+  replaces?: string;
   thoughts?: NoteThinkingItem[];
   onClose: () => void;
   onOpenImport: () => void;
@@ -61,7 +63,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialExtraIds, thoughts = [], onClose, onOpenImport, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -129,7 +131,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     try {
       // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
       let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
-      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId, record: true }); return r.markdown; });
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');

@@ -58,7 +58,9 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     const scopeIds = Array.isArray(b.scopeNodeIds) ? b.scopeNodeIds.filter((x): x is string => typeof x === 'string').slice(0, 40) : typeof b.scopeNodeId === 'string' && b.scopeNodeId ? [b.scopeNodeId] : [];
     const where = scopeIds.length ? scopeIds.map((id) => repo.listNodes(s).find((n) => n.id === id)?.label ?? '').filter(Boolean).join('، ').slice(0, 60) : `کل ${ws.name}`;
     // what was asked, kept with the record so «درخواست دوباره» opens the same request (kind, line, sections), not an empty one
-    const spec = { kind: b.kind, request, scopeNodeIds: scopeIds, withChildren: typeof b.withChildren === 'boolean' ? b.withChildren : undefined, extraIds: Array.isArray(b.extraIds) ? b.extraIds.filter((x): x is string => typeof x === 'string').slice(0, 200) : [] };
+    // «درخواست دوباره» of an output: the answer is offered as an update of that output (only one of this space's own)
+    const replaces = typeof b.replaces === 'string' && repo.getDeliverable(s, b.replaces) ? b.replaces : undefined;
+    const spec = { kind: b.kind, request, scopeNodeIds: scopeIds, withChildren: typeof b.withChildren === 'boolean' ? b.withChildren : undefined, extraIds: Array.isArray(b.extraIds) ? b.extraIds.filter((x): x is string => typeof x === 'string').slice(0, 200) : [], ...(replaces ? { replaces } : {}) };
     if (record && !repo.getPack(s, wanted)) repo.savePack(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, wanted);
     res.json({ ...r, packId: wanted, recorded: record });
   }));
@@ -103,6 +105,6 @@ export function registerPacksRoutes(ctx: RouteContext): void {
           : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن یک‌جا آمد؛ هر تکه را خودت جدا کن.`;
       }
     }
-    res.json({ blocks, method, warning, packId: pack?.id ?? null, packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, usedContext: pack?.refs ?? [], ledger: repo.listLedger(s) });
+    res.json({ blocks, method, warning, packId: pack?.id ?? null, packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, packReplaces: pack?.request?.replaces ?? null, usedContext: pack?.refs ?? [], ledger: repo.listLedger(s) });
   }));
 }

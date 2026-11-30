@@ -47,6 +47,8 @@ interface Props {
   /** an update of knowledge that already exists: a DRAFT on it (the person approves it later), never an overwrite */
   onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason: string }) => Promise<boolean>;
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
+  /** the space's outputs: an answer to «درخواست دوباره» of one of them updates it (the request carried its id) */
+  deliverables?: GeneratedDeliverable[];
   /** a question of the answer (or a paragraph she keeps) → a thought in a section: hers, never truth, so no approval (quiet: one toast) */
   onSaveThought?: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
   /** «بخش تازه»: makes the section an item goes to (once per name, before the item is saved); resolves its id, or null */
@@ -74,7 +76,7 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
+const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
   const toast = useToast();
   // opened as «افزودن › پاسخ ابزار»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
@@ -195,8 +197,18 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
 
   /** the block being saved as an asset: a second click while it saves must not make a second asset */
   const [savingAsset, setSavingAsset] = useState<string | null>(null);
+  // «درخواست دوباره» of an output: the answer UPDATES that output (its text, what it was made from, «N بار بازسازی»), so it stops
+  // being «به‌روز نیست» and no second copy sits beside it. Once; any further block is saved as an output of its own
+  const [replaced, setReplaced] = useState(false);
+  const target = !replaced && res?.packReplaces ? deliverables.find((d) => d.id === res.packReplaces && !d.archivedAt) : undefined;
   const toAsset = async (b: ParsedBlock) => {
     if (savingAsset) return;
+    if (target) {
+      const updated: GeneratedDeliverable = { ...target, content: b.markdown, usedContext: res?.usedContext ?? [], rebuildCount: (target.rebuildCount ?? 0) + 1, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}) };
+      setSavingAsset(b.id);
+      try { if (await onSaveAsset(updated)) { setReplaced(true); mark(b.id, `خروجی «${clip(target.title, 40)}» به‌روز شد`); } } finally { setSavingAsset(null); }
+      return;
+    }
     // an Asset block answering a pack made for a specific output counts as that output (unlocks what depends on it)
     const forOutput = b.kind === 'asset' && res?.packDeliverableId && res.packSpecId;
     const asset: GeneratedDeliverable = {
@@ -279,7 +291,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                         {ctx && <Button size="sm" variant="secondary" iconStart="Check" loading={applying === b.id} disabled={busy || (!!applying && applying !== b.id)} onClick={() => void applyOne(b)}>{c?.action === 'update' ? 'ساخت پیش‌نویس' : c?.action === 'new' ? (tk ? 'به فکر بفرست' : 'پیشنهاد بده') : 'تأیید انتخاب'}</Button>}
                         {splitKind(b.markdown, b.atom) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
                         {/* a kind only guessed (a plain answer, «همه یک فکر بماند») is not hers: the answer may well be the output she asked for */}
-                        {(!isThoughtKind(b.kind) || b.kindGuessed) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
+                        {(!isThoughtKind(b.kind) || b.kindGuessed) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>{target ? `به‌روز کردن «${clip(target.title, 24)}»` : 'ذخیره به‌عنوان خروجی'}</Button>}
                         <Button size="sm" variant="ghost" iconStart="X" onClick={() => setBlocks((bs) => bs.filter((x) => x.id !== b.id))}>حذف</Button>
                       </div>
                     )}

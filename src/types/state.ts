@@ -107,6 +107,8 @@ export interface ImportParseResult {
   packTitle: string | null;
   packSpecId: string | null;
   packDeliverableId: string | null;
+  /** the output this answer was asked again for («درخواست دوباره»): saving updates it in place */
+  packReplaces?: string | null;
   /** the Context versions the pack contained — the lineage of anything saved from this answer */
   usedContext: import('./index').UsedContextRef[];
   ledger: import('./index').LedgerEntry[];
