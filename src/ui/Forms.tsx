@@ -13,17 +13,20 @@ const SIZE_CLS: Record<Size, string> = { sm: 'mb-field__input--sm', md: '', lg: 
 interface FieldShellProps {
   id: string; label?: ReactNode; required?: boolean; hint?: ReactNode; error?: ReactNode;
   disabled?: boolean; className?: string; children: ReactNode; counter?: ReactNode; personal?: boolean;
+  labelEnd?: ReactNode;
 }
 
-export function FieldShell({ id, label, required, hint, error, disabled, className, children, counter, personal = false }: FieldShellProps) {
+export function FieldShell({ id, label, required, hint, error, disabled, className, children, counter, personal = false, labelEnd }: FieldShellProps) {
+  const lab = label && (
+    <label htmlFor={id} className="mb-field__label label">
+      <UiText personal={personal}>{label}</UiText>
+      {required && <span className="mb-field__req" aria-hidden="true"> *</span>}
+    </label>
+  );
   return (
     <div className={cx('mb-field', error && 'is-invalid', disabled && 'is-disabled', className)}>
-      {label && (
-        <label htmlFor={id} className="mb-field__label label">
-          <UiText personal={personal}>{label}</UiText>
-          {required && <span className="mb-field__req" aria-hidden="true"> *</span>}
-        </label>
-      )}
+      {/* a control that belongs to the whole field (Textarea «پیش‌نمایش», GitHub's Write / Preview) sits at the end of its label row */}
+      {labelEnd ? <div className="flex items-center justify-between gap-inline-sm">{lab}{labelEnd}</div> : lab}
       {children}
       <div className="mb-field__foot">
         {error ? (
@@ -70,16 +73,18 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   label: ReactNode; hint?: ReactNode; error?: ReactNode; forceState?: ForceState; personal?: boolean;
   /** what sits right under the box, above the hint (the structure bar and its preview: MentionTextarea) */
   below?: ReactNode;
+  /** a control for the whole field at the end of the label row («پیش‌نمایش»: MentionTextarea) */
+  labelEnd?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
-export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, ref, ...rest }: TextareaProps) {
+export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, ref, ...rest }: TextareaProps) {
   const auto = useId();
   const fid = id || auto;
   const [len, setLen] = useState(String(value ?? defaultValue ?? '').length);
   const counter = maxLength ? <span className="mb-field__count caption" aria-live="polite">{formatNumber(len)} / {formatNumber(maxLength)}</span> : null;
   return (
-    <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter}>
+    <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter} labelEnd={labelEnd}>
       <textarea
         ref={ref} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}

@@ -64,7 +64,9 @@ const compact: Components = {
   li: ({ children }) => <li className="ps-inset-xs">{children}</li>,
   strong: ({ children }) => <strong className="font-bold text-text-default">{children}</strong>,
   em: ({ children }) => <span className="font-semibold">{children}</span>, // no italics in Persian typography
-  blockquote: ({ children }) => <blockquote dir="auto" className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
+  // no dir="auto" here: its paragraphs carry their own, and `auto` skips children that have one, so a Persian quote was read as
+  // LTR and its rule sat on the left. It takes the page's direction; each line inside keeps its own (§۶۲)
+  blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
   hr: () => <hr className="mb-divider" />,
   a: ({ href, children }) => <Link href={href} external>{children}</Link>,
   code: ({ children }) => <code dir="ltr" className="code rounded-indicator bg-bg-neutral-subtle px-inset-xs">{children}</code>,
@@ -97,7 +99,7 @@ const document: Components = {
     const rest = hit[1] === 'truth' ? text.replace(`، ${hit[0]}`, '') : text;
     return <span className="body-sm inline-flex items-center gap-inline-sm text-text-subtle"><Nuqta state={hit[1]} size="sm" />{rest}</span>;
   },
-  blockquote: ({ children }) => <blockquote dir="auto" className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
+  blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
 };
 const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
 
