@@ -58,7 +58,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
             <li key={key} ref={rowRef(key)} aria-busy={isPendingNote(n.id) || undefined} className={cx(entering && 'mb-appear', 'flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md')}>
               {editing?.id === n.id ? (
                 <>
-                  <MentionTextarea label="ویرایش یادداشت" rows={3} value={editing.text} onValueChange={(t) => setEditing({ ...editing, text: t })} objects={objects} />
+                  <MentionTextarea label="ویرایش یادداشت" structure="lists" rows={3} value={editing.text} onValueChange={(t) => setEditing({ ...editing, text: t })} objects={objects} />
                   <div className="flex justify-end gap-inline-xs">
                     <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>انصراف</Button>
                     <Button size="sm" variant="secondary" disabled={!editing.text.trim()} onClick={async () => { if ((await onUpdate(n.id, editing.text.trim(), editing.base)) !== false) setEditing(null); }}>ذخیره</Button>
@@ -91,7 +91,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
         </ul>
       )}
 
-      <MentionTextarea label="یادداشت تازه" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder={managedEnabled ? 'هر چیزی که هنوز شکل نگرفته؛ بعداً می‌شود از آن فکر و دانش بیرون کشید.' : 'هر چیزی که هنوز شکل نگرفته.'} hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک دانش نام ببر." />
+      <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder={managedEnabled ? 'هر چیزی که هنوز شکل نگرفته؛ بعداً می‌شود از آن فکر و دانش بیرون کشید.' : 'هر چیزی که هنوز شکل نگرفته.'} hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک دانش نام ببر." />
       <div className="flex justify-end">
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>

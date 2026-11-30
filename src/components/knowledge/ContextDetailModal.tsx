@@ -40,7 +40,7 @@ import { MonitorFields, MonitorPanel, clearPendingMonitorLink, monitorDraftOf, m
 import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
-import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Markdown, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
+import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 
@@ -498,6 +498,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           onValueChange={(v) => { setContent(v); if (contentError && v.trim()) setContentError(''); }}
           objects={allObjects}
           selfId={object?.id}
+          // heading, list, bold and a readable preview right at the box; the preview that sat under «جزئیات بیشتر» is gone (§۶۱)
+          structure="full"
           placeholder="مثلاً: جلسهٔ هفتگی دوشنبه‌هاست. / به بادام‌زمینی حساسیت دارم. / بودجهٔ این کار ۲۰ میلیون است."
         />
         <TextField
@@ -703,12 +705,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </div>
         )}
 
-            {content.trim() && (
-              <div className="flex flex-col gap-stack-xs">
-                <span className="label text-text-default">پیش‌نمایش متن</span>
-                <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{content}</Markdown></div>
-              </div>
-            )}
           </div>
         )}
       </form>

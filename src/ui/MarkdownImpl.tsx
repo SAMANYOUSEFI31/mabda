@@ -60,7 +60,7 @@ const compact: Components = {
   h4: ({ children }) => <h4 dir="auto" className="headline text-text-default">{children}</h4>,
   p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
   ul: ({ children }) => <ul dir="auto" className="body list-outside list-disc ps-inset-xl text-text-default">{children}</ul>,
-  ol: ({ children }) => <ol dir="auto" className="body list-outside list-decimal ps-inset-xl text-text-default">{children}</ol>,
+  ol: ({ children }) => <ol dir="auto" className="mb-ol body list-outside ps-inset-xl text-text-default">{children}</ol>,
   li: ({ children }) => <li className="ps-inset-xs">{children}</li>,
   strong: ({ children }) => <strong className="font-bold text-text-default">{children}</strong>,
   em: ({ children }) => <span className="font-semibold">{children}</span>, // no italics in Persian typography
