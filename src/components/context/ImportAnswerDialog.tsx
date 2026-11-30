@@ -22,7 +22,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Te
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
-import { ADD_DESCRIPTION, addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
+import { addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
@@ -241,7 +241,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       size={switchable ? 'md' : 'xl'}
       steady={switchable}
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
-      description={switchable ? ADD_DESCRIPTION : 'جواب را همان‌طور که گرفتی بچسبان. جای هر مورد پیشنهاد می‌شود و تا تأیید نکنی چیزی ثبت نمی‌شود.'}
+      description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
       footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -249,14 +249,14 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
         {/* she talked freely in her own tool: one prompt for the end of that chat, so the answer comes back in these headings */}
         {!res && (
           <div className="flex flex-col gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md sm:flex-row sm:items-center" data-testid="summary-prompt">
-            <p className="body-sm min-w-space-0 flex-1 text-text-subtle">گفتگو را در ابزار دیگری کرده‌ای؟ این دستور را آخرش بفرست تا جواب مرتب و آمادهٔ چسباندن برگردد.</p>
+            <p className="body-sm min-w-space-0 flex-1 text-text-subtle">این دستور را آخر گفتگو در ابزار دیگر بفرست تا جواب مرتب برگردد.</p>
             <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary()}>کپی دستور جمع‌بندی</Button>
           </div>
         )}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگری را همین‌جا بچسبان؛ با سرتیتر یا بی‌سرتیتر." hint={switchable ? 'جای هر مورد پیشنهاد می‌شود؛ تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
+        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگر" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
-            <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر جواب از یک بسته آمده باشد، خودش انتخاب می‌شود." />
+            <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} />
           </div>
           <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
         </div>
@@ -299,10 +299,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                   {!b.done && (!ctx || (m && c)) && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
-                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'نوعش حدسی است؛ اگر درست نیست عوضش کن.' : undefined} />
+                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
                         {ctx && m && c && <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />}
                         {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
-                        {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین مورد ساخته می‌شود؛ موردهای هم‌نام هم به همین بخش می‌روند." />}
+                        {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
                       </div>
                       {ctx && m && c && (<>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
@@ -321,7 +321,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       )}
                       {!!m.rejected?.length && (
                         <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">
-                          <span className="body-sm text-text-default">گزینه‌های کنارگذاشته (کنار این تصمیم می‌مانند تا دوباره پیشنهاد نشوند):</span>
+                          <span className="body-sm text-text-default">گزینه‌های کنارگذاشته:</span>
                           <ul className="body-sm list-disc ps-inset-lg text-text-subtle">{m.rejected.map((r) => <li key={r.title}>{r.title}{r.reason ? ` — ${r.reason}` : ''}</li>)}</ul>
                         </div>
                       )}

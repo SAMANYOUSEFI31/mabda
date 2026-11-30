@@ -17,6 +17,21 @@ const FA = '۰۱۲۳۴۵۶۷۸۹';
 const fa = (n: number) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
 const heading = (level: number, text: string) => `${'#'.repeat(Math.min(6, Math.max(1, level)))} ${text}`;
 
+/**
+ * The headings INSIDE an item's text sit under the item's own heading: the shallowest becomes `top`, the rest keep their steps
+ * below it (at most `######`). A «### زیرعنوان» in a truth stood level with the sections of the document (an item four levels deep
+ * had its own text's heading as large as the section above it). Lines in a code block are not headings.
+ */
+export function nestHeadings(text: string, top: number): string {
+  const lines = text.split('\n');
+  let fence = false;
+  const isHead: boolean[] = lines.map((l) => { if (/^\s*(```|~~~)/.test(l)) { fence = !fence; return false; } return !fence && /^ {0,3}#{1,6}\s/.test(l); });
+  const levels = lines.filter((_, i) => isHead[i]).map((l) => /^ {0,3}(#{1,6})/.exec(l)![1].length);
+  if (!levels.length) return text;
+  const shift = Math.max(1, Math.min(6, top)) - Math.min(...levels);
+  return lines.map((l, i) => (isHead[i] ? l.replace(/^ {0,3}(#{1,6})/, (_m, h: string) => '#'.repeat(Math.min(6, Math.max(1, h.length + shift)))) : l)).join('\n');
+}
+
 /** one heading of the document, with an id that survives edits (the node or object id, never the text) */
 export interface OutlineItem { id: string; level: number; text: string; kind: 'node' | 'object'; refId: string }
 export const nodeAnchor = (nodeId: string) => `n-${nodeId}`;
@@ -70,7 +85,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     const ap = ctx.approvals?.[o.id];
     out.push(`_${TYPE_FA[o.type]}، ${STATUS_FA[o.status]}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
-    out.push(o.content.trim(), '');
+    out.push(nestHeadings(o.content.trim(), level + 2), '');
   }
   if (ctx.withChildren) for (const child of childrenOf(nodes, node.id).sort(byOrder)) nodeSection(child, nodes, objects, level + 1, out, ctx);
 }

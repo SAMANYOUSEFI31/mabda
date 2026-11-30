@@ -12,9 +12,9 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ThoughtDialog = lazyNamed(() => import('../../components/thinking/ThoughtDialog'), 'ThoughtDialog');
 
-export type ThinkingDialogsProps = Pick<ReadyScope, 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtDialog' | 'workspaceContexts'>;
+export type ThinkingDialogsProps = Pick<ReadyScope, 'data' | 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtDialog' | 'workspaceContexts'>;
 
-export function ThinkingDialogs({ handleDeleteNote, handleSaveThought, handleSaveThoughts, nodes, noteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thoughtDialog, workspaceContexts }: ThinkingDialogsProps) {
+export function ThinkingDialogs({ data, handleDeleteNote, handleSaveThought, handleSaveThoughts, nodes, noteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteAsk, setNoteDeleteWithThoughts, setThoughtDialog, thoughtDialog, workspaceContexts }: ThinkingDialogsProps) {
   return (
     <>
     {/* Context Object Add/Edit Modal */}
@@ -28,7 +28,7 @@ export function ThinkingDialogs({ handleDeleteNote, handleSaveThought, handleSav
         <p className="body-sm text-text-subtle">با «واگرد» متن یادداشت برمی‌گردد و فکرهایش دوباره ساخته می‌شوند، ولی بی تاریخچهٔ قبلی.</p>
       </div>
     </Dialog>
-    <Deferred when={!!thoughtDialog}><ThoughtDialog open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} /></Deferred>
+    <Deferred when={!!thoughtDialog}><ThoughtDialog open={!!thoughtDialog} onClose={() => setThoughtDialog(null)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts ?? []} nodeId={thoughtDialog?.nodeId} initialKind={thoughtDialog?.initialKind} initialAbout={thoughtDialog?.initialAbout} initialText={thoughtDialog?.initialText} onSave={handleSaveThought} onSaveMany={handleSaveThoughts} /></Deferred>
     </>
   );
 }

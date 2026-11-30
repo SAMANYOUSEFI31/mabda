@@ -20,7 +20,11 @@ import { MentionTextarea } from '../shared/MentionTextarea';
 import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
-import { TYPE_CHIP_FA, guessTitle, guessType } from '../../core/knowledgeGuess';
+import { TYPE_CHIP_FA, guessTitle, guessType, kindSign } from '../../core/knowledgeGuess';
+import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
+import type { ExactDuplicate } from '../../core/quickCapture';
+import { KnowledgeBatchBody, useKnowledgeBatch } from './KnowledgeBatchDialog';
+import type { BatchProposal } from './KnowledgeBatchDialog';
 import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { suggestUpstreamLinks } from '../../core/upstreamLinks';
@@ -30,7 +34,7 @@ import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistor
 import { conflictPartners, displayState } from '../../core/displayState';
 import { clearPendingAddText, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
-import { ADD_DESCRIPTION, addSwitchable, markAddSwitchable } from '../../core/addRequest';
+import { addSwitchable, markAddSwitchable } from '../../core/addRequest';
 import { reasonAllowed, versionHistory } from '../../core/versionHistory';
 import type { ContextChange, Measurement, Note } from '../../types';
 import { MX } from '../../core/metricsText';
@@ -77,8 +81,9 @@ interface ContextDetailModalProps {
   allObjects?: ContextObject[];
   relationships?: ContextRelationship[];
   onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<void> | void;
-  /** a NEW piece of knowledge: «چند دانش داری؟» opens the batch entry from the moment the person starts writing one */
-  onOpenBatch?: () => void;
+  /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
+   *  item is a proposal (KnowledgeBatchBody) */
+  onProposeBatch?: (items: BatchProposal[]) => Promise<void>;
   /** the open thoughts (derived from notes): the ones that name this knowledge are listed as «فکرهای باز دربارهٔ این» */
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
@@ -119,6 +124,9 @@ const readTruthDraft = (wid: string): { title: string; content: string } => {
 const writeTruthDraft = (wid: string, d: { title: string; content: string }) => {
   try { if (d.title.trim() || d.content.trim()) sessionStorage.setItem(truthDraftKey(wid), JSON.stringify(d)); else sessionStorage.removeItem(truthDraftKey(wid)); } catch { /* optional */ }
 };
+
+const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
+const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicate(d.text) === normalizeForDuplicate(text);
 
 export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) =>
   props.isOpen ? <ContextDetailForm {...props} /> : null;
@@ -164,7 +172,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onRemoveNumber,
   relationships = [],
   onSetDependencies,
-  onOpenBatch,
+  onProposeBatch,
   thoughts = [],
   onOpenThinking,
   onThinkAbout,
@@ -270,7 +278,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   /** what is saved: the text without its kind label (the label is a command, not content) */
   const body = typed ? typed.rest : content;
   const thoughtTyped = !object && !typed ? thoughtLabel(content) : null;
+  // the kind moves only on a sign it can name (knowledgeGuess.ts: the precision rule); with none, «واقعیت» and nothing said
+  const sign = !object && !typed ? kindSign(body) : null;
   useEffect(() => { if (!typeTouched) setType(typed?.label.kind ?? guessType(content)); }, [content, typeTouched]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the same truth is already here: said once, with its title (only the same text, or the same words in another order)
+  const dup = useMemo(() => { if (object || !body.trim()) return null; return findExactDuplicate(body, [], allObjects) ?? findNearDuplicate(body, [], allObjects); }, [object, body, allObjects]);
+  // «چند حقیقت با هم» in this same box: the text she wrote stays (it went with a second dialog that opened empty)
+  const [many, setMany] = useState(false);
+  const batch = useKnowledgeBatch(content, nodeId);
   useEffect(() => { if (!titleTouched) setTitle(body.trim() ? guessTitle(body) : ''); }, [body, titleTouched]);
   // «@» references only SUGGEST a link: nothing is linked until she says yes; «نه» is remembered per pair
   const noKey = (targetId: string) => `${object?.id ?? 'new'}>${targetId}`;
@@ -323,7 +338,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const finalTitle = title.trim() || guessTitle(body);
-    if (!body.trim()) { setContentError('آنچه درست است را بنویس تا ثبت شود.'); document.getElementById('context-content')?.focus(); return; }
+    if (!body.trim()) { setContentError('اول متن را بنویس.'); document.getElementById('context-content')?.focus(); return; }
     if (type === 'Decision' && !expectationOk) { setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { setMoreOpen(true); return; }
 
@@ -378,6 +393,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   };
 
   const addLabel = 'افزودن حقیقت';
+  const proposeMany = async () => {
+    if (!onProposeBatch || !batch.lines.length || saving) return;
+    setSaving(true);
+    try { await onProposeBatch(batch.proposals()); dropUnsent(); onClose(); } finally { setSaving(false); }
+  };
   const title_ = isEditing
     ? 'ویرایش دانش'
     : switchable ? 'افزودن' : addLabel;
@@ -395,7 +415,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       steady={switchable}
       dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '')}
       title={title_}
-      description={isEditing ? undefined : switchable ? ADD_DESCRIPTION : 'هر چه درست است بنویس؛ نوع و جایش را بعد هم می‌شود عوض کرد.'}
+      description={undefined /* the switch on top (or the title) already says what is added: no sentence repeating it (the user, 2026-11-30) */}
       footer={
         isEditing && tab !== 'edit' ? (
           // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
@@ -414,7 +434,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               />
             )}
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
-            <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>
+            {many
+              ? <Button variant="primary" type="button" loading={saving} disabled={!batch.lines.length} onClick={() => void proposeMany()}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
+              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
@@ -460,6 +482,16 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
         {switchable && <AddKindSwitch value="truth" text={content} nodeId={nodePicked ? nodeId : undefined} onLeave={() => { dropUnsent(); onClose(); }} />}
+        {many && (
+          // «چند حقیقت با هم», in the same «افزودن»: the same text, the switch still on top, one way back (decisions §۶۳)
+          <div className="flex flex-col gap-stack-md" data-testid="truth-many">
+            {/* no note that these are proposals: the button that adds them already says «افزودن N پیشنهاد» */}
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک حقیقت</Button></div>
+            <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths />
+          </div>
+        )}
+        {/* the one-truth form stays mounted while «چند حقیقت» is shown: back, everything she chose is as it was */}
+        <div className={many ? 'hidden' : 'contents'}>
         {object?.status === 'Confirmed' && onThinkAbout && (
           <div>
             <Button type="button" size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => onThinkAbout(object)}>دربارهٔ این فکر کن</Button>
@@ -500,14 +532,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           selfId={object?.id}
           // heading, list, bold and a readable preview right at the box; the preview that sat under «جزئیات بیشتر» is gone (§۶۱)
           structure="full"
-          placeholder="مثلاً: جلسهٔ هفتگی دوشنبه‌هاست. / به بادام‌زمینی حساسیت دارم. / بودجهٔ این کار ۲۰ میلیون است."
+          placeholder="مثلاً: جلسهٔ هفتگی دوشنبه‌هاست."
         />
         <TextField
           label="عنوان"
           value={title}
           onChange={(e) => { setTitle(e.target.value); setTitleTouched(true); }}
-          placeholder={body.trim() ? guessTitle(body) : 'با نوشتن متن، عنوان خودکار ساخته می‌شود'}
-          hint={titleTouched || !content.trim() ? undefined : 'خودکار از متن ساخته شد.'}
+          placeholder={body.trim() ? guessTitle(body) : 'خودکار، از متن'}
+          hint={titleTouched || !content.trim() ? undefined : 'خودکار'}
         />
         <div className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
@@ -515,23 +547,37 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             onChange={(id) => { const t = id as ContextObject['type']; if (typed || thoughtTyped) { setContent(relabel(content, TRUTH_WORD[t] ?? null)); setType(t); if (!TRUTH_WORD[t]) setTypeTouched(true); return; } setType(t); setTypeTouched(true); }}
             items={KIND_CHIPS} />
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
-          <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>
-          <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
+          {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
+          {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
-        {!typeTouched && content.trim() && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوعش حدسی است؛ اگر درست نیست، عوضش کن.'}</p>}
-        {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
-        {!object && onWriteAsAssumption && (
-          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
-            <span>{thoughtTyped ? `«${thoughtTyped.word}:» نوشتی؛ جای آن در «فکر» است، نه حقیقت.` : 'هنوز مطمئن نیستی؟ فرض جایش در «فکر» است.'}</span>
-            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'به‌جایش در «فکر» بنویس' : 'به‌جایش فرض بنویس'}</Button>
+        {!typeTouched && (typed || sign?.sure) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.` : `${TYPE_CHIP_FA[sign!.type]}، چون «${sign!.word}» دارد.`}</p>}
+        {/* a habit said as a rule («هرگز … نمی‌دهیم»): a rule most of the time, not always, so it is ASKED with its words, never set */}
+        {!typeTouched && sign && !sign.sure && type !== sign.type && (
+          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
+            <span>«{sign.word}» یک قاعده است؟</span>
+            <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{TYPE_CHIP_FA[sign.type]}</Button>
           </p>
         )}
-        {!object && onOpenBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => { onClose(); onOpenBatch(); }}>چند دانش داری؟ یکجا وارد کن</Button></div>}
+        {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
+        {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} />}
+        {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
+        {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
+            or when she typed a thought's word («فرض: …») */}
+        {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
+          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
+            <span>{thoughtTyped ? `جای «${thoughtTyped.word}» در «فکر» است.` : 'مطمئن نیستی؟'}</span>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'در «فکر» بنویس' : 'فرض بنویس'}</Button>
+          </p>
+        )}
+        {dup && (
+          <p className="body-sm text-text-subtle" data-testid="truth-dup">{normalizedSame(dup, body) ? `همین را پیش‌تر ثبت کرده‌ای: «${clip(dup.text)}».` : `همین واژه‌ها را پیش‌تر نوشته‌ای: «${clip(dup.text)}».`}</p>
+        )}
+        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند حقیقت</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
               <li key={sg.targetId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken p-inset-md">
-                <span className="body-sm text-text-default">{sg.fromNode ? `از بخش «${sg.fromNode}» به اینجا می‌رسد و از «${sg.because}» حرف می‌زند. به «${sg.title}» وابسته است؟` : sg.because ? `عنوان‌ها واژهٔ مشترک دارند (${sg.because}). به «${sg.title}» وابسته است؟` : `این متن به «${sg.title}» اشاره می‌کند؛ به آن وصلش می‌کنی؟`} <span className="text-text-subtle">با ذخیره ثبت می‌شود و در تاریخچه می‌آید.</span></span>
+                <span className="body-sm text-text-default">{sg.because ? `وابسته به «${sg.title}»${sg.fromNode ? ` از «${sg.fromNode}»` : ''}؟` : `وابسته به «${sg.title}»؟`} {sg.because && <span className="text-text-subtle">واژهٔ مشترک: {sg.because}</span>}</span>
                 <span className="flex items-center gap-inline-xs">
                   <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>بساز</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => turnDown(sg.targetId)}>نه</Button>
@@ -707,6 +753,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
           </div>
         )}
+        </div>
       </form>
     </Dialog>
   );

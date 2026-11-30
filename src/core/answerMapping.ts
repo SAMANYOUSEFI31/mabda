@@ -178,6 +178,7 @@ function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
 }
 
 const DUP_CONTENT = 0.85;
+const sameWords = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === b.size && [...a].every((w) => b.has(w));
 const SIMILAR_TITLE = 0.6;
 
 export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
@@ -197,7 +198,9 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     // the same thought is already open: never written twice (she can still pick «فکر تازه»)
     const words = titleTokens(`${block.title} ${body}`);
     const same = block.kind === 'paragraph' ? undefined : open
-      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) ? 1 : jaccard(words, titleTokens(t.text)) }))
+      // the SAME thought only: the same text, or the same words in another order. A likeness («۲۰۰ هزار / ۳۰۰ هزار», «پایه / ویژه»)
+      // was marked «تکراری» by default and silently not written (heuristicFixtures.ts; precision rule, 2026-11-30)
+      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) || sameWords(titleTokens(body), titleTokens(t.text)) ? 1 : 0 }))
       .filter((x) => x.sc >= SAME_THOUGHT && x.t.id !== refThought?.id).sort((a, b2) => b2.sc - a.sc || a.t.id.localeCompare(b2.t.id))[0];
     if (same) return { ...base, action: 'duplicate', thoughtId: same.t.id, nodeId: same.t.nodeId, basis: 'similar', reason: `همین را در «فکر» داری: «${clipT(same.t.text)}»${same.t.nodeId ? ` در بخش «${labelOf(ctx.nodes, same.t.nodeId, '')}»` : ''}.` };
     // what it continues: the thought the answer named, else the thoughts the request was made from
@@ -287,28 +290,36 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
     .map((x) => ({ ...x, score: x.t + x.c * 0.5 })).filter((x) => x.t >= 0.3 || x.c >= 0.25).sort((a, b) => b.score - a.score || a.o.title.localeCompare(b.o.title));
   const best = scored[0];
   const scope = packIds ? 'در دانشی که این بسته از آن ساخته شد' : 'در دانش موجود';
-  if (best && (sameText(best.o) || best.c >= DUP_CONTENT)) {
-    return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}${scope} «${best.o.title}» تقریباً همین متن را دارد.` };
+  // a default that ACTS (skips the item, or makes a draft over a truth) needs certainty: the same text or the same words for
+  // «تکراری», the same title for «به‌روزرسانی». A likeness only names the look-alike and leaves the item «تازه»; «به‌روزرسانی» and
+  // «تکراری» of it stay one choice away. Before, 85% shared words skipped «۳۰ میلیون» as a copy of «۲۰ میلیون», and a 60%-similar
+  // title («ساعت کاری دفتر تهران / شیراز») proposed replacing the other office's text (heuristicFixtures.ts; precision rule, 2026-11-30)
+  const pre0 = unknownRef ? `${unknownRef} ` : '';
+  if (best && (sameText(best.o) || sameWords(ct, titleTokens(best.o.content)))) {
+    return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}${scope} «${best.o.title}» همین متن را دارد.` };
   }
-  if (best && best.t >= SIMILAR_TITLE) {
-    if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${unknownRef ? `${unknownRef} ` : ''}عنوانش به «${best.o.title}» شبیه است و متنش فرق دارد؛ شاید به‌روزرسانی آن باشد.` };
-    return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با عنوان مشابه از قبل در انتظار تأیید است.` };
+  if (best && sameWords(tt, titleTokens(best.o.title))) {
+    if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}عنوانش همان «${best.o.title}» است و متنش فرق دارد؛ برای همین به‌روزرسانی آن پیشنهاد شد.` };
+    return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با همین عنوان از قبل در انتظار تأیید است.` };
   }
+  const lookAlike = best && (best.c >= DUP_CONTENT || best.t >= SIMILAR_TITLE) ? best.o : undefined;
+  const alike = lookAlike ? ` شبیه «${lookAlike.title}» است؛ اگر همان است، «${ACTION_FA.update}» یا «${ACTION_FA.duplicate}» را انتخاب کن.` : '';
+  const like = lookAlike ? { targetId: lookAlike.id } : {};
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
   const pre = unknownRef ? `${unknownRef} ` : '';
-  if (placed) return { ...base, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
+  if (placed) return { ...base, ...like, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».${alike}` };
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.` };
+  if (fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.${alike}` };
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
-  if (heads.fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
-  if (heads.node) return { ...base, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
+  if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.${alike}` };
+  if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.${alike}` };
   const votes = profileVotes(titleTokens(`${block.title} ${body}`), ctx.nodes);
   const byKnowledge = new Set<string>();
   for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}` }; }
-  return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
+  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
+  return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
 }
 
 /** how many items sit under each heading path of the answer (`a`, `a › b`, …) */

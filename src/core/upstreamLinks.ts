@@ -1,7 +1,7 @@
 /**
  * «پیشنهاد رابطه از بالادست»: while a decision or red line is written / edited in a sub-section, the approved decisions and red
  * lines that REACH that section from above (`effectiveFor`: inherited or global) are offered as «وابسته به» — only when their
- * topic overlaps (the shared-words rule of mentions.ts, plus one shared word, because the structure already says the two are close) and with the
+ * topic overlaps (the one shared-words rule of mentions.ts: two shared words; one, «قیمت», was not enough evidence) and with the
  * reason in words. Being above or in the same section is never a reason by itself.
  *
  * A suggestion, never a link: the caller shows it, one tap accepts it, nothing is created here. Pure.
@@ -42,7 +42,7 @@ export function suggestUpstreamLinks(input: {
     if (it.origin !== 'inherited' && it.origin !== 'global') continue;
     if (o.nodeId === input.nodeId || o.status !== 'Confirmed' || o.sample || !BINDING(o.type)) continue;
     if (have.has(o.id) || no.has(o.id) || rests.has(o.id)) continue;
-    const shared = sharedTopic(input.title, o.title, { loose: true });
+    const shared = sharedTopic(input.title, o.title);
     if (!shared) continue;
     out.push({ targetId: o.id, title: o.title, because: shared.join('، '), fromNode: label.get(o.nodeId) ?? o.nodeId, score: shared.length, r: rank(it.origin) });
   }

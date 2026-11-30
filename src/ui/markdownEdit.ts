@@ -11,17 +11,22 @@
  *  · `pasteLink`   a URL pasted over selected words makes them a link (GitHub); `tableMarkdown` a table copied from a spreadsheet
  */
 
-export type FormatOp = 'heading' | 'bullet' | 'number' | 'quote' | 'bold' | 'code' | 'link' | 'table' | 'indent' | 'outdent';
-type LineOp = 'heading' | 'bullet' | 'number';
+export type FormatOp = 'heading' | 'subheading' | 'bullet' | 'number' | 'quote' | 'bold' | 'code' | 'link' | 'table' | 'indent' | 'outdent';
+type LineOp = 'heading' | 'subheading' | 'bullet' | 'number';
 
 /** replace text[from, to) with `insert`, then select [selStart, selEnd) in the NEW text */
 export interface TextEdit { from: number; to: number; insert: string; selStart: number; selEnd: number }
 
 /**
- * A heading written in a text is `###`: it reads as a heading in the item and in the reading document, one step under the section
- * headings, never as large as them (MarkdownImpl: h3 → headline in both).
+ * Two levels of heading inside a text, as in Apple Notes (Heading · Subheading): «تیتر» `###` on the bar and «زیرتیتر» `####` under
+ * «⋯». A truth sits under its own title and its section's: two levels inside it are enough for a long truth, and six (Word's list)
+ * would hand a short card a document's hierarchy. Shown relative to each other, always under the item's title (MarkdownImpl), and
+ * nested under the item's heading in the reading document (contextMarkdown.nestHeadings). A pasted `#`…`######` is kept as written.
  */
 export const HEADING = '### ';
+export const SUBHEADING = '#### ';
+const headMark = (op: LineOp) => (op === 'subheading' ? SUBHEADING : HEADING);
+const isHead = (op: LineOp) => op === 'heading' || op === 'subheading';
 
 // the marker at the start of a line: indentation, then a heading, a bullet or a number (ASCII digits: CommonMark reads only those)
 const PREFIX = /^([ \t]*)(#{1,6}[ \t]+|[-*+•][ \t]+|\d{1,9}[.)][ \t]+)?/;
@@ -44,14 +49,14 @@ function lineFormat(op: LineOp, text: string, start: number, end: number): TextE
   const single = lines.length === 1;
   const counted = parts.filter((p) => single || p.body.trim() || p.marker);
   // a second press takes it away; a heading of another level becomes this one
-  const off = counted.length > 0 && counted.every((p) => kindOf(p.marker) === op && (op !== 'heading' || p.marker.trim() === HEADING.trim()));
+  const off = counted.length > 0 && counted.every((p) => (isHead(op) ? p.marker.trim() === headMark(op).trim() : kindOf(p.marker) === op));
   let n = 0;
   const next = parts.map((p) => {
     if (!single && !p.body.trim() && !p.marker) return p.indent + p.body;
     if (off) return p.indent + p.body;
     n += 1;
     // a heading has no indentation (an indented `###` is not a heading in Markdown)
-    if (op === 'heading') return HEADING + p.body;
+    if (isHead(op)) return headMark(op) + p.body;
     return p.indent + (op === 'bullet' ? '- ' : `${n}. `) + p.body;
   });
   const insert = next.join('\n');
@@ -243,7 +248,8 @@ export function activeFormats(text: string, start: number, end: number): Set<For
   const lines = text.slice(from, to).split('\n').filter((l) => l.trim());
   const on = new Set<FormatOp>();
   if (lines.length && lines.every((l) => /^\s*>/.test(l))) { on.add('quote'); return on; }
-  const kinds = lines.map((l) => kindOf(PREFIX.exec(l)![2]));
+  // a heading is «تیتر» (`###`) or «زیرتیتر» (`####`); another level (pasted) is neither, so neither control says it is on
+  const kinds = lines.map((l) => { const m = PREFIX.exec(l)![2]; const k = kindOf(m); return k !== 'heading' ? k : m!.trim() === '###' ? 'heading' : m!.trim() === '####' ? 'subheading' : null; });
   if (kinds.length && kinds.every((k) => k === kinds[0]) && kinds[0]) on.add(kinds[0]);
   return on;
 }

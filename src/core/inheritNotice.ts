@@ -108,7 +108,7 @@ export function buildInheritNotices(input: {
           for (const other of input.objects) {
             if (other.nodeId !== sub || other.id === object.id || other.status !== 'Confirmed' || other.sample) continue;
             if (isExpired(other, now) || entry.overlapping.some((x) => x.id === other.id)) continue;
-            if (sharedTopic(object.title, other.title, { loose: true })) entry.overlapping.push({ id: other.id, title: other.title });
+            if (sharedTopic(object.title, other.title)) entry.overlapping.push({ id: other.id, title: other.title });
           }
           subs.set(sub, entry);
         }

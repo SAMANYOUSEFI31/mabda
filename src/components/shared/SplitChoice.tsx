@@ -8,8 +8,8 @@ import { hasParagraphs } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 
 const WORDS = {
-  thought: { gap: 'بین فکرها یک خط خالی بگذار؛ خط‌های چسبیده یک فکر می‌مانند.' },
-  knowledge: { gap: 'بین دانش‌ها یک خط خالی بگذار؛ خط‌های چسبیده یک دانش می‌مانند.' },
+  thought: { gap: 'بین فکرها یک خط خالی بگذار.' },
+  knowledge: { gap: 'بین دانش‌ها یک خط خالی بگذار.' },
 } as const;
 
 export const SplitChoice: React.FC<{ value: SplitMode; onChange: (m: SplitMode) => void; text: string; unit: keyof typeof WORDS; /** «چند دانش» is always several: no «یک» */ withOne?: boolean }> = ({ value, onChange, text, unit, withOne = true }) => (

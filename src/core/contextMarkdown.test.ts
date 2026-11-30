@@ -136,3 +136,12 @@ test('LOGIC-02 follow-up: the reader counts the suggestions a tab holds (they ar
   assert.equal(pendingInTab(first, DEFAULT_TREE_NODES, objects), 1);
   assert.equal(pendingInTab(tabs.at(-1)!, DEFAULT_TREE_NODES, objects), 2);
 });
+
+test('the headings inside an item sit under its own heading, in their own steps (heading hierarchy, 2026-11-30)', async () => {
+  const { nestHeadings } = await import('./contextMarkdown.ts');
+  assert.equal(nestHeadings('### الف\nمتن\n#### ب', 4), '#### الف\nمتن\n##### ب');
+  assert.equal(nestHeadings('# الف\n## ب', 5), '##### الف\n###### ب');
+  assert.equal(nestHeadings('# الف\n## ب\n### پ', 6), '###### الف\n###### ب\n###### پ', 'never deeper than six');
+  assert.equal(nestHeadings('```\n# not a heading\n```\n## ب', 3), '```\n# not a heading\n```\n### ب');
+  assert.equal(nestHeadings('بی‌تیتر', 3), 'بی‌تیتر');
+});
