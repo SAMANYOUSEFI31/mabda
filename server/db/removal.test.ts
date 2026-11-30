@@ -256,6 +256,8 @@ test('permanent delete reaches the THOUGHT tables: the thoughts she picks (text,
   const about = repo.insertThought(s, { nodeId: node, kind: 'question', text: 'این چه بود؟', about: [{ kind: 'object', id: o.id }] });
   assert.ok(dump(db).includes('6037-9971-2345-6789'), 'sanity: the text is in the thought tables too');
 
+  // approved first: a REFUSED proposal gives its thought back (it is no longer «became»), approved knowledge keeps the pointer
+  repo.updateObject(s, o.id, { status: 'Confirmed' });
   repo.updateObject(s, o.id, { status: 'Archived' });
   const impact = purgeImpact(repo, s, o.id);
   assert.deepEqual(impact.copies.thoughts.map((t) => t.id), [said.id], 'only the thought that says the words is a «copy» — found by its text, and by its earlier wording');

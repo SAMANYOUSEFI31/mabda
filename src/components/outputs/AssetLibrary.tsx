@@ -24,6 +24,8 @@ interface AssetLibraryProps {
   onRerequest?: (del: GeneratedDeliverable) => void;
   /** a thought about one output, tied to the truths it rests on (it goes to «فکر») */
   onThinkAbout?: (d: GeneratedDeliverable, stale?: StaleAsset) => void;
+  /** «تغییر نام»: a new title for an output (its text and lineage stay) */
+  onRename?: (d: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** per output: the required truths its recipe still lacks («چه کم است») */
   missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
@@ -52,6 +54,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onRebuild,
   onRerequest,
   onThinkAbout,
+  onRename,
   missingOf,
   stale,
   changes,
@@ -82,6 +85,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onRebuild={onRebuild}
         onRerequest={onRerequest}
         onThinkAbout={onThinkAbout}
+        onRename={onRename}
         missing={missingOf?.(del)}
         onArchive={onArchive}
         onDelete={onDelete}

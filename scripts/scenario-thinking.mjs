@@ -55,13 +55,18 @@ try {
     step(`[${width}] «خانه»: the open question and the open decision are collected; an idea and an assumption are not «open»`);
     await nav('خانه', 'خانه');
     // the home says it in ONE line («N سؤال یا تصمیم باز…» + «ببین»); the full list is under «همه»
-    await page.getByText(/سؤال یا تصمیم باز در یادداشت/).waitFor();
-    await page.getByRole('button', { name: 'باز کردن' }).first().click();
+    await page.getByText(/سؤال یا تصمیم باز منتظر توست/).waitFor();
+    await page.locator('li', { has: page.getByText(/سؤال یا تصمیم باز منتظر توست/) }).first().getByRole('button').first().click();
     const space = page.getByTestId('thinking-space');
     await space.waitFor();
     await space.getByText(Q).first().waitFor();
     await space.getByText(D).first().waitFor();
-    await space.getByText(I).first().waitFor(); // the space shows ideas too (they are thoughts); the HOME line counts only questions and open decisions
+    // the line counted questions and open decisions, and the list it opens holds just those (a filter she can clear)
+    await space.getByText(I).waitFor({ state: 'detached', timeout: 2000 }).catch(() => { throw new Error('the Home line opens the kinds it counted (the idea is listed)'); });
+    await page.getByTestId('thinking-filter-button').click();
+    await page.getByRole('button', { name: 'پاک‌کردن فیلترها' }).first().click();
+    await page.keyboard.press('Escape');
+    await space.getByText(I).first().waitFor(); // without the filter «فکر» shows ideas too (they are thoughts)
     assert.equal(await space.getByText(`وسط خط ${unique}`).count(), 0, 'a marker in the middle of a line is nothing');
     await shot('2-home');
 

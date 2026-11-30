@@ -12,6 +12,7 @@
 
 import { useMemo } from 'react';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
+import { withAssumptions } from '../../core/assumptions';
 import { thoughtSeedFromOutput } from '../../core/outputsOfTruth';
 import { REQUEST_KINDS } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
@@ -25,7 +26,7 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openSpecEditor' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'specs' | 'stale' | 'workspaceContexts'>;
+export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'specs' | 'stale' | 'workspaceContexts'>;
 
 /**
  * The request an output came from, when its record does not keep it (older records, samples): the record is named
@@ -38,9 +39,10 @@ export const requestOf = (d: Pick<GeneratedDeliverable, 'title' | 'source'>): { 
   return { request: label };
 };
 
-export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openSpecEditor, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, specs, stale, workspaceContexts }: AssetsPageProps) {
+export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, specs, stale, workspaceContexts }: AssetsPageProps) {
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
+  const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
   // «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required gaps of the recipe it was made from (deterministic)
   const missing = useMemo(() => {
@@ -56,8 +58,9 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const request = async (d?: GeneratedDeliverable) => {
     if (!d) { setAiRequest({ scopeNodeId: '' }); return; }
     const asked = d.sourcePackId ? await dataApi.getPack(currentWorkspace.id, d.sourcePackId).then((p) => p.request).catch(() => undefined) : undefined;
-    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, scopeNodeIds: asked.scopeNodeIds, withChildren: asked.withChildren, extraIds: asked.extraIds });
-    else { const r = requestOf(d); setAiRequest({ scopeNodeId: '', ...(r.kind ? { kind: r.kind } : {}), request: r.request }); }
+    // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
+    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, scopeNodeIds: asked.scopeNodeIds, withChildren: asked.withChildren, extraIds: asked.extraIds, replaces: d.id });
+    else { const r = requestOf(d); setAiRequest({ scopeNodeId: '', ...(r.kind ? { kind: r.kind } : {}), request: r.request, replaces: d.id }); }
   };
   const exportJson = () => {
     // a Blob, not a data: address: a space with many long outputs is past what an address can carry (like «دانلود» of the document)
@@ -95,15 +98,18 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         focus={focusAsset}
         currentWorkspace={currentWorkspace}
         deliverables={deliverables}
-        allContextObjects={workspaceContexts}
+        // an output made with a working assumption lists it in «از چه ساخته شد» (and says so when it changed or was reviewed): the
+        // same view of it the request and Context Replay use (core/assumptions.ts), else it was missing from the list
+        allContextObjects={withThoughts}
         stale={stale}
         changes={data.changes}
         onArchive={handleArchiveDeliverable}
         onDelete={handleDeleteDeliverable}
-        onOpenContextModal={(obj) => openContext(obj)}
+        onOpenContextModal={(obj) => { const t = (data.thoughts ?? []).find((x) => x.id === obj.id); if (t) openThinkingSpace(t.nodeId); else openContext(obj); }}
         onExtractKnowledge={handleExtractFromAsset}
         extractingId={extractingAssetId}
         onRerequest={(d) => void request(d)}
+        onRename={(d, title) => persistDeliverable({ ...d, title })}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}

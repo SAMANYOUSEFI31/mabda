@@ -8,7 +8,6 @@ import { Workspace, WorkstreamSpec } from '../../types';
 import { BottomNav, BrandMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
-import { importLabel } from '../../core/importLabel';
 import { useSession } from '../../app/shell/SessionGate';
 import { PeopleDialog } from '../workspace/PeopleDialog';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
@@ -34,13 +33,11 @@ interface AppNavigationProps {
   /** admin only: how often each feature is used on this install */
   onOpenUsage?: () => void;
   onOpenLedger: () => void;
-  onOpenMemory: () => void;
   activeTab: string;
   onTabChange: (tab: string) => void;
   contextCount: number;
   deliverablesCount: number;
   /** what waits in «فکر»: suggestions, drafts, open thoughts */
-  thinkingCount: number;
   /** open a section of «منبع» (null = the whole source) */
   onOpenSection: (id: string | null) => void;
   /** «افزودن»: the one global entry (patterns.md §۳), at the head of the sidebar on a computer, the ink tile of the phone bar */
@@ -197,8 +194,8 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
     ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && `، ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
     { label: 'فضای تازه…', icon: 'Plus', onSelect: p.onOpenNewWorkspace, keep: true },
     { divider: true, keep: true },
-    // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the same dialog is the document alone
-    { label: importLabel(ai.managedEnabled), icon: 'FolderInput', onSelect: p.onOpenMemory, keep: true },
+    // a document goes INTO the space she is in, so it is offered where content is added («حقیقت › ⋯», next to «افزودن فایل», and
+    // Ctrl/⌘K), not among the spaces: this menu is for choosing a space
     { label: 'بازسازی فضای نمونه', icon: 'RotateCcw', onSelect: p.onResetDemo, keep: true },
     ...(p.onDeleteDemo ? [{ label: 'حذف فضای نمونه', icon: 'Trash2' as const, onSelect: p.onDeleteDemo, keep: true }] : []),
   ];

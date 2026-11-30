@@ -35,6 +35,8 @@ interface Props {
   optionCount?: (item: NoteThinkingItem) => number;
   optionTitles?: (item: NoteThinkingItem) => string[];
   thoughts?: NoteThinkingItem[];
+  /** the space: a thought's history is asked for by it (a new space with thoughts and no truth yet has no object to read it from) */
+  workspaceId?: string;
   objects: ContextObject[];
   notes: Note[];
   nodes: TreeNode[];
@@ -57,6 +59,7 @@ interface Props {
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
   onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]) => Promise<boolean>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
+  onSetAside?: (item: NoteThinkingItem) => void;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
@@ -79,7 +82,8 @@ const KINDS: Array<{ id: SpaceKind; label: string }> = [
  * (a status change, not a move): فکر ← پیشنهادی ← تأییدشده. «منتظر تصمیم تو» is on top: it is a passage, not a place.
  */
 export const ThinkingSpace: React.FC<Props> = (p) => {
-  const [kinds, setKinds] = useState<SpaceKind[]>([]);
+  // a count that names kinds opens the list already filtered: the first frame showed everything and the rest faded out after it
+  const [kinds, setKinds] = useState<SpaceKind[]>(() => p.presetKinds?.kinds ?? []);
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
   useEffect(() => { if (p.presetKinds) { setKinds(p.presetKinds.kinds); p.onPresetUsed?.(); } }, [p.presetKinds]);
   const toggleKind = (k: SpaceKind) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
@@ -210,7 +214,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             <div className="flex flex-col gap-stack-xs">
               <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
               <p className="body-sm text-text-subtle">رویشان کار می‌کنی؛ حالا بگو درست بود، غلط بود، یا هنوز زود است.</p>
-              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
+              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
             </div>
           )}
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
@@ -237,7 +241,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               </div>
             </Card>
           ))}
-          {proposalsHere.length > 0 && <ProposalInbox {...p.proposals} objects={proposalsHere} nodes={p.nodes} keepOrder nested hints={proposalHints} />}
+          {proposalsHere.length > 0 && <ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} nodes={p.nodes} keepOrder nested hints={proposalHints} />}
           {reviews.length > 0 && <h3 className="headline text-text-default">نیاز به بازبینی ({formatNumber(reviews.length)})</h3>}
           {reviews.length > 0 && (
             <ul className="flex flex-col gap-stack-xs" aria-label="نیاز به بازبینی">
@@ -278,10 +282,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             items={view.thoughts}
             objects={p.objects}
             nodes={p.nodes}
-            workspaceId={p.objects[0]?.workspaceId}
+            workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId}
             onConvert={p.onToKnowledge}
             onRevise={p.onReviseThought}
             onDerive={p.onDeriveThought}
+            onSetAside={p.onSetAside}
             onToSection={p.onToSection}
             onGoToNode={p.onGoToNode}
             onOptions={p.onOptions}

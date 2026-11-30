@@ -43,6 +43,21 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const b = body(req);
     res.json({ thought: repo.resolveThought(scopeOf(req), req.params.id, { ...(typeof b.objectId === 'string' ? { objectId: b.objectId } : {}), ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}) }) });
   }));
+  /** «کنار گذاشتن» an open thought (closed, kept in history) and its «واگرد» */
+  router.post('/workspaces/:wid/thoughts/:id/set-aside', wrap((req, res) => {
+    const s = scopeOf(req);
+    res.json({ thought: repo.setAsideThought(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
+  router.post('/workspaces/:wid/thoughts/:id/reopen', wrap((req, res) => {
+    const s = scopeOf(req);
+    res.json({ thought: repo.reopenThought(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
+  /** an open decision with no line of its own gets one (a note in its section), so its options have somewhere to live */
+  router.post('/workspaces/:wid/thoughts/:id/decision-note', wrap((req, res) => {
+    const s = scopeOf(req);
+    const r = repo.anchorDecisionNote(s, req.params.id);
+    res.json({ ...r, notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
   /** an assumption: «رویش کار می‌کنم» on / off and its review date (docs/ux/decisions.md §۵۸) */
   router.post('/workspaces/:wid/thoughts/:id/working', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);

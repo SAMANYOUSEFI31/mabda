@@ -19,9 +19,9 @@ const ThinkingSpace = lazyNamed(() => import('../../components/thinking/Thinking
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'handleAcceptProposal' | 'handleAcceptReview' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'previewTruth' | 'renderCanvas' | 'scopeChip' | 'setCompare' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setPackTarget' | 'setSpaceNode' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'handleAcceptProposal' | 'handleAcceptReview' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'nodes' | 'openContext' | 'previewTruth' | 'renderCanvas' | 'scopeChip' | 'setCompare' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'openDecisionOptions' | 'setPackTarget' | 'setSpaceNode' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
 
-export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, nodes, openContext, previewTruth, renderCanvas, scopeChip, setCompare, setIsImportOpen, setIsMemoryOpen, setOptionsItemKey, setPackTarget, setSpaceNode, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
+export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, nodes, openContext, previewTruth, renderCanvas, scopeChip, setCompare, setIsImportOpen, setIsMemoryOpen, openDecisionOptions, setPackTarget, setSpaceNode, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   return (
         <div className="space-y-stack-lg">
@@ -55,6 +55,7 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         // are made (decisions.md §۴۹الف, §۵۱), so they are one group of «منتظر تو» and the filters scope them like the rest
         contradictions={vf.contradictions ? contradictions : undefined}
         renderContradictions={(shown) => <ContradictionPanel nested contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
+        workspaceId={currentWorkspace.id}
         objects={workspaceContexts}
         notes={data.notes}
         nodes={nodes}
@@ -66,12 +67,13 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         onNodeChange={setSpaceNode}
         onNewThought={() => requestAdd({ kind: 'thought', nodeId: spaceNode, scoped: true })}
         onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: spaceNode })}
-        onOptions={(item) => setOptionsItemKey(item.key)}
+        onOptions={(item) => void openDecisionOptions(item)}
         optionTitles={(item) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes).map((o) => o.title)}
         optionCount={(item) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes).length}
         onToKnowledge={handleConvertItem}
         onReviseThought={handleReviseThought}
         onDeriveThought={handleDeriveThought}
+        onSetAside={(item) => void handleSetAsideThought(item)}
         onSynthesizeThought={handleSynthesizeThought}
         onThinkWithAi={startThoughtAi}
         onOpenObject={(o) => openContext(o)}

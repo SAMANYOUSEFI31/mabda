@@ -67,6 +67,16 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
   const [optionsItemKey, setOptionsItemKey] = useState<string | null>(null);
   const optionsItem = optionsItemKey ? thinking.find((t) => t.key === optionsItemKey) ?? null : null;
   const optionsNote = optionsItem ? (data?.notes ?? []).find((n) => n.id === optionsItem.noteId) : undefined;
+  /** «گزینه‌ها»: a decision with no line of its own (a derived or combined one, or its note gone) gets one first, then the options open */
+  const openDecisionOptions = async (item: NoteThinkingItem) => {
+    const note = (data?.notes ?? []).find((n) => n.id === item.noteId);
+    if (item.id && (!note || item.sourceState || item.line < 0)) {
+      const r = await attempt(() => dataApi.anchorDecisionNote(wid, item.id!));
+      if (!r) return;
+      patch((d) => ({ ...d, notes: r.notes, thoughts: r.thoughts }));
+    }
+    setOptionsItemKey(item.key);
+  };
   const handleChooseOption = async (p: { question: string; chosen: { title: string; text: string }; others: Array<{ title: string; reason: string }> }) => {
     if (!optionsItem?.id) return;
     const r = await attempt(() => dataApi.createObject(wid, {
@@ -141,5 +151,5 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.' });
     } finally { setExtractingNoteId(null); }
   };
-  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

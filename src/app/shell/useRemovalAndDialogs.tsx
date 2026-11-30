@@ -13,9 +13,8 @@ import { WIPE_WORDS } from '../../components/workspace/wipeWords';
 import { acceptanceSentence, outputsUsing } from '../../core/weeklyReview';
 import { dataApi } from '../../services/dataApi';
 import { pathTo } from '../../core/nodeFocus';
-import { thinkingSpace } from '../../core/thinkingSpace';
 import { track } from '../../services/usage';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
@@ -111,7 +110,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** «رد کردن» a proposal: no question first, the message offers «واگرد» (patterns.md §۴) */
   const handleRejectProposal = async (o: ContextObject, reason?: string) => {
     if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
-    toast.show({ intent: 'success', message: `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); }); } } });
+    toast.show({ intent: 'success', message: o.source?.thoughtId ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
   };
   /** accept a proposal that takes the place of an existing object (that one becomes Superseded, never deleted) */
   const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string) => {
@@ -150,15 +149,6 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     return true;
   };
   const setLedger = (ledger: LedgerEntry[]) => patch((d) => ({ ...d, ledger }));
-
-  /** what is waiting for her in the thinking space: suggestions, drafts, open thoughts (the badge of «فکر») */
-  const thinkingBadge = useMemo(() => {
-    if (!data) return 0;
-    // what the page's «منتظر تو» holds, contradictions included: the badge and the page count the same things
-    const v = thinkingSpace({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, contradictions: p.contradictions });
-    // a due assumption moved from `thoughts` to `due` (listed once, on top): it is still waiting for her
-    return v.waiting.length + v.contradictions.length + v.due.length + v.thoughts.length;
-  }, [data, workspaceContexts, nodes, thinking, p.contradictions]);
 
   const scopedObjects = focusScope ? workspaceContexts.filter((o) => focusScope.has(o.nodeId)) : workspaceContexts;
   const scopedIds = new Set(scopedObjects.map((o) => o.id));
@@ -235,5 +225,5 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** the top bar's one action: «افزودن», on every page, as the phone bar's centre tile is (one face, one place; color.md «سه نقش تأکید»).
    *  A page's own way to make its own things («جریان کار تازه» in «خروجی‌ها») stays in that page, scoped and secondary. */
   const pageAction: PageAction = { label: 'افزودن', icon: 'Plus', onClick: () => requestAdd({ kind: defaultAddKind(activeTab) }) };
-  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, setLedger, thinkingBadge, scopeChip, renderCanvas, pageAction };
+  return { demoDelete, setDemoDelete, handleArchiveWorkspace, handleDeleteWorkspace, handleDeleteEverything, handleArchiveDeliverable, handleDeleteDeliverable, handleDeleteDemo, addSpec, openSpecEditor, handleJudge, handleSaveProposals, handleAcceptProposal, handleRejectProposal, handleReplaceWithProposal, handleProposeFromImport, handleProposeBatch, handleDraftFromImport, setLedger, scopeChip, renderCanvas, pageAction };
 }

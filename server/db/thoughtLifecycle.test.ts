@@ -1,0 +1,71 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import Database from 'better-sqlite3';
+import { migrate } from './migrations.ts';
+import { Repo } from './repo.ts';
+import { optionsOf, addOption } from '../../src/core/decisionOptions.ts';
+import type { Workspace } from '../../src/types/index.ts';
+
+const U = 'test-user';
+const ws = (id: string): Workspace => ({ id, name: id, slug: id, description: '', todayChatCount: 0, createdAt: '2026-01-01T00:00:00Z' });
+const fresh = () => {
+  const db = new Database(':memory:');
+  migrate(db);
+  const repo = new Repo(db);
+  repo.saveWorkspace(U, ws('w1'));
+  const s = { userId: U, workspaceId: 'w1' };
+  const nodeId = repo.listNodes(s)[0]?.id ?? 'business';
+  return { repo, s, nodeId };
+};
+
+test('«کنار گذاشتن» closes an open thought (kept, with history) and «واگرد» opens it again', () => {
+  const { repo, s, nodeId } = fresh();
+  const t = repo.insertThought(s, { kind: 'idea', text: 'یک ایدهٔ اشتباهی', nodeId });
+  const closed = repo.setAsideThought(s, t.id);
+  assert.equal(closed.status, 'resolved');
+  assert.equal(closed.resolvedObjectId, undefined);
+  assert.equal(repo.listThoughts(s).some((x) => x.id === t.id), false, 'not among the open thoughts');
+  const back = repo.reopenThought(s, t.id);
+  assert.equal(back.status, 'open');
+  const kinds = repo.getThoughtHistory(s, t.id).entries.map((e) => e.kind);
+  assert.ok(kinds.includes('set_aside') && kinds.includes('reopened'));
+});
+
+test('a refused proposal made from a thought gives the thought back; its «واگرد» closes it again', () => {
+  const { repo, s, nodeId } = fresh();
+  const t = repo.insertThought(s, { kind: 'idea', text: 'قیمت ماهانه ثابت می‌ماند', nodeId });
+  const o = repo.createObject(s, { type: 'Fact', status: 'Proposed', provenance: 'User Input', title: 'قیمت ثابت', content: t.text, nodeId, source: { kind: 'note', thoughtId: t.id, quote: t.text, at: '2026-01-01T00:00:00Z' } });
+  assert.equal(repo.getThought(s, t.id)!.status, 'resolved');
+  repo.updateObject(s, o.id, { status: 'Archived' });
+  assert.equal(repo.getThought(s, t.id)!.status, 'open', 'rejecting the proposal reopens its thought');
+  repo.updateObject(s, o.id, { status: 'Proposed' });
+  const again = repo.getThought(s, t.id)!;
+  assert.equal(again.status, 'resolved');
+  assert.equal(again.resolvedObjectId, o.id);
+});
+
+test('archiving CONFIRMED knowledge does not reopen the thought it came from', () => {
+  const { repo, s, nodeId } = fresh();
+  const t = repo.insertThought(s, { kind: 'idea', text: 'یک واقعیت', nodeId });
+  const o = repo.createObject(s, { type: 'Fact', status: 'Proposed', provenance: 'User Input', title: 'واقعیت', content: t.text, nodeId, source: { kind: 'note', thoughtId: t.id, quote: t.text, at: '2026-01-01T00:00:00Z' } });
+  repo.updateObject(s, o.id, { status: 'Confirmed' });
+  repo.updateObject(s, o.id, { status: 'Archived' });
+  assert.equal(repo.getThought(s, t.id)!.status, 'resolved');
+});
+
+test('a derived open decision gets a line of its own for its options, and adding options keeps the same thought', () => {
+  const { repo, s, nodeId } = fresh();
+  const parent = repo.insertThought(s, { kind: 'idea', text: 'شاید دفتر را عوض کنیم', nodeId });
+  const { thought: d } = repo.deriveThought(s, { parentIds: [parent.id], nodeId, kind: 'open_decision', text: 'کدام محله؟' });
+  assert.equal(d.sourceNoteId, undefined);
+  const { thought, note } = repo.anchorDecisionNote(s, d.id);
+  assert.ok(note);
+  assert.equal(thought.sourceNoteId, note!.id);
+  const content = addOption(addOption(note!.content, thought.sourceLine!, 'ونک', [], []), thought.sourceLine!, 'تجریش', [], []);
+  repo.updateNote(s, note!.id, content);
+  const open = repo.listThoughts(s).filter((x) => x.kind === 'open_decision');
+  assert.equal(open.length, 1, 'no twin thought from the note');
+  assert.equal(open[0].id, d.id);
+  assert.deepEqual(optionsOf(content, open[0].sourceLine!, [], []).map((o) => o.title), ['ونک', 'تجریش']);
+  assert.equal(repo.anchorDecisionNote(s, d.id).note, undefined, 'a second call keeps the line it has');
+});

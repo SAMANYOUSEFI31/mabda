@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { Alert, Badge, Button, IconButton, Markdown, Menu, ModeBadge, TYPE_META, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextField, Menu, ModeBadge, TYPE_META, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
 import { useAiStatus } from '../../services/aiStatus';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -32,6 +32,8 @@ interface ContextReplayCardProps {
   onRerequest?: (deliverable: GeneratedDeliverable) => void;
   /** a thought about this output (a question or a critique), tied to the truths it rests on: it goes to «فکر», never into the output */
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
+  /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
+  onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
   missing?: string[];
 }
@@ -49,12 +51,22 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onDelete,
   onRerequest,
   onThinkAbout,
+  onRename,
   missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
   const [copied, setCopied] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameBusy, setRenameBusy] = useState(false);
+  const saveName = async () => {
+    const t = renaming?.trim();
+    if (!t || !onRename) return;
+    if (t === deliverable.title) { setRenaming(null); return; }
+    setRenameBusy(true);
+    try { if (await onRename(deliverable, t)) setRenaming(null); } finally { setRenameBusy(false); }
+  };
 
   // exactly what was injected: id + the version the model saw; the object may have moved on since
   const usedObjects = (deliverable.usedContext || [])
@@ -113,8 +125,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
                 // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
                 ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این خروجی', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
+                ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
                 // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || onThinkAbout || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || onThinkAbout || onRename || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                 ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                 ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
               ]}
@@ -249,6 +262,14 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </div>
         )}
       </div>
+      {renaming !== null && (
+        <Dialog open onClose={() => { if (!renameBusy) setRenaming(null); }} size="sm" title="تغییر نام خروجی"
+          footer={<><Button variant="ghost" data-cancel disabled={renameBusy} onClick={() => setRenaming(null)}>انصراف</Button><Button variant="primary" loading={renameBusy} disabled={!renaming.trim()} onClick={() => void saveName()}>ذخیره</Button></>}>
+          <form onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
+            <TextField label="نام" value={renaming} autoFocus personal onChange={(e) => setRenaming(e.target.value)} />
+          </form>
+        </Dialog>
+      )}
     </article>
   );
 };

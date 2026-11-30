@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../../types';
-import { canDelete, canMove, contentOf, defaultTransferTarget, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
+import { canDelete, canMove, contentOf, defaultTransferTarget, quickMoves, ROOT_TARGET, subtreeIds , labelOf } from '../../core/nodeTree';
 import { moveEffect } from '../../core/nodeMove';
 import { Alert, Button, Dialog, RadioGroup, TextField, Textarea, formatNumber } from '../../ui';
 import { NodePickerField } from './NodePicker';
@@ -41,6 +41,8 @@ interface Props {
   onLedger: (ledger: LedgerEntry[]) => void;
   onRename: (nodeId: string, label: string, description: string) => Promise<void>;
   onMove: (nodeId: string, parentId: string, reason?: string) => Promise<void>;
+  /** «بالاتر» / «پایین‌تر» among its sisters, at once (nothing that reaches it changes) */
+  onReorder?: (nodeId: string, index: number) => Promise<void>;
   /** a thought that became a section: its line in the note is done */
   onThoughtSectioned?: (thought: { id: string; noteId: string; line: number; text: string }, label: string, nodeId: string) => Promise<void>;
   relationships?: ContextRelationship[];
@@ -50,7 +52,7 @@ interface Props {
 /** The dialogs of the node tree: create under any node, rename (system nodes too), move, delete (empty or with transfer). */
 export const NodeDialogs: React.FC<Props> = (props) => (props.state ? <NodeDialogBody key={`${props.state.kind}-${'nodeId' in props.state ? props.state.nodeId : props.state.parentId}`} {...props} state={props.state} /> : null);
 
-const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onLedger, onRename, onMove, onDelete, onThoughtSectioned }) => {
+const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onLedger, onRename, onMove, onReorder, onDelete, onThoughtSectioned }) => {
   const node = 'nodeId' in state ? nodes.find((n) => n.id === state.nodeId) : undefined;
   const [label, setLabel] = useState(state.kind === 'rename' ? node?.label ?? '' : state.kind === 'create' ? state.label ?? '' : '');
   const [createParent, setCreateParent] = useState(state.kind === 'create' ? state.parentId : '');
@@ -62,9 +64,9 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   const [busy, setBusy] = useState(false);
   const { managedEnabled } = useAiStatus();
 
-  const run = async (fn: () => Promise<unknown>) => {
+  const run = async (fn: () => Promise<unknown>, close = true) => {
     setBusy(true);
-    try { await fn(); onClose(); } finally { setBusy(false); }
+    try { await fn(); if (close) onClose(); } finally { setBusy(false); }
   };
 
   if (state.kind === 'coach') {
@@ -131,12 +133,16 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     const check = target ? canMove(nodes, node.id, parent) : { ok: false as const, reason: '' };
     // what changes BEFORE she says yes: approved knowledge that stops (or starts) reaching the moved sections
     const effect = target && check.ok ? moveEffect(nodes, objects, relationships, node.id, parent, new Date()) : undefined;
+    // the four quick moves live here, not as four more rows of every section's «⋯» (it had 16): the order changes at once; a change
+    // of level only picks the place, and shows its effect before «جابه‌جا کن» like any other place
+    const q = quickMoves(nodes, node.id);
+    const toTarget = (id: string) => setTarget(id === '' ? ROOT_TARGET : id);
     return (
       <Dialog
         open
         onClose={onClose}
         size="sm"
-        title={`جابه‌جایی «${node.label}»`}
+        title={`جابه‌جایی و ترتیب «${node.label}»`}
         description="همهٔ محتوای این بخش و زیربخش‌هایش با آن می‌رود."
         footer={
           <>
@@ -146,6 +152,12 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         }
       >
         <div className="flex flex-col gap-stack-md">
+          <div className="flex flex-wrap gap-inline-xs" role="group" aria-label="جابه‌جایی سریع">
+            {onReorder && <Button size="sm" variant="ghost" iconStart="ChevronUp" disabled={q.up === undefined || busy} onClick={() => run(() => onReorder(node.id, q.up!), false)}>بالاتر</Button>}
+            {onReorder && <Button size="sm" variant="ghost" iconStart="ChevronDown" disabled={q.down === undefined || busy} onClick={() => run(() => onReorder(node.id, q.down!), false)}>پایین‌تر</Button>}
+            <Button size="sm" variant="ghost" iconStart="ArrowRight" disabled={!q.outdent} onClick={() => q.outdent && toTarget(q.outdent.parentId)}>یک سطح بیرون</Button>
+            <Button size="sm" variant="ghost" iconStart="ArrowLeft" disabled={!q.indent} onClick={() => q.indent && toTarget(q.indent.parentId)}>زیر بخش قبلی</Button>
+          </div>
           <NodePickerField label="کجا برود؟" nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" extra={[{ value: ROOT_TARGET, label: 'سطح اصلی (بخش اصلی)' }]} disabledIds={exclude} disabledReason="خودش یا زیرش" />
           {!check.ok && check.reason && <Alert intent="warning">{check.reason}</Alert>}
           {effect && effect.sentences.length > 0 && (

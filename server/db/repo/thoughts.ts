@@ -427,6 +427,8 @@ export const thoughtsMethods = {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: { ...(ev.after_value ? { objectId: ev.after_value } : {}), ...(ev.before_value ? { note: ev.before_value } : {}) } });
       } else if (ev.event_kind === 'truth_history') {
         try { entries.push({ kind: 'truth_history', at: ev.at, actor: ev.actor, details: { change: JSON.parse(ev.after_value ?? '{}') } }); } catch { /* unreadable: skipped, the row stays */ }
+      } else if (ev.event_kind === 'set_aside' || ev.event_kind === 'reopened') {
+        entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'resolved') {
         entries.push({
           kind: 'resolved',
@@ -461,6 +463,62 @@ export const thoughtsMethods = {
     this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(newId('th_ev'), id, s.userId, s.workspaceId, 'resolved', 'open', resolution.objectId ?? resolution.nodeId, 'user', at);
     return this.getThought(s, id)!;
+  },
+
+  /**
+   * «کنار گذاشتن»: an open thought she no longer needs (written by mistake, or it stopped mattering) leaves «فکر» without becoming
+   * anything. It is closed, not erased: the row, its note line and its history stay, and `reopenThought` (the toast's «واگرد») brings
+   * it back as it was. A thought that became knowledge, or an assumption under review, is closed by those paths, not this one.
+   */
+  setAsideThought(this: Repo, s: Scope, id: string): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.status !== 'open') return cur;
+    const at = now();
+    this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
+    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'set_aside', 'open', null, 'user', at);
+    return this.getThought(s, id)!;
+  },
+
+  /** a closed thought open again: the undo of «کنار گذاشتن», and a proposal made from it that was refused (it is hers again) */
+  reopenThought(this: Repo, s: Scope, id: string): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.status === 'open') return cur;
+    if (cur.refutedAt) throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
+    const at = now();
+    this.db.prepare("UPDATE thoughts SET status = 'open', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
+    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'reopened', 'resolved', null, 'user', at);
+    return this.getThought(s, id)!;
+  },
+
+  /**
+   * The options of an open decision are the lines under it in its note (src/core/decisionOptions.ts). A decision with no line of its
+   * own (made by «ساخت فکر ترکیبی» or «ساخت فکر تازه از این», or its note or line deleted) had nowhere to keep them, so the
+   * «گزینه‌ها» button was missing on it. It gets a note of its own in its section, holding just its line, and is anchored to that
+   * line (so the note's sync sees the SAME thought, never a twin). A decision that already has its line is returned as it is.
+   */
+  anchorDecisionNote(this: Repo, s: Scope, id: string): { thought: Thought; note?: Note } {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.kind !== 'open_decision' || cur.status !== 'open') throw new RepoError('invalid', 'گزینه‌ها فقط برای یک تصمیم باز است.');
+    const has = cur.sourceNoteId && !cur.sourceState && cur.sourceLine !== undefined && cur.sourceLine >= 0 ? this.getNote(s, cur.sourceNoteId) : undefined;
+    if (has) return { thought: cur };
+    const content = `[تصمیم باز] ${cur.text.split(/\r?\n/).map((l) => l.trim()).join(' \\\n')}`;
+    const item = parseThinking(content)[0];
+    if (!item) throw new RepoError('invalid', 'متن این تصمیم خالی است.');
+    this.assertRoom(s.userId, content.length * 2);
+    const nodeId = this.placeNode(s, cur.nodeId);
+    const at = now();
+    const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, createdAt: at, updatedAt: at };
+    this.db.transaction(() => {
+      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(note.id, s.userId, s.workspaceId, nodeId, content, at, at);
+      this.db.prepare('UPDATE thoughts SET source_note_id = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
+        .run(note.id, item.line, item.hash, item.text, at, id, s.workspaceId, s.userId);
+    })();
+    return { thought: this.getThought(s, id)!, note };
   },
 
   /** one thought to another section (a contradiction «هر دو درست‌اند؛ بخش‌ها را جدا کن» on an assumption), with its «moved» event */

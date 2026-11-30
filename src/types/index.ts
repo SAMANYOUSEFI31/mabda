@@ -84,6 +84,8 @@ export interface ThoughtHistoryEntry {
   kind: 'created' | 'revision' | 'reclassification' | 'resolved' | 'derived' | 'about_updated' | 'source_line_deleted' | 'source_note_deleted' | 'moved'
     /** an assumption: «رویش کار می‌کنم» on / off, its review date, and the three ways of its review */
     | 'working' | 'not_working' | 'review_date' | 'confirmed' | 'refuted'
+    /** «کنار گذاشتن» and its undo (or a refused proposal that gave the thought back) */
+    | 'set_aside' | 'reopened'
     /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
     | 'truth_history';
   at: string;

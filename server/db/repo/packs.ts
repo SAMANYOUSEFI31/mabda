@@ -9,7 +9,7 @@ import { REQUEST_MAX_CHARS, isRequestKind } from '../../../src/core/aiRequest.ts
 import type { PackSelection, SavedPack } from '../../../src/types/index.ts';
 
 /** what an «درخواست برای ابزار دیگر» asked (kept on its record so «درخواست دوباره» reopens the same request) */
-export interface PackRequest { kind: string; request: string; scopeNodeIds: string[]; withChildren?: boolean; extraIds?: string[] }
+export interface PackRequest { kind: string; request: string; scopeNodeIds: string[]; withChildren?: boolean; extraIds?: string[]; /** «درخواست دوباره» of an output: its answer updates THAT output (ImportAnswerDialog), not a twin */ replaces?: string }
 const parseRequest = (raw: string): PackRequest | undefined => {
   try { const v = JSON.parse(raw) as PackRequest; return v && typeof v === 'object' && isRequestKind(v.kind) ? v : undefined; } catch { return undefined; }
 };

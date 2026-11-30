@@ -63,6 +63,9 @@ export const COMMANDS: SearchCommand[] = [
   { id: 'go-assets', title: 'رفتن به خروجی‌ها', keywords: ['دارایی', 'خروجی', 'قدیمی', 'ردپا', 'به‌روز'] },
   { id: 'packs', title: 'بسته‌های دانش', keywords: ['کپی', 'بسته'] },
   { id: 'import', title: 'وارد کردن پاسخ ابزار دیگر', keywords: ['چسباندن', 'پاسخ', 'ابزار'] },
+  { id: 'import-doc', title: 'وارد کردن سند', keywords: ['سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },
+  { id: 'templates', title: 'قالب‌های بخش', keywords: ['قالب', 'بخش آماده', 'ساختار'] },
+  { id: 'files', title: 'فایل‌ها', keywords: ['فایل', 'پیوست', 'سند', 'آپلود'] },
 ];
 
 /** extra palette commands from other features («ثبت سریع» …): they register once and show up in the palette next to the built-in ones */
@@ -113,7 +116,7 @@ export function buildSearchIndex(input: {
   for (const t of input.thoughts ?? []) {
     if (!t.kind) continue; // the thinking space shows only a thought that has a kind (thoughtItem): a hit must lead somewhere
     const title = clip(firstLine(t.text), 90);
-    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text}`, subtitle: [t.status === 'resolved' ? 'حل‌شده' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought' });
+    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought' });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content}` });
   for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { subtitle: path(f.nodeId) } : {}) });
