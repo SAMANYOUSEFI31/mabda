@@ -7,6 +7,7 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
+import { previewLine } from '../../core/knowledgeGuess';
 
 const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Clock', contradiction: 'TriangleAlert', review: 'Clock', ready: 'CircleCheck', proposals: 'Inbox', weekly: 'ListChecks', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
@@ -105,7 +106,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
       {thoughts.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین فکرها</p>
-          {thoughts.map((t) => <MarginNote key={t.id} lead={dot('thought')}><span className="line-clamp-2">{t.text}</span></MarginNote>)}
+          {thoughts.map((t) => <MarginNote key={t.id} lead={dot('thought')}><span className="line-clamp-2">{previewLine(t.text)}</span></MarginNote>)}
           {/* a text button in the flow lines its words up with the text above it, not with its own padding (§۴۰) */}
           <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onOpenThinking}>همهٔ فکرها</Button></div>
         </div>

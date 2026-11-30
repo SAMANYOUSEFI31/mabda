@@ -18,7 +18,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
 import { BlockView } from '../shared/BlockView';
-import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, TextField, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, TextField, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
 import { copyWhenReady } from '../../services/clipboard';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
@@ -201,7 +201,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           />
           {/* internal AI is frozen (MABDA_MANAGED_AI): «همین‌جا جواب بده» exists only with the flag on; otherwise the copy is the only action */}
           {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>همین‌جا جواب بده</Button>}
-          <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی برای استفاده در هر ابزار'}</Button>
+          <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
         </>
       }
     >
@@ -248,10 +248,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         <TextField
           id="ai-request-line" label="درخواستت در یک خط (اختیاری)" value={request} onChange={(e) => setRequest(e.target.value)}
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
-          hint={request ? undefined : 'خالی هم بماند اشکالی ندارد؛ درخواستت را در خود آن ابزار بنویس.'}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
-          <legend className="label text-text-default">درباره کجا؟</legend>
+          <legend className="label text-text-default">دربارهٔ کجا؟</legend>
           <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش، با آنچه از بخش‌های بالاتر می‌گیرند و خط قرمزهای «همه‌جا».`}</p>
           <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
             {tree.map(({ node: n, depth }) => (
@@ -282,10 +281,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {error && <Alert intent="danger">{error}</Alert>}
         {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
         {result && (
-          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت، حدود {formatNumber(result.tokens)} توکن — جزئیات</>}>
+          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
-              <Badge intent="neutral" icon="Hash">حدود {formatNumber(result.tokens)} توکن</Badge>
+              <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(result.markdown))} واژه</Badge>
               <Badge icon={false}>شامل شد ({formatNumber(result.included.length)})</Badge>
               <Badge intent="neutral" icon={false}>خارج شد ({formatNumber(result.excluded.length)})</Badge>
               {result.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.assumptions)} فرض (جدا)</Badge>}
@@ -355,7 +354,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </ul>
           </ClosedSection>
         )}
-        <p className="body-sm text-text-subtle">«کپی» فقط متن را آماده می‌کند؛ جواب را ابزار دیگر می‌دهد. نمونه‌ها و پیشنهادها هیچ‌وقت به‌عنوان حقیقت نمی‌روند.</p>
+        <p className="body-sm text-text-subtle">پیشنهادها و نمونه‌ها هیچ‌وقت به‌عنوان حقیقت نمی‌روند.</p>
       </div>
     </Dialog>
   );

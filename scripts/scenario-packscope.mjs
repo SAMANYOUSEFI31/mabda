@@ -126,7 +126,7 @@ try {
     step(`[${width}] «درخواست برای ابزار دیگر» has the same switch and says where each thing came from`);
     await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر', exact: true }).first().click();
     const rq = page.getByRole('dialog');
-    await rq.getByLabel('درباره کجا؟').selectOption({ label: '— اشتراک ماهانه' }).catch(async () => { await rq.getByLabel('درباره کجا؟').selectOption({ index: 1 }); });
+    await rq.getByLabel('دربارهٔ کجا؟').selectOption({ label: '— اشتراک ماهانه' }).catch(async () => { await rq.getByLabel('دربارهٔ کجا؟').selectOption({ index: 1 }); });
     await rq.getByLabel('درخواستت را در یک خط بنویس').fill('به مشتری ناراضی از ارسال چه بگویم؟');
     await rq.getByRole('checkbox', { name: 'زیربخش‌هایش هم بیایند' }).waitFor();
     await rq.getByRole('button', { name: /جزئیات/ }).click();

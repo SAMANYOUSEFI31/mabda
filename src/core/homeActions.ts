@@ -64,7 +64,7 @@ function allActions(input: HomeInput): HomeAction[] {
   // a waiting rewrite of a truth is a decision like a proposal; its only place to decide is «فکر» (that is where the before and after are)
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'thinking' }, score: 61 });
-  if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: ${fa(input.weekly.changes)} تغییر در این هفته بوده.`, button: 'شروع (۵ دقیقه)', target: { type: 'weekly' }, score: 55 });
+  if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: این هفته ${fa(input.weekly.changes)} تغییر داشتی.`, button: 'شروع', target: { type: 'weekly' }, score: 55 });
   if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
   if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 

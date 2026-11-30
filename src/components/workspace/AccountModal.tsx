@@ -8,6 +8,7 @@ import { Workspace } from '../../types';
 import { Button, Card, Dialog, Icon } from '../../ui';
 import { DangerDialog } from '../shared/Removal';
 import { WIPE_WORDS } from './wipeWords';
+import { useSession } from '../../app/shell/SessionGate';
 export { WIPE_WORDS };
 
 interface AccountModalProps {
@@ -36,22 +37,28 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
   const [confirm, setConfirm] = useState<null | 'workspace' | 'everything'>(null);
   const [restoring, setRestoring] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  // who else can read it is said as it is: a tester's data is open to the owner (the notice she accepted), so «فقط با ورود خودت»
+  // was not true for her; and no text of hers is sent anywhere by itself (Clarity hides what she writes; AI is off)
+  const { session } = useSession();
+  const who = session?.user?.role === 'tester'
+    ? 'هرچه می‌نویسی روی سرور همین مبدأ می‌ماند؛ جز تو فقط صاحب مبدأ به آن دسترسی دارد.'
+    : session?.mode === 'invite' ? 'هرچه می‌نویسی روی سرور همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود.' : 'هرچه می‌نویسی روی همین سرور مبدأ می‌ماند.';
   const closeAll = () => { setConfirm(null); onClose(); };
 
   return (
     <>
-      <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description="خروجی داده، بایگانی و حذف فضا.">
+      <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description="پشتیبان، بایگانی و حذف فضا.">
         <div className="flex flex-col gap-stack-md">
           <Card padding="lg" className="flex flex-col gap-stack-xs">
             <span className="label text-text-default">داده‌های تو کجاست؟</span>
             <p className="body-sm text-text-subtle">
-              هرچه می‌نویسی روی سرور همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود. چیزی خودکار جایی فرستاده نمی‌شود؛ هر متنی را خودت کپی می‌کنی.
+              {who} نوشته‌هایت خودکار جایی فرستاده نمی‌شوند؛ هر متنی را خودت کپی می‌کنی.
             </p>
           </Card>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
             <div className="flex flex-col gap-stack-xs">
-              <span className="label text-text-default">پشتیبان‌گیری و خروجی داده</span>
+              <span className="label text-text-default">پشتیبان</span>
               <p className="body-sm text-text-subtle">همهٔ این فضا را در یک فایل می‌گیری. برگرداندنش همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
             </div>
             <Button variant="secondary" iconStart="Download" fullWidth onClick={onExportAllData}>پشتیبان کامل «{currentWorkspace.name}»</Button>

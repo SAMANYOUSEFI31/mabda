@@ -113,3 +113,12 @@ test('restore keeps a resolved contradiction resolved: the pair key and its orde
   const lo = ra < rb ? a : b; const hi = lo === a ? b : a;
   assert.deepEqual([judged[0].aVersion, judged[0].bVersion], [lo.version, hi.version]);
 });
+
+test('the backup file is named after the space in her words, with a plain fallback', async () => {
+  const { backupDisposition } = await import('./routes/backup.ts');
+  const h = backupDisposition('زندگی من', 'زندگی-من', '2026-11-30');
+  assert.match(h, /filename="mabda-space-2026-11-30\.json"/);
+  assert.ok(decodeURIComponent(h.split("filename*=UTF-8''")[1]) === 'مبدأ-زندگی من-2026-11-30.json');
+  assert.match(backupDisposition('Shop/2', 'shop-2', '2026-11-30'), /filename="mabda-shop-2-2026-11-30\.json"/);
+  assert.ok(decodeURIComponent(backupDisposition('a/b"c', undefined, 'd').split("''")[1]) === 'مبدأ-a b c-d.json');
+});

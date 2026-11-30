@@ -32,12 +32,12 @@ import { estimateTokens } from './tokens';
 export type RequestKind = 'question' | 'audit' | 'draft' | 'decision' | 'change_review' | 'free';
 
 export const REQUEST_KINDS: ReadonlyArray<{ kind: RequestKind; label: string; hint: string; example: string }> = [
-  { kind: 'question', label: 'سؤال', hint: 'فقط از دانش تأییدشده جواب می‌گیری؛ نبود پاسخ هم گفته می‌شود.', example: 'مخاطب اصلی ما کیست؟' },
-  { kind: 'audit', label: 'ممیزی', hint: 'ایدهٔ تو را با خط قرمزها، فرض‌ها و جاهای خالی می‌سنجد.', example: 'این طرح قیمت‌گذاری با خط قرمزهای ما جور است؟' },
-  { kind: 'draft', label: 'پیش‌نویس', hint: 'متنی می‌نویسد که به اصول و لحن ثبت‌شده وفادار است.', example: 'متن کوتاه معرفی محصول برای صفحهٔ فرود' },
-  { kind: 'decision', label: 'تصمیم', hint: 'گزینه‌ها را می‌سنجد و گزینه‌های ردشده را دوباره پیشنهاد نمی‌دهد.', example: 'کانال اصلی جذب مشتری را کدام بگیریم؟' },
-  { kind: 'change_review', label: 'بازبینی تغییر', hint: 'تغییرهای اخیر را (قبل و بعد) با بقیهٔ دانش می‌سنجد.', example: 'تغییرهای این ماه با تصمیم‌های قبلی تناقض دارند؟' },
-  { kind: 'free', label: 'آزاد', hint: 'درخواست هر چه هست؛ فقط قواعد کلی درستی داده‌ها رعایت می‌شود.', example: 'یک جمع‌بندی یک‌صفحه‌ای از وضع فعلی بنویس' },
+  { kind: 'question', label: 'سؤال', hint: 'از ابزار می‌خواهد فقط از دانش تأییدشده جواب بدهد و اگر جوابی نیست، بگوید.', example: 'مخاطب اصلی ما کیست؟' },
+  { kind: 'audit', label: 'ممیزی', hint: 'از ابزار می‌خواهد ایده‌ات را با خط قرمزها، فرض‌ها و جاهای خالی بسنجد.', example: 'این طرح قیمت‌گذاری با خط قرمزهای ما جور است؟' },
+  { kind: 'draft', label: 'پیش‌نویس', hint: 'از ابزار می‌خواهد متنی بنویسد که با اصول و لحن ثبت‌شده‌ات جور باشد.', example: 'متن کوتاه معرفی محصول برای صفحهٔ فرود' },
+  { kind: 'decision', label: 'تصمیم', hint: 'از ابزار می‌خواهد گزینه‌ها را بسنجد و گزینه‌های ردشده را دوباره پیشنهاد ندهد.', example: 'کانال اصلی جذب مشتری را کدام بگیریم؟' },
+  { kind: 'change_review', label: 'بازبینی تغییر', hint: 'از ابزار می‌خواهد تغییرهای اخیر را (قبل و بعد) با بقیهٔ دانش بسنجد.', example: 'تغییرهای این ماه با تصمیم‌های قبلی تناقض دارند؟' },
+  { kind: 'free', label: 'آزاد', hint: 'هر درخواستی؛ فقط قاعده‌های کلی درستی داده‌ها همراهش می‌رود.', example: 'یک جمع‌بندی یک‌صفحه‌ای از وضع فعلی بنویس' },
 ];
 export const KIND_LABEL: Record<RequestKind, string> = Object.fromEntries(REQUEST_KINDS.map((k) => [k.kind, k.label])) as Record<RequestKind, string>;
 export const isRequestKind = (v: unknown): v is RequestKind => REQUEST_KINDS.some((k) => k.kind === v);
@@ -399,7 +399,10 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
   const extra: string[] = [];
   if (o.type === 'Decision' && o.record?.question) extra.push(`سؤال تصمیم: ${o.record.question}`);
   if (o.type === 'Decision' && o.record?.expectation) extra.push(`انتظار: ${o.record.expectation}`);
-  const body = [o.title, o.content.replace(/\n{2,}/g, '\n').trim(), ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
+  const content = o.content.replace(/\n{2,}/g, '\n').trim();
+  // a title made from the first sentence is that sentence again: said once, not twice in a row
+  const titleIsFirstLine = content.split('\n')[0].replace(/[.!؟?…:;؛،]+$/, '').trim() === o.title.trim();
+  const body = [titleIsFirstLine ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
   const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}" source="${SOURCE_FA[o.provenance]}"${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }

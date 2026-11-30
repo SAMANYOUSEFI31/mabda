@@ -8,7 +8,7 @@ import React, { useEffect, useState } from 'react';
 import type { PackInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { copyText } from '../../services/clipboard';
-import { Alert, Badge, Button, Dialog, Spinner, Textarea, formatNumber, useToast, Caution } from '../../ui';
+import { Alert, Badge, Button, Dialog, Spinner, Textarea, formatNumber, useToast, Caution, wordCount } from '../../ui';
 
 export interface PackTarget { specId?: string; deliverableId?: string; title: string }
 
@@ -49,7 +49,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       open={!!target}
       onClose={onClose}
       size="lg"
-      title={`کپی برای استفاده در هر ابزار — ${target?.title ?? ''}`}
+      title={`کپی دانش — ${target?.title ?? ''}`}
       description="متنی کوتاه با حقیقت‌ها، جاهای خالی و خط قرمزها، و شکل جوابی که می‌خواهی."
       footer={
         <>
@@ -64,7 +64,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       ) : (
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <Badge intent="neutral" icon="Hash">حدود {formatNumber(pack.tokens)} توکن</Badge>
+            <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(pack.markdown))} واژه</Badge>
             <Badge intent="neutral" icon={false}>{formatNumber(pack.chars)} نویسه</Badge>
             <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
             {pack.counts.proposed > 0 && <Caution>{formatNumber(pack.counts.proposed)} پیشنهادی (تأییدنشده)</Caution>}

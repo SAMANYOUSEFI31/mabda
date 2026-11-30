@@ -83,7 +83,8 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (!r) return undefined;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
     track('action.record');
-    toast.show({ intent: 'success', message: 'ذخیره شد.', duration: 7000, action: { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) } });
+    // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
+    toast.show({ intent: 'success', message: `${r.object.status === 'Confirmed' ? 'حقیقت' : 'پیشنهاد'} ثبت شد؛ در «حقیقت» می‌بینی‌اش.`, duration: 7000, action: { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) } });
     return r.object;
   };
 

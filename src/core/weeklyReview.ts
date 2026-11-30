@@ -54,13 +54,15 @@ export function buildWeeklyReview(input: { objects: ContextObject[]; thoughts?: 
 }
 
 /**
- * a quiet «it is time» marker: a week since the last review (or never) AND something to look at. A week is counted in Tehran
- * calendar days (Saturday 23:30 → the next Saturday morning is a week), not in milliseconds.
+ * a quiet «it is time» marker: a week since the last review AND something to look at. A week is counted in Tehran
+ * calendar days (Saturday 23:30 → the next Saturday morning is a week), not in milliseconds. Never reviewed: a week since the space
+ * was made (`since`), so a space made five minutes ago never asks for «بازبینی هفتگی» after its first truth.
  */
-export function reviewDue(lastAt: string | null | undefined, data: Pick<WeeklyReviewData, 'total'>, now: Date = new Date()): boolean {
+export function reviewDue(lastAt: string | null | undefined, data: Pick<WeeklyReviewData, 'total'>, now: Date = new Date(), since?: string | null): boolean {
   if (data.total === 0) return false;
-  if (!lastAt) return true;
-  return daysBetween(tehranDay(lastAt), tehranDay(now)) >= DEFAULT_DAYS;
+  const from = lastAt || since;
+  if (!from) return true;
+  return daysBetween(tehranDay(from), tehranDay(now)) >= DEFAULT_DAYS;
 }
 
 export interface WorkstreamReadiness { specId: string; title: string; score: number; status: 'ready' | 'needs_work' | 'blocked'; missing: number }

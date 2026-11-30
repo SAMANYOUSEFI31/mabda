@@ -100,3 +100,6 @@ export function formatTime(input: DateInput): string {
   const d = toDate(input);
   return d ? TIME_FORMAT.format(d) : '';
 }
+
+/** a text's length in words, exact (rather than an estimate in «توکن», a term the interface does not use; content.md rule 7) */
+export const wordCount = (s: string): number => s.split(/\s+/).filter(Boolean).length;

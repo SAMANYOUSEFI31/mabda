@@ -171,6 +171,12 @@ function profileVotes(words: Set<string>, nodes: TreeNode[]): Map<string, number
 }
 
 /** the best section from the votes, and a close second (within 15%) to offer beside it */
+/** the words of a section's NAME that the text really has, as the name writes them: the evidence a likeness may say, and no more */
+function nameWordsIn(words: Set<string>, label: string): string {
+  const hit = label.split(/\s+/).filter((w) => [...titleTokens(w)].some((t) => words.has(t)));
+  return hit.length ? `«${hit.join(' ')}»` : `«${label}»`;
+}
+
 function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
   const r = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (!r.length) return {};
@@ -221,7 +227,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const byKnowledge = new Set<string>();
     for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) { votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); } }
     const { top, alt } = bestOf(votes);
-    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
+    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : `چون ${nameWordsIn(words, labelOf(ctx.nodes, top, ''))} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
     return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نشد؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
@@ -314,11 +320,12 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
   if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.${alike}` };
   if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.${alike}` };
-  const votes = profileVotes(titleTokens(`${block.title} ${body}`), ctx.nodes);
+  const blockWords = titleTokens(`${block.title} ${body}`);
+  const votes = profileVotes(blockWords, ctx.nodes);
   const byKnowledge = new Set<string>();
   for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
+  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : `چون ${nameWordsIn(blockWords, label)} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
 }
 

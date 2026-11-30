@@ -24,7 +24,7 @@ export const useSession = () => useContext(SessionContext);
  * owner can read everything on it (the owner's full download and the server's daily backups). Once per person, kept on the
  * server (`POST /api/consent`): a new device does not ask again, and the owner sees in «افراد آزمون» who has accepted.
  */
-import { OWNER_ACCESS_NOTICE } from '../../core/ownerNotice';
+import { OWNER_ACCESS_NOTICE, OWNER_ACCESS_POINTS } from '../../core/ownerNotice';
 export { OWNER_ACCESS_NOTICE };
 
 export function SessionGate({ children }: { children: React.ReactNode }) {
@@ -79,9 +79,13 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   if (state.status === 'in' && user?.role === 'tester' && !user.consented) {
     return (
       <div className="min-h-screen bg-surface-page text-text-default">
-        <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex flex-col gap-stack-md">
+        <main className="max-w-reading mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex flex-col gap-stack-md">
           <h1 className="title-1">پیش از شروع، {user.name}</h1>
-          <p className="body">{OWNER_ACCESS_NOTICE}</p>
+          {/* the same words she accepts (versioned), as a lead line and one item per thing she agrees to, so it can be scanned */}
+          <p className="body">{OWNER_ACCESS_POINTS[0]}</p>
+          <ul className="flex list-disc flex-col gap-stack-sm ps-inset-lg">
+            {OWNER_ACCESS_POINTS.slice(1).map((t) => <li key={t} className="body">{t}</li>)}
+          </ul>
           <p className="body-sm text-text-subtle">کسی جز صاحب مبدأ نوشته‌هایت را نمی‌بیند؛ بقیهٔ آزمون‌گرها هم نه.</p>
           {consentError && <p role="alert" className="body-sm text-text-danger">{consentError}</p>}
           {/* consent can be declined: a wrong link or a shared device must not leave her with only «ادامه بده» */}
@@ -99,13 +103,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
         {state.status === 'checking' && <PageSkeleton label="در حال باز کردن مبدأ" />}
         {state.status === 'error' && <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />}
+        {/* one column, one sentence, one field: the notice she must accept comes right after the link, on its own screen */}
         {state.status === 'out' && (
-          <div className="flex flex-col gap-stack-xl">
+          <div className="mx-auto flex w-full max-w-form flex-col gap-stack-xl">
           <EmptyState
-            title={state.reason === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند' : 'برای ورود، لینک دعوت شخصی‌ات را باز کن'}
+            title={state.reason === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند' : 'ورود با لینک دعوت'}
             description={state.reason === 'invalid_link'
-              ? 'شاید لینک عوض یا خاموش شده است. از کسی که برایت فرستاده، لینک تازه بخواه.'
-              : 'مبدأ رمز ندارد؛ هر نفر یک لینک شخصی دارد. لینکی را که برایت فرستاده‌اند روی همین دستگاه باز کن؛ اگر نداری، از فرستنده بخواه. ' + OWNER_ACCESS_NOTICE}
+              ? 'شاید عوض یا خاموش شده است؛ از فرستنده لینک تازه بخواه.'
+              : 'لینک شخصی‌ای را که برایت فرستاده‌اند باز کن، یا همین‌جا بچسبان.'}
           />
           <PasteLink onIn={(session) => setState({ status: 'in', session })} />
           </div>
@@ -132,10 +137,9 @@ function PasteLink({ onIn }: { onIn: (s: SessionInfo) => void }) {
     finally { setBusy(false); }
   };
   return (
-    <form className="flex max-w-form flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+    <form className="flex flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); void go(); }}>
       <TextField
-        label="یا لینک را این‌جا بچسبان" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} error={error || undefined}
-        hint="اگر مبدأ را روی صفحهٔ اصلی گوشی گذاشته‌ای یا از داخل تلگرام آمده‌ای، لینک آن‌جا باز نمی‌شود؛ همین‌جا بچسبانش."
+        label="لینک دعوت" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} error={error || undefined}
         dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false} inputMode="url" placeholder="https://…/#join=…"
       />
       <div><Button type="submit" variant="primary" loading={busy}>ورود</Button></div>

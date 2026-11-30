@@ -146,7 +146,9 @@ export function calculateReadinessAndGaps(
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
-        question: `هنوز «${req.label}» ثبت نشده است. ${req.description} را می‌نویسی؟`,
+        // the description is a phrase written for the section (a noun phrase or a question), never glued into a sentence of its own:
+        // «… حساسیت داری و واکنشش چیست را می‌نویسی؟» was not Persian
+        question: req.description?.trim() ? `هنوز «${req.label}» ثبت نشده است (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز «${req.label}» ثبت نشده است.`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });

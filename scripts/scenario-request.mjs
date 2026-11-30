@@ -71,7 +71,7 @@ try {
     await shot('2-audit');
 
     step(`[${width}] copy: the clipboard holds exactly the preview, and the answer comes back through import`);
-    await dlg.getByRole('button', { name: 'کپی برای استفاده در هر ابزار' }).click();
+    await dlg.getByRole('button', { name: 'کپی', exact: true }).click();
     await page.getByText(/کپی شد/).first().waitFor();
     const clip = await page.evaluate(() => navigator.clipboard.readText());
     assert.equal(clip.replace(/\s+$/, ''), (await preview()).replace(/\s+$/, ''));
