@@ -88,9 +88,11 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
                 ))}
               </ul>
             )}
-            <div className="flex flex-col gap-stack-xs">
+            {/* Ctrl/⌘+Enter adds it (the same key as saving a truth, ContextDetailModal), so several options are written in a row;
+                plain Enter stays a new line, and while the @ list is open Enter/Tab pick from it (MentionTextarea handles those first) */}
+            <div className="flex flex-col gap-stack-xs" onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing && !e.defaultPrevented && draft.trim() && !busy) { e.preventDefault(); void add(); } }}>
               <MentionTextarea label="گزینهٔ تازه" rows={2} value={draft} onValueChange={setDraft} objects={p.objects} placeholder="مثلاً: اول با یک نمونهٔ کوچک امتحان کنیم" hint="با @ نام دانشی را بیاور که این گزینه روی آن تکیه دارد." />
-              <div><Button size="sm" variant="secondary" iconStart="Plus" loading={busy} disabled={!draft.trim()} onClick={add}>افزودن گزینه</Button></div>
+              <div><Button size="sm" variant="secondary" iconStart="Plus" loading={busy} disabled={!draft.trim()} aria-keyshortcuts="Control+Enter Meta+Enter" title="Ctrl+Enter" onClick={add}>افزودن گزینه</Button></div>
             </div>
           </>
         )}

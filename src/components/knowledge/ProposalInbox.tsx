@@ -149,7 +149,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                     <span className="body-sm text-text-subtle">
                       منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample}، ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''}، ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]}، ${formatJalaliDate(o.createdAt)}`}
                     </span>
-                    {!narrow && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
+                    {!narrow && !replaces && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>
                   <div className="flex flex-wrap items-center gap-inline-xs">
                     {replaces
@@ -158,7 +158,10 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                     {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => onEdit(o)}>ویرایش</Button>}
                     <Button size="sm" variant="ghost" iconStart="X" onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
                     {(replaces || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
-                      ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(o) }, { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason }] : []),
+                      // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
+                      // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button
+                      ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(o) }] : []),
+                      { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason },
                       ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, onSelect: () => accept(o, reasonOf(o.id)) }] : []),
                     ]} />}
                   </div>

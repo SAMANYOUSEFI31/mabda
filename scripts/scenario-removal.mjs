@@ -90,7 +90,7 @@ try {
     await shot('1-purge-step1');
     await purge.getByRole('button', { name: 'ادامه' }).click();
     assert.equal(await purge.getByRole('button', { name: 'حذف دائمی' }).isDisabled(), true, 'the last step needs a tick');
-    await purge.getByRole('checkbox', { name: 'می‌فهمم که این کار برنمی‌گردد' }).evaluate((n) => n.click());
+    await purge.getByRole('checkbox', { name: 'می‌دانم که این کار برنمی‌گردد' }).evaluate((n) => n.click());
     await shot('2-purge-step2');
     await purge.getByRole('button', { name: 'حذف دائمی' }).click();
     await page.getByText('برای همیشه حذف شد.').first().waitFor();

@@ -10,7 +10,7 @@ import type { PurgeImpactInfo } from '../../services/dataApi';
 import { Alert, Button, Checkbox, Dialog, Spinner, TextField, formatNumber } from '../../ui';
 
 /**
- * ONE confirm for the big removals (docs/removal.md): what will happen, said in plain words; a tick («می‌فهمم برنمی‌گردد») or typed
+ * ONE confirm for the big removals (docs/removal.md): what will happen, said in plain words; a tick («می‌دانم برنمی‌گردد») or typed
  * words for the biggest; a danger button that says exactly what it does. Small removals do not use this: they happen at once and
  * offer «واگرد».
  */
@@ -24,7 +24,7 @@ export const DangerDialog: React.FC<{
   onConfirm: () => Promise<void> | void;
   /** the user must type these exact words (a workspace name, the words of «حذف همهٔ داده‌ها») */
   typed?: { phrase: string; label: string };
-  /** a tick the user must give: «می‌فهمم که برنمی‌گردد» */
+  /** a tick the user must give: «می‌دانم که برنمی‌گردد» */
   ack?: string;
   cancelLabel?: string;
 }> = ({ open, onClose, title, description, children, confirmLabel, onConfirm, typed, ack, cancelLabel = 'انصراف' }) => {
@@ -123,7 +123,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
               : <li>جای دیگری را برای پاک شدن انتخاب نکرده‌ای.</li>}
           </ul>
         )}
-        {impact && step === 2 && <Checkbox label="می‌فهمم که این کار برنمی‌گردد" checked={ack} onChange={(e) => setAck(e.target.checked)} />}
+        {impact && step === 2 && <Checkbox label="می‌دانم که این کار برنمی‌گردد" checked={ack} onChange={(e) => setAck(e.target.checked)} />}
       </div>
     </Dialog>
   );
