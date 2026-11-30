@@ -106,7 +106,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const impact = await setStatus(o.id, 'Confirmed', reason);
     // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
     // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
-    if (impact) { showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا واقعیت است. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } }); }
+    if (impact) { showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا حقیقت است. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } }); }
   };
   /** «رد کردن» a proposal: no question first, the message offers «واگرد» (patterns.md §۴) */
   const handleRejectProposal = async (o: ContextObject, reason?: string) => {
@@ -122,7 +122,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));
     showImpact(r.impact);
-    toast.show({ intent: 'success', message: `«${o.title}» جای مورد قبلی نشست؛ قبلی در تاریخچه می‌ماند.` });
+    toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
   };
   /** a block of a pasted answer → a PROPOSED object (never Confirmed) */
   const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record'] }) => {

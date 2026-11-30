@@ -33,7 +33,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: 'به‌صورت پیشنهادی ثبت شد؛ در صندوق پیشنهادها منتظر تأیید توست و فکر به‌تنهایی حقیقت نمی‌شود.' });
+    toast.show({ intent: 'success', message: 'پیشنهاد شد؛ در صندوق پیشنهادها منتظر تأیید توست.' });
   };
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]): Promise<boolean> => {
     if (!item.id) return false;
@@ -71,7 +71,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text }));
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
-    toast.show({ intent: 'success', message: `فکر ترکیبی از ${formatNumber(parentIds.length)} فکر ساخته شد؛ فکرهای مبدأ دست‌نخورده ماندند.` });
+    toast.show({ intent: 'success', message: `از ${formatNumber(parentIds.length)} فکر، یک فکر تازه ساخته شد؛ فکرهای قبلی دست نخوردند.` });
     return true;
   };
   const startThoughtAi = (ids: string[]) => {

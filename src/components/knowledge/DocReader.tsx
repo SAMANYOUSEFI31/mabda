@@ -54,7 +54,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
 
   const copy = async (text = markdown, what = 'متن Markdown') => {
     try { await navigator.clipboard.writeText(text); toast.show({ intent: 'success', message: `${what} کپی شد.` }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی انجام نشد؛ مرورگر اجازه نداد.' }); }
+    catch { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); }
   };
   const download = (text = markdown, name = fileName) => {
     const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
@@ -74,7 +74,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
     if (!active) return;
     const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${active}`;
     try { await navigator.clipboard.writeText(url); toast.show({ intent: 'success', message: 'پیوند این بخش کپی شد.' }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی انجام نشد.' }); }
+    catch { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد.' }); }
   };
 
   // a new document (another tab): go where the address says, else to the top

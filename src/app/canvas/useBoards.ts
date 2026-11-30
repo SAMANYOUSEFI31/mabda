@@ -45,7 +45,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const after = r.objects.find((o) => o.id === m.objectId);
     if (before?.status === 'Proposed' && after?.status === 'Confirmed') {
       const used = deliverables.filter((d) => d.usedContext?.some((u) => u.id === m.objectId)).length;
-      toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا واقعیت است.` });
+      toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا حقیقت است.` });
     }
   };
   const handleCanvasConnect = async (c: Parameters<typeof dataApi.canvasConnect>[1]) => {

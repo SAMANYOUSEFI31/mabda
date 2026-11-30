@@ -45,7 +45,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   const facetNames = useMemo(() => [...new Set(objects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [objects]);
 
   const load = useCallback(async () => {
-    try { setPacks((await dataApi.listSavedPacks(workspaceId)).packs as PackRow[]); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); }
+    try { setPacks((await dataApi.listSavedPacks(workspaceId)).packs as PackRow[]); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); }
   }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
 

@@ -108,7 +108,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       setActiveTab('home');
       await reload(r.workspaceId);
       setDemoConfirm(false);
-      toast.show({ intent: 'success', message: 'فضای نمونه آماده است؛ داده‌هایش ساختگی‌اند و در سقف‌ها و مصرف حساب شمرده نمی‌شوند.' });
+      toast.show({ intent: 'success', message: 'فضای نمونه آماده است؛ همه‌چیزش ساختگی است و در سقف‌هایت شمرده نمی‌شود.' });
     } finally { setDemoBusy(false); }
   };
 

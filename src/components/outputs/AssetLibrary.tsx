@@ -102,7 +102,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       {live.length === 0 ? (
         <EmptyState
           title="هنوز خروجی‌ای نداری"
-          description="درخواستی برای ابزار دیگر آماده کن و پاسخش را برگردان؛ اینجا با ردپایش می‌ماند و اگر حقیقتی که در آن بود عوض شود، می‌گوید."
+          description="از حقیقت‌هایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار."
           action={emptyAction}
         />
       ) : staleLive.length === 0 ? (

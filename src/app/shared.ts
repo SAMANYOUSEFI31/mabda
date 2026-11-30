@@ -15,7 +15,7 @@ import type { FilesScope } from './files/useFiles';
 import type { WorkspaceAssetsScope } from './workspace/useWorkspaceAssets';
 import type { RemovalAndDialogsScope } from './shell/useRemovalAndDialogs';
 
-export const errText = (e: unknown) => (e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.');
+export const errText = (e: unknown) => (e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
 
 /** everything the hooks of src/app/* produce */
 export type AppScope = AppCoreScope & SearchAndFocusScope & UsageCountersScope & KnowledgeScope & ThinkingItemsScope & HomeScope & MetricsScope & StartersScope & BoardsScope & NodeActionsScope & NotesScope & FilesScope & WorkspaceAssetsScope & RemovalAndDialogsScope;

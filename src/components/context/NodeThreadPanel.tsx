@@ -46,7 +46,7 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       setDraft('');
       if (r.created.length) onProposed(r.created, r.ledger);
     } catch (e) {
-      setError({ message: e instanceof DataApiError ? e.message : 'خطای ناشناخته.', retry: () => void send(text, base) });
+      setError({ message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.', retry: () => void send(text, base) });
     } finally { setBusy(null); }
   };
 
@@ -58,7 +58,7 @@ const Thread: React.FC<Props & { node: TreeNode }> = ({ workspaceId, node, onClo
       onSummary(r.note, r.ledger);
       toast.show({ intent: 'success', message: 'خلاصهٔ گفتگو روی این بخش ذخیره شد.' });
     } catch (e) {
-      setError({ message: e instanceof DataApiError ? e.message : 'خطای ناشناخته.', retry: () => void finish() });
+      setError({ message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.', retry: () => void finish() });
     } finally { setBusy(null); }
   };
 

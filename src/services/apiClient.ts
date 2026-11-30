@@ -41,7 +41,7 @@ const networkError = (aborted: boolean, timedOut: boolean): AiClientError =>
       ? { kind: 'timeout', message: 'پاسخ به‌موقع نرسید. دوباره تلاش کن.', retryable: true }
       : aborted
       ? { kind: 'aborted', message: 'درخواست لغو شد.', retryable: true }
-      : { kind: 'provider', message: 'ارتباط با سرور برقرار نشد. اینترنت و اجرای سرور را بررسی کن و دوباره تلاش کن.', retryable: true },
+      : { kind: 'provider', message: 'به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', retryable: true },
   );
 
 interface Guard { signal: AbortSignal; done: () => void; timedOut: () => boolean }
@@ -220,4 +220,4 @@ export async function generateDeliverableApi(
 }
 
 export const asAiError = (e: unknown): AiErrorInfo =>
-  e instanceof AiClientError ? e.info : { kind: 'provider', message: 'خطای ناشناخته. دوباره تلاش کن.', retryable: true };
+  e instanceof AiClientError ? e.info : { kind: 'provider', message: 'انجام نشد. دوباره امتحان کن.', retryable: true };

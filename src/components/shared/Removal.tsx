@@ -72,7 +72,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
       setImpact(r.impact);
       // what she wrote herself and may have pasted twice is ticked; an output she made keeps its text unless she says so
       setPicked({ notes: r.impact.copies.notes.map((n) => n.id), thoughts: r.impact.copies.thoughts.map((t) => t.id), sessions: r.impact.copies.sessions.map((c) => c.id), deliverables: [] });
-    }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته؛ دوباره تلاش کن.'); });
+    }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
   }, [workspaceId, object?.id]);
   if (!object) return null;

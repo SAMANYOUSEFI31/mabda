@@ -112,7 +112,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     const t = setTimeout(() => {
       dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId })
         .then((r) => { if (live) { setResult(r); setError(null); } })
-        .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); });
+        .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,7 +129,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
-      toast.show({ intent: 'success', message: 'کپی شد. در هر ابزاری که می‌خواهی بچسبان؛ جوابش را که گرفتی، در «خروجی‌ها» «وارد کردن پاسخ» را بزن.' });
+      toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن پاسخ» در «خروجی‌ها» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
   /** «همین‌جا جواب بده» uses Mabda's platform AI route; failures stay explicit and retryable. */

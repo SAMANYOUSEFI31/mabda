@@ -121,7 +121,7 @@ async function scenario(width, tag) {
   await page.getByText(/[۰-۹]+ اعتبار/).first().waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: 'ساخت دارایی' }).click();
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).waitFor();
-  await page.getByText('ردپای دانش').first().waitFor({ timeout: 30000 });
+  await page.getByText('از چه ساخته شد').first().waitFor({ timeout: 30000 });
   await shot('4-asset-fresh');
   assert.equal(await page.getByText('به‌روز نیست', { exact: true }).count(), 0, 'nothing is stale yet');
 
@@ -155,7 +155,7 @@ async function scenario(width, tag) {
   const staleAfter = await page.getByText('این خروجی به‌روز نیست').count();
   console.log(`[${tag}]   stale before=${staleBefore} after=${staleAfter}`);
   await page.getByRole('tab', { name: /^همه \(/ }).click();
-  for (const b of await page.getByRole('button', { name: 'ردپای دانش و معیارها' }).all()) await b.click(); // the trail is a closed section
+  for (const b of await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).all()) await b.click(); // the trail is a closed section
   await page.getByText(/نسخهٔ ۲/).first().waitFor();
   await shot('8-after-rebuild', true);
 

@@ -32,16 +32,16 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
     setPack(null); setError(null); setCopied(false);
     dataApi.createPack(workspaceId, { specId: target.specId, deliverableId: target.deliverableId })
       .then((p) => { if (live) setPack(p); })
-      .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); });
+      .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
   }, [target, workspaceId]);
 
   const copy = async () => {
     if (!pack) return;
-    if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی انجام نشد؛ مرورگر اجازه نداد. متن را انتخاب و دستی کپی کن.' }); return; }
+    if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
     setCopied(true);
     track('action.pack-copy');
-    toast.show({ intent: 'success', message: 'بستهٔ دانش کپی شد. آن را در هر ابزاری که می‌خواهی بچسبان و بخواه طبق قالب جواب بدهد.' });
+    toast.show({ intent: 'success', message: 'بستهٔ دانش کپی شد؛ در هر ابزاری که می‌خواهی بچسبانش.' });
   };
 
   return (

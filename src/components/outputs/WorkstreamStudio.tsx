@@ -496,7 +496,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               onAddContextObject(newObj);
             }}
             onIgnoreGap={(gap) => {
-              toast.show({ intent: 'info', message: `جای خالی «${gap.label}» نادیده گرفته شد و مانع ادامهٔ روند نخواهد شد.` });
+              toast.show({ intent: 'info', message: `جای خالی «${gap.label}» نادیده گرفته شد و دیگر جلوی کار را نمی‌گیرد.` });
             }}
             onProceedAnyway={() => setActiveTab('create')}
           />

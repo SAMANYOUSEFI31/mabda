@@ -6,7 +6,7 @@
  * Pure rules + a window event, so every entry opens the same dialogs.
  */
 /** one line under «افزودن» for all three kinds, so the box does not change when she switches */
-export const ADD_DESCRIPTION = 'فکر، حقیقت، فایل یا پاسخ ابزار دیگر؛ جایش را بعد هم می‌شود تعیین کرد.';
+export const ADD_DESCRIPTION = 'فکر، حقیقت، فایل یا پاسخ ابزار؛ جایش را بعد هم می‌شود عوض کرد.';
 /** «پاسخ ابزار»: the answer of another tool (often to a «درخواست برای ابزار دیگر» she made here) is one more thing she brings in,
  *  so it is one more kind of the same «افزودن», not a door hidden in three «⋯» menus (the user, 2026-11-28). It opens the importer,
  *  which splits the answer into items and says where each goes; nothing is saved without her */

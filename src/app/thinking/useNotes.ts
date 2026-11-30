@@ -41,12 +41,12 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content))) return false;
-    if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد؛ در «فضای فکر» می‌بینی‌اش و تا خودت نخواهی از اینجا بیرون نمی‌رود.' });
+    if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد؛ در «فکر» می‌بینی‌اش.' });
     return true;
   };
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
     if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
-    toast.show({ intent: 'success', message: 'پاسخ به‌عنوان فکر بازِ مشتق‌شده ذخیره شد؛ فکرهای مبدأ دست‌نخورده ماندند.' });
+    toast.show({ intent: 'success', message: 'جواب به‌عنوان فکری تازه ذخیره شد؛ فکرهای قبلی دست نخوردند.' });
     return true;
   };
   /** a thought that continues others (an answer to a request made from them): derived, the sources stay as they are. Quiet: the caller confirms */
@@ -60,7 +60,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
     for (const n of notes) if (!(await handleAddNote(n.nodeId, n.content))) return false;
     if (quiet) return true;
-    toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد؛ در «فضای فکر» می‌بینی‌شان و تا خودت نخواهی از اینجا بیرون نمی‌روند.` });
+    toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد؛ در «فکر» می‌بینی‌شان.` });
     return true;
   };
   // «گزینه‌های تصمیم باز»: the options are lines under the decision in its note; choosing makes a PROPOSED decision, the others stay in its record

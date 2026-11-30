@@ -50,7 +50,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [done, setDone] = useState<DocumentImportResult | null>(null);
 
-  const fail = (e: unknown) => setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.');
+  const fail = (e: unknown) => setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
   const kept = chunks.filter((c) => !left.has(c.id));
   const sectionNames = [...new Set(kept.flatMap((c) => (c.sectionHint ? [c.sectionHint] : [])))];
 

@@ -56,7 +56,7 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
       setHistory((h) => [...h, { role: 'user' as const, content: text.trim() }, { role: 'coach' as const, content: r.result.questions.join(' ') }].slice(-6));
       setSaved(0);
     } catch (e) {
-      setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.');
+      setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
     } finally { setBusy(false); }
   };
 

@@ -70,7 +70,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const toast = useToast();
   const handleCopy = async () => {
     // «کپی شد» only when it really copied (a refused clipboard said it anyway)
-    if (!(await copyText(deliverable.content))) { toast.show({ intent: 'danger', message: 'کپی انجام نشد؛ مرورگر اجازه نداد. متن را انتخاب و دستی کپی کن.' }); return; }
+    if (!(await copyText(deliverable.content))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -156,7 +156,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       <div className="flex flex-col gap-stack-sm">
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button variant="ghost" size="sm" iconStart={traceOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={traceOpen} aria-controls={traceId} onClick={() => setTraceOpen((v) => !v)}>
-            {hasChecks ? 'ردپای دانش و معیارها' : 'ردپای دانش'}
+            {hasChecks ? 'از چه ساخته شد و معیارها' : 'از چه ساخته شد'}
           </Button>
           <span className="body-sm text-text-subtle">بر پایهٔ {formatNumber(usedObjects.length)} حقیقت ساخته شد.{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>
         </div>
@@ -245,7 +245,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 </div>
               </div>
             )}
-            {sample && <p className="body-sm text-text-subtle">این متن را دستی نوشته‌ایم تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این دانش» از همین دانش یک خروجی واقعی می‌سازی.' : ''}</p>}
+            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این دانش» از همین دانش یک خروجی واقعی می‌سازی.' : ''}</p>}
           </div>
         )}
       </div>

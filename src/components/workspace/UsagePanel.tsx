@@ -22,7 +22,7 @@ export const UsagePanel: React.FC<Props> = ({ workspaceId, refreshKey }) => {
 
   const load = useCallback(async () => {
     setError(null);
-    try { setUsage(await dataApi.usage(workspaceId)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); }
+    try { setUsage(await dataApi.usage(workspaceId)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); }
   }, [workspaceId]);
   useEffect(() => { void load(); }, [load, refreshKey]);
 

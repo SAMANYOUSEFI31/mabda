@@ -42,7 +42,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
   const [dropOut, setDropOut] = useState<GeneratedDeliverable | null>(null);
   /** knowledge whose section is gone: where she wants it back (default: the server's nearest living section above) */
   const [dest, setDest] = useState<Record<string, string>>({});
-  const load = useCallback(async () => { try { setData(await dataApi.archive(workspaceId)); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); } }, [workspaceId]);
+  const load = useCallback(async () => { try { setData(await dataApi.archive(workspaceId)); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
   const nodeLabel = (id: string) => labelOf(nodes, id, DELETED_SECTION);
   const run = async (key: string, fn: () => Promise<unknown>, done: string) => {

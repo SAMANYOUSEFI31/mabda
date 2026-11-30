@@ -83,7 +83,7 @@ try {
     const imp = page.getByRole('dialog').filter({ hasText: 'وارد کردن پاسخ ابزار دیگر' });
     await imp.waitFor();
     await imp.getByLabel('پاسخ AI').fill(`نقل‌قول‌ها: «فریلنسرهای طراح»\n\n## Asset: گزارش ممیزی\nطرح با خط قرمز «بدون تخفیف» جور است.\n\n## Question: بودجه چقدر است؟\nلازم دارم.`);
-    await imp.getByRole('button', { name: 'تبدیل به بلوک' }).click();
+    await imp.getByRole('button', { name: 'جدا کردن موردها' }).click();
     await imp.getByText('گزارش ممیزی').first().waitFor();
     assert.ok((await imp.innerText()).includes('اصالت'), 'the lineage of the pack is attached');
     await shot('3-import');

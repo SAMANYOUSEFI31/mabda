@@ -16,7 +16,7 @@ export const ManagerLedger: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     setError(null);
-    try { const r = await dataApi.costReport(); setRows(r.rows); setMonth(r.month); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); }
+    try { const r = await dataApi.costReport(); setRows(r.rows); setMonth(r.month); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); }
   }, []);
   useEffect(() => { void load(); }, [load]);
 

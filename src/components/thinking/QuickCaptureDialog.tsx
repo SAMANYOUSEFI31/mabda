@@ -151,7 +151,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); }}
-      description={switcher ? ADD_DESCRIPTION : 'هرچه هنوز حقیقت نیست: ایده، سؤال، فرض یا تصمیم باز.'}
+      description={switcher ? ADD_DESCRIPTION : 'هرچه هنوز از آن مطمئن نیستی: ایده، سؤال، فرض یا تصمیمی که هنوز نگرفته‌ای.'}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="بعد از ثبت باز بماند" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
@@ -205,7 +205,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
               if (typed || truthTyped) { onTextChange(relabel(text, THOUGHT_WORD[v as ThoughtKind])); setKind(v as ThoughtKind); return; }
               setKind(v as ThoughtKind); setKindTouched(true);
             }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-            {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.'}</p>}
+            {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوعش حدسی است؛ اگر درست نیست، عوضش کن.'}</p>}
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (
               <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
@@ -224,7 +224,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         )}
         {exact && !split && (
           <Alert intent="warning" title="تکراری است">
-            {exact.kind === 'thought' ? 'همین فکر پیش‌تر ثبت شده' : 'همین دانش پیش‌تر ثبت شده'}: «{exact.text.length > 80 ? `${exact.text.slice(0, 80)}…` : exact.text}». اگر باز هم می‌خواهی، ثبتش کن.
+            {exact.kind === 'thought' ? 'همین فکر پیش‌تر ثبت شده' : 'همین دانش پیش‌تر ثبت شده'}: «{exact.text.length > 80 ? `${exact.text.slice(0, 80)}…` : exact.text}». اگر باز هم می‌خواهی، اضافه‌اش کن.
           </Alert>
         )}
         {!exact && maybeDup && <p className="body-sm text-text-subtle" data-testid="quick-capture-maybe-dup">شاید تکراری باشد: {maybeDup.label}</p>}

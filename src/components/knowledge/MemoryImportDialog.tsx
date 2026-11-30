@@ -50,7 +50,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
       const r = await dataApi.importMemory(workspaceId, { text, sourceLabel: source });
       setResult(r);
       onImported(r.created, r.ledger);
-    } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.'); } finally { setBusy(false); }
+    } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
   return (

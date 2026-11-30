@@ -130,7 +130,7 @@ try {
     if (t === TITLES[0]) await shot('4-first-output-checks');
   }
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).click();
-  for (const b of await page.getByRole('button', { name: 'ردپای دانش و معیارها' }).all()) await b.click();
+  for (const b of await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).all()) await b.click();
   const cards = await page.getByText('معیارهای پذیرش و خط قرمزها').count();
   assert.equal(cards, 5, 'every output shows its checks');
   assert.ok(await page.getByText(/خط قرمز: از واژهٔ «ارزان»/).count() >= 5, 'spec guardrail checked on every output');

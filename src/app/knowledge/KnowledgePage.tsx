@@ -69,7 +69,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               the page's occasional tasks under «⋯», at the end of the title's row on a phone (PageHead) */}
           <div className="mb-page-frame"><PageHead
             title="حقیقت" context={currentWorkspace.name}
-            info={{ term: 'حقیقت', text: 'مبدأ منبع حقیقت توست، برای کار، پروژه و زندگی. هر کار از آن شروع می‌شود و هر خروجی به آن برمی‌گردد. هر بخش شاخه‌ای از درخت است با حقیقت‌هایش؛ برای خواندن پیوسته، «سند» را بزن. ◆ حقیقت: تأییدشده و منبع هر خروجی. ◇ پیشنهاد: هنوز تأیید نشده و به هیچ خروجی نمی‌رود. نشانهٔ دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده و پیش از استفاده باید نگاهش کنی.' }}
+            info={{ term: 'حقیقت', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ حقیقت: تأییدشده. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
             tools={scope}
             // the packs are a main step of this page (a computer shows the button, as Home and the outputs do); a phone folds it into «⋯»
@@ -103,7 +103,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                 relationships={data.relationships}
                 approvals={approvals}
                 fileName={currentWorkspace.name}
-                empty={<EmptyState title="هنوز دانشی ثبت نشده است" />}
+                empty={<EmptyState title="هنوز حقیقتی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
                 onShowAll={() => goFocus(null)}

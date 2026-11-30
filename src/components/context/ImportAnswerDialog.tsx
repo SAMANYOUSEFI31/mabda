@@ -95,7 +95,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const openThought = (id?: string) => (id ? thoughts.find((t) => t.id === id && t.status === 'open') : undefined);
   const copySummary = async () => {
     const ok = await copyText(sessionSummaryPrompt(nodes));
-    toast.show(ok ? { intent: 'success', message: 'دستور کپی شد. آن را آخرِ همان گفتگو در ابزارت بفرست و جوابش را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
+    toast.show(ok ? { intent: 'success', message: 'دستور کپی شد؛ آخر گفتگو بفرستش و جواب را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
   };
 
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); setPackId(p[0]?.id ?? ''); }).catch(() => setPacks([])); }, [workspaceId]);
@@ -139,7 +139,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       const r = await dataApi.parseImport(workspaceId, { text, packId: marked ?? (packId || undefined) });
       setFromThoughts(thoughtsOfMarker(text)); setThoughtsAtParse(thoughts);
       setRes(r); setBlocks(r.blocks);
-    } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); } finally { setBusy(false); }
+    } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
   const mark = (id: string, done: string) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done } : b)));
@@ -229,7 +229,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       size={switchable ? 'md' : 'xl'}
       steady={switchable}
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
-      description={switchable ? ADD_DESCRIPTION : "متن را همان‌طور که از ابزار گرفتی بچسبان. برای هر مورد می‌گوییم کجا می‌رود و چرا؛ تو تأیید یا عوضش می‌کنی. دانش پیشنهاد می‌شود تا تأییدش کنی و فرض، ایده، تصمیم باز و سؤال به «فکر» می‌روند؛ هیچ‌چیز خودکار ثبت نمی‌شود."}
+      description={switchable ? ADD_DESCRIPTION : 'جواب را همان‌طور که گرفتی بچسبان. جای هر مورد پیشنهاد می‌شود و تا تأیید نکنی چیزی ثبت نمی‌شود.'}
       footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -237,16 +237,16 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
         {/* she talked freely in her own tool: one prompt for the end of that chat, so the answer comes back in these headings */}
         {!res && (
           <div className="flex flex-col gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md sm:flex-row sm:items-center" data-testid="summary-prompt">
-            <p className="body-sm min-w-space-0 flex-1 text-text-subtle">گفتگو را آزاد در ابزار خودت کرده‌ای؟ این دستور را آخرِ همان گفتگو بفرست؛ نتیجه‌ها، فرض‌ها و فکرها را با بخش‌های تو مرتب می‌نویسد تا این‌جا بچسبانی.</p>
+            <p className="body-sm min-w-space-0 flex-1 text-text-subtle">گفتگو را در ابزار دیگری کرده‌ای؟ این دستور را آخرش بفرست تا جواب مرتب و آمادهٔ چسباندن برگردد.</p>
             <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary()}>کپی دستور جمع‌بندی</Button>
           </div>
         )}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Assumption: …\n## Question: …'} hint={switchable ? 'پاسخ را همان‌طور که گرفتی بچسبان؛ برای هر مورد می‌گوییم کجا می‌رود. دانش پیشنهاد می‌شود و فرض، ایده و سؤال فکر؛ چیزی خودکار ثبت نمی‌شود.' : undefined} />
+        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Assumption: …\n## Question: …'} hint={switchable ? 'جای هر مورد پیشنهاد می‌شود؛ تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
-            <Select label="از کدام بستهٔ دانش؟ (اصالت)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'بدون بسته (اصالت ثبت نمی‌شود)' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر پاسخ نشانهٔ بسته را دارد، همان بسته خودکار انتخاب می‌شود." />
+            <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر جواب از یک بسته آمده باشد، خودش انتخاب می‌شود." />
           </div>
-          <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>تبدیل به بلوک</Button>
+          <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
         </div>
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={parse}>دوباره</Button>}>{error}</Alert>}
 
@@ -254,15 +254,15 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
           <div className="flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
-              <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} بلوک</Badge>
+              <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} مورد</Badge>
               {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>همه یک فکر بماند</Button>}
-              {res.packId ? <Badge icon="Link2">اصالت: {formatNumber(res.usedContext.length)} حقیقت از «{res.packTitle}»</Badge> : <Caution>بدون بستهٔ مبدأ: شباهت در همهٔ دانش دیده می‌شود</Caution>}
+              {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : <Caution>بستهٔ این جواب معلوم نیست؛ با همهٔ دانش مقایسه شد</Caution>}
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
             {ready.length > 1 && (
               <div className="flex flex-wrap items-center gap-inline-sm" data-testid="apply-all">
-                <Button size="sm" variant="secondary" iconStart="Check" loading={busy} onClick={applyAll}>اعمال {formatNumber(ready.length)} مورد با همین انتخاب‌ها</Button>
-                <span className="body-sm text-text-subtle">مواردی که «تکراری» یا «نادیده» انتخاب شده‌اند ثبت نمی‌شوند.</span>
+                <Button size="sm" variant="secondary" iconStart="Check" loading={busy} onClick={applyAll}>انجام هر {formatNumber(ready.length)} مورد</Button>
+                <span className="body-sm text-text-subtle">موردهای «تکراری» و «نادیده» ثبت نمی‌شوند.</span>
               </div>
             )}
             {blocks.map((b) => {
@@ -287,10 +287,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                   {!b.done && (!ctx || (m && c)) && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
-                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'در پاسخ نوشته نشده بود؛ اگر چیز دیگری است عوضش کن.' : undefined} />
+                        <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed ? 'نوعش حدسی است؛ اگر درست نیست عوضش کن.' : undefined} />
                         {ctx && m && c && <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />}
                         {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
-                        {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین موردی که ثبت کنی ساخته می‌شود؛ موردهای دیگر با همین نام به همان بخش می‌روند." />}
+                        {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با اولین مورد ساخته می‌شود؛ موردهای هم‌نام هم به همین بخش می‌روند." />}
                       </div>
                       {ctx && m && c && (<>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
@@ -298,18 +298,18 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       {m.altNodeId && c.action === 'new' && c.nodeId !== m.altNodeId && (
                         <div><Button size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: m.altNodeId! } }))}>به‌جایش در «{labelOf(nodes, m.altNodeId, '')}»</Button></div>
                       )}
-                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن موجود دست نمی‌خورد؛ یک پیش‌نویس ساخته می‌شود و در «فکر» تأییدش می‌کنی.</p>}
+                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «فکر» تأیید کنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
                         <Checkbox
                           label={`فکر «${thoughtText(m.thoughtId)}» با همین پیشنهاد بسته شود`}
-                          hint="فکر حل‌شده می‌شود و به این پیشنهاد می‌رسد؛ پیشنهاد را هنوز خودت تأیید می‌کنی."
+                          hint="فکر از فکرهای باز بیرون می‌رود؛ پیشنهاد هنوز منتظر تأیید توست."
                           checked={!!c.closes}
                           onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, closes: e.target.checked } }))}
                         />
                       )}
                       {!!m.rejected?.length && (
                         <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">
-                          <span className="body-sm text-text-default">گزینه‌های ردشده؛ در پروندهٔ این تصمیم می‌مانند تا دوباره پیشنهاد نشوند:</span>
+                          <span className="body-sm text-text-default">گزینه‌های کنارگذاشته (کنار این تصمیم می‌مانند تا دوباره پیشنهاد نشوند):</span>
                           <ul className="body-sm list-disc ps-inset-lg text-text-subtle">{m.rejected.map((r) => <li key={r.title}>{r.title}{r.reason ? ` — ${r.reason}` : ''}</li>)}</ul>
                         </div>
                       )}

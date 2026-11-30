@@ -131,8 +131,8 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
             // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'یادداشت‌هایت اینجاست؛ هنوز چیزی حقیقت نشده است.'}</h2>
-              <p className="body text-text-subtle">وقتی یکی روشن شد، در «فکر» تأییدش کن تا حقیقت شود و هر خروجی از آن ساخته شود.</p>
+              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'هنوز چیزی حقیقت نشده است.'}</h2>
+              <p className="body text-text-subtle">هر فکری که از آن مطمئن شدی، در «فکر» تأییدش کن تا حقیقت شود.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
             </section>
           ) : sections.empty ? (
@@ -154,13 +154,13 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
             </section>
           ) : (
             <>
-              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی: دو حقیقت که با هم نمی‌خوانند، پیشنهادی که تأیید می‌خواهد، یا چیزی که به تغییری وابسته است. با هر کدام، آن مورد باز می‌شود." items={sections.waiting} render={(a) => (
+              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد یا دو حقیقت که با هم نمی‌خوانند." items={sections.waiting} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info="جاهایی از درخت که هنوز حقیقتی ندارند ولی خروجی‌ها به آن‌ها نیاز دارند. یک جملهٔ کوتاه کافی است؛ همان‌جا ثبت می‌شود." items={sections.missing} render={(g) => (
+              <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} />
               )} />
-              <Section id="home-stale" title="قدیمی‌شده‌ها" info="خروجی‌هایی که از نسخه‌ای ساخته شده‌اند که بعد عوض شده است. خودِ خروجی دست نمی‌خورد؛ بازش کن و ببین چه عوض شده، بعد دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
+              <Section id="home-stale" title="قدیمی‌شده‌ها" info="خروجی‌هایی که حقیقتِ پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
                 <Row key={a.id} lead={dot('stale')} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
             </>

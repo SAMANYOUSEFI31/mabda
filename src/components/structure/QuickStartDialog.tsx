@@ -70,7 +70,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
   // what this quick start left behind: the answers (approved) or the extracted items (approved if picked, else still suggestions)
   const made = quickStartSummary(path === 'questions' ? (saved.current ?? []) : created.map((o) => ({ nodeId: o.nodeId, status: picked.has(o.id) ? 'Confirmed' : o.status })), nodes);
   const answered = QUESTIONS.filter((q) => answers[q.key]?.trim());
-  const fail = (e: unknown) => setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.');
+  const fail = (e: unknown) => setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
 
   const extract = async () => {
     setBusy(true); setError(null);
@@ -218,7 +218,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                 </ul>
                 {made.proposed > 0 && (
                   <Alert intent="info" title={`${formatNumber(made.proposed)} مورد پیشنهادی است`} action={<Button size="sm" variant="secondary" onClick={() => { onClose(); onOpenThinking(); }}>رفتن به فضای فکر</Button>}>
-                    پیشنهادی‌ها هنوز جزو حقیقت نیستند. در «فضای فکر» هرکدام را تأیید یا رد کن.
+                    پیشنهادی‌ها هنوز حقیقت نیستند؛ در «فکر» هرکدام را تأیید یا رد کن.
                   </Alert>
                 )}
               </section>

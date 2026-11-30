@@ -61,7 +61,7 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
     if (opts.signal?.aborted) throw new DataApiError('درخواست لغو شد.', 0, true);
     noteAction(method, path, 0);
     if (g.timedOut()) throw new DataApiError('پاسخ سرور به‌موقع نرسید. چیزی از دست نرفته است؛ دوباره تلاش کن.', 0, true);
-    throw new DataApiError('ارتباط با سرور برقرار نشد. اجرای سرور و اینترنت را بررسی کن و دوباره تلاش کن.', 0, true);
+    throw new DataApiError('به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', 0, true);
   }
   g.done();
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
