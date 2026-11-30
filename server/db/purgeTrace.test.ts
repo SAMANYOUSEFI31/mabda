@@ -10,8 +10,9 @@ const U = 'u1';
 const ws = (id: string): Workspace => ({ id, name: 'فضا', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() } as unknown as Workspace);
 
 /** every row of every table as text: what a person who opened the database file would read */
-const everything = (repo: Repo) => (repo.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{ name: string }>)
-  .map((t) => `${t.name}\n${JSON.stringify(repo.db.prepare(`SELECT * FROM "${t.name}"`).all())}`).join('\n');
+// `tables()` works on both engines (SQLite here, Postgres in CI): the same check on each
+const everything = (repo: Repo) => repo.db.tables()
+  .map((t) => `${t}\n${JSON.stringify(repo.db.prepare(`SELECT * FROM "${t}"`).all())}`).join('\n');
 
 test('erased for good: a card number written in a truth, its edit, a note line and a thought leaves no trace in any table, in either digit script', () => {
   const db = openDatabase(':memory:'); const repo = new Repo(db); repo.saveWorkspace(U, ws('w1'));
