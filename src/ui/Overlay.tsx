@@ -661,7 +661,22 @@ export interface MenuProps {
   className?: string;
 }
 
-export function Menu({ trigger, items: allItems, label = 'منو', align = 'start', side = 'bottom', className, filter }: MenuProps) {
+/** one grammar for the lines: no line first or last, and two in a row are one (the one that has a heading wins), so a group that
+ *  is empty at the moment (a row left out by a condition) never leaves a double line; a heading may open the menu (its line is not drawn) */
+export function tidyMenuItems(list: MenuItem[]): MenuItem[] {
+  const out: MenuItem[] = [];
+  for (const it of list) {
+    const prev = out[out.length - 1];
+    if (it.divider && prev?.divider) { if (it.heading && !prev.heading) out[out.length - 1] = it; continue; }
+    out.push(it);
+  }
+  while (out.length && out[out.length - 1].divider) out.pop();
+  while (out.length > 1 && out[0].divider && !out[0].heading) out.shift();
+  return out;
+}
+
+export function Menu({ trigger, items: rawItems, label = 'منو', align = 'start', side = 'bottom', className, filter }: MenuProps) {
+  const allItems = tidyMenuItems(rawItems);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const searchable = !!filter && allItems.filter((it) => it.onSelect && !it.keep).length > (filter.over ?? 7);
@@ -670,6 +685,9 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
   const items = searchable && q
     ? allItems.filter((it) => it.keep || (!it.divider && !it.choice && norm(it.text ?? (typeof it.label === 'string' ? it.label : '')).includes(q)))
     : allItems;
+  // a row's accessible description is its group's heading («فکر» … «افزودن»): the heading is only drawn, so a one-word row still says
+  // what it is for a screen reader (the name stays the row's own words)
+  const groupOf: number[] = []; { let g = -1; items.forEach((it, i) => { if (it.divider) g = it.heading ? i : -1; groupOf.push(g); }); }
   const search = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLElement | null>(null);
@@ -739,8 +757,9 @@ export function Menu({ trigger, items: allItems, label = 'منو', align = 'star
             </div>
           )}
           {searchable && q && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
-          {items.map((it, i) => it.divider ? <Fragment key={i}><div role="separator" className="mb-menu__sep" />{it.heading && !q && <div role="none" className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
+          {items.map((it, i) => it.divider ? <Fragment key={i}>{i > 0 && <div role="separator" className="mb-menu__sep" />}{it.heading && !q && <div role="none" id={`${id}-h${i}`} className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
             <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
+              aria-describedby={groupOf[i] >= 0 && !q ? `${id}-h${groupOf[i]}` : undefined}
               className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
               onClick={() => { it.onSelect?.(); close(true); }}>
               {it.icon && <Icon name={it.icon} size="md" />}

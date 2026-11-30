@@ -199,23 +199,23 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               align="end"
               trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size="sm" />}
               items={[
-                ...(narrow ? [
-                  { label: 'افزودن حقیقت', icon: 'Plus' as const, onSelect: () => props.onAddNewToNode(node.id) },
-                  ...(!focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
-                  { divider: true },
-                ] : []),
-                ...([
-                { label: 'روی این بخش فکر کن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
+                // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
+                // can be one or two words; the last, «حذف», is alone after its own line
+                { divider: true, heading: 'این بخش' },
+                ...(narrow && !focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
+                { label: 'فکر کردن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
-                { label: 'خواندن سند', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
+                { label: 'خواندن', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
                 ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
-                { divider: true },
                 // a section is where she writes, not only where she reads (the user, 2026-11-28): a thought or a note for THIS section
-                // starts here, without a trip to «فکر» and back; the three «افزودن … به این بخش» sit together
-                { label: 'افزودن فکر به این بخش', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
-                { label: 'افزودن یادداشت به این بخش', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
-                { label: 'افزودن فایل به این بخش', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },
-                { label: 'افزودن زیربخش', icon: 'Plus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
+                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word
+                { divider: true, heading: 'افزودن' },
+                ...(narrow ? [{ label: 'حقیقت', icon: 'Plus' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
+                { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
+                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
+                { label: 'فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },
+                { label: 'زیربخش', icon: 'FolderPlus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
+                { divider: true, heading: 'مدیریت بخش' },
                 ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),
                 { label: 'ذخیره به‌عنوان قالب', icon: 'LayoutTemplate', onSelect: () => props.onSaveAsTemplate(node.id) },
                 { label: 'تغییر نام', icon: 'Pencil', onSelect: () => props.onNodeAction({ kind: 'rename', nodeId: node.id }) },
@@ -223,7 +223,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { label: 'جابه‌جایی و ترتیب…', icon: 'Move', onSelect: () => props.onNodeAction({ kind: 'move', nodeId: node.id }) },
                 { divider: true },
                 { label: 'حذف', icon: 'Trash2', intent: 'danger', onSelect: () => props.onNodeAction({ kind: 'delete', nodeId: node.id }) },
-              ] as MenuItem[]),
               ]}
             />
             </span>

@@ -303,11 +303,11 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
           align="end"
           trigger={<IconButton icon="Ellipsis" label="بیشتر دربارهٔ جریان کار" variant="secondary" />}
           items={[
-            { label: 'تعریف جریان کار سفارشی', icon: 'Plus', onSelect: () => onOpenSpecEditor() },
-            ...(isCustomSpec ? [{ label: 'ویرایش این جریان کار', icon: 'Pencil' as const, onSelect: () => onOpenSpecEditor(currentSpec) }] : []),
+            { label: 'جریان کار تازه', icon: 'Plus', onSelect: () => onOpenSpecEditor() },
+            ...(isCustomSpec ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onOpenSpecEditor(currentSpec) }] : []),
             ...(isCustomSpec && onSaveTemplate ? [{ label: 'ذخیره به‌عنوان قالب', icon: 'LayoutTemplate' as const, onSelect: () => onSaveTemplate(currentSpec) }] : []),
             { divider: true },
-            { label: 'کپی جریان کار برای استفاده در هر ابزار', icon: 'Copy', onSelect: () => onOpenPack({ specId: currentSpec.id, title: currentSpec.title }) },
+            { label: 'کپی برای هر ابزار', icon: 'Copy', onSelect: () => onOpenPack({ specId: currentSpec.id, title: currentSpec.title }) },
           ]}
         />
       </Card>

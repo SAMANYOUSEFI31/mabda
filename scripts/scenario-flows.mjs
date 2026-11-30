@@ -76,7 +76,7 @@ try {
       await page.waitForTimeout(500);
       await nav('فکر', 'فکر');
       await page.getByTestId('thinking-space').waitFor();
-      await page.getByTestId('thinking-space').locator('li', { hasText: text }).getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'ساخت بخش از این فکر' }).click();
+      await page.getByTestId('thinking-space').locator('li', { hasText: text }).getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'ساخت بخش' }).click();
       const dlg = page.getByRole('dialog');
       assert.ok((await dlg.getByLabel('نام بخش').inputValue()).length > 3, 'a name is suggested from the thought');
       await dlg.getByLabel('زیر کدام بخش؟').click(); await page.getByRole('dialog', { name: 'زیر کدام بخش؟' }).locator(`[data-value="${parentValue}"]`).click();
@@ -112,7 +112,7 @@ try {
     assert.ok((await page.locator('[data-pending]').count()) >= 2, 'the suggestions are drawn as suggestions');
     // bring the truth card next to the thoughts: «⋯» → the dialog; then drag one thought beside it
     await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر', exact: true }).evaluate((n) => n.click());
-    await page.getByRole('menuitem', { name: /کارت حقیقت را کنار فکرها بیاور/ }).click();
+    await page.getByRole('menuitem', { name: /آوردن کارت حقیقت/ }).click();
     await page.getByRole('dialog').getByLabel('کدام کارت؟').selectOption({ label: 'تخفیف نداریم' });
     await page.getByRole('dialog').getByRole('button', { name: 'بگذار روی بوم فکر' }).click();
     await page.waitForTimeout(700);

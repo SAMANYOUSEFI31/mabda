@@ -61,7 +61,7 @@ try {
   step('Context Coach right after creating a node');
   await nav('حقیقت');
   await page.getByRole('button', { name: 'کارهای بخش محتوا و بازاریابی' }).click();
-  await page.getByRole('menuitem', { name: 'افزودن زیربخش' }).click();
+  await page.getByRole('menuitem', { name: 'زیربخش' }).click();
   await page.getByLabel('نام بخش').fill('کمپین عرضه');
   await page.getByLabel('توضیح کوتاه (اختیاری)').fill('مشتری خوب می‌خواهیم');
   await page.getByRole('button', { name: 'افزودن بخش' }).click();
@@ -142,7 +142,7 @@ try {
   await page.getByText('خانه: زندگی من').waitFor().catch(() => {});
   await nav('خروجی‌ها'); await page.getByTestId('outputs-build').getByRole('button', { name: /^بساز/ }).first().click();
   await page.getByRole('button', { name: 'بیشتر دربارهٔ جریان کار' }).click(); // the editor / library are under «⋯»
-  await page.getByRole('menuitem', { name: 'تعریف جریان کار سفارشی' }).click();
+  await page.getByRole('menuitem', { name: 'جریان کار تازه' }).click();
   await page.getByText('جریان کار سفارشی از پلن Pro').waitFor();
   await shot('6-starter-gated');
 

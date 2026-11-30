@@ -126,13 +126,17 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
             align="end"
             trigger={<IconButton icon="Ellipsis" label="بیشتر دربارهٔ سند" size="sm" />}
             items={[
-              { label: whole ? 'کپی این بخش (Markdown)' : 'کپی متن (Markdown)', icon: 'Copy', onSelect: () => { void copy(); } },
-              { label: whole ? 'دانلود این بخش (.md)' : 'دانلود .md', icon: 'Download', onSelect: () => download() },
+              // with a whole document behind the part she reads, the same two steps are for «این بخش» or «کل سند»: two groups with a
+              // line and a heading, so the rows are the step alone (it was «کپی این بخش (Markdown)» and «کپی کل سند (Markdown)»)
+              ...(whole ? [{ divider: true, heading: 'این بخش' } as const] : []),
+              { label: 'کپی Markdown', icon: 'Copy', onSelect: () => { void copy(); } },
+              { label: 'دانلود .md', icon: 'Download', onSelect: () => download() },
+              ...(withOutline ? [{ label: 'کپی پیوند', icon: 'Link2' as const, disabled: !active, onSelect: () => { void copyLink(); } }] : []),
               ...(whole ? [
-                { label: 'کپی کل سند (Markdown)', icon: 'Copy' as const, onSelect: () => { void copy(whole.markdown(), 'کل سند'); } },
-                { label: 'دانلود کل سند (.md)', icon: 'Download' as const, onSelect: () => download(whole.markdown(), whole.fileName) },
+                { divider: true, heading: 'کل سند' } as const,
+                { label: 'کپی Markdown', icon: 'Copy' as const, onSelect: () => { void copy(whole.markdown(), 'کل سند'); } },
+                { label: 'دانلود .md', icon: 'Download' as const, onSelect: () => download(whole.markdown(), whole.fileName) },
               ] : []),
-              ...(withOutline ? [{ label: 'پیوند این بخش', icon: 'Link2' as const, disabled: !active, onSelect: () => { void copyLink(); } }] : []),
             ]}
           />
         </div>
