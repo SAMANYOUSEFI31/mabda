@@ -6,10 +6,10 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ContextObject } from '../../types';
 import { activeMention, applyMention, mentionCandidates } from '../../core/mentions';
-import { Button, IconButton, Markdown, TYPE_META, Textarea } from '../../ui';
+import { Button, IconButton, Markdown, Menu, TYPE_META, Textarea } from '../../ui';
 import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
-import { activeFormats, applyEdit, doubleMarker, formatEdit, listEnter } from '../../ui/markdownEdit';
+import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, insertBlock, listEnter, pasteLink, tableMarkdown } from '../../ui/markdownEdit';
 import type { FormatOp, TextEdit } from '../../ui/markdownEdit';
 
 interface Props {
@@ -27,20 +27,34 @@ interface Props {
   placeholder?: string;
   hint?: React.ReactNode;
   /**
-   * a quiet structure bar under the box (docs/ux/decisions.md §۶۱). `full`: heading, bullet, number, bold and «پیش‌نمایش» — for a
-   * text that is READ as Markdown (a truth). `lists`: bullet and number only — for a note, which is read line by line and never
-   * formatted (NoteLines), so a heading or bold would show as raw signs there. Either way Enter on a list item continues the list.
+   * a quiet structure bar under the box (docs/ux/decisions.md §۶۱–۶۲). `full`: GitHub's comment box, refined — heading, bold,
+   * quote, link, bullet, number in the row; table, code and a sub-item step under «⋯»; «پیش‌نمایش» at the end of the label row
+   * (GitHub's Write / Preview); a URL pasted over words makes a link, a table copied from a spreadsheet arrives as a table, Tab /
+   * Shift+Tab move a list item in and out. For a text that is READ as Markdown (a truth). `lists`: bullet and number only — for a
+   * note, which is read line by line and never formatted (NoteLines). Either way Enter on a list item continues the list.
    * Left out: the plain box as before (quick boxes stay quick).
    */
   structure?: 'full' | 'lists';
 }
 
-const OPS: { op: FormatOp; icon: IconName; label: string; only?: 'full' }[] = [
-  { op: 'heading', icon: 'Heading', label: 'تیتر', only: 'full' },
-  { op: 'bullet', icon: 'List', label: 'فهرست' },
-  { op: 'number', icon: 'ListOrdered', label: 'فهرست شماره‌دار' },
-  { op: 'bold', icon: 'Bold', label: 'پررنگ', only: 'full' },
+// the row: what a text needs most often, in GitHub's order (text · block · lists), no more than fits a phone's width in one line
+const OPS: { op: FormatOp; icon: IconName; label: string; only?: 'full'; toggle?: boolean }[] = [
+  { op: 'heading', icon: 'Heading', label: 'تیتر', only: 'full', toggle: true },
+  { op: 'bold', icon: 'Bold', label: 'پررنگ (⌘B)', only: 'full' },
+  { op: 'quote', icon: 'TextQuote', label: 'نقل‌قول', only: 'full', toggle: true },
+  { op: 'link', icon: 'Link2', label: 'پیوند', only: 'full' },
+  { op: 'bullet', icon: 'List', label: 'فهرست', toggle: true },
+  { op: 'number', icon: 'ListOrdered', label: 'فهرست شماره‌دار', toggle: true },
 ];
+
+/** cells of the first table in pasted HTML (a spreadsheet, a page), or null */
+function htmlTableRows(html: string): string[][] | null {
+  if (!/<table[\s>]/i.test(html)) return null;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const table = doc.querySelector('table');
+  if (!table) return null;
+  return [...table.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('th,td')].map((c) => (c as HTMLElement).innerText ?? c.textContent ?? ''));
+}
 
 /**
  * An edit put into the box by the browser's own editing, so ⌘Z / Ctrl+Z takes it back like typing and the keyboard (an IME on a
@@ -89,6 +103,8 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
     put(el, formatEdit(op, el.value, el.selectionStart, el.selectionEnd), onValueChange);
     sync(el);
   };
+  // from «⋯»: after the menu has closed and given the focus back to its button, so the caret (and a phone's keyboard) ends in the box
+  const later = (op: FormatOp) => setTimeout(() => format(op), 0);
   const pressed = useMemo(() => (structure ? activeFormats(value, caret, selEnd) : new Set<FormatOp>()), [structure, value, caret, selEnd]);
   const choose = (o: ContextObject) => {
     if (!act) return;
@@ -117,12 +133,28 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
           const now = el.value;
           requestAnimationFrame(() => { if (el.value === now && document.activeElement === el) { put(el, ed, onValueChange); sync(el); } });
         }}
+        onPaste={(e) => {
+          if (structure !== 'full') return;
+          const el = e.currentTarget;
+          const html = e.clipboardData.getData('text/html');
+          const rows = html ? htmlTableRows(html) : null;
+          const table = rows ? tableMarkdown(rows) : null;
+          // a table from a spreadsheet or a page arrives as a table (GitHub); a URL over selected words makes them a link
+          const ed = table ? insertBlock(el.value, el.selectionStart, el.selectionEnd, table) : pasteLink(el.value, el.selectionStart, el.selectionEnd, e.clipboardData.getData('text/plain'));
+          if (!ed) return;
+          e.preventDefault();
+          put(el, ed, onValueChange); sync(el);
+        }}
         onSelect={(e) => sync(e.currentTarget)}
         onKeyUp={(e) => sync(e.currentTarget)}
         onClick={(e) => sync(e.currentTarget)}
         onKeyDown={(e) => {
           // ⌘B / Ctrl+B is bold, as in every editor; by the key's place (KeyB), so it works on a Persian layout too
           if (structure === 'full' && (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.code === 'KeyB') { e.preventDefault(); format('bold'); return; }
+          // Tab / Shift+Tab move a list item in and out — only on list lines, so everywhere else Tab still leaves the box (WCAG 2.1.2)
+          if (!open && structure === 'full' && e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey && canIndent(e.currentTarget.value, e.currentTarget.selectionStart, e.currentTarget.selectionEnd)) {
+            e.preventDefault(); format(e.shiftKey ? 'outdent' : 'indent'); return;
+          }
           if (!open) return;
           if (e.key === 'ArrowDown') { e.preventDefault(); setPos((p) => (p + 1) % list.length); }
           else if (e.key === 'ArrowUp') { e.preventDefault(); setPos((p) => (p - 1 + list.length) % list.length); }
@@ -132,6 +164,14 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
         }}
         aria-autocomplete="list" aria-controls={open ? `${uid}-l` : undefined} aria-activedescendant={open ? optId(pos) : undefined}
         ref={ta} className={preview ? 'is-preview' : undefined}
+        // «نوشتن / پیش‌نمایش» belongs to the whole field, like GitHub's Write / Preview: at the end of the label row, not in the bar
+        labelEnd={structure === 'full' && (
+          <Button type="button" size="sm" variant="ghost" iconStart={preview ? 'Pencil' : 'Eye'} aria-controls={preview ? `${uid}-p` : undefined}
+            disabled={!preview && !value.trim()}
+            onClick={() => { const back = preview; setPreview(!back); if (back) requestAnimationFrame(() => ta.current?.focus()); }}>
+            {preview ? 'نوشتن' : 'پیش‌نمایش'}
+          </Button>
+        )}
         below={structure && (
           <>
             {preview && (
@@ -139,19 +179,26 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
                 <Markdown>{value}</Markdown>
               </div>
             )}
-            {/* a quiet row of the few kinds of structure a text needs — no fonts, colours or alignment (§۶۱). A press keeps the
+            {/* a quiet row of the kinds of structure a text needs — no fonts, colours or alignment (§۶۱–۶۲). A press keeps the
                 keyboard up: the box never loses focus (mouse-down is not let through; put() focuses it again anyway) */}
-            <div role="group" aria-label="ساختار متن" className="flex items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
+            <div role="group" aria-label="ساختار متن" className="flex items-center gap-inline-md" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button:not([aria-haspopup])')) e.preventDefault(); }}>
               {OPS.filter((o) => !o.only || structure === o.only).map((o) => (
-                <IconButton key={o.op} icon={o.icon} label={o.op === 'bold' ? 'پررنگ (⌘B)' : o.label} size="sm" disabled={preview}
-                  selected={o.op === 'bold' ? undefined : pressed.has(o.op)} onClick={() => format(o.op)} />
+                <IconButton key={o.op} icon={o.icon} label={o.label} size="sm" disabled={preview}
+                  selected={o.toggle ? pressed.has(o.op) : undefined} onClick={() => format(o.op)} />
               ))}
               {structure === 'full' && (
-                <Button type="button" size="sm" variant="ghost" className="ms-auto" iconStart={preview ? 'Pencil' : 'Eye'} aria-controls={preview ? `${uid}-p` : undefined}
-                  disabled={!preview && !value.trim()}
-                  onClick={() => { const back = preview; setPreview(!back); if (back) requestAnimationFrame(() => ta.current?.focus()); }}>
-                  {preview ? 'نوشتن' : 'پیش‌نمایش'}
-                </Button>
+                <Menu
+                  label="ساختار بیشتر" align="end"
+                  trigger={<IconButton icon="Ellipsis" label="ساختار بیشتر" size="sm" disabled={preview} />}
+                  items={[
+                    { label: 'جدول', icon: 'Table', onSelect: () => later('table') },
+                    { label: 'کد', icon: 'SquareCode', onSelect: () => later('code') },
+                    { divider: true },
+                    // on a phone there is no Tab key: the same two steps are here
+                    { label: 'زیرمورد (Tab)', icon: 'ListIndentIncrease', disabled: !canIndent(value, caret, selEnd), onSelect: () => later('indent') },
+                    { label: 'یک پله بیرون (⇧Tab)', icon: 'ListIndentDecrease', disabled: !canIndent(value, caret, selEnd), onSelect: () => later('outdent') },
+                  ]}
+                />
               )}
             </div>
           </>

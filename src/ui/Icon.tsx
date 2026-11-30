@@ -14,7 +14,7 @@ import {
   CircleDashed, FlaskConical, MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
-  Heading, Bold,
+  Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -111,7 +111,7 @@ const ICONS = {
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
-  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl,
+  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
 } as const;
 
 export type IconName = keyof typeof ICONS;
