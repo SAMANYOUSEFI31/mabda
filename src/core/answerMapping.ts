@@ -15,6 +15,7 @@ import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
 import { stripAbout } from './thoughtAbout';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
+import { sameStatement } from './quickCapture';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
 
@@ -184,7 +185,6 @@ function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
 }
 
 const DUP_CONTENT = 0.85;
-const sameWords = (a: Set<string>, b: Set<string>) => a.size > 0 && a.size === b.size && [...a].every((w) => b.has(w));
 const SIMILAR_TITLE = 0.6;
 
 export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
@@ -206,7 +206,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const same = block.kind === 'paragraph' ? undefined : open
       // the SAME thought only: the same text, or the same words in another order. A likeness («۲۰۰ هزار / ۳۰۰ هزار», «پایه / ویژه»)
       // was marked «تکراری» by default and silently not written (heuristicFixtures.ts; precision rule, 2026-11-30)
-      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) || sameWords(titleTokens(body), titleTokens(t.text)) ? 1 : 0 }))
+      .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) || sameStatement(body, t.text) ? 1 : 0 }))
       .filter((x) => x.sc >= SAME_THOUGHT && x.t.id !== refThought?.id).sort((a, b2) => b2.sc - a.sc || a.t.id.localeCompare(b2.t.id))[0];
     if (same) return { ...base, action: 'duplicate', thoughtId: same.t.id, nodeId: same.t.nodeId, basis: 'similar', reason: `همین را در «فکر» داری: «${clipT(same.t.text)}»${same.t.nodeId ? ` در بخش «${labelOf(ctx.nodes, same.t.nodeId, '')}»` : ''}.` };
     // what it continues: the thought the answer named, else the thoughts the request was made from
@@ -301,10 +301,15 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   // «تکراری» of it stay one choice away. Before, 85% shared words skipped «۳۰ میلیون» as a copy of «۲۰ میلیون», and a 60%-similar
   // title («ساعت کاری دفتر تهران / شیراز») proposed replacing the other office's text (heuristicFixtures.ts; precision rule, 2026-11-30)
   const pre0 = unknownRef ? `${unknownRef} ` : '';
-  if (best && (sameText(best.o) || sameWords(ct, titleTokens(best.o.content)))) {
+  // the same TEXT under another title is another item («ساعت کاری دفتر تهران / شیراز: از ۹ تا ۵»): the title counts too, unless
+  // the item's title is only the start of its own text (an item without a heading of its own)
+  const titleFromBody = !block.title.trim() || norm(body).startsWith(norm(block.title));
+  const sameItem = (o: ContextObject) => norm(`${o.title}\n${o.content}`) === norm(`${block.title}\n${body}`)
+    || ((norm(o.content) === norm(body) || sameStatement(body, o.content)) && (titleFromBody || sameStatement(block.title, o.title)));
+  if (best && sameItem(best.o)) {
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}${scope} «${best.o.title}» همین متن را دارد.` };
   }
-  if (best && sameWords(tt, titleTokens(best.o.title))) {
+  if (best && sameStatement(block.title, best.o.title)) {
     if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}عنوانش همان «${best.o.title}» است و متنش فرق دارد؛ برای همین به‌روزرسانی آن پیشنهاد شد.` };
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با همین عنوان از قبل در انتظار تأیید است.` };
   }

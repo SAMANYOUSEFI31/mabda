@@ -53,7 +53,12 @@ test('شناسهٔ ناموجود: گفته می‌شود و به شباهت م�
 
 test('شباهت بدون نشانه: عنوان مشابه + متن متفاوت = به‌روزرسانی؛ متن تقریباً یکی = تکراری؛ در انتظار = تکراری با توضیح', () => {
   assert.equal(mapBlock(blk('اشتراک ماهانه هفت میلیون تومان است', 'قیمت اشتراک ماهانه'), { objects, nodes }).action, 'update');
-  assert.equal(mapBlock(blk('اشتراک ماهانه چهار میلیون تومان است', 'چیز دیگر'), { objects, nodes }).action, 'duplicate');
+  // the same text under ANOTHER title is not certainly the same item («ساعت کاری دفتر تهران / شیراز: از ۹ تا ۵»): it stays «تازه»
+  // and names the look-alike, «تکراری» one choice away (bench B4)
+  const other = mapBlock(blk('اشتراک ماهانه چهار میلیون تومان است', 'چیز دیگر'), { objects, nodes });
+  assert.equal(other.action, 'new');
+  assert.ok(other.targetId, 'the look-alike is named');
+  assert.equal(mapBlock(blk('اشتراک ماهانه چهار میلیون تومان است', 'اشتراک ماهانه چهار میلیون تومان است'), { objects, nodes }).action, 'duplicate');
   const p = mapBlock(blk('ارسال رایگان برای همه', 'ارسال رایگان'), { objects, nodes });
   assert.deepEqual([p.action, p.targetId], ['duplicate', 'pend']);
 });
