@@ -206,7 +206,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
                 <span className="flex items-center gap-inline-xs">
                   <ThinkingBadge kind={historyReport?.thought.kind ?? historyItem.kind} />
-                  <span className="caption text-text-subtle">وضعیت: {historyReport?.thought.status === 'resolved' ? 'به نتیجه رسیده' : 'باز'}</span>
+                  <span className="caption text-text-subtle">وضعیت: {historyReport?.thought.status === 'resolved' ? 'بسته' : 'باز'}</span>
                 </span>
                 <p className="body text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
               </div>

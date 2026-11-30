@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
 import { labelOf } from '../../core/nodeTree';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -462,9 +463,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     setConnect({ fromId: connectFrom, toId: it.objectId });
   }
   const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // folded like every other search (ي/ك, digits, half-space): «۲۰» finds «20»
+    const q = persianFold(query.trim());
     if (!q) return [];
-    return scene.items.filter((i) => i.label.toLowerCase().includes(q) || (i.summary ?? '').toLowerCase().includes(q)).slice(0, 8);
+    return scene.items.filter((i) => persianFold(i.label).includes(q) || persianFold(i.summary ?? '').includes(q)).slice(0, 8);
   }, [query, scene.items]);
 
   // ── history ──
