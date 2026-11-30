@@ -28,7 +28,7 @@ test('thoughts and files are found too, each in its own group, with the section 
   assert.equal(g.thought[0].subtitle, 'کسب‌وکار ‹ برند و پیام');
   assert.equal(g.file[0].id, 'f1');
   assert.equal(g.file[0].subtitle, 'کسب‌وکار ‹ آفر و قیمت‌گذاری');
-  assert.match(searchIndex(ix, 'سقف').thought[0].subtitle ?? '', /^حل‌شده/);
+  assert.match(searchIndex(ix, 'سقف').thought[0].subtitle ?? '', /^بسته/);
   assert.match(searchIndex(ix, 'رقبا').thought[0].snippet ?? '', /رقبا/, 'the matching piece of a thought is shown');
 });
 
