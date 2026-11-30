@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatMessage, ChatSession, ContentBlock, GenerationResult, TreeNode } from '../../types';
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
 import { flatten , labelOf } from '../../core/nodeTree';
+import { addableThoughts, requestAfterPack } from '../../core/packScope';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { track } from '../../services/usage';
 import { asAiError, streamChat } from '../../services/apiClient';
@@ -95,17 +96,20 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const tree = useMemo(() => flatten(nodes), [nodes]);
   const scopeKey = scopes.join();
   /** open thoughts she can add: those of the chosen sections (all of them for the whole space), and the ones already going */
-  const openThoughts = thoughts.filter((t) => t.id && t.status !== 'resolved' && (thoughtIds.includes(t.id) || !scopes.length || scopes.includes(t.nodeId)));
+  const openThoughts = addableThoughts(thoughts, nodes, scopes, withChildren, thoughtIds);
   const toggleThought = (id: string, on: boolean) => setThoughtIds((ids) => (on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((x) => x !== id)));
   const requestScope = { scopeNodeIds: scopes, withChildren };
   const toggleScope = (id: string, on: boolean) => { setScopes((s) => (on ? [...s, id] : s.filter((x) => x !== id))); setExtraIds([]); };
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
   const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; selection: { nodeIds: string[]; withChildren?: boolean } }>>([]);
   useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
+  /** the line the last saved request put in the field (cleared by the next one only if she did not change it) */
+  const appliedTemplate = useRef<string | null>(null);
   const startFrom = (id: string) => {
     const pk = packs.find((x) => x.id === id); if (!pk) return;
     if (pk.kind) setKind(pk.kind);
-    setRequest(pk.template ?? '');
+    setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, pk.template));
+    appliedTemplate.current = pk.template?.trim() ? pk.template : null;
     setScopes(pk.selection.nodeIds.filter((n) => nodes.some((x) => x.id === n)));
     setWithChildren(pk.selection.withChildren !== false);
     setExtraIds([]);
@@ -231,7 +235,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           <ClosedSection title={initialThoughtIds?.length ? 'افزودن یا برداشتن فکر باز' : 'افزودن فکرهای باز (تأییدنشده)'} count={thoughtIds.length}>
             <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-thoughts-hint">
               <legend className="sr-only">فکرهای باز</legend>
-              <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{scopes.length ? 'فکرهای باز همین بخش‌ها.' : 'فکرهای باز کل فضا.'} جدا و با برچسب «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
+              <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{!scopes.length ? 'فکرهای باز کل فضا.' : withChildren && hasKids ? 'فکرهای باز همین بخش‌ها و زیربخش‌هایشان.' : 'فکرهای باز همین بخش‌ها.'} جدا و با برچسب «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
               <div className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control border border-border-default p-inset-sm">
                 {openThoughts.map((t) => (
                   <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= 12} onChange={(e) => toggleThought(t.id!, e.target.checked)}

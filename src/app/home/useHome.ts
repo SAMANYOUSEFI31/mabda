@@ -48,7 +48,8 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed').length,
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
     weekly: { due: weeklyDue, changes: weekly.digest.total },
-    dueCount: dueAssumptions.length + dueDecisions.length,
+    dueDecisions: dueDecisions.length,
+    dueAssumptions: dueAssumptions.length,
     openThinking: thinking.filter((i) => (i.kind === 'question' || i.kind === 'open_decision') && !convertedTo(i, workspaceContexts)).length,
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
@@ -91,11 +92,11 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     else if (t.type === 'contradictions' || t.type === 'proposals') openThinkingSpace(undefined, ['waiting']);
-    // the list she lands on holds what the line counted: «N سؤال یا تصمیم باز» opens those two kinds, «N تغییر» what waits for her
-    else if (t.type === 'thinking') openThinkingSpace(undefined, a.kind === 'drafts' ? ['waiting'] : ['question', 'open_decision']);
-    // «N مورد موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (its details); due assumptions only in «فکر»
-    else if (dueDecisions.length > 0) reveal('due-items');
-    else openThinkingSpace(undefined, ['waiting']);
+    // the list she lands on holds what the line counted: «N سؤال یا تصمیم باز» opens those two kinds; «N تغییر» and «N فرض
+    // موعد بازبینی دارد» what waits for her (a due assumption is reviewed in «منتظر تو»)
+    else if (t.type === 'thinking') openThinkingSpace(undefined, a.kind === 'drafts' || a.kind === 'due-assumptions' ? ['waiting'] : ['question', 'open_decision']);
+    // «N تصمیم موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (DueItems)
+    else reveal('due-items');
   };
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];

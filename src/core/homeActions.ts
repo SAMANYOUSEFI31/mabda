@@ -11,7 +11,7 @@
 import type { ContextObject, GapItem } from '../types';
 import { formatNumber } from '../ui/format';
 
-export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'ready' | 'proposals' | 'weekly' | 'due' | 'thinking' | 'monitor' | 'unlinked' | 'drafts';
+export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'ready' | 'proposals' | 'weekly' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts';
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'proposals' | 'weekly' | 'due' | 'thinking' };
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
@@ -30,7 +30,10 @@ export interface HomeInput {
   /** the waiting draft when there is exactly ONE: Home opens that truth directly instead of a list of one (decisions.md §۵۱) */
   draftOne?: { id: string; title: string };
   weekly: { due: boolean; changes: number };
-  dueCount: number;
+  /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
+  dueDecisions: number;
+  /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
+  dueAssumptions?: number;
   /** open questions and open decisions written in notes (a line that ends with «؟» counts) that have not become knowledge */
   openThinking?: number;
   /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and assumptions) */
@@ -62,7 +65,8 @@ function allActions(input: HomeInput): HomeAction[] {
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'thinking' }, score: 61 });
   if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: ${fa(input.weekly.changes)} تغییر در این هفته بوده.`, button: 'شروع (۵ دقیقه)', target: { type: 'weekly' }, score: 55 });
-  if (input.dueCount > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueCount)} مورد موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
+  if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
+  if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 
   // a number is part of keeping a truth current: quiet, below the decisions that wait for her, one sentence and one button
   for (const m of input.monitors ?? []) all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 });

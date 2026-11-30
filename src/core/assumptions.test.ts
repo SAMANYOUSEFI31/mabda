@@ -122,3 +122,10 @@ test('a pack that picked dimensions still carries the working assumptions of its
   assert.equal(on.counts.assumptions, 1);
   assert.equal(pack(false).counts.assumptions, 0);
 });
+
+test('«از چه ساخته شد» names assumptions as assumptions, never as truths', async () => {
+  const { builtFromSentence } = await import('./assumptions');
+  assert.match(builtFromSentence([{}, {}]), /^بر پایهٔ (۲|2) حقیقت ساخته شد\.$/);
+  assert.match(builtFromSentence([{ assumption: true }]), /^بر پایهٔ (۱|1) فرض ساخته شد\.$/);
+  assert.match(builtFromSentence([{}, { assumption: true }, { assumption: true }]), /^بر پایهٔ (۱|1) حقیقت و (۲|2) فرض ساخته شد\.$/);
+});

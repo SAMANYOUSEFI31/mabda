@@ -4,7 +4,7 @@ import { HOME_TOP, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
-const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 0, weekly: { due: false, changes: 0 }, dueCount: 0, ...p });
+const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 0, weekly: { due: false, changes: 0 }, dueDecisions: 0, ...p });
 const dl = (id: string, title: string, daysAgo: number) => ({ id, title, createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString() });
 
 test('nothing to do → no actions (the page says everything is in order)', () => {
@@ -17,7 +17,7 @@ test('at most three, one per kind, best first: a recent stale output › contrad
     stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» از نسخهٔ ۲ به ۳ تغییر کرد.' }] }, { deliverableId: 'a2', reasons: [{ message: 'x' }] }],
     contradictions: [{ id: 'c1', titleA: 'الف', titleB: 'ب', idA: 'o1' }],
     reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه'] }],
-    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 4, weekly: { due: true, changes: 6 }, dueCount: 2,
+    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 4, weekly: { due: true, changes: 6 }, dueDecisions: 2,
   }));
   assert.equal(r.top.length, HOME_TOP);
   assert.deepEqual(r.top.map((a) => a.kind), ['stale', 'contradiction', 'review']);
@@ -31,7 +31,7 @@ test('every action is one sentence and one button, in plain words (no ids, no ma
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 1)], stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» تغییر کرد.' }] }],
     contradictions: [{ id: 'c1', titleA: 'الف', titleB: 'ب', idA: 'o1' }], reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه', 'لحن'] }],
-    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 2, weekly: { due: true, changes: 3 }, dueCount: 1,
+    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 2, weekly: { due: true, changes: 3 }, dueDecisions: 1,
   }));
   for (const a of [...r.top, ...r.rest]) {
     assert.ok(a.text.length > 8 && a.button.length > 1, a.id);
@@ -54,7 +54,7 @@ test('deterministic and stable: same input, same order; an unknown output is ski
 });
 
 test('targets: an output goes to the assets, a decision opens, the rest scroll to their section', () => {
-  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 1, contradictions: [{ id: 'c', titleA: 'الف', titleB: 'ب', idA: 'o' }], weekly: { due: true, changes: 1 }, dueCount: 1 }));
+  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 1, contradictions: [{ id: 'c', titleA: 'الف', titleB: 'ب', idA: 'o' }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
   const t = Object.fromEntries([...r.top, ...r.rest].map((a) => [a.kind, a.target]));
   assert.deepEqual(t.stale, { type: 'asset', id: 'a1' });
   assert.deepEqual(t.ready, { type: 'object', id: 'o3' });
@@ -69,7 +69,7 @@ test('open questions / decisions written in notes: one calm line, below every en
   const r = homeActions(base({ openThinking: 3 }));
   assert.deepEqual(r.top.map((a) => [a.kind, a.target]), [['thinking', { type: 'thinking' }]]);
   assert.match(r.top[0].text, /۳|3/);
-  const busy = homeActions(base({ openThinking: 1, proposedCount: 2, dueCount: 1, weekly: { due: true, changes: 1 } }));
+  const busy = homeActions(base({ openThinking: 1, proposedCount: 2, dueDecisions: 1, weekly: { due: true, changes: 1 } }));
   assert.deepEqual(busy.top.map((a) => a.kind), ['proposals', 'weekly', 'due']);
   assert.deepEqual(busy.rest.map((a) => a.kind), ['thinking']);
 });
@@ -115,7 +115,7 @@ test('UX-01: both sides of home answer a gap the same way (before: the list unde
 });
 
 test('«پایش» in «منتظر تو»: a due monitor is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
-  const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, weekly: { due: false, changes: 0 }, dueCount: 0 };
+  const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, weekly: { due: false, changes: 0 }, dueDecisions: 0 };
   const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }, { objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] }, []);
   assert.deepEqual(r.waiting.map((a) => a.kind), ['proposals', 'monitor', 'monitor', 'unlinked']);
   const w = r.waiting.find((a) => a.id === 'monitor:w')!;
@@ -138,4 +138,17 @@ test('exactly one waiting draft: Home names it and opens that truth (a list of o
   assert.match(one!.text, /«قیمت»/);
   const many = [...homeActions(base({ draftCount: 3 })).top, ...homeActions(base({ draftCount: 3 })).rest].find((x) => x.kind === 'drafts');
   assert.deepEqual(many?.target, { type: 'thinking' });
+});
+
+test('due decisions and due assumptions are two lines: each count is exactly what its line opens', () => {
+  const r = homeActions(base({ dueDecisions: 2, dueAssumptions: 3 }));
+  const all = [...r.top, ...r.rest];
+  const dec = all.find((a) => a.kind === 'due');
+  const asm = all.find((a) => a.kind === 'due-assumptions');
+  assert.match(dec!.text, /^(۲|2) تصمیم/);
+  assert.deepEqual(dec!.target, { type: 'due' });
+  assert.match(asm!.text, /^(۳|3) فرض/);
+  assert.deepEqual(asm!.target, { type: 'thinking' });
+  const onlyAssumptions = homeActions(base({ dueDecisions: 0, dueAssumptions: 1 }));
+  assert.deepEqual([...onlyAssumptions.top, ...onlyAssumptions.rest].map((a) => a.kind), ['due-assumptions']);
 });

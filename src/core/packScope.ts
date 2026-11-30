@@ -119,3 +119,23 @@ export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'
     ? 'این خط قرمز همه‌جا می‌آید، در هر بسته و درخواستی.'
     : `این خط قرمز فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
 }
+
+/**
+ * «درخواست برای ابزار دیگر» → «فکرهای باز»: the open thoughts she can add, by the SAME scope as the knowledge (with
+ * «زیربخش‌هایشان هم بیایند» a sub-section's thoughts too), plus the ones already chosen. A working assumption is left out
+ * unless chosen: it already goes in its own labelled «فرض» part of the text, and a second copy as a thought said it twice.
+ */
+export function addableThoughts<T extends { id?: string; status?: string; nodeId: string; workingSince?: string }>(thoughts: T[], nodes: TreeNode[], scopes: string[], withChildren: boolean, chosen: string[]): T[] {
+  const scope = scopeSeeds(nodes, scopes, withChildren);
+  const inScope = new Set(scope.seeds);
+  return thoughts.filter((t) => !!t.id && t.status !== 'resolved' && (chosen.includes(t.id) || (!t.workingSince && (!scopes.length || inScope.has(t.nodeId)))));
+}
+
+/**
+ * A saved request as a starting point: its line replaces the request line only when it has one. Without one, a line she
+ * typed stays; the line the previous saved request put there (`applied`) goes, so a switch never mixes two requests.
+ */
+export function requestAfterPack(current: string, applied: string | null, template: string | undefined): string {
+  if (template?.trim()) return template;
+  return applied !== null && current === applied ? '' : current;
+}
