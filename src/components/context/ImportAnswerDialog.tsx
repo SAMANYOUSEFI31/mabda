@@ -253,7 +253,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary()}>کپی دستور جمع‌بندی</Button>
           </div>
         )}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={'## Decision: …\n## Assumption: …\n## Question: …'} hint={switchable ? 'جای هر مورد پیشنهاد می‌شود؛ تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
+        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگری را همین‌جا بچسبان؛ با سرتیتر یا بی‌سرتیتر." hint={switchable ? 'جای هر مورد پیشنهاد می‌شود؛ تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:flex-1">
             <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} hint="اگر جواب از یک بسته آمده باشد، خودش انتخاب می‌شود." />

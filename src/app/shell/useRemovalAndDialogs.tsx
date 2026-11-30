@@ -109,8 +109,11 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   };
   /** «رد کردن» a proposal: no question first, the message offers «واگرد» (patterns.md §۴) */
   const handleRejectProposal = async (o: ContextObject, reason?: string) => {
+    // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
+    const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
+    const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
     if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
-    toast.show({ intent: 'success', message: o.source?.thoughtId ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
+    toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
   };
   /** accept a proposal that takes the place of an existing object (that one becomes Superseded, never deleted) */
   const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string) => {

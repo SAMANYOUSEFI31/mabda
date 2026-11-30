@@ -16,6 +16,7 @@ import { tehranDay } from './tehranDate';
 import type { ContextChange, ContextObject, Thought } from '../types';
 import { isActiveContext } from './contextStatus';
 import { guessTitle } from './knowledgeGuess';
+import { formatNumber } from '../ui/format';
 
 export const ASSUMPTION_RULE = 'این‌ها فرض‌اند، نه واقعیت. آن‌ها را واقعیت نگیر و چیزی را بر پایه‌شان قطعی ننویس؛ اگر لازم شد، صریح بگو «بر پایهٔ فرض …».';
 export const REJECTED_RULE = 'این گزینه‌ها بررسی و رد شده‌اند. دوباره پیشنهادشان نکن مگر کاربر خودش بخواهد.';
@@ -72,6 +73,18 @@ export function withAssumptions(objects: ContextObject[], thoughts: Thought[] | 
   if (!extra.length) return objects;
   const ids = new Set(objects.map((o) => o.id));
   return [...objects, ...extra.filter((t) => !ids.has(t.id)).map(assumptionAsContext)];
+}
+
+/**
+ * «از چه ساخته شد»: what an output rests on, said as it is. An assumption is carried as a Fact flagged `assumption`
+ * (assumptionAsContext), so counting every item as «حقیقت» called an assumption a truth.
+ */
+export function builtFromSentence(items: Array<Pick<ContextObject, 'assumption'>>): string {
+  const m = items.filter((o) => o.assumption === true).length;
+  const n = items.length - m;
+  if (!m) return `بر پایهٔ ${formatNumber(n)} حقیقت ساخته شد.`;
+  if (!n) return `بر پایهٔ ${formatNumber(m)} فرض ساخته شد.`;
+  return `بر پایهٔ ${formatNumber(n)} حقیقت و ${formatNumber(m)} فرض ساخته شد.`;
 }
 
 /** working assumptions whose review date has come (inclusive) — «منتظر تو», Home and the weekly review */

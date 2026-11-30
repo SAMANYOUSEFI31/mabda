@@ -14,6 +14,7 @@ import type { StaleAsset } from '../../core/impactEngine';
 import { BlockView } from '../shared/BlockView';
 import { contextDraftFromBlock } from '../../core/blocks';
 import { copyText } from '../../services/clipboard';
+import { builtFromSentence } from '../../core/assumptions';
 
 interface ContextReplayCardProps {
   deliverable: GeneratedDeliverable;
@@ -171,7 +172,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           <Button variant="ghost" size="sm" iconStart={traceOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={traceOpen} aria-controls={traceId} onClick={() => setTraceOpen((v) => !v)}>
             {hasChecks ? 'از چه ساخته شد و معیارها' : 'از چه ساخته شد'}
           </Button>
-          <span className="body-sm text-text-subtle">بر پایهٔ {formatNumber(usedObjects.length)} حقیقت ساخته شد.{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>
+          <span className="body-sm text-text-subtle">{builtFromSentence(usedObjects.map((u) => u.obj))}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>
         </div>
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
@@ -192,7 +193,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 >
                   {ctx.title}
                   <span className="caption ms-inline-xs text-text-subtle">
-                    ({TYPE_META[ctx.type].label}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
+                    ({ctx.assumption ? 'فرض' : TYPE_META[ctx.type].label}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
                   </span>
                 </Button>
               ))}

@@ -152,3 +152,26 @@ test('relationOf / fromText / reachSentence: the words the user reads', () => {
   assert.match(leftWhy('scope', c, nodes), /فقط این بخش/);
   assert.equal(standingOver(sc, objects, nodes, [], NOW).get('c_global')!.origin, 'global');
 });
+
+test('addable open thoughts follow the scope: sub-sections only with «زیربخش‌ها», chosen ones always, working assumptions not twice', async () => {
+  const { addableThoughts } = await import('./packScope');
+  const nodes = [{ id: 'a', label: 'الف', order: 0 }, { id: 'a1', label: 'الف۱', parentId: 'a', order: 0 }, { id: 'b', label: 'ب', order: 1 }] as never[];
+  const th = [
+    { id: 't1', status: 'open', nodeId: 'a' }, { id: 't2', status: 'open', nodeId: 'a1' }, { id: 't3', status: 'open', nodeId: 'b' },
+    { id: 't4', status: 'resolved', nodeId: 'a' }, { id: 't5', status: 'open', nodeId: 'a', workingSince: '2026-01-01' },
+  ];
+  const ids = (xs: Array<{ id?: string }>) => xs.map((x) => x.id);
+  assert.deepEqual(ids(addableThoughts(th, nodes, ['a'], true, [])), ['t1', 't2']);
+  assert.deepEqual(ids(addableThoughts(th, nodes, ['a'], false, [])), ['t1']);
+  assert.deepEqual(ids(addableThoughts(th, nodes, ['a'], false, ['t3', 't5'])), ['t1', 't3', 't5']);
+  assert.deepEqual(ids(addableThoughts(th, nodes, [], true, [])), ['t1', 't2', 't3']);
+});
+
+test('a saved request without a line keeps the line she typed, and clears only the one the previous saved request put there', async () => {
+  const { requestAfterPack } = await import('./packScope');
+  assert.equal(requestAfterPack('نوشتهٔ من', null, 'قالب'), 'قالب');
+  assert.equal(requestAfterPack('نوشتهٔ من', null, ''), 'نوشتهٔ من');
+  assert.equal(requestAfterPack('نوشتهٔ من', null, undefined), 'نوشتهٔ من');
+  assert.equal(requestAfterPack('قالب قبلی', 'قالب قبلی', '  '), '');
+  assert.equal(requestAfterPack('قالب قبلی، ویرایش‌شده', 'قالب قبلی', ''), 'قالب قبلی، ویرایش‌شده');
+});
