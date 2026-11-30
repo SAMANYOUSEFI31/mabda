@@ -24,6 +24,7 @@ import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
 import { ADD_DESCRIPTION, addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
+import { copyText } from '../../services/clipboard';
 
 const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
 /** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, a text only stays an output) */
@@ -93,7 +94,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const [thoughtsAtParse, setThoughtsAtParse] = useState<Thought[]>([]);
   const openThought = (id?: string) => (id ? thoughts.find((t) => t.id === id && t.status === 'open') : undefined);
   const copySummary = async () => {
-    const ok = await navigator.clipboard.writeText(sessionSummaryPrompt(nodes)).then(() => true, () => false);
+    const ok = await copyText(sessionSummaryPrompt(nodes));
     toast.show(ok ? { intent: 'success', message: 'دستور کپی شد. آن را آخرِ همان گفتگو در ابزارت بفرست و جوابش را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
   };
 
@@ -277,7 +278,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       <div className="flex flex-wrap items-center gap-inline-xs">
                         {ctx && <Button size="sm" variant="secondary" iconStart="Check" loading={applying === b.id} disabled={busy || (!!applying && applying !== b.id)} onClick={() => void applyOne(b)}>{c?.action === 'update' ? 'ساخت پیش‌نویس' : c?.action === 'new' ? (tk ? 'به فکر بفرست' : 'پیشنهاد بده') : 'تأیید انتخاب'}</Button>}
                         {splitKind(b.markdown, b.atom) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
-                        {!isThoughtKind(b.kind) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
+                        {/* a kind only guessed (a plain answer, «همه یک فکر بماند») is not hers: the answer may well be the output she asked for */}
+                        {(!isThoughtKind(b.kind) || b.kindGuessed) && <Button size="sm" variant="ghost" iconStart="Package" loading={savingAsset === b.id} disabled={!!savingAsset} onClick={() => toAsset(b)}>ذخیره به‌عنوان خروجی</Button>}
                         <Button size="sm" variant="ghost" iconStart="X" onClick={() => setBlocks((bs) => bs.filter((x) => x.id !== b.id))}>حذف</Button>
                       </div>
                     )}

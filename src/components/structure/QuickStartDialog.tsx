@@ -13,6 +13,7 @@ import { AiErrorNotice } from '../shared/AiNotices';
 import { quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
+import { copyText } from '../../services/clipboard';
 
 interface Props {
   open: boolean;
@@ -105,9 +106,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
 
   const copy = async () => {
     if (!pack) return;
-    try { await navigator.clipboard.writeText(pack.markdown); } catch {
-      const ta = document.createElement('textarea'); ta.value = pack.markdown; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-    }
+    if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
     setCopied(true);
     toast.show({ intent: 'success', message: 'کپی شد. آن را اول گفتگوی هر ابزاری که می‌خواهی بچسبان.' });
   };

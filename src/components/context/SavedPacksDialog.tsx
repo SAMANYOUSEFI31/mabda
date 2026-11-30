@@ -13,6 +13,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Spinner, TextField,
 import type { Explain } from '../../core/scopeExplain';
 import { ClosedSection } from '../shared/ClosedSection';
 import { ScopeExplain } from './ScopeExplain';
+import { copyWhenReady } from '../../services/clipboard';
 
 type PackRow = SavedPack & { tokens: number; counts: { confirmed: number; proposed: number; assumptions: number; rejected: number } };
 interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void }
@@ -66,8 +67,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   const copy = async (p: PackRow) => {
     setBusy(`c${p.id}`);
     try {
-      const md = await render(p);
-      try { await navigator.clipboard.writeText(md); } catch { const ta = document.createElement('textarea'); ta.value = md; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      const { ok } = await copyWhenReady(() => render(p)); // asked inside the tap (iPhone Safari): clipboard.ts
+      if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       toast.show({ intent: 'success', message: `«${p.name}» کپی شد؛ در هر ابزاری بچسبان.` });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };

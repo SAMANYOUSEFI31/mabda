@@ -18,6 +18,7 @@ import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
 import { BlockView } from '../shared/BlockView';
 import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, TextField, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { copyWhenReady } from '../../services/clipboard';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
 interface Props {
@@ -122,9 +123,12 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const copy = async () => {
     setBusy('copy');
     try {
-      const r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId, record: true });
-      try { await navigator.clipboard.writeText(r.markdown); } catch { const ta = document.createElement('textarea'); ta.value = r.markdown; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-      setResult(r); setCopied(true); track('action.ai-copy');
+      // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
+      let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId, record: true }); return r.markdown; });
+      if (r) setResult(r);
+      if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
+      setCopied(true); track('action.ai-copy');
       toast.show({ intent: 'success', message: 'کپی شد. در هر ابزاری که می‌خواهی بچسبان؛ جوابش را که گرفتی، در «خروجی‌ها» «وارد کردن پاسخ» را بزن.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };

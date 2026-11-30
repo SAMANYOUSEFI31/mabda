@@ -8,6 +8,7 @@ import type { ContextObject } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { DocumentImportDialog } from './DocumentImportDialog';
 import { Alert, Badge, Button, Dialog, Select, Textarea, TypeBadge, formatNumber, useToast, Caution } from '../../ui';
+import { copyText } from '../../services/clipboard';
 
 const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'ابزار دیگر'];
 
@@ -65,7 +66,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
         <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
           <span className="label text-text-default">متن آماده برای گرفتن حافظه</span>
           <p className="body-sm text-text-subtle">{EXPORT_PROMPT}</p>
-          <div><Button size="sm" variant="secondary" iconStart="Copy" onClick={async () => { await navigator.clipboard.writeText(EXPORT_PROMPT).catch(() => undefined); toast.show({ intent: 'success', message: 'کپی شد؛ آن را در آن ابزار بفرست و جواب را اینجا بچسبان.' }); }}>کپی متن</Button></div>
+          <div><Button size="sm" variant="secondary" iconStart="Copy" onClick={async () => { toast.show((await copyText(EXPORT_PROMPT)) ? { intent: 'success', message: 'کپی شد؛ آن را در آن ابزار بفرست و جواب را اینجا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); }}>کپی متن</Button></div>
         </div>
         <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES.map((s) => ({ value: s, label: s }))} />
         <Textarea label="حافظه یا متن" rows={8} value={text} onChange={(e) => setText(e.target.value)} />

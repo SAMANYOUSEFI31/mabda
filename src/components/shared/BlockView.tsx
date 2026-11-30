@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import type { ContentBlock } from '../../types';
 import { Badge, Button, Card, Markdown, TypeBadge } from '../../ui';
+import { copyText } from '../../services/clipboard';
 
 interface BlockViewProps {
   block: ContentBlock;
@@ -22,8 +23,8 @@ const KIND_TYPE = { fact: 'Fact', decision: 'Decision', constraint: 'Constraint'
 /** One structured answer block: Markdown + per-block actions (add to Context, save as asset, copy). */
 export const BlockView: React.FC<BlockViewProps> = ({ block, onAddToContext, onSaveAsAsset, onApproveProposal, onDismissProposal }) => {
   const [copied, setCopied] = useState(false);
-  const copy = () => {
-    void navigator.clipboard.writeText(block.markdown);
+  const copy = async () => {
+    if (!(await copyText(block.markdown))) return; // «کپی شد» only when it really copied
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
