@@ -71,6 +71,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   const [caret, setCaret] = useState(0);
   const [selEnd, setSelEnd] = useState(0);
   const [preview, setPreview] = useState(false);
+  const last = useRef<string | null>(null);
   const [pos, setPos] = useState(0);
   const [muted, setMuted] = useState<number | null>(null);
   const act = useMemo(() => activeMention(value, caret), [value, caret]);
@@ -103,7 +104,9 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
         id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ از یک دانش نام ببر.'}
         onChange={(e) => {
           const el = e.target;
-          const prev = value;
+          // the text before THIS change, as the box last had it: the prop can be a render behind when keys come faster than frames
+          const prev = last.current ?? value;
+          last.current = el.value;
           onValueChange(el.value); sync(el); setPos(0); setMuted(null);
           // Enter on a list item: the next marker (or the end of the list) is put in once the keyboard has finished its own
           // insertion — never while a word is being composed, and only when the change was that one line break (listEnter)

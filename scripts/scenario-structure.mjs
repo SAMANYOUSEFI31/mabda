@@ -76,7 +76,8 @@ try {
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('#context-content').value.endsWith('\n- '));
     await page.keyboard.press('Enter');
-    await page.waitForFunction(() => !document.querySelector('#context-content').value.endsWith('- '));
+    // the end of the list comes one frame after the keyboard's own line break: wait for it, not for the break
+    await page.waitForFunction(() => document.querySelector('#context-content').value.endsWith('نان\n\n')).catch(() => {});
     assert.equal(await val(), '### خرید هفته\n- شیر\n- نان\n\n', 'an empty item and Enter: the list ends, no stray marker, the empty line that ends it');
 
     step(`[${tag}] a word composed by an IME is left alone; Enter after it continues`);
@@ -102,7 +103,10 @@ try {
     } else await press(btn('پررنگ (⌘B)'));
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#context-content').value.endsWith('\n3. '));
     await page.keyboard.press('Enter');
+    // a person types the next word after the frame that ends the list; a script must wait for it the same way
+    await page.waitForFunction(() => document.querySelector('#context-content').value.endsWith('**\n\n'));
     await page.keyboard.type('English line, then فارسی');
     await shot('1-write');
 
