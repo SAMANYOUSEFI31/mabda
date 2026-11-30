@@ -184,7 +184,7 @@ try {
     await goCard('تخفیف دانشجویی');
     await click(card(student.id).first());
     await page.waitForTimeout(200);
-    assert.match(await page.getByTestId('connect-bar').innerText(), /تخفیف دانشجویی.*انتخاب شد/);
+    assert.match(await page.getByTestId('connect-bar').innerText(), /تخفیف دانشجویی.*کارت دوم/);
     await goCard('قیمت اشتراک');
     await click(card(price.id).first());
     const dlg = page.getByTestId('connect-dialog');
