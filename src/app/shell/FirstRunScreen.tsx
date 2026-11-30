@@ -30,8 +30,8 @@ export function FirstRunScreen({ attempt, data, handleCreateWorkspace, creatingW
         <BrandMark size="lg" word className="self-start" />
         {/* a first visit and a space emptied later read differently: only the second has an archive to point at (§۴۸) */}
         {archived.length > 0
-          ? <EmptyState title="هنوز فضایی نداری" description="یک فضا بساز تا آنچه درباره‌اش می‌دانی جایی بنشیند. هرچه کنار گذاشته بودی هم در بایگانی مانده است." />
-          : <EmptyState title="فضای خودت را بساز" description="هرچه این‌جا بنویسی فقط مال خودت است." />}
+          ? <EmptyState title="هنوز فضایی نداری" description="یک فضای تازه بساز، یا یکی از بایگانی‌شده‌های پایین را برگردان." />
+          : <EmptyState title="فضای خودت را بساز" description="یک فضا برای یک موضوع: زندگی، کار یا یک پروژه. هرچه این‌جا بنویسی فقط مال خودت است." />}
         <form noValidate onSubmit={(e) => { if (!newWsName.trim()) { e.preventDefault(); setNameError('نام فضا را بنویس تا ساخته شود.'); document.getElementById('first-workspace-name')?.focus(); return; } void handleCreateWorkspace(e); }} className="flex flex-col gap-stack-sm">
           <SpaceStartFields onPurposeChange={setPurpose} entry name={<TextField id="first-workspace-name" label="نام فضا" required placeholder={NAME_EXAMPLE[purpose]} value={newWsName} error={nameError || undefined} onChange={(e) => { setNewWsName(e.target.value); if (nameError && e.target.value.trim()) setNameError(''); }}  />} />
           <Button variant="primary" type="submit" loading={creatingWorkspace}>افزودن فضا</Button>
