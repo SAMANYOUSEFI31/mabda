@@ -50,8 +50,8 @@ export function cleanProps(raw: unknown): Props | undefined {
 
 /** the app's own words with every quoted part (a person's item name) cut out */
 export function uiLabel(v: string): string {
-  // and everything after a «: », «—» or «·»: titles like «انتقال و اتصال: <item title>» name the item after it
-  return v.split(/[:—·]/)[0].replace(/«[^»]*»|"[^"]*"|'[^']*'|“[^”]*”/g, '…').replace(/\s+/g, ' ').trim().slice(0, 60);
+  // and everything after a «: », «—», «·» or «،» (the same rule as the session replay, src/ui/privacy.tsx → uiParts): titles like «انتقال و اتصال: <item title>» name the item after it
+  return v.split(/[:—·،]/)[0].replace(/«[^»]*»|"[^"]*"|'[^']*'|“[^”]*”/g, '…').replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 
 /**

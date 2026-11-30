@@ -40,8 +40,8 @@ try {
       const inSpace = !/حساب و داده|پلن و ارتقا|مصرف|امکانات|بایگانی|راهنما|شروع سریع|ظاهر/.test(String(name));
       const label = name === 'فضا تازه' ? 'فضای تازه…' : name;
       if (inSpace) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: label }).first().click(); return; }
-      if (page.viewportSize().width < 768) { await page.getByRole('button', { name: 'حساب کاربری' }).first().click(); await page.getByRole('dialog').getByRole('button', { name: label }).first().click(); }
-      else { await page.getByRole('button', { name: /پلن (Starter|Pro|Max)/ }).click(); await page.getByRole('menuitem', { name: label }).first().click(); }
+      // the account menu (no plan on it since the plan model was removed): the same menu at every width
+      await page.getByRole('button', { name: /^حساب کاربری/ }).locator('visible=true').first().click(); await page.getByRole('menuitem', { name: label }).or(page.getByRole('dialog').getByRole('button', { name: label })).first().click();
     };
     const nav = async (d, m) => { if (mobile) await page.locator(`nav[aria-label="منوی پایینی موبایل"] button:has-text("${m}")`).evaluate((n) => n.click()); else await page.locator(`nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("${d}")`).evaluate((n) => n.click()); };
     const radio = (name) => page.locator('[role=radio]').filter({ hasText: new RegExp(`^${name}$`) }).first().evaluate((n) => n.click());
@@ -61,7 +61,7 @@ try {
     await page.getByText(`خانه: حذف ${width}`).waitFor({ timeout: 8000 });
     const wid = (await call('GET', '/workspaces')).workspaces.find((w) => w.name === `حذف ${width}`).id;
     const state = () => call('GET', `/workspaces/${wid}/state`);
-    const reselect = async () => { await page.reload({ waitUntil: 'networkidle' }); await account(`حذف ${width}`); await page.getByText(`خانه: حذف ${width}`).waitFor(); };
+    const reselect = async () => { await page.reload({ waitUntil: 'networkidle' }); await account(`حذف ${width}`); await nav('خانه', 'خانه'); await page.getByText(`خانه: حذف ${width}`).waitFor(); };
     const nodes0 = (await state()).nodes;
     const product = nodes0.find((n) => n.label === 'محصول و خدمت');
 
@@ -94,11 +94,17 @@ try {
     await shot('2-purge-step2');
     await purge.getByRole('button', { name: 'حذف دائمی' }).click();
     await page.getByText('برای همیشه حذف شد.').first().waitFor();
-    await page.waitForTimeout(500);
+    // the browser's activity record is sent in batches (every 15 s, and when the page is hidden): send it now, so a person's
+    // words that the record might carry are in the file before it is read
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await page.waitForTimeout(1500);
+    // the card's digits as written, in both scripts, and the edit's words: never a bare «6037», which a random hex id or a
+    // millisecond count can hold by chance (that made this check fail now and then with nothing of hers in the file)
+    const NEEDLES = ['6037-9971', '۶۰۳۷-۹۹۷۱', '6037997123456789', '۶۰۳۷۹۹۷۱۲۳۴۵۶۷۸۹', 'شمارهٔ کارت اشتباهی', 'است (ویرایش)'];
     const db = new Database(join(dir, `${tag}.sqlite`), { readonly: true });
     const all = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((t) => `${t.name}\n${db.prepare(`SELECT * FROM ${t.name}`).all().map((r) => JSON.stringify(r)).join('\n')}`).join('\n');
     db.close();
-    for (const needle of ['6037', '۶۰۳۷', 'شمارهٔ کارت اشتباهی', 'ویرایش']) assert.ok(!all.includes(needle), `no trace of «${needle}» in any table of the database file`);
+    for (const needle of NEEDLES) assert.ok(!all.includes(needle), `no trace of «${needle}» in any table of the database file`);
     assert.ok(all.includes('خط بی‌خطر'), 'what was not the secret stayed');
     await page.keyboard.press('Escape').catch(() => {});
 
@@ -134,11 +140,12 @@ try {
 
     step(`[${width}] ج: the showcase is wiped with one confirm`);
     await account('بازسازی فضای نمونه');
+    await nav('خانه', 'خانه');
     await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor({ timeout: 15000 });
     await account('حذف فضای نمونه');
     const dc = page.getByRole('alertdialog');
     await dc.getByRole('button', { name: 'حذف فضای نمونه' }).click();
-    await page.getByText('فضای نمونه حذف شد.').first().waitFor();
+    await page.getByText(/^فضای نمونه حذف شد/).first().waitFor();
     assert.ok(!(await call('GET', '/workspaces')).workspaces.some((w) => w.isDemo), 'the showcase is gone');
     await shot('5-demo-gone');
 
@@ -153,9 +160,13 @@ try {
     await page.getByTestId('first-run').waitFor();
     assert.deepEqual((await call('GET', '/workspaces')).workspaces, [], 'the server holds no workspace');
     const db2 = new Database(join(dir, `${tag}.sqlite`), { readonly: true });
-    const left = db2.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('schema_migrations','kv')").all().map((t) => [t.name, db2.prepare(`SELECT COUNT(*) AS n FROM ${t.name}`).get().n]).filter(([, n]) => n > 0);
+    const left = db2.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT IN ('schema_migrations','kv','activity_events')").all().map((t) => [t.name, db2.prepare(`SELECT COUNT(*) AS n FROM ${t.name}`).get().n]).filter(([, n]) => n > 0);
+    // the activity record is erased with everything else; only the erase itself is written after it, with no content and no
+    // id (server/activity.test.ts holds the same rule)
+    const acts = db2.prepare('SELECT name, space_id, props FROM activity_events').all();
     db2.close();
     assert.deepEqual(left, [], 'every table is empty');
+    assert.deepEqual(acts, [{ name: 'POST /account/delete-all', space_id: null, props: null }], 'the activity record holds only the erase itself');
     await shot('7-first-run');
     await page.reload({ waitUntil: 'networkidle' });
     await page.getByTestId('first-run').waitFor();
