@@ -33,11 +33,24 @@ export const headingName = (s: string) => plain(s).replace(/^[\d۰-۹٠-٩]+[.)\
  */
 export const hasMarkdown = (s: string) => /(^|\n)\s*\|.*\|\s*(\n|$)|(^|\n)\s*(?:[-*+]|\d+[.)])\s+\S|```|\*\*[^*\n]+\*\*|(^|\n)#{1,6}\s|(^|\n)\s*>\s?\S|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|`[^`\n]+`/.test(s);
 
-/** the text has a shape worth cutting along (two or more items, or a table): used to offer «بخش‌بندی» on a pasted text */
+/**
+ * The text has an answer's shape (used to offer «بخش‌بندی در "پاسخ ابزار"» on a pasted text, which says «تیتر یا جدول دارد»):
+ * a table, or headings (`#`, or a line that is all bold) that cut it into two or more items. Paragraphs and a list alone are
+ * not that shape: three thoughts with blank lines between them, or «سه ایده: - … - …», are an ordinary note, and calling them
+ * «پاسخ یک ابزار» was a wrong claim (heuristicFixtures.ts).
+ */
 export function looksStructured(text: string): boolean {
   const t = text.replace(/\r/g, '');
   if (t.split('\n').filter((l) => l.trim()).length < 3) return false;
-  return (parseByStructure(t)?.length ?? 0) > 1 || /(^|\n)\s*\|.*\|\s*\n\s*\|?\s*:?-{3,}/.test(t);
+  if (/(^|\n)\s*\|.*\|\s*\n\s*\|?\s*:?-{3,}/.test(t)) return true;
+  // a heading line (outside a code block) and two or more items: a bold line counts only where it stands alone, as in the parser
+  let fence = false, prevBlank = true, heads = 0;
+  for (const l of t.split('\n')) {
+    if (FENCE.test(l)) { fence = !fence; continue; }
+    if (!fence && (HEAD.test(l) || (prevBlank && BOLD_HEAD.test(l)))) heads++;
+    prevBlank = !l.trim();
+  }
+  return heads > 0 && (parseByStructure(t)?.length ?? 0) > 1;
 }
 
 interface Unit { kind: 'text' | 'list' | 'table' | 'code'; lines: string[]; /** its first and last line in the source */ from: number; to: number }

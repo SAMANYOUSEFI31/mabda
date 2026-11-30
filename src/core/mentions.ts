@@ -33,16 +33,18 @@ export function extractMentions(text: string, objects: ContextObject[]): Mention
 export interface LinkSuggestion { targetId: string; title: string; /** why it was suggested when it was NOT named with @: the shared words of the two titles */ because?: string; /** a suggestion from ABOVE: the section the target lives in («از بخش "X" به اینجا می‌رسد») */ fromNode?: string }
 
 /**
- * The one deterministic «same topic» rule for two titles: at least two shared words and a Jaccard of 0.4 or more.
- * `loose` accepts ONE shared word («قیمت اشتراک» / «قیمت بستهٔ هدیه»): used only where the structure already says the two are
- * close (a section's knowledge reaching its sub-section), never for two unrelated pieces of knowledge. Returns the shared words, or null.
+ * The one deterministic «same topic» rule for two titles: at least two shared words and a Jaccard of 0.4 or more — or every word
+ * of the shorter title is in the other («قیمت» / «قیمت بستهٔ هدیه»: the second is about the first). Returns the shared words, or
+ * null. ONE shared word between two longer titles («قیمت اشتراک ماهانه» / «قیمت بستهٔ هدیه») is not the same topic: it was
+ * accepted where knowledge reaches a sub-section from above, and asked «وابسته است؟» of two things that only share «قیمت»
+ * (precision rule, 2026-11-30).
  */
-export function sharedTopic(a: string, b: string, opts: { loose?: boolean } = {}): string[] | null {
+export function sharedTopic(a: string, b: string): string[] | null {
   const x = titleTokens(a), y = titleTokens(b);
   const shared = [...x].filter((w) => y.has(w));
   if (shared.length >= 2 && jaccard(x, y) >= 0.4) return shared;
-  if (opts.loose && shared.length >= 1) return shared;
-  return null;
+  const short = x.size <= y.size ? x : y;
+  return short.size > 0 && shared.length === short.size ? shared : null;
 }
 
 /**
@@ -63,13 +65,15 @@ export function suggestLinks(input: { text: string; title?: string; selfId?: str
     seen.add(id);
     out.push({ targetId: id, title: t.title });
   }
-  // not named, but the TITLES share words: a deterministic, explainable hint (at most two; never an AI guess; same section alone is not a reason)
-  if (input.title && input.selfId) {
+  // not named, but the TITLES share words: a deterministic, explainable hint (at most two; never an AI guess; same section alone is
+  // not a reason). Also while a NEW item is written (it has no id yet, so nothing can depend on it and there is no cycle to avoid):
+  // it was offered only on an edit, though the moment of writing is when a related truth is worth remembering
+  if (input.title) {
     const mine = titleTokens(input.title);
     const reach = new Set<string>(); // what already depends on me (the reverse link would be a cycle)
     const into = new Map<string, string[]>();
     for (const r of input.relationships) if (r.type === 'depends_on') into.set(r.targetId, [...(into.get(r.targetId) ?? []), r.sourceId]);
-    for (const stack = [input.selfId]; stack.length;) { const c = stack.pop()!; for (const n of into.get(c) ?? []) if (!reach.has(n)) { reach.add(n); stack.push(n); } }
+    if (input.selfId) for (const stack = [input.selfId]; stack.length;) { const c = stack.pop()!; for (const n of into.get(c) ?? []) if (!reach.has(n)) { reach.add(n); stack.push(n); } }
     const topic = input.objects
       .filter((o) => o.id !== input.selfId && o.status === 'Confirmed' && !have.has(o.id) && !no.has(o.id) && !seen.has(o.id) && !reach.has(o.id))
       .map((o) => { const t = titleTokens(o.title); const shared = [...mine].filter((w) => t.has(w)); return { o, shared, score: jaccard(mine, t) }; })

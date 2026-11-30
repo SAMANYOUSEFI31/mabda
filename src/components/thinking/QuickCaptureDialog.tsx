@@ -6,7 +6,7 @@
 import { ADD_DESCRIPTION } from '../../core/addRequest';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
-import { Alert, Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
@@ -17,8 +17,9 @@ import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { looksStructured } from '../../core/answerStructure';
-import { defaultNodeId , labelOf } from '../../core/nodeTree';
-import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
+import { defaultNodeId } from '../../core/nodeTree';
+import { findExactDuplicate } from '../../core/quickCapture';
+import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
 import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
 import type { NotePayload } from '../../core/thoughtBatch';
@@ -105,10 +106,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const fallback = defaultNodeId(nodes);
   const shownNode = node || fallback;
   const exact = useMemo(() => (open ? findExactDuplicate(text, thoughts, objects) : null), [open, text, thoughts, objects]);
+  // with the intelligence layer off the slot is silent; the deterministic «same words» check speaks (DuplicateNotice)
   const slotDup = useSlot('duplicate', text, node, open && !exact);
-  // with the intelligence layer off the slot is silent; the deterministic word-overlap check still gives the soft hint
-  const nearDup = useMemo(() => (open && !exact && !slotDup ? findNearDuplicate(text, thoughts, objects) : null), [open, exact, slotDup, text, thoughts, objects]);
-  const maybeDup = slotDup ?? (nearDup ? { label: `«${nearDup.text.length > 80 ? `${nearDup.text.slice(0, 80)}…` : nearDup.text}»` } : null);
   const place = useSlot('place', text, node, open && !node);
   const placeNode = place?.targetId && nodes.some((n) => n.id === place.targetId) ? place : null;
 
@@ -178,7 +177,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         </div>
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
-            <span>این متن تیتر، فهرست یا جدول دارد؛ شبیه پاسخ یک ابزار است.</span>
+            <span>این متن تیتر یا جدول دارد، مثل پاسخ یک ابزار.</span>
             <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی در «پاسخ ابزار»</Button>
           </p>
         )}
@@ -205,7 +204,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
               if (typed || truthTyped) { onTextChange(relabel(text, THOUGHT_WORD[v as ThoughtKind])); setKind(v as ThoughtKind); return; }
               setKind(v as ThoughtKind); setKindTouched(true);
             }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-            {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوعش حدسی است؛ اگر درست نیست، عوضش کن.'}</p>}
+            {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (
               <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
@@ -215,19 +214,15 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             )}
           </div>
         )}
-        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} hint={node ? undefined : `اگر جای دیگری انتخاب نکنی، در «${labelOf(nodes, fallback, '')}» می‌ماند.`} />
+        {/* the field already shows where it goes (the default is marked in the list): no sentence repeating it under the field */}
+        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />
         {placeNode && (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="quick-capture-place">
             <span className="body-sm text-text-subtle">جای پیشنهادی: {placeNode.label}</span>
             <Button type="button" size="sm" variant="secondary" onClick={() => onNodeChange(placeNode.targetId!)}>همین‌جا</Button>
           </div>
         )}
-        {exact && !split && (
-          <Alert intent="warning" title="تکراری است">
-            {exact.kind === 'thought' ? 'همین فکر پیش‌تر ثبت شده' : 'همین دانش پیش‌تر ثبت شده'}: «{exact.text.length > 80 ? `${exact.text.slice(0, 80)}…` : exact.text}». اگر باز هم می‌خواهی، اضافه‌اش کن.
-          </Alert>
-        )}
-        {!exact && maybeDup && <p className="body-sm text-text-subtle" data-testid="quick-capture-maybe-dup">شاید تکراری باشد: {maybeDup.label}</p>}
+        <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !split} extra={slotDup} />
       </div>
     </Dialog>
   );

@@ -177,3 +177,16 @@ test('گزینه‌های ردشدهٔ تصمیم از متن جدا و در پ�
   assert.deepEqual([m.body, m.rejected], ['کانال اینستاگرام است', [{ title: 'سایت', reason: 'گران' }]]);
   assert.equal(mapBlock(blk('Rejected: x — y\nمتن', 'ف', 'fact'), { objects, nodes }).rejected, undefined, 'only a decision keeps options');
 });
+
+test('a default that acts needs certainty: a look-alike is named, never skipped or replaced (precision rule, 2026-11-30)', () => {
+  const offices = [ob('teh', { title: 'ساعت کاری دفتر تهران', content: 'دفتر تهران از ۹ تا ۵ باز است', type: 'Fact' }), ob('bud', { title: 'بودجهٔ کمپین', content: 'بودجهٔ کمپین بازاریابی پاییز ۲۰ میلیون تومان است', type: 'Fact' })];
+  const shiraz = mapBlock(blk('دفتر شیراز از ۹ تا ۵ باز است', 'ساعت کاری دفتر شیراز'), { objects: offices, nodes });
+  assert.deepEqual([shiraz.action, shiraz.targetId], ['new', 'teh'], 'another office is new knowledge; the look-alike is one choice away');
+  assert.match(shiraz.reason, /شبیه «ساعت کاری دفتر تهران»/);
+  const more = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز ۳۰ میلیون تومان است', 'بودجه'), { objects: offices, nodes });
+  assert.equal(more.action, 'new', 'another number is not a copy');
+  const same = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز، ۲۰ میلیون تومان است.', 'بودجه'), { objects: offices, nodes });
+  assert.equal(same.action, 'duplicate', 'the same words are');
+  const thoughts = [th('t1', 'question', 'قیمت بستهٔ پایه را ۲۰۰ هزار تومان کنیم؟')];
+  assert.equal(mapBlock(blk('قیمت بستهٔ ویژه را ۲۰۰ هزار تومان کنیم؟', 'ویژه', 'question'), { objects, nodes, thoughts }).action, 'new');
+});

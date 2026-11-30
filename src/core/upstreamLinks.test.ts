@@ -11,11 +11,15 @@ const NOW = new Date('2026-06-10T10:00:00Z');
 const base = { title: 'قیمت بستهٔ هدیه', type: 'Decision' as const, nodeId: 'gift', nodes, relationships: [] as ContextRelationship[], now: NOW };
 const dep = (s: string, t: string): ContextRelationship => ({ id: `${s}>${t}`, sourceId: s, targetId: t, type: 'depends_on', createdAt: '' });
 
-test('a decision from above that talks about the same thing is offered, with where it comes from and the shared word', () => {
-  const r = suggestUpstreamLinks({ ...base, objects: [obj('p', 'sub', 'قیمت اشتراک ماهانه'), obj('t', 'sub', 'لحن برند')] });
+test('a decision from above that talks about the same thing is offered, with where it comes from and the shared words', () => {
+  const r = suggestUpstreamLinks({ ...base, objects: [obj('p', 'sub', 'قیمت بستهٔ اشتراک'), obj('t', 'sub', 'لحن برند')] });
   assert.deepEqual(r.map((x) => x.targetId), ['p']);
   assert.equal(r[0].fromNode, 'اشتراک');
-  assert.equal(r[0].because, 'قیمت');
+  assert.equal(r[0].because, 'قیمت، بسته');
+});
+
+test('ONE shared word is not evidence: «قیمت اشتراک ماهانه» is not offered for «قیمت بستهٔ هدیه» (precision rule, 2026-11-30)', () => {
+  assert.deepEqual(suggestUpstreamLinks({ ...base, objects: [obj('p', 'sub', 'قیمت اشتراک ماهانه')] }), []);
 });
 
 test('being above is not a reason by itself; the same section, siblings and things below are never offered', () => {
@@ -37,13 +41,13 @@ test('only approved decisions and red lines in force: not Proposed, Facts, expir
 });
 
 test('a red line “everywhere” reaches the section too (global); a Fact being written gets nothing', () => {
-  const rule = obj('rule', 'other', 'سقف قیمت هدیه', { type: 'Constraint' });
+  const rule = obj('rule', 'other', 'سقف قیمت بستهٔ هدیه', { type: 'Constraint' });
   assert.deepEqual(suggestUpstreamLinks({ ...base, objects: [rule] }).map((x) => x.targetId), ['rule']);
   assert.deepEqual(suggestUpstreamLinks({ ...base, type: 'Fact', objects: [rule] }), []);
 });
 
 test('already linked, turned down and cycle-closing links are left out; at most three', () => {
-  const objects = [obj('a', 'sub', 'قیمت اشتراک'), obj('b', 'sub', 'قیمت پایه'), obj('c', 'root', 'قیمت کلی'), obj('d', 'root', 'قیمت نهایی'), obj('me', 'gift', 'قیمت بستهٔ هدیه')];
+  const objects = [obj('a', 'sub', 'قیمت بستهٔ اشتراک'), obj('b', 'sub', 'قیمت بستهٔ پایه'), obj('c', 'root', 'قیمت بستهٔ کلی'), obj('d', 'root', 'قیمت بستهٔ نهایی'), obj('me', 'gift', 'قیمت بستهٔ هدیه')];
   assert.equal(suggestUpstreamLinks({ ...base, objects }).length, 3, 'capped');
   const r1 = suggestUpstreamLinks({ ...base, selfId: 'me', objects, relationships: [dep('me', 'a')], dismissed: ['b'] });
   assert.ok(!r1.some((x) => x.targetId === 'a' || x.targetId === 'b'));
@@ -60,8 +64,8 @@ test('it creates nothing: relationships and objects are untouched', () => {
   assert.equal(rels.length, 0);
 });
 
-test('sharedTopic: the old rule is unchanged; “loose” also accepts one shared word', () => {
-  assert.equal(sharedTopic('قیمت', 'قیمت بستهٔ هدیه'), null);
-  assert.deepEqual(sharedTopic('قیمت', 'قیمت بستهٔ هدیه', { loose: true }), ['قیمت']);
-  assert.equal(sharedTopic('لحن برند', 'قیمت بستهٔ هدیه', { loose: true }), null);
+test('sharedTopic: two shared words and a Jaccard of 0.4, or the whole of the shorter title; one word between two longer titles is not', () => {
+  assert.deepEqual(sharedTopic('قیمت', 'قیمت بستهٔ هدیه'), ['قیمت']);
+  assert.equal(sharedTopic('قیمت اشتراک ماهانه', 'قیمت بستهٔ هدیه'), null);
+  assert.deepEqual(sharedTopic('قیمت بستهٔ ویژه', 'قیمت بستهٔ هدیه'), ['قیمت', 'بسته']);
 });

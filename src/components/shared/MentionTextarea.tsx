@@ -103,8 +103,9 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
     put(el, formatEdit(op, el.value, el.selectionStart, el.selectionEnd), onValueChange);
     sync(el);
   };
-  // from «⋯»: after the menu has closed and given the focus back to its button, so the caret (and a phone's keyboard) ends in the box
-  const later = (op: FormatOp) => setTimeout(() => format(op), 0);
+  // from «⋯»: in the same tap (the item says `focusAway`, so the menu does not take the focus back to its button). iOS raises the
+  // keyboard only for a focus inside the gesture; a timer after the menu closed left the caret in the box with no keyboard
+  const fromMenu = (op: FormatOp) => ({ focusAway: true, onSelect: () => format(op) });
   const pressed = useMemo(() => (structure ? activeFormats(value, caret, selEnd) : new Set<FormatOp>()), [structure, value, caret, selEnd]);
   const choose = (o: ContextObject) => {
     if (!act) return;
@@ -191,12 +192,13 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
                   label="ساختار بیشتر" align="end"
                   trigger={<IconButton icon="Ellipsis" label="ساختار بیشتر" size="sm" disabled={preview} />}
                   items={[
-                    { label: 'جدول', icon: 'Table', onSelect: () => later('table') },
-                    { label: 'کد', icon: 'SquareCode', onSelect: () => later('code') },
+                    { label: 'زیرتیتر', icon: 'Heading', ...fromMenu('subheading') },
+                    { label: 'جدول', icon: 'Table', ...fromMenu('table') },
+                    { label: 'کد', icon: 'SquareCode', ...fromMenu('code') },
                     { divider: true },
                     // on a phone there is no Tab key: the same two steps are here
-                    { label: 'زیرمورد (Tab)', icon: 'ListIndentIncrease', disabled: !canIndent(value, caret, selEnd), onSelect: () => later('indent') },
-                    { label: 'یک پله بیرون (⇧Tab)', icon: 'ListIndentDecrease', disabled: !canIndent(value, caret, selEnd), onSelect: () => later('outdent') },
+                    { label: 'زیرمورد (Tab)', icon: 'ListIndentIncrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('indent') },
+                    { label: 'یک پله بیرون (⇧Tab)', icon: 'ListIndentDecrease', disabled: !canIndent(value, caret, selEnd), ...fromMenu('outdent') },
                   ]}
                 />
               )}

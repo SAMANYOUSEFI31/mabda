@@ -47,6 +47,22 @@ export function remarkKeepLineBreaks() {
   };
 }
 
+interface HeadNode extends MNode { depth?: number }
+/**
+ * remark plugin: headings are RELATIVE inside an item. An answer that starts at «##», a truth written with the bar's «###» and a
+ * paste that starts at «#» all show their top heading the same way, and each level under it one step down.
+ */
+export function remarkRelativeHeadings() {
+  return (tree: HeadNode) => {
+    const heads: HeadNode[] = [];
+    const walk = (n: HeadNode) => { if (n.type === 'heading') heads.push(n); (n.children as HeadNode[] | undefined)?.forEach(walk); };
+    walk(tree);
+    if (!heads.length) return;
+    const top = Math.min(...heads.map((h) => h.depth ?? 1));
+    for (const h of heads) h.depth = Math.max(1, (h.depth ?? 1) - top + 1);
+  };
+}
+
 /**
  * Renders model/asset Markdown (GFM tables, lists, emphasis) with Bushido tokens, RTL-aware.
  * Raw HTML in the source is NOT rendered (react-markdown default), so model output cannot inject markup.
@@ -54,10 +70,15 @@ export function remarkKeepLineBreaks() {
  * text: an English list has its bullets on the left, an English table its first column on the left.
  */
 const compact: Components = {
-  h1: ({ children }) => <h3 dir="auto" className="title-3 text-text-default">{children}</h3>,
-  h2: ({ children }) => <h3 dir="auto" className="title-3 text-text-default">{children}</h3>,
-  h3: ({ children }) => <h4 dir="auto" className="headline text-text-default">{children}</h4>,
-  h4: ({ children }) => <h4 dir="auto" className="headline text-text-default">{children}</h4>,
+  // headings INSIDE an item, a card or an answer (remarkRelativeHeadings made the shallowest one level 1): always under the item's
+  // own title (headline, 17/600), never as large as it, and every step visibly apart — size first, then weight, then colour —
+  // the way Apple Notes sets Heading / Subheading against its body. Before: h1 = h2, h3 = h4 one pixel under them, h5/h6 plain text
+  h1: ({ children }) => <h5 dir="auto" className="body font-bold text-text-default">{children}</h5>,
+  h2: ({ children }) => <h6 dir="auto" className="body-sm font-bold text-text-default">{children}</h6>,
+  h3: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
+  h4: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
+  h5: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
+  h6: ({ children }) => <h6 dir="auto" className="body-sm font-semibold text-text-subtle">{children}</h6>,
   p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
   ul: ({ children }) => <ul dir="auto" className="body list-outside list-disc ps-inset-xl text-text-default">{children}</ul>,
   ol: ({ children }) => <ol dir="auto" className="mb-ol body list-outside ps-inset-xl text-text-default">{children}</ol>,
@@ -85,10 +106,11 @@ const document: Components = {
   ...compact,
   h1: ({ children, id }) => <h2 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-1 border-b border-border-default pb-inset-md text-text-default">{children}</h2>,
   h2: ({ children, id }) => <h3 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-2 mt-stack-xl border-b border-border-subtle pb-inset-sm text-text-default">{children}</h3>,
-  h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor headline mt-stack-lg text-text-default">{children}</h4>,
-  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-3 mt-stack-md text-text-default">{children}</h5>,
-  h5: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor headline mt-stack-sm text-text-default">{children}</h5>,
-  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor label text-text-subtle">{children}</h6>,
+  // one step smaller at every level (22 · 20 · 18 · 16 bold · 14 bold · 14 subtle): h4 was 18px under an h3 of 17px
+  h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-3 mt-stack-lg text-text-default">{children}</h4>,
+  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body font-bold mt-stack-md text-text-default">{children}</h5>,
+  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm font-bold mt-stack-sm text-text-default">{children}</h6>,
+  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm font-semibold text-text-subtle">{children}</h6>,
   p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
   // a line written _like this_ is document metadata (type · status · version): quiet, not body text
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
@@ -106,7 +128,7 @@ const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], 
 export function MarkdownImpl({ children, className, variant = 'compact', anchors }: { children: string; className?: string; variant?: 'compact' | 'document'; anchors?: HeadingAnchor[] }) {
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm, remarkKeepLineBreaks]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : compact}>{children}</ReactMarkdown>
+      <ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : compact}>{children}</ReactMarkdown>
     </div>
   );
 }
