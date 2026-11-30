@@ -36,7 +36,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
     patch((d) => ({ ...d, thoughts: d.thoughts.map((x) => x.id === t.id ? r.thought : x) }));
-    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد. فکر حل شد و یادداشت اصلی بدون تغییر ماند.` });
+    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و یادداشت اصلی دست نخورد.` });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
@@ -102,7 +102,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
       if (e instanceof DataApiError && e.status === 409 && cur) {
         const kept = await handleAddNote(cur.nodeId, content);
         await reload(wid);
-        if (kept) toast.show({ intent: 'warning', message: 'این یادداشت جای دیگری عوض شده بود؛ متن تازه همان‌جا ماند و متن تو به‌صورت یادداشتی تازه کنارش آمد.', duration: 10000 });
+        if (kept) toast.show({ intent: 'warning', message: 'این یادداشت جای دیگری هم عوض شده بود؛ هر دو متن ماندند و متن تو کنارش آمد.', duration: 10000 });
         return kept;
       }
       await attempt(() => Promise.reject(e));
@@ -138,7 +138,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
       const r = await attempt(() => dataApi.extractNote(wid, id));
       if (!r) return;
       patch((d) => ({ ...d, objects: [...r.created, ...d.objects], ledger: [r.ledger, ...d.ledger] }));
-      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} مورد پیشنهادی ساخته شد؛ در وضعیت «پیشنهادی» منتظر تأیید توست.` : 'چیزی برای استخراج در این یادداشت پیدا نشد.' });
+      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.' });
     } finally { setExtractingNoteId(null); }
   };
   return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };

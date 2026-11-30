@@ -19,7 +19,7 @@ test('a confirmed change in a section WITH sub-sections: one notice listing the 
   assert.equal(r.length, 1);
   assert.deepEqual(r[0].subNodes.map((s) => s.nodeId).sort(), ['annual', 'gift']);
   assert.equal(r[0].everywhere, false);
-  assert.match(inheritSentence(r[0], fa), /در 2 زیربخش هم حاکم است/);
+  assert.match(inheritSentence(r[0], fa), /در 2 زیربخش هم اثر دارد/);
 });
 
 test('no sub-sections → no news; a sibling branch is never counted', () => {

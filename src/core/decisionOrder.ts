@@ -13,7 +13,7 @@ import type { ContextObject, TreeNode } from '../types';
 import type { DecisionPlan, WaitingDecisions } from './decisionGraph';
 import { ancestorIds } from './nodeTree';
 
-export const STRUCTURE_REASON = 'زیربخش‌ها از این ارث می‌برند؛ اول این را روشن کن.';
+export const STRUCTURE_REASON = 'زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن.';
 
 const BINDING = (o: ContextObject) => o.type === 'Decision' || o.type === 'Constraint';
 

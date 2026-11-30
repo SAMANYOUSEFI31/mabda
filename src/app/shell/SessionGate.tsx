@@ -82,7 +82,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex flex-col gap-stack-md">
           <h1 className="title-1">پیش از شروع، {user.name}</h1>
           <p className="body">{OWNER_ACCESS_NOTICE}</p>
-          <p className="body-sm text-text-subtle">دادهٔ تو از دید افراد آزمون دیگر جداست؛ فقط صاحب مبدأ آن را می‌بیند.</p>
+          <p className="body-sm text-text-subtle">کسی جز صاحب مبدأ نوشته‌هایت را نمی‌بیند؛ بقیهٔ آزمون‌گرها هم نه.</p>
           {consentError && <p role="alert" className="body-sm text-text-danger">{consentError}</p>}
           {/* consent can be declined: a wrong link or a shared device must not leave her with only «ادامه بده» */}
           <div className="flex flex-wrap items-center gap-inline-sm">
@@ -104,8 +104,8 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
           <EmptyState
             title={state.reason === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند' : 'برای ورود، لینک دعوت شخصی‌ات را باز کن'}
             description={state.reason === 'invalid_link'
-              ? 'شاید لینک عوض شده یا خاموش شده است. از کسی که آن را برایت فرستاده، لینک تازه بخواه و همان را باز کن.'
-              : 'مبدأ رمز ندارد: هر نفر یک لینک شخصی دارد که فقط داده‌های خودش را باز می‌کند. لینکی را که برایت فرستاده‌اند روی همین دستگاه باز کن؛ اگر لینک نداری، از فرستنده بخواه. ' + OWNER_ACCESS_NOTICE}
+              ? 'شاید لینک عوض یا خاموش شده است. از کسی که برایت فرستاده، لینک تازه بخواه.'
+              : 'مبدأ رمز ندارد؛ هر نفر یک لینک شخصی دارد. لینکی را که برایت فرستاده‌اند روی همین دستگاه باز کن؛ اگر نداری، از فرستنده بخواه. ' + OWNER_ACCESS_NOTICE}
           />
           <PasteLink onIn={(session) => setState({ status: 'in', session })} />
           </div>
@@ -125,7 +125,7 @@ function PasteLink({ onIn }: { onIn: (s: SessionInfo) => void }) {
   const [error, setError] = useState('');
   const go = async () => {
     const code = inviteCodeFrom(text);
-    if (!code) { setError(text.trim() ? 'این لینک دعوت نیست. همهٔ لینکی را که برایت فرستاده‌اند کپی کن و این‌جا بچسبان.' : 'اول لینک دعوت را این‌جا بچسبان.'); return; }
+    if (!code) { setError(text.trim() ? 'این لینک دعوت نیست. کل لینکی را که برایت فرستاده‌اند کپی کن و این‌جا بچسبان.' : 'اول لینک دعوت را این‌جا بچسبان.'); return; }
     setBusy(true); setError('');
     try { onIn(await sessionApi.join(code)); }
     catch (e) { setError(e instanceof SessionError && e.kind === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند؛ شاید عوض شده یا خاموش شده است. از فرستنده لینک تازه بخواه.' : e instanceof Error ? e.message : String(e)); }

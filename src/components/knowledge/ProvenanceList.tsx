@@ -12,7 +12,7 @@ const ICON: Record<ProvenanceLink['kind'], IconName> = { thought: 'Lightbulb', s
 
 /** «منشأ»: where a piece of knowledge came from and where it went. Quiet by design (a small list, only what exists); each link goes to its target. */
 export const ProvenanceList: React.FC<{ provenance: Provenance; onOpen: (l: ProvenanceLink) => void }> = ({ provenance, onOpen }) => {
-  if (!provenance.links.length) return <p className="body-sm text-text-subtle" data-testid="provenance-empty">منشأی ثبت نشده؛ یعنی خودت مستقیم نوشته‌ای و هنوز در خروجی‌ای استفاده نشده.</p>;
+  if (!provenance.links.length) return <p className="body-sm text-text-subtle" data-testid="provenance-empty">خودت مستقیم نوشته‌ای و هنوز در خروجی‌ای به کار نرفته.</p>;
   return (
     <ul className="flex flex-col gap-stack-xs" aria-label="منشأ" data-testid="provenance">
       {provenance.links.map((l, i) => (

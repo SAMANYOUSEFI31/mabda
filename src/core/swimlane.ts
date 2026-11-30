@@ -205,7 +205,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   }
   for (let l = 0; l < layerCount; l++) {
     const label = edges.length === 0 ? 'بدون وابستگی در این نما' : layerCount === 1 ? 'با هم تصمیم بگیرید' : l === 0 ? 'پایه' : `گام ${formatNumber(l + 1)}`;
-    boxes.push({ id: `col:${l}`, kind: 'column', label, depth: 0, x: colX(l) - 8, y: 4, w: layerW(l) + 16, h: PAD - 8, hint: edges.length === 0 ? 'برای مواردی که اینجا می‌بینی، رابطهٔ وابستگی نمایش داده نشده است؛ جایگاه کنار هم به معنی تقدم یا وابستگی نیست.' : 'جایگاه ستون‌ها از رابطه‌های وابستگی ثبت‌شده می‌آید، نه از عمق بخش‌ها.' });
+    boxes.push({ id: `col:${l}`, kind: 'column', label, depth: 0, x: colX(l) - 8, y: 4, w: layerW(l) + 16, h: PAD - 8, hint: edges.length === 0 ? 'کنار هم بودنشان به این معنا نیست که به هم بسته‌اند.' : 'جایگاه ستون‌ها از رابطه‌های وابستگی ثبت‌شده می‌آید، نه از عمق بخش‌ها.' });
   }
 
   // lines: INFLUENCER → influenced; direct links another path already implies are quieter

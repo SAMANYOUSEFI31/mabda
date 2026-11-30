@@ -29,7 +29,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     if (!LANES.includes(lane)) throw new RepoError('invalid', 'ستون نامعتبر است.');
     const toNode = typeof b.nodeId === 'string' && b.nodeId ? b.nodeId : obj.nodeId;
     const eff = moveEffect(obj, reviewIdsOf(s), lane, toNode);
-    if (eff.needsConfirm && b.confirmBackward !== true) throw new RepoError('forbidden', 'برگرداندن یک مورد تأییدشده باید صریحاً تأیید شود.');
+    if (eff.needsConfirm && b.confirmBackward !== true) throw new RepoError('forbidden', 'برای برگرداندن یک حقیقت به پیشنهاد، اول تأییدش کن.');
     const meta = metaOf(b);
     if (eff.kind === 'accept_review') {
       repo.acceptReview(s, obj.id, meta);
@@ -59,7 +59,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     if (b.type === 'depends_on') {
       repo.setDependencies(s, from, [...repo.dependenciesOf(s, from), to], metaOf(b));
     } else if (b.type === 'supersedes') {
-      if (b.confirmed !== true) throw new RepoError('forbidden', 'جایگزین‌کردن یک مورد باید صریحاً تأیید شود.');
+      if (b.confirmed !== true) throw new RepoError('forbidden', 'برای جایگزین کردن، اول تأییدش کن.');
       repo.supersedeBy(s, to, from, metaOf(b, { kind: 'superseded' }));
     } else throw new RepoError('invalid', 'نوع اتصال مجاز نیست.');
     res.json(canvasBundle(s));
@@ -113,7 +113,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const winner = repo.getObject(s, req.params.id);
     if (!winner) throw new RepoError('not_found', 'Context پیدا نشد.');
-    if (winner.status !== 'Proposed') throw new RepoError('invalid', 'فقط یک پیشنهاد می‌تواند جای مورد دیگر بنشیند.');
+    if (winner.status !== 'Proposed') throw new RepoError('invalid', 'فقط یک پیشنهاد می‌تواند جای چیز دیگری را بگیرد.');
     const loserId = String(body(req).replacesId ?? '');
     // the approved text it replaces must be the one she saw: changed in another tab since → 409, nothing replaced
     const seen = body(req).expectedUpdatedAt;

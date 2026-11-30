@@ -18,7 +18,7 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
   router.delete('/workspaces/:wid/objects/:id/permanent', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
-    if (b.confirm !== true) throw new RepoError('invalid', 'حذف دائمی باید صریحاً تأیید شود.');
+    if (b.confirm !== true) throw new RepoError('invalid', 'برای حذف دائمی، اول تأییدش کن.');
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 200) : []);
     const r = purgeObject(repo, s, req.params.id, { notes: ids(b.copies?.notes), thoughts: ids(b.copies?.thoughts), sessions: ids(b.copies?.sessions), deliverables: ids(b.copies?.deliverables) });
     res.json({ ...r, objects: repo.listObjects(s), notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }), sessions: repo.listSessions(s), deliverables: repo.listDeliverables(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) });

@@ -56,7 +56,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   return (
     <div className="flex flex-col gap-stack-xs">
       <Textarea
-        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ نام یک دانش را بیاور؛ فقط ارجاع می‌نویسد و خودش رابطه نمی‌سازد.'}
+        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ از یک دانش نام ببر.'}
         onChange={(e) => { onValueChange(e.target.value); sync(e.target); setPos(0); setMuted(null); }}
         onSelect={(e) => sync(e.currentTarget)}
         onKeyUp={(e) => sync(e.currentTarget)}

@@ -38,7 +38,7 @@ export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApply
   return (
     <section className="flex flex-col gap-stack-sm" aria-label="قالب‌های من">
       <h3 className="label text-text-default">قالب‌های من</h3>
-      {shown.length === 0 ? <p className="body-sm text-text-subtle">هنوز قالبی نساخته‌ای: از منوی هر بخش «ذخیره به‌عنوان قالب» را بزن.</p> : (
+      {shown.length === 0 ? <p className="body-sm text-text-subtle">هنوز قالبی نساخته‌ای؛ از منوی هر بخش «ذخیره به‌عنوان قالب» را بزن.</p> : (
         <>
           {/* a new top section by default: a template is not «about me» because «دربارهٔ من» happens to be the first section */}
           {place === undefined && shown.some((t) => t.kind === 'node') && <NodePickerField label="کجا بیاید؟" nodes={nodes} value={parent} onChange={setParent} extra={[TOP_PLACE]} />}

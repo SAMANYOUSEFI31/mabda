@@ -46,7 +46,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       plan: del.plan,
       id: clientId('led'),
     }));
-    if (kind === 'rebuild') toast.show({ intent: 'success', message: 'خروجی با آخرین نسخهٔ دانش بازسازی شد.' });
+    if (kind === 'rebuild') toast.show({ intent: 'success', message: 'خروجی با آخرین دانش به‌روز شد.' });
   };
 
   /** A finished chat turn: ledger row with real provider usage. */
@@ -163,7 +163,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       const r = await attempt(() => dataApi.extractDeliverable(wid, del.id));
       if (!r) return;
       patch((d) => ({ ...d, objects: [...r.created.slice().reverse(), ...d.objects], ledger: r.ledger }));
-      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} مورد پیشنهادی از این خروجی ساخته شد؛ در صندوق پیشنهادها منتظر تأیید توست.` : 'در متن این خروجی واقعیت، تصمیم یا خط قرمز مشخصی پیدا نشد.' });
+      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد از این خروجی ساخته شد؛ در صندوق پیشنهادها منتظر تأیید توست.` : 'در این خروجی واقعیت، تصمیم یا خط قرمز روشنی پیدا نشد.' });
     } finally { setExtractingAssetId(null); }
   };
 
@@ -182,7 +182,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const handleRestoreBackup = async (file: File) => {
     let parsed: unknown;
     try { parsed = JSON.parse(await file.text()); } catch {
-      toast.show({ intent: 'danger', message: 'این فایل پشتیبان مبدأ نیست (خوانده نشد).' });
+      toast.show({ intent: 'danger', message: 'این فایل پشتیبان مبدأ نیست؛ خوانده نشد.' });
       return false;
     }
     const r = await attempt(() => dataApi.restoreBackup(parsed));

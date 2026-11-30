@@ -245,7 +245,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 </div>
               </div>
             )}
-            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این دانش» از همین دانش یک خروجی واقعی می‌سازی.' : ''}</p>}
+            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این دانش» از همین دانش یک خروجی واقعی بساز.' : ''}</p>}
           </div>
         )}
       </div>

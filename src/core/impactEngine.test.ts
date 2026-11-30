@@ -152,7 +152,7 @@ test('IMPACT-01: a move to another section makes an output that recorded the pla
   assert.deepEqual(computeStaleAssets([placed], [obj({ id: 'c1', version: 2 })]), [], 'same place, same version: fresh');
   const moved = computeStaleAssets([placed], [obj({ id: 'c1', version: 2, nodeId: 'offer' })]);
   assert.equal(moved[0].reasons[0].kind, 'scope_changed');
-  assert.equal(moved[0].reasons[0].message, '«مخاطب اصلی» به بخش دیگری منتقل شد.');
+  assert.equal(moved[0].reasons[0].message, '«مخاطب اصلی» به بخش دیگری رفت.');
   const further = computeStaleAssets([placed], [obj({ id: 'c1', version: 2, nodeId: 'brand' })]);
   assert.notEqual(further[0].signature, moved[0].signature, 'a second move is a new reason (newlyStale sees it)');
   assert.equal(computeStaleAssets([placed], [obj({ id: 'c1', version: 3, nodeId: 'offer' })])[0].reasons[0].kind, 'version_changed', 'a text change says the stronger thing');

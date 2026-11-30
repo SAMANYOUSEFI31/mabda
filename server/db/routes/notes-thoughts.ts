@@ -117,7 +117,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const item = findItem(parseThinking(note.content), { kind: ['idea', 'assumption', 'open_decision', 'question'].includes(String(b.kind)) ? b.kind as ThinkingKind : undefined, hash: typeof b.hash === 'string' ? b.hash : undefined, text: typeof b.text === 'string' ? b.text : undefined });
     if (!item) throw new RepoError('not_found', 'این خط دیگر در یادداشت نیست.');
     const thought = repo.listThoughts(s, { includeResolved: true }).find((t) => t.sourceNoteId === note.id && t.sourceLine === item.line && t.sourceLineKey === item.hash);
-    if (!thought) throw new RepoError('not_found', 'هویت پایدار این فکر پیدا نشد؛ فضا را تازه کن و دوباره تلاش کن.');
+    if (!thought) throw new RepoError('not_found', 'این فکر پیدا نشد؛ صفحه را تازه کن و دوباره امتحان کن.');
     if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);

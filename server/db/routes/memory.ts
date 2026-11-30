@@ -47,13 +47,13 @@ export function registerMemoryRoutes(ctx: RouteContext): void {
     const ws = repo.getWorkspace(s.userId, s.workspaceId)!;
     const text = String(body(req).text ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متنی برای وارد کردن چسبانده نشده است.');
-    if (text.length > 120_000) throw new RepoError('invalid', 'متن بیش از حد بلند است؛ آن را در چند بخش وارد کن.');
+    if (text.length > 120_000) throw new RepoError('invalid', 'متن خیلی بلند است؛ در چند تکه واردش کن.');
     // `mode: 'text'` = the user's own notes / text (not another AI's memory)
     const plain = body(req).mode === 'text';
     const label = ['ChatGPT', 'Claude', 'Gemini'].includes(String(body(req).sourceLabel)) ? String(body(req).sourceLabel) : 'AI دیگر';
     const sourceName = plain ? 'متن چسبانده‌شده' : `حافظهٔ ${label}`;
     if (LIMITS.decisionJudgmentsPerDay - repo.dailyUsage(s, today(), 'judge') <= 0) {
-      throw new AiError('quota', { message: 'سقف قضاوت‌های امروز پر شده است؛ فردا دوباره تلاش کن.', retryable: false });
+      throw new AiError('quota', { message: 'سقف قضاوت‌های امروز پر شده است؛ فردا دوباره امتحان کن.', retryable: false });
     }
     const ctl = new AbortController();
     res.on('close', () => { if (!res.writableEnded) ctl.abort('client'); });

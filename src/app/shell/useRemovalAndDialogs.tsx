@@ -36,7 +36,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.archiveWorkspace(wid, true));
     if (!r || !ws0) return;
     setWs(r.workspaces);
-    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همهٔ داده‌اش مانده است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void dataApi.archiveWorkspace(ws0.id, false).then((x) => { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); }); } } });
+    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void dataApi.archiveWorkspace(ws0.id, false).then((x) => { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); }); } } });
   };
   const handleDeleteWorkspace = async () => {
     const ws0 = currentWorkspace;
@@ -59,7 +59,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.archiveDeliverable(wid, d.id));
     if (!r) return;
     patch((x) => ({ ...x, deliverables: r.deliverables, stale: r.stale }));
-    toast.show({ intent: 'success', message: `«${d.title}» بایگانی شد؛ از فهرست و از شمار «قدیمی» بیرون رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreDeliverable(wid, d.id)).then((u) => { if (u) patch((x) => ({ ...x, deliverables: u.deliverables, stale: u.stale })); }); } } });
+    toast.show({ intent: 'success', message: `«${d.title}» بایگانی شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreDeliverable(wid, d.id)).then((u) => { if (u) patch((x) => ({ ...x, deliverables: u.deliverables, stale: u.stale })); }); } } });
   };
   const handleDeleteDeliverable = async (d: GeneratedDeliverable) => {
     const r = await attempt(() => dataApi.deleteDeliverable(wid, d.id));
@@ -73,7 +73,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.deleteWorkspace(demo.id));
     if (!r) return;
     setWs(r.workspaces); setDemoDelete(false);
-    toast.show({ intent: 'success', message: 'فضای نمونه حذف شد. هر وقت خواستی از منوی حساب دوباره ساخته می‌شود.' });
+    toast.show({ intent: 'success', message: 'فضای نمونه حذف شد؛ هر وقت خواستی از منوی حساب دوباره بسازش.' });
   };
 
   /** create or replace a custom spec (the server refuses dependency cycles) */
@@ -188,7 +188,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
         const r = await attempt(() => dataApi.createNodeFromItems(wid, input));
         if (!r) return false;
         patch((d) => ({ ...d, nodes: r.nodes, objects: r.objects, notes: r.notes, thoughts: r.thoughts, stale: r.stale }));
-        toast.show({ intent: 'success', message: `بخش «${r.node.label}» ساخته شد و ${formatNumber(r.moved)} مورد در آن قرار گرفت.` });
+        toast.show({ intent: 'success', message: `بخش «${r.node.label}» ساخته شد و ${formatNumber(r.moved)} مورد به آن رفت.` });
         return true;
       } : undefined}
               nodes={scopedNodes}

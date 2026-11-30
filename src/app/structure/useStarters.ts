@@ -24,7 +24,7 @@ export function useStarters(p: AppCoreScope) {
     if (!templateDraft?.name.trim()) return;
     const r = await attempt(() => dataApi.saveTemplate(wid, { ...templateDraft, name: templateDraft.name.trim() }));
     // the place it is used is named AND one tap away (§۵۳ ۱۱: before, the dialog had no way in, so a saved template was a dead end)
-    if (r) { toast.show({ intent: 'success', message: 'قالب ذخیره شد؛ از «⋯ › قالب‌های بخش» در «حقیقت» هر فضایی می‌آوری‌اش.', action: { label: 'دیدن', onClick: () => p.setIsStarterOpen(true) } }); setTemplateDraft(null); }
+    if (r) { toast.show({ intent: 'success', message: 'قالب ذخیره شد؛ در هر فضایی از «⋯ › قالب‌های بخش» در «حقیقت» بیاورش.', action: { label: 'دیدن', onClick: () => p.setIsStarterOpen(true) } }); setTemplateDraft(null); }
   };
   const handleApplyTemplate = async (templateId: string, parentId?: string) => {
     const r = await attempt(() => dataApi.applyTemplate(wid, templateId, parentId));

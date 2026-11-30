@@ -30,7 +30,7 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
               in the frame in both views so «فهرست / بوم» does not move under the pointer */}
           <div className="mb-page-frame"><PageHead
             title="فکر" context={currentWorkspace.name}
-            info={{ term: 'فکر', text: 'هرچه هنوز معلوم نیست اینجاست، حتی فرضی که رویش کار می‌کنی. هر چیز فقط با تأیید تو حقیقت می‌شود.' }}
+            info={{ term: 'فکر', text: 'هرچه هنوز مطمئن نیستی این‌جاست، حتی فرضی که رویش کار می‌کنی. فقط با تأیید خودت حقیقت می‌شود.' }}
             // the list's «فیلترها (n)» (ThinkingSpace puts it here: its state is the list's); the canvas has its own tools
             tools={thinkingView === 'list' ? <span id="thinking-filter-slot" className="contents" /> : undefined}
             toolsEnd

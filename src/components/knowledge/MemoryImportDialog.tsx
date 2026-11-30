@@ -59,14 +59,14 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
       onClose={onClose}
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
-      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان. مبدأ آن را به «پیشنهاد» تبدیل می‌کند و برای هر مورد، همان بخش متن را نقل می‌کند. تا تأیید نکنی هیچ‌چیز واقعیت نیست."
+      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="ghost" onClick={onSwitch}>وارد کردن سند خودم</Button><Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={run}>استخراج پیشنهادها</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
         <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
           <span className="label text-text-default">متن آماده برای گرفتن حافظه</span>
           <p className="body-sm text-text-subtle">{EXPORT_PROMPT}</p>
-          <div><Button size="sm" variant="secondary" iconStart="Copy" onClick={async () => { toast.show((await copyText(EXPORT_PROMPT)) ? { intent: 'success', message: 'کپی شد؛ آن را در آن ابزار بفرست و جواب را اینجا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); }}>کپی متن</Button></div>
+          <div><Button size="sm" variant="secondary" iconStart="Copy" onClick={async () => { toast.show((await copyText(EXPORT_PROMPT)) ? { intent: 'success', message: 'کپی شد؛ در آن ابزار بفرستش و جواب را این‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); }}>کپی متن</Button></div>
         </div>
         <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES.map((s) => ({ value: s, label: s }))} />
         <Textarea label="حافظه یا متن" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
@@ -79,7 +79,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
               {result.skipped > 0 && <Caution>{formatNumber(result.skipped)} مورد به‌خاطر سقف دانش این فضا ثبت نشد</Caution>}
               {result.truncated && <Caution>فقط بخش ابتدایی متن خوانده شد</Caution>}
             </div>
-            {result.created.length === 0 && <p className="body text-text-subtle">چیز قابل‌استفاده‌ای در این متن پیدا نشد.</p>}
+            {result.created.length === 0 && <p className="body text-text-subtle">در این متن چیزی پیدا نشد.</p>}
             {result.created.map((o) => (
               <div key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                 <span className="flex flex-wrap items-center gap-inline-sm"><TypeBadge value={o.type} /><span className="label text-text-default">{o.title}</span></span>

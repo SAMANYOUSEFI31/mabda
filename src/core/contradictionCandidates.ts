@@ -182,7 +182,7 @@ export function unresolvedContradictions(objects: ContextObject[], judgments: Pa
     const a = live.get(aId), b = live.get(bId);
     if (!a || !b || a.version !== j.aVersion || b.version !== j.bVersion) continue; // edited since: it will be judged again
     if (!governs(a, b)) continue; // one expired, or an exception now separates them: they no longer meet anywhere
-    out.push({ id: `contra_${aId}_${bId}`, source: 'semantic', itemA: a, itemB: b, reason: j.reason || 'این دو ادعا با هم نمی‌خوانند.', suggestedResolution: 'یکی را نگه دار یا اگر هر دو درست‌اند، بخش‌هایشان را جدا کن.' });
+    out.push({ id: `contra_${aId}_${bId}`, source: 'semantic', itemA: a, itemB: b, reason: j.reason || 'این دو با هم نمی‌خوانند.', suggestedResolution: 'یکی را نگه دار یا اگر هر دو درست‌اند، بخش‌هایشان را جدا کن.' });
   }
   return out;
 }

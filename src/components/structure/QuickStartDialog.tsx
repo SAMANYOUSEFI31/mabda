@@ -108,7 +108,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
     if (!pack) return;
     if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
     setCopied(true);
-    toast.show({ intent: 'success', message: 'کپی شد. آن را اول گفتگوی هر ابزاری که می‌خواهی بچسبان.' });
+    toast.show({ intent: 'success', message: 'کپی شد؛ اول گفتگو در هر ابزاری که می‌خواهی بچسبانش.' });
   };
 
   const makeSample = async () => {
@@ -135,7 +135,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
       onClose={onClose}
       size="lg"
       title="شروع سریع"
-      description="از هر جا که دانشت هست شروع کن؛ در چند دقیقه یک بستهٔ آمادهٔ چسباندن در هر ابزار داری."
+      description="از هر جا که دانسته‌هایت هست شروع کن؛ چند دقیقه بعد متنی آماده برای هر ابزار داری."
       footer={
         step === 'choose' ? <Button variant="ghost" onClick={onClose}>بعداً</Button>
         : step === 'input' ? (
@@ -169,7 +169,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
           <div className="flex flex-col gap-stack-md">
             {path === 'memory' && <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES.map((s) => ({ value: s, label: s }))} />}
             {path === 'memory' && <p className="body-sm text-text-subtle">در آن ابزار بنویس: «هر چیزی که دربارهٔ من یاد گرفته‌ای را به‌صورت فهرست مرتب بنویس؛ حدس نزن.» و پاسخش را اینجا بچسبان.</p>}
-            <Textarea label={path === 'memory' ? 'حافظه' : 'متن'} rows={9} value={text} onChange={(e) => setText(e.target.value)} error={need === 'text' && text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه لازم است؛ حالا ${formatNumber(text.trim().length)} است.` : undefined} hint={text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه بنویس یا بچسبان. هرچه استخراج شود «پیشنهادی» است و با نقل همان بخش از متن می‌آید؛ تا تأیید نکنی واقعیت نیست.` : "هرچه استخراج شود «پیشنهادی» است و با نقل همان بخش از متن می‌آید؛ تا تأیید نکنی واقعیت نیست."} />
+            <Textarea label={path === 'memory' ? 'حافظه' : 'متن'} rows={9} value={text} onChange={(e) => setText(e.target.value)} error={need === 'text' && text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه لازم است؛ حالا ${formatNumber(text.trim().length)} است.` : undefined} hint={text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه بنویس یا بچسبان. هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی حقیقت نیست.` : "هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی حقیقت نیست."} />
           </div>
         )}
 
@@ -184,9 +184,9 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
 
         {step === 'review' && (
           <div className="flex flex-col gap-stack-md">
-            {created.length === 0 ? <p className="body text-text-subtle">چیز قابل‌استفاده‌ای در این متن پیدا نشد؛ بازگرد و متن دیگری بچسبان.</p> : (
+            {created.length === 0 ? <p className="body text-text-subtle">در این متن چیزی پیدا نشد؛ برگرد و متن دیگری بچسبان.</p> : (
               <>
-                <p className="body text-text-default">مبدأ این‌ها را فهمید. هرکدام را که درست است نگه دار؛ باقی را بردار.</p>
+                <p className="body text-text-default">این‌ها از متنت پیدا شد. هرکدام درست است نگه دار و بقیه را بردار.</p>
                 <ul className="flex flex-col gap-stack-sm">
                   {created.map((o) => (
                     <li key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
@@ -232,7 +232,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                 </div>
                 <ol className="body flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
                   <li>کپی کن.</li>
-                  <li>اول یک گفتگوی تازه در هر ابزاری که می‌خواهی بچسبان.</li>
+                  <li>اول در یک گفتگوی تازه، در هر ابزاری که می‌خواهی، بچسبانش.</li>
                   <li>بعد سؤالت را بپرس؛ پاسخ را با قبل مقایسه کن.</li>
                 </ol>
                 <div><Button variant="secondary" iconStart={copied ? 'Check' : 'Copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی بسته'}</Button></div>

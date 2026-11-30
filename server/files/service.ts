@@ -97,7 +97,7 @@ export class FileService {
       this.repo.saveChunks(s, fileId, chunkText(fileId, text));
       // the object limit: keep what fits (never fail the whole file over it)
       const objs = res.objects.slice(0, this.repo.objectSlots(s)).map((o) => this.repo.createObject(s, { type: o.type, status: 'Proposed', provenance: 'Imported', title: o.title, content: o.content, nodeId: o.nodeId, source: { kind: 'file', label: file.name, at: nowIso() } }));
-      const summary = (res.summary ?? 'خلاصه‌ای تولید نشد.') + (res.truncated ? '\n\n(خلاصه و پیشنهادها فقط از بخش ابتدایی فایل ساخته شد؛ کل فایل برای بازیابی قطعه‌بندی شده است.)' : '');
+      const summary = (res.summary ?? 'خلاصه‌ای تولید نشد.') + (res.truncated ? '\n\n(خلاصه و پیشنهادها فقط از اول فایل ساخته شد؛ ولی کل فایل برای جستجو تکه‌تکه شده است.)' : '');
       this.repo.setFileStatus(s, fileId, 'ready', { summary });
       if (!this.repo.isDemo(s)) this.repo.addFileUsage(s, period, file.tokens);
       this.repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: `پردازش فایل: ${file.name}`, mode: 'file_processing', usage: res.usage, now: this.clock() }));

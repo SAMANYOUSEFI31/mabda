@@ -203,11 +203,11 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     // what it continues: the thought the answer named, else the thoughts the request was made from
     const parents = refThought ? [refThought.id] : (ctx.fromThoughts ?? []).filter((id) => thoughtById.has(id));
     const from = parents.length ? { parentIds: parents } : {};
-    const fromNote = refThought ? ` ادامهٔ فکر «${clipT(refThought.text)}» است؛ آن فکر دست نمی‌خورد و منبع این می‌ماند.` : parents.length ? ` از ${parents.length === 1 ? 'فکری' : 'فکرهایی'} که درخواست از ${parents.length === 1 ? 'آن' : 'آن‌ها'} ساخته شد می‌آید و ${parents.length === 1 ? 'منبعش' : 'منبع‌هایش'} می‌ماند.` : '';
+    const fromNote = refThought ? ` ادامهٔ فکر «${clipT(refThought.text)}» است؛ آن فکر دست نمی‌خورد.` : parents.length ? ` از ${parents.length === 1 ? 'فکری' : 'فکرهایی'} که درخواست از ${parents.length === 1 ? 'آن' : 'آن‌ها'} ساخته شد می‌آید و ${parents.length === 1 ? 'منبعش' : 'منبع‌هایش'} می‌ماند.` : '';
     const place = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
-    if (place) return { ...base, ...from, action, nodeId: place.id, basis: 'explicit', reason: `بخش را پاسخ گفته: «${meta.place}».${fromNote}` };
+    if (place) return { ...base, ...from, action, nodeId: place.id, basis: 'explicit', reason: `بخش را خود جواب گفته: «${meta.place}».${fromNote}` };
     const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-    if (fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که پاسخ گفته هنوز نیست؛ می‌شود آن را ساخت.${fromNote}` };
+    if (fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: fresh, reason: `بخش «${meta.place}» که جواب گفته هنوز نیست؛ می‌شود ساختش.${fromNote}` };
     const parentNodes = [...new Set(parents.map((id) => thoughtById.get(id)!.nodeId).filter(Boolean))];
     if (parentNodes.length === 1) return { ...base, ...from, action, nodeId: parentNodes[0], basis: 'explicit', reason: `بخش «${labelOf(ctx.nodes, parentNodes[0], '')}» همان جای ${parents.length === 1 ? 'فکری' : 'فکرهایی'} است که ادامه می‌دهد.${fromNote}` };
     const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
@@ -218,8 +218,8 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const byKnowledge = new Set<string>();
     for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) { votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); } }
     const { top, alt } = bestOf(votes);
-    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد دادیم.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
-    return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${fromNote}` };
+    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
+    return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نشد؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
   if (block.kind !== 'decision') return known;
@@ -238,7 +238,7 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const type: ContextType = contextTypeOf(block.kind);
   const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
   if (refThought) {
-    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط با «درست بود» خودت حقیقت می‌شود؛ آن را در «فکر» بازبینی کن.` };
+    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی حقیقت می‌شود که خودت در «فکر» بگویی «درست بود».` };
     if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است.` };
     return m;
   }
@@ -269,12 +269,12 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
       const head = headOf(hit, byId);
       const target = head ?? hit;
       const stale = m ? Number(m[2]) < hit.version : false;
-      const note = stale ? ` پاسخ نسخهٔ ${m![2]} را دیده؛ الان نسخهٔ ${hit.version} است.` : '';
+      const note = stale ? ` جواب نسخهٔ ${m![2]} را دیده؛ الان نسخهٔ ${hit.version} است.` : '';
       if (head && head.status === 'Confirmed') {
-        if (sameText(head)) return { ...base, action: 'duplicate', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این «${head.title}» است و متنش همان است که الان داریم.` };
+        if (sameText(head)) return { ...base, action: 'duplicate', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این «${head.title}» است و متنش همان است که الان داری.` };
         return { ...base, action: 'update', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این به‌روزرسانی «${head.title}» است${head.id !== hit.id ? ' (که جایگزین شده)' : ''}.${note}` };
       }
-      if (head) return { ...base, action: 'duplicate', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این دربارهٔ «${head.title}» است که هنوز در انتظار تأیید است؛ اول آن را تأیید کن.` };
+      if (head) return { ...base, action: 'duplicate', targetId: head.id, nodeId: head.nodeId, basis: 'explicit', staleRef: stale, reason: `پاسخ می‌گوید این دربارهٔ «${head.title}» است که هنوز منتظر تأیید توست؛ اول آن را تأیید کن.` };
       unknownRef = `«${target.title}» بایگانی یا جایگزین‌شده و بدون نسخهٔ فعلی است.`;
     } else if (!refThought) unknownRef = `شناسهٔ «${meta.ref}» که در پاسخ آمده در این فضا نیست.`;
   }
@@ -299,7 +299,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const pre = unknownRef ? `${unknownRef} ` : '';
   if (placed) return { ...base, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش را پیشنهاد دادیم.` };
+  if (fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.` };
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
   if (heads.fresh) return { ...base, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
   if (heads.node) return { ...base, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
@@ -307,8 +307,8 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const byKnowledge = new Set<string>();
   for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد دادیم.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}` }; }
-  return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نکردیم؛ خودت انتخاب کن.${placeNote}` };
+  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : 'چون نام و توضیح آن بخش در این متن آمده'} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}` }; }
+  return { ...base, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
 }
 
 /** how many items sit under each heading path of the answer (`a`, `a › b`, …) */

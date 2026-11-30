@@ -22,7 +22,7 @@ export class RootBoundary extends React.Component<{ children: React.ReactNode },
         <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl flex flex-col gap-stack-md">
           <ErrorState
             title="این صفحه درست نمایش داده نشد"
-            description="چیزی از نوشته‌هایت پاک نشده است: همه‌چیز پیش از این روی سرور ذخیره شده بود. گزارش این خطا خودکار فرستاده شد (بدون متن‌های تو). «تلاش دوباره» را بزن؛ اگر باز هم شد، صفحه را از نو باز کن."
+            description="نوشته‌هایت روی سرور امن‌اند. گزارش خطا خودکار فرستاده شد (بی متن‌های تو). «تلاش دوباره» را بزن؛ اگر باز هم شد، صفحه را از نو باز کن."
             onRetry={() => this.setState((s) => ({ error: null, attempt: s.attempt + 1 }))}
             details={`${this.state.error.name}: ${this.state.error.message}`}
           />

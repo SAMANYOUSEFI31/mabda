@@ -124,5 +124,5 @@ export function buildInheritNotices(input: {
 /** the one calm sentence */
 export function inheritSentence(n: Pick<InheritNotice, 'subNodes' | 'objects' | 'nodeLabel'>, fa: (n: number) => string): string {
   const what = n.objects.length === 1 ? `«${n.objects[0].title}»` : `${fa(n.objects.length)} مورد در «${n.nodeLabel}»`;
-  return `${what}: این تغییر در ${fa(n.subNodes.length)} زیربخش هم حاکم است؛ اگر خواستی نگاهی بینداز.`;
+  return `${what}: این تغییر در ${fa(n.subNodes.length)} زیربخش هم اثر دارد؛ اگر خواستی نگاهی بینداز.`;
 }

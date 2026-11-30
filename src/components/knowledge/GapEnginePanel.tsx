@@ -68,8 +68,8 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
         {readiness.gaps.length === 0 ? (
           <div className="flex flex-col items-center gap-stack-sm rounded-control-sm border border-border-success-subtle bg-surface-sunken p-inset-xl text-center">
             <Icon name="CircleCheck" size="2xl" className="text-icon-success" />
-            <p className="headline text-text-success">هیچ جای خالی‌ای نیست! تمام مؤلفه‌های لازم و پیشنهادی ثبت شده‌اند.</p>
-            <p className="body-sm text-text-subtle">می‌توانی خروجی‌های این جریان کاری را با حداکثر انسجام و غنای تخصصی تولید کنی.</p>
+            <p className="headline text-text-success">جای خالی‌ای نیست؛ همه‌چیز لازم هست.</p>
+            <p className="body-sm text-text-subtle">خروجی‌های این جریان کار آمادهٔ ساختن‌اند.</p>
           </div>
         ) : (
           <div className="flex flex-col gap-stack-md">
@@ -145,10 +145,10 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
       {readiness.gaps.length > 0 && (
         <div className="flex flex-col gap-inline-md border-t border-border-default pt-inset-md sm:flex-row sm:items-center sm:justify-between">
           <span className="body-sm text-text-warning">
-            جاهای خالی راهنما هستند، نه مانع؛ اگر بخواهی می‌توانی با همین اطلاعات ادامه بدهی.
+            جاهای خالی راهنما هستند، نه مانع؛ می‌توانی با همین‌ها ادامه بدهی.
           </span>
           <Button variant="secondary" iconEnd="ArrowLeft" onClick={onProceedAnyway}>
-            ادامه با هشدار کیفیت کمتر
+            ادامه با همین‌ها
           </Button>
         </div>
       )}

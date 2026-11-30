@@ -74,7 +74,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   };
   const handleNoteToKnowledge = async (id: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
-    if (r) { applyBundle(r); toast.show({ intent: 'success', message: 'یک پیشنهاد ساخته شد؛ در ستون «در فکر» منتظر تأیید توست.' }); }
+    if (r) { applyBundle(r); toast.show({ intent: 'success', message: 'پیشنهاد شد؛ در ستون «در فکر» منتظر تأیید توست.' }); }
   };
   const handleAutoLayout = async () => {
     const a = await attempt(() => dataApi.canvasReset(wid));
@@ -122,7 +122,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.acceptReview(wid, objectId));
     if (!r) return;
     patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
-    if (!quiet) toast.show({ intent: 'success', message: 'بدون تغییر پذیرفته شد؛ در تاریخچه ثبت شد.' });
+    if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
 
   const handleSupersedeContext = async (oldId: string, input: ContextDraft, reason?: string) => {
@@ -170,7 +170,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     showImpact(r.impact);
     // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود»
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
-    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچهٔ فکر می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا واقعیتی است که جای مورد دیگر را گرفت.' : 'تناقض حل شد؛ مورد دیگر «جایگزین‌شده» است و در تاریخچه می‌ماند.' });
+    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : 'تناقض حل شد؛ آن یکی جایگزین شد و در تاریخچه می‌ماند.' });
   };
   /** both claims hold: move one claim to another node */
   // a move, so it is undone by moving back (patterns.md §۴): «واگرد» puts the claim in its section and opens the pair again
@@ -182,7 +182,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
-    toast.show({ intent: 'success', message: 'بخش‌ها جدا شدند و دیگر با هم رقابت نمی‌کنند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
+    toast.show({ intent: 'success', message: 'حالا هرکدام فقط در بخش خودش به کار می‌رود.', duration: 10000, action: { label: 'واگرد', onClick: () => {
       void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
         if (u) patch((d) => ({ ...d, objects: u.objects, pairJudgments: u.pairJudgments, stale: u.stale }));
       });
@@ -210,7 +210,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     try {
       const r = await runJudge();
       toast.show({ intent: 'success', message: r.judged ? `${formatNumber(r.judged)} جفت بررسی شد.${r.limited ? ' به سقف امروز رسیدی؛ بقیه فردا.' : ''}` : 'جفت تازه‌ای برای بررسی نبود.' });
-    } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'بررسی تناقض انجام نشد؛ دوباره.' }); }
+    } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'بررسی تناقض انجام نشد. دوباره امتحان کن.' }); }
   };
   const changedSig = (() => {
     if (!data || !canJudge) return '';

@@ -1,13 +1,13 @@
 import type { AiErrorInfo, AiErrorKind, StageName } from '../../src/types/ai.ts';
 
 const MESSAGES: Record<AiErrorKind, { message: string; retryable: boolean }> = {
-  disabled: { message: 'هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره تلاش کن.', retryable: false },
-  quota: { message: 'سهمیهٔ هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره تلاش کن.', retryable: true },
-  rate_limit: { message: 'تعداد درخواست‌ها زیاد است. چند ثانیه صبر کن و دوباره تلاش کن.', retryable: true },
-  timeout: { message: 'پاسخ مدل به‌موقع نرسید. دوباره تلاش کن.', retryable: true },
+  disabled: { message: 'هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره امتحان کن.', retryable: false },
+  quota: { message: 'سهمیهٔ هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره امتحان کن.', retryable: true },
+  rate_limit: { message: 'تعداد درخواست‌ها زیاد است. چند ثانیه صبر کن و دوباره امتحان کن.', retryable: true },
+  timeout: { message: 'پاسخ مدل به‌موقع نرسید. دوباره امتحان کن.', retryable: true },
   aborted: { message: 'درخواست لغو شد.', retryable: true },
-  bad_output: { message: 'مدل پاسخ معتبری برنگرداند. دوباره تلاش کن.', retryable: true },
-  provider: { message: 'سرویس مدل در دسترس نیست. دوباره تلاش کن.', retryable: true },
+  bad_output: { message: 'مدل پاسخ معتبری برنگرداند. دوباره امتحان کن.', retryable: true },
+  provider: { message: 'سرویس مدل در دسترس نیست. دوباره امتحان کن.', retryable: true },
   bad_request: { message: 'درخواست نامعتبر است.', retryable: false },
 };
 

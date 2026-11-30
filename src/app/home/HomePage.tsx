@@ -79,7 +79,7 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
             <Card panel id="open-thinking" className="flex flex-col gap-stack-md" aria-label="سؤال‌ها و تصمیم‌های باز">
               <div className="flex flex-col gap-stack-xs">
                 <h2 className="title-3 text-text-default">سؤال‌ها و تصمیم‌های باز</h2>
-                <p className="body-sm text-text-subtle">سؤال‌ها و تصمیم‌های بازِ فکرهایت، از خط‌های یادداشت‌ها و از فکرهایی که خودت ثبت کرده‌ای؛ همهٔ بخش‌ها اینجا جمع می‌شوند. یادداشت‌ها هرگز در خروجی‌ها و بسته‌ها نمی‌آیند.</p>
+                <p className="body-sm text-text-subtle">سؤال‌ها و تصمیم‌های بازت، از همهٔ بخش‌ها، یک‌جا.</p>
               </div>
               <ThinkingList
                 items={thinking.filter((i) => (i.kind === 'question' || i.kind === 'open_decision') && !convertedTo(i, workspaceContexts))}
@@ -136,7 +136,7 @@ export function HomePage({ attentionGaps, attentionSpec, canJudge, changesOpen, 
             return (
               <EmptyState
                 title="اولین چیزی را که می‌دانی بنویس"
-                description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود تعیین کرد.`}
+                description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود عوض کرد.`}
                 action={(
                   <span className="flex flex-col items-center gap-stack-md">
                     <span className="flex flex-wrap items-center justify-center gap-inline-sm">

@@ -8,7 +8,7 @@ import type { LeftReason } from './packScope';
 
 export type ExplainGroup = 'guardrail' | 'fact' | 'decision' | 'assumption' | 'unconfirmed';
 export const GROUP_FA: Record<ExplainGroup, string> = {
-  guardrail: 'خط قرمزها (خط قرمز؛ نباید نقض شوند)',
+  guardrail: 'خط قرمزها (نباید زیر پا گذاشته شوند)',
   fact: 'دانش تأییدشده',
   decision: 'تصمیم‌های تأییدشده',
   assumption: 'فرض‌ها (واقعیت نیست)',

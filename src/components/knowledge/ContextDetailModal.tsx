@@ -476,7 +476,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {saveFailed && (
           // the reason is in the toast; here, the one thing she needs to know: nothing she wrote is lost (§۵۳ ۲)
           <Alert intent="danger" title="ذخیره نشد؛ متن تو همین‌جا مانده است">
-            اگر همین مورد جای دیگری هم عوض شده بود، آن تغییر حالا در «نسخه‌ها» هست. اگر متن تو باید بماند، دوباره ذخیره کن.
+            شاید همین را جای دیگری هم عوض کرده باشی؛ آن نسخه در «نسخه‌ها» است. اگر متن همین‌جا را می‌خواهی، دوباره ذخیره کن.
           </Alert>
         )}
         {switchable && <AddKindSwitch value="truth" text={content} nodeId={nodePicked ? nodeId : undefined} onLeave={() => { dropUnsent(); onClose(); }} />}
@@ -548,7 +548,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
               <li key={sg.targetId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken p-inset-md">
-                <span className="body-sm text-text-default">{sg.fromNode ? `از بخش «${sg.fromNode}» به اینجا می‌رسد و از «${sg.because}» حرف می‌زند. به «${sg.title}» وابسته است؟` : sg.because ? `عنوان‌هایتان واژهٔ مشترک دارد (${sg.because}). به «${sg.title}» وابسته است؟` : `این متن به «${sg.title}» اشاره می‌کند؛ رابطهٔ «وابسته به» بسازم؟`} <span className="text-text-subtle">با ذخیره ثبت می‌شود و در تاریخچه می‌آید.</span></span>
+                <span className="body-sm text-text-default">{sg.fromNode ? `از بخش «${sg.fromNode}» به اینجا می‌رسد و از «${sg.because}» حرف می‌زند. به «${sg.title}» وابسته است؟` : sg.because ? `عنوان‌ها واژهٔ مشترک دارند (${sg.because}). به «${sg.title}» وابسته است؟` : `این متن به «${sg.title}» اشاره می‌کند؛ به آن وصلش می‌کنی؟`} <span className="text-text-subtle">با ذخیره ثبت می‌شود و در تاریخچه می‌آید.</span></span>
                 <span className="flex items-center gap-inline-xs">
                   <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>بساز</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => turnDown(sg.targetId)}>نه</Button>
@@ -595,7 +595,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {type === 'Constraint' && (
           <div className="flex flex-col gap-stack-xs">
             <SegmentedControl label="محدودهٔ اثر این خط قرمز" value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: 'فقط این بخش و زیرشاخه‌ها' }]} />
-            <p className="body-sm text-text-subtle">{reach === 'global' ? 'در هر خروجی و گفتگو، در هر بخشی، خط قرمز است.' : 'فقط برای این بخش و زیربخش‌هایش خط قرمز است؛ بخش‌های دیگر آن را نمی‌بینند.'}</p>
+            <p className="body-sm text-text-subtle">{reach === 'global' ? 'در همهٔ بخش‌ها و همهٔ خروجی‌ها خط قرمز است.' : 'فقط برای این بخش و زیربخش‌هایش خط قرمز است؛ بخش‌های دیگر آن را نمی‌بینند.'}</p>
             <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach }, nodes)}</p>
           </div>
         )}
@@ -611,7 +611,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               </div>
             ))}
             {examples.length < EXAMPLE_LIMIT && <div><Button type="button" size="sm" variant="ghost" iconStart="Plus" onClick={() => setExamples((l) => [...l, { kind: l.some((x) => x.kind === 'good') ? 'bad' : 'good', text: '' }])}>افزودن مثال</Button></div>}
-            {examples.length > 0 && <p className="body-sm text-text-subtle">مثال‌ها کنار همین قاعده در خروجی‌ها و بسته‌ها می‌آیند تا مرزش روشن باشد.</p>}
+            {examples.length > 0 && <p className="body-sm text-text-subtle">مثال‌ها همراه این خط قرمز می‌روند تا مرزش روشن باشد.</p>}
           </div>
         )}
         {isEditing && !isSupersedingMode && reasonAllowed(object!.status) && (
@@ -716,14 +716,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               const names = (ids: string[]) => `${ids.slice(0, 3).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')}${ids.length > 3 ? ` و ${formatNumber(ids.length - 3)} مورد دیگر` : ''}`;
               return (
                 <p className="body-sm text-text-subtle" data-testid="indirect-reach">
-                  {r.upstream.length ? `از راه‌های غیرمستقیم هم از ${names(r.upstream)} اثر می‌پذیرد. ` : ''}
-                  {r.downstream.length ? `از راه‌های غیرمستقیم روی ${names(r.downstream)} هم اثر می‌گذارد.` : ''}
+                  {r.upstream.length ? `غیرمستقیم هم از ${names(r.upstream)} اثر می‌پذیرد. ` : ''}
+                  {r.downstream.length ? `غیرمستقیم روی ${names(r.downstream)} هم اثر می‌گذارد.` : ''}
                 </p>
               );
             })()}
             {isEditing && (dependents.length > 0 || unit?.concurrent) && (
               <p className="body-sm text-text-subtle">
-                {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد (مستقیم یا غیرمستقیم) روی این مورد سوارند. ` : ''}
+                {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد، مستقیم یا غیرمستقیم، به این بسته‌اند. ` : ''}
                 {unit?.concurrent ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
                 {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${unit.blockedBy.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
               </p>
@@ -735,7 +735,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>نسخهٔ {formatNumber(object.version)}</Badge>
-              <span className="body-sm text-text-subtle">با هر ویرایش عنوان، متن یا نوع، شمارهٔ نسخه بالا می‌رود و خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند «به‌روز نیست» می‌شوند.</span>
+              <span className="body-sm text-text-subtle">هر ویرایش یک نسخهٔ تازه می‌سازد؛ خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند «به‌روز نیست» می‌شوند.</span>
             </div>
           </div>
         )}

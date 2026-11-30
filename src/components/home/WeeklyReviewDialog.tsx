@@ -78,7 +78,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       onDiscard={() => setTyped({})}
       size="xl"
       title={step < LAST ? `این هفته — بخش ${formatNumber(step + 1)} از ${formatNumber(LAST)}: ${STEPS[step]}` : 'این هفته — جمع‌بندی'}
-      description="پنج دقیقه کافی است: چند بخش پشت‌سرهم و برای هر مورد یک اقدام. هر چیزی که بپذیری یا تأیید کنی در تاریخچهٔ تغییرها ثبت می‌شود."
+      description="پنج دقیقه کافی است: چند قدم پشت‌سرهم و برای هر مورد یک کار."
       footer={
         step < LAST ? (
           <>
@@ -159,7 +159,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             {data.waiting.concurrent.length > 0 && (
               <section className="flex flex-col gap-stack-xs" aria-label="تصمیم همزمان">
                 <h3 className="headline text-text-default">تصمیم همزمان</h3>
-                <p className="body-sm text-text-subtle">هرکدام روی دیگری سوار است؛ با هم بررسی و با هم تأیید می‌شوند.</p>
+                <p className="body-sm text-text-subtle">به هم بسته‌اند؛ با هم نگاهشان کن و با هم تأییدشان کن.</p>
                 <ul className="flex flex-col gap-stack-sm">
                   {data.waiting.concurrent.map((u) => (
                     <li key={u.ids.join('+')} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">

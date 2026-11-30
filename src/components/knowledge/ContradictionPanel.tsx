@@ -44,7 +44,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
       <div id="contradictions" className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
         <div className="flex flex-col gap-stack-xs">
           <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(contradictions.length)})</h3>
-          <p className="body-sm text-text-subtle">دو مورد با هم نمی‌خوانند. یکی را نگه دار تا دیگری «جایگزین‌شده» شود، یا اگر هر دو درست‌اند آن‌ها را در بخش‌های جدا بگذار. چیزی پاک نمی‌شود.</p>
+          <p className="body-sm text-text-subtle">این دو با هم نمی‌خوانند. یکی را نگه دار تا جای دیگری را بگیرد، یا اگر هر دو درست‌اند، در بخش‌های جدا بگذارشان. چیزی پاک نمی‌شود.</p>
         </div>
         {check && <CheckBar check={check} />}
         {contradictions.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)}
@@ -58,7 +58,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
           <h2 className="title-3 text-text-default">تناقض‌ها</h2>
           <Caution>{formatNumber(contradictions.length)} مورد</Caution>
         </div>
-        <p className="body-sm text-text-subtle">دو مورد با هم نمی‌خوانند. یکی را نگه دار تا دیگری «جایگزین‌شده» شود، یا اگر هر دو درست‌اند آن‌ها را در بخش‌های جدا بگذار. چیزی پاک نمی‌شود.</p>
+        <p className="body-sm text-text-subtle">این دو با هم نمی‌خوانند. یکی را نگه دار تا جای دیگری را بگیرد، یا اگر هر دو درست‌اند، در بخش‌های جدا بگذارشان. چیزی پاک نمی‌شود.</p>
       </div>
       {check && <CheckBar check={check} />}
       {contradictions.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)}
@@ -69,10 +69,10 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
 /** what keeping one side does to the other, in words: a truth leaves «حقیقت»; a working assumption is closed in «فکر» (§۵۸) */
 const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; other: ContextObject; otherOrdinal: string }) =>
   other.assumption
-    ? `فرض «${other.title}» (${otherOrdinal}) «غلط بود» ثبت می‌شود و در «فکر» بسته می‌شود. پاک نمی‌شود و در تاریخچهٔ فکر می‌ماند.`
+    ? `فرض «${other.title}» (${otherOrdinal}) «غلط بود» می‌شود و بسته می‌شود، ولی در تاریخچه می‌ماند.`
     : keep.assumption
-      ? `فرض «${keep.title}» «درست بود» ثبت می‌شود و یک واقعیت در «حقیقت» می‌شود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
-      : `«${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و از حقیقت بیرون می‌رود. پاک نمی‌شود و در تاریخچه می‌ماند، اما خودبه‌خود برنمی‌گردد.`;
+      ? `فرض «${keep.title}» «درست بود» می‌شود و به «حقیقت» می‌رود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
+      : `«${other.title}» (${otherOrdinal}) جایش را به این می‌دهد؛ پاک نمی‌شود و در تاریخچه می‌ماند.`;
 
 const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
   const [moveId, setMoveId] = useState(c.itemB.id);

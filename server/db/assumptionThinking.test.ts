@@ -137,8 +137,8 @@ test('Context Replay: an output that carried a working assumption is «به‌ر
   const stale = repo.computeStale(s);
   const reason = (d: string) => (stale.find((x) => x.deliverableId === d)?.reasons ?? []).map((r) => r.message).join(' ');
   assert.match(reason('d1'), /فرض «.*» از نسخهٔ ۱ به ۲ تغییر کرد/);
-  assert.match(reason('d2'), /بازبینی شد و درست بود؛ حالا واقعیت/);
-  assert.match(reason('d3'), /بازبینی شد و غلط بود/);
+  assert.match(reason('d2'), /درست بود و حالا حقیقتِ/);
+  assert.match(reason('d3'), /» غلط بود\./);
   assert.equal(reason('d4'), '', 'an output whose assumption did not move stays current');
 });
 

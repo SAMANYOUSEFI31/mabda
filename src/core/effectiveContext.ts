@@ -52,7 +52,7 @@ function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: 
 export function overrideProblem(by: ContextObject | undefined, target: ContextObject | undefined, nodes: TreeNode[]): string | undefined {
   if (!by || !target) return 'یکی از دو مورد پیدا نشد.';
   if (by.id === target.id) return 'یک مورد را نمی‌شود با خودش کنار گذاشت.';
-  if (by.nodeId === target.nodeId || !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) return 'مورد کنار گذاشته‌شده باید در یکی از بخش‌های بالاتر (والد یا اجداد) مورد جایگزین باشد.';
+  if (by.nodeId === target.nodeId || !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) return 'چیزی را که کنار می‌گذاری باید در یکی از بخش‌های بالاتر باشد.';
   return undefined;
 }
 

@@ -93,7 +93,7 @@ export function weeklySummaryText(done: { accepted: number; due: number; numbers
     done.due ? `به ${formatNumber(done.due)} سررسید جواب دادی` : '',
     done.numbers ? `${formatNumber(done.numbers)} عدد ثبت کردی` : '',
   ].filter(Boolean);
-  if (!parts.length) return 'این هفته چیزی را تغییر ندادی؛ هرچه دیدی همان‌طور که بود ماند.';
+  if (!parts.length) return 'این هفته چیزی را عوض نکردی؛ همه‌چیز همان‌طور ماند.';
   const list = parts.length > 1 ? `${parts.slice(0, -1).join('، ')} و ${parts[parts.length - 1]}` : parts[0];
   return `در این بازبینی ${list}.${done.accepted && done.outputs ? ` چون این موارد را تأیید کردی، ${formatNumber(done.outputs)} خروجی تو از آن‌ها استفاده می‌کنند.` : ''}`;
 }

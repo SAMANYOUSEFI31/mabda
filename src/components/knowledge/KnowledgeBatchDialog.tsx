@@ -52,12 +52,12 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, on
   };
   return (
     <Dialog
-      open={open} onClose={onClose} size="lg" title="چند دانش با هم" description="چند دانش از یک متن. همه‌شان «پیشنهادی» می‌شوند و تا تأیید نکنی واقعیت نیستند و در خروجی‌ها نمی‌آیند."
+      open={open} onClose={onClose} size="lg" title="چند دانش با هم" description="چند دانش با هم. همه پیشنهاد می‌شوند و تا تأییدشان نکنی حقیقت نیستند."
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!lines.length} onClick={save}>{lines.length ? `افزودن ${formatNumber(lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey && mode === 'line' && !e.nativeEvent.isComposing && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); } }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <Textarea label="دانش‌ها را بنویس یا بچسبان" rows={5} value={text} onChange={(e) => { setText(e.target.value); setDropped(new Set()); }} placeholder={'لحن ما گرم و محترمانه است\nخط قرمز: هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم'} hint="نوع هر مورد را خودمان حدس می‌زنیم و می‌توانی عوضش کنی؛ یا با نوشتن بگو: «واقعیت: …»، «تصمیم: …»، «خط قرمز: …»." />
+        <Textarea label="دانش‌ها را بنویس یا بچسبان" rows={5} value={text} onChange={(e) => { setText(e.target.value); setDropped(new Set()); }} placeholder={'لحن ما گرم و محترمانه است\nخط قرمز: هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم'} hint="نوع هر مورد حدس زده می‌شود و می‌توانی عوضش کنی؛ یا با نوشتن بگو: «واقعیت: …»، «تصمیم: …»، «خط قرمز: …»." />
         </div>
         {hasSeveralLines(text) && <SplitChoice value={mode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="knowledge" withOne={false} />}
         <NodePickerField label="بخش همه (اختیاری)" nodes={nodes} value={node} onChange={setNode} extra={NO_SECTION} />

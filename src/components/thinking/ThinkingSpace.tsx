@@ -216,7 +216,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {drafts.length > 0 && (
             <div className="flex flex-col gap-stack-xs">
               <h3 className="headline text-text-default">تغییرها ({formatNumber(drafts.length)})</h3>
-              <p className="body-sm text-text-subtle">متن تازه برای حقیقتی که هست. تا تأیید نشود، خروجی‌ها و بسته‌ها همان متن تأییدشده را می‌بینند.</p>
+              <p className="body-sm text-text-subtle">متن تازه برای حقیقتی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.</p>
             </div>
           )}
           {drafts.map((o) => (
@@ -263,7 +263,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
           <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
           {selectMode && selectedThoughts.length > 0 && (
-            <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="عملیات فکرهای انتخاب‌شده">
+            <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the main thing to do, the rest under ⋯, and a way out */}
               <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} فکر انتخاب شده{selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
               <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} onClick={startSynthesis}>ساخت فکر ترکیبی</Button>
@@ -302,7 +302,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             </Button>
           </div>
           {anchorsOpen && <div id="thinking-anchors" className="flex flex-col gap-stack-sm">
-            <p className="body-sm text-text-subtle">دانش تأییدشدهٔ این بخش، زیربخش‌ها و قواعدی که از بالا به آن می‌رسند؛ فکر نیستند و در شمارش بالا نمی‌آیند، فقط برای فکر کردن کنار دستت‌اند.</p>
+            <p className="body-sm text-text-subtle">حقیقت‌های این بخش و آنچه از بالا به آن می‌رسد، فقط برای این‌که موقع فکر کردن دم دستت باشد.</p>
             <ul className="flex flex-col gap-stack-xs">
               {truthAnchors.slice(0, 8).map((o) => (
                 <li key={o.id}>
@@ -325,7 +325,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           onClose={() => { if (!synthesisBusy) setSynthesis(null); }}
           size="md"
           title="ساخت فکر ترکیبی"
-          description={`یک نتیجهٔ تازه بنویس. ${formatNumber(selectedThoughts.length)} فکر مبدأ دست‌نخورده می‌مانند و فقط پیوند مشتق‌سازی ثبت می‌شود.`}
+          description={`یک نتیجهٔ تازه بنویس. ${formatNumber(selectedThoughts.length)} فکر قبلی دست نمی‌خورند و به این فکر تازه وصل می‌مانند.`}
           footer={<><Button variant="ghost" data-cancel disabled={synthesisBusy} onClick={() => setSynthesis(null)}>انصراف</Button><Button variant="primary" loading={synthesisBusy} disabled={!synthesis.text.trim()} onClick={() => void saveSynthesis()}>ساخت فکر تازه</Button></>}
         >
           <div className="flex flex-col gap-stack-md">

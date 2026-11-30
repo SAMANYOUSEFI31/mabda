@@ -82,7 +82,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   const copy = async () => {
     if (!counted) return;
     try { await navigator.clipboard.writeText(toMarkdown(counted, p.nodes, title, formatNumber, outputs)); toast.show({ intent: 'success', message: 'کپی شد؛ هر جا خواستی بچسبان.' }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی نشد. دوباره تلاش کن.' }); }
+    catch { toast.show({ intent: 'danger', message: 'کپی نشد. دوباره امتحان کن.' }); }
   };
   const open = (d: TruthDelta) => { const o = byId.get(d.id); if (o) { p.onClose(); p.onOpenObject(o); } };
   const days = compareDays(now);
@@ -104,7 +104,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   return (
     <Dialog
       open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'حقیقت چه عوض شد؟'}
-      description={whatIf ? 'حقیقت امروز در برابر وقتی همهٔ پیشنهادها و پیش‌نویس‌های منتظر تأیید شوند؛ هر کدام را می‌شود از این فرض بیرون گذاشت.' : 'دو لحظه را مقایسه کن؛ افزوده، حذف، تغییر و جابه‌جایی، بخش‌به‌بخش.'}
+      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو روز، بخش‌به‌بخش، چه اضافه، حذف یا عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -133,14 +133,14 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
           <NodePickerField label="کجا؟" nodes={p.nodes} value={scope} onChange={setScope} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
         </div>
 
-        {mode === 'approval' && !range && <Alert intent="info">هنوز تأییدی ثبت نشده که با آن مقایسه کنیم.</Alert>}
+        {mode === 'approval' && !range && <Alert intent="info">هنوز چیزی تأیید نکرده‌ای که با آن مقایسه شود.</Alert>}
         {mode === 'custom' && !range && <p className="body-sm text-text-subtle">هر دو روز را انتخاب کن.</p>}
 
         {result && range && (
           <div className="flex flex-col gap-stack-lg" aria-live="polite">
             {result.counts.total === 0 ? (
               <div className="rounded-control border border-border-subtle bg-surface-sunken p-inset-lg" data-testid="compare-empty">
-                <p className="body text-text-default">{mode === 'pending' ? 'چیزی در انتظار تأیید نیست؛ حقیقت همین است که هست.' : 'در این بازه چیزی عوض نشده است.'}</p>
+                <p className="body text-text-default">{mode === 'pending' ? 'چیزی منتظر تأیید نیست؛ حقیقت همین است که می‌بینی.' : 'در این بازه چیزی عوض نشده است.'}</p>
               </div>
             ) : (
               <>

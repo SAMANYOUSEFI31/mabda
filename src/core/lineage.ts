@@ -109,7 +109,7 @@ export function buildLineageScene(input: { objects: ContextObject[]; relationshi
       });
       y += CARD_H + GAP_Y;
     }
-    boxes.push({ id: `col:${c.d}`, kind: 'column', label: c.d === 0 ? 'این مورد' : c.d < 0 ? (c.d === -1 ? 'بر این‌ها تکیه دارد' : 'پشت آن‌ها') : (c.d === 1 ? 'این‌ها بر آن تکیه دارند' : 'و بعد از آن‌ها'), depth: 0, x: x - 8, y: 8, w: CARD_W + 16, h: 40, hint: c.d === 0 ? 'موردی که انتخاب کردی.' : c.d < 0 ? 'این مورد روی آن‌ها سوار است؛ اگر آن‌ها عوض شوند این مورد نیاز به بازبینی می‌گیرد.' : 'آن‌ها روی این مورد سوارند؛ اگر این عوض شود آن‌ها نیاز به بازبینی می‌گیرند.' });
+    boxes.push({ id: `col:${c.d}`, kind: 'column', label: c.d === 0 ? 'این مورد' : c.d < 0 ? (c.d === -1 ? 'بر این‌ها تکیه دارد' : 'پشت آن‌ها') : (c.d === 1 ? 'این‌ها بر آن تکیه دارند' : 'و بعد از آن‌ها'), depth: 0, x: x - 8, y: 8, w: CARD_W + 16, h: 40, hint: c.d === 0 ? 'موردی که انتخاب کردی.' : c.d < 0 ? 'این به آن‌ها بسته است؛ اگر عوض شوند، باید این را دوباره نگاه کنی.' : 'آن‌ها به این بسته‌اند؛ اگر این عوض شود، باید آن‌ها را دوباره نگاه کنی.' });
   });
   const edges: SceneEdge[] = l.links.map((k) => ({
     id: `dependency|o:${k.to}|o:${k.from}`, kind: 'dependency', label: EDGE_LABEL.dependency, influencer: `o:${k.from}`, influenced: `o:${k.to}`, count: 1,

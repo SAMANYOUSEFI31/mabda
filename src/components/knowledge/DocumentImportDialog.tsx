@@ -89,7 +89,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
       onClose={onClose}
       size="lg"
       title="وارد کردن سند"
-      description={done ? undefined : 'متن یا فایل خودت را بیاور؛ مبدأ آن را به یادداشت‌های جدا تبدیل می‌کند. پیش از ساخت، تکه‌ها را می‌بینی و می‌توانی درستشان کنی. چیزی دانش یا واقعیت نمی‌شود.'}
+      description={done ? undefined : 'متن یا فایلت را بیاور تا به یادداشت‌های جدا تقسیم شود؛ پیش از ساخت، تکه‌ها را می‌بینی و درستشان می‌کنی.'}
       footer={footer}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -120,7 +120,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                 «{preview.duplicate.name}» در {formatJalaliDate(preview.duplicate.importedAt)} با {formatNumber(preview.duplicate.noteCount)} یادداشت وارد شد؛ دوباره نمی‌سازم. برای وارد کردن دوباره، فایل قبلی را از «فایل‌ها» حذف کن.
               </Alert>
             )}
-            <p className="body-sm text-text-subtle">همه به بخش پیش‌فرض (اولین بخش درخت) می‌روند. متن کامل سند به‌عنوان منبع در «فایل‌ها» می‌ماند و هر یادداشت جای خودش را در آن نشان می‌دهد؛ پس کنار گذاشتن یا ادغام کردن چیزی را گم نمی‌کند.</p>
+            <p className="body-sm text-text-subtle">همه به اولین بخش درخت می‌روند. خود سند در «فایل‌ها» می‌ماند، پس با کنار گذاشتن یا یکی کردن تکه‌ها چیزی گم نمی‌شود.</p>
 
             {sectionNames.length > 0 && (
               <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
@@ -179,7 +179,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
             {done.duplicate
               ? <Alert intent="info" title="این سند از قبل وارد شده بود">چیز تازه‌ای ساخته نشد؛ {formatNumber(done.notes.length)} یادداشت قبلی سر جایش است.</Alert>
               : <Alert intent="success" title={`${formatNumber(done.notes.length)} یادداشت ساخته شد`}>{withSections && sectionNames.length ? 'در بخش‌های پیشنهادی و زیر بخش پیش‌فرض. ' : 'در بخش پیش‌فرض (اولین بخش درخت). '}متن کامل سند در «فایل‌ها» نگه داشته شد.</Alert>}
-            <p className="body-sm text-text-subtle">جملهٔ پرسشی هر یادداشت خودش «سؤال» می‌شود؛ بقیه فقط یادداشت‌اند تا خودت مرتب‌شان کنی.</p>
+            <p className="body-sm text-text-subtle">جمله‌های پرسشی «سؤال» می‌شوند؛ بقیه یادداشت می‌مانند تا خودت مرتبشان کنی.</p>
           </div>
         )}
       </div>

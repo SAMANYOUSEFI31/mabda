@@ -78,7 +78,7 @@ export const MonitorFields: React.FC<FieldsProps> = ({ value: d, onChange, exist
             {!existing && !d.linkId && <TextField label={MX.firstValue} inputMode="decimal" value={d.first} onChange={(e) => set({ first: e.target.value })} error={firstBad ? 'عدد معتبر بنویس.' : undefined} />}
           </div>
           <SegmentedControl label={MX.cadence} value={d.cadence || 'none'} onChange={(v) => set({ cadence: v === 'none' ? '' : v as MetricCadence })} items={[{ id: 'week', label: CADENCE_FA.week }, { id: 'month', label: CADENCE_FA.month }, { id: 'none', label: MX.cadenceNone }]} />
-          <p className="body-sm text-text-subtle">{d.cadence ? `اگر ${d.cadence === 'week' ? 'یک هفته' : 'یک ماه'} عددی ثبت نشود، در «منتظر تو» آرام یادآوری می‌شود. ` : ''}{MX.monitorHint}</p>
+          <p className="body-sm text-text-subtle">{d.cadence ? `اگر ${d.cadence === 'week' ? 'یک هفته' : 'یک ماه'} عددی ثبت نشود، در «منتظر تو» یادت می‌آید. ` : ''}{MX.monitorHint}</p>
         </div>
       )}
     </div>

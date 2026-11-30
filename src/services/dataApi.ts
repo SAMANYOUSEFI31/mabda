@@ -60,13 +60,13 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
     g.done();
     if (opts.signal?.aborted) throw new DataApiError('درخواست لغو شد.', 0, true);
     noteAction(method, path, 0);
-    if (g.timedOut()) throw new DataApiError('پاسخ سرور به‌موقع نرسید. چیزی از دست نرفته است؛ دوباره تلاش کن.', 0, true);
+    if (g.timedOut()) throw new DataApiError('جواب سرور دیر رسید. چیزی از دست نرفته؛ دوباره امتحان کن.', 0, true);
     throw new DataApiError('به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', 0, true);
   }
   g.done();
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
   if (!res.ok) {
-    let message = `خطای سرور (${res.status}). دوباره تلاش کن.`;
+    let message = `خطای سرور (${res.status}). دوباره امتحان کن.`;
     try {
       const j = await res.json();
       if (typeof j?.error?.message === 'string') message = j.error.message;

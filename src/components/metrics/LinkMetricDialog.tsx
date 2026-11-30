@@ -38,7 +38,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
       onClose={onClose}
       size="sm"
       title={`وصل کردن «${metric.name}»`}
-      description="عددهایش با همهٔ تاریخچه روی حقیقتی می‌روند که انتخاب کنی."
+      description="عددهایش با همهٔ تاریخچه به حقیقتی که انتخاب کنی وصل می‌شوند."
       footer={(
         <>
           {candidates.length > 0 && <Button variant="primary" disabled={!value} loading={busy} onClick={() => { setBusy(true); void onLink(metric.id, value).finally(() => setBusy(false)); }} data-testid="link-metric-existing">وصل کن</Button>}
@@ -52,7 +52,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
           label="کدام حقیقت؟"
           value={value}
           onChange={(e) => setPicked(e.target.value)}
-          hint={like.length ? 'آن‌هایی که نامشان شبیه این عدد است اول آمده‌اند.' : undefined}
+          hint={like.length ? 'آن‌هایی که نامشان شبیه این عدد است، اول آمده‌اند.' : undefined}
           options={[{ value: '', label: 'انتخاب کن' }, ...candidates.map((c) => ({ value: c.object.id, label: c.object.title }))]}
         />
       ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ حقیقت تازه‌ای با همین نام بساز.</p>}

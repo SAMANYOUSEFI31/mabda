@@ -39,7 +39,7 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
       {groups.map(([g, items]) => (
         <div key={g} data-testid={`explain-group-${g}`}>
           <ClosedSection defaultOpen={g === 'guardrail'} title={GROUP_FA[g]} count={items.length}>
-            {g === 'guardrail' && <p className="body-sm text-text-subtle">خط قرمز را نمی‌شود از بسته برداشت (برداشتنش یعنی خط قرمزی نیست). برای عوض‌کردن اینکه کجا بیاید، خود خط قرمز را باز کن و «محدودهٔ اثر» را عوض کن.</p>}
+            {g === 'guardrail' && <p className="body-sm text-text-subtle">خط قرمز را نمی‌شود از بسته برداشت. اگر می‌خواهی جای دیگری برود، خودش را باز کن و «محدودهٔ اثر» را عوض کن.</p>}
             <ul className="flex flex-col gap-stack-xs" aria-label={GROUP_FA[g]}>
               {items.map((i, n) => (
                 <li key={`${i.id ?? 'spec'}-${n}`} className="flex flex-wrap items-start justify-between gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
