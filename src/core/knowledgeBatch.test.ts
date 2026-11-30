@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { parseKnowledgeBatch } from './knowledgeBatch.ts';
 
 test('هر خط یک پیشنهاد؛ تیتر و خط خالی نادیده', () => {
-  const r = parseKnowledgeBatch('# برند\n\n- لحن ما گرم است\n۲. هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم');
+  const r = parseKnowledgeBatch('# برند\n\n- لحن ما گرم است\n۲. تخفیف بیش از ۲۰٪ مجاز نیست');
   assert.equal(r.length, 2);
   assert.equal(r[0].type, 'Fact');
   assert.equal(r[1].type, 'Constraint');

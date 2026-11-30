@@ -631,7 +631,7 @@ export function AnchoredPanel({ anchor, open, onClose, label, children, classNam
 /* ---------------- Menu ---------------- */
 /** choice: a row of mutually exclusive options shown together (e.g. appearance); choosing one does not close the menu */
 export interface MenuChoice { value: string; label: string }
-export interface MenuItem { label?: ReactNode; /** plain text the menu's search matches (when `label` is not a string) */ text?: string; /** never hidden by the search */ keep?: boolean; icon?: IconName; onSelect?: () => void; disabled?: boolean; intent?: 'danger'; divider?: boolean; /** with `divider`: a small name for the group that follows (Apple HIG menus: only when it helps scanning a long menu) */ heading?: string; choice?: { options: MenuChoice[]; value: string; onChoose: (value: string) => void } }
+export interface MenuItem { /** the item moves the focus itself (into a text box): the menu does not give it back to its button after, so on iOS the keyboard rises inside the tap */ focusAway?: boolean; label?: ReactNode; /** plain text the menu's search matches (when `label` is not a string) */ text?: string; /** never hidden by the search */ keep?: boolean; icon?: IconName; onSelect?: () => void; disabled?: boolean; intent?: 'danger'; divider?: boolean; /** with `divider`: a small name for the group that follows (Apple HIG menus: only when it helps scanning a long menu) */ heading?: string; choice?: { options: MenuChoice[]; value: string; onChoose: (value: string) => void } }
 
 /** a labelled group of radio items; used inside Menu and in drawers so both read the same */
 export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: string }) {
@@ -761,7 +761,7 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
             <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
               aria-describedby={groupOf[i] >= 0 && !q ? `${id}-h${groupOf[i]}` : undefined}
               className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
-              onClick={() => { it.onSelect?.(); close(true); }}>
+              onClick={() => { if (it.focusAway) { close(false); it.onSelect?.(); } else { it.onSelect?.(); close(true); } }}>
               {it.icon && <Icon name={it.icon} size="md" />}
               <span>{it.label}</span>
             </button>

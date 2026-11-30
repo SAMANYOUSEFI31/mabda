@@ -47,12 +47,13 @@ test('requestQuickCapture بدون window بی‌اثر و بی‌خطاست', (
   assert.doesNotThrow(() => requestQuickCapture('x'));
 });
 
-test('a near duplicate (most words shared) is a soft «maybe» hint, deterministic and without any model (algorithm review #6)', () => {
+test('«the same words» (any order, any punctuation, little words aside) is said; a mere likeness is not (precision rule, 2026-11-30)', () => {
   const objects = [ob('o1', 'قیمت', 'قیمت ۲۰ میلیون تومان')];
-  assert.equal(findNearDuplicate('قیمت ۲۰ میلیون', [], objects)?.id, 'o1');
+  assert.equal(findNearDuplicate('تومان ۲۰ میلیون، قیمت', [], objects)?.id, 'o1');
   assert.equal(findNearDuplicate('قیمت ۲۰ میلیون تومان', [], objects), null, 'an exact one is the exact check, not this');
-  assert.equal(findNearDuplicate('قیمت ۴۰ میلیون دلار', [], objects), null, 'half the words is not a duplicate');
+  assert.equal(findNearDuplicate('قیمت ۲۰ میلیون', [], objects), null, 'a word less is another sentence: never «maybe»');
+  assert.equal(findNearDuplicate('قیمت ۳۰ میلیون تومان', [], objects), null, 'another number is another fact');
   assert.equal(findNearDuplicate('قیمت ۲۰', [], objects), null, 'too short to tell');
-  assert.equal(findNearDuplicate('قیمت ۲۰ میلیون', [], [ob('o2', 'قیمت', 'قیمت ۲۰ میلیون تومان', 'Archived')]), null);
-  assert.equal(findNearDuplicate('قیمت اشتراک را بالا ببریم حتما', [th('t1', 'قیمت اشتراک را بالا ببریم')], [])?.id, 't1');
+  assert.equal(findNearDuplicate('تومان ۲۰ میلیون قیمت', [], [ob('o2', 'قیمت', 'قیمت ۲۰ میلیون تومان', 'Archived')]), null);
+  assert.equal(findNearDuplicate('از شنبه ثبت نام دوره را شروع کنیم', [th('t1', 'ثبت نام دوره را از شنبه شروع کنیم')], [])?.id, 't1');
 });

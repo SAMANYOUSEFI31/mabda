@@ -8,7 +8,7 @@
  * - `defaultSectionFor`: بخش پیش‌فرض ثبت سریع = بخشی که کاربر همین الان در آن است؛ وگرنه «تازه‌ها» (بدون جا).
  */
 import type { ContextObject, Thought, TreeNode } from '../types';
-import { normalizeFa } from './contextEngine';
+import { normalizeFa, titleTokens } from './contextEngine';
 
 const DIGITS: Record<string, string> = { '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4', '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9', '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
 
@@ -41,17 +41,29 @@ export function findExactDuplicate(text: string, thoughts: Thought[], objects: C
   return null;
 }
 
-const words = (text: string) => new Set(normalizeForDuplicate(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
-const overlap = (a: Set<string>, b: Set<string>) => { let n = 0; for (const w of a) if (b.has(w)) n++; return n / (a.size + b.size - n || 1); };
+/**
+ * the meaningful words, with the bits of Persian grammar that do not change what is said left out: the plural «ها / های» and the
+ * copula «است» written apart or with a half-space («دوشنبه‌هاست» = «دوشنبه ها است»; the fold turns a half-space into a space).
+ * Nothing is cut off a word (a suffix rule would make «تنها» «تن» and «درست» «در»); «نیست»، numbers and every other word stay,
+ * so a negation or another number is never «the same words».
+ */
+const GRAMMAR = new Set(['است', 'ها', 'های', 'هاست', 'هایی', 'هایش', 'هایمان']);
+const words = (text: string) => new Set([...titleTokens(normalizeForDuplicate(text))].filter((w) => !GRAMMAR.has(w)));
+const same = (a: Set<string>, b: Set<string>) => a.size === b.size && [...a].every((w) => b.has(w));
 
-/** «شاید تکراری باشد» بدون هیچ مدل: سه‌چهارم واژه‌ها مشترک (Jaccard ≥ ۰٫۷۵) و دست‌کم سه واژه. فقط یک اشاره است؛ چیزی را نمی‌بندد. */
+/**
+ * «همین واژه‌ها را پیش‌تر نوشته‌ای» بدون هیچ مدل: همان واژه‌های معنادار (حرف اضافه و «را/که/این» کنار)، به هر ترتیب و با هر
+ * نشانه‌گذاری، و دست‌کم سه واژه. «شباهت» (سه‌چهارم واژه‌ها مشترک) کنار رفت: «۲۰ میلیون / ۳۰ میلیون»، «دفتر تهران / دفتر شیراز»،
+ * «ناراضی‌اند / ناراضی نیستند» را تکراری می‌خواند (heuristicFixtures.ts)؛ یک «شاید» که اغلب غلط است، اعتماد را می‌برد.
+ * فقط یک اشاره است؛ چیزی را نمی‌بندد.
+ */
 export function findNearDuplicate(text: string, thoughts: Thought[], objects: ContextObject[]): ExactDuplicate | null {
   const w = words(text);
   if (w.size < 3 || findExactDuplicate(text, thoughts, objects)) return null;
-  for (const t of thoughts) if (t.status === 'open' && overlap(w, words(t.text)) >= 0.75) return { kind: 'thought', id: t.id, text: t.text };
+  for (const t of thoughts) if (t.status === 'open' && same(w, words(t.text))) return { kind: 'thought', id: t.id, text: t.text };
   for (const o of objects) {
     if (o.status === 'Archived' || o.status === 'Superseded') continue;
-    if (overlap(w, words(o.content)) >= 0.75) return { kind: 'object', id: o.id, text: o.title };
+    if (same(w, words(o.content)) || same(w, words(o.title))) return { kind: 'object', id: o.id, text: o.title };
   }
   return null;
 }

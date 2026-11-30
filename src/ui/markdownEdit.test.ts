@@ -43,6 +43,15 @@ test('heading is ### with no indentation, replaces a list marker, toggles off', 
   assert.equal(run('heading', '# خرید', 3).out, '### خرید');
 });
 
+test('subheading is ####: a heading becomes it, a second press takes it away; each control is on only for its own level', () => {
+  assert.equal(run('subheading', '### خرید', 5).out, '#### خرید');
+  assert.equal(run('subheading', '#### خرید', 6).out, 'خرید');
+  assert.equal(run('heading', '#### خرید', 6).out, '### خرید');
+  assert.deepEqual([...activeFormats('### خرید', 5, 5)], ['heading']);
+  assert.deepEqual([...activeFormats('#### خرید', 6, 6)], ['subheading']);
+  assert.deepEqual([...activeFormats('## خرید', 4, 4)], [], 'a pasted level is neither');
+});
+
 test('bold: the word under the caret, a selection, a second press, an empty pair', () => {
   const a = run('bold', 'یک کلمه‌ٔ مهم', 4);
   assert.equal(a.out, 'یک **کلمه‌ٔ** مهم');

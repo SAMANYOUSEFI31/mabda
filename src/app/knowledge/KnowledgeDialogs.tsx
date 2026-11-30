@@ -40,7 +40,7 @@ export function KnowledgeDialogs({ archiveOpen, attempt, compare, contradictions
       workspaceId={currentWorkspace.id}
       defaultNodeId={modalDefaultNodeId}
       allObjects={workspaceContexts}
-      onOpenBatch={() => setIsBatchOpen(true)}
+      onProposeBatch={handleProposeBatch}
       thoughts={thinking.filter((t) => !convertedTo(t, workspaceContexts))}
       // a thought around this truth opens «فکر» on its section (which also holds the thoughts that name it), not the whole space
       onOpenThinking={() => { const at = selectedContextObject?.nodeId; setIsContextModalOpen(false); openThinkingSpace(at); }}

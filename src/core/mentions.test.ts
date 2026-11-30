@@ -82,3 +82,10 @@ test('suggestLinks by topic: shared title words with a reason; never a cycle, a 
   const dep = { id: 'r', type: 'depends_on', sourceId: 'b', targetId: 'a' } as never;
   assert.equal(suggestLinks({ text: '', title: 'قیمت اشتراک ماهانه', selfId: 'a', objects: objs, relationships: [dep] }).length, 0, 'b already depends on a: the reverse would be a cycle');
 });
+
+test('suggestLinks by topic also while a NEW item is written (no id yet: nothing can depend on it, so no cycle)', async () => {
+  const { suggestLinks } = await import('./mentions.ts');
+  const ob = (id: string, title: string) => ({ id, title, status: 'Confirmed', type: 'Decision', nodeId: 'n', content: '', version: 1 }) as never;
+  const r = suggestLinks({ text: '', title: 'تخفیف قیمت اشتراک دانشجویی', objects: [ob('a', 'قیمت اشتراک دانشجویی'), ob('c', 'لحن برند')], relationships: [] });
+  assert.deepEqual(r.map((x) => x.targetId), ['a']);
+});

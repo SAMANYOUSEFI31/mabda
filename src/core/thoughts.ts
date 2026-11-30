@@ -18,8 +18,15 @@ export function promotionTypesForThought(kind: ThinkingKind): ContextType[] {
   return ['Fact', 'Decision', 'Constraint'];
 }
 
-/** idea by default; a text that ends with a question mark is a question (the user can change the chip) */
-export const guessThoughtKind = (text: string): ThinkingKind => (isQuestionLine(text.trim().split('\n').pop() ?? '') ? 'question' : 'idea');
+/**
+ * idea by default; a text whose first or last line IS a question (ends with «؟») is a question: «چرا فروش کم شد؟» followed by two
+ * lines of guesses is still the question it opens with (it was read as an idea when only the last line counted). The chip says
+ * why («با «؟» …») and she can change it.
+ */
+export function guessThoughtKind(text: string): ThinkingKind {
+  const lines = text.trim().split('\n').filter((l) => l.trim());
+  return lines.length && (isQuestionLine(lines[0]) || isQuestionLine(lines[lines.length - 1])) ? 'question' : 'idea';
+}
 
 /** the note text to save: the marker of the chosen kind on the first line, the rest of the lines as typed */
 export function composeThought(text: string, kind: ThinkingKind): string {
