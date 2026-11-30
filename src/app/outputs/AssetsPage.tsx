@@ -84,7 +84,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         actions={[
           // the page's main job stays a button on a phone too (PageHead `pinned`); the answer's way back is also «افزودن › پاسخ ابزار»
           ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => void request(), pinned: true }] : []),
-          { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
+          { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true), pinned: true },
         ]}
         more={[
           { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },
