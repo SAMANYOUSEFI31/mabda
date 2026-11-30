@@ -5,7 +5,7 @@
 
 import React, { useMemo } from 'react';
 import type { SceneEdge, SceneItem } from '../../core/canvasScene';
-import { routeEdges } from '../../core/edgeRouting';
+import { createRouter } from '../../core/edgeRouting';
 import type { Rect, Route } from '../../core/edgeRouting';
 import type { MapEdgeKind } from '../../core/mapModel';
 
@@ -20,12 +20,19 @@ export const EMPHASIS_EXTRA = 1; // an emphasized line is this much thicker
 
 export interface RoutedEdge { edge: SceneEdge; route: Route }
 
-/** the routes of the given edges between the given items (obstacles = every card, so a line never crosses one) */
-export function routeSceneEdges(edges: SceneEdge[], all: SceneItem[], obstacles?: Rect[]): RoutedEdge[] {
-  const need = new Set(edges.flatMap((e) => [e.influencer, e.influenced]));
-  const rects = new Map<string, Rect>(all.filter((i) => need.has(i.id)).map((i) => [i.id, { x: i.x, y: i.y, w: i.w, h: i.h }]));
-  const routes = routeEdges(edges.map((e) => ({ id: e.id, from: e.influencer, to: e.influenced })), rects, { obstacles: obstacles ?? all.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })) });
-  return edges.flatMap((edge) => { const route = routes.get(edge.id); return route ? [{ edge, route }] : []; });
+/** one router over every line of the board (obstacles = every card, so a line never crosses one); each line is routed when first drawn */
+export function sceneRouter(edges: SceneEdge[], all: SceneItem[], obstacles?: Rect[]) {
+  const rects = new Map<string, Rect>(all.map((i) => [i.id, { x: i.x, y: i.y, w: i.w, h: i.h }]));
+  return createRouter(edges.map((e) => ({ id: e.id, from: e.influencer, to: e.influenced })), rects, { obstacles: obstacles ?? [...rects.values()] });
+}
+
+let measurer: CanvasRenderingContext2D | null | undefined;
+/** the size, in stage px, of a line's name chip (body-sm, one line, px-inset-sm, a 1px border) at font size `px` */
+export function chipSize(text: string, px: number, font: string): { w: number; h: number } {
+  if (measurer === undefined) { try { measurer = document.createElement('canvas').getContext('2d'); } catch { measurer = null; } }
+  let w = text.length * px * 0.62; // no canvas (tests): a generous estimate
+  if (measurer) { measurer.font = `400 ${px}px ${font}`; w = measurer.measureText(text).width; }
+  return { w: Math.ceil(w) + 16 + 2, h: Math.ceil(px * 1.7143) + 2 };
 }
 
 interface Props {

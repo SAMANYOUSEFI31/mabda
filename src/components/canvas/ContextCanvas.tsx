@@ -21,7 +21,10 @@ import type { MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { Alert, Badge, Button, Dialog, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
-import { CanvasEdges, routeSceneEdges } from './CanvasEdges';
+import { CanvasEdges, chipSize, sceneRouter } from './CanvasEdges';
+import type { RoutedEdge } from './CanvasEdges';
+import { placeLabel, rectsMeet, routeBounds } from '../../core/edgeRouting';
+import type { Rect } from '../../core/edgeRouting';
 import { CanvasInspector } from './CanvasInspector';
 import { CanvasItemCard, CanvasNoteCard, FACET_TINT } from './CanvasItemCard';
 import { CanvasMinimap } from './CanvasMinimap';
@@ -90,14 +93,14 @@ type Pending = { kind: 'accept'; payload: MovePayload; title: string } | { kind:
 const PREF_KEY = 'mabda.canvas.prefs';
 const TIPS_KEY = 'mabda.canvas.tips';
 const TIPS = [
-  'یک کارت را انتخاب کن تا هرچه روی آن اثر دارد روشن شود. بقیهٔ امکان‌ها زیر «⋯» است.',
+  'روی کارت بزن تا پیوندهایش روشن شوند. بقیه زیر «⋯».',
 ];
 const TIPS_THINKING = [
-  'فکرهای تازه در ستون «هنوز روی بوم نیامده» منتظرند؛ بکش و هرجا خواستی بگذار. با دوبار کلیک روی جای خالی، یادداشت آزاد بنویس.',
+  'فکرهای تازه در «هنوز روی بوم نیامده»‌اند؛ بکش و بگذار. دوبار کلیک: یادداشت.',
 ];
 // the same tip for a finger: no double-click (a double tap zooms the page), the note comes from «⋯» like every other add on touch
 const TIPS_THINKING_TOUCH = [
-  'کارت را کمی نگه دار تا بلند شود، بعد بکش؛ اگر تکانش ندهی، منویش باز می‌شود.',
+  'نگه دار و بکش تا جابه‌جا شود؛ نگه داشتن تنها، منو را باز می‌کند.',
 ];
 const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
 
@@ -263,14 +266,56 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const emphasized = useMemo(() => new Set(scene.edges.filter((e) => focusSet.has(e.influencer) || focusSet.has(e.influenced) || downstream.has(e.influencer)).map((e) => e.id)), [scene.edges, focusSet, downstream]);
   const neighbours = useMemo(() => { const n = new Set<string>(downstream); for (const e of scene.edges) { if (focusSet.has(e.influenced)) n.add(e.influencer); } return n; }, [scene.edges, focusSet, downstream]);
   const obstacles = useMemo(() => scene.items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })), [scene.items]);
+  // every line is routed against the whole board, once per board (not per pan step): a line is drawn wherever ANY part of it crosses the
+  // window — not only when one of its cards is on screen — and it keeps the same path while the board is panned (slots counted from
+  // every line). Far, only the lines of what is in focus (edgeBudget 0, §۵۰)
+  const router = useMemo(() => sceneRouter(scene.edges, scene.items, obstacles), [scene.edges, scene.items, obstacles]);
   const routed = useMemo(() => {
     const budget = edgeBudget(lod);
-    const list = scene.edges.filter((e) => emphasized.has(e.id) || (shownIds.has(e.influencer) && shownIds.has(e.influenced)) || (budget > 0 && (shownIds.has(e.influencer) || shownIds.has(e.influenced))));
-    const strongFirst = [...list.filter((e) => emphasized.has(e.id)), ...list.filter((e) => !emphasized.has(e.id))].slice(0, Math.max(budget, emphasized.size));
-    return routeSceneEdges(strongFirst, scene.items, obstacles);
-  }, [scene.edges, scene.items, obstacles, emphasized, shownIds, lod]);
+    const win: Rect = { x: gx * SNAP - SNAP, y: gy * SNAP - SNAP, w: (gw + 2) * SNAP, h: (gh + 2) * SNAP };
+    const out: RoutedEdge[] = [];
+    const strong = scene.edges.filter((e) => emphasized.has(e.id));
+    for (const edge of strong) { const route = router.route(edge.id); if (route) out.push({ edge, route }); }
+    if (budget > 0) {
+      for (const edge of scene.edges) {
+        if (out.length >= Math.max(budget, strong.length)) break;
+        if (emphasized.has(edge.id)) continue;
+        const reach = router.reachOf(edge.id);
+        if (!reach || !rectsMeet(reach, win)) continue;
+        const route = router.route(edge.id);
+        if (!route) continue;
+        const b = routeBounds(route);
+        if (rectsMeet({ x: b.x - 2, y: b.y - 2, w: b.w + 4, h: b.h + 4 }, win)) out.push({ edge, route });
+      }
+    }
+    return out;
+  }, [router, scene.edges, emphasized, lod, gx, gy, gw, gh]);
   const edge = (id: string | null) => (id ? scene.edges.find((e) => e.id === id) ?? null : null);
-  const chipEdges = useMemo(() => routed.filter((r) => emphasized.has(r.edge.id) || r.edge.id === hoverEdge || r.edge.id === selectedEdge).slice(0, 24), [routed, emphasized, hoverEdge, selectedEdge]);
+  // a line's name sits ON the line where it covers no card and no other name (it slides along the line from the middle); where the
+  // line has no such stretch the name is left out, never drawn over or under a card (the line's own pattern still says what it is)
+  const Q = 24;
+  // the window, in screen px from the stage origin, snapped inward to Q (the phone's details sheet covers the lower part)
+  const winQx = Math.ceil(-view.x / Q) * Q, winQy = Math.ceil(-view.y / Q) * Q;
+  const winQw = Math.floor((-view.x + size.w) / Q) * Q - winQx;
+  const winQh = Math.floor((-view.y + size.h - (isMobile && inspectorOpen ? bottomRoom.current : 0)) / Q) * Q - winQy;
+  const winQ = useMemo(() => ({ x: winQx, y: winQy, w: winQw, h: winQh }), [winQx, winQy, winQw, winQh]);
+  const chips = useMemo(() => {
+    const font = typeof document === 'undefined' ? 'sans-serif' : getComputedStyle(box.current ?? document.body).fontFamily;
+    // … and it is placed where it is SEEN: on the part of the line inside the window (in steps of 24 screen px, so panning re-places it seldom)
+    const win: Rect = { x: winQ.x / view.k, y: winQ.y / view.k, w: winQ.w / view.k, h: winQ.h / view.k };
+    // a name never covers a card, a section frame's name, or another line's name
+    const placed: Rect[] = frames.map((f) => ({ x: f.head.x, y: f.head.y, w: f.head.w, h: Math.max(f.head.h, 32 * headScale) }));
+    const out: Array<{ id: string; text: string; x: number; y: number }> = [];
+    for (const r of routed.filter((x) => emphasized.has(x.edge.id) || x.edge.id === hoverEdge || x.edge.id === selectedEdge).slice(0, 24)) {
+      const text = `${r.edge.label}${r.edge.count > 1 ? ` (${formatNumber(r.edge.count)})` : ''}`;
+      const size = chipSize(text, headPx, font);
+      const at = placeLabel(r.route, size, placed.length ? [...obstacles, ...placed] : obstacles, { within: win });
+      if (!at) continue;
+      placed.push({ x: at.x - size.w / 2, y: at.y - size.h / 2, w: size.w, h: size.h });
+      out.push({ id: r.edge.id, text, x: at.x, y: at.y });
+    }
+    return out;
+  }, [routed, emphasized, hoverEdge, selectedEdge, headPx, headScale, obstacles, frames, winQ, view.k]);
 
   // ── selection, search, reveal ──
   const select = useCallback((id: string, additive = false) => {
@@ -398,11 +443,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const toAction = (m: { id: string; x: number; y: number }): CanvasAction | undefined => { const it = byId.get(m.id); return it?.noteId ? { type: 'moveNote', noteId: it.noteId, x: m.x, y: m.y } : it?.objectId ? { type: 'placeObject', objectId: it.objectId, x: m.x, y: m.y } : undefined; };
   const tidy = () => {
     const next = tidyFree(scene.items, p.nodes);
-    if (!next.length) { toast.show({ intent: 'info', message: 'بوم مرتب است؛ چیزی جابه‌جا نشد.' }); return; }
+    if (!next.length) { toast.show({ intent: 'info', message: 'بوم مرتب است.' }); return; }
     const was = next.map((m) => ({ id: m.id, x: byId.get(m.id)!.x, y: byId.get(m.id)!.y }));
     placeMany(next);
     push({ label: 'مرتب کردن بوم', undo: was.map(toAction).filter(Boolean) as CanvasAction[], redo: next.map(toAction).filter(Boolean) as CanvasAction[] });
-    toast.show({ intent: 'success', message: `مرتب شد: هر بخش در یک قاب، به همان ترتیبی که چیده بودی.`, action: { label: 'واگرد', onClick: () => void undoRef.current() } });
+    toast.show({ intent: 'success', message: 'مرتب شد: هر بخش در یک قاب.', action: { label: 'واگرد', onClick: () => void undoRef.current() } });
   };
   const moveFrame = (f: ReturnType<typeof freeFrames>[number], dx0: number, dy0: number) => {
     // it lands next to another section's frame, never across it (the smallest extra move; nothing else on the board moves)
@@ -446,7 +491,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         await p.onMoveNoteNode(item.noteId, nodeId);
         if (at) p.onMoveNote(item.noteId, at.x, at.y);
         push({ label: 'بخشِ یادداشت', undo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId: from }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y } as CanvasAction] : [])], redo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: at.x, y: at.y } as CanvasAction] : [])] });
-        toast.show({ intent: 'success', message: `این فکر حالا در بخش «${labelOfNode(nodeId)}» است. با «واگرد» برمی‌گردد.` });
+        toast.show({ intent: 'success', message: `رفت به «${labelOfNode(nodeId)}». با «واگرد» برمی‌گردد.` });
       } else if (item.objectId) {
         const o = objectById.get(item.objectId);
         if (!o) return;
@@ -793,7 +838,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     try {
       const r = fromJsonCanvas(await file.text());
       for (const c of r.cards) await p.onCreateNote({ content: c.text, x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)) });
-      toast.show({ intent: 'success', message: `${formatNumber(r.cards.length)} یادداشت در بوم فکر گذاشته شد${r.skipped ? ` (${formatNumber(r.skipped)} مورد از نوع دیگر کنار ماند)` : ''}.` });
+      toast.show({ intent: 'success', message: `${formatNumber(r.cards.length)} یادداشت در بوم فکر گذاشته شد${r.skipped ? ` (${formatNumber(r.skipped)} مورد از نوع دیگر نیامد)` : ''}.` });
       setLayout('free');
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof Error ? e.message : 'ورود فایل ناموفق بود.' }); }
   };
@@ -855,7 +900,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const optionsCount = (onlyReview ? 1 : 0) + (showPending ? 1 : 0) + (showAllEdges ? 1 : 0) + (colorFacet ? 1 : 0) + (only ? 1 : 0) + (rowsBy !== 'domain' ? 1 : 0);
   const options = (
     <div className="flex min-w-overlay-xs flex-col gap-stack-sm p-inset-sm" role="group" aria-label="گزینه‌های نما">
-      <p className="body-sm text-text-subtle">فقط نمایش را عوض می‌کنند؛ چیزی ذخیره نمی‌شود.</p>
+      <p className="body-sm text-text-subtle">فقط نمایش؛ چیزی ذخیره نمی‌شود.</p>
       {(layoutEff === 'overview' || layoutEff === 'lineage') && <Switch label="نشان بده چه در راه است" checked={showPending} onChange={(e) => setShowPending(e.target.checked)} />}
       {layoutEff === 'overview' && facetNames.length > 0 && <RadioGroup legend="ردیف‌ها" value={rowsBy} onChange={(v) => setRowsBy(v as 'domain' | 'facet')} options={[{ value: 'domain', label: 'بخش‌ها' }, { value: 'facet', label: 'بُعد (مثل مخاطب یا کانال)' }]} />}
       {layoutEff === 'overview' && <RadioGroup legend="نوع" value={only} onChange={(v) => setOnly(v as '' | 'constraint' | 'pending')} options={[{ value: '', label: 'همه' }, { value: 'constraint', label: 'فقط خط قرمزها' }, { value: 'pending', label: 'فقط پیشنهادها (با «در راه»)' }]} />}
@@ -924,7 +969,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       {searchOpen && search}
       {rotateHint && (
         <div role="note" data-testid="canvas-rotate-hint" className="flex items-center justify-between gap-inline-sm">
-          <p className="body-sm text-text-subtle">این نما پهن است؛ گوشی را افقی کنی، ستون‌های بیشتری جا می‌شود.</p>
+          <p className="body-sm text-text-subtle">گوشی را افقی کن تا ستون‌های بیشتری جا شود.</p>
           <IconButton icon="X" label="دیگر نگو" size="sm" onClick={dismissRotateHint} />
         </div>
       )}
@@ -986,7 +1031,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   );
 
   if (!hasContent) {
-    return <EmptyState title="بوم هنوز خالی است" description="با ثبت اولین دانش، کارت‌ها و خط‌ها اینجا ساخته می‌شوند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
+    return <EmptyState title="بوم هنوز خالی است" description="با اولین دانش، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
   }
 
   const stageEmpty = scene.items.length === 0;
@@ -1026,13 +1071,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         // details sheet fell under the bottom bar). The chosen card is the one in the middle, and the sheet names it
         <div className={`flex items-center gap-inline-sm ${isMobile ? 'justify-between' : 'flex-wrap rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs'}`} data-testid="lineage-bar" role="status">
           <Button size="sm" variant="secondary" iconStart="ArrowRight" aria-label="برگشت به نمای کلی" onClick={exitLineage}>{isMobile ? 'برگشت' : 'برگشت به نمای کلی'}</Button>
-          <span className={`body-sm min-w-space-0 flex-1 text-text-default ${isMobile ? 'sr-only' : ''}`}>دور «{objectById.get(lineage.id)?.title ?? ''}»{scene.lineage && (scene.lineage.hidden.upstream + scene.lineage.hidden.downstream) > 0 ? ` — ${formatNumber(scene.lineage.hidden.upstream + scene.lineage.hidden.downstream)} مورد دورتر هم هست` : ''}</span>
+          <span className={`body-sm min-w-space-0 flex-1 text-text-default ${isMobile ? 'sr-only' : ''}`}>دور «{objectById.get(lineage.id)?.title ?? ''}»{scene.lineage && (scene.lineage.hidden.upstream + scene.lineage.hidden.downstream) > 0 ? `، ${formatNumber(scene.lineage.hidden.upstream + scene.lineage.hidden.downstream)} مورد دورتر` : ''}</span>
           <SegmentedControl label="چند قدم" value={String(lineage.depth)} onChange={(v) => setLineage({ ...lineage, depth: Number(v) })} items={[{ id: '1', label: '۱ قدم' }, { id: '2', label: '۲ قدم' }, { id: '3', label: '۳ قدم' }]} />
         </div>
       )}
       {connectMode && (
         <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="connect-bar" role="status">
-          <span className="body-sm text-text-default">{connectFrom ? `«${objectById.get(connectFrom)?.title ?? ''}» انتخاب شد؛ حالا کارت دوم را بزن.` : 'وصل کن: اول کارتی را بزن که می‌خواهی وصلش کنی (بعد کارت دوم).'}</span>
+          <span className="body-sm text-text-default">{connectFrom ? `«${objectById.get(connectFrom)?.title ?? ''}»؛ حالا کارت دوم را بزن.` : 'وصل کن: کارت اول را بزن.'}</span>
           <Button size="sm" variant="ghost" onClick={toggleConnect}>انصراف</Button>
         </div>
       )}
@@ -1103,9 +1148,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                 );
               })}
               <CanvasEdges width={scene.width} height={scene.height} routed={routed} emphasized={emphasized} hasFocus={focusSet.size > 0 || !!selectedEdge} showAll={showAllEdges} hovered={hoverEdge} selectedEdge={selectedEdge} onHover={setHoverEdge} onSelect={(id) => { setSelectedEdge(id); setSelection([]); if (isMobile) setInspectorOpen(true); }} />
-              {chipEdges.map(({ edge: e, route }) => (
-                <span key={`chip-${e.id}`} data-edge-chip={e.id} className="body-sm pointer-events-none absolute top-space-0 start-space-0 whitespace-nowrap rounded-pill border border-border-bold bg-mabda-edge-chip-bg px-inset-sm text-text-default" style={{ transform: `translate(${route.mid.x}px, ${route.mid.y}px) translate(-50%, -50%)`, fontSize: headPx }}>{e.label}{e.count > 1 ? ` (${formatNumber(e.count)})` : ''}</span>
-              ))}
               {linkDrag && (() => { const f = byId.get(linkDrag.fromId); return f ? <svg className="pointer-events-none absolute top-space-0 start-space-0 overflow-visible" width={scene.width} height={scene.height} aria-hidden="true"><line x1={f.x + f.w / 2} y1={f.y + f.h / 2} x2={linkDrag.x} y2={linkDrag.y} className="stroke-border-selected" strokeWidth={2} strokeDasharray="6 4" /></svg> : null; })()}
               {clusters
                 ? clusters.map((c) => <button key={c.id} type="button" data-no-pan="" aria-label={`${formatNumber(c.count)} مورد؛ بزرگ‌نمایی کن`} onClick={() => { setView((cur) => { const k = 0.6; return { k, x: size.w / 2 - c.x * k, y: size.h / 2 - c.y * k }; }); }} className="absolute top-space-0 start-space-0 flex items-center justify-center rounded-pill border border-border-bold bg-surface-raised label text-text-default" style={{ transform: `translate(${c.x - 40}px, ${c.y - 40}px)`, inlineSize: 80, blockSize: 80 }}>{formatNumber(c.count)}</button>)
@@ -1123,6 +1165,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                     dimmed={focusSet.size > 0 && !showAllEdges && !focusSet.has(i.id) && !neighbours.has(i.id)} onPeek={i.kind === 'object' ? onPeek : undefined} onOpen={(it) => { const o = it.objectId ? objectById.get(it.objectId) : undefined; if (o) p.onOpenObject(o); else if (it.kind === 'asset' || it.kind === 'assets') p.onOpenAssets(); }}
                     onContext={(it, x, y) => setCtx({ item: it, x, y })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && setActions(it.objectId)} />;
                 })}
+              {/* the names of the lines in focus, above the cards (placeLabel keeps them off every card, so a card dragged over one is the only overlap) */}
+              {chips.map((c) => (
+                <span key={`chip-${c.id}`} data-edge-chip={c.id} className="body-sm pointer-events-none absolute top-space-0 start-space-0 whitespace-nowrap rounded-pill border border-border-bold bg-mabda-edge-chip-bg px-inset-sm text-text-default" style={{ transform: `translate(${c.x}px, ${c.y}px) translate(-50%, -50%)`, fontSize: headPx }}>{c.text}</span>
+              ))}
             </div>
             {overviewFar && <OverviewFarList scene={scene} listRef={farListEl} topRoom={!inspectorOpen && !sheet && !isMobile} onZoomRow={(id) => { setFarList(false); zoomRow(id); }} onZoomRows={(a, b) => { setFarList(false); zoomRows(a, b); }} />}
             {layoutEff === 'overview' && !overviewFar && <RowRail scene={scene} view={view} size={size} opened={openedRows} onToggleRow={toggleRow} onMoveRow={moveRow} />}
@@ -1187,7 +1233,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           <div className="mt-stack-sm grid gap-stack-sm sm:grid-cols-2" data-testid="lineage-text">
             <section aria-label="بر این‌ها تکیه دارد"><h3 className="label text-text-default">بر این‌ها تکیه دارد</h3>{t.rests.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.rests.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">به چیزی تکیه ندارد.</p>}</section>
             <section aria-label="این‌ها بر آن تکیه دارند"><h3 className="label text-text-default">این‌ها بر آن تکیه دارند</h3>{t.affects.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.affects.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">چیزی بر آن تکیه ندارد.</p>}</section>
-            {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">اگر این تأیید شود، باید دوباره این‌ها را نگاه کنی</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+            {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">با تأیید این، این‌ها بازبینی می‌خواهند</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
           </div>
         );
       })()}
@@ -1197,7 +1243,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
       {mode === 'thinking' && (
         <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت حقیقت را کنار فکرها بیاور"
-          description="خودِ کارت حقیقت است، نه کپی؛ این‌جا فقط جایش را عوض می‌کنی."
+          description="خودِ کارت حقیقت است، نه کپی."
           footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>بگذار روی بوم فکر</Button></>}>
           <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
         </Dialog>
@@ -1231,15 +1277,15 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       >
         {pending && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» حقیقت می‌شود و از این به بعد در خروجی‌ها به کار می‌رود.` : `«${pending.title}» دیگر حقیقت نیست و در خروجی‌های بعدی به کار نمی‌رود.`}</p>
-            <TextField label="دلیل (اختیاری)" hint="در تاریخچهٔ تغییرها ثبت می‌شود، نه در متن." value={reason} onChange={(e) => setReason(e.target.value)} />
+            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» حقیقت می‌شود و در خروجی‌ها می‌آید.` : `«${pending.title}» دیگر حقیقت نیست و در خروجی‌های بعدی نمی‌آید.`}</p>
+            <TextField label="دلیل (اختیاری)" hint="در تاریخچه ثبت می‌شود، نه در متن." value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
       </Dialog>
 
       <ConnectDialog open={!!connect} from={connect ? objectById.get(connect.fromId)?.title : undefined} to={connect ? objectById.get(connect.toId)?.title : undefined} options={connectOpts} busy={busy} onClose={() => { setConnect(null); setConnectFrom(null); }} onConfirm={(o, why) => void confirmConnect(o, why)} />
 
-      <Dialog open={!!frameDlg} onClose={() => setFrameDlg(null)} size="sm" title="جابه‌جا کردن یک بخش" description="همهٔ کارت‌ها و فکرهای آن بخش با هم جابه‌جا می‌شوند؛ با «واگرد» برمی‌گردد.">
+      <Dialog open={!!frameDlg} onClose={() => setFrameDlg(null)} size="sm" title="جابه‌جا کردن یک بخش" description="همهٔ کارت‌های بخش با هم می‌روند.">
         {frameDlg && (() => {
           const f = frames.find((x) => x.key === frameDlg);
           if (!f) return null;
@@ -1258,13 +1304,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         })()}
       </Dialog>
 
-      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title="جابه‌جا کن به بخش…" description="فقط بخشِ این مورد عوض می‌شود؛ جایش روی بوم همان می‌ماند. با «واگرد» برمی‌گردد."
+      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title="جابه‌جا کن به بخش…" description="فقط بخش عوض می‌شود، نه جای کارت."
         footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>جابه‌جا کن</Button></>}>
         {moveTo && <NodePickerField label="بخش" hint={moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId ? 'این مورد همین حالا در این بخش است؛ بخش دیگری انتخاب کن.' : undefined} nodes={p.nodes} value={moveTo.nodeId} onChange={(v) => setMoveTo({ ...moveTo, nodeId: v })} />}
       </Dialog>
 
       <Dialog open={!!fromItems} onClose={() => setFromItems(null)} size="sm" title={`ساخت بخش از ${formatNumber(picked.length)} مورد`}
-        description="یک بخش تازه ساخته می‌شود و این موردها به آن می‌روند؛ متنشان دست نمی‌خورد."
+        description="متن موردها دست نمی‌خورد."
         footer={<><Button variant="ghost" data-cancel onClick={() => setFromItems(null)}>انصراف</Button><Button variant="primary" disabled={!fromItems?.label.trim() || picked.length === 0} loading={busy} onClick={async () => {
           if (!fromItems || !p.onSectionFromItems) return;
           setBusy(true);
@@ -1286,7 +1332,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }); setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
         {newNote && (
           <div className="flex flex-col gap-stack-md">
-            <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="یادداشت آزاد فقط روی بوم می‌ماند. برای ایده، سؤال یا فرض، «افزودن فکر» را بزن." />
+            <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="فقط روی بوم می‌ماند. ایده، سؤال یا فرض: «افزودن فکر»." />
             <NodePickerField label="به کدام بخش مربوط است؟" nodes={p.nodes} value={newNote.nodeId} onChange={(v) => setNewNote({ ...newNote, nodeId: v })} />
           </div>
         )}
@@ -1295,7 +1341,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="پیشنهاد به حقیقت">
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">یک پیشنهاد ساخته می‌شود و تا تأییدش نکنی حقیقت نیست. یادداشت هم سر جایش می‌ماند.</p>
+            <p className="body text-text-default">پیشنهاد می‌شود، نه حقیقت، تا تأییدش کنی. یادداشت هم می‌ماند.</p>
             <div className="flex flex-wrap gap-inline-xs">{([['Fact', 'واقعیت'], ['Decision', 'تصمیم'], ['Constraint', 'خط قرمز']] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const id = toKnowledge; setToKnowledge(null); await p.onNoteToKnowledge(id, t); }}>{label}</Button>)}</div>
           </div>
         )}

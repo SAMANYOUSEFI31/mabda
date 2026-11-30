@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { attachPoint, facingSides, pathHitsAny, roundedPath, routeEdge, routeEdges, segmentHitsRect } from './edgeRouting.ts';
+import { attachPoint, createRouter, facingSides, pathHitsAny, placeLabel, rectsMeet, roundedPath, routeBounds, routeEdge, routeEdges, segmentHitsRect } from './edgeRouting.ts';
 import type { Rect, Route } from './edgeRouting.ts';
 
 const R = (x: number, y: number, w = 220, h = 64): Rect => ({ x, y, w, h });
@@ -76,7 +76,8 @@ test('random layouts: orthogonal, never through another card, endpoints on the f
     if (!r.detour) assert.equal(pathHitsAny(r.points, rects.filter((x) => x !== a && x !== b)), false, `layout ${n}: through a card`);
     else detours++;
     const [sa] = facingSides(a, b);
-    assert.equal(r.sideA, sa);
+    // the facing sides, unless a wall of cards closes them: then a «C» through one outer side, clear of every card
+    if (r.sideA !== sa) { assert.equal(r.sideA, r.sideB); assert.equal(pathHitsAny(r.points, rects.filter((x) => x !== a && x !== b)), false, `layout ${n}: C through a card`); }
     assert.ok(r.length >= 1);
   }
   assert.ok(detours < 90, 'most routes are direct');
@@ -133,4 +134,73 @@ test('two detours that would run along the same corridor get separate lanes (alg
     const overlap = Math.min(h1.hi, h2.hi) - Math.max(h1.lo, h2.lo);
     assert.ok(overlap <= 0 || Math.abs(h1.y - h2.y) >= 6, `shared corridor at y=${h1.y}`);
   }
+});
+
+test('router: a line is the same whichever lines are asked for, and in whatever order (panning never moves a line)', () => {
+  const rects = new Map<string, Rect>([['a', R(0, 0)], ['b', R(0, 1200)], ['c', R(400, 0)], ['d', R(400, 1200)], ['e', R(0, 600)]]);
+  const edges = [{ id: 'ab', from: 'a', to: 'b' }, { id: 'ad', from: 'a', to: 'd' }, { id: 'cb', from: 'c', to: 'b' }, { id: 'eb', from: 'e', to: 'b' }];
+  const all = routeEdges(edges, rects);
+  const one = createRouter(edges, rects);
+  assert.equal(one.route('ab')!.d, all.get('ab')!.d, 'asked alone, the line takes its slot among ALL the lines on that side');
+  const back = createRouter(edges, rects);
+  for (const id of ['eb', 'cb', 'ad', 'ab']) back.route(id);
+  for (const id of ['ab', 'ad', 'cb', 'eb']) assert.equal(back.route(id)!.d, all.get(id)!.d);
+  assert.equal(one.route('ab'), one.route('ab'), 'a route is kept');
+});
+
+test('router: the reach box holds the whole routed line, so a line that crosses the window is never left out', () => {
+  const rects = new Map<string, Rect>([['a', R(0, 0)], ['b', R(0, 900)], ['w1', R(-40, 400, 320, 80)]]);
+  const r = createRouter([{ id: 'ab', from: 'a', to: 'b' }], rects);
+  const route = r.route('ab')!;
+  const box = routeBounds(route), reach = r.reachOf('ab')!;
+  assert.ok(box.x >= reach.x && box.y >= reach.y && box.x + box.w <= reach.x + reach.w && box.y + box.h <= reach.y + reach.h);
+  // a window in the middle of the line, far from both cards
+  assert.ok(rectsMeet({ x: -500, y: 600, w: 1000, h: 100 }, { ...box, w: Math.max(box.w, 1) }), 'the window between the two cards meets the line');
+});
+
+test('label: sits on the line at its middle when that is free, slides along the line off a card, never on one', () => {
+  const a = R(0, 0), b = R(0, 600);
+  const route = routeEdge(a, b);
+  const chip = { w: 60, h: 24 };
+  const free = placeLabel(route, chip, [a, b])!;
+  assert.deepEqual(free, route.mid);
+  // a card right over the middle of the line (the line was routed before the card was moved there, or passes beside it)
+  const blocker = { x: route.mid.x - 10, y: route.mid.y - 40, w: 220, h: 80 };
+  const p = placeLabel(route, chip, [a, b, blocker])!;
+  assert.ok(p, 'a free stretch exists');
+  const box = { x: p.x - chip.w / 2, y: p.y - chip.h / 2, w: chip.w, h: chip.h };
+  for (const c of [a, b, blocker]) assert.ok(!rectsMeet(box, c), 'the chip covers no card');
+  assert.ok(Math.abs(p.x - route.mid.x) < 0.01, 'it stays on the (vertical) line');
+});
+
+test('label: no free stretch → no chip (never drawn over a card)', () => {
+  const a = R(0, 0), b = R(0, 100);
+  const route = routeEdge(a, b);
+  const wall = { x: -100, y: 60, w: 400, h: 40 };
+  assert.equal(placeLabel(route, { w: 60, h: 24 }, [a, b, wall]), null);
+  assert.equal(placeLabel(routeEdge(R(0, 0), R(250, 0)), { w: 60, h: 24 }, []), null, 'a line too short for a chip clear of its ends');
+});
+
+test('a column of stacked cards: a line from the top card to the bottom one goes around the column, never under its cards', () => {
+  const col = Array.from({ length: 6 }, (_, i) => R(0, i * 72, 220, 60)); // 12px gaps, like the overview's sections
+  const r = routeEdge(col[0], col[5], { obstacles: col });
+  assert.equal(pathHitsAny(r.points, col.slice(1, 5).map((c) => ({ x: c.x - 2, y: c.y - 2, w: c.w + 4, h: c.h + 4 }))), false, 'not under the cards in between');
+  assert.equal(r.sideA, r.sideB, 'out and in through the same outer side');
+  assert.ok(r.sideA === 'w' || r.sideA === 'e');
+  assert.ok(orthogonal(r));
+  // several such lines from the same column take separate corridors (one line never hides another)
+  const rects = new Map(col.map((c, i) => [`c${i}`, c] as const));
+  const routes = routeEdges([{ id: 'x', from: 'c0', to: 'c5' }, { id: 'y', from: 'c1', to: 'c4' }], rects);
+  const xs = [...routes.values()].map((q) => q.points[1].x);
+  assert.notEqual(xs[0], xs[1]);
+});
+
+test('label: on the part of the line that is on screen when its middle is not', () => {
+  const a = R(0, 0), b = R(0, 2000);
+  const route = routeEdge(a, b);
+  const within = { x: -300, y: 100, w: 800, h: 500 }; // the window shows only the upper part of the line
+  const p = placeLabel(route, { w: 60, h: 24 }, [a, b], { within })!;
+  assert.ok(p.y > 100 && p.y < 600, 'inside the window');
+  assert.ok(p.y > 500, 'as near the middle as the window allows');
+  assert.equal(placeLabel(route, { w: 60, h: 24 }, [a, b], { within: { x: 2000, y: 0, w: 100, h: 100 } }), null, 'nothing on screen → no chip');
 });

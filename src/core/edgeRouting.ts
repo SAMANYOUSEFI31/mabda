@@ -164,6 +164,33 @@ export function roundedPath(pts: Pt[], radius = CORNER): string {
   return `${d} L ${n2(last.x)} ${n2(last.y)}`;
 }
 
+/** the «C» route: out of `a` and into `b` through the same outer side, along a corridor clear of every card between them; the shortest of the given sides, or null */
+function hugRoute(a: Rect, b: Rect, sides: Side[], others: Rect[], lane: number, slotA: number, slotB: number): { pts: Pt[]; side: Side } | null {
+  const blockers = others.map((o) => inflate(o, 2));
+  const gap = 16 + Math.abs(lane) * LANE_SPACING;
+  let best: { pts: Pt[]; side: Side; len: number } | null = null;
+  for (const side of sides) {
+    const s = attachPoint(a, side, slotA), e = attachPoint(b, side, slotB);
+    const horizontalSide = side === 'e' || side === 'w';
+    const dir = side === 'e' || side === 's' ? 1 : -1;
+    // the corridor starts just outside both cards and moves outward past whatever its run would cross (a few steps at most)
+    let c = dir > 0 ? Math.max(horizontalSide ? Math.max(a.x + a.w, b.x + b.w) : Math.max(a.y + a.h, b.y + b.h)) + gap : (horizontalSide ? Math.min(a.x, b.x) : Math.min(a.y, b.y)) - gap;
+    const make = (at: number): Pt[] => (horizontalSide ? [s, { x: at, y: s.y }, { x: at, y: e.y }, e] : [s, { x: s.x, y: at }, { x: e.x, y: at }, e]);
+    let pts = make(c);
+    for (let i = 0; i < 12; i++) {
+      const hit = blockers.find((r) => segmentHitsRect(pts[1], pts[2], r));
+      if (!hit) break;
+      c = dir > 0 ? (horizontalSide ? hit.x + hit.w : hit.y + hit.h) + gap : (horizontalSide ? hit.x : hit.y) - gap;
+      pts = make(c);
+    }
+    pts = dedupe(pts);
+    if (pathHitsAny(pts, blockers)) continue;
+    const len = lengthOf(pts);
+    if (!best || len < best.len - 0.01) best = { pts, side, len };
+  }
+  return best && { pts: best.pts, side: best.side };
+}
+
 /** the route of ONE line from `a` (the influencer) to `b` (the influenced) */
 export function routeEdge(a: Rect, b: Rect, o: RouteOptions = {}): Route {
   const clearance = o.clearance ?? 8;
@@ -182,10 +209,19 @@ export function routeEdge(a: Rect, b: Rect, o: RouteOptions = {}): Route {
     const r = routeHorizontal(transposePt(start), transposePt(end), sideA === 's' ? 1 : -1, transposeRect(a), transposeRect(b), others.map(transposeRect), lane, clearance);
     pts = r.pts.map(transposePt); detour = r.detour;
   }
+  let sides: [Side, Side] = [sideA, sideB], ends = { start, end };
+  // a wall of cards between the two (a column of stacked cards — the overview puts a section's cards one under the other with a
+  // narrow gap): the facing sides have no way through, and the old fallback ran the line straight UNDER every card in between, so it
+  // showed only in the gaps («a line that comes and goes»). Then the line leaves and enters by the same OUTER side of both cards and
+  // runs in the free corridor beside them (a «C»), the usual answer of orthogonal connectors (draw.io, Visio)
+  if (detour && pathHitsAny(pts, others.map((r) => inflate(r, 2)))) {
+    const hug = hugRoute(a, b, sideA === 'n' || sideA === 's' ? ['w', 'e'] : ['n', 's'], others, lane, o.slotA ?? 0, o.slotB ?? 0);
+    if (hug) { pts = hug.pts; sides = [hug.side, hug.side]; ends = { start: pts[0], end: pts[pts.length - 1] }; }
+  }
   const len = lengthOf(pts);
   const last = pts[pts.length - 1], prev = pts[pts.length - 2] ?? pts[0];
   const ll = Math.hypot(last.x - prev.x, last.y - prev.y) || 1;
-  return { sideA, sideB, start, end, points: pts, d: roundedPath(pts), mid: pointAt(pts, len / 2), endDir: { x: (last.x - prev.x) / ll, y: (last.y - prev.y) / ll }, length: len, detour };
+  return { sideA: sides[0], sideB: sides[1], start: ends.start, end: ends.end, points: pts, d: roundedPath(pts), mid: pointAt(pts, len / 2), endDir: { x: (last.x - prev.x) / ll, y: (last.y - prev.y) / ll }, length: len, detour };
 }
 
 export interface RouteEdgeInput { id: string; /** the influencer */ from: string; /** the influenced */ to: string }
@@ -195,18 +231,42 @@ export interface RouteEdgeInput { id: string; /** the influencer */ from: string
  * end is, so they do not cross at the card), and edges between the same two cards get separate lanes.
  */
 export function routeEdges(edges: RouteEdgeInput[], rects: Map<string, Rect>, o: { obstacles?: Rect[]; slotSpacing?: number } = {}): Map<string, Route> {
+  const router = createRouter(edges, rects, o);
+  const out = new Map<string, Route>();
+  for (const id of [...router.ids].sort((p, q) => p.localeCompare(q))) out.set(id, router.route(id)!);
+  return out;
+}
+
+/** the axis-aligned box of a route (its corners only: the rounding stays inside) */
+export function routeBounds(r: Route): Rect {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of r.points) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+export const rectsMeet = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+/** how far a line can leave the box of its two cards: a detour runs through a corridor found among the obstacles within `reach` (480) */
+export const DETOUR_REACH = 600;
+
+/**
+ * A router over ALL the lines of a board that routes each line only when it is asked for, and then keeps it.
+ * Why: the canvas used to route only the lines whose cards were on screen. Two faults followed — a line whose two cards were both
+ * off screen vanished even where it crossed the window, and the slots on a card side (shared by every line meeting there) were
+ * counted from what happened to be on screen, so a line moved as the board was panned. Here the slots and lanes are counted once
+ * from every line, and a route never changes until the board itself does.
+ */
+export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, o: { obstacles?: Rect[]; slotSpacing?: number } = {}) {
   const spacing = o.slotSpacing ?? 14;
   const live = edges.filter((e) => rects.has(e.from) && rects.has(e.to) && e.from !== e.to);
-  const sides = new Map<string, [Side, Side]>(live.map((e) => [e.id, facingSides(rects.get(e.from)!, rects.get(e.to)!)]));
-  // slots per (card, side)
+  const byId = new Map(live.map((e) => [e.id, e]));
   const bySide = new Map<string, Array<{ id: string; end: 'a' | 'b'; other: Pt }>>();
   for (const e of live) {
-    const [sa, sb] = sides.get(e.id)!;
     const ra = rects.get(e.from)!, rb = rects.get(e.to)!;
-    const push = (card: string, side: Side, end: 'a' | 'b', other: Rect) => { const k = `${card}|${side}`; bySide.set(k, [...(bySide.get(k) ?? []), { id: e.id, end, other: { x: other.x + other.w / 2, y: other.y + other.h / 2 } }]); };
+    const [sa, sb] = facingSides(ra, rb);
+    const push = (card: string, side: Side, end: 'a' | 'b', other: Rect) => { const k = `${card}|${side}`; let l = bySide.get(k); if (!l) bySide.set(k, (l = [])); l.push({ id: e.id, end, other: { x: other.x + other.w / 2, y: other.y + other.h / 2 } }); };
     push(e.from, sa, 'a', rb); push(e.to, sb, 'b', ra);
   }
-  const slotOf = new Map<string, number>(); // `${edgeId}|a|b` → offset
+  const slotOf = new Map<string, number>();
   for (const [k, list] of bySide) {
     const side = k.slice(k.lastIndexOf('|') + 1) as Side;
     const along = (p: Pt) => (side === 'n' || side === 's' ? p.x : p.y);
@@ -216,26 +276,65 @@ export function routeEdges(edges: RouteEdgeInput[], rects: Map<string, Rect>, o:
     const step = Math.min(spacing, Math.max(4, (sideLen - 2 * EDGE_MARGIN) / Math.max(1, list.length - 1)));
     list.forEach((it, i) => slotOf.set(`${it.id}|${it.end}`, list.length === 1 ? 0 : (i - (list.length - 1) / 2) * step));
   }
-  // lanes for parallel edges (same unordered pair)
   const pair = new Map<string, string[]>();
-  for (const e of live) { const k = [e.from, e.to].sort().join('|'); pair.set(k, [...(pair.get(k) ?? []), e.id]); }
+  for (const e of live) { const k = [e.from, e.to].sort().join('|'); let l = pair.get(k); if (!l) pair.set(k, (l = [])); l.push(e.id); }
   const laneOf = new Map<string, number>();
   for (const ids of pair.values()) ids.sort().forEach((id, i) => laneOf.set(id, ids.length === 1 ? 0 : i - (ids.length - 1) / 2));
-  const out = new Map<string, Route>();
-  const route = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => routeEdge(rects.get(e.from)!, rects.get(e.to)!, { obstacles: o.obstacles ?? [...rects.values()], lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`) });
+  const obstacles = o.obstacles ?? [...rects.values()];
+  const route1 = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => routeEdge(rects.get(e.from)!, rects.get(e.to)!, { obstacles, lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`) });
   // detours of DIFFERENT pairs can pick the same corridor around the same obstacles: one line on top of another hides which card
   // goes where. Each detour that would run along a corridor already taken moves one lane further out (a few tries at most).
   const taken: Array<{ horizontal: boolean; at: number; lo: number; hi: number }> = [];
   const runs = (r: Route) => r.points.slice(1).map((q, i) => { const p = r.points[i]; const horizontal = Math.abs(p.y - q.y) < 0.01; return { horizontal, at: horizontal ? p.y : p.x, lo: Math.min(horizontal ? p.x : p.y, horizontal ? q.x : q.y), hi: Math.max(horizontal ? p.x : p.y, horizontal ? q.x : q.y) }; }).filter((x) => x.hi - x.lo > STUB * 2);
   const clashes = (r: Route) => runs(r).some((x) => taken.some((t) => t.horizontal === x.horizontal && Math.abs(t.at - x.at) < LANE_SPACING / 2 && Math.min(t.hi, x.hi) - Math.max(t.lo, x.lo) > 0));
-  for (const e of [...live].sort((p, q) => p.id.localeCompare(q.id))) {
-    let r = route(e);
+  const cache = new Map<string, Route>();
+  /** the box a line can possibly occupy before it is routed: its two cards, widened by the farthest a detour can go */
+  const reachOf = (id: string): Rect | null => {
+    const e = byId.get(id); if (!e) return null;
+    const a = rects.get(e.from)!, b = rects.get(e.to)!;
+    const x = Math.min(a.x, b.x) - DETOUR_REACH, y = Math.min(a.y, b.y) - DETOUR_REACH;
+    return { x, y, w: Math.max(a.x + a.w, b.x + b.w) + DETOUR_REACH - x, h: Math.max(a.y + a.h, b.y + b.h) + DETOUR_REACH - y };
+  };
+  const route = (id: string): Route | null => {
+    const hit = cache.get(id); if (hit) return hit;
+    const e = byId.get(id); if (!e) return null;
+    let r = route1(e);
     if (r.detour) {
       const base = laneOf.get(e.id) ?? 0;
-      for (let k = 1; k <= 4 && clashes(r); k++) r = route(e, (base >= 0 ? base + k : base - k));
+      for (let k = 1; k <= 4 && clashes(r); k++) r = route1(e, base >= 0 ? base + k : base - k);
       taken.push(...runs(r));
     }
-    out.set(e.id, r);
+    cache.set(id, r);
+    return r;
+  };
+  return { route, reachOf, ids: live.map((e) => e.id) };
+}
+
+/**
+ * Where a line's name chip goes: on the line, as near its middle as it can be, where the chip covers NO card and no chip already
+ * placed. It slides along the line (both ways from the middle) and keeps clear of the two ends (the arrow and the card it enters).
+ * `within` (the window on screen): the chip goes where it can be SEEN — the free point nearest the middle of the line that is on screen,
+ * so a long line in focus whose middle is off screen still says what it is.
+ * Null when the line has no free stretch long enough: then the chip is not drawn rather than drawn over a card (the line keeps its
+ * own pattern, and the details name the relation).
+ */
+export function placeLabel(r: Route, size: { w: number; h: number }, avoid: Rect[], o: { step?: number; endGap?: number; pad?: number; within?: Rect } = {}): Pt | null {
+  const step = o.step ?? 6, pad = o.pad ?? 4;
+  const endGap = (o.endGap ?? 14) + Math.min(size.w, size.h) / 2;
+  const len = r.length;
+  if (len < endGap * 2) return null;
+  const box = (p: Pt): Rect => ({ x: p.x - size.w / 2 - pad, y: p.y - size.h / 2 - pad, w: size.w + 2 * pad, h: size.h + 2 * pad });
+  const rb = routeBounds(r);
+  const near = avoid.filter((a) => rectsMeet(a, { x: rb.x - size.w, y: rb.y - size.h, w: rb.w + 2 * size.w, h: rb.h + 2 * size.h }));
+  const half = len / 2;
+  for (let d = 0; d <= half - endGap; d += step) {
+    for (const at of d === 0 ? [half] : [half + d, half - d]) {
+      if (at < endGap || at > len - endGap) continue;
+      const p = pointAt(r.points, at);
+      const b = box(p);
+      if (o.within && !(b.x >= o.within.x && b.y >= o.within.y && b.x + b.w <= o.within.x + o.within.w && b.y + b.h <= o.within.y + o.within.h)) continue;
+      if (!near.some((a) => rectsMeet(a, b))) return p;
+    }
   }
-  return out;
+  return null;
 }
