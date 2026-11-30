@@ -258,6 +258,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-field__input--sm{min-block-size:var(--field-height-sm)}.mb-field__input--lg{min-block-size:var(--field-height-lg)}
 .mb-field__input:read-only:not(:disabled):not(select):not(button){background:var(--surface-sunken);border-color:var(--border-default)}
 .mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--field-height-md) * 2);line-height:var(--line-height-relaxed)}
+/* a numbered list in a Persian text counts in Persian digits (۱. ۲. ۳.), in an English one in Latin; the Markdown under it keeps
+   ASCII digits, the only ones CommonMark reads as a list (MarkdownImpl, markdownEdit.ts) */
+.mb-ol{list-style-type:decimal}.mb-ol:dir(rtl){list-style-type:persian}
+/* «پیش‌نمایش» of a structured text (MentionTextarea): the box steps aside, the text is shown as it will read, in the same place and height */
+.mb-field.is-preview>.mb-field__input--multi{display:none}
+.mb-md-preview{min-block-size:calc(var(--field-height-md) * 2)}
 .mb-field__input[dir=ltr]{font-family:var(--font-latin)}
 .mb-field__input::placeholder{color:var(--text-subtlest);opacity:1}
 /* a person's words take their direction LINE BY LINE (the Unicode bidi «first strong letter» rule, per paragraph): a Persian line

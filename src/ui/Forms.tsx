@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
+import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
@@ -68,9 +68,12 @@ export function TextField({ personal, label, hint, error, required, disabled, id
 /* ---------------- Textarea ---------------- */
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> {
   label: ReactNode; hint?: ReactNode; error?: ReactNode; forceState?: ForceState; personal?: boolean;
+  /** what sits right under the box, above the hint (the structure bar and its preview: MentionTextarea) */
+  below?: ReactNode;
+  ref?: Ref<HTMLTextAreaElement>;
 }
 
-export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, ...rest }: TextareaProps) {
+export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, ref, ...rest }: TextareaProps) {
   const auto = useId();
   const fid = id || auto;
   const [len, setLen] = useState(String(value ?? defaultValue ?? '').length);
@@ -78,11 +81,12 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
   return (
     <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter}>
       <textarea
-        id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
+        ref={ref} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
         className="mb-field__input mb-field__input--multi body" {...rest}
       />
+      {below}
     </FieldShell>
   );
 }

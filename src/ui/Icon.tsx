@@ -14,6 +14,7 @@ import {
   CircleDashed, FlaskConical, MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
+  Heading, Bold,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -85,6 +86,18 @@ const OutUpload = createLucideIcon('upload', [
   ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', key: 'ih7n3h' }],
 ]);
 
+// the two lists are drawn for an RTL text: the marker on the right, the lines to its left (lucide draws them LTR). Digits are
+// never mirrored, so «۱ ۲» is drawn again, not flipped (HIG «Right to left»: numbers keep their shape)
+const ListRtl = createLucideIcon('list-rtl', [
+  ['path', { d: 'M21 6h.01', key: 'd1' }], ['path', { d: 'M21 12h.01', key: 'd2' }], ['path', { d: 'M21 18h.01', key: 'd3' }],
+  ['path', { d: 'M3 6h13', key: 'l1' }], ['path', { d: 'M3 12h13', key: 'l2' }], ['path', { d: 'M3 18h13', key: 'l3' }],
+]);
+const ListOrderedRtl = createLucideIcon('list-ordered-rtl', [
+  ['path', { d: 'M3 6h11', key: 'l1' }], ['path', { d: 'M3 12h11', key: 'l2' }], ['path', { d: 'M3 18h11', key: 'l3' }],
+  ['path', { d: 'M18 6h1v4', key: 'n1' }], ['path', { d: 'M18 10h2', key: 'n1b' }],
+  ['path', { d: 'M20 18h-2c0-1 2-2 2-3s-1-1.5-2-1', key: 'n2' }],
+]);
+
 const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
@@ -98,6 +111,7 @@ const ICONS = {
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
+  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl,
 } as const;
 
 export type IconName = keyof typeof ICONS;
