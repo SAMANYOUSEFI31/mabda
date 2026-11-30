@@ -70,20 +70,20 @@ async function scenario(width, tag) {
   await goTab('حقیقت', 'حقیقت');
 
   step('tree: user node under «محتوا», rename a node of the default start, a note and «استخراج»');
-  await page.getByRole('button', { name: 'عملیات بخش محتوا و بازاریابی' }).click();
+  await page.getByRole('button', { name: 'کارهای بخش محتوا و بازاریابی' }).click();
   await page.getByRole('menuitem', { name: 'افزودن زیربخش' }).click();
   await page.getByLabel('نام بخش').fill('کمپین پاییز');
   await page.getByRole('button', { name: 'افزودن بخش' }).click();
   await page.getByRole('dialog').getByText('مربی دانش').first().waitFor(); // the Coach opens for the new node
   await page.keyboard.press('Escape');
   await page.getByRole('heading', { name: 'کمپین پاییز' }).waitFor();
-  await page.getByRole('button', { name: 'عملیات بخش برند و پیام' }).click();
+  await page.getByRole('button', { name: 'کارهای بخش برند و پیام' }).click();
   await page.getByRole('menuitem', { name: 'تغییر نام' }).click();
   await page.getByLabel('نام بخش').fill('هویت و پیام برند');
   await page.getByRole('button', { name: 'ذخیرهٔ نام' }).click();
   await page.getByRole('heading', { name: 'هویت و پیام برند' }).waitFor();
   // no node is locked: «حذف» of a node of the default start is an ordinary, enabled action
-  await page.getByRole('button', { name: 'عملیات بخش هویت و پیام برند' }).click();
+  await page.getByRole('button', { name: 'کارهای بخش هویت و پیام برند' }).click();
   assert.ok(await page.getByRole('menuitem', { name: 'حذف' }).isEnabled(), 'no node is locked');
   await page.keyboard.press('Escape');
   const campaign = page.locator('section', { has: page.getByRole('heading', { name: 'کمپین پاییز' }) }).last();
@@ -103,7 +103,7 @@ async function scenario(width, tag) {
   await shot('2-files', true);
 
   step('«درخواست برای ابزار دیگر» from the node: scope preselected, «همین‌جا جواب بده» answers through the chat route; the block goes to knowledge on a click');
-  await campaign.getByRole('button', { name: 'عملیات بخش کمپین پاییز' }).click(); // the node page has ONE main action; the rest is under «⋯»
+  await campaign.getByRole('button', { name: 'کارهای بخش کمپین پاییز' }).click(); // the node page has ONE main action; the rest is under «⋯»
   await page.getByRole('menuitem', { name: 'درخواست برای ابزار دیگر' }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('درباره کجا؟').waitFor();
@@ -121,7 +121,7 @@ async function scenario(width, tag) {
   await page.getByText(/[۰-۹]+ اعتبار/).first().waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: 'ساخت دارایی' }).click();
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).waitFor();
-  await page.getByText('ردپای دانش').first().waitFor({ timeout: 30000 });
+  await page.getByText('از چه ساخته شد').first().waitFor({ timeout: 30000 });
   await shot('4-asset-fresh');
   assert.equal(await page.getByText('به‌روز نیست', { exact: true }).count(), 0, 'nothing is stale yet');
 
@@ -155,7 +155,7 @@ async function scenario(width, tag) {
   const staleAfter = await page.getByText('این خروجی به‌روز نیست').count();
   console.log(`[${tag}]   stale before=${staleBefore} after=${staleAfter}`);
   await page.getByRole('tab', { name: /^همه \(/ }).click();
-  for (const b of await page.getByRole('button', { name: 'ردپای دانش و معیارها' }).all()) await b.click(); // the trail is a closed section
+  for (const b of await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).all()) await b.click(); // the trail is a closed section
   await page.getByText(/نسخهٔ ۲/).first().waitFor();
   await shot('8-after-rebuild', true);
 

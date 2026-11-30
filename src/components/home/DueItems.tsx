@@ -81,7 +81,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                     {/* three verdicts cover what can be concluded; what could not be concluded YET is not a fourth verdict but a later
                         look, like «هنوز فرض است» (decisions.md §۴۹) */}
                     {onTooEarly && <Button size="sm" variant="ghost" loading={busy === `t${o.id}`} onClick={() => run(`t${o.id}`, () => onTooEarly(o.id))}>هنوز زود است</Button>}
-                    {suggested && <p className="body-sm w-full text-text-subtle">علامت ✓ فقط خوانش حسابی اعداد است؛ داوری با توست.</p>}
+                    {suggested && <p className="body-sm w-full text-text-subtle">✓ فقط حساب عددهاست؛ داوری با خودت.</p>}
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-inline-xs">

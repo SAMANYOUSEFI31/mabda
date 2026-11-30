@@ -38,7 +38,7 @@ export const AroundPanel: React.FC<Props> = ({ object, around, allObjects, onOpe
 
   return (
     <div className="flex flex-col gap-stack-lg" role="region" aria-label="اطراف این مورد" data-testid="around">
-      <p className="body-sm text-text-subtle">هر چیزی که قطعاً به این مورد وصل است، یک‌جا: رابطه‌ها، فکرهایی که از آن نام برده‌اند، خروجی‌هایی که از آن ساخته شده‌اند و منبعش.</p>
+      <p className="body-sm text-text-subtle">هرچه به این وصل است، یک‌جا: رابطه‌ها، فکرهایی که از آن نام برده‌اند، خروجی‌هایش و منبعش.</p>
       {around.groups.map((g) => (
         <section key={g.id} className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label={g.title} data-testid={`around-${g.id}`}>
           <h4 className="label text-text-default">{g.title} ({formatNumber(g.items.length)})</h4>
@@ -81,7 +81,7 @@ const Related: React.FC<{ object: ContextObject; allObjects: ContextObject[]; co
   if (state.status === 'error') {
     return (
       <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="مرتبط‌های معنایی" role="alert" data-testid="around-related-error">
-        <p className="body text-text-default">پیشنهاد مورد مرتبط در دسترس نشد.</p>
+        <p className="body text-text-default">پیشنهادِ مورد مرتبط نیامد.</p>
         <div><Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={() => setAttempt((n) => n + 1)}>دوباره</Button></div>
       </section>
     );
@@ -91,7 +91,7 @@ const Related: React.FC<{ object: ContextObject; allObjects: ContextObject[]; co
     <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="مرتبط‌های معنایی" data-testid="around-related">
       <div className="flex flex-col gap-stack-xs">
         <h4 className="label text-text-default">مرتبط (پیشنهادی) ({formatNumber(state.items.length)})</h4>
-        <p className="body-sm text-text-subtle">فقط پیشنهاد است؛ هیچ رابطه‌ای ثبت نشده است.</p>
+        <p className="body-sm text-text-subtle">فقط پیشنهاد است؛ هنوز وصل نشده.</p>
       </div>
       <ul className="flex flex-col gap-stack-sm">
         {state.items.map((s) => {

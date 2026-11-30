@@ -28,7 +28,7 @@ interface Props {
   onOpenAssets?: () => void;
 }
 
-const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'حذف شد', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اعمالش عوض شد' };
+const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'حذف شد', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
 const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'danger', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
 
@@ -82,7 +82,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   const copy = async () => {
     if (!counted) return;
     try { await navigator.clipboard.writeText(toMarkdown(counted, p.nodes, title, formatNumber, outputs)); toast.show({ intent: 'success', message: 'کپی شد؛ هر جا خواستی بچسبان.' }); }
-    catch { toast.show({ intent: 'danger', message: 'کپی نشد. دوباره تلاش کن.' }); }
+    catch { toast.show({ intent: 'danger', message: 'کپی نشد. دوباره امتحان کن.' }); }
   };
   const open = (d: TruthDelta) => { const o = byId.get(d.id); if (o) { p.onClose(); p.onOpenObject(o); } };
   const days = compareDays(now);
@@ -104,7 +104,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   return (
     <Dialog
       open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'حقیقت چه عوض شد؟'}
-      description={whatIf ? 'حقیقت امروز در برابر وقتی همهٔ پیشنهادها و پیش‌نویس‌های منتظر تأیید شوند؛ هر کدام را می‌شود از این فرض بیرون گذاشت.' : 'دو لحظه را مقایسه کن؛ افزوده، حذف، تغییر و جابه‌جایی، بخش‌به‌بخش.'}
+      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو روز، بخش‌به‌بخش، چه اضافه، حذف یا عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -133,14 +133,14 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
           <NodePickerField label="کجا؟" nodes={p.nodes} value={scope} onChange={setScope} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
         </div>
 
-        {mode === 'approval' && !range && <Alert intent="info">هنوز تأییدی ثبت نشده که با آن مقایسه کنیم.</Alert>}
+        {mode === 'approval' && !range && <Alert intent="info">هنوز چیزی تأیید نکرده‌ای که با آن مقایسه شود.</Alert>}
         {mode === 'custom' && !range && <p className="body-sm text-text-subtle">هر دو روز را انتخاب کن.</p>}
 
         {result && range && (
           <div className="flex flex-col gap-stack-lg" aria-live="polite">
             {result.counts.total === 0 ? (
               <div className="rounded-control border border-border-subtle bg-surface-sunken p-inset-lg" data-testid="compare-empty">
-                <p className="body text-text-default">{mode === 'pending' ? 'چیزی در انتظار تأیید نیست؛ حقیقت همین است که هست.' : 'در این بازه چیزی عوض نشده است.'}</p>
+                <p className="body text-text-default">{mode === 'pending' ? 'چیزی منتظر تأیید نیست؛ حقیقت همین است که می‌بینی.' : 'در این بازه چیزی عوض نشده است.'}</p>
               </div>
             ) : (
               <>
@@ -179,7 +179,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     {mode === 'pending' && <Checkbox label="در این فرض بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
                                     {range && (() => { const why = reasonFor([d.id, d.before?.id ?? d.id, d.after?.id ?? d.id], p.changes, range.a, range.b); return why ? <p className="body-sm text-text-subtle" data-testid="change-reason">دلیل: {why}</p> : null; })()}
                                     {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{labelOf(p.nodes, d.before!.nodeId, '؟')}» به «{labelOf(p.nodes, d.after!.nodeId, '؟')}»</p>}
-                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا اعمال می‌شود.' : 'حالا فقط در همین بخش اعمال می‌شود.'}</p>}
+                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در همین بخش به کار می‌رود.'}</p>}
                                     {d.diff && d.before && d.after && <BeforeAfter before={`${d.before.title}\n${d.before.content}`} after={`${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}
                                     {d.kinds.includes('removed') && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}

@@ -5,11 +5,11 @@ const MESSAGES: Record<IntelligenceErrorKind, { message: string; retryable: bool
   bad_request: { message: 'درخواست نامعتبر است.', retryable: false },
   input_too_long: { message: 'متن از سقف مدل بلندتر است.', retryable: false },
   auth: { message: 'دسترسی به سرویس هوشمند رد شد.', retryable: false },
-  rate_limit: { message: 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره تلاش کن.', retryable: true },
-  timeout: { message: 'پاسخ سرویس به‌موقع نرسید. دوباره تلاش کن.', retryable: true },
+  rate_limit: { message: 'تعداد درخواست‌ها زیاد است. کمی بعد دوباره امتحان کن.', retryable: true },
+  timeout: { message: 'پاسخ سرویس به‌موقع نرسید. دوباره امتحان کن.', retryable: true },
   aborted: { message: 'درخواست لغو شد.', retryable: true },
-  provider: { message: 'سرویس هوشمند در دسترس نیست. دوباره تلاش کن.', retryable: true },
-  bad_output: { message: 'سرویس پاسخ معتبری برنگرداند. دوباره تلاش کن.', retryable: true },
+  provider: { message: 'سرویس هوشمند در دسترس نیست. دوباره امتحان کن.', retryable: true },
+  bad_output: { message: 'سرویس پاسخ معتبری برنگرداند. دوباره امتحان کن.', retryable: true },
 };
 
 /**

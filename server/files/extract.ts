@@ -23,9 +23,9 @@ export async function extractText(buf: Buffer, fileName: string): Promise<string
     }
   } catch (e) {
     if (e instanceof FileExtractError) throw e;
-    throw new FileExtractError('خواندن فایل ممکن نشد؛ ممکن است خراب یا رمزگذاری‌شده باشد.');
+    throw new FileExtractError('فایل خوانده نشد؛ شاید خراب یا رمزدار باشد.');
   }
   text = text.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
-  if (!text) throw new FileExtractError('متنی در فایل پیدا نشد (اگر اسکن‌شده است، ابتدا OCR کنید).');
+  if (!text) throw new FileExtractError('متنی در فایل پیدا نشد؛ اگر اسکن است، اول متنش را با OCR بیرون بکش.');
   return text;
 }

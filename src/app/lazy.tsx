@@ -65,7 +65,7 @@ class ChunkBoundary extends Component<{ children: ReactNode; compact?: boolean }
     return (
       <div className={this.props.compact ? 'fixed bottom-space-2 start-space-2 end-space-2 z-dialog mx-auto flex max-w-overlay-xs' : 'flex p-inset-lg'}>
         <Alert intent="danger" title="این بخش بار نشد" action={<Button size="sm" variant="secondary" onClick={() => { retryChunks(); this.setState({ failed: false }); }}>دوباره</Button>}>
-          اینترنت را بررسی کن و «دوباره» را بزن؛ کار و داده‌هایت سر جایشان هستند.
+          اینترنتت را نگاه کن و «دوباره» را بزن؛ نوشته‌هایت سر جایشان‌اند.
         </Alert>
       </div>
     );

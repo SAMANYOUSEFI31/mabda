@@ -73,7 +73,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   if (rows.length === 0) {
     return (
       <Card padding="md" id="proposal-inbox" className="flex flex-col justify-between gap-inline-md md:flex-row md:items-center" aria-label="صندوق پیشنهادها">
-        <p className="body text-text-subtle">صندوق پیشنهادها خالی است. هر چیزی که وارد کنی و هنوز تأیید نشده باشد اینجا منتظر تأیید تو می‌ماند.</p>
+        <p className="body text-text-subtle">پیشنهادی منتظر تو نیست. هرچه وارد کنی، تا تأییدش نکنی این‌جا می‌ماند.</p>
         {actions}
       </Card>
     );
@@ -87,7 +87,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
           {nested
             ? <h3 className="headline text-text-default">پیشنهادها ({formatNumber(pending.length)})</h3>
             : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
-          <p className="body-sm text-text-subtle">پیشنهادها، فایل‌ها و متن‌های واردشده اینجا می‌مانند. تا تأیید نکنی واقعیت نیستند و به‌عنوان واقعیت به هیچ ابزاری داده نمی‌شوند.</p>
+          <p className="body-sm text-text-subtle">تا تأییدشان نکنی، حقیقت نمی‌شوند و در هیچ خروجی به کار نمی‌روند.</p>
         </div>
         {actions}
       </div>
@@ -119,7 +119,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   )}
                   {!ctx.replaces && ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                      <span className="label-sm text-text-subtle">همین حوالی از قبل ثبت شده؛ ناسازگاری دارند؟</span>
+                      <span className="label-sm text-text-subtle">نزدیک به این از قبل داری؛ با هم می‌خوانند؟</span>
                       <ul className="flex flex-col gap-stack-xs">
                         {ctx.related.map((r) => (
                           <li key={r.id} className="body-sm text-text-default"><span className="label-sm">{r.title}:</span> {r.content.length > 140 ? `${r.content.slice(0, 140)}…` : r.content}</li>

@@ -145,7 +145,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
       onClose={onClose}
       size="lg"
       title={initial ? 'ویرایش جریان کار' : 'جریان کار سفارشی'}
-      description="هر جریان کار یک مشخصهٔ داده‌محور است: دانش لازم، خروجی‌های وابسته، معیار پذیرش و خط قرمز. خط قرمزهای تأییدشدهٔ فضای کار خودکار به‌عنوان خط قرمز اعمال می‌شوند."
+      description="بگو این خروجی چه دانشی لازم دارد، کی خوب است و چه خط قرمزهایی دارد. خط قرمزهای این فضا خودکار رعایت می‌شوند."
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
@@ -170,12 +170,12 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
           <Textarea label="توضیح (اختیاری)" rows={2} value={draft.description} onChange={(e) => set({ description: e.target.value })} />
         </Card>
 
-        {ctxEditor('required', 'دانش لازم', 'بدون این‌ها خروجی قابل‌اعتماد نیست؛ رادار جای خالی دنبالشان می‌گردد.')}
+        {ctxEditor('required', 'دانش لازم', 'بی این‌ها خروجی قابل اعتماد نیست؛ اگر نباشند، در «چه چیزی کم است» می‌آیند.')}
         {ctxEditor('suggested', 'دانش پیشنهادی', 'کیفیت را بالا می‌برند.')}
         {ctxEditor('optional', 'دانش اختیاری', 'اگر باشد استفاده می‌شود.')}
 
         <Card padding="lg" className="flex flex-col gap-stack-md">
-          <div><h4 className="headline text-text-default">خروجی‌ها و وابستگی‌ها</h4><p className="caption text-text-subtle">ترتیب اجرا از گراف وابستگی می‌آید؛ هر خروجی تا ساخته‌شدن وابستگی‌هایش قفل است.</p></div>
+          <div><h4 className="headline text-text-default">خروجی‌ها و وابستگی‌ها</h4><p className="caption text-text-subtle">هر خروجی تا خروجی‌هایی که به آن‌ها بسته است ساخته نشوند، قفل می‌ماند.</p></div>
           <Rows<DelItem>
             items={draft.deliverables} onChange={(next) => set({ deliverables: next })} addLabel="افزودن خروجی"
             add={() => ({ id: `del_${uid()}`, title: '', type: 'Asset', description: '', band: 'medium', dependsOn: [], criteria: lines(['']) })}
@@ -222,8 +222,8 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         </Card>
 
         <Card padding="lg" className="flex flex-col gap-stack-md">
-          <div><h4 className="headline text-text-default">خط قرمزها</h4><p className="caption text-text-subtle">قوانینی که هیچ خروجی نباید نقض کند. نقض هر کدام، خروجی را «تأییدنشده» می‌کند.</p></div>
-          <Rows<Line> items={draft.guardrails} onChange={(next) => set({ guardrails: next })} addLabel="افزودن خط قرمز" add={() => ({ uid: uid(), text: '' })} empty="خط قرمزی تعریف نشده؛ فقط خط قرمزهای تأییدشدهٔ فضای کار اعمال می‌شوند."
+          <div><h4 className="headline text-text-default">خط قرمزها</h4><p className="caption text-text-subtle">چیزهایی که هیچ خروجی نباید زیر پا بگذارد؛ اگر بگذارد، «تأییدنشده» می‌شود.</p></div>
+          <Rows<Line> items={draft.guardrails} onChange={(next) => set({ guardrails: next })} addLabel="افزودن خط قرمز" add={() => ({ uid: uid(), text: '' })} empty="خط قرمز جدایی ندارد؛ خط قرمزهای خود فضا رعایت می‌شوند."
             render={(g, p) => <TextField label="خط قرمز" value={g.text} onChange={(e) => p({ text: e.target.value })} />} />
         </Card>
 

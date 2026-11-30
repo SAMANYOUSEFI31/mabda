@@ -94,7 +94,7 @@ export function aroundOf(input: AroundInput): Around {
     { id: 'relations', title: 'رابطه‌ها و وابستگی‌ها', empty: 'به مورد دیگری وصل نیست.', items: rel },
     { id: 'thoughts', title: 'فکرهای باز دربارهٔ این', empty: 'فکر بازی دربارهٔ این نیست.', items: thoughtItems },
     { id: 'outputs', title: 'خروجی‌هایی که از این استفاده کرده‌اند', empty: 'هنوز در هیچ خروجی‌ای استفاده نشده.', items: outputItems },
-    { id: 'source', title: 'منبع', empty: 'منبعی ثبت نشده؛ یعنی خودت مستقیم نوشته‌ای.', items: sourceItems },
+    { id: 'source', title: 'منبع', empty: 'خودت مستقیم نوشته‌ای.', items: sourceItems },
   ];
   return { groups, total: groups.reduce((n, g) => n + g.items.length, 0) };
 }

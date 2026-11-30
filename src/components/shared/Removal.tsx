@@ -72,20 +72,20 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
       setImpact(r.impact);
       // what she wrote herself and may have pasted twice is ticked; an output she made keeps its text unless she says so
       setPicked({ notes: r.impact.copies.notes.map((n) => n.id), thoughts: r.impact.copies.thoughts.map((t) => t.id), sessions: r.impact.copies.sessions.map((c) => c.id), deliverables: [] });
-    }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته؛ دوباره تلاش کن.'); });
+    }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
   }, [workspaceId, object?.id]);
   if (!object) return null;
   const toggle = (k: 'notes' | 'thoughts' | 'sessions' | 'deliverables', id: string) => setPicked((p) => ({ ...p, [k]: p[k].includes(id) ? p[k].filter((x) => x !== id) : [...p[k], id] }));
   const run = async () => {
     setBusy(true);
-    try { onDone(await dataApi.purgeObject(workspaceId, object.id, picked)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره تلاش کن.'); } finally { setBusy(false); }
+    try { onDone(await dataApi.purgeObject(workspaceId, object.id, picked)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره امتحان کن.'); } finally { setBusy(false); }
   };
   const copies = impact?.copies;
   return (
     <Dialog
       alert size="md" open onClose={onClose} title={step === 1 ? `حذف دائمی «${object.title}»` : 'آخرین تأیید'}
-      description={step === 1 ? 'متن این مورد از همهٔ جاهای برنامه پاک می‌شود و برنمی‌گردد. اول ببین چه چیزی را لمس می‌کند.' : 'بعد از این، هیچ ردّی از متنش نمی‌ماند؛ فقط یک ردّ بی‌محتوا: «یک مورد حذف دائمی شد».'}
+      description={step === 1 ? 'متنش از همه‌جا پاک می‌شود و برنمی‌گردد. اول ببین به چه چیزهایی دست می‌زند.' : 'از متنش چیزی نمی‌ماند؛ فقط یک خط بی‌محتوا در تاریخچه: «یک مورد حذف دائمی شد».'}
       footer={step === 1
         ? <><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="secondary" disabled={!impact} onClick={() => setStep(2)}>ادامه</Button></>
         : <><Button variant="ghost" onClick={() => setStep(1)}>برگشت</Button><Button variant="danger" iconStart="Trash2" disabled={!ack} loading={busy} onClick={run}>حذف دائمی</Button></>}
@@ -107,7 +107,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
               <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="جاهای دیگری که همین متن هست" data-testid="purge-copies">
                 <h3 className="label text-text-default">همین متن جاهای دیگر هم هست</h3>
                 {copies.notes.map((n) => <Checkbox key={n.id} label={`خط‌های یادداشتِ بخش «${n.nodeLabel}» که این را می‌گویند (${formatNumber(n.lines)} خط) پاک شود`} checked={picked.notes.includes(n.id)} onChange={() => toggle('notes', n.id)} />)}
-                {copies.thoughts.map((t) => <Checkbox key={t.id} label={`${t.status === 'open' ? 'فکرِ باز' : 'فکرِ حل‌شده'} در بخش «${t.nodeLabel}» که این را می‌گوید (با همهٔ بازنگری‌هایش) پاک شود`} checked={picked.thoughts.includes(t.id)} onChange={() => toggle('thoughts', t.id)} />)}
+                {copies.thoughts.map((t) => <Checkbox key={t.id} label={`${t.status === 'open' ? 'فکرِ باز' : 'فکرِ حل‌شده'} در بخش «${t.nodeLabel}» که این را می‌گوید (با همهٔ ویرایش‌هایش) پاک شود`} checked={picked.thoughts.includes(t.id)} onChange={() => toggle('thoughts', t.id)} />)}
                 {copies.sessions.map((c) => <Checkbox key={c.id} label={`گفتگوی «${c.title}» حذف شود`} checked={picked.sessions.includes(c.id)} onChange={() => toggle('sessions', c.id)} />)}
                 {copies.deliverables.map((d) => <Checkbox key={d.id} label={`خروجی «${d.title}» که همین متن را دارد حذف شود`} checked={picked.deliverables.includes(d.id)} onChange={() => toggle('deliverables', d.id)} />)}
                 {copies.files.map((f) => <p key={f.id} className="body-sm text-text-subtle">فایل «{f.name}» هم این متن را دارد؛ از اینجا پاک نمی‌شود، آن را از بخش فایل‌ها حذف کن.</p>)}

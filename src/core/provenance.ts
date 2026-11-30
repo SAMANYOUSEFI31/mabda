@@ -33,7 +33,7 @@ export function provenanceOf(input: { objectId: string; objects: ContextObject[]
   const links: ProvenanceLink[] = [];
 
   // Mabda's own example says so first: it is never «خودت مستقیم نوشته‌ای»
-  if (o.provenance === 'Sample') links.push({ kind: 'source', text: 'نمونه‌ای است که مبدأ نوشته، نه تو؛ اگر متنش را بازنویسی کنی، مال خودت می‌شود' });
+  if (o.provenance === 'Sample') links.push({ kind: 'source', text: 'نمونه است، نه نوشتهٔ تو؛ اگر متنش را عوض کنی، مال خودت می‌شود' });
   const src = o.source;
   if (src?.kind === 'note' && src.noteId) {
     const note = input.notes.find((n) => n.id === src.noteId);

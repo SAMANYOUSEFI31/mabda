@@ -28,7 +28,7 @@ export const NodeReaderDialog: React.FC<Props> = ({ nodeId, nodes, objects, rela
       onClose={onClose}
       size="xl"
       title={node ? `سند: ${node.label}` : 'سند'}
-      description="همهٔ دانش فعال این بخش و زیرشاخه‌هایش، به همان شکلی که در خروجی‌ها و بسته‌ها می‌آید."
+      description="همهٔ دانش این بخش و زیربخش‌هایش، همان‌طور که در خروجی‌ها می‌رود."
       footer={<Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>}
     >
       <DocReader

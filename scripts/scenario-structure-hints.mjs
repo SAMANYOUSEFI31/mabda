@@ -124,7 +124,7 @@ try {
     console.log('   order:', titles.join(' | '));
     assert.deepEqual(titles, ['قیمت اشتراک تازه', 'قیمت بستهٔ هدیه تازه'], 'the upper section first even though the lower was added first');
     const sec = (await page.locator('section[aria-label="منتظر تو"]').innerText()).replace(/\s+/g, ' ');
-    assert.match(sec, /زیربخش‌ها از این ارث می‌برند؛ اول این را روشن کن/);
+    assert.match(sec, /زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن/);
     await shot('3-order');
 
     // ── ج

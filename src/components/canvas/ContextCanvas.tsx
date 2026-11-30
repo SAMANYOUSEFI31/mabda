@@ -92,11 +92,11 @@ const TIPS = [
   'یک کارت را انتخاب کن تا هرچه روی آن اثر دارد روشن شود. بقیهٔ امکان‌ها زیر «⋯» است.',
 ];
 const TIPS_THINKING = [
-  'فکرهایی که هنوز روی بوم نیامده‌اند در ستون «هنوز روی بوم نیامده»اند؛ بکش و هرجا خواستی بگذار. دابل‌کلیک روی فضای خالی یک یادداشت آزاد می‌سازد.',
+  'فکرهای تازه در ستون «هنوز روی بوم نیامده» منتظرند؛ بکش و هرجا خواستی بگذار. با دوبار کلیک روی جای خالی، یادداشت آزاد بنویس.',
 ];
 // the same tip for a finger: no double-click (a double tap zooms the page), the note comes from «⋯» like every other add on touch
 const TIPS_THINKING_TOUCH = [
-  'کارت را کمی نگه دار تا بلند شود، بعد بکش؛ بی‌حرکت رها کنی منویش باز می‌شود. فکرهایی که هنوز روی بوم نیامده‌اند در ستون «هنوز روی بوم نیامده»اند.',
+  'کارت را کمی نگه دار تا بلند شود، بعد بکش؛ اگر تکانش ندهی، منویش باز می‌شود.',
 ];
 const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
 
@@ -662,7 +662,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         await p.onOverride(opt.fromId, opt.toId, why || undefined);
         push({ label: 'کنار گذاشتن', undo: [{ type: 'removeOverride', objectId: opt.fromId, targetId: opt.toId }], redo: [{ type: 'addOverride', objectId: opt.fromId, targetId: opt.toId, reason: why }] });
       }
-      toast.show({ intent: 'success', message: opt.type === 'supersedes' ? 'جایگزین شد؛ مورد قبلی در تاریخچه می‌ماند.' : 'وصل شد. با «واگرد» برمی‌گردد.' });
+      toast.show({ intent: 'success', message: opt.type === 'supersedes' ? 'جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.' : 'وصل شد. با «واگرد» برمی‌گردد.' });
       setConnect(null); setConnectFrom(null); setConnectMode(false);
       setTimeout(() => box.current?.focus({ preventScroll: true }), 50); // so Ctrl+Z works right away
     } finally { setBusy(false); }
@@ -1126,7 +1126,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             {stageEmpty && (
               <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center p-inset-lg">
                 <div className="pointer-events-auto flex max-w-overlay-xs flex-col items-center gap-stack-sm text-center" data-no-pan="">
-                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است؛ یادداشت‌های آزاد را اینجا بچین و از «فهرست فکرها» برای ایده‌ها و سؤال‌های باز استفاده کن.' : onlyReview ? 'چیزی نیاز به بازبینی ندارد.' : 'هنوز چیزی برای نمایش در این چیدمان نیست.'}</p>
+                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. یادداشت‌های آزادت را این‌جا بچین.' : onlyReview ? 'چیزی نیاز به بازبینی ندارد.' : 'هنوز چیزی برای نمایش در این چیدمان نیست.'}</p>
                   <Button size="sm" variant="secondary" iconStart="Plus" onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
                 </div>
               </div>
@@ -1184,7 +1184,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           <div className="mt-stack-sm grid gap-stack-sm sm:grid-cols-2" data-testid="lineage-text">
             <section aria-label="بر این‌ها تکیه دارد"><h3 className="label text-text-default">بر این‌ها تکیه دارد</h3>{t.rests.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.rests.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">به چیزی تکیه ندارد.</p>}</section>
             <section aria-label="این‌ها بر آن تکیه دارند"><h3 className="label text-text-default">این‌ها بر آن تکیه دارند</h3>{t.affects.length ? <ul className="body-sm list-inside list-disc text-text-default">{t.affects.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="body-sm text-text-subtle">چیزی بر آن تکیه ندارد.</p>}</section>
-            {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">اگر این مورد تأیید شود، این‌ها نیاز به بازبینی می‌گیرند</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
+            {t.ifApproved.length > 0 && <section aria-label="اگر تأیید شود" className="sm:col-span-2"><h3 className="label text-text-default">اگر این تأیید شود، باید دوباره این‌ها را نگاه کنی</h3><ul className="body-sm list-inside list-disc text-text-default">{t.ifApproved.map((x) => <li key={x}>{x}</li>)}</ul></section>}
           </div>
         );
       })()}
@@ -1194,7 +1194,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
       {mode === 'thinking' && (
         <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت حقیقت را کنار فکرها بیاور"
-          description="همان کارتِ حقیقت است، نه کپی؛ اینجا فقط جایش را عوض می‌کنی و متنش از اینجا ویرایش نمی‌شود."
+          description="خودِ کارت حقیقت است، نه کپی؛ این‌جا فقط جایش را عوض می‌کنی."
           footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>بگذار روی بوم فکر</Button></>}>
           <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
         </Dialog>
@@ -1228,7 +1228,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       >
         {pending && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» واقعیت می‌شود و در بستهٔ دانش و خروجی‌های بعدی استفاده می‌شود.` : `«${pending.title}» دیگر واقعیت نیست و از خروجی‌های بعدی بیرون می‌رود.`}</p>
+            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» حقیقت می‌شود و از این به بعد در خروجی‌ها به کار می‌رود.` : `«${pending.title}» دیگر حقیقت نیست و در خروجی‌های بعدی به کار نمی‌رود.`}</p>
             <TextField label="دلیل (اختیاری)" hint="در تاریخچهٔ تغییرها ثبت می‌شود، نه در متن." value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
@@ -1261,7 +1261,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </Dialog>
 
       <Dialog open={!!fromItems} onClose={() => setFromItems(null)} size="sm" title={`ساخت بخش از ${formatNumber(picked.length)} مورد`}
-        description="بخش تازه ساخته می‌شود و این موارد در آن قرار می‌گیرند؛ متنشان عوض نمی‌شود و هر جابه‌جایی در تاریخچه می‌ماند."
+        description="یک بخش تازه ساخته می‌شود و این موردها به آن می‌روند؛ متنشان دست نمی‌خورد."
         footer={<><Button variant="ghost" data-cancel onClick={() => setFromItems(null)}>انصراف</Button><Button variant="primary" disabled={!fromItems?.label.trim() || picked.length === 0} loading={busy} onClick={async () => {
           if (!fromItems || !p.onSectionFromItems) return;
           setBusy(true);
@@ -1283,7 +1283,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }); setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
         {newNote && (
           <div className="flex flex-col gap-stack-md">
-            <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="این یادداشت در فهرست فکرها نمی‌آید و در خروجی‌ها و بسته‌ها نیست. برای ایده، سؤال یا فرض باز «افزودن فکر» را بزن." />
+            <Textarea label="یادداشت خام" rows={4} value={newNote.content} onChange={(e) => setNewNote({ ...newNote, content: e.target.value })} hint="یادداشت آزاد فقط روی بوم می‌ماند. برای ایده، سؤال یا فرض، «افزودن فکر» را بزن." />
             <NodePickerField label="به کدام بخش مربوط است؟" nodes={p.nodes} value={newNote.nodeId} onChange={(v) => setNewNote({ ...newNote, nodeId: v })} />
           </div>
         )}
@@ -1292,7 +1292,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="پیشنهاد به حقیقت">
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">یک «پیشنهاد» ساخته می‌شود؛ تا تأیید نکنی واقعیت نیست. یادداشت سر جایش می‌ماند.</p>
+            <p className="body text-text-default">یک پیشنهاد ساخته می‌شود و تا تأییدش نکنی حقیقت نیست. یادداشت هم سر جایش می‌ماند.</p>
             <div className="flex flex-wrap gap-inline-xs">{([['Fact', 'واقعیت'], ['Decision', 'تصمیم'], ['Constraint', 'خط قرمز']] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const id = toKnowledge; setToKnowledge(null); await p.onNoteToKnowledge(id, t); }}>{label}</Button>)}</div>
           </div>
         )}

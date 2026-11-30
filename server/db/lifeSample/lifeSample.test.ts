@@ -96,7 +96,7 @@ test('a failed rebuild leaves the previous sample whole and no half-built space'
   // a story that dies half-way: the repo refuses one write
   const orig = repo.createNote.bind(repo); let n = 0;
   repo.createNote = ((...a: Parameters<Repo['createNote']>) => { if (++n === 5) throw new Error('boom'); return orig(...a); }) as Repo['createNote'];
-  await assert.rejects(applyLifeSample(repo, u, NOW), /خطایی در سرور/);
+  await assert.rejects(applyLifeSample(repo, u, NOW), /مشکلی در سرور/);
   repo.createNote = orig;
   assert.deepEqual(repo.listWorkspaces(u).filter((w) => w.slug === 'life-sample').map((w) => w.id), [first.id]);
   assert.equal(repo.listObjects({ userId: u, workspaceId: first.id }).length, before);

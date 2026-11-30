@@ -24,7 +24,7 @@ export function BootScreen({ boot, currentWorkspaceId, loadError, reload, startu
         <div className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
           <ErrorState
             title="فضا باز نشد"
-            description="به سرور نرسیدیم. چیزی از نوشته‌هایت پاک نشده است؛ اتصال را بررسی کن و دوباره امتحان کن."
+            description="به سرور وصل نشد. نوشته‌هایت سر جایشان‌اند؛ اینترنتت را نگاه کن و دوباره امتحان کن."
             onRetry={() => void retry()}
             retrying={retrying}
             details={boot.message ?? loadError ?? undefined}

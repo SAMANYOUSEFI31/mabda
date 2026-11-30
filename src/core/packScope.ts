@@ -90,7 +90,7 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
   scope: 'مال بخش دیگری است',
   child: 'زیربخشی که انتخاب نشده',
   expired: 'قدیمی شده',
-  overridden: 'در این بخش اعمال نمی‌شود (کنار گذاشته شده)',
+  overridden: 'در این بخش به کار نمی‌رود (کنار گذاشته شده)',
   facet: 'بُعد دیگری دارد',
   status: 'تأییدنشده؛ تیکش نخورده',
   assumption: 'فرض است؛ تیکش نخورده',
@@ -104,7 +104,7 @@ export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 't
   const name = label(nodes, o.nodeId);
   switch (reason) {
     case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط برای «${name}» است (محدودهٔ اثر: فقط این بخش)` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
-    case 'child': return `در زیربخش «${name}» است؛ «با زیربخش‌ها» را روشن کن یا همان را تیک بزن`;
+    case 'child': return `در زیربخش «${name}» است؛ «با زیربخش‌ها» را روشن کن یا خودش را تیک بزن`;
     case 'expired': return `تا ${o.validUntil ?? 'تاریخی که گذشته'} معتبر بود`;
     case 'overridden': return extra?.overriddenByTitle ? `«${extra.overriddenByTitle}» آن را در این بخش کنار گذاشته` : 'در این بخش کنار گذاشته شده';
     default: return LEFT_REASON_FA[reason];
@@ -116,6 +116,6 @@ export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'
   const name = label(nodes, o.nodeId);
   const subs = nodes.some((n) => n.parentId === o.nodeId);
   return reachOf(o) === 'global'
-    ? 'این خط قرمز در همهٔ بسته‌ها و درخواست‌ها می‌آید، هر بخشی که باشند.'
+    ? 'این خط قرمز همه‌جا می‌آید، در هر بسته و درخواستی.'
     : `این خط قرمز فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
 }

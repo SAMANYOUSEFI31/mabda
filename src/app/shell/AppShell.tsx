@@ -67,7 +67,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
           {currentWorkspace.isDemo && (
             // in the page frame, like every page's header (§۵۳ ۹): its first word starts where the title under it starts
             <p className="mb-page-frame body-sm flex items-center justify-between gap-inline-sm text-text-subtle" data-testid="sample-note">
-              <span className="min-w-space-0">فضای نمونهٔ یک آدم فرضی؛ هرچه عوض کنی فقط همین‌جا می‌ماند.</span>
+              <span className="min-w-space-0">این فضای نمونهٔ یک آدم فرضی است؛ راحت دست ببر، فقط همین‌جا عوض می‌شود.</span>
               <Button size="sm" variant="ghost" iconStart="RotateCcw" className="shrink-0" onClick={() => setDemoConfirm(true)}>بازنشانی</Button>
             </p>
           )}

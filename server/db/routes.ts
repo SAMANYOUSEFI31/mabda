@@ -70,7 +70,7 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
     // anything that is not a known, explained refusal is a fault: it is reported (no user text: server/diagnostics.ts)
     if (!(err instanceof AiError) && !(err as { type?: string })?.type?.startsWith?.('entity.')) {
       deps.onServerError?.(req, err);
-      return void res.status(500).json({ error: { code: 'internal', message: 'کار انجام نشد: خطایی در سرور پیش آمد و گزارشش ثبت شد. دوباره تلاش کن.', retryable: true } });
+      return void res.status(500).json({ error: { code: 'internal', message: 'انجام نشد؛ مشکلی در سرور پیش آمد و گزارشش ثبت شد. دوباره امتحان کن.', retryable: true } });
     }
     const a = toAiError(err);
     res.status(a.kind === 'bad_request' ? 400 : a.kind === 'quota' ? 429 : a.kind === 'disabled' ? 503 : 502).json({ error: a.toInfo() });

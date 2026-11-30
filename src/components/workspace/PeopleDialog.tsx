@@ -57,7 +57,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           <Alert intent="success" title={`لینک «${fresh.name}» آماده است`}>
             <div className="flex flex-col gap-stack-sm">
               <TextField label="لینک شخصی" value={fresh.link} readOnly dir="ltr" onFocus={(e) => e.currentTarget.select()} />
-              <p>این لینک فقط همین حالا نشان داده می‌شود. آن را فقط برای همین نفر بفرست؛ هر کس آن را داشته باشد، دادهٔ او را می‌بیند. اگر گم شد، «لینک تازه» بزن.</p>
+              <p>این لینک فقط همین یک بار دیده می‌شود. فقط برای همین نفر بفرستش؛ هر کس داشته باشدش، دادهٔ او را می‌بیند. اگر گم شد، «لینک تازه» را بزن.</p>
               <div><Button variant="secondary" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void copy()}>{copied ? 'کپی شد' : 'کپی لینک'}</Button></div>
             </div>
           </Alert>
@@ -107,7 +107,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
         <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="backup-h">
           <div className="flex flex-col gap-stack-xs">
             <h3 id="backup-h" className="label text-text-default">پشتیبان کل داده‌ها</h3>
-            <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همهٔ افراد می‌دهد تا جای دیگری هم نگهش داری.</p>
+            <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). با این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همه می‌گیری تا جای دیگری هم داشته باشی.</p>
           </div>
           <div><Button variant="secondary" iconStart="Download" onClick={() => { window.location.href = ownerApi.backupUrl; }}>دانلود نسخهٔ کامل</Button></div>
         </section>

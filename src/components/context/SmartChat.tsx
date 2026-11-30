@@ -93,7 +93,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
     if (initialSessions.length > 0) {
       return initialSessions.map((sess) => ({
         ...sess,
-        messages: sess.messages.map((m) => (m.streaming ? { ...m, streaming: false, blocks: undefined, content: '', error: { kind: 'aborted' as const, message: 'درخواست ناتمام ماند. دوباره تلاش کن.', retryable: true } } : m)),
+        messages: sess.messages.map((m) => (m.streaming ? { ...m, streaming: false, blocks: undefined, content: '', error: { kind: 'aborted' as const, message: 'درخواست ناتمام ماند. دوباره امتحان کن.', retryable: true } } : m)),
       }));
     }
     const first = createInitialSession();
@@ -609,7 +609,7 @@ export const SmartChat: React.FC<SmartChatProps> = ({
               aria-label="پیام تو"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={ai.available ? 'دربارهٔ ایده‌ها، مشتری، قیمت‌گذاری یا استراتژی‌ات بنویس…' : 'هوش مصنوعی فعلاً در دسترس نیست؛ بعداً دوباره تلاش کن.'}
+              placeholder={ai.available ? 'دربارهٔ ایده‌ها، مشتری، قیمت‌گذاری یا استراتژی‌ات بنویس…' : 'هوش مصنوعی فعلاً در دسترس نیست؛ بعداً دوباره امتحان کن.'}
               disabled={isLoading || !ai.available}
               size="lg"
             />

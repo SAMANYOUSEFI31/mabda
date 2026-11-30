@@ -51,7 +51,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
   const question = stripAbout(item.text) || item.text;
   const title = (id: string) => p.objects.find((o) => o.id === id)?.title ?? id;
 
-  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); try { await fn(); } catch { setError('این کار انجام نشد. دوباره تلاش کن.'); } finally { setBusy(false); } };
+  const run = async (fn: () => Promise<void>) => { setBusy(true); setError(null); try { await fn(); } catch { setError('انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); } };
   const add = () => run(async () => { await p.onChangeNote(addOption(p.noteContent, item.endLine ?? item.line, draft, p.objects, p.nodes)); setDraft(''); });
   const others = chosen ? options.filter((o) => o.line !== chosen.line) : [];
   const ready = !!chosen && others.every((o) => (reasons[o.line] ?? '').trim());
@@ -69,7 +69,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={() => void (chosen ? confirm() : add())}>دوباره</Button>}>{error}</Alert>}
         {!chosen && (
           <>
-            {options.length === 0 && <p className="body text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. هر گزینه یک جملهٔ کوتاه است؛ دست‌کم دو تا بنویس تا بشود مقایسه کرد.</p>}
+            {options.length === 0 && <p className="body text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. دست‌کم دو گزینه بنویس، هرکدام یک جملهٔ کوتاه.</p>}
             {options.length > 0 && (
               <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2 xl:grid-cols-3" data-testid="decision-options">
                 {options.map((o, i) => (
@@ -82,7 +82,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
                     {aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').length > 0 && <p className="body-sm text-text-subtle">دربارهٔ: {aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').map((t) => t.label).join('، ')}</p>}
                     {conflicts[i].length > 0
                       ? <div className="flex flex-col gap-stack-xs" data-testid="option-conflict">{conflicts[i].map((c) => <Badge key={c.constraint.id} intent="warning" icon="TriangleAlert">با «{c.constraint.title}» تناقض دارد</Badge>)}<p className="body-sm text-text-subtle">{conflicts[i][0].reason}</p></div>
-                      : <p className="caption text-text-subtle">تناقض قطعی با خط قرمزهای این بخش پیدا نشد.</p>}
+                      : <p className="caption text-text-subtle">با خط قرمزهای این بخش تناقضی ندارد.</p>}
                     <div className="mt-stack-xs"><Button size="sm" variant="secondary" iconStart="Check" onClick={() => setChosen(o)}>این را انتخاب کن</Button></div>
                   </li>
                 ))}

@@ -72,7 +72,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     const n = nodes.find((x) => x.id === state.nodeId);
     if (!n) return null;
     return (
-      <Dialog open onClose={onClose} size="lg" title={`مربی دانش برای «${n.label}»`} description="سؤال روشن‌کننده، نمایش ابهام و پیشنهاد دانش؛ هیچ‌چیز بدون تأیید تو ثبت نمی‌شود." footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
+      <Dialog open onClose={onClose} size="lg" title={`مربی دانش برای «${n.label}»`} description="چند سؤال برای روشن شدن این بخش؛ بی‌تأیید تو چیزی ثبت نمی‌شود." footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
         <CoachPanel workspaceId={workspaceId} scope="node" nodeId={n.id} nodes={nodes} seedText={[n.label, n.description].filter(Boolean).join(': ')} onSaveProposals={onSaveProposals} onLedger={onLedger} />
       </Dialog>
     );
@@ -86,7 +86,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         onClose={onClose}
         size="sm"
         title={state.kind === 'create' ? (parent ? `بخش تازه زیر «${parent.label}»` : 'بخش اصلی تازه') : `تغییر نام «${node?.label ?? ''}»`}
-        description={state.kind === 'create' ? (state.thought ? 'فکر حل‌شده می‌شود؛ یادداشت اصلی بدون تغییر می‌ماند.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
+        description={state.kind === 'create' ? (state.thought ? 'فکر بسته می‌شود؛ یادداشت اصلی دست نمی‌خورد.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
         footer={
           <>
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
@@ -137,7 +137,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         onClose={onClose}
         size="sm"
         title={`جابه‌جایی «${node.label}»`}
-        description="دانش، یادداشت، فایل، رابطه و تاریخچهٔ این بخش (و زیربخش‌هایش) با آن می‌روند."
+        description="همهٔ محتوای این بخش و زیربخش‌هایش با آن می‌رود."
         footer={
           <>
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
@@ -156,7 +156,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
             </div>
           )}
           {effect && effect.sentences.length === 0 && <p className="body-sm text-text-subtle" data-testid="move-effect">دانشی از بیرون روی این بخش‌ها عوض نمی‌شود.</p>}
-          {effect && check.ok && target && <p className="body-sm text-text-subtle" data-testid="move-effect-boundary">این جابه‌جایی رابطه‌های وابستگی را تغییر نمی‌دهد و به‌تنهایی موردی را برای بازبینی یا خروجی‌ای را برای به‌روزرسانی علامت نمی‌زند؛ اما دانش مؤثر بر این بخش‌ها ممکن است عوض شود.</p>}
+          {effect && check.ok && target && <p className="body-sm text-text-subtle" data-testid="move-effect-boundary">چیزی «قدیمی» نمی‌شود؛ فقط ممکن است خط قرمزها و تصمیم‌هایی که از بالا به این بخش‌ها می‌رسند عوض شوند.</p>}
           {check.ok && target && <TextField label="دلیل (اختیاری)" value={moveReason} onChange={(e) => setMoveReason(e.target.value)} hint="در تاریخچه می‌ماند." />}
         </div>
       </Dialog>
@@ -179,7 +179,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
       onClose={onClose}
       size="md"
       title={`حذف «${node.label}»`}
-      description={empty ? undefined : 'چیزی بی‌صدا گم نمی‌شود: هر دو حالت برگشت‌پذیرند و بعد از حذف «واگرد» می‌آید.'}
+      description={empty ? undefined : 'چیزی گم نمی‌شود: هر دو راه برمی‌گردند و بعد از حذف «واگرد» هم هست.'}
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
@@ -191,12 +191,12 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     >
       <div className="flex flex-col gap-stack-md" data-testid="node-delete">
         {empty ? (
-          <p className="body text-text-default">این بخش خالی است و بدون هیچ اثری حذف می‌شود.</p>
+          <p className="body text-text-default">این بخش خالی است؛ حذفش روی چیزی اثر ندارد.</p>
         ) : (
           <>
             {hasBranch || content.objects > 0 || content.thoughts > 0 ? (
               <RadioGroup
-                legend="با محتوای این بخش چه کنیم؟" name="node-delete-mode" value={delMode} onChange={(v) => setDelMode(v as RemovalMode)}
+                legend="محتوای این بخش کجا برود؟" name="node-delete-mode" value={delMode} onChange={(v) => setDelMode(v as RemovalMode)}
                 options={[
                   { value: 'move', label: `محتوا و زیربخش‌ها به «${dest || 'جای دیگر'}» بروند` },
                   { value: 'archive', label: 'همهٔ این شاخه بایگانی شود' },

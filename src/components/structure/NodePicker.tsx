@@ -63,7 +63,14 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   // the main sections fit one screen, the current answer is in view with its context, and a search still reaches every level
   const folds = flat.length >= FOLD_FROM;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(value ? ancestorIds(nodes, value) : []));
-  const toggle = (v: string, to?: boolean) => setExpanded((e) => { const n = new Set(e); if (to ?? !n.has(v)) n.add(v); else n.delete(v); return n; });
+  // what she just unfolded is brought into view: its last sub-section first, then the section itself, so as many of its
+  // children as fit show under it and the section she tapped never leaves the screen (Finder, VS Code reveal)
+  const [unfolded, setUnfolded] = useState<string | null>(null);
+  const toggle = (v: string, to?: boolean) => {
+    const opening = to ?? !expanded.has(v);
+    setExpanded((e) => { const n = new Set(e); if (opening) n.add(v); else n.delete(v); return n; });
+    setUnfolded(opening ? v : null);
+  };
   const visible = (n: TreeNode) => parentChain(byId, n).every((p) => expanded.has(p.id));
   // the way to the current section stays unfolded when the current section (or where it stands) changes while the picker is open;
   // keyed by its place, not by `nodes`, so a parent that re-renders with a new array never re-opens what she folded
@@ -90,6 +97,31 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   const active = at >= 0 ? at : needle ? 0 : current;
   useEffect(() => { setActiveValue(needle ? rows[0]?.value ?? '' : value); }, [needle]); // eslint-disable-line react-hooks/exhaustive-deps
   const optionId = (i: number) => `${id}-o${i}`;
+  /** scrolls the row into the part of its scroller she can see: below the search when that is pinned at the panel's top */
+  const bring = (el: HTMLElement | null) => {
+    if (!el) return;
+    let box: HTMLElement | null = el.parentElement;
+    while (box && !(/(auto|scroll)/.test(getComputedStyle(box).overflowY) && box.scrollHeight > box.clientHeight + 1)) box = box.parentElement;
+    if (!box || box === document.body || box === document.documentElement) { el.scrollIntoView({ block: 'nearest' }); return; }
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const pin = box.querySelector<HTMLElement>('.mb-nodepicker__search');
+    const top = pin && getComputedStyle(pin).position === 'sticky' ? Math.max(b.top, pin.getBoundingClientRect().bottom) : b.top;
+    if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+    else if (r.top < top) box.scrollTop -= top - r.top;
+  };
+  useEffect(() => {
+    if (!unfolded) return;
+    // two frames: the held panel grows to its new height first (AnchoredPanel follows its content), then the rows are measured
+    let t = requestAnimationFrame(() => { t = requestAnimationFrame(() => {
+      const at = rows.findIndex((r) => r.value === unfolded);
+      let last = at;
+      while (last + 1 < rows.length && !rows[last + 1].extra && rows[last + 1].depth > rows[at].depth) last += 1;
+      if (last > at) bring(document.getElementById(optionId(last)));
+      bring(document.getElementById(optionId(at)));
+      setUnfolded(null);
+    }); });
+    return () => cancelAnimationFrame(t);
+  }, [unfolded]); // eslint-disable-line react-hooks/exhaustive-deps
   const focusRow = (i: number) => { const n = Math.max(0, Math.min(rows.length - 1, i)); if (rows[n]) setActiveValue(rows[n].value); document.getElementById(optionId(n))?.focus(); };
 
   // on open: the search (typing is the fastest way to a section in a long tree), else the current section; the current one is

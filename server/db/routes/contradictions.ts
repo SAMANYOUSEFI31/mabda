@@ -108,7 +108,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const b = body(req);
     const text = String(b.text ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متنی برای Coach نوشته نشده است.');
-    if (coachQuota(s).remaining <= 0) throw new AiError('quota', { message: 'سقف روزانهٔ مربی دانش پر شده است؛ فردا دوباره تلاش کن.', retryable: false });
+    if (coachQuota(s).remaining <= 0) throw new AiError('quota', { message: 'سقف روزانهٔ مربی دانش پر شده است؛ فردا دوباره امتحان کن.', retryable: false });
     const nodes = repo.listNodes(s);
     const nodeId = resolveNodeId(nodes, typeof b.nodeId === 'string' ? b.nodeId : undefined);
     const node = nodes.find((n) => n.id === nodeId);

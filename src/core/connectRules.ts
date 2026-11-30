@@ -5,7 +5,7 @@
  *   «بر آن تکیه دارد»   A depends_on B                (source A, target B)
  *   «روی آن اثر دارد»   B depends_on A                (the same relation, the other direction)
  *   «جایگزینِ آن است»   A supersedes B
- *   «اینجا اعمال نشود»  A overrides B   (the UI never says «استثنا»: forbidden-words list)                  (only when A sits in a sub-section of B's section)
+ *   «این‌جا به کار نرود»  A overrides B   (the UI never says «استثنا»: forbidden-words list)                  (only when A sits in a sub-section of B's section)
  * «ساخته‌شده از» and «تبدیل‌شده به» are written by the system (a thought converted, an output built) — never by hand: a hand-drawn
  * one could claim an origin that never happened.
  *
@@ -54,9 +54,9 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
     const notes: string[] = [];
     let blocked = base();
     if (!blocked && dep(from.id, to.id)) blocked = 'لازم نیست؛ این وابستگی از قبل هست.';
-    if (!blocked && dep(to.id, from.id)) notes.push('این دو حالا روی هم سوارند؛ با هم تصمیم گرفته می‌شوند.');
+    if (!blocked && dep(to.id, from.id)) notes.push('این دو حالا به هم بسته‌اند و با هم تصمیم گرفته می‌شوند.');
     if (!blocked) { const v = viaNote(from.id, to.id); if (v) notes.push(v); }
-    if (!blocked && (pending(from) || pending(to))) notes.push('یک سرش هنوز تأیید نشده؛ تا آن موقع پیشنهادی می‌ماند.');
+    if (!blocked && (pending(from) || pending(to))) notes.push('یکی از دو طرف هنوز تأیید نشده؛ تا آن موقع پیشنهاد می‌ماند.');
     return { choice, label, type: 'depends_on', fromId: from.id, toId: to.id, ...(blocked ? { blocked } : {}), ...(notes.length ? { note: notes.join(' ') } : {}) };
   };
   const replaces: ConnectOption = (() => {
@@ -64,7 +64,7 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
     if (!blocked && b.status !== 'Confirmed') blocked = 'فقط دانش تأییدشده را می‌شود جایگزین کرد.';
     if (!blocked && a.type !== b.type) blocked = 'جایگزین باید از همان نوع باشد.';
     if (!blocked && relationships.some((r) => r.type === 'supersedes' && r.sourceId === a.id && r.targetId === b.id)) blocked = 'لازم نیست؛ این جایگزینی از قبل هست.';
-    return { choice: 'replaces', label: `${A} جایگزین ${B} است`, type: 'supersedes', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `«${short(b.title)}» در تاریخچه می‌ماند ولی دیگر حاکم نیست.` }) };
+    return { choice: 'replaces', label: `${A} جایگزین ${B} است`, type: 'supersedes', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `«${short(b.title)}» در تاریخچه می‌ماند ولی دیگر به کار نمی‌رود.` }) };
   })();
   const options: ConnectOption[] = [dependsOn('relies'), dependsOn('affects'), replaces];
   // «استثنای آن است» only means something when A lives BELOW B: otherwise it is not offered at all (no dead button)

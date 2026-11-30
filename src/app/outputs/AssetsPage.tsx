@@ -76,7 +76,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           the title's «⋯» (PageHead) */}
       <PageHead
         title="خروجی‌ها" context={currentWorkspace.name}
-        info={{ term: 'خروجی‌ها', text: 'هر چه از حقیقت‌هایت برای جای دیگری ساختی یا فرستادی، با ردپایش اینجا می‌ماند؛ اگر حقیقتی که در آن بود عوض شود، می‌گوید.' }}
+        info={{ term: 'خروجی‌ها', text: 'هرچه از حقیقت‌هایت ساختی این‌جا می‌ماند؛ اگر حقیقتی که در آن هست عوض شود، خبرت می‌کند.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
         actions={[
           // the page's main job stays a button on a phone too (PageHead `pinned`); the answer's way back is also «افزودن › پاسخ ابزار»

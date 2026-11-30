@@ -45,7 +45,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   const facetNames = useMemo(() => [...new Set(objects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [objects]);
 
   const load = useCallback(async () => {
-    try { setPacks((await dataApi.listSavedPacks(workspaceId)).packs as PackRow[]); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); }
+    try { setPacks((await dataApi.listSavedPacks(workspaceId)).packs as PackRow[]); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); }
   }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
 
@@ -86,7 +86,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   return (
     <Dialog
       open onClose={onClose} size="xl" title="بسته‌های دانش"
-      description="یک‌بار بساز، با یک کلیک در هر ابزاری بچسبان. فقط دانش تأییدشده «واقعیت» است؛ فرض‌هایی که رویشان کار می‌کنی و گزینه‌های ردشده جدا و با دستور صریح می‌روند."
+      description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط حقیقت‌ها به‌عنوان حقیقت می‌روند؛ فرض‌ها جدا و با برچسب خودشان."
       footer={editing
         ? <><Button variant="ghost" data-cancel onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
         : <><Button variant="secondary" iconStart="Plus" onClick={() => setEditing({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
@@ -97,7 +97,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           <div className="flex flex-col gap-stack-md">
           <TextField label="نام بسته" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="مثلاً: برای نوشتن متن تبلیغ" />
           {editing.kind
-            ? <TextField label={`درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با دانش همان روز ساخته می‌شود؛ بخش اول دامنه است." />
+            ? <TextField label={`درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با دانش همان روز ساخته می‌شود." />
             : <Textarea label="دستور کوتاه همراه بسته (اختیاری)" rows={2} value={editing.instruction} onChange={(e) => setEditing({ ...editing, instruction: e.target.value })} placeholder="مثلاً: فقط از همین بسته کار کن و اگر چیزی کم بود بپرس." />}
           <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">برای کدام بخش‌ها؟ (هیچ‌کدام = کل درخت)</legend>
             <div className="grid grid-cols-1 gap-inline-xs">{flatten(nodes).map(({ node, depth }) => <Checkbox key={node.id} label={`${treeIndent(depth)}${node.label}`} checked={editing.selection.nodeIds.includes(node.id)} onChange={() => toggle('nodeIds', node.id)} />)}</div>
@@ -107,12 +107,12 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
               <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
             </fieldset>
           )}
-          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">چه چیزی علاوه بر دانش تأییدشده بیاید؟</legend>
-            <Checkbox label="فرض‌هایی که رویشان کار می‌کنی، از «فکر» (جدا، با دستور «واقعیت نیست»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
+          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از حقیقت‌ها، چه چیز دیگری بیاید؟</legend>
+            <Checkbox label="فرض‌هایی که رویشان کار می‌کنی (جدا، با برچسب «فرض»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
             <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
             <Checkbox label="نیازمند بررسی (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
           </fieldset>
-          <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} hint="اگر «محصول» را تیک بزنی، «آفر و قیمت‌گذاری» و بقیهٔ زیربخش‌هایش هم می‌آیند. بدون تیک فقط خود بخش (و آنچه از بالا به ارث می‌برد). بخش‌های هم‌سطح هیچ‌وقت نمی‌آیند." />
+          <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} hint="با تیک، زیربخش‌ها هم می‌آیند؛ بی‌تیک فقط خود بخش و آنچه از بخش‌های بالاتر می‌گیرد." />
           <p className="body-sm text-text-subtle">هر بخش می‌آورد: دانش خودش + آنچه از بخش‌های بالاتر به ارث می‌برد + خط قرمزهای «همه‌جا». آنچه در یک بخش کنار گذاشته شده، قدیمی‌شده‌ها، نمونه‌ها و یادداشت‌ها هرگز نمی‌آیند؛ فرض و پیشنهادی فقط با تیک و با برچسب «تأییدنشده».</p>
 
           </div>
@@ -140,7 +140,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
       ) : packs === null ? (
         <div className="flex justify-center p-inset-xl"><Spinner /></div>
       ) : packs.length === 0 ? (
-        <EmptyState title="هنوز بسته‌ای نساخته‌ای" description="یک بسته بساز: انتخاب بخش‌ها، بُعدها و یک دستور کوتاه؛ بعد فقط «کپی» را بزن." />
+        <EmptyState title="هنوز بسته‌ای نساخته‌ای" description="بخش‌ها و یک دستور کوتاه را انتخاب کن؛ از آن به بعد فقط «کپی» را بزن." />
       ) : (
         <ul className="flex flex-col gap-stack-sm" aria-label="بسته‌های ذخیره‌شده">
           {packs.map((p) => (

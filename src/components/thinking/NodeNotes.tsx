@@ -49,7 +49,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" data-notes-for={nodeId}>
       <div className="flex flex-wrap items-center gap-inline-sm">
         <span className="label text-text-default">یادداشت آزاد</span>
-        <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ در خروجی‌ها و بسته‌ها نمی‌آید</Badge>
+        <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge>
       </div>
 
       {rows.length > 0 && (
@@ -69,7 +69,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
                   <NoteLines content={n.content} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }} />
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
-                      <span className="body-sm text-text-subtle">این بخش بزرگ شده؛ تبدیل به بخش؟ متن اصلی یادداشت می‌ماند.</span>
+                      <span className="body-sm text-text-subtle">این تکه بزرگ شده؛ بخش جدایی شود؟ متن یادداشت سر جایش می‌ماند.</span>
                       <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={() => onSplit(n.id)}>تبدیل به بخش</Button>
                     </div>
                   )}
@@ -91,7 +91,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
         </ul>
       )}
 
-      <MentionTextarea label="یادداشت تازه" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder={managedEnabled ? 'هر چیزی که هنوز ساختار ندارد؛ بعداً می‌توانی «استخراج» کنی.' : 'هر چیزی که هنوز ساختار ندارد.'} hint="مادهٔ خام است: هر خطش را بعداً می‌شود فکر کرد (ایده، سؤال، فرض یا تصمیم باز). با @ نام یک دانش را بیاور." />
+      <MentionTextarea label="یادداشت تازه" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder={managedEnabled ? 'هر چیزی که هنوز شکل نگرفته؛ بعداً می‌شود از آن فکر و دانش بیرون کشید.' : 'هر چیزی که هنوز شکل نگرفته.'} hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک دانش نام ببر." />
       <div className="flex justify-end">
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>

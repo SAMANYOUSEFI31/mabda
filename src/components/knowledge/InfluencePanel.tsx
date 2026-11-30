@@ -44,21 +44,21 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         <Closed title="به چه چیزی وابسته است" count={shapedBy.dependencies.length}>
           {shapedBy.dependencies.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.dependencies.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">به مورد دیگری وابسته نیست.</p>}
         </Closed>
-        <Closed title="خط قرمزهایی که اینجا اعمال می‌شوند" count={shapedBy.constraints.length}>
+        <Closed title="خط قرمزهایی که این‌جا به کار می‌روند" count={shapedBy.constraints.length}>
           {shapedBy.constraints.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.constraints.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}</ul> : <p className="body-sm text-text-subtle">خط قرمزی در این بخش اثر ندارد.</p>}
         </Closed>
-        <Closed title="اینجا اعمال نشود" count={shapedBy.exceptions.length}>
+        <Closed title="این‌جا به کار نرود" count={shapedBy.exceptions.length}>
           {shapedBy.exceptions.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.exceptions.map((e) => (
             <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیربخش‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای یک بخش پایین‌تر کنار می‌گذارد.</>}
             </li>
-          ))}</ul> : <p className="body-sm text-text-subtle">جایی نیست که اعمال نشود.</p>}
+          ))}</ul> : <p className="body-sm text-text-subtle">همه‌جا به کار می‌رود.</p>}
         </Closed>
         <Closed title="آنچه از بخش بالاتر آمده" count={shapedBy.inputs.length}>
           {shapedBy.inputs.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.inputs.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}</ul> : <p className="body-sm text-text-subtle">چیزی از بخش‌های بالاتر نرسیده.</p>}
         </Closed>
-        <Closed title="چه چیزی روی آن سوار است" count={shapes.dependents.length}>
-          {shapes.dependents.length ? <ul className="flex flex-col gap-stack-xs">{shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">چیزی روی آن سوار نیست.</p>}
+        <Closed title="چه چیزی به آن بسته است" count={shapes.dependents.length}>
+          {shapes.dependents.length ? <ul className="flex flex-col gap-stack-xs">{shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">چیزی به آن بسته نیست.</p>}
         </Closed>
         <Closed title="خروجی‌های ساخته‌شده از آن" count={shapes.assets.length}>
           {shapes.assets.length ? <ul className="flex flex-col gap-stack-xs">{shapes.assets.map((d: GeneratedDeliverable) => (
@@ -84,7 +84,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         <Group title="خط قرمزهای مؤثر در این بخش" empty="خط قرمزی در این بخش اثر ندارد." count={shapedBy.constraints.length}>
           {shapedBy.constraints.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}
         </Group>
-        <Group title="جاهایی که اعمال نمی‌شود" empty="جایی نیست که اعمال نشود." count={shapedBy.exceptions.length}>
+        <Group title="جاهایی که به کار نمی‌رود" empty="همه‌جا به کار می‌رود." count={shapedBy.exceptions.length}>
           {shapedBy.exceptions.map((e) => (
             <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیرشاخه‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای بخشی پایین‌تر کنار گذاشته است.</>}
@@ -99,9 +99,9 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرپذیران">
         <div className="flex flex-col gap-stack-xs">
           <h3 className="title-3 text-text-default">چه چیزی از این اثر می‌گیرد؟</h3>
-          <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? ` (به‌جز ${shapes.scope.exceptNodeIds.slice(0, 3).map(label).join('، ')}${shapes.scope.exceptNodeIds.length > 3 ? '…' : ''} که این‌جا اعمال نمی‌شود)` : ''}</p>
+          <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? ` (به‌جز ${shapes.scope.exceptNodeIds.slice(0, 3).map(label).join('، ')}${shapes.scope.exceptNodeIds.length > 3 ? '…' : ''} که این‌جا به کار نمی‌رود)` : ''}</p>
         </div>
-        <Group title="تصمیم‌هایی که روی آن سوارند" empty="چیزی روی آن سوار نیست." count={shapes.dependents.length}>
+        <Group title="تصمیم‌هایی که به آن بسته‌اند" empty="چیزی به آن بسته نیست." count={shapes.dependents.length}>
           {shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}
         </Group>
         <Group title="خروجی‌های ساخته‌شده از آن" empty="خروجی‌ای از آن (یا از وابسته‌هایش) ساخته نشده." count={shapes.assets.length}>

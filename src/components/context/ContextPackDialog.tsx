@@ -32,16 +32,16 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
     setPack(null); setError(null); setCopied(false);
     dataApi.createPack(workspaceId, { specId: target.specId, deliverableId: target.deliverableId })
       .then((p) => { if (live) setPack(p); })
-      .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); });
+      .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
   }, [target, workspaceId]);
 
   const copy = async () => {
     if (!pack) return;
-    if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی انجام نشد؛ مرورگر اجازه نداد. متن را انتخاب و دستی کپی کن.' }); return; }
+    if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
     setCopied(true);
     track('action.pack-copy');
-    toast.show({ intent: 'success', message: 'بستهٔ دانش کپی شد. آن را در هر ابزاری که می‌خواهی بچسبان و بخواه طبق قالب جواب بدهد.' });
+    toast.show({ intent: 'success', message: 'بستهٔ دانش کپی شد؛ در هر ابزاری که می‌خواهی بچسبانش.' });
   };
 
   return (
@@ -50,7 +50,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       onClose={onClose}
       size="lg"
       title={`کپی برای استفاده در هر ابزار — ${target?.title ?? ''}`}
-      description="Markdown فشرده با دانش تأییدشده، جاهای خالی، معیارها و خط قرمزها و قالب پاسخی که ابزار باید رعایت کند."
+      description="متنی کوتاه با حقیقت‌ها، جاهای خالی و خط قرمزها، و شکل جوابی که می‌خواهی."
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
@@ -72,7 +72,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
             {pack.counts.guardrails > 0 && <Badge intent="neutral" icon={false}>{formatNumber(pack.counts.guardrails)} خط قرمز</Badge>}
           </div>
           <Textarea label="پیش‌نمایش بسته (فقط‌خواندنی)" rows={12} readOnly value={pack.markdown} className="code" />
-          <p className="caption text-text-subtle">وقتی جواب را از ابزار برگرداندی و وارد کردی، بخش‌های جواب به بلوک تبدیل می‌شوند و ردپای خروجی به همین بسته وصل می‌ماند.</p>
+          <p className="caption text-text-subtle">جواب ابزار را که برگرداندی، معلوم می‌ماند از همین بسته ساخته شده.</p>
         </div>
       )}
     </Dialog>

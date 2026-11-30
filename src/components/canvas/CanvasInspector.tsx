@@ -70,7 +70,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         <h3 className="title-3 text-text-default">{e.label}</h3>
         <p className="body text-text-default">«{titleOf(e.influencer)}» ← «{titleOf(e.influenced)}»</p>
         <p className="body-sm text-text-subtle">پیکان همیشه از اثرگذار به اثرپذیر می‌رود. {EDGE_ABOUT[e.kind]}</p>
-        {e.redundant && <p className="body-sm text-text-default" data-testid="edge-redundant">این خط لازم نیست؛ همین اثر از راه کارت‌های دیگر هم می‌رسد. می‌توانی آن را از «جزئیات» همان دانش برداری.</p>}
+        {e.redundant && <p className="body-sm text-text-default" data-testid="edge-redundant">این خط لازم نیست، چون از راه کارت‌های دیگر هم وصل است. می‌توانی از «جزئیات» همان دانش برش داری.</p>}
         {e.count > 1 && <p className="body-sm text-text-subtle">{formatNumber(e.count)} رابطه در این خط جمع شده‌اند.</p>}
         <div className="flex gap-inline-xs"><Button size="sm" variant="ghost" onClick={p.onClear}>بستن</Button></div>
       </div>
@@ -153,9 +153,9 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="title-3 text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد در این بخش؛ یک جعبهٔ دامنه است و ترتیب ندارد.</p></div>
   );
   if (item.kind === 'note') return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">یادداشت دانش نیست و در خروجی‌ها و بسته‌ها نمی‌آید.</p></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">یادداشت فقط روی بوم می‌ماند و در خروجی‌ها نمی‌رود.</p></div>
   );
   return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>نیاز به بازبینی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی (برای خوانایی یک‌جا جمع شده‌اند).` : 'خروجی ساخته‌شده از Context؛ با تغییر Context قدیمی می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>نیاز به بازبینی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی (برای خوانایی یک‌جا جمع شده‌اند).` : 'خروجی‌ای که از این دانش ساخته شده؛ اگر دانش عوض شود، «قدیمی» می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
   );
 };

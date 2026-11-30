@@ -42,12 +42,12 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
   const [dropOut, setDropOut] = useState<GeneratedDeliverable | null>(null);
   /** knowledge whose section is gone: where she wants it back (default: the server's nearest living section above) */
   const [dest, setDest] = useState<Record<string, string>>({});
-  const load = useCallback(async () => { try { setData(await dataApi.archive(workspaceId)); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); } }, [workspaceId]);
+  const load = useCallback(async () => { try { setData(await dataApi.archive(workspaceId)); setError(null); } catch (e) { setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } }, [workspaceId]);
   useEffect(() => { void load(); }, [load]);
   const nodeLabel = (id: string) => labelOf(nodes, id, DELETED_SECTION);
   const run = async (key: string, fn: () => Promise<unknown>, done: string) => {
     setBusy(key);
-    try { await fn(); toast.show({ intent: 'success', message: done }); await load(); onChanged(); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'انجام نشد؛ دوباره تلاش کن.' }); } finally { setBusy(null); }
+    try { await fn(); toast.show({ intent: 'success', message: done }); await load(); onChanged(); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.' }); } finally { setBusy(null); }
   };
   const archivedWs = workspaces.filter((w) => w.archivedAt);
   const counts = { knowledge: data?.objects.length ?? 0, removals: data?.removals.length ?? 0, outputs: data?.deliverables.length ?? 0, workspaces: archivedWs.length };
@@ -63,7 +63,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
 
   return (
     <>
-      <Dialog open onClose={onClose} size="lg" title="بایگانی" description="هرچه کنار گذاشته‌ای اینجاست. «برگردان» همه‌چیز را همان‌طور که بود برمی‌گرداند؛ «حذف دائمی» برنمی‌گردد."
+      <Dialog open onClose={onClose} size="lg" title="بایگانی" description="هرچه کنار گذاشته‌ای این‌جاست. «برگردان» همه‌چیز را مثل قبل برمی‌گرداند؛ «حذف دائمی» برنمی‌گردد."
         footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
         <div className="flex flex-col gap-stack-md">
           <SegmentedControl label="بخش بایگانی" value={section} onChange={(v) => setSection(v as Section)} items={[
@@ -73,7 +73,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
           {error && <Alert intent="danger">{error}</Alert>}
           {!data && !error && <div className="flex justify-center p-inset-xl"><Spinner /></div>}
           {data && section === 'knowledge' && (data.objects.length === 0
-            ? <EmptyState title="بایگانی دانش خالی است" description="دانشی که بایگانی می‌کنی اینجا می‌ماند؛ تاریخچه و منشأش سالم است." />
+            ? <EmptyState title="بایگانی دانش خالی است" description="دانشی که بایگانی کنی با همهٔ تاریخچه‌اش این‌جا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="دانش بایگانی‌شده" data-testid="archive-knowledge">
               {data.objects.map((o) => row(o.id,
                 <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
@@ -93,7 +93,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
                 <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0
-            ? <EmptyState title="خروجی بایگانی‌شده‌ای نیست" description="خروجی‌ای که بایگانی کنی از فهرست و از شمار «قدیمی» بیرون می‌رود و اینجا می‌ماند." />
+            ? <EmptyState title="خروجی بایگانی‌شده‌ای نیست" description="خروجی‌ای که بایگانی کنی از فهرست بیرون می‌رود و این‌جا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="خروجی‌های بایگانی‌شده">
               {data.deliverables.map((d: GeneratedDeliverable) => row(d.id, <span className="body text-text-default">{d.title}</span>, formatJalaliDate(d.archivedAt ?? d.createdAt),
                 <>
@@ -102,8 +102,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
                 </>))}
             </ul>)}
           {section === 'workspaces' && (archivedWs.length === 0
-            ? <EmptyState title="فضا بایگانی‌شده‌ای نیست" description="فضایی که بایگانی کنی از منو بیرون می‌رود و همهٔ داده‌اش می‌ماند." />
-            : <ul className="flex flex-col gap-stack-xs" aria-label="فضاهای کاری بایگانی‌شده">
+            ? <EmptyState title="فضای بایگانی‌شده‌ای نیست" description="فضایی که بایگانی کنی از منو بیرون می‌رود و همه‌چیزش این‌جا می‌ماند." />
+            : <ul className="flex flex-col gap-stack-xs" aria-label="فضاهای بایگانی‌شده">
               {archivedWs.map((w) => row(w.id, <><span className="body text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === w.id} onClick={() => run(w.id, async () => { onWorkspacesChange((await dataApi.archiveWorkspace(w.id, false)).workspaces); }, `«${w.name}» برگشت.`)}>برگردان</Button>
@@ -114,15 +114,15 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, workspaces, currentWorkspa
       </Dialog>
       <Dialog
         open={!!dropOut} onClose={() => setDropOut(null)} size="sm" alert title={dropOut ? `«${dropOut.title}» برای همیشه حذف شود؟` : ''}
-        description="این کار برگشت ندارد. اگر شاید دوباره لازمش داری، در بایگانی بماند."
+        description="این کار برنمی‌گردد. اگر شاید باز لازمش شود، بگذار در بایگانی بماند."
         footer={<><Button variant="ghost" onClick={() => setDropOut(null)}>بماند</Button><Button variant="danger" loading={!!dropOut && busy === `x${dropOut.id}`} onClick={async () => { const d = dropOut!; await run(`x${d.id}`, () => dataApi.deleteDeliverable(workspaceId, d.id), `«${d.title}» حذف شد.`); setDropOut(null); }}>حذف دائمی</Button></>}
       />
       <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />
       <DangerDialog
         open={!!deleteWs} onClose={() => setDeleteWs(null)} title={`حذف دائمی «${deleteWs?.name ?? ''}»`}
-        description="همهٔ دانش، یادداشت‌ها، خروجی‌ها، فایل‌ها و تاریخچهٔ این فضا برای همیشه پاک می‌شود."
+        description="همه‌چیز این فضا برای همیشه پاک می‌شود."
         confirmLabel="حذف دائمی فضا" typed={deleteWs && !deleteWs.isDemo ? { phrase: deleteWs.name, label: 'نام فضا' } : undefined} ack="می‌فهمم که این کار برنمی‌گردد"
-        onConfirm={async () => { if (!deleteWs) return; try { const r = await dataApi.deleteWorkspace(deleteWs.id, deleteWs.name); onWorkspacesChange(r.workspaces); setDeleteWs(null); toast.show({ intent: 'success', message: `«${deleteWs.name}» برای همیشه حذف شد.` }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره تلاش کن.' }); } }}
+        onConfirm={async () => { if (!deleteWs) return; try { const r = await dataApi.deleteWorkspace(deleteWs.id, deleteWs.name); onWorkspacesChange(r.workspaces); setDeleteWs(null); toast.show({ intent: 'success', message: `«${deleteWs.name}» برای همیشه حذف شد.` }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره امتحان کن.' }); } }}
       />
     </>
   );

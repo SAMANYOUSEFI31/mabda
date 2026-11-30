@@ -174,7 +174,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
     // a rebuild always rebuilds the asset it was clicked on (its own spec + mode), not whatever is selected on screen
     const found = isRebuild && rebuildTarget ? findSpec(rebuildTarget.workstreamId, rebuildTarget.deliverableId) : undefined;
     if (isRebuild && !found) {
-      toast.show({ intent: 'info', message: 'مشخصات این دارایی (جریان کار) پیدا نشد یا از گفتگو ساخته شده؛ بازسازی خودکار ندارد. دوباره بسازش.' });
+      toast.show({ intent: 'info', message: 'این خروجی دستور ساختش را ندارد و خودکار به‌روز نمی‌شود؛ دوباره بسازش.' });
       return;
     }
     const runSpec = found?.del ?? currentDeliverableSpec;
@@ -377,7 +377,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               <div className="flex flex-col gap-stack-sm" data-testid="readiness-line">
                 <p className="body text-text-default">
                   {todo.length === 0
-                    ? (managed ? 'همه‌چیز لازم را داریم؛ آمادهٔ ساخت است.' : 'همه‌چیز لازم را داریم؛ بسته آمادهٔ کپی است.')
+                    ? (managed ? 'همه‌چیز لازم هست؛ آمادهٔ ساخت است.' : 'همه‌چیز لازم هست؛ آمادهٔ کپی است.')
                     : `${managed ? 'برای ساخت بهتر' : 'برای نتیجهٔ بهتر'} ${formatNumber(todo.length)} چیز کم است${readiness.gaps.length > todo.length ? ` (${formatNumber(readiness.gaps.length - todo.length)} مورد دیگر در «چه چیزی کم است»)` : ''}؛ می‌توانی همین‌جا جواب بدهی${managed ? ' یا بدون آن‌ها بسازی' : ' یا بدون آن‌ها کپی کنی'}.`}
                 </p>
                 {todo.map((g) => (
@@ -404,7 +404,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                         <ul className="body-sm list-inside list-disc text-text-subtle">{currentSpec.guardrails!.map((g, idx) => <li key={idx}>{g}</li>)}</ul>
                       </>
                     )}
-                    <span className="body-sm text-text-subtle">خط قرمزهای تأییدشدهٔ فضای کار هم خودکار به‌عنوان خط قرمز بررسی می‌شوند.</span>
+                    <span className="body-sm text-text-subtle">خط قرمزهای این فضا هم خودکار بررسی می‌شوند.</span>
                   </div>
                   {managed && <div className="flex flex-col gap-stack-sm" role="group" aria-label="نحوهٔ اجرا">
                     <Switch
@@ -434,7 +434,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               {/* internal generation is frozen (MABDA_MANAGED_AI off): the step is the outside route — copy the pack, bring the text back */}
               {!managed && (
                 <div className="flex flex-col justify-between gap-inline-md border-t border-border-subtle pt-inset-lg sm:flex-row sm:items-center">
-                  <p className="body-sm text-text-subtle">دانش این خروجی را کپی کن و در هر ابزاری که می‌خواهی بچسبان؛ پاسخ ابزار را برگردان تا کنار بقیه نگه داری.</p>
+                  <p className="body-sm text-text-subtle">دانش این خروجی را کپی کن و در هر ابزاری بچسبان؛ جوابش را برگردان تا کنار بقیه بماند.</p>
                   <div className="flex flex-wrap items-center gap-inline-sm">
                     <Button variant="secondary" size="lg" iconStart="FolderInput" onClick={onOpenImport}>وارد کردن پاسخ ابزار دیگر</Button>
                     <Button variant="primary" size="lg" iconStart="Copy" disabled={lock.locked} onClick={() => onOpenPack({ specId: currentSpec.id, deliverableId: currentDeliverableSpec.id, title: currentDeliverableSpec.title })}>کپی برای استفاده در هر ابزار</Button>
@@ -452,7 +452,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                       {executionMode === 'auto' ? 'مبدأ خودش انتخاب کرد: ' : 'حالت انتخابی: '}{preview.plan.reason}
                     </span>
                   )}
-                  {!ai.available && previewState === 'idle' && <span className="body-sm text-text-subtle">هوش مصنوعی فعلاً در دسترس نیست؛ بعداً دوباره تلاش کن.</span>}
+                  {!ai.available && previewState === 'idle' && <span className="body-sm text-text-subtle">هوش مصنوعی فعلاً در دسترس نیست؛ بعداً دوباره امتحان کن.</span>}
                 </div>
                 {isGenerating ? (
                   <Button variant="secondary" size="lg" iconStart="X" onClick={() => abortRef.current?.abort()}>توقف</Button>
@@ -496,7 +496,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               onAddContextObject(newObj);
             }}
             onIgnoreGap={(gap) => {
-              toast.show({ intent: 'info', message: `جای خالی «${gap.label}» نادیده گرفته شد و مانع ادامهٔ روند نخواهد شد.` });
+              toast.show({ intent: 'info', message: `جای خالی «${gap.label}» نادیده گرفته شد و دیگر جلوی کار را نمی‌گیرد.` });
             }}
             onProceedAnyway={() => setActiveTab('create')}
           />

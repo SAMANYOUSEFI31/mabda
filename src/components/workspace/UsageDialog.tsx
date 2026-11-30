@@ -17,7 +17,7 @@ export const UsageDialog: React.FC<Props> = (props) => (props.open ? <Usage {...
 const Usage: React.FC<Props> = ({ onClose }) => {
   const [rows, setRows] = useState<UsageRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { dataApi.featureUsage().then((r) => setRows(r.rows)).catch((e) => setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.')); }, []);
+  useEffect(() => { dataApi.featureUsage().then((r) => setRows(r.rows)).catch((e) => setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.')); }, []);
   const s = rows ? summarizeUsage(rows) : null;
   return (
     <Dialog open onClose={onClose} size="lg" title="استفاده از امکانات" description="فقط شمارنده‌های همین نصب؛ هیچ متن یا دانشی ذخیره نمی‌شود. امکانی که سطح ۱ است و کسی بازش نمی‌کند، مهم‌ترین یافته است.">

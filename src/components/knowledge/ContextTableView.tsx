@@ -77,7 +77,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
     <section className="flex flex-col gap-stack-md">
       <div>
         <h2 className="title-3 text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
-        <p className="body-sm mt-stack-xs text-text-subtle">جستجو کن، بر اساس نوع، وضعیت یا بخش فیلتر کن و ببین هر مورد از کجا آمده.</p>
+        <p className="body-sm mt-stack-xs text-text-subtle">جستجو کن، با نوع، وضعیت یا بخش فیلتر کن و ببین هرکدام از کجا آمده.</p>
       </div>
 
       {/* a phone (round 3, «things that are filters should look like filters»): the search stays in view, the three or four
@@ -106,13 +106,13 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           label="نوع"
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'تمام انواع' }, ...CONTEXT_TYPE_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
         />
         <Select
           label="وضعیت"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
         {facetNames.length > 0 && (
           <Select
@@ -139,13 +139,13 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
           label="نوع"
           value={selectedType}
           onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'تمام انواع' }, ...CONTEXT_TYPE_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
         />
         <Select
           label="وضعیت"
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'تمام وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
+          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
         />
         {facetNames.length > 0 && (
           <Select

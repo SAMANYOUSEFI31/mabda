@@ -476,7 +476,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {saveFailed && (
           // the reason is in the toast; here, the one thing she needs to know: nothing she wrote is lost (§۵۳ ۲)
           <Alert intent="danger" title="ذخیره نشد؛ متن تو همین‌جا مانده است">
-            اگر همین مورد جای دیگری هم عوض شده بود، آن تغییر حالا در «نسخه‌ها» هست. اگر متن تو باید بماند، دوباره ذخیره کن.
+            شاید همین را جای دیگری هم عوض کرده باشی؛ آن نسخه در «نسخه‌ها» است. اگر متن همین‌جا را می‌خواهی، دوباره ذخیره کن.
           </Alert>
         )}
         {switchable && <AddKindSwitch value="truth" text={content} nodeId={nodePicked ? nodeId : undefined} onLeave={() => { dropUnsent(); onClose(); }} />}
@@ -493,7 +493,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {object?.draft && (
           <Alert intent="info" title="یک تغییر در انتظار تأیید داری">
             <div className="flex flex-col gap-stack-sm">
-              <p className="body-sm text-text-default">{onDraft ? 'بالا پیش‌نویس را ویرایش می‌کنی. تا تأیید نشود، خروجی‌ها و بسته‌ها متنِ تأییدشده را می‌بینند.' : 'بالا متن تأییدشده است، همان که خروجی‌ها و بسته‌ها می‌بینند. پیش‌نویس در برابرش:'}</p>
+              <p className="body-sm text-text-default">{onDraft ? 'بالا پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : 'بالا متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس کنارش:'}</p>
               {/* once she edits the draft the editor IS the draft: the before/after would show a text she is already changing */}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
@@ -535,7 +535,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>
           <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />
         </div>
-        {!typeTouched && content.trim() && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.'}</p>}
+        {!typeTouched && content.trim() && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوعش حدسی است؛ اگر درست نیست، عوضش کن.'}</p>}
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
         {!object && onWriteAsAssumption && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
@@ -548,7 +548,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
               <li key={sg.targetId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken p-inset-md">
-                <span className="body-sm text-text-default">{sg.fromNode ? `از بخش «${sg.fromNode}» به اینجا می‌رسد و از «${sg.because}» حرف می‌زند. به «${sg.title}» وابسته است؟` : sg.because ? `عنوان‌هایتان واژهٔ مشترک دارد (${sg.because}). به «${sg.title}» وابسته است؟` : `این متن به «${sg.title}» اشاره می‌کند؛ رابطهٔ «وابسته به» بسازم؟`} <span className="text-text-subtle">با ذخیره ثبت می‌شود و در تاریخچه می‌آید.</span></span>
+                <span className="body-sm text-text-default">{sg.fromNode ? `از بخش «${sg.fromNode}» به اینجا می‌رسد و از «${sg.because}» حرف می‌زند. به «${sg.title}» وابسته است؟` : sg.because ? `عنوان‌ها واژهٔ مشترک دارند (${sg.because}). به «${sg.title}» وابسته است؟` : `این متن به «${sg.title}» اشاره می‌کند؛ به آن وصلش می‌کنی؟`} <span className="text-text-subtle">با ذخیره ثبت می‌شود و در تاریخچه می‌آید.</span></span>
                 <span className="flex items-center gap-inline-xs">
                   <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>بساز</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => turnDown(sg.targetId)}>نه</Button>
@@ -575,7 +575,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               value={supersedeReason}
               onChange={(e) => setSupersedeReason(e.target.value)}
               placeholder="مثلاً: عدد تازه‌تری پیدا کردم"
-              hint="مورد قبلی پاک نمی‌شود؛ با رابطهٔ «جایگزین کرد» در تاریخچه می‌ماند."
+              hint="متن قبلی پاک نمی‌شود و در تاریخچه می‌ماند."
             />
           </Card>
         )}
@@ -583,7 +583,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-xs" data-testid="draft-choice">
             <SegmentedControl label="این تغییر" value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
             {object?.draft && !onDraft && !applyNow && <p className="body-sm text-text-default">این متن جای پیش‌نویسی را می‌گیرد که منتظر بود.</p>}
-            <p className="body-sm text-text-subtle">{applyNow ? 'متن تازه فوراً جای متن تأییدشده می‌نشیند و خروجی‌ها همین را می‌بینند.' : 'متن تأییدشده همان می‌ماند و خروجی‌ها و بسته‌ها هنوز آن را می‌بینند؛ وقتی پیش‌نویس را تأیید کنی جایش را می‌گیرد.'}</p>
+            <p className="body-sm text-text-subtle">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'تا پیش‌نویس را تأیید نکنی، همه‌جا متن فعلی به کار می‌رود.'}</p>
           </div>
         )}
         <div>
@@ -595,7 +595,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {type === 'Constraint' && (
           <div className="flex flex-col gap-stack-xs">
             <SegmentedControl label="محدودهٔ اثر این خط قرمز" value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: 'فقط این بخش و زیرشاخه‌ها' }]} />
-            <p className="body-sm text-text-subtle">{reach === 'global' ? 'در هر خروجی و گفتگو، در هر بخشی، خط قرمز است.' : 'فقط برای این بخش و زیربخش‌هایش خط قرمز است؛ بخش‌های دیگر آن را نمی‌بینند.'}</p>
+            <p className="body-sm text-text-subtle">{reach === 'global' ? 'در همهٔ بخش‌ها و همهٔ خروجی‌ها خط قرمز است.' : 'فقط برای این بخش و زیربخش‌هایش خط قرمز است؛ بخش‌های دیگر آن را نمی‌بینند.'}</p>
             <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach }, nodes)}</p>
           </div>
         )}
@@ -611,15 +611,15 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               </div>
             ))}
             {examples.length < EXAMPLE_LIMIT && <div><Button type="button" size="sm" variant="ghost" iconStart="Plus" onClick={() => setExamples((l) => [...l, { kind: l.some((x) => x.kind === 'good') ? 'bad' : 'good', text: '' }])}>افزودن مثال</Button></div>}
-            {examples.length > 0 && <p className="body-sm text-text-subtle">مثال‌ها کنار همین قاعده در خروجی‌ها و بسته‌ها می‌آیند تا مرزش روشن باشد.</p>}
+            {examples.length > 0 && <p className="body-sm text-text-subtle">مثال‌ها همراه این خط قرمز می‌روند تا مرزش روشن باشد.</p>}
           </div>
         )}
         {isEditing && !isSupersedingMode && reasonAllowed(object!.status) && (
-          <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="فقط برای ویرایش دانش تأییدشده است؛ در مسیر نسخه‌ها ثبت می‌شود، نه در متن. پیش‌نویس دلیل نمی‌گیرد." />
+          <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچهٔ نسخه‌ها می‌ماند، نه در متن." />
         )}
-        <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="بعد از این روز دیگر به هیچ خروجی و گفتگویی نمی‌رود؛ در تاریخچه می‌ماند." />
+        <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />
         <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">
-          <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="یک برچسب آزاد که از میان درخت می‌گذرد: «مخاطب سازمانی»، «فصل پاییز». Enter بزن." />
+          <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی دانش هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
           {facets.length > 0 && <div className="flex flex-wrap gap-inline-xs">{facets.map((f) => <Button personal key={f} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`حذف بُعد ${f}`} onClick={() => setFacets((l) => l.filter((x) => x !== f))}>{f}</Button>)}</div>}
           {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).slice(0, 8).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
         </div>
@@ -641,8 +641,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   ))}
                   <div><Button type="button" size="sm" variant="secondary" iconStart="Plus" onClick={() => setOptions((l) => [...l, { title: '', rejectedReason: '' }])}>افزودن گزینه</Button></div>
                 </div>
-                <TextField label="چه انتظاری داریم؟" value={expectation} onChange={(e) => setExpectation(e.target.value)} />
-                <DateField label="تاریخ بازبینی" value={reviewOn} onValueChange={(v) => setReviewOn(v)} hint="در بازبینی هفتگی می‌پرسیم «نتیجه چه شد؟»" />
+                <TextField label="چه انتظاری داری؟" value={expectation} onChange={(e) => setExpectation(e.target.value)} />
+                <DateField label="تاریخ بازبینی" value={reviewOn} onValueChange={(v) => setReviewOn(v)} hint="آن روز در بازبینی هفتگی می‌آید تا ببینی نتیجه چه شد." />
                 {metrics.length === 0 && <p className="body-sm text-text-subtle">{MX.expectationEmpty}</p>}
                 {metrics.length > 0 && (
                   <div className="flex flex-col gap-stack-sm" role="group" aria-label={MX.expectationField}>
@@ -663,15 +663,15 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {isEditing && object && onPatchObject && (
           <div className="flex flex-col gap-stack-xs">
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>کجا اعمال شود</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>کجا به کار برود</Button></div>
             {promote && (() => {
               const eff = scopeEffect(nodes, relationships ?? [], object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, new Date());
               const unchanged = promote.to === 'global' ? object.reach === 'global' : promote.to === object.nodeId && object.reach !== 'global';
               // a reason is asked only when the REACH changes (to or from «همه‌جا»); a plain move to another branch is tidying, like «در: …» above
               const reachChanges = promote.to === 'global' || object.reach === 'global';
               return (
-                <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا اعمال شود">
-                  <NodePickerField label="این دانش در کدام بخش خانه دارد؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="بالاتر = به بخش‌های بیشتری می‌رسد. هر دانش یک خانه دارد؛ برای چند بخش، اولین والد مشترکشان را انتخاب کن." />
+                <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا به کار برود">
+                  <NodePickerField label="این دانش مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : eff.sentence}</p>
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
                   <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال به این جا</Button></div>
@@ -688,7 +688,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <section className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" aria-label="فکرهای باز دربارهٔ این" data-testid="thoughts-about">
               <h4 className="label text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
               <ul className="flex flex-col gap-stack-xs">{about.slice(0, 5).map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
-              {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در فضای فکر</Button></div>}
+              {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در «فکر»</Button></div>}
             </section>
           );
         })()}
@@ -696,12 +696,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" role="group" aria-label="ارتباط با دانش دیگر" data-testid="relations">
             <RelationPicker
               label="بر چه تکیه دارد؟"
-              hint="اگر این مورد روی تصمیم یا دانش دیگری سوار است، آن را بگذار. با تغییرِ آن‌ها، این مورد و خروجی‌های ساخته‌شده از آن نیاز به بازبینی پیدا می‌کنند."
+              hint="اگر این به دانش دیگری بسته است، آن را بگذار تا با تغییرش خبردار شوی."
               options={candidates} selected={deps} onChange={setDeps} titleOf={(id) => titleOf?.(id) ?? id}
             />
             <RelationPicker
               label="روی چه اثر دارد؟"
-              hint="مواردی که به این تکیه دارند. با تغییرِ این مورد آن‌ها نیاز به بازبینی پیدا می‌کنند."
+              hint="دانش‌هایی که به این بسته‌اند؛ اگر این عوض شود، باید دوباره نگاهشان کنی."
               options={candidates} selected={effects} onChange={setEffects} titleOf={(id) => titleOf?.(id) ?? id}
             />
             {isEditing && object && redundantLinks(allObjects, [...relationships.filter((r) => !(r.type === 'depends_on' && r.sourceId === object.id)), ...deps.map((d) => ({ id: `tmp_${d}`, type: 'depends_on', sourceId: object.id, targetId: d }) as ContextRelationship)]).filter((l) => l.from === object.id && deps.includes(l.to)).map((l) => (
@@ -716,14 +716,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               const names = (ids: string[]) => `${ids.slice(0, 3).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')}${ids.length > 3 ? ` و ${formatNumber(ids.length - 3)} مورد دیگر` : ''}`;
               return (
                 <p className="body-sm text-text-subtle" data-testid="indirect-reach">
-                  {r.upstream.length ? `از راه‌های غیرمستقیم هم از ${names(r.upstream)} اثر می‌پذیرد. ` : ''}
-                  {r.downstream.length ? `از راه‌های غیرمستقیم روی ${names(r.downstream)} هم اثر می‌گذارد.` : ''}
+                  {r.upstream.length ? `غیرمستقیم هم از ${names(r.upstream)} اثر می‌پذیرد. ` : ''}
+                  {r.downstream.length ? `غیرمستقیم روی ${names(r.downstream)} هم اثر می‌گذارد.` : ''}
                 </p>
               );
             })()}
             {isEditing && (dependents.length > 0 || unit?.concurrent) && (
               <p className="body-sm text-text-subtle">
-                {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد (مستقیم یا غیرمستقیم) روی این مورد سوارند. ` : ''}
+                {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد، مستقیم یا غیرمستقیم، به این بسته‌اند. ` : ''}
                 {unit?.concurrent ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
                 {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${unit.blockedBy.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
               </p>
@@ -735,7 +735,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>نسخهٔ {formatNumber(object.version)}</Badge>
-              <span className="body-sm text-text-subtle">با هر ویرایش عنوان، متن یا نوع، شمارهٔ نسخه بالا می‌رود و خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند «به‌روز نیست» می‌شوند.</span>
+              <span className="body-sm text-text-subtle">هر ویرایش یک نسخهٔ تازه می‌سازد؛ خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند «به‌روز نیست» می‌شوند.</span>
             </div>
           </div>
         )}

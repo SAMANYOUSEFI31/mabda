@@ -103,7 +103,7 @@ try {
     assert.equal((await api('/workspaces/ws_demo/state')).relationships.filter((r) => r.sourceId === 'dm_tone' && r.type === 'depends_on').length, 0);
     await openPalette(); await type('لحن پاسخ به مشتری'); await page.keyboard.press('Enter');
     const dlg = page.getByRole('dialog');
-    await dlg.getByText(/این متن به «ساعت پاسخگویی» اشاره می‌کند؛ رابطهٔ «وابسته به» بسازم؟/).waitFor();
+    await dlg.getByText(/این متن به «ساعت پاسخگویی» اشاره می‌کند؛ به آن وصلش می‌کنی؟/).waitFor();
     assert.equal((await api('/workspaces/ws_demo/state')).relationships.filter((r) => r.sourceId === 'dm_tone' && r.type === 'depends_on').length, 0, 'nothing is linked by showing the chip');
     await shot('3-suggest');
     await dlg.getByRole('button', { name: 'بساز' }).click();

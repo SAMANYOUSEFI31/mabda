@@ -21,7 +21,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
   try {
     res = await fetch(`/api${path}`, { method, headers: body === undefined ? {} : { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), signal: deadline(15_000).signal });
   } catch {
-    throw new SessionError('به سرور نرسیدیم. اینترنت را بررسی کن و دوباره امتحان کن.', 'network');
+    throw new SessionError('به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', 'network');
   }
   const j = await res.json().catch(() => ({}));
   if (!res.ok) {

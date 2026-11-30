@@ -334,9 +334,9 @@ try {
       assert.ok(floor === 44 || width >= 768, `[${width}] a phone's touch target is ${floor}px, not 44`);
       assert.ok(hit >= floor, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
       await box.evaluate((b) => b.click());
-      await page.getByLabel('عملیات فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
+      await page.getByLabel('کار با فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
       await page.getByRole('button', { name: 'لغو انتخاب' }).click();
-      assert.equal(await page.getByLabel('عملیات فکرهای انتخاب‌شده').count(), 0);
+      assert.equal(await page.getByLabel('کار با فکرهای انتخاب‌شده').count(), 0);
     });
     await ctx.close();
   }

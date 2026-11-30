@@ -74,7 +74,7 @@ try {
   ].join('\n');
   await page.getByRole('button', { name: 'آوردن یا بردن دانش' }).first().click(); await page.getByRole('menuitem', { name: 'وارد کردن پاسخ ابزار دیگر' }).click();
   await page.getByRole('textbox', { name: 'پاسخ AI' }).fill(answer);
-  await page.getByRole('button', { name: 'تبدیل به بلوک' }).click();
+  await page.getByRole('button', { name: 'جدا کردن موردها' }).click();
   await page.getByText('بر اساس سرتیترها').waitFor();
   await page.getByText(/اصالت: .* حقیقت از/).waitFor();
   await shot('2-blocks');
@@ -99,14 +99,14 @@ try {
   step('confirm one suggestion: it becomes a fact; reject another');
   const item = (t) => page.locator('li', { has: page.getByText(t, { exact: true }) }).first();
   await item('بدون وعدهٔ درآمد').getByRole('button', { name: 'تأیید' }).click();
-  await page.getByText(/تأیید شد و حالا واقعیت است/).waitFor();
+  await page.getByText(/تأیید شد و حالا حقیقت است/).waitFor();
   await item('بودجهٔ ماهانه').getByRole('button', { name: 'رد' }).click();
   assert.equal(await page.getByText(/پیشنهاد منتظر تأیید توست/).count(), 0, 'both pasted proposals were resolved');
 
   step('the pasted asset is in the library with the pack lineage');
   await nav('خروجی‌ها');
   await page.getByText('جملهٔ موقعیت‌یابی', { exact: true }).first().waitFor();
-  await page.getByRole('button', { name: 'ردپای دانش و معیارها' }).first().click();
+  await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).first().click();
   await page.getByRole('button', { name: 'مشاهدهٔ ورودی‌ها' }).first().click().catch(() => {});
   await shot('5-asset-lineage', true);
   assert.deepEqual(errors, [], 'no page errors');

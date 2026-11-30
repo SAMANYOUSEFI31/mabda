@@ -111,7 +111,7 @@ const EarlierLife: React.FC<{ id: string; load: (id: string) => Promise<ContextC
   const [changes, setChanges] = useState<ContextChange[] | null>(null);
   const [failed, setFailed] = useState(false);
   React.useEffect(() => { let live = true; load(id).then((c) => { if (live) setChanges(c); }).catch(() => { if (live) setFailed(true); }); return () => { live = false; }; }, [id, load]);
-  if (failed) return <p className="body-sm text-text-subtle">تاریخچهٔ این مورد نیامد. یک بار ببند و دوباره باز کن.</p>;
+  if (failed) return <p className="body-sm text-text-subtle">تاریخچه‌اش نیامد. ببند و دوباره باز کن.</p>;
   if (!changes) return <p className="body-sm text-text-subtle">در حال آوردن…</p>;
   return <VersionHistoryView changes={changes} {...l} />;
 };

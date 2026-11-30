@@ -56,7 +56,7 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
       setHistory((h) => [...h, { role: 'user' as const, content: text.trim() }, { role: 'coach' as const, content: r.result.questions.join(' ') }].slice(-6));
       setSaved(0);
     } catch (e) {
-      setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته. دوباره تلاش کن.');
+      setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
     } finally { setBusy(false); }
   };
 
@@ -84,7 +84,7 @@ export const CoachPanel: React.FC<Props> = ({ workspaceId, scope, nodeId, nodes,
 
       <Textarea label="چه چیزی را می‌خواهی روشن کنی؟" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
       {!ai.judgmentsAvailable && (
-        <Alert intent="warning" title="هوش مصنوعی در دسترس نیست">بعداً دوباره تلاش کن.</Alert>
+        <Alert intent="warning" title="هوش مصنوعی در دسترس نیست">بعداً دوباره امتحان کن.</Alert>
       )}
       {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={ask}>دوباره</Button>}>{error}</Alert>}
       <div>

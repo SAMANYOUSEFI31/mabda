@@ -122,8 +122,8 @@ test('htmlToText: lists become bullets, tags are stripped, entities decoded once
 test('.pdf with a text layer is read; an empty or broken file is a clear Persian error', async () => {
   const r = await readDocument({ file: { name: 'a.pdf', buffer: makePdf('Pricing is monthly') } });
   assert.match(r.text, /Pricing is monthly/);
-  await assert.rejects(() => readDocument({ file: { name: 'b.pdf', buffer: Buffer.from('not a pdf') } }), /خواندن فایل ممکن نشد/);
-  await assert.rejects(() => readDocument({ file: { name: 'c.docx', buffer: Buffer.from('not a zip') } }), /خواندن فایل ممکن نشد/);
+  await assert.rejects(() => readDocument({ file: { name: 'b.pdf', buffer: Buffer.from('not a pdf') } }), /فایل خوانده نشد/);
+  await assert.rejects(() => readDocument({ file: { name: 'c.docx', buffer: Buffer.from('not a zip') } }), /فایل خوانده نشد/);
   await assert.rejects(() => readDocument({ file: { name: 'd.rtf', buffer: Buffer.from('x') } }), /فقط فایل/);
   await assert.rejects(() => readDocument({ text: '   \n ' }), /متنی/);
 });

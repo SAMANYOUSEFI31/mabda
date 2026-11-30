@@ -142,7 +142,7 @@ try {
     await account(`فکر ${width}`);
     await page.getByText(`خانه: فکر ${width}`).waitFor();
     await nav('حقیقت', 'حقیقت');
-    await page.getByRole('button', { name: 'عملیات بخش کارگاه' }).first().evaluate((n) => n.click());
+    await page.getByRole('button', { name: 'کارهای بخش کارگاه' }).first().evaluate((n) => n.click());
     await page.getByRole('menuitem', { name: 'جابه‌جایی…' }).click();
     await page.getByRole('dialog').getByLabel('کجا برود؟').click(); await page.getByRole('dialog', { name: 'کجا برود؟' }).getByRole('button', { name: 'سطح اصلی (بخش اصلی)' }).click();
     await page.getByTestId('move-effect').getByText(/«بدون تخفیف آفر»/).waitFor();

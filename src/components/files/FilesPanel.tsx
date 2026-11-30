@@ -70,7 +70,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
         <div className="flex flex-col gap-stack-xs">
           <h2 className="title-3 text-text-default">فایل‌ها</h2>
           <p className="body-sm text-text-subtle">
-            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'txt، md، pdf و docx تا ۲۵ مگابایت. فایل‌ها کنار دانشت نگه داشته می‌شوند.'}
+            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'txt، md، pdf و docx تا ۲۵ مگابایت؛ کنار دانشت می‌ماند.'}
           </p>
         </div>
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
@@ -130,7 +130,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
 
       <DangerDialog
         open={!!pendingDelete} onClose={() => setPendingDelete(null)} title={`حذف «${pendingDelete?.name ?? ''}»`}
-        description="فایل و متن پردازش‌شده‌اش پاک می‌شود. دانشی که از آن ساخته شده می‌ماند و منبعش را نگه می‌دارد. این کار برنمی‌گردد؛ اگر لازم شد دوباره بارگذاری کن."
+        description="فایل پاک می‌شود و برنمی‌گردد، ولی دانشی که از آن ساخته‌ای می‌ماند. اگر باز لازم شد، دوباره بارگذاری‌اش کن."
         confirmLabel="حذف فایل"
         onConfirm={async () => { const f = pendingDelete; if (!f) return; setPendingDelete(null); await run(f.id, () => onDelete(f.id)); }}
       />

@@ -124,7 +124,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
         </div>
         {flat.length === 0 && (
             <div className="flex flex-col items-start gap-stack-sm" role="status">
-              <p className="body text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'هر چیزی را با چند حرف پیدا کن یا یک فرمان را اجرا کن. یادداشت‌ها فقط برای پیدا کردن‌اند و به هیچ ابزاری فرستاده نمی‌شوند.'}</p>
+              <p className="body text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'با چند حرف هر چیزی را پیدا کن یا یک کار را انجام بده.'}</p>
               {query.trim() && onAddThought && <Button size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => { onAddThought(query.trim()); onClose(); }}>افزودن به‌عنوان فکر</Button>}
             </div>
           )}

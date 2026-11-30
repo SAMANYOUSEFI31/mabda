@@ -58,15 +58,15 @@ function headOf(start: ContextObject, byId: Map<string, ContextObject>): Context
 export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string): StaleReason | null {
   const obj = byId.get(used.id);
   if (!obj) {
-    return { kind: 'removed', objectId: used.id, title: used.id, usedVersion: used.version, message: 'یکی از دانش‌های استفاده‌شده دیگر وجود ندارد.' };
+    return { kind: 'removed', objectId: used.id, title: used.id, usedVersion: used.version, message: 'یکی از دانش‌هایی که در آن به کار رفته دیگر نیست.' };
   }
   // a working assumption the output carried (it lives in «فکر»; the engines see it flagged), reviewed since: say which way
   if (obj.assumption && obj.status === 'Superseded' && obj.supersededById) {
     const head = headOf(obj, byId);
-    return { kind: 'superseded', objectId: obj.id, currentId: head.id, title: head.title, usedVersion: used.version, currentVersion: head.version, message: `فرض «${obj.title}» بازبینی شد و درست بود؛ حالا واقعیت «${head.title}» است.` };
+    return { kind: 'superseded', objectId: obj.id, currentId: head.id, title: head.title, usedVersion: used.version, currentVersion: head.version, message: `فرض «${obj.title}» درست بود و حالا حقیقتِ «${head.title}» است.` };
   }
   if (obj.assumption && obj.status === 'Archived') {
-    return { kind: 'archived', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `فرض «${obj.title}» بازبینی شد و غلط بود.` };
+    return { kind: 'archived', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `فرض «${obj.title}» غلط بود.` };
   }
   if (obj.status === 'Superseded') {
     const head = headOf(obj, byId);
@@ -96,7 +96,7 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   // the text is the same but the item now stands in another section: what it governs changed (a change of «همه‌جا» / reach or of
   // the date already bumps the version above). Only outputs that recorded the place can tell.
   if (used.nodeId && obj.nodeId && used.nodeId !== obj.nodeId) {
-    return { kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, nodeId: obj.nodeId, message: `«${obj.title}» به بخش دیگری منتقل شد.` };
+    return { kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, nodeId: obj.nodeId, message: `«${obj.title}» به بخش دیگری رفت.` };
   }
   // the same section, but the section itself moved elsewhere in the tree (its parents changed)
   if (used.place && place && obj.nodeId) {
@@ -122,7 +122,7 @@ function dependencyReason(used: UsedContextRef, byId: Map<string, ContextObject>
   const depTitle = dep ? (dep.supersededById ? byId.get(dep.supersededById)?.title ?? dep.title : dep.title) : last.id;
   return {
     kind: 'dependency_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, dependencyId: last.id, changedAt: last.at,
-    message: `«${obj.title}» به «${depTitle}» وابسته است و «${depTitle}» تغییر کرده؛ هنوز بازبینی نشده.`,
+    message: `«${obj.title}» به «${depTitle}» وابسته است و «${depTitle}» عوض شده و هنوز نگاهش نکرده‌ای.`,
   };
 }
 

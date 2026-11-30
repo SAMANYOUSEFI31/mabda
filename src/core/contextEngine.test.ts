@@ -98,7 +98,7 @@ test('detectContradictions identifies opposing decisions and price violations', 
 
   const contradictions = detectContradictions(conflictingObjects);
   assert.equal(contradictions.length, 1);
-  assert.match(contradictions[0].reason, /تناقض با مرز قیمت‌گذاری/);
+  assert.match(contradictions[0].reason, /«تخفیف نداریم»/);
 });
 
 const obj = (over: Partial<ContextObject>): ContextObject => ({
@@ -198,11 +198,11 @@ test('CORE-12: a high score with a Proposed or ambiguous required item never say
   const all = ['a', 'b', 'c', 'd', 'e'].map((k) => obj({ id: k, title: k, content: k, slotKey: k, status: 'Confirmed' }));
   const full = calculateReadinessAndGaps(spec, all);
   assert.equal(full.status, 'ready'); assert.equal(full.fullyConfirmed, true); assert.equal(full.confirmedCount, 5);
-  assert.match(full.summary, /تمام/);
+  assert.match(full.summary, /هر \d+ چیز اصلی تأیید شده/);
   // one Proposed: 4.3 / 5 = 86% → still «ready», but not «all confirmed»
   const one = calculateReadinessAndGaps(spec, all.map((o) => (o.id === 'e' ? { ...o, status: 'Proposed' as const } : o)));
   assert.equal(one.status, 'ready'); assert.equal(one.fullyConfirmed, false); assert.equal(one.confirmedCount, 4);
-  assert.doesNotMatch(one.summary, /تمام|آمادگی کامل/);
+  assert.doesNotMatch(one.summary, /هر \d+ چیز اصلی|تمام|آمادگی کامل/);
   // three Proposed: the weighted 2.9 is not «3 confirmed»
   const three = calculateReadinessAndGaps(spec, all.map((o) => (['c', 'd', 'e'].includes(o.id) ? { ...o, status: 'Proposed' as const } : o)));
   assert.equal(three.confirmedCount, 2);

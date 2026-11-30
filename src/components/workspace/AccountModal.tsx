@@ -45,14 +45,14 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
           <Card padding="lg" className="flex flex-col gap-stack-xs">
             <span className="label text-text-default">داده‌های تو کجاست؟</span>
             <p className="body-sm text-text-subtle">
-              دانش، یادداشت‌ها و خروجی‌هایت در پایگاه‌دادهٔ همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود. هیچ‌چیز خودکار به جای دیگری فرستاده نمی‌شود؛ بسته‌های دانش را خودت کپی می‌کنی و یادداشت‌های آزاد هرگز در آن‌ها نمی‌آیند.
+              هرچه می‌نویسی روی سرور همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود. چیزی خودکار جایی فرستاده نمی‌شود؛ هر متنی را خودت کپی می‌کنی.
             </p>
           </Card>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
             <div className="flex flex-col gap-stack-xs">
               <span className="label text-text-default">پشتیبان‌گیری و خروجی داده</span>
-              <p className="body-sm text-text-subtle">پشتیبان همهٔ این فضا را در یک فایل می‌دهد: دانش با همهٔ نسخه‌ها، فکرها، رابطه‌ها، تغییرها، بوم، فایل‌ها و عددها. برگرداندن پشتیبان همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
+              <p className="body-sm text-text-subtle">همهٔ این فضا را در یک فایل می‌گیری. برگرداندنش همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
             </div>
             <Button variant="secondary" iconStart="Download" fullWidth onClick={onExportAllData}>پشتیبان کامل «{currentWorkspace.name}»</Button>
             <Button variant="secondary" iconStart="Upload" fullWidth disabled={restoring} onClick={() => fileRef.current?.click()}>{restoring ? 'در حال برگرداندن…' : 'برگرداندن از فایل پشتیبان…'}</Button>
@@ -71,7 +71,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
             <div className="flex flex-col gap-stack-xs">
               <span className="label text-text-default">بایگانی و حذف</span>
-              <p className="body-sm text-text-subtle">بایگانی برمی‌گردد و تاریخچه را نگه می‌دارد؛ «حذف دائمی» برنمی‌گردد.</p>
+              <p className="body-sm text-text-subtle">بایگانی برمی‌گردد؛ «حذف دائمی» نه.</p>
             </div>
             <Button variant="secondary" iconStart="Archive" fullWidth onClick={() => { onClose(); onOpenArchive(); }}>بایگانی و حذف‌های اخیر</Button>
             <Button variant="secondary" iconStart="Archive" fullWidth onClick={async () => { await onArchiveWorkspace(); closeAll(); }}>بایگانی فضا «{currentWorkspace.name}»</Button>
@@ -90,13 +90,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
       <DangerDialog
         open={isOpen && confirm === 'workspace'} onClose={() => setConfirm(null)} title={`حذف دائمی «${currentWorkspace.name}»`}
-        description="همهٔ دانش، یادداشت‌ها، خروجی‌ها، فایل‌ها، بسته‌ها و تاریخچهٔ همین فضا از مبدأ پاک می‌شود و دیگر برنمی‌گردد. اگر مبدأ آنلاین است، نسخه‌های پشتیبان روزانهٔ سرور آن را تا ۱۴ روز نگه می‌دارند و بعد خودبه‌خود پاک می‌شوند؛ نسخه‌ای که صاحب مبدأ پیش‌تر دانلود کرده تا وقتی خودش پاکش کند می‌ماند. فضاهای دیگر دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن."
+        description="همه‌چیز این فضا پاک می‌شود و برنمی‌گردد. پشتیبان‌های روزانهٔ سرور تا ۱۴ روز نگهش می‌دارند و بعد خودشان پاک می‌شوند؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند. فضاهای دیگر دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن."
         confirmLabel="حذف دائمی فضا" typed={currentWorkspace.isDemo ? undefined : { phrase: currentWorkspace.name, label: 'نام فضا' }} ack="می‌فهمم که این کار برنمی‌گردد"
         onConfirm={async () => { await onDeleteWorkspace(); closeAll(); }}
       />
       <DangerDialog
         open={isOpen && confirm === 'everything'} onClose={() => setConfirm(null)} title="حذف همهٔ داده‌ها"
-        description="همهٔ فضاهای کاری تو و هرچه در آن‌هاست (دانش، یادداشت‌ها، خروجی‌ها، فایل‌ها، بسته‌ها، قالب‌ها و تاریخچه) از مبدأ پاک می‌شود و دیگر برنمی‌گردد. اگر مبدأ آنلاین است، نسخه‌های پشتیبان روزانهٔ سرور آن را تا ۱۴ روز نگه می‌دارند و بعد خودبه‌خود پاک می‌شوند؛ نسخه‌ای که صاحب مبدأ پیش‌تر دانلود کرده تا وقتی خودش پاکش کند می‌ماند. بعدش برنامه برایت خالی شروع می‌شود؛ دادهٔ هیچ‌کس دیگری دست نمی‌خورد. اگر نسخهٔ پشتیبان می‌خواهی، اول پشتیبان هر فضا را بگیر."
+        description="همهٔ فضاهایت و هرچه در آن‌هاست پاک می‌شود و برنمی‌گردد. پشتیبان‌های روزانهٔ سرور تا ۱۴ روز نگهش می‌دارند و بعد خودشان پاک می‌شوند؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند. بعد از آن، برنامه خالی شروع می‌شود. اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر."
         confirmLabel="حذف همهٔ داده‌ها" typed={{ phrase: WIPE_WORDS, label: 'عبارت تأیید' }}
         onConfirm={async () => { await onDeleteEverything(); closeAll(); }}
       />

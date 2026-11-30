@@ -129,7 +129,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   const { managedEnabled } = useAiStatus(); // extracting from a file is the frozen managed AI: with it off, only «kept» is promised
   const add = async () => { if (!file) { setErr('هنوز فایلی انتخاب نکرده‌ای.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
   return (
-    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'فایل کنار دانش این بخش نگه داشته می‌شود؛ استخراج دانش از آن در «فایل‌ها» است.' : 'فایل کنار دانش این بخش نگه داشته می‌شود.') : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
+    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'فایل کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش از آن، سراغ «فایل‌ها» برو.' : 'فایل کنار این بخش می‌ماند.') : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
@@ -147,7 +147,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
             Said only once a readable file is picked, so the plain «keep this file» path stays one step */}
         {file && importableFile(file.name) && (
           <div className="flex flex-wrap items-center gap-inline-xs">
-            <span className="body-sm text-text-subtle">این فایل کنار بخش نگه داشته می‌شود. می‌خواهی متنش به یادداشت‌های جدا تکه شود؟</span>
+            <span className="body-sm text-text-subtle">فایل کنار این بخش می‌ماند. می‌خواهی متنش به یادداشت‌های جدا تقسیم شود؟</span>
             <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(file)}>وارد کردن سند به‌جایش</Button>
           </div>
         )}

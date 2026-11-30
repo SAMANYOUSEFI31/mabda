@@ -64,7 +64,7 @@ export function AppView(p: AppScope) {
       {p.loadError ? (
         <ErrorState
           title="این فضا باز نشد"
-          description="به سرور نرسیدیم. چیزی از نوشته‌هایت پاک نشده است."
+          description="به سرور وصل نشد. چیزی از نوشته‌هایت پاک نشده است."
           onRetry={() => void p.reload(p.currentWorkspaceId)}
           details={p.loadError}
         />

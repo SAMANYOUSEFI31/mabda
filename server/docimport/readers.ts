@@ -46,7 +46,7 @@ export async function readDocument(input: { text?: string; file?: { name: string
       try {
         const mammoth = (await import('mammoth')).default;
         raw = htmlToText((await mammoth.convertToHtml({ buffer: input.file.buffer })).value);
-      } catch { throw new FileExtractError('خواندن فایل ممکن نشد؛ ممکن است خراب یا رمزگذاری‌شده باشد.'); }
+      } catch { throw new FileExtractError('فایل خوانده نشد؛ شاید خراب یا رمزدار باشد.'); }
       if (!raw.trim()) throw new FileExtractError('متنی در فایل پیدا نشد.');
     } else raw = await extractText(input.file.buffer, input.file.name);
   } else raw = String(input.text ?? '');

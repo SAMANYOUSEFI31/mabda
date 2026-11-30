@@ -90,7 +90,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
         blocks = r.blocks;
         method = 'ai';
         repo.addLedger(s, ledgerEntryFromUsage({ workspaceId: s.workspaceId, action: 'تقسیم پاسخ بیرونی به بلوک', mode: 'import_parse', usage: r.usage, id: newId('led') }));
-        if (r.truncated) warning = 'متن بلند بود؛ فقط بخش ابتدایی تقسیم شد.';
+        if (r.truncated) warning = 'متن بلند بود؛ فقط اولش تقسیم شد.';
       } catch (e) {
         // no headings and no AI: keep the text as ONE block — never invent a structure
         blocks = [{ id: 'r1', kind: 'paragraph', title: 'پاسخ چسبانده‌شده', markdown: text, method: 'raw' }];
@@ -99,8 +99,8 @@ export function registerPacksRoutes(ctx: RouteContext): void {
         // no model in this copy (the decision layer is off or has no key) is not a failure to report: the text simply had no parts
         // to cut by rules. Only a real failure of a configured layer says so (and «بعداً دوباره» is true only then)
         warning = err.kind === 'disabled'
-          ? 'این متن تیتر، فهرست یا بندهای جدا نداشت؛ به‌صورت یک بلوک آمد. اگر بخش‌هایی دارد، خودت جدایشان کن.'
-          : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن به‌صورت یک بلوک آمد؛ هر بخش را خودت جدا کن.`;
+          ? 'این متن تیتر، فهرست یا بند جدا نداشت و یک‌جا آمد. اگر تکه‌هایی دارد، خودت جدایشان کن.'
+          : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن یک‌جا آمد؛ هر تکه را خودت جدا کن.`;
       }
     }
     res.json({ blocks, method, warning, packId: pack?.id ?? null, packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, usedContext: pack?.refs ?? [], ledger: repo.listLedger(s) });

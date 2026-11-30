@@ -33,7 +33,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: 'به‌صورت پیشنهادی ثبت شد؛ در صندوق پیشنهادها منتظر تأیید توست و فکر به‌تنهایی حقیقت نمی‌شود.' });
+    toast.show({ intent: 'success', message: 'پیشنهاد شد؛ در صندوق پیشنهادها منتظر تأیید توست.' });
   };
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]): Promise<boolean> => {
     if (!item.id) return false;
@@ -56,7 +56,7 @@ export function useThinkingItems(p: AppCoreScope) {
       if (!r) return false;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
     }
-    toast.show({ intent: 'success', message: 'فکر به‌روزرسانی شد؛ شناسه و پیوندهایش حفظ شدند.' });
+    toast.show({ intent: 'success', message: 'فکر به‌روز شد.' });
     return true;
   };
   const handleDeriveThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind): Promise<boolean> => {
@@ -64,14 +64,14 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds: [item.id!], nodeId: item.nodeId, kind, text }));
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
-    toast.show({ intent: 'success', message: 'فکر تازه ساخته شد؛ فکر مبدأ دست‌نخورده ماند.' });
+    toast.show({ intent: 'success', message: 'فکر تازه ساخته شد؛ فکر قبلی دست نخورد.' });
     return true;
   };
   const handleSynthesizeThought = async (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string): Promise<boolean> => {
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text }));
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));
-    toast.show({ intent: 'success', message: `فکر ترکیبی از ${formatNumber(parentIds.length)} فکر ساخته شد؛ فکرهای مبدأ دست‌نخورده ماندند.` });
+    toast.show({ intent: 'success', message: `از ${formatNumber(parentIds.length)} فکر، یک فکر تازه ساخته شد؛ فکرهای قبلی دست نخوردند.` });
     return true;
   };
   const startThoughtAi = (ids: string[]) => {
@@ -98,8 +98,8 @@ export function useThinkingItems(p: AppCoreScope) {
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: r.thoughts, stale: r.stale }));
     toast.show({ intent: 'success', message: input.working === true
-      ? 'رویش کار می‌کنی؛ در «فکر» می‌ماند و در بسته‌ها با برچسب «فرض، نه واقعیت» می‌آید.'
-      : input.working === false ? 'دوباره یک فرض خام است؛ دیگر به بسته‌ها نمی‌رود.' : 'تاریخ بازبینی ثبت شد.' });
+      ? 'رویش کار می‌کنی؛ در «فکر» می‌ماند و در درخواست‌ها به‌عنوان فرض می‌رود.'
+      : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : 'تاریخ بازبینی ثبت شد.' });
     return true;
   };
   const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string): Promise<boolean> => {
@@ -107,7 +107,7 @@ export function useThinkingItems(p: AppCoreScope) {
     if (!r) return false;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts, changes: r.changes, stale: r.stale }));
     toast.show({ intent: 'success', message: verdict === 'right'
-      ? 'درست بود: حالا یک واقعیت در «حقیقت» است و ردپای «از فرض آمد» را دارد.'
+      ? 'درست بود: حالا در «حقیقت» است.'
       : verdict === 'wrong' ? 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.'
       : `هنوز زود است: بازبینی بعدی ${r.thought.reviewBy ? formatJalaliDate(r.thought.reviewBy) : 'بعداً'}.` });
     return true;

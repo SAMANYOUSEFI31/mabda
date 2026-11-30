@@ -45,7 +45,7 @@ try {
       else { await page.getByRole('button', { name: /پلن (Starter|Pro|Max)/ }).click(); await page.getByRole('menuitem', { name: label }).first().click(); }
     };
     const nav = async (d, m) => { if (mobile) await page.locator(`nav[aria-label="منوی پایینی موبایل"] button:has-text("${m}")`).evaluate((n) => n.click()); else await page.locator(`nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("${d}")`).evaluate((n) => n.click()); };
-    const nodeOp = async (label, item) => { await page.getByRole('button', { name: `عملیات بخش ${label}` }).first().evaluate((n) => n.click()); await page.getByRole('menuitem', { name: item }).click(); };
+    const nodeOp = async (label, item) => { await page.getByRole('button', { name: `کارهای بخش ${label}` }).first().evaluate((n) => n.click()); await page.getByRole('menuitem', { name: item }).click(); };
 
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.getByText(/^خانه: /).waitFor();

@@ -52,7 +52,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         <div className="flex flex-col gap-stack-md">
           <TreePreview t={chosen} compact={!!entry} />
           {!entry && chosen.samples.length > 0 && (
-            <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه دانش تو؛ هر وقت خواستی همه را با هم پاک می‌کنی." />
+            <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="فقط برای دیدن شکل کارند؛ هر وقت خواستی همه را یک‌جا پاک می‌کنی." />
           )}
         </div>
       </div>
@@ -80,7 +80,7 @@ export function TreePreview({ t, compact }: { t: StartTemplate; compact: boolean
   );
   return (
     <div className="flex flex-col gap-stack-xs" aria-live="polite" aria-label={`بخش‌های «${t.title}»`} role="group">
-      <span className="body-sm text-text-subtle">{count === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی' : `${formatNumber(count)} بخش ساخته می‌شود؛ بعداً عوض‌شدنی است`}</span>
+      <span className="body-sm text-text-subtle">{count === 1 ? 'یک بخش ساخته می‌شود؛ بقیه را خودت می‌سازی' : `${formatNumber(count)} بخش ساخته می‌شود؛ بعداً هم عوض می‌شوند`}</span>
       {root ? (
         <div className="flex flex-col gap-stack-xxs">
           <span className="label text-text-default">{root.label}</span>

@@ -112,7 +112,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     const t = setTimeout(() => {
       dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId })
         .then((r) => { if (live) { setResult(r); setError(null); } })
-        .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'خطای ناشناخته.'); });
+        .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,13 +129,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
-      toast.show({ intent: 'success', message: 'کپی شد. در هر ابزاری که می‌خواهی بچسبان؛ جوابش را که گرفتی، در «خروجی‌ها» «وارد کردن پاسخ» را بزن.' });
+      toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن پاسخ» در «خروجی‌ها» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
   /** «همین‌جا جواب بده» uses Mabda's platform AI route; failures stay explicit and retryable. */
   const answerHere = async () => {
     if (!ready || !request.trim()) return;
-    if (!ai.available) { setAnswerError({ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره تلاش کن.', retryable: false } as AiErrorInfo); setAnswer(null); return; }
+    if (!ai.available) { setAnswerError({ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره امتحان کن.', retryable: false } as AiErrorInfo); setAnswer(null); return; }
     setAnswerError(null); setSavedAsThought(false); setAnswer({ blocks: [], text: '', streaming: true }); setBusy('answer');
     let live: ContentBlock[] = [];
     try {
@@ -163,7 +163,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     setBusy('save');
     try {
       await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => labelOf(nodes, id, '')).join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets: [], statuses: [], includeAssumptions: true, withChildren }, kind, template: request.trim() });
-      toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هر بار با دانش روز ساخته می‌شود.' });
+      toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هست و هر بار با دانش همان روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
 
@@ -175,7 +175,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
 
   return (
     <Dialog
-      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'دانش تأییدشده جدا می‌آید؛ فکرهای انتخاب‌شده با برچسب «تأییدنشده» می‌آیند و هرگز واقعیت نیستند.' : 'مبدأ از دانش تأییدشدهٔ تو متنی آماده می‌کند که در هر ابزار هوش مصنوعی بچسبانی. نوع کار قالب جواب را تعیین می‌کند.'}
+      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'حقیقت‌ها جدا می‌آیند؛ فکرهایی که انتخاب کنی با برچسب «تأییدنشده» می‌آیند.' : 'از حقیقت‌هایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
@@ -207,7 +207,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
               <h3 className="label text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
-              <p className="body-sm text-text-subtle">این متن‌ها نظرهای تأییدنشده‌اند، نه واقعیت یا دستور. فقط همین فکرهای انتخاب‌شده به درخواست می‌رسند.</p>
+              <p className="body-sm text-text-subtle">این فکرها با برچسب «تأییدنشده» می‌روند، نه به‌عنوان حقیقت. فقط همین‌هایی که انتخاب کردی می‌روند.</p>
             </div>
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
               <ul className="flex flex-col gap-stack-xs">{selectedThoughts.map((t) => (
@@ -217,17 +217,17 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 </li>
               ))}</ul>
             )}
-            {thoughtIds.length > 0 && <p className="caption text-text-subtle">ذخیره به‌عنوان درخواست ثابت در دسترس نیست؛ فکرهای انتخاب‌شده ممکن است بعداً تغییر کنند.</p>}
+            {thoughtIds.length > 0 && <p className="caption text-text-subtle">با فکرهای انتخاب‌شده نمی‌شود درخواست را ذخیره کرد، چون آن فکرها ممکن است عوض شوند.</p>}
           </section>
         )}
         <TextField
           id="ai-request-line" label="درخواستت در یک خط (اختیاری)" value={request} onChange={(e) => setRequest(e.target.value)}
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
-          hint={request ? undefined : 'خالی هم بماند، متن کپی می‌شود و درخواستت را در خود آن ابزار می‌نویسی.'}
+          hint={request ? undefined : 'خالی هم بماند اشکالی ندارد؛ درخواستت را در خود آن ابزار بنویس.'}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
           <legend className="label text-text-default">درباره کجا؟</legend>
-          <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش: دانش خودشان، آنچه از بالا به ارث می‌برند و خط قرمزهای «همه‌جا».`}</p>
+          <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش، با آنچه از بخش‌های بالاتر می‌گیرند و خط قرمزهای «همه‌جا».`}</p>
           <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
             {tree.map(({ node: n, depth }) => (
               // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, §۳۵)
@@ -238,7 +238,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           </div>
           {scopes.length > 0 && <div><Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>کل فضا</Button></div>}
         </fieldset>
-        {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} hint="بودجهٔ متن ثابت است: اگر همه جا نشد، مرتبط‌ترین‌ها می‌آیند و بقیه با دلیل کنار می‌مانند." />}
+        {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} hint="اگر همه جا نشوند، مرتبط‌ترین‌ها می‌آیند و بقیه با دلیلشان کنار می‌مانند." />}
 
         {ai.managedEnabled && answerError && <AiErrorNotice error={answerError} onRetry={answerHere} retrying={busy === 'answer'} />}
         {ai.managedEnabled && answer && (
@@ -266,8 +266,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               {result.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.assumptions)} فرض (جدا)</Badge>}
               {result.counts.rejected > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.rejected)} گزینهٔ ردشده</Badge>}
             </div>
-            {result.overBudget && <Alert intent="warning">خط قرمزها و تصمیم‌های سراسری از بودجه بیشترند؛ همیشه می‌آیند. دامنه را کوچک‌تر کن.</Alert>}
-            {result.longText && <p className="body-sm text-text-subtle">متن بلند است؛ در درخواست خواسته شده اول نقل‌قول‌های مرتبط بیاید.</p>}
+            {result.overBudget && <Alert intent="warning">خط قرمزها و تصمیم‌های «همه‌جا» به‌تنهایی از جای متن بیشترند؛ بخش‌های کمتری انتخاب کن.</Alert>}
+            {result.longText && <p className="body-sm text-text-subtle">متن بلند است؛ از ابزار خواسته شده اول تکه‌های مرتبط را نقل کند.</p>}
             {result.counts.thoughts > 0 && <Badge intent="neutral" icon="Lightbulb">{formatNumber(result.counts.thoughts)} فکرِ انتخاب‌شده (تأییدنشده)</Badge>}
             <Textarea label="پیش‌نمایش (دقیقاً همین متن کپی می‌شود)" rows={10} readOnly value={result.markdown} className="code bidi-plain" />
 
@@ -286,7 +286,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               </ul>
             </ClosedSection>
             {left.length > 0 && (
-              <ClosedSection title="خارج شد — با دلیل و امکان افزودن" count={result.excluded.length}>
+              <ClosedSection title="جا نشد (با دلیل؛ می‌شود اضافه‌اش کرد)" count={result.excluded.length}>
                 <div className="mt-stack-sm flex flex-col gap-stack-md">
                   {left.map(([reason, items]) => (
                     <section key={reason} aria-label={EXCLUDE_REASON_FA[reason]}>
@@ -330,7 +330,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </ul>
           </ClosedSection>
         )}
-        <p className="body-sm text-text-subtle">«کپی» فقط متن را آماده می‌کند؛ مبدأ جوابی نمی‌سازد. نمونه‌ها و پیشنهادی‌ها هرگز به‌عنوان واقعیت نمی‌آیند.</p>
+        <p className="body-sm text-text-subtle">«کپی» فقط متن را آماده می‌کند؛ جواب را ابزار دیگر می‌دهد. نمونه‌ها و پیشنهادها هیچ‌وقت به‌عنوان حقیقت نمی‌روند.</p>
       </div>
     </Dialog>
   );

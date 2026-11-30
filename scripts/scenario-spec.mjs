@@ -60,7 +60,7 @@ try {
   await page.getByText('خانه: استودیو').waitFor();
   step('Context Coach right after creating a node');
   await nav('حقیقت');
-  await page.getByRole('button', { name: 'عملیات بخش محتوا و بازاریابی' }).click();
+  await page.getByRole('button', { name: 'کارهای بخش محتوا و بازاریابی' }).click();
   await page.getByRole('menuitem', { name: 'افزودن زیربخش' }).click();
   await page.getByLabel('نام بخش').fill('کمپین عرضه');
   await page.getByLabel('توضیح کوتاه (اختیاری)').fill('مشتری خوب می‌خواهیم');
@@ -130,7 +130,7 @@ try {
     if (t === TITLES[0]) await shot('4-first-output-checks');
   }
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).click();
-  for (const b of await page.getByRole('button', { name: 'ردپای دانش و معیارها' }).all()) await b.click();
+  for (const b of await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).all()) await b.click();
   const cards = await page.getByText('معیارهای پذیرش و خط قرمزها').count();
   assert.equal(cards, 5, 'every output shows its checks');
   assert.ok(await page.getByText(/خط قرمز: از واژهٔ «ارزان»/).count() >= 5, 'spec guardrail checked on every output');

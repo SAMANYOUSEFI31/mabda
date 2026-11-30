@@ -146,7 +146,7 @@ export function calculateReadinessAndGaps(
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
-        question: `هنوز «${req.label}» ثبت نشده است. ${req.description} را مشخص می‌کنی؟`,
+        question: `هنوز «${req.label}» ثبت نشده است. ${req.description} را می‌نویسی؟`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
@@ -184,7 +184,7 @@ export function calculateReadinessAndGaps(
         importance: 'suggested',
         nodeId: sug.nodeId,
         status: 'missing',
-        question: `برای بهبود کیفیت، پیشنهاد می‌شود «${sug.label}» را هم مشخص کنی: ${sug.description}`,
+        question: `برای نتیجهٔ بهتر، «${sug.label}» را هم بنویس: ${sug.description}`,
         suggestedAnswers: [],
       });
     }
@@ -208,12 +208,12 @@ export function calculateReadinessAndGaps(
   const missingReqCount = gaps.filter((g) => g.importance === 'required' && g.status === 'missing').length;
   const summary =
     status === 'ready' && fullyConfirmed
-      ? `آمادگی کامل: تمام ${totalRequired} مؤلفه اصلی تأیید شده‌اند. خروجی با حداکثر انسجام تولید خواهد شد.`
+      ? `آماده است: هر ${totalRequired} چیز اصلی تأیید شده است.`
       : status === 'ready'
-      ? `آماده (${score}٪): ${settledRequired} از ${totalRequired} مؤلفه اصلی تأیید شده است؛ بقیه هنوز پیشنهاد یا مبهم‌اند و تا تأیید نشوند، خروجی روی آن‌ها تکیهٔ قطعی ندارد.`
+      ? `آماده (${score}٪): ${settledRequired} از ${totalRequired} چیز اصلی تأیید شده است؛ بقیه هنوز پیشنهاد یا مبهم‌اند و تا تأییدشان نکنی نمی‌شود رویشان حساب کرد.`
       : status === 'needs_work'
-      ? `آمادگی متوسط (${score}٪): ${totalRequired - missingReqCount} از ${totalRequired} مؤلفه الزامی آماده است. خروجی قابل تولید است اما با کیفیت کمتر.`
-      : `نیاز به اطلاعات پایه: ${missingReqCount} مؤلفه حیاتی هنوز مشخص نشده است. توصیه می‌شود ابتدا به جاهای خالی پاسخ دهید.`;
+      ? `آمادگی متوسط (${score}٪): ${totalRequired - missingReqCount} از ${totalRequired} چیز لازم آماده است. می‌شود ساخت، ولی نتیجه ضعیف‌تر است.`
+      : `هنوز ${missingReqCount} چیز اصلی کم است. اول جاهای خالی را پر کن.`;
 
   return {
     score,

@@ -129,7 +129,7 @@ test('connect: an indirect duplicate and an unapproved end only add a note; noth
   assert.equal(o[0].blocked, undefined);
   assert.match(o[0].note!, /لازم نیست؛ از راه «M»/);
   const pend = connectOptions(obj('P', 'root', { status: 'Proposed' }), C, nodes, [], [obj('P'), C]);
-  assert.match(pend[0].note!, /پیشنهادی می‌ماند/);
+  assert.match(pend[0].note!, /پیشنهاد می‌ماند/);
   const snap = JSON.stringify(rs);
   connectOptions(A, B, nodes, rs, [A, B]);
   assert.equal(JSON.stringify(rs), snap);
@@ -140,5 +140,5 @@ test('connect: an indirect duplicate and an unapproved end only add a note; noth
 test('provenance: an example Mabda wrote says so, never «خودت مستقیم نوشته‌ای»', () => {
   const p = provenanceOf({ objectId: 's', objects: [obj('s', 'root', { provenance: 'Sample' })], relationships: [], notes: [], deliverables: [] });
   assert.equal(p.links.length, 1);
-  assert.match(p.links[0].text, /مبدأ نوشته، نه تو/);
+  assert.match(p.links[0].text, /نمونه است، نه نوشتهٔ تو/);
 });

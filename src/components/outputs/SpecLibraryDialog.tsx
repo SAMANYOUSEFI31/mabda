@@ -50,13 +50,13 @@ export const SpecLibraryDialog: React.FC<Props> = ({ open, workspace, onClose, o
   return (
     <Dialog open={open} onClose={onClose} size="md" title="کتابخانهٔ جریان‌های کار" footer={<Button variant="primary" onClick={onClose}>بستن</Button>}>
       <div className="flex flex-col gap-stack-md">
-        <p className="body-sm text-text-subtle">جریان‌های آماده؛ هر فضا فقط آن‌هایی را نشان می‌دهد که از اینجا برداشته. حذف فقط پنهانش می‌کند و دارایی‌های ساخته‌شده می‌مانند.</p>
+        <p className="body-sm text-text-subtle">جریان‌های آماده برای برداشتن. حذف فقط پنهانش می‌کند و خروجی‌هایی که ساخته‌ای می‌مانند.</p>
         {fitting.map(row)}
         {others.length > 0 && (
           <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-label="برای کار و کسب‌وکار">
             <div className="flex flex-col gap-stack-xs">
               <h3 className="label text-text-default">برای کار و کسب‌وکار</h3>
-              <p className="body-sm text-text-subtle">برای فضا نوشته شده‌اند؛ اگر به کارت می‌آیند، اینجا هم می‌شود برداشت.</p>
+              <p className="body-sm text-text-subtle">برای فضای دیگری نوشته شده‌اند؛ اگر به کارت می‌آیند، بردار.</p>
             </div>
             {others.map(row)}
           </section>

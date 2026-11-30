@@ -38,10 +38,10 @@ const headers = () => ({ 'Content-Type': 'application/json', 'x-mabda-user': get
 const networkError = (aborted: boolean, timedOut: boolean): AiClientError =>
   new AiClientError(
     timedOut
-      ? { kind: 'timeout', message: 'پاسخ به‌موقع نرسید. دوباره تلاش کن.', retryable: true }
+      ? { kind: 'timeout', message: 'جواب دیر رسید. دوباره امتحان کن.', retryable: true }
       : aborted
       ? { kind: 'aborted', message: 'درخواست لغو شد.', retryable: true }
-      : { kind: 'provider', message: 'ارتباط با سرور برقرار نشد. اینترنت و اجرای سرور را بررسی کن و دوباره تلاش کن.', retryable: true },
+      : { kind: 'provider', message: 'به سرور وصل نشد. اینترنتت را نگاه کن و دوباره امتحان کن.', retryable: true },
   );
 
 interface Guard { signal: AbortSignal; done: () => void; timedOut: () => boolean }
@@ -59,7 +59,7 @@ async function errorFromResponse(res: Response): Promise<AiClientError> {
     const body = await res.json();
     if (body?.error?.kind) return new AiClientError(body.error as AiErrorInfo);
   } catch { /* not JSON */ }
-  return new AiClientError({ kind: 'provider', message: `خطای سرور (${res.status}). دوباره تلاش کن.`, retryable: res.status >= 500 });
+  return new AiClientError({ kind: 'provider', message: `خطای سرور (${res.status}). دوباره امتحان کن.`, retryable: res.status >= 500 });
 }
 
 /** Reads an NDJSON body, calling `onEvent` per line. Resolves with the `done` result or throws the `error` event. */
@@ -84,7 +84,7 @@ async function readStream(res: Response, onEvent: (e: AiStreamEvent) => void): P
     while ((i = buf.indexOf('\n')) >= 0) { handle(buf.slice(0, i)); buf = buf.slice(i + 1); }
   }
   handle(buf);
-  if (!result) throw new AiClientError({ kind: 'provider', message: 'پاسخ ناقص بود (ارتباط وسط کار قطع شد). دوباره تلاش کن.', retryable: true });
+  if (!result) throw new AiClientError({ kind: 'provider', message: 'اتصال وسط کار قطع شد. دوباره امتحان کن.', retryable: true });
   return result;
 }
 
@@ -220,4 +220,4 @@ export async function generateDeliverableApi(
 }
 
 export const asAiError = (e: unknown): AiErrorInfo =>
-  e instanceof AiClientError ? e.info : { kind: 'provider', message: 'خطای ناشناخته. دوباره تلاش کن.', retryable: true };
+  e instanceof AiClientError ? e.info : { kind: 'provider', message: 'انجام نشد. دوباره امتحان کن.', retryable: true };

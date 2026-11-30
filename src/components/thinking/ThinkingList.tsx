@@ -172,7 +172,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           onClose={() => setManage(null)}
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
-          description={manage.mode === 'revise' ? 'تغییر متن یا نوع، شناسهٔ همین فکر را نگه می‌دارد؛ فقط تغییر معنایی متن در تاریخچه می‌آید.' : 'فکر تازه شناسهٔ جدا دارد و به فکر مبدأ پیوند می‌خورد؛ فکر مبدأ دست‌نخورده می‌ماند.'}
+          description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متنش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
           footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
@@ -189,7 +189,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           onClose={() => setHistoryItem(null)}
           size="md"
           title="تاریخچهٔ فکر"
-          description="مسیر تغییرات، بازنگری‌ها و منشأ این فکر؛ بدون اثر روی حقیقت."
+          description="این فکر از کجا آمد و چطور عوض شد."
           footer={<Button variant="ghost" data-cancel onClick={() => setHistoryItem(null)}>بستن</Button>}
         >
           {historyLoading ? (
@@ -249,7 +249,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                         )}
                         {(entry.kind === 'working' || entry.kind === 'review_date') && entry.details.reviewBy && <p className="body-sm text-text-subtle">بازبینی {formatJalaliDate(entry.details.reviewBy)}</p>}
                         {(entry.kind === 'confirmed' || entry.kind === 'refuted') && entry.details.note && <p className="body-sm text-text-subtle">{entry.kind === 'confirmed' ? 'شاهد' : 'چرا'}: {entry.details.note}</p>}
-                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا یک واقعیت در «حقیقت» است.</p>}
+                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا در «حقیقت» است.</p>}
                         {entry.kind === 'truth_history' && entry.details.change && <p className="body-sm text-text-subtle">{entry.details.change.reason ?? TRUTH_HISTORY_FA[entry.details.change.kind] ?? 'تغییر'}</p>}
                         {entry.kind === 'resolved' && (
                           <p className="body-sm text-text-subtle">
