@@ -6,8 +6,8 @@
  * Any later «not signed in» from the server (the link was replaced, the person turned off, the sign-in expired) comes back here.
  */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Button, EmptyState, ErrorState, PageSkeleton } from '../../ui';
-import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeInAddress, sessionApi } from '../../services/session';
+import { Button, EmptyState, ErrorState, PageSkeleton, TextField } from '../../ui';
+import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeFrom, inviteCodeInAddress, sessionApi } from '../../services/session';
 import type { SessionInfo } from '../../services/session';
 import { startClarity } from '../../services/clarity';
 import { visitId } from '../../services/activity';
@@ -100,14 +100,45 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         {state.status === 'checking' && <PageSkeleton label="در حال باز کردن مبدأ" />}
         {state.status === 'error' && <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />}
         {state.status === 'out' && (
+          <div className="flex flex-col gap-stack-xl">
           <EmptyState
             title={state.reason === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند' : 'برای ورود، لینک دعوت شخصی‌ات را باز کن'}
             description={state.reason === 'invalid_link'
               ? 'شاید لینک عوض شده یا خاموش شده است. از کسی که آن را برایت فرستاده، لینک تازه بخواه و همان را باز کن.'
               : 'مبدأ رمز ندارد: هر نفر یک لینک شخصی دارد که فقط داده‌های خودش را باز می‌کند. لینکی را که برایت فرستاده‌اند روی همین دستگاه باز کن؛ اگر لینک نداری، از فرستنده بخواه. ' + OWNER_ACCESS_NOTICE}
           />
+          <PasteLink onIn={(session) => setState({ status: 'in', session })} />
+          </div>
         )}
       </main>
     </div>
+  );
+}
+
+/**
+ * The same link, pasted: for a place where it cannot be opened (an app on an iPhone's home screen has no address bar and its own
+ * sign-in; Telegram's browser does not hand its sign-in to the browser it opens). One field, one step; a wrong paste says why.
+ */
+function PasteLink({ onIn }: { onIn: (s: SessionInfo) => void }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const go = async () => {
+    const code = inviteCodeFrom(text);
+    if (!code) { setError(text.trim() ? 'این لینک دعوت نیست. همهٔ لینکی را که برایت فرستاده‌اند کپی کن و این‌جا بچسبان.' : 'اول لینک دعوت را این‌جا بچسبان.'); return; }
+    setBusy(true); setError('');
+    try { onIn(await sessionApi.join(code)); }
+    catch (e) { setError(e instanceof SessionError && e.kind === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند؛ شاید عوض شده یا خاموش شده است. از فرستنده لینک تازه بخواه.' : e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <form className="flex max-w-form flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); void go(); }}>
+      <TextField
+        label="یا لینک را این‌جا بچسبان" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} error={error || undefined}
+        hint="اگر مبدأ را روی صفحهٔ اصلی گوشی گذاشته‌ای یا از داخل تلگرام آمده‌ای، لینک آن‌جا باز نمی‌شود؛ همین‌جا بچسبانش."
+        dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false} inputMode="url" placeholder="https://…/#join=…"
+      />
+      <div><Button type="submit" variant="primary" loading={busy}>ورود</Button></div>
+    </form>
   );
 }

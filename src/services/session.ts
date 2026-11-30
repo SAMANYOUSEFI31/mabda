@@ -37,6 +37,8 @@ export function inviteCodeInAddress(hash: string = window.location.hash): string
   return m ? decodeURIComponent(m[1]) : undefined;
 }
 
+export { inviteCodeFrom } from '../core/inviteCode';
+
 /** the code never stays in the address bar, the history or a shared screenshot */
 export function forgetInviteCode() {
   try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch { /* not important */ }
