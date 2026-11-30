@@ -25,9 +25,12 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
-    const r = await attempt(() => dataApi.saveDeliverable(wid, del));
+    // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
+    const seen = data?.deliverables.find((x) => x.id === del.id);
+    const r = await attempt(() => dataApi.saveDeliverable(wid, del, seen ? seen.updatedAt ?? seen.createdAt : undefined));
     if (!r) return false;
-    patch((d) => ({ ...d, deliverables: d.deliverables.some((x) => x.id === del.id) ? d.deliverables.map((x) => (x.id === del.id ? del : x)) : [del, ...d.deliverables], stale: r.stale }));
+    const saved = r.deliverable;
+    patch((d) => ({ ...d, deliverables: d.deliverables.some((x) => x.id === saved.id) ? d.deliverables.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...d.deliverables], stale: r.stale }));
     return true;
   };
   const persistLedger = async (entry: LedgerEntry) => {

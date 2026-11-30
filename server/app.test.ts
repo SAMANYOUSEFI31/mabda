@@ -818,6 +818,34 @@ test('two devices: an edit made from an older copy is refused with 409 (objects 
   } finally { t.close(); }
 });
 
+test('two tabs: a section name, a list of links and an output saved from an older copy are refused with 409 (bench B8)', async () => {
+  const t = await boot(() => ({}));
+  try {
+    await t.call('POST', '/bootstrap', {});
+    const st = async () => (await t.call('GET', '/workspaces/ws_studio/state')).json;
+    // a section renamed in tab A; tab B renames from the name it saw before
+    const node = (await st()).nodes.find((n: any) => n.id === 'brand');
+    assert.equal((await t.call('PATCH', '/workspaces/ws_studio/nodes/brand', { label: 'برند تب اول', expectedLabel: node.label, expectedDescription: node.description ?? '' })).status, 200);
+    const late = await t.call('PATCH', '/workspaces/ws_studio/nodes/brand', { label: 'برند تب دوم', expectedLabel: node.label, expectedDescription: node.description ?? '' });
+    assert.equal(late.status, 409);
+    assert.equal((await st()).nodes.find((n: any) => n.id === 'brand').label, 'برند تب اول');
+    assert.equal((await t.call('PATCH', '/workspaces/ws_studio/nodes/brand', { description: 'بدون بررسی' })).status, 200, 'without the field nothing changes');
+    // a link added in tab A; tab B replaces the list from the one it saw (it would drop that link)
+    const objs = (await st()).objects.filter((o: any) => o.status !== 'Archived').map((o: any) => o.id);
+    const [a, b, c] = objs;
+    assert.equal((await t.call('PUT', `/workspaces/ws_studio/objects/${a}/dependencies`, { dependsOn: [b], expectedDependsOn: [] })).status, 200);
+    assert.equal((await t.call('PUT', `/workspaces/ws_studio/objects/${a}/dependencies`, { dependsOn: [c], expectedDependsOn: [] })).status, 409);
+    assert.deepEqual((await st()).relationships.filter((r: any) => r.type === 'depends_on' && r.sourceId === a).map((r: any) => r.targetId), [b]);
+    // an output rebuilt in tab A; tab B renames the copy it had (with the old text)
+    const d = { id: 'd_bench', workspaceId: 'ws_studio', workstreamId: 'w', deliverableId: 'x', title: 'خروجی', content: 'متن اول', executionMode: 'manual', usedContext: [], rebuildCount: 0, createdAt: new Date().toISOString() };
+    const saved = (await t.call('PUT', '/workspaces/ws_studio/deliverables/d_bench', d)).json.deliverable;
+    assert.ok(saved.updatedAt, 'the server stamps every save');
+    assert.equal((await t.call('PUT', '/workspaces/ws_studio/deliverables/d_bench', { ...saved, content: 'متن بازسازی‌شده', expectedUpdatedAt: saved.updatedAt })).status, 200);
+    assert.equal((await t.call('PUT', '/workspaces/ws_studio/deliverables/d_bench', { ...saved, title: 'نام تازه', expectedUpdatedAt: saved.updatedAt })).status, 409);
+    assert.equal((await st()).deliverables.find((x: any) => x.id === 'd_bench').content, 'متن بازسازی‌شده');
+  } finally { t.close(); }
+});
+
 test('two tabs: rejecting a draft, replacing with a proposal and rewriting a thought from an older copy are refused with 409 (1B-4.6)', async () => {
   const t = await boot(() => ({}));
   try {

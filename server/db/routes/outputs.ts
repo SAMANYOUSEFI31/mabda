@@ -4,7 +4,7 @@
  */
 import type { ChatSession, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../../src/types/index.ts';
 import type { RouteContext } from './context.ts';
-import { RepoError } from '../repo.ts';
+import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
@@ -14,7 +14,12 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
     const d = body(req) as GeneratedDeliverable;
     if (d.id !== req.params.id) throw new RepoError('invalid', 'شناسهٔ دارایی نامطابق است.');
     if (!Array.isArray(d.usedContext)) throw new RepoError('invalid', 'usedContext (شناسه و نسخهٔ Contextهای استفاده‌شده) لازم است.');
-    res.json({ deliverable: repo.saveDeliverable(s, d), stale: stale(s) });
+    // an output is saved whole: a copy older than the stored one (renamed in a tab that missed a rebuild) would bring the old text back
+    // → 409. The copy says which version it saw (`expectedUpdatedAt`: its updatedAt, or its createdAt before it was ever saved again)
+    const { expectedUpdatedAt, ...rest } = d as GeneratedDeliverable & { expectedUpdatedAt?: unknown };
+    const cur = repo.getDeliverable(s, d.id);
+    if (cur && typeof expectedUpdatedAt === 'string' && (cur.updatedAt ?? cur.createdAt) !== expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE);
+    res.json({ deliverable: repo.saveDeliverable(s, { ...rest, updatedAt: new Date().toISOString() }), stale: stale(s) });
   }));
   router.post('/workspaces/:wid/ledger', wrap((req, res) => { res.json({ entry: repo.addLedger(scopeOf(req), body(req) as LedgerEntry) }); }));
   router.put('/workspaces/:wid/sessions/:id', wrap((req, res) => { res.json({ session: repo.saveSession(scopeOf(req), body(req) as ChatSession) }); }));
