@@ -265,7 +265,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   }, [scene.edges, focusSet]);
   const emphasized = useMemo(() => new Set(scene.edges.filter((e) => focusSet.has(e.influencer) || focusSet.has(e.influenced) || downstream.has(e.influencer)).map((e) => e.id)), [scene.edges, focusSet, downstream]);
   const neighbours = useMemo(() => { const n = new Set<string>(downstream); for (const e of scene.edges) { if (focusSet.has(e.influenced)) n.add(e.influencer); } return n; }, [scene.edges, focusSet, downstream]);
-  const obstacles = useMemo(() => scene.items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })), [scene.items]);
+  // what a line goes around: every card, and on the free board every section frame's name (a line used to run straight across «اشتراک (۱)»)
+  const obstacles = useMemo(() => [...scene.items.map((i) => ({ x: i.x, y: i.y, w: i.w, h: i.h })), ...frames.map((f) => ({ x: f.head.x, y: f.head.y, w: f.head.w, h: f.head.h }))], [scene.items, frames]);
   // every line is routed against the whole board, once per board (not per pan step): a line is drawn wherever ANY part of it crosses the
   // window — not only when one of its cards is on screen — and it keeps the same path while the board is panned (slots counted from
   // every line). Far, only the lines of what is in focus (edgeBudget 0, §۵۰)

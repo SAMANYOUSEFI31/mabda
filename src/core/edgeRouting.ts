@@ -281,12 +281,32 @@ export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, 
   const laneOf = new Map<string, number>();
   for (const ids of pair.values()) ids.sort().forEach((id, i) => laneOf.set(id, ids.length === 1 ? 0 : i - (ids.length - 1) / 2));
   const obstacles = o.obstacles ?? [...rects.values()];
-  const route1 = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => routeEdge(rects.get(e.from)!, rects.get(e.to)!, { obstacles, lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`) });
+  // a coarse grid over the obstacles: a line only looks at the cards near it (routeEdge's reach), not at every card of the board
+  const CELL = 512;
+  const grid = new Map<string, Rect[]>();
+  for (const r of obstacles) {
+    for (let gx = Math.floor(r.x / CELL); gx <= Math.floor((r.x + r.w) / CELL); gx++) for (let gy = Math.floor(r.y / CELL); gy <= Math.floor((r.y + r.h) / CELL); gy++) {
+      const k = `${gx},${gy}`; let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(r);
+    }
+  }
+  const near = (a: Rect, b: Rect): Rect[] => {
+    const x0 = Math.floor((Math.min(a.x, b.x) - 480) / CELL), x1 = Math.floor((Math.max(a.x + a.w, b.x + b.w) + 480) / CELL);
+    const y0 = Math.floor((Math.min(a.y, b.y) - 480) / CELL), y1 = Math.floor((Math.max(a.y + a.h, b.y + b.h) + 480) / CELL);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > grid.size) return obstacles;
+    const out = new Set<Rect>();
+    for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) for (const r of grid.get(`${gx},${gy}`) ?? []) out.add(r);
+    return [...out];
+  };
+  const route1 = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => { const a = rects.get(e.from)!, b = rects.get(e.to)!; return routeEdge(a, b, { obstacles: near(a, b), lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`) }); };
   // detours of DIFFERENT pairs can pick the same corridor around the same obstacles: one line on top of another hides which card
   // goes where. Each detour that would run along a corridor already taken moves one lane further out (a few tries at most).
-  const taken: Array<{ horizontal: boolean; at: number; lo: number; hi: number }> = [];
+  // (indexed by the corridor's coordinate, so checking a run looks at the few runs near it, not at every detour of the board)
+  type Run = { horizontal: boolean; at: number; lo: number; hi: number };
+  const taken = new Map<string, Run[]>();
+  const bucket = (h: boolean, at: number) => `${h ? 'h' : 'v'}${Math.floor(at / LANE_SPACING)}`;
+  const take = (list: Run[]) => { for (const x of list) { const k = bucket(x.horizontal, x.at); let l = taken.get(k); if (!l) taken.set(k, (l = [])); l.push(x); } };
   const runs = (r: Route) => r.points.slice(1).map((q, i) => { const p = r.points[i]; const horizontal = Math.abs(p.y - q.y) < 0.01; return { horizontal, at: horizontal ? p.y : p.x, lo: Math.min(horizontal ? p.x : p.y, horizontal ? q.x : q.y), hi: Math.max(horizontal ? p.x : p.y, horizontal ? q.x : q.y) }; }).filter((x) => x.hi - x.lo > STUB * 2);
-  const clashes = (r: Route) => runs(r).some((x) => taken.some((t) => t.horizontal === x.horizontal && Math.abs(t.at - x.at) < LANE_SPACING / 2 && Math.min(t.hi, x.hi) - Math.max(t.lo, x.lo) > 0));
+  const clashes = (r: Route) => runs(r).some((x) => [-1, 0, 1].some((d) => (taken.get(bucket(x.horizontal, x.at + d * LANE_SPACING)) ?? []).some((t) => Math.abs(t.at - x.at) < LANE_SPACING / 2 && Math.min(t.hi, x.hi) - Math.max(t.lo, x.lo) > 0)));
   const cache = new Map<string, Route>();
   /** the box a line can possibly occupy before it is routed: its two cards, widened by the farthest a detour can go */
   const reachOf = (id: string): Rect | null => {
@@ -302,7 +322,7 @@ export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, 
     if (r.detour) {
       const base = laneOf.get(e.id) ?? 0;
       for (let k = 1; k <= 4 && clashes(r); k++) r = route1(e, base >= 0 ? base + k : base - k);
-      taken.push(...runs(r));
+      take(runs(r));
     }
     cache.set(id, r);
     return r;
