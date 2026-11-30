@@ -7,9 +7,11 @@
 
 import type { ContextObject } from '../types';
 import { titleSimilarity } from './textDiff';
+import { normalizeFa } from './contextEngine';
 
 const live = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Needs Review';
-const norm = (s: string) => s.replace(/\s+/g, ' ').trim().toLowerCase();
+/** one title written two ways is one title: the shared fold (ی/ي، ـهٔ، hamza, digits, half-space) and end punctuation ignored */
+const norm = (s: string) => normalizeFa(s).replace(/[\s.!?؟،,؛;:…«»"'()]+$/u, '').trim();
 
 export interface ProposalContext { replaces?: ContextObject; related: ContextObject[] }
 

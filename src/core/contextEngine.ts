@@ -12,7 +12,7 @@ import {  ContextObject,
   TreeNode,
   WorkstreamSpec,
 } from '../types';
-import { persianFold } from './persianFold';
+import { foldList, persianFold } from './persianFold';
 import { isValidKnowledge } from './validity';
 import { governanceOf } from './coGoverning';
 import type { GovernanceInput } from './coGoverning';
@@ -228,10 +228,11 @@ export function calculateReadinessAndGaps(
   };
 }
 
-const STOP = new Set(['و', 'در', 'به', 'از', 'برای', 'با', 'را', 'یا', 'که', 'این', 'آن', 'هر', 'یک']);
+const STOP = new Set(foldList(['و', 'در', 'به', 'از', 'برای', 'با', 'را', 'یا', 'که', 'این', 'آن', 'هر', 'یک']));
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const toLatin = (t: string) => t.replace(/[۰-۹]/g, (d) => String(PERSIAN_DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660));
-const toFa = (n: number) => String(n).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
+/** Latin digits written as Persian ones (a quantity is quoted as she wrote it, only its digits made Persian) */
+const toFa = (s: string | number) => String(s).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)]);
 export const titleTokens = (t: string) => new Set(normalizeFa(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w.length >= 2 && !STOP.has(w)));
 
 export function jaccard(a: Set<string>, b: Set<string>): number {
@@ -246,8 +247,9 @@ const MULT: Record<string, number> = { 'هزار': 1e3, 'میلیون': 1e6, 'م
 const UNIT_CLASS: Record<string, { cls: string; scale: number }> = {
   'تومان': { cls: 'money', scale: 1 }, 'ریال': { cls: 'money', scale: 0.1 }, 'دلار': { cls: 'usd', scale: 1 },
   'درصد': { cls: 'percent', scale: 1 }, '%': { cls: 'percent', scale: 1 }, '٪': { cls: 'percent', scale: 1 },
-  // one class for time, in hours: «۲۴ ساعت» and «۱ روز» are the same claim (a month is ~30 days, so across units a 10% tolerance)
-  'ساعت': { cls: 'duration', scale: 1 }, 'روز': { cls: 'duration', scale: 24 }, 'هفته': { cls: 'duration', scale: 168 }, 'ماه': { cls: 'duration', scale: 720 },
+  // one class for time, in hours: «۲۴ ساعت» and «۱ روز» are the same claim (a month is ~30 days, a year 365, so across units a 10% tolerance)
+  'دقیقه': { cls: 'duration', scale: 1 / 60 }, 'ساعت': { cls: 'duration', scale: 1 }, 'روز': { cls: 'duration', scale: 24 }, 'هفته': { cls: 'duration', scale: 168 },
+  'ماه': { cls: 'duration', scale: 720 }, 'سال': { cls: 'duration', scale: 8760 },
   'نفر': { cls: 'person', scale: 1 }, 'جلسه': { cls: 'session', scale: 1 },
 };
 
@@ -258,34 +260,74 @@ const sameQuantity = (x: Quantity, y: Quantity): boolean =>
 /** the same quantities as `extractQuantities`, with where each one is written in the text (digits mapped one to one, so the
  *  positions are the original's): «پایش» offers to replace the one that differs from the last recorded number */
 export interface QuantitySpan { cls: string; value: number; index: number; length: number }
-export function quantitySpans(text: string): QuantitySpan[] {
-  const t = toLatin(text);
-  const re = /(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*(میلیارد|میلیون|هزار)?\s*(تومان|ریال|دلار|درصد|%|٪|روز|هفته|ماه|نفر|ساعت|جلسه)?/g;
-  const out: QuantitySpan[] = [];
-  for (const m of t.matchAll(re)) {
-    const mult = m[2];
-    const unit = m[3];
-    if (!mult && !unit) continue;
+
+/** one character for one character, so a position in it is a position in the text: digits Latin, ي/ى/ك Persian, a half-space a space */
+const fold1 = (t: string) => toLatin(t).replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f\u200e]/g, ' ');
+/**
+ * A number: «۲٬۵۰۰٬۰۰۰» / «2,500,000» (thousands), «۱٫۵» (the Persian decimal sign, what formatNumber writes), «1.5» and «۱/۵» (the
+ * decimal point and the slash Persian handwriting uses). A «.» or «/» before EXACTLY three digits («10.000»، «1/500») may be a
+ * thousands sign or a decimal: it is not read at all (silence over a number off by a thousand). A number inside a date or a code
+ * («۱۴۰۳/۰۵/۲۰») is not a quantity.
+ */
+const NUM = '(\\d{1,3}(?:[,٬]\\d{3})+(?:[.٫]\\d+)?|\\d+(?:[.٫/]\\d+)?)';
+const MULT_RE = '(میلیارد|میلیون|هزار)';
+// a unit is a whole word: «۳ روزنامه» is not three days, «۴ ماهی قرمز» not four months. Allowed after it: «ـه / ـه‌ای» («۲ ساله»،
+// «۲ هفته‌ای»), and «ـی» after money only («۵۰ هزار تومانی»)
+const UNIT_RE = '(تومان|ریال|دلار|درصد|%|٪|دقیقه|ساعت|روز|هفته|ماه|سال|نفر|جلسه)';
+const END = '(?![\\p{L}\\p{N}])';
+const AMOUNT = new RegExp(`${NUM}\\s*(?:${MULT_RE}${END})?\\s*(?:${UNIT_RE}(ه(?: ?ای)?|ی)?${END})?`, 'gu');
+const MORE = new RegExp(`^\\s*و\\s*${NUM}\\s*(?:${MULT_RE}${END})?\\s*(?:${UNIT_RE}(ه(?: ?ای)?|ی)?${END})?`, 'u');
+
+function numberOf(raw: string): number | null {
+  if (/[,٬]/.test(raw)) return Number(raw.replace(/[,٬]/g, '').replace('٫', '.'));
+  const m = /^(\d+)(?:([.٫/])(\d+))?$/.exec(raw);
+  if (!m) return null;
+  if (m[2] && m[2] !== '٫' && m[3].length === 3) return null; // «10.000» / «1/500»: a thousands sign or a decimal — not known
+  return Number(m[3] ? `${m[1]}.${m[3]}` : m[1]);
+}
+const suffixOk = (unit: string | undefined, suffix: string | undefined) => !suffix || (suffix === 'ی' ? UNIT_CLASS[unit!]?.cls === 'money' || UNIT_CLASS[unit!]?.cls === 'usd' : UNIT_CLASS[unit!]?.cls !== 'money' && unit !== '%' && unit !== '٪');
+
+interface Scanned { cls: string; value: number; index: number; length: number; unit?: string }
+function scanQuantities(text: string): Scanned[] {
+  const t = fold1(text);
+  const out: Scanned[] = [];
+  const re = new RegExp(AMOUNT.source, AMOUNT.flags);
+  for (let m = re.exec(t); m; m = re.exec(t)) {
+    if (!m[0]) { re.lastIndex++; continue; }
+    const at = m.index;
+    // part of a date, a code or a longer number («۱۴۰۳/۰۵/۲۰»): the characters around it continue the number
+    if (/[\d.٫/,٬]$/.test(t.slice(0, at)) && /\d/.test(t[at - 2] ?? '')) continue;
+    if (/^[.٫/]\d/.test(t.slice(at + m[1].length))) continue;
+    const n = numberOf(m[1]);
+    let mult = m[2], unit = m[3];
+    if (n === null || (!mult && !unit) || !suffixOk(unit, m[4])) continue;
+    let value = n * (mult ? MULT[mult] : 1);
+    let end = at + m[0].length;
+    // «۱ میلیون و ۵۰۰ هزار تومان»، «۲ ساعت و ۳۰ دقیقه»: one amount, written in parts that get smaller
+    let lastScale = mult ? MULT[mult] : unit ? UNIT_CLASS[unit].scale : 1;
+    for (;;) {
+      const k = MORE.exec(t.slice(end));
+      if (!k) break;
+      const n2 = numberOf(k[1]);
+      if (n2 === null || !suffixOk(k[3], k[4])) break;
+      if (!unit && k[2] && MULT[k[2]] < lastScale) { value += n2 * MULT[k[2]]; lastScale = MULT[k[2]]; if (k[3]) unit = k[3]; end += k[0].length; if (k[3]) break; continue; }
+      if (unit && !mult && k[3] && UNIT_CLASS[k[3]].cls === UNIT_CLASS[unit].cls && UNIT_CLASS[k[3]].scale < lastScale) { value = value * UNIT_CLASS[unit].scale / UNIT_CLASS[k[3]].scale + n2 * (k[2] ? MULT[k[2]] : 1); lastScale = UNIT_CLASS[k[3]].scale; unit = k[3]; end += k[0].length; continue; }
+      break;
+    }
     const u = unit ? UNIT_CLASS[unit] : { cls: 'money', scale: 1 };
-    out.push({ cls: u.cls, value: Number(m[1].replace(/,/g, '')) * (mult ? MULT[mult] : 1) * u.scale, index: m.index!, length: m[0].trimEnd().length });
+    out.push({ cls: u.cls, value: value * u.scale, index: at, length: t.slice(at, end).trimEnd().length, ...(unit ? { unit } : {}) });
+    re.lastIndex = end;
   }
   return out;
 }
 
-/** Numbers that carry a unit (or a million/thousand multiplier = money): «۴ میلیون تومان», «۱۰٪», «۳۰ روز». */
+export function quantitySpans(text: string): QuantitySpan[] {
+  return scanQuantities(text).map(({ cls, value, index, length }) => ({ cls, value, index, length }));
+}
+
+/** Numbers that carry a unit (or a million/thousand multiplier = money): «۴ میلیون تومان», «۱۰٪», «۳۰ روز», «۱٫۵ میلیون». */
 export function extractQuantities(text: string): Quantity[] {
-  const t = toLatin(normalizeFa(text)).replace(/(\d),(?=\d{3}\b)/g, '$1');
-  const re = /(\d+(?:\.\d+)?)\s*(میلیارد|میلیون|هزار)?\s*(تومان|ریال|دلار|درصد|%|٪|روز|هفته|ماه|نفر|ساعت|جلسه)?/g;
-  const out: Quantity[] = [];
-  for (const m of t.matchAll(re)) {
-    const mult = m[2];
-    const unit = m[3];
-    if (!mult && !unit) continue;
-    const u = unit ? UNIT_CLASS[unit] : { cls: 'money', scale: 1 };
-    const value = Number(m[1]) * (mult ? MULT[mult] : 1) * u.scale;
-    out.push({ cls: u.cls, value, text: m[0].trim(), ...(unit ? { unit } : {}) });
-  }
-  return out;
+  return scanQuantities(text).map((q) => ({ cls: q.cls, value: q.value, text: text.slice(q.index, q.index + q.length), ...(q.unit ? { unit: q.unit } : {}) }));
 }
 
 /**
@@ -344,7 +386,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
             id: `contra_${a.id}_${b.id}`,
             itemA: a,
             itemB: b,
-            reason: `دو مورد دربارهٔ یک موضوع عدد متفاوت دارند: «${va[0].text.replace(/\d+(\.\d+)?/g, (n) => toFa(Number(n)))}» در برابر «${vb[0].text.replace(/\d+(\.\d+)?/g, (n) => toFa(Number(n)))}».`,
+            reason: `دو مورد دربارهٔ یک موضوع عدد متفاوت دارند: «${toFa(va[0].text)}» در برابر «${toFa(vb[0].text)}».`,
             suggestedResolution: 'کدام عدد درست است؟ یکی را تأیید کن و دیگری را «جایگزین‌شده» کن.',
           });
           break;

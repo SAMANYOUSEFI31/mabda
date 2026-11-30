@@ -3,7 +3,7 @@
  * only relevant chunks inside the context budget are injected.
  */
 
-import { persianFold } from './persianFold';
+import { foldList, persianFold } from './persianFold';
 import { estimateTokens } from './tokens';
 
 export const CHUNK_TARGET_TOKENS = 800;
@@ -47,7 +47,7 @@ export function chunkText(fileId: string, text: string, targetTokens = CHUNK_TAR
   return chunks;
 }
 
-const STOP = new Set(['و', 'در', 'به', 'از', 'که', 'این', 'آن', 'را', 'با', 'برای', 'است', 'شد', 'شده', 'می', 'یک', 'هم', 'یا', 'تا', 'بر', 'the', 'and', 'of', 'to', 'in', 'a', 'is']);
+const STOP = new Set(foldList(['و', 'در', 'به', 'از', 'که', 'این', 'آن', 'را', 'با', 'برای', 'است', 'شد', 'شده', 'می', 'یک', 'هم', 'یا', 'تا', 'بر', 'the', 'and', 'of', 'to', 'in', 'a', 'is']));
 
 /** Persian-aware normalization: Arabic ي/ك → ی/ک, all digits → latin, ZWNJ → space, diacritics out, lower-case. */
 export function normalizeText(s: string): string {
@@ -57,8 +57,13 @@ export function normalizeText(s: string): string {
 /** the Persian plural suffix, written apart (after a ZWNJ, which normalizeText makes a space) or joined («مشتریها»): it is not a word */
 const PLURAL = new Set(['ها', 'های', 'هایی']);
 /** «مشتریها» → «مشتری»; only when at least three letters stay, so «تنها» or «بها» are left whole. «ان»/«ات» are not cut: too many
- *  plain nouns end that way (ایران، زمان، اطلاعات); the search's prefix match already finds «مشتریان» from «مشتری». */
-const stem = (t: string): string => { const m = /^(\p{L}{3,}?)(هایی|های|ها)$/u.exec(t); return m ? m[1] : t; };
+ *  plain nouns end that way (ایران، زمان، اطلاعات); the search's prefix match already finds «مشتریان» from «مشتری».
+ *  Words that END in «ها» without being plurals are never cut: a cut «انتها» was «انت» and found «انتخابات» (bench B1/B6). No rule
+ *  separates them from «مشت‌ها»/«کتابها» by letters alone, so they are named: the singular nouns of Persian that end in «ها» and
+ *  have three or more letters before it, and the compounds of «بها» (price). */
+const NOT_PLURAL = new Set(foldList(['انتها', 'اشتها', 'اژدها', 'منتها', 'گرانبها', 'خونبها', 'پربها', 'کمبها', 'بیبها', 'شیربها', 'سربها']));
+/** with its ezafe or adjective «ی» («انتهای قرارداد»، «انتهایی») it is the same word, found by the same query */
+const stem = (t: string): string => { if (NOT_PLURAL.has(t)) return t; const e = /^(.+?)(?:یی|ی)$/u.exec(t); if (e && NOT_PLURAL.has(e[1])) return e[1]; const m = /^(\p{L}{3,}?)(هایی|های|ها)$/u.exec(t); return m ? m[1] : t; };
 
 export function tokenize(s: string): string[] {
   return normalizeText(s).split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2 && !STOP.has(t) && !PLURAL.has(t)).map(stem);

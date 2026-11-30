@@ -1,18 +1,26 @@
 /**
  * One Persian character fold shared by every matcher (title/slot matching, mentions, contradictions, retrieval, search).
  * Goal: the same word typed in any common keyboard/encoding variant compares equal. Check: persianFold.test.ts.
- * Folds: Arabic ي/ك → ی/ک, ۀ/ة → ه, harakat + hamza-above + tatweel out, ZWNJ/RLM/LRM → space,
+ * Folds: Arabic ي/ى/ك → ی/ی/ک, ۀ/ة → ه, harakat + hamza-above + tatweel out, ZWNJ/RLM/LRM → space,
  * Persian/Arabic-Indic digits → Latin, lower-case. Whitespace is NOT collapsed here (callers that need it do it themselves).
+ * The seated hamza and madda are two spellings of one word in everyday Persian (Academy and older orthography, pasted Arabic text):
+ * أ/إ/آ → ا («تأمین / تامین»، «فرآیند / فرایند»)، ؤ → و («مؤلفه / مولفه»)، ئ → ی («پائیز / پاییز»). The bare hamza «ء» stays: it
+ * is a letter of its own («جزء» is not «جز»). One character for one character: offsets in a folded text stay the original's.
+ * Any word list compared with folded text is folded the same way (`foldList`), or «آن» would never meet «ان».
  */
 export function persianFold(s: string): string {
   return s
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[\u200c\u200e\u200f]/g, ' ')
-    .replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+    .replace(/[يىئ]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه')
+    .replace(/[أإآ]/g, 'ا').replace(/ؤ/g, 'و')
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .toLowerCase();
 }
+
+/** a word list as the folded text writes it (stop words, rule words) */
+export const foldList = (words: readonly string[]): string[] => words.map((w) => persianFold(w));
 
 /**
  * Does a text only repeat its title? (an item whose title was made from its own text). Then the item is said once: its text,
