@@ -4,7 +4,7 @@
  */
 
 import { logUi } from '../../services/activity';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { AiPlan, ContentBlock, GenerationResult, UsageSummary, UsedContextRef } from '../../types';
 import { GeneratedDeliverable, LedgerEntry, Workspace } from '../../types';
 import { LIMITS, chatCountToday, workspaceLimitMessage } from '../../core/limits';
@@ -112,9 +112,13 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     } finally { setDemoBusy(false); }
   };
 
+  // one space per press: a second tap while the first request is on its way (a slow phone line) made a second, identical space,
+  // since every try has its own new id. The ref answers in the same tap; the state shows the button as busy
+  const creating = useRef(false);
+  const [creatingWorkspace, setCreatingWorkspace] = useState(false);
   const handleCreateWorkspace = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newWsName.trim()) return;
+    if (!newWsName.trim() || creating.current) return;
 
     // the same fair-use limit the server enforces (archived and the showcase do not count): say it before the form is lost
     if (liveWorkspaces.filter((w) => !w.isDemo && !w.archivedAt).length >= LIMITS.workspaces) {
@@ -141,7 +145,9 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       enabledSpecIds: starterSpecIds(purpose), // personal / project: the ones written for it; work / other: none, «شروع سریع» or the library brings them in
       createdAt: new Date().toISOString(),
     };
-    const saved = await attempt(() => dataApi.saveWorkspace(newWs));
+    creating.current = true; setCreatingWorkspace(true);
+    let saved: Awaited<ReturnType<typeof dataApi.saveWorkspace>> | undefined;
+    try { saved = await attempt(() => dataApi.saveWorkspace(newWs)); } finally { creating.current = false; setCreatingWorkspace(false); }
     if (!saved) return;
     setWs([...workspacesRef.current, saved]);
     setCurrentWorkspaceId(newWs.id);
@@ -187,5 +193,5 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
 
-  return { persistDeliverable, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
+  return { persistDeliverable, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
 }

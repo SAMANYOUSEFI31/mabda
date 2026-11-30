@@ -3,6 +3,7 @@ import type { TreeNode } from '../../types';
 import { ancestorIds, flatten, parentChain, placeOf , labelOf } from '../../core/nodeTree';
 import { persianFold } from '../../core/persianFold';
 import { AnchoredPanel, Dialog, FieldShell, Icon, TextField, cx, formatNumber, useMedia } from '../../ui';
+import { reveal } from '../../ui/keyboard';
 
 /**
  * Choosing a section of the tree («کدام بخش؟»). The question is the same in every form, so it has one shape everywhere:
@@ -95,8 +96,10 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   // brought into view either way. After the dialog's own first focus, which runs after this child's effect.
   useEffect(() => {
     const t = requestAnimationFrame(() => {
-      document.getElementById(optionId(current))?.scrollIntoView({ block: 'center' });
-      if (hasSearch) search.current?.focus(); else document.getElementById(optionId(current))?.focus();
+      reveal(document.getElementById(optionId(current)));
+      // on a touch screen the search waits for her tap: focusing it would raise the keyboard over half of the tree she came to see
+      const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+      if (hasSearch && !touch) search.current?.focus(); else document.getElementById(optionId(current))?.focus();
     });
     return () => cancelAnimationFrame(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps

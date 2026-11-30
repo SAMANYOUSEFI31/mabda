@@ -116,7 +116,17 @@ export function Dialog({ open, onClose, title, description, children, footer, in
     const items = () => el.querySelectorAll<HTMLElement>(FOCUSABLE);
     // a confirmation starts on its safest answer, never on the risky one or the × (overlays.md «رفتار»)
     const safe = alert ? el.querySelector<HTMLElement>('.mb-dialog__foot .mb-btn:not(.mb-btn--danger):not(.mb-btn--danger-bold)') : null;
-    (safe || items()[0] || el).focus();
+    // a field that already took the focus (React's autoFocus runs before this effect) keeps it; with a mouse and keyboard a form
+    // starts in its first text field, ready to type (macOS sheets, WAI-ARIA APG «dialog»: the first input). On a touch screen the
+    // first control is focused instead, so a sheet never raises the keyboard unasked; a form that wants it (QuickCapture) says so
+    if (!el.contains(document.activeElement)) {
+      const fine = typeof matchMedia === 'function' && matchMedia('(pointer: fine)').matches;
+      const field = !alert && fine ? el.querySelector<HTMLElement>('.mb-dialog__body :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not(:disabled):not([readonly]),textarea:not(:disabled):not([readonly]))') : null;
+      // …when it is in sight: a field at the end of a long body would scroll the explanation above it away
+      const body = el.querySelector<HTMLElement>('.mb-dialog__body');
+      const seen = field && body ? field.getBoundingClientRect().top < body.getBoundingClientRect().bottom : false;
+      (safe || (seen ? field : null) || items()[0] || el).focus();
+    }
     // make the rest of the page inert while the dialog is open
     const siblings = Array.from(document.body.children).filter((n) => n !== layer.current && !n.hasAttribute('inert') && !n.matches('.mb-toast-stack'));
     siblings.forEach((n) => n.setAttribute('inert', ''));

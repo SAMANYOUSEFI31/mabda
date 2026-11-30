@@ -16,6 +16,7 @@ import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
 import { Button, Dialog } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
+import { useAiStatus } from '../../services/aiStatus';
 import { registerPaletteCommand } from '../../core/globalSearch';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -125,9 +126,10 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   const [node, setNode] = useState(nodeId);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const { managedEnabled } = useAiStatus(); // extracting from a file is the frozen managed AI: with it off, only «kept» is promised
   const add = async () => { if (!file) { setErr('هنوز فایلی انتخاب نکرده‌ای.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
   return (
-    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? 'فایل کنار دانش این بخش نگه داشته می‌شود؛ استخراج دانش از آن در «فایل‌ها» است.' : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
+    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'فایل کنار دانش این بخش نگه داشته می‌شود؛ استخراج دانش از آن در «فایل‌ها» است.' : 'فایل کنار دانش این بخش نگه داشته می‌شود.') : ADD_DESCRIPTION} dirty={!!file} steady={!scoped}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}

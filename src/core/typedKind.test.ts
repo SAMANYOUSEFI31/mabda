@@ -71,3 +71,16 @@ test('چند دانش: «تصمیم: …» مثل [تصمیم]؛ هر بند ی�
   const r = parseKnowledgeBatch('تصمیم: کانال اصلی اینستاگرام است\nو تلگرام فقط پشتیبانی\n\nخط قرمز: هرگز پیش‌پرداخت نمی‌گیریم', 'paragraph');
   assert.deepEqual(r.map((x) => [x.type, x.how, x.content]), [['Decision', 'label', 'کانال اصلی اینستاگرام است\nو تلگرام فقط پشتیبانی'], ['Constraint', 'label', 'هرگز پیش‌پرداخت نمی‌گیریم']]);
 });
+
+test('دکمهٔ نوع برچسبِ نوشته‌شده را هم‌گام می‌کند؛ کادر خالی یا بی‌برچسب دست نمی‌خورد', async () => {
+  const { relabel } = await import('./typedKind.ts');
+  assert.equal(relabel('فرض: مشتری‌ها جوانند', 'سؤال'), 'سؤال: مشتری‌ها جوانند');
+  assert.equal(relabel('- [فرض] الف', 'ایده'), '- ایده: الف', 'the old bracket becomes the taught colon; the bullet stays');
+  assert.equal(relabel('۱. تصمیم باز:ب', 'فرض'), '۱. فرض: ب');
+  assert.equal(relabel('تصمیم: خرید نقدی', null), 'خرید نقدی', 'a kind with no word: the label (never saved) goes');
+  assert.equal(relabel('', 'ایده'), '', 'an empty box stays empty');
+  assert.equal(relabel('قیمت چقدر باشد؟', 'سؤال'), 'قیمت چقدر باشد؟', 'no label typed: nothing is written in');
+  assert.equal(relabel('فقط با این دو شرط: الف', 'ایده'), 'فقط با این دو شرط: الف');
+  assert.equal(relabel('فرض:', 'ایده'), 'فرض:', 'a label with nothing after it is not a label yet');
+  assert.equal(relabel('فرض: الف\nب', 'ایده'), 'ایده: الف\nب');
+});

@@ -9,6 +9,7 @@ import { ownerApi } from '../../services/dataApi';
 import { TestDataSection } from './TestDataSection';
 import type { ErrorReportInfo, PersonInfo } from '../../services/dataApi';
 import { testerCode } from '../../core/testerCode';
+import { copyText } from '../../services/clipboard';
 
 interface Props { open: boolean; onClose: () => void }
 
@@ -42,7 +43,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   });
   const replace = (p: PersonInfo) => act(async () => { const r = await ownerApi.newLink(p.id); setFresh({ name: p.name, link: r.link }); setCopied(false); await load(); });
   const toggle = (p: PersonInfo) => act(async () => { await ownerApi.setDisabled(p.id, !p.disabledAt); await load(); });
-  const copy = async () => { try { await navigator.clipboard.writeText(fresh!.link); setCopied(true); } catch { setCopied(false); } };
+  const copy = async () => setCopied(await copyText(fresh!.link)); // the selection copy too, where the Clipboard API is refused
 
   return (
     <Dialog open={open} onClose={onClose} title="افراد آزمون" description="برای هر نفر یک لینک شخصی بساز؛ هر کس با لینک خودش فقط دادهٔ خودش را می‌بیند." size="lg">

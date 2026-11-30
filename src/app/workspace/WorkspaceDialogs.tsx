@@ -17,9 +17,9 @@ import type { ReadyScope } from '../shared';
 const AccountModal = lazyNamed(() => import('../../components/workspace/AccountModal'), 'AccountModal');
 const UsageDialog = lazyNamed(() => import('../../components/workspace/UsageDialog'), 'UsageDialog');
 
-export type WorkspaceDialogsProps = Pick<ReadyScope, 'currentWorkspace' | 'demoBusy' | 'demoConfirm' | 'demoDelete' | 'handleArchiveWorkspace' | 'handleCreateWorkspace' | 'handleDeleteDemo' | 'handleDeleteEverything' | 'handleDeleteWorkspace' | 'handleExportAllData' | 'handleRestoreBackup' | 'handleResetDemo' | 'isAccountModalOpen' | 'isNewWorkspaceModalOpen' | 'newWsName' | 'setArchiveOpen' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setNewWsName' | 'setUsageOpen' | 'usageOpen'>;
+export type WorkspaceDialogsProps = Pick<ReadyScope, 'currentWorkspace' | 'demoBusy' | 'demoConfirm' | 'demoDelete' | 'handleArchiveWorkspace' | 'handleCreateWorkspace' | 'creatingWorkspace' | 'handleDeleteDemo' | 'handleDeleteEverything' | 'handleDeleteWorkspace' | 'handleExportAllData' | 'handleRestoreBackup' | 'handleResetDemo' | 'isAccountModalOpen' | 'isNewWorkspaceModalOpen' | 'newWsName' | 'setArchiveOpen' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setNewWsName' | 'setUsageOpen' | 'usageOpen'>;
 
-export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demoDelete, handleArchiveWorkspace, handleCreateWorkspace, handleDeleteDemo, handleDeleteEverything, handleDeleteWorkspace, handleExportAllData, handleRestoreBackup, handleResetDemo, isAccountModalOpen, isNewWorkspaceModalOpen, newWsName, setArchiveOpen, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setNewWsName, setUsageOpen, usageOpen }: WorkspaceDialogsProps) {
+export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demoDelete, handleArchiveWorkspace, handleCreateWorkspace, creatingWorkspace, handleDeleteDemo, handleDeleteEverything, handleDeleteWorkspace, handleExportAllData, handleRestoreBackup, handleResetDemo, isAccountModalOpen, isNewWorkspaceModalOpen, newWsName, setArchiveOpen, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setNewWsName, setUsageOpen, usageOpen }: WorkspaceDialogsProps) {
   const [nameError, setNameError] = useState('');
   const [purpose, setPurpose] = useState<WorkspacePurpose>('personal');
   return (
@@ -57,7 +57,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={() => setIsNewWorkspaceModalOpen(false)}>انصراف</Button>
-          <Button variant="primary" type="submit" form="new-workspace-form">افزودن فضا</Button>
+          <Button variant="primary" type="submit" loading={creatingWorkspace} form="new-workspace-form">افزودن فضا</Button>
         </>
       }
     >

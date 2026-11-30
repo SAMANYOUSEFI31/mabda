@@ -12,7 +12,7 @@ import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '..
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { insertSoftBreak } from '../../core/batchLines';
-import { defaultSplit, hasSeveralLines, thoughtLabel, truthLabel } from '../../core/typedKind';
+import { THOUGHT_WORD, defaultSplit, hasSeveralLines, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
@@ -82,7 +82,16 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const [saved, setSaved] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const focusBox = () => requestAnimationFrame(() => box.current?.querySelector('textarea')?.focus());
-  useEffect(() => { if (open) { setSaved(0); const t = setTimeout(focusBox, 30); return () => clearTimeout(t); } }, [open]);
+  // focused in the same task as the tap that opened it where it can be: iOS raises the keyboard only for a focus inside the
+  // gesture, and a timer lost it (a blue ring, no keyboard, a second tap). The later try stays for a box that was not there yet
+  useEffect(() => {
+    if (!open) return;
+    setSaved(0);
+    const ta = box.current?.querySelector('textarea');
+    ta?.focus();
+    if (ta && document.activeElement === ta) return;
+    const t = setTimeout(focusBox, 30); return () => clearTimeout(t);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const several = hasSeveralLines(text);
   // a pasted answer (headings, lists, a table) is cut along its own shape in «پاسخ ابزار»; offered once, never moved for her
@@ -190,7 +199,12 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             {/* «what kind is this?» is a choice in a form: one shape everywhere, a segmented control (4 options, HIG: up to 5), as
                 the same choice already was when editing or combining thoughts (ThinkingList, ThinkingSpace). Chips with a tick read
                 as a filter of several (root-cause audit: one role, one shape) */}
-            <SegmentedControl label="نوع فکر" fullWidth="phone" value={kind} onChange={(v) => { setKind(v as ThoughtKind); setKindTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
+            <SegmentedControl label="نوع فکر" fullWidth="phone" value={kind} onChange={(v) => {
+              // a label she typed follows her tap («فرض:» → «سؤال:»): the box and the control never say two kinds. The label now says
+              // the kind, so it stays «read from the text»; with no label typed nothing is written into the box (typedKind.ts relabel)
+              if (typed || truthTyped) { onTextChange(relabel(text, THOUGHT_WORD[v as ThoughtKind])); setKind(v as ThoughtKind); return; }
+              setKind(v as ThoughtKind); setKindTouched(true);
+            }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
             {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.` : 'نوع را خودمان حدس زدیم؛ اگر درست نیست، عوضش کن.'}</p>}
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (

@@ -10,7 +10,7 @@ import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { Button, Dialog, IconButton, SegmentedControl, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
-import { defaultSplit, hasSeveralLines, thoughtLabel } from '../../core/typedKind';
+import { THOUGHT_WORD, defaultSplit, hasSeveralLines, relabel, thoughtLabel } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
@@ -104,7 +104,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={touch ? (typed ? undefined : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …»') : `${typed ? '' : 'نوع را با نوشتن هم می‌شود گفت: «فرض: …»، «سؤال: …». '}${splitMode === 'line' ? 'خط تازه در همین فکر با Shift+Enter، ' : ''}ذخیره با Ctrl/⌘+Enter`} />
         </div>
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="thought" />}
-        {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
+        {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         {!batch && typed && !touched && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">نوع از «{typed.word}:» خوانده شد؛ این واژه در متن نمی‌ماند.</p>}
         {batch && <SegmentedControl label="نوع خط‌هایی که نوعشان معلوم نیست" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         <NodePickerField label={batch ? 'بخش همهٔ فکرها (اختیاری)' : 'دربارهٔ کدام بخش؟ (اختیاری)'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />

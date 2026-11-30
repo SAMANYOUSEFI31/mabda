@@ -21,7 +21,7 @@ import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
 import { TYPE_CHIP_FA, guessTitle, guessType } from '../../core/knowledgeGuess';
-import { thoughtLabel, truthLabel } from '../../core/typedKind';
+import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { suggestUpstreamLinks } from '../../core/upstreamLinks';
 import { AroundPanel } from './AroundPanel';
@@ -42,6 +42,7 @@ import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Markdown, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
+import { reveal } from '../../ui/keyboard';
 
 interface ContextDetailModalProps {
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
@@ -232,7 +233,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const continueDraft = () => {
     if (!object?.draft) return;
     setContent(object.draft.content); setTitle(object.draft.title ?? object.title); if (object.draft.examples) setExamples(object.draft.examples); setOnDraft(true);
-    setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'nearest' }); }, 30);
+    setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
   const [facetDraft, setFacetDraft] = useState('');
   const [recordOpen, setRecordOpen] = useState(false);
@@ -528,7 +529,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         <div className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
           <SegmentedControl label="نوع" fullWidth="phone" value={KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
-            onChange={(id) => { setType(id as ContextObject['type']); setTypeTouched(true); }}
+            onChange={(id) => { const t = id as ContextObject['type']; if (typed || thoughtTyped) { setContent(relabel(content, TRUTH_WORD[t] ?? null)); setType(t); if (!TRUTH_WORD[t]) setTypeTouched(true); return; } setType(t); setTypeTouched(true); }}
             items={KIND_CHIPS} />
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
           <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>

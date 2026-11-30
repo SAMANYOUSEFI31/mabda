@@ -13,9 +13,9 @@ import { BrandMark, Button, EmptyState, TextField } from '../../ui';
 import type { AppScope } from '../shared';
 import { useSession } from './SessionGate';
 
-export type FirstRunScreenProps = Pick<AppScope, 'attempt' | 'data' | 'handleCreateWorkspace' | 'newWsName' | 'setCurrentWorkspaceId' | 'setNewWsName' | 'setWs' | 'workspaces'>;
+export type FirstRunScreenProps = Pick<AppScope, 'attempt' | 'data' | 'handleCreateWorkspace' | 'creatingWorkspace' | 'newWsName' | 'setCurrentWorkspaceId' | 'setNewWsName' | 'setWs' | 'workspaces'>;
 
-export function FirstRunScreen({ attempt, data, handleCreateWorkspace, newWsName, setCurrentWorkspaceId, setNewWsName, setWs, workspaces, onOpenSample }: FirstRunScreenProps & { /** the marked sample beside it: look at it first, for this visit */ onOpenSample?: () => void }) {
+export function FirstRunScreen({ attempt, data, handleCreateWorkspace, creatingWorkspace, newWsName, setCurrentWorkspaceId, setNewWsName, setWs, workspaces, onOpenSample }: FirstRunScreenProps & { /** the marked sample beside it: look at it first, for this visit */ onOpenSample?: () => void }) {
   const archived = workspaces.filter((w) => w.archivedAt);
   const [nameError, setNameError] = useState('');
   const [purpose, setPurpose] = useState<WorkspacePurpose>('personal');
@@ -34,7 +34,7 @@ export function FirstRunScreen({ attempt, data, handleCreateWorkspace, newWsName
           : <EmptyState title="فضای خودت را بساز" description="هرچه این‌جا بنویسی فقط مال خودت است." />}
         <form noValidate onSubmit={(e) => { if (!newWsName.trim()) { e.preventDefault(); setNameError('نام فضا را بنویس تا ساخته شود.'); document.getElementById('first-workspace-name')?.focus(); return; } void handleCreateWorkspace(e); }} className="flex flex-col gap-stack-sm">
           <SpaceStartFields onPurposeChange={setPurpose} entry name={<TextField id="first-workspace-name" label="نام فضا" required placeholder={NAME_EXAMPLE[purpose]} value={newWsName} error={nameError || undefined} onChange={(e) => { setNewWsName(e.target.value); if (nameError && e.target.value.trim()) setNameError(''); }}  />} />
-          <Button variant="primary" type="submit">افزودن فضا</Button>
+          <Button variant="primary" type="submit" loading={creatingWorkspace}>افزودن فضا</Button>
         </form>
         {onOpenSample && (
           <div className="flex flex-col items-start gap-stack-xs">

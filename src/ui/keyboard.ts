@@ -41,6 +41,29 @@ export function shiftInto(field: { top: number; bottom: number }, band: { top: n
   return 0;
 }
 
+/**
+ * Bring an element into view by scrolling ITS OWN scroll container (a list, a sheet's body, or the page) — the one way to do it
+ * inside a sheet. `scrollIntoView` also scrolls every ancestor up to the window, and on iOS that moves the page under a fixed
+ * sheet and the sheet with it (fact 3 above). Inside a fixed layer with no scrolling part there is nothing to move: nothing moves.
+ */
+export function reveal(el: Element | null | undefined): void {
+  if (!el || typeof window === 'undefined') return;
+  let box: HTMLElement | null = null;
+  for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    if (/(auto|scroll)/.test(cs.overflowY) && a.scrollHeight > a.clientHeight + 1) { box = a; break; }
+    if (cs.position === 'fixed') return;
+  }
+  const vv = window.visualViewport;
+  let top = vv?.offsetTop ?? 0, bottom = top + (vv?.height ?? window.innerHeight);
+  if (box) { const b = box.getBoundingClientRect(); top = Math.max(top, b.top); bottom = Math.min(bottom, b.bottom); }
+  const r = el.getBoundingClientRect();
+  const d = shiftInto({ top: r.top, bottom: r.bottom }, { top, bottom });
+  if (Math.abs(d) < 1) return;
+  if (box) box.scrollTop += d;
+  else window.scrollBy(0, d);
+}
+
 export function installKeyboard(): () => void {
   const vv = typeof window !== 'undefined' ? window.visualViewport : null;
   if (!vv) return () => {};
@@ -70,11 +93,17 @@ export function installKeyboard(): () => void {
     else window.scrollBy(0, d);
   };
 
-  let up = false, keptY = 0, track = 0, trackUntil = 0;
+  // leftAt: when focus last left a text field (a keyboard still up a second later, with no field, is a stale visible part)
+  let up = false, keptY = 0, track = 0, trackUntil = 0, leftAt = 0, recheck = 0;
   const sync = () => {
     if (Math.round(vv.width) !== fullAt) { fullAt = Math.round(vv.width); full = 0; }
     full = Math.max(full, vv.height, window.innerHeight);
-    const now = full - vv.height > 120 && typing(document.activeElement);
+    // a keyboard comes up only for a field that takes text, and goes down only when the visible part grows back: the field losing
+    // focus is not the keyboard leaving. A tap on a chip or a checkbox in a sheet moves focus off the field at once while the
+    // keyboard is still on screen for ~300ms; reading focus alone made the sheet jump to full height under the closing keyboard
+    // and back. Pinch-zoom shrinks the visible part too: zoomed in (scale > 1) is never «a keyboard»
+    const short = full - vv.height > 120 && (vv.scale ?? 1) <= 1.01;
+    const now = short && (typing(document.activeElement) || (up && performance.now() - leftAt < 1000));
     // the visible part is given to CSS only while the keyboard is up. With it down a sheet takes the whole screen (100dvh, from
     // the top): iOS 26 can leave visualViewport 24px short, or offset, after the keyboard closes (WebKit 297779), and a sheet
     // that followed it would stop short of the bottom with the page showing under it
@@ -104,6 +133,7 @@ export function installKeyboard(): () => void {
   };
   const update = (e?: Event) => {
     if (e?.type === 'focusin' && !up && typing(e.target as Element)) keptY = window.scrollY;
+    if (e?.type === 'focusout' && typing(e.target as Element)) { leftAt = performance.now(); clearTimeout(recheck); recheck = window.setTimeout(sync, 1050); }
     sync();
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
@@ -141,6 +171,6 @@ export function installKeyboard(): () => void {
   return () => {
     vv.removeEventListener('resize', update); vv.removeEventListener('scroll', update);
     document.removeEventListener('focusin', update); document.removeEventListener('focusout', update);
-    cancelAnimationFrame(frame); cancelAnimationFrame(track); clearTimeout(settle); proto.focus = focus;
+    cancelAnimationFrame(frame); cancelAnimationFrame(track); clearTimeout(settle); clearTimeout(recheck); proto.focus = focus;
   };
 }

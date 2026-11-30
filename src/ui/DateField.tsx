@@ -9,6 +9,7 @@ import { IconButton } from './Button.tsx';
 import { Icon } from './Icon.tsx';
 import { formatJalaliDate, formatNumber } from './format.ts';
 import { J_MONTHS, J_WEEKDAYS, addDays, addMonths, isoToJ, monthGrid, parseJalaliInput, todayIso, weekdaySat } from './jalali.ts';
+import { reveal } from './keyboard';
 
 export interface DateFieldProps {
   label: React.ReactNode;
@@ -50,7 +51,7 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
   }, [open]);
   useEffect(() => { if (open) requestAnimationFrame(() => grid.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true })); }, [open, cursor]);
   // in the flow: bring the whole month into view once, when it opens
-  useEffect(() => { if (open) requestAnimationFrame(() => grid.current?.closest('.mb-cal')?.scrollIntoView({ block: 'nearest' })); }, [open]);
+  useEffect(() => { if (open) requestAnimationFrame(() => reveal(grid.current?.closest('.mb-cal'))); }, [open]);
 
   const commit = (raw: string) => {
     setText(null);

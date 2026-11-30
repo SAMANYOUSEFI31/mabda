@@ -11,6 +11,7 @@ import { mergeWithNext, splitAt } from '../../core/docImportEdit';
 import type { ImportChunk } from '../../core/docImportEdit';
 import { Alert, Badge, Button, Checkbox, Dialog, Switch, Textarea, formatJalaliDate, formatNumber, useToast, Caution } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
+import { reveal } from '../../ui/keyboard';
 
 interface Props {
   workspaceId: string;
@@ -79,7 +80,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
     : preview
       ? <><Button variant="ghost" onClick={reset} disabled={busy}>برگشت</Button>{preview.duplicate
           ? <Button variant="primary" onClick={onClose}>بستن</Button>
-          : <Button variant="primary" iconStart="Check" loading={busy} onClick={() => { if (!kept.length) { setNeed('kept'); requestAnimationFrame(() => needKept.current?.scrollIntoView({ block: 'nearest' })); return; } setNeed(null); void save(); }}>{kept.length ? `ساخت ${formatNumber(kept.length)} یادداشت` : 'ساخت یادداشت'}</Button>}</>
+          : <Button variant="primary" iconStart="Check" loading={busy} onClick={() => { if (!kept.length) { setNeed('kept'); requestAnimationFrame(() => reveal(needKept.current)); return; } setNeed(null); void save(); }}>{kept.length ? `ساخت ${formatNumber(kept.length)} یادداشت` : 'ساخت یادداشت'}</Button>}</>
       : <><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="primary" iconStart="Eye" loading={busy} onClick={() => { if (!file && !text.trim()) { setNeed('source'); return; } setNeed(null); void runPreview(); }}>پیش‌نمایش</Button></>;
 
   return (

@@ -26,7 +26,8 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const { change: _c, reason: _r, expectedUpdatedAt, ...patch } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
     const r = repo.updateObject(s, req.params.id, patch, metaOf(body(req)));
-    res.json({ ...r, stale: stale(s) });
+    // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
+    res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }) });
   }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
   router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
