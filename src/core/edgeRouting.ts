@@ -47,6 +47,14 @@ export interface Route {
 
 export const LANE_SPACING = 12;
 const STUB = 16;
+/**
+ * How far out of its card a detour runs before it turns (and how far the «C» corridor stands off), for each lane. Lane −1 goes IN, to
+ * 8px: the overview stacks a cell's sub-columns 24px apart (swimlane SUBGAP), and only a corridor under 22px (the cards are inflated
+ * by 2) fits between them — 16 + 12 did not, so a second line there fell back to running under the cards (bench B9). Every other lane
+ * steps 8px (more than the 6px a corridor needs to count as another one, LANE_SPACING / 2), and the sign counts: the two lines of one
+ * pair (lanes −½ and +½) stood off by the same amount and ran on top of each other.
+ */
+export const standOff = (lane: number): number => (lane >= -1.25 ? Math.max(6, STUB + 8 * lane) : STUB + 8 * Math.abs(lane) + 4);
 const CORNER = 12;
 const EDGE_MARGIN = 14; // an attachment point keeps this far from the corners of the side
 
@@ -108,10 +116,15 @@ function routeHorizontal(start: Pt, end: Pt, dirOut: 1 | -1, a: Rect, b: Rect, o
   const inside = (p: Pt, r: Rect) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
   // a line must not cross another card, and its bends must not sit inside one of its own two cards
   const ok = (pts: Pt[]) => !pathHitsAny(pts, blockers) && !pts.slice(1, -1).some((p) => ends.some((r) => inside(p, r)));
-  const facing = (end.x - start.x) * dirOut > clearance * 2; // the target lies ahead: a single vertical channel between the cards
+  // the target lies ahead: a single vertical channel between the cards. Two stacked cards of the overview are only 16px apart, so the
+  // clearance shrinks to half the gap there; the old «more than twice the clearance» sent them on a detour whose stubs crossed, and
+  // the line ran a box back over itself (bench B9)
+  const gap = (end.x - start.x) * dirOut;
+  const facing = gap > 0;
   if (facing) {
+    const c = Math.min(clearance, gap / 2);
     const base = (start.x + end.x) / 2 + lane * LANE_SPACING;
-    const lo = Math.min(start.x, end.x) + clearance, hi = Math.max(start.x, end.x) - clearance;
+    const lo = Math.min(start.x, end.x) + c, hi = Math.max(start.x, end.x) - c;
     const candidates = [base];
     for (let i = 1; i <= 14; i++) candidates.push(base + i * 14, base - i * 14);
     for (const x of candidates) {
@@ -121,14 +134,16 @@ function routeHorizontal(start: Pt, end: Pt, dirOut: 1 | -1, a: Rect, b: Rect, o
     }
   }
   // detour: leave straight out, run through a free corridor above or below everything in the way, come back in
-  const out = start.x + dirOut * STUB;
-  const inn = end.x - dirOut * STUB;
+  const out = start.x + dirOut * standOff(lane);
+  const inn = end.x - dirOut * standOff(lane);
   const xs = [start.x, end.x, out, inn];
   const lo = Math.min(...xs), hi = Math.max(...xs);
   const span = blockers.filter((r) => r.x + r.w > lo && r.x < hi);
   const top = Math.min(a.y, b.y, ...span.map((r) => r.y)) - 12 - Math.abs(lane) * LANE_SPACING;
   const bottom = Math.max(a.y + a.h, b.y + b.h, ...span.map((r) => r.y + r.h)) + 12 + Math.abs(lane) * LANE_SPACING;
-  const tries = [top, bottom].map((cy) => dedupe([start, { x: out, y: start.y }, { x: out, y: cy }, { x: inn, y: cy }, { x: inn, y: end.y }, end]));
+  // stubs that cross (the cards are closer than two stubs) would make the line run back over itself: no detour then
+  const crossing = (inn - out) * dirOut < 0 && (end.x - start.x) * dirOut > 0;
+  const tries = crossing ? [] : [top, bottom].map((cy) => dedupe([start, { x: out, y: start.y }, { x: out, y: cy }, { x: inn, y: cy }, { x: inn, y: end.y }, end]));
   const length = (pts: Pt[]) => pts.slice(1).reduce((s, p, i) => s + Math.abs(p.x - pts[i].x) + Math.abs(p.y - pts[i].y), 0);
   const valid = tries.filter(ok).sort((p, q) => length(p) - length(q));
   if (valid.length) return { pts: valid[0], detour: true };
@@ -167,7 +182,7 @@ export function roundedPath(pts: Pt[], radius = CORNER): string {
 /** the «C» route: out of `a` and into `b` through the same outer side, along a corridor clear of every card between them; the shortest of the given sides, or null */
 function hugRoute(a: Rect, b: Rect, sides: Side[], others: Rect[], lane: number, slotA: number, slotB: number): { pts: Pt[]; side: Side } | null {
   const blockers = others.map((o) => inflate(o, 2));
-  const gap = 16 + Math.abs(lane) * LANE_SPACING;
+  const gap = standOff(lane);
   let best: { pts: Pt[]; side: Side; len: number } | null = null;
   for (const side of sides) {
     const s = attachPoint(a, side, slotA), e = attachPoint(b, side, slotB);
@@ -320,8 +335,17 @@ export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, 
     const e = byId.get(id); if (!e) return null;
     let r = route1(e);
     if (r.detour) {
-      const base = laneOf.get(e.id) ?? 0;
-      for (let k = 1; k <= 4 && clashes(r); k++) r = route1(e, base >= 0 ? base + k : base - k);
+      // another lane is taken only when it is CLEAR: a lane that runs under a card is worse than sharing a corridor (it replaced a
+      // clean route with the fallback under the cards, bench B9). The first clear lane that shares no corridor wins, else the first clear one
+      const a = rects.get(e.from)!, b = rects.get(e.to)!;
+      const blockers = near(a, b).filter((x) => !same(x, a) && !same(x, b)).map((x) => inflate(x, 2));
+      const clear = (x: Route) => !pathHitsAny(x.points, blockers);
+      if (clashes(r)) {
+        const base = laneOf.get(e.id) ?? 0;
+        const tries = [r];
+        for (let k = 1; k <= 4; k++) tries.push(route1(e, base - k), route1(e, base + k));
+        r = tries.find((x) => clear(x) && !clashes(x)) ?? tries.find(clear) ?? r;
+      }
       take(runs(r));
     }
     cache.set(id, r);
