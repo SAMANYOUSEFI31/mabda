@@ -86,6 +86,15 @@ export function useThinkingItems(p: AppCoreScope) {
       thoughtIds: selected.flatMap((t) => t.id ? [t.id] : []),
     });
   };
+  /** «کنار گذاشتن»: an open thought leaves «فکر» without becoming anything; kept in history, back with «واگرد» */
+  const handleSetAsideThought = async (item: NoteThinkingItem) => {
+    if (!item.id) return;
+    const id = item.id;
+    const r = await attempt(() => dataApi.setAsideThought(wid, id));
+    if (!r) return;
+    patch((d) => ({ ...d, thoughts: r.thoughts }));
+    toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ در تاریخچه می‌ماند.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.reopenThought(wid, id)).then((u) => { if (u) patch((d) => ({ ...d, thoughts: u.thoughts })); }); } } });
+  };
   const handleSplitNote = async (noteId: string) => {
     const r = await attempt(() => dataApi.splitNote(wid, noteId));
     if (!r) return;
@@ -116,5 +125,5 @@ export function useThinkingItems(p: AppCoreScope) {
   // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions.md §۵۸)
   const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
-  return { thinking, openCounts, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
+  return { thinking, openCounts, handleSetAsideThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
 }

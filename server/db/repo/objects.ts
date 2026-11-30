@@ -253,6 +253,13 @@ export const objectsMethods = {
       const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'assumption', 'reviewBy', 'record', 'facets', 'examples']);
       // a reason belongs to an edit of CONFIRMED knowledge; a draft (Proposed / Needs Review …) carries none (src/core/versionHistory.ts)
       if (rest) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after });
+      // a proposal made from a thought and REFUSED gives the thought back: «نه، این حقیقت نیست» is not «این فکر را دور بینداز»
+      // (it used to vanish from «فکر» with nothing left of it). Its «واگرد» (the proposal back from the archive) closes it again
+      const fromThought = cur.source?.thoughtId ? this.getThought(s, cur.source.thoughtId) : undefined;
+      if (fromThought && !fromThought.refutedAt) {
+        if (cur.status === 'Proposed' && next.status === 'Archived' && fromThought.status === 'resolved' && fromThought.resolvedObjectId === id) this.reopenThought(s, fromThought.id);
+        else if (cur.status === 'Archived' && next.status === 'Proposed' && fromThought.status === 'open') this.resolveThought(s, fromThought.id, { objectId: id });
+      }
       return next;
     })());
     return { object: value, impact };

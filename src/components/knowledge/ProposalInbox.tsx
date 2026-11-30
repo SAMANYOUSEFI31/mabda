@@ -33,10 +33,14 @@ interface Props {
   hints?: Record<string, string>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions.md §۳۸) */
   nested?: boolean;
+  /** every object of the space, when `objects` is only the proposals to list: what a proposal would replace or sits next to is
+   *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after, «جایگزینی» and
+   *  «نزدیک به این از قبل داری» never appeared there */
+  context?: ContextObject[];
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested, context }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -104,7 +108,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             </div>
             {hints?.[o.id] && <p className="body-sm text-text-subtle">{hints[o.id]}</p>}
             {(() => {
-              const ctx = proposalContext(o, objects);
+              const ctx = proposalContext(o, context ?? objects);
               return (
                 <>
                   {/* «تغییر پیشنهادی» names a change; a new item is just its text, and a text that only repeats its title is not said twice */}
@@ -132,7 +136,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             })()}
             {o.source?.reason && <p className="body-sm text-text-subtle">دلیل پیشنهاد: {o.source.reason}</p>}
             {(() => {
-              const replaces = proposalContext(o, objects).replaces;
+              const replaces = proposalContext(o, context ?? objects).replaces;
               // components.md «گروه دکمه»: at most three side by side, the rest under «⋯» (§۳۸). The decision and its two everyday
               // alternatives stay together; «کنار قبلی» is rare and waits in «⋯». The optional reason is not a decision but a note ON
               // one, so it sits with the source line, labelled like its neighbours (§۴۸: a speech bubble alone reads as «comment» or

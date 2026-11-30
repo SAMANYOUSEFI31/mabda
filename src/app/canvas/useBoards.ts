@@ -150,7 +150,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
       if (before) patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id && o.status === status && o.updatedAt === before.updatedAt ? before : o)) } : d));
       return undefined;
     }
-    patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale } : d));
+    patch((d) => (here(d) ? { ...d, objects: d.objects.map((o) => (o.id === id ? r.object : o)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) } : d));
     return r.impact;
   };
 
@@ -159,7 +159,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const o0 = workspaceContexts.find((x) => x.id === id);
     const impact = await setStatus(id, 'Archived');
     if (impact) showImpact(impact);
-    if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === id ? r.object : x)), stale: r.stale })); }); } } });
+    if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
   };
 
   /** conflict: keep one (the other becomes Superseded) */

@@ -36,6 +36,8 @@ interface Props {
   /** `about`: what the thought is about, when she changed it (§۵۳ ۱۱: it was set only when the thought was made) */
   onRevise?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]) => Promise<boolean>;
   onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
+  /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
+  onSetAside?: (item: NoteThinkingItem) => void;
   selectedIds?: string[];
   onToggleSelection?: (id: string, selected: boolean) => void;
   /** an open decision: its options side by side (the count is how many it has) */
@@ -54,7 +56,7 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -132,7 +134,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {/* §۵۴ ۱۵: a box on every open thought, no «انتخاب» mode first. Quiet on a desk until the row is pointed at or focused, or
                   something is ticked; always visible on touch (nothing is hover-only) */}
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
-              {!done && onOptions && it.kind === 'open_decision' && it.noteId && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
+              {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
               {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
               {!done && promotionTypesForThought(it.kind).length > 0 && (
@@ -162,6 +164,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(it.id ? [{ label: 'باز کردن تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
                     ...(!done && onRevise ? [{ label: 'بازنگری متن، نوع یا «دربارهٔ»', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
                     ...(!done && onDerive ? [{ label: 'ساخت فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
+                    // the quiet way out of the list for a thought that no longer matters (an assumption has its own: «غلط بود»)
+                    ...(!done && it.id && onSetAside && it.kind !== 'assumption' ? [{ divider: true as const }, { label: 'کنار گذاشتن', icon: 'Archive' as const, onSelect: () => onSetAside(it) }] : []),
                   ]}
                 />
               )}
@@ -229,6 +233,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                               : entry.kind === 'confirmed' ? 'بازبینی: درست بود'
                               : entry.kind === 'refuted' ? 'بازبینی: غلط بود'
                               : entry.kind === 'truth_history' ? 'از وقتی در «حقیقت» نگه داشته می‌شد'
+                              : entry.kind === 'set_aside' ? 'کنار گذاشته شد'
+                              : entry.kind === 'reopened' ? 'دوباره باز شد'
                               : 'به‌روزرسانی'}
                           </span>
                           <span className="caption text-text-subtle">{formatJalaliDate(entry.at)}</span>

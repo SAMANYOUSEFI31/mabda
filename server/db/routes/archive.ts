@@ -13,7 +13,7 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
     // knowledge whose section is gone: where «برگردان» would put it, so the dialog can say so and offer another place
     const restoreTo = Object.fromEntries(objects.filter((o) => !live.has(o.nodeId)).map((o) => [o.id, restoreTarget(repo, s, o.nodeId)]));
     res.json({ objects, restoreTo, removals: listRemovals(repo, s), deliverables: repo.listDeliverables(s).filter((d) => d.archivedAt) }); }));
-  router.post('/workspaces/:wid/objects/:id/restore', wrap((req, res) => { const s = scopeOf(req); const r = restoreObject(repo, s, req.params.id, typeof body(req).nodeId === 'string' ? body(req).nodeId : undefined); res.json({ object: r.object, impact: r.impact, stale: stale(s) }); }));
+  router.post('/workspaces/:wid/objects/:id/restore', wrap((req, res) => { const s = scopeOf(req); const r = restoreObject(repo, s, req.params.id, typeof body(req).nodeId === 'string' ? body(req).nodeId : undefined); res.json({ object: r.object, impact: r.impact, stale: stale(s), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) }); }));
   router.get('/workspaces/:wid/objects/:id/purge-impact', wrap((req, res) => { res.json({ impact: purgeImpact(repo, scopeOf(req), req.params.id) }); }));
   router.delete('/workspaces/:wid/objects/:id/permanent', wrap((req, res) => {
     const s = scopeOf(req);
