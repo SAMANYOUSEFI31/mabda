@@ -205,12 +205,13 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 ...(narrow && !focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
                 { label: 'فکر کردن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
-                { label: 'خواندن', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
+                { label: 'خواندن', icon: 'BookOpenText', onSelect: () => props.onReadNode(node.id) },
                 ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
                 // a section is where she writes, not only where she reads (the user, 2026-11-28): a thought or a note for THIS section
-                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word
+                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word, and the
+                // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
                 { divider: true, heading: 'افزودن' },
-                ...(narrow ? [{ label: 'حقیقت', icon: 'Plus' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
+                ...(narrow ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 { label: 'فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },

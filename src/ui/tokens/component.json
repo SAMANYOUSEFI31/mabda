@@ -64,12 +64,7 @@
     "glyph-sm": {
       "$type": "dimension",
       "$value": "{icon.md}",
-      "$description": "an icon button's glyph",
-      "$extensions": {
-        "mabda.idiom": {
-          "desktop": "{icon.sm}"
-        }
-      }
+      "$description": "an icon button's glyph: never smaller than the 16px icon of a text button of the same size beside it (a lone glyph is the button's whole signifier)"
     },
     "glyph-md": {
       "$type": "dimension",

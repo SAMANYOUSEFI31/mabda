@@ -86,7 +86,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               items={[
                 { id: 'doc', label: 'ساختار', icon: 'FolderTree' },
                 { id: 'canvas', label: 'نمای کلی', icon: 'Workflow' },
-                { id: 'read', label: 'سند', icon: 'BookOpen' },
+                { id: 'read', label: 'سند', icon: 'BookOpenText' },
                 { id: 'table', label: 'جدول', icon: 'Table2' },
               ]}
             />}
