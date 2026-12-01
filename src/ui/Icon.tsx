@@ -166,16 +166,24 @@ export function useBecame(on: boolean): boolean {
  *  Arrows and chevrons are chosen by meaning at each use (ChevronLeft = «forward» in Persian), so they are not in this list. */
 const MIRRORED: ReadonlySet<string> = new Set(['Undo2', 'Redo2', 'Send', 'LogIn', 'LogOut', 'ListIndentIncrease', 'ListIndentDecrease']);
 
-/** motion.md «پاسخ آیکن به نشانگر»: icons whose drawing says where the action goes. In a button or a row they lean, turn or open that
- *  way; every other icon in a button answers with the one shared rise. iconMotion.test.ts holds this list against the CSS. */
-export const GOES: ReadonlySet<IconName> = new Set<IconName>(['ExternalLink', 'Download', 'Upload', 'FolderInput', 'PackageOpen', 'Send',
-  'LogOut', 'BookUp', 'RefreshCw', 'RotateCcw', 'Undo2', 'Redo2', 'ArrowLeft', 'ArrowRight', 'ChevronLeft', 'ChevronRight', 'ChevronUp',
-  'ChevronDown']);
+/** motion.md «پاسخ آیکن به نشانگر»: icons whose drawing says where the action goes, each with the KIND of its answer. In a button or
+ *  a row it leans, turns or opens that way; every other icon in a button answers with the one shared rise. This map is the only
+ *  place an icon's name meets its motion: the icon carries `data-go="<kind>"` and the CSS speaks only of kinds, never of names.
+ *  · `part`  a marked part of the drawing moves (mb-ip--*: out, down, up, x, lift)  · `turn-cw` / `turn-ccw` the arrows start their turn
+ *  · `send`  leans the way it flies  · `back` / `fwd` toward the start / end of the reading line  · `left` / `right` / `up` / `down`
+ *  the way the drawing points. iconMotion.test.ts holds the kinds against the CSS. */
+export type GoKind = 'part' | 'turn-cw' | 'turn-ccw' | 'send' | 'back' | 'fwd' | 'left' | 'right' | 'up' | 'down';
+export const GO: Readonly<Partial<Record<IconName, GoKind>>> = {
+  ExternalLink: 'part', Download: 'part', Upload: 'part', FolderInput: 'part', PackageOpen: 'part', LogOut: 'part', BookUp: 'part',
+  RefreshCw: 'turn-cw', RotateCcw: 'turn-ccw', Send: 'send', Undo2: 'back', Redo2: 'fwd',
+  ArrowLeft: 'left', ChevronLeft: 'left', ArrowRight: 'right', ChevronRight: 'right', ChevronUp: 'up', ChevronDown: 'down',
+};
+export const GOES: ReadonlySet<IconName> = new Set(Object.keys(GO) as IconName[]);
 
 export function Icon({ name, size = 'md', className, draw, ...rest }: IconProps) {
   const Cmp = ICONS[name];
   if (!Cmp) return null;
-  return <Cmp size={SIZE_PX[size]} strokeWidth={2} aria-hidden="true" data-draw={draw || undefined} className={cx('mb-icon', GOES.has(name) && 'mb-icon--go', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
+  return <Cmp size={SIZE_PX[size]} strokeWidth={2} aria-hidden="true" data-draw={draw || undefined} data-go={GO[name]} className={cx('mb-icon', GOES.has(name) && 'mb-icon--go', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
 }
 
 /** Status intent -> icon, mirrors the DS (icon + words, never color alone). */
