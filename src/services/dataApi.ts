@@ -238,6 +238,7 @@ export const dataApi = {
   /** «پایش»: change a monitor (unit, cadence, target …) or link a number made earlier to a truth (`objectId`) */
   updateMetric: (id: string, metricId: string, m: { unit?: string; direction?: import('../types').MetricDirection; target?: number | null; objectId?: string; cadence?: import('../types').MetricCadence | null }) => call<MetricsBundle & { metric: import('../types').Metric }>('PUT', `${ws(id)}/metrics/${metricId}`, m),
   archiveMetric: (id: string, metricId: string) => call<MetricsBundle>('POST', `${ws(id)}/metrics/${metricId}/archive`, {}),
+  restoreMetric: (id: string, metricId: string) => call<MetricsBundle>('POST', `${ws(id)}/metrics/${metricId}/restore`, {}),
   addMeasurements: (id: string, entries: Array<{ metricId: string; value: number }>, at?: string) => call<MetricsBundle>('POST', `${ws(id)}/measurements/batch`, { entries, ...(at ? { at } : {}) }),
   addMeasurementsCsv: (id: string, text: string) => call<MetricsBundle & { added: number; errors: Array<{ line: number; text: string; reason: string }> }>('POST', `${ws(id)}/measurements/csv`, { text }),
   confirmMeasurement: (id: string, measurementId: string) => call<MetricsBundle>('POST', `${ws(id)}/measurements/${measurementId}/confirm`, {}),

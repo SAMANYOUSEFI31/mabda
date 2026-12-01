@@ -52,7 +52,8 @@ export function useMetrics(p: AppCoreScope) {
       if (first !== null && !d.linkId) { const m = await attempt(() => dataApi.addMeasurements(wid, [{ metricId: r.metric.id, value: first }])); if (m) applyMetrics(m); }
       toast.show({ intent: 'success', message: d.linkId ? 'عددهای قبلی به این حقیقت وصل شد.' : 'پایش این حقیقت روشن شد.' });
     },
-    onStopMonitor: async (id: string) => { const r = await attempt(() => dataApi.archiveMetric(wid, id)); if (r) { applyMetrics(r); toast.show({ intent: 'success', message: 'پایش قطع شد؛ عددهای ثبت‌شده می‌مانند.' }); } },
+    // «قطع پایش» at once from a menu (one tap): «واگرد» puts the same monitor back on its truth (patterns.md §۴)
+    onStopMonitor: async (id: string) => { const r = await attempt(() => dataApi.archiveMetric(wid, id)); if (r) { applyMetrics(r); toast.show({ intent: 'success', message: 'پایش قطع شد؛ عددهای ثبت‌شده می‌مانند.', action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreMetric(wid, id)).then((u) => { if (u) applyMetrics(u); }); } } }); } },
     onRecordOne: async (metricId: string, value: number) => { const r = await attempt(() => dataApi.addMeasurements(wid, [{ metricId, value }])); if (r) { applyMetrics(r); toast.show({ intent: 'success', message: 'عدد ثبت شد.' }); } },
     onConfirm: async (id: string) => { const r = await attempt(() => dataApi.confirmMeasurement(wid, id)); if (r) applyMetrics(r); },
     // «حذف» of a number at once, with «واگرد» (patterns.md §۴): the same row comes back, its date, source and state included

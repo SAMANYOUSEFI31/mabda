@@ -4,6 +4,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { UiText } from './privacy.tsx';
 import { createPortal } from 'react-dom';
 import { usePresence } from './presence.ts';
+import { toastDuration } from './toastTime.ts';
 import { cx } from './cx.ts';
 import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
@@ -304,44 +305,105 @@ export interface ToastProps {
   action?: { label: string; onClick?: () => void };
   onClose?: () => void;
   className?: string;
+  /** a toast with a way back: its time left as a thin line along the foot (overlays.md «پیام گذرا»), ms */
+  countdown?: number;
+  /** the clock is held (hover, focus, a finger on it, a hidden tab): the line stops with it */
+  paused?: boolean;
 }
 
-export function Toast({ intent = 'info', children, action, onClose, className, announce = true, ...rest }: ToastProps & { /** false when a persistent live region elsewhere speaks it (ToastProvider) */ announce?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
+export function Toast({ intent = 'info', children, action, onClose, className, announce = true, countdown, paused, style, ...rest }: ToastProps & { /** false when a persistent live region elsewhere speaks it (ToastProvider) */ announce?: boolean } & React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div role={announce ? (intent === 'danger' ? 'alert' : 'status') : undefined} className={cx('mb-toast', `mb-toast--${intent}`, className)} {...rest}>
+    <div role={announce ? (intent === 'danger' ? 'alert' : 'status') : undefined} className={cx('mb-toast', `mb-toast--${intent}`, className)}
+      data-paused={paused ? '' : undefined} style={countdown ? { ...style, ['--toast-ms' as string]: `${countdown}ms` } : style} {...rest}>
       <Icon name={STATUS_ICON[intent]} size="lg" className="mb-toast__icon" draw={intent === 'success'} />
       <span className="mb-toast__text body-sm">{children}</span>
       {action && <Button size="sm" variant="ghost" onClick={action.onClick}>{action.label}</Button>}
       {onClose && <IconButton icon="X" label="بستن" size="sm" onClick={onClose} />}
+      {countdown ? <span className="mb-toast__time" aria-hidden="true" /> : null}
     </div>
   );
 }
 
-interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number }
+type Hold = 'hover' | 'focus' | 'press' | 'hidden';
+interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[] }
 interface ToastApi {
   show: (t: { intent?: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; duration?: number }) => string;
   dismiss: (id: string) => void;
 }
 const ToastCtx = createContext<ToastApi | null>(null);
 
+/** a leaving toast fades, then gives its place back (the ones above glide down) and is removed on `animationend` (motion.md
+ *  «پیاده‌سازی»): its height is pinned first, so the collapse has a start; with no animation (a test DOM) it goes at once */
+function ToastSlot({ leaving, onGone, children }: { leaving: boolean; onGone: () => void; children: ReactElement }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!leaving || !el) return;
+    el.style.setProperty('--toast-h', `${el.offsetHeight}px`);
+    el.dataset.state = 'closed';
+    if (typeof el.getAnimations !== 'function' || el.getAnimations().length === 0) { onGone(); return; }
+    const done = (e: AnimationEvent) => { if (e.target === el) onGone(); };
+    el.addEventListener('animationend', done);
+    el.addEventListener('animationcancel', done);
+    return () => { el.removeEventListener('animationend', done); el.removeEventListener('animationcancel', done); };
+  }, [leaving, onGone]);
+  return <div ref={ref} className="mb-toast-slot" inert={leaving || undefined}>{children}</div>;
+}
+
 export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?: number }) {
   const [items, setItems] = useState<ToastItem[]>([]);
-  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const clear = (id: string) => { clearTimeout(timers.current[id]); delete timers.current[id]; };
+  // the clock of each toast: time left, and when it last started running (null = held)
+  const clocks = useRef<Record<string, { remain: number; since: number | null; timer?: ReturnType<typeof setTimeout> }>>({});
+  const forget = (id: string) => { clearTimeout(clocks.current[id]?.timer); delete clocks.current[id]; };
   const dismiss = useCallback((id: string) => {
-    clearTimeout(timers.current[id]); delete timers.current[id];
-    setItems((list) => list.filter((t) => t.id !== id));
+    forget(id);
+    setItems((list) => list.map((t) => (t.id === id ? { ...t, leaving: true } : t)));
   }, []);
-  const arm = useCallback((id: string, ms: number) => { if (ms) timers.current[id] = setTimeout(() => dismiss(id), ms); }, [dismiss]);
+  const gone = useCallback((id: string) => setItems((list) => list.filter((t) => t.id !== id)), []);
+  const run = useCallback((id: string) => {
+    const c = clocks.current[id];
+    if (!c || c.since !== null) return;
+    c.since = Date.now();
+    c.timer = setTimeout(() => dismiss(id), c.remain);
+  }, [dismiss]);
+  const stop = (id: string) => {
+    const c = clocks.current[id];
+    if (!c || c.since === null) return;
+    clearTimeout(c.timer);
+    c.remain = Math.max(0, c.remain - (Date.now() - c.since));
+    c.since = null;
+  };
+  /** a reason to hold the clock begins or ends; it runs again only when no reason is left */
+  const hold = useCallback((id: string, why: Hold, on: boolean) => {
+    setItems((list) => list.map((t) => {
+      if (t.id !== id || t.leaving || t.holds.includes(why) === on) return t;
+      const holds = on ? [...t.holds, why] : t.holds.filter((h) => h !== why);
+      if (t.ms) { if (holds.length) stop(id); else run(id); }
+      return { ...t, holds };
+    }));
+  }, [run]);
   const show = useCallback<ToastApi['show']>(({ intent = 'info', message, action, duration }) => {
     const id = `${Date.now()}-${Math.random()}`;
-    // overlays.md «پیام گذرا»: 5s, 8s with an action («واگرد»); an error never leaves by itself
-    const ms = intent === 'danger' ? 0 : duration !== undefined ? duration : action ? 8000 : 5000;
-    setItems((list) => [...list, { id, intent, message, action, ms }].slice(-max));
-    arm(id, ms);
+    const ms = toastDuration({ intent, message, action, duration });
+    const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    setItems((list) => {
+      const next = [...list, { id, intent, message, action, ms, holds: hidden ? ['hidden' as Hold] : [] }];
+      // more than `max` at once: the oldest leave the same way, never cut off
+      const shown = next.filter((t) => !t.leaving);
+      const extra = new Set(shown.slice(0, Math.max(0, shown.length - max)).map((t) => t.id));
+      extra.forEach(forget);
+      return next.map((t) => (extra.has(t.id) ? { ...t, leaving: true } : t));
+    });
+    if (ms) { clocks.current[id] = { remain: ms, since: null }; if (!hidden) run(id); }
     return id;
-  }, [arm, max]);
-  useEffect(() => () => Object.values(timers.current).forEach(clearTimeout), []);
+  }, [run, max]);
+  // a tab she is not looking at does not spend a toast's time: «واگرد» is still there when she comes back
+  useEffect(() => {
+    const vis = () => { const h = document.visibilityState === 'hidden'; Object.keys(clocks.current).forEach((id) => hold(id, 'hidden', h)); };
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); Object.values(clocks.current).forEach((c) => clearTimeout(c.timer)); };
+  }, [hold]);
+  const live = items.filter((t) => !t.leaving);
   return (
     <ToastCtx.Provider value={{ show, dismiss }}>
       {children}
@@ -350,22 +412,29 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
       <div className="mb-toast-stack" role="region" aria-label="اعلان‌ها">
         {/* A live region that is born already filled is often not read (VoiceOver, some NVDA builds), so two regions stay
             mounted for the app's whole life and only their text changes; the visible toasts stay silent. */}
-        <div className="sr-only" aria-live="polite" aria-atomic="true">{items.filter((t) => t.intent !== 'danger').at(-1)?.message}</div>
-        <div className="sr-only" aria-live="assertive" aria-atomic="true">{items.filter((t) => t.intent === 'danger').at(-1)?.message}</div>
+        <div className="sr-only" aria-live="polite" aria-atomic="true">{live.filter((t) => t.intent !== 'danger').at(-1)?.message}</div>
+        <div className="sr-only" aria-live="assertive" aria-atomic="true">{live.filter((t) => t.intent === 'danger').at(-1)?.message}</div>
         {items.map((t) => (
-          <Toast
-            key={t.id}
-            announce={false}
-            intent={t.intent}
-            action={t.action && { label: t.action.label, onClick: () => { t.action?.onClick?.(); dismiss(t.id); } }}
-            onClose={() => dismiss(t.id)}
-            onMouseEnter={() => clear(t.id)}
-            onMouseLeave={() => arm(t.id, t.ms)}
-            onFocus={() => clear(t.id)}
-            onBlur={(e: React.FocusEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) arm(t.id, t.ms); }}
-          >
-            {t.message}
-          </Toast>
+          <ToastSlot key={t.id} leaving={!!t.leaving} onGone={() => gone(t.id)}>
+            <Toast
+              announce={false}
+              intent={t.intent}
+              action={t.action && { label: t.action.label, onClick: () => { t.action?.onClick?.(); dismiss(t.id); } }}
+              onClose={() => dismiss(t.id)}
+              countdown={t.action && t.ms ? t.ms : undefined}
+              paused={t.holds.length > 0}
+              onMouseEnter={() => hold(t.id, 'hover', true)}
+              onMouseLeave={() => hold(t.id, 'hover', false)}
+              onFocus={() => hold(t.id, 'focus', true)}
+              onBlur={(e: React.FocusEvent<HTMLDivElement>) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hold(t.id, 'focus', false); }}
+              // a finger resting on it (a phone has no hover): held while it is down
+              onPointerDown={(e: React.PointerEvent<HTMLDivElement>) => { if (e.pointerType !== 'mouse') hold(t.id, 'press', true); }}
+              onPointerUp={() => hold(t.id, 'press', false)}
+              onPointerCancel={() => hold(t.id, 'press', false)}
+            >
+              {t.message}
+            </Toast>
+          </ToastSlot>
         ))}
       </div>
         , document.body)}

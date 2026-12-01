@@ -68,6 +68,7 @@
  "POST /workspaces/:wid/metrics",
  "PUT /workspaces/:wid/metrics/:id",
  "POST /workspaces/:wid/metrics/:id/archive",
+ "POST /workspaces/:wid/metrics/:id/restore",
  "POST /workspaces/:wid/measurements",
  "POST /workspaces/:wid/measurements/batch",
  "POST /workspaces/:wid/measurements/csv",

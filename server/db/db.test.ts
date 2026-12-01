@@ -636,7 +636,17 @@ test('«پایش» on a truth: a metric points at its object, one live monitor p
   assert.deepEqual([edit.kind, edit.after?.objectId, edit.after?.cadence], ['metric_edited', saving.id, 'month']);
   repo.archiveMetric(s, m.id);
   assert.throws(() => repo.updateMetric(s, m.id, { cadence: 'month' }), RepoError, 'a stopped monitor is not edited');
+  // «واگرد» of «قطع پایش»: the same monitor back on its truth while the truth has no other
+  const twinM = repo.listMetrics(s).find((x) => x.objectId === twin.id)!;
+  repo.archiveMetric(s, twinM.id);
+  const backM = repo.restoreMetric(s, twinM.id);
+  assert.deepEqual([!!backM.archived, backM.objectId, backM.cadence], [false, twin.id, twinM.cadence]);
+  assert.equal(repo.listChanges(s, { objectId: `metric:${twinM.id}`, includeNodes: true }).at(-1)!.kind, 'metric_restored');
   assert.equal(repo.createMetric(s, { objectId: fact.id, direction: 'down' }).objectId, fact.id, 'after «قطع پایش» the truth can be monitored again');
+  // the truth got a new monitor meanwhile: the old one comes back unlinked («وصل کردن»), never a second monitor on one truth
+  const late = repo.restoreMetric(s, m.id);
+  assert.deepEqual([!!late.archived, late.objectId ?? null], [false, null]);
+  assert.equal(repo.listMetrics(s).filter((x) => !x.archived && x.objectId === fact.id).length, 1);
   const cols = repo.db.columns('metrics').map((c) => c.name);
   assert.ok(cols.includes('object_id') && cols.includes('cadence'));
 });

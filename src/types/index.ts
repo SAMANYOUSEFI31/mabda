@@ -239,7 +239,7 @@ export interface ContextRelationship {
 export type ContextChangeKind =
   | 'created' | 'edited' | 'status_changed' | 'superseded' | 'archived'
   | 'proposal_accepted' | 'proposal_rejected' | 'contradiction_resolved' | 'imported' | 'review_accepted' | 'outcome_noted' | 'node_from_note' | 'node_deleted' | 'node_restored' | 'node_moved' | 'purged'
-  | 'metric_created' | 'metric_edited' | 'metric_archived' | 'measurement_added' | 'measurement_proposed' | 'measurement_removed';
+  | 'metric_created' | 'metric_edited' | 'metric_archived' | 'metric_restored' | 'measurement_added' | 'measurement_proposed' | 'measurement_removed';
 export type ContextChangeActor = 'user' | 'mcp' | 'chat' | 'coach' | 'import' | 'system';
 
 /** One append-only record of what happened to a Context object. `reason` is for people only: it is never injected into a model prompt. */

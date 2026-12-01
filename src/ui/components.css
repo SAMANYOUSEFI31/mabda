@@ -530,6 +530,24 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-popover__panel.is-top{animation-name:mb-in-up}
 @keyframes mb-in-up{from{opacity:0;translate:0 calc(var(--distance-sm) * -1)}}
 @keyframes mb-toast-in{from{opacity:0;translate:0 var(--distance-md)}}
+/* leaving (overlays.md «پیام گذرا»): it fades where it is, then gives its place back so the ones above glide down; never a cut.
+   One animation, moderate long (exit 200ms of fade, the rest the collapse), removed on animationend (ToastSlot). The gap of the
+   stack is taken back with it (margin) so nothing jumps at the end */
+.mb-toast-slot{display:flex;justify-content:center;inline-size:100%}
+.mb-toast-slot[data-state=closed]{overflow:hidden;pointer-events:none;animation:mb-toast-out var(--duration-moderate) var(--ease-exit) forwards}
+@keyframes mb-toast-out{0%{opacity:1;block-size:var(--toast-h)}60%{opacity:0;block-size:var(--toast-h);margin-block-end:0}100%{opacity:0;block-size:0;margin-block-end:calc(var(--stack-sm) * -1)}}
+/* «کاهش حرکت»: only the fade; the place closes at once */
+@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) .mb-toast-slot[data-state=closed]{animation-name:mb-out}}
+:root[data-motion=reduced] .mb-toast-slot[data-state=closed]{animation-name:mb-out}
+/* the time left of a toast with a way back («واگرد»): a hairline along its foot that runs out from the end toward the start (the
+   way the text is read), stopping whenever the clock is held. Only there: a plain note has nothing to decide, so no clock to watch */
+.mb-toast{position:relative}
+/* kept off the rounded corners (no clipping of the toast, so its buttons' focus rings stay whole) */
+.mb-toast__time{position:absolute;inset-block-end:0;inset-inline-start:var(--toast-radius);block-size:var(--border-width-thick);inline-size:calc(100% - var(--toast-radius) * 2);background:var(--toast-fg);opacity:.55;
+  animation:mb-toast-time var(--toast-ms) linear forwards}
+.mb-toast[data-paused] .mb-toast__time{animation-play-state:paused}
+@keyframes mb-toast-time{to{inline-size:0}}
+@media (forced-colors:active){.mb-toast__time{background:CanvasText;opacity:1}}
 
 /* ---------- Progress / Spinner / Skeleton ---------- */
 .mb-progress{display:flex;flex-direction:column;gap:var(--stack-xs);inline-size:100%}

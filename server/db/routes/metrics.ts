@@ -17,6 +17,7 @@ export function registerMetricsRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/metrics', wrap((req, res) => { const s = scopeOf(req); const b = body(req); const metric = repo.createMetric(s, b, metaOf(b)); res.json({ metric, ...metricsState(s) }); }));
   router.put('/workspaces/:wid/metrics/:id', wrap((req, res) => { const s = scopeOf(req); const b = body(req); const metric = repo.updateMetric(s, req.params.id, b, metaOf(b)); res.json({ metric, ...metricsState(s) }); }));
   router.post('/workspaces/:wid/metrics/:id/archive', wrap((req, res) => { const s = scopeOf(req); const metric = repo.archiveMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, ...metricsState(s) }); }));
+  router.post('/workspaces/:wid/metrics/:id/restore', wrap((req, res) => { const s = scopeOf(req); const metric = repo.restoreMetric(s, req.params.id, metaOf(body(req))); res.json({ metric, ...metricsState(s) }); }));
   router.post('/workspaces/:wid/measurements', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     // Measurements submitted through the browser are manual regardless of request data.

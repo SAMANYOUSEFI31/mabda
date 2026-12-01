@@ -495,9 +495,6 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               const newObj: ContextDraft = gapAnswer({ ...gap, nodeId: resolveNodeId(nodes, gap.nodeId) }, answer, currentWorkspace.id);
               onAddContextObject(newObj);
             }}
-            onIgnoreGap={(gap) => {
-              toast.show({ intent: 'info', message: `جای خالی «${gap.label}» نادیده گرفته شد و دیگر جلوی کار را نمی‌گیرد.` });
-            }}
             onProceedAnyway={() => setActiveTab('create')}
           />
         </div>
