@@ -15,6 +15,7 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
+import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
 import { Button, Card, EmptyState, IconButton, Menu, PageHead } from '../../ui';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -116,6 +117,9 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
                     <span className="flex flex-wrap items-center justify-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
                       <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>چسباندن متن</Button>
+                      {/* a blank page asks her to recall what to write; a few questions fitted to the space let her recognise it
+                          instead (Nielsen 6). They work with no AI and leave confirmed truths, so they belong where she starts */}
+                      <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
                     </span>
                     {first.sections.length > 0 && (
                       <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">

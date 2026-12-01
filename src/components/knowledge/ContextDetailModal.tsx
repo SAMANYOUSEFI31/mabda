@@ -635,8 +635,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
 
-        <div>
+        {/* progressive disclosure keeps the optional fields out of the way, but a closed «جزئیات بیشتر» gave no scent of what is in it
+            (NN/g, information scent): «پایش عدد», the reason a fact brings her back each week, was found by nobody. Its main contents
+            are named beside it while it is closed */}
+        <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
+          {!moreOpen && <span className="body-sm text-text-subtle">{[type === 'Constraint' ? 'محدوده و مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, 'اعتبار', 'بُعد'].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
