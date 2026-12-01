@@ -559,6 +559,9 @@
     "1-wash": {
       "$value": "{color.firouzeh.100}"
     },
+    "1-chip": {
+      "$value": "{color.firouzeh.500}"
+    },
     "2-tile": {
       "$value": "{color.gol.200}"
     },
@@ -570,6 +573,9 @@
     },
     "2-wash": {
       "$value": "{color.gol.100}"
+    },
+    "2-chip": {
+      "$value": "{color.gol.500}"
     },
     "3-tile": {
       "$value": "{color.pesteh.200}"
@@ -583,6 +589,9 @@
     "3-wash": {
       "$value": "{color.pesteh.100}"
     },
+    "3-chip": {
+      "$value": "{color.pesteh.500}"
+    },
     "4-tile": {
       "$value": "{color.banafsheh.200}"
     },
@@ -594,6 +603,9 @@
     },
     "4-wash": {
       "$value": "{color.banafsheh.100}"
+    },
+    "4-chip": {
+      "$value": "{color.banafsheh.500}"
     },
     "5-tile": {
       "$value": "{color.hana.200}"
@@ -607,6 +619,9 @@
     "5-wash": {
       "$value": "{color.hana.100}"
     },
+    "5-chip": {
+      "$value": "{color.hana.500}"
+    },
     "6-tile": {
       "$value": "{color.khak.200}"
     },
@@ -618,6 +633,9 @@
     },
     "6-wash": {
       "$value": "{color.khak.100}"
+    },
+    "6-chip": {
+      "$value": "{color.khak.500}"
     }
   }
 }

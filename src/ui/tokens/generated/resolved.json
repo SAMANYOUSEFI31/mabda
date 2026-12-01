@@ -5504,6 +5504,16 @@
    "dark": "#012526"
   },
   {
+   "token": "swatch.1-chip",
+   "css": "--swatch-1-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.500}",
+   "light": "#379397",
+   "dark": "#68b0b3"
+  },
+  {
    "token": "swatch.2-tile",
    "css": "--swatch-2-tile",
    "level": "semantic",
@@ -5542,6 +5552,16 @@
    "alias": "{color.gol.100}",
    "light": "#f5e9ed",
    "dark": "#301520"
+  },
+  {
+   "token": "swatch.2-chip",
+   "css": "--swatch-2-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.500}",
+   "light": "#b26986",
+   "dark": "#cc8ba4"
   },
   {
    "token": "swatch.3-tile",
@@ -5584,6 +5604,16 @@
    "dark": "#16230f"
   },
   {
+   "token": "swatch.3-chip",
+   "css": "--swatch-3-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.500}",
+   "light": "#6c8f58",
+   "dark": "#8dad7c"
+  },
+  {
    "token": "swatch.4-tile",
    "css": "--swatch-4-tile",
    "level": "semantic",
@@ -5622,6 +5652,16 @@
    "alias": "{color.banafsheh.100}",
    "light": "#efebf5",
    "dark": "#241931"
+  },
+  {
+   "token": "swatch.4-chip",
+   "css": "--swatch-4-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.500}",
+   "light": "#9173b3",
+   "dark": "#ae94cd"
   },
   {
    "token": "swatch.5-tile",
@@ -5664,6 +5704,16 @@
    "dark": "#2f190f"
   },
   {
+   "token": "swatch.5-chip",
+   "css": "--swatch-5-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.500}",
+   "light": "#ae7358",
+   "dark": "#c8947c"
+  },
+  {
    "token": "swatch.6-tile",
    "css": "--swatch-6-tile",
    "level": "semantic",
@@ -5702,6 +5752,16 @@
    "alias": "{color.khak.100}",
    "light": "#eeecea",
    "dark": "#231e18"
+  },
+  {
+   "token": "swatch.6-chip",
+   "css": "--swatch-6-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.500}",
+   "light": "#8e8171",
+   "dark": "#ac9f92"
   },
   {
    "token": "button.radius",
