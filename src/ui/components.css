@@ -46,22 +46,33 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a menu or picker that is open turns its ▾ over (state, not hover) */
 :is(button,[role=button]) .lucide-chevron-down{transition:rotate var(--duration-base) var(--ease-standard)}
 [aria-expanded=true] > .mb-btn__content .lucide-chevron-down,[aria-expanded=true] > .lucide-chevron-down{rotate:calc(var(--motion-amp) * 180deg)}
-.lucide-refresh-cw,.lucide-rotate-ccw,.lucide-send{transition:rotate var(--duration-base) var(--ease-standard),translate var(--duration-fast) var(--ease-standard)}
-/* «out / down / up» arrows and the «forward» chevron lean 1.5–2px their own way while pointed at (pointer devices only) */
-.mb-ip,.mb-li__chev,.mb-fwd{transition:translate var(--duration-fast) var(--ease-standard)}
+/* POINTING PREVIEW (motion.md «آیکن و نشان», one rule): while a control is pointed at (pointer devices) or has keyboard focus, its icon
+   shows WHERE ITS ACTION GOES, and only an icon whose drawing has a part that says so moves: an arrow or a chevron leans 1.5–2px its
+   own way, a turning arrow starts its turn, a box opens. A chevron in a control that opens something (aria-expanded / aria-haspopup)
+   is not a direction but a disclosure: it turns over when open (above) and never leans. Every other icon is still (iconMotion.test.ts
+   holds the list). Translate here is screen space (it is applied outside an icon's own RTL mirror). */
+.lucide-refresh-cw,.lucide-rotate-ccw,.lucide-send,.lucide-undo-2,.lucide-redo-2,
+:is(.lucide-arrow-left,.lucide-arrow-right,.lucide-chevron-left,.lucide-chevron-right,.lucide-chevron-up,.lucide-chevron-down):not(.mb-select__chev){transition:rotate var(--duration-base) var(--ease-standard),translate var(--duration-fast) var(--ease-standard)}
+.mb-ip{transition:translate var(--duration-fast) var(--ease-standard)}
 @media (hover:hover){
-  :is(a,button,.mb-li__row):is(:hover,:focus-visible) .mb-ip--out{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row):is(:hover,:focus-visible) .mb-ip--down{translate:0 calc(var(--motion-amp) * 1.5px)}
-  :is(a,button,.mb-li__row):is(:hover,:focus-visible) .mb-ip--up{translate:0 calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible) .mb-ip--lift-a{translate:calc(var(--motion-amp) * -0.75px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible) .mb-ip--lift-b{translate:calc(var(--motion-amp) * 0.75px) calc(var(--motion-amp) * -1.5px)}
-  /* «دوباره» and «برگرداندن»: the arrows start their turn; «ارسال»: the plane leans the way it flies */
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible):not(:disabled) .lucide-refresh-cw{rotate:calc(var(--motion-amp) * 60deg)}
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible):not(:disabled) .lucide-rotate-ccw{rotate:calc(var(--motion-amp) * -60deg)}
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible):not(:disabled) .lucide-send{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,[role=menuitem]):is(:hover,:focus-visible):not(:disabled) .lucide-send.mb-icon--mirror:dir(rtl){translate:calc(var(--motion-amp) * -1.5px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible) :is(.mb-li__chev,.mb-fwd):dir(rtl){translate:calc(var(--motion-amp) * -2px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible) :is(.mb-li__chev,.mb-fwd):dir(ltr){translate:calc(var(--motion-amp) * 2px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--out{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--down{translate:0 calc(var(--motion-amp) * 1.5px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--up{translate:0 calc(var(--motion-amp) * -1.5px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--x{translate:calc(var(--motion-amp) * 1.5px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--lift-a{translate:calc(var(--motion-amp) * -0.75px) calc(var(--motion-amp) * -1.5px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--lift-b{translate:calc(var(--motion-amp) * 0.75px) calc(var(--motion-amp) * -1.5px)}
+  /* «دوباره» and «برگرداندن به حالت اول»: the arrows start their turn; «ارسال»: the plane leans the way it flies */
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-refresh-cw{rotate:calc(var(--motion-amp) * 60deg)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-rotate-ccw{rotate:calc(var(--motion-amp) * -60deg)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-send{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-send.mb-icon--mirror:dir(rtl){translate:calc(var(--motion-amp) * -1.5px) calc(var(--motion-amp) * -1.5px)}
+  /* «واگرد» / «از نو» (mirrored in RTL: undo points to the right there) lean back / forward */
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-undo-2:dir(rtl),:is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-redo-2:dir(ltr){translate:calc(var(--motion-amp) * 1.5px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-undo-2:dir(ltr),:is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .lucide-redo-2:dir(rtl){translate:calc(var(--motion-amp) * -1.5px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) :is(.lucide-arrow-left,.lucide-chevron-left):not(.mb-flip:dir(ltr)),:is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) :is(.lucide-arrow-right,.lucide-chevron-right).mb-flip:dir(ltr){translate:calc(var(--motion-amp) * -2px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) :is(.lucide-arrow-right,.lucide-chevron-right):not(.mb-flip:dir(ltr)),:is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) :is(.lucide-arrow-left,.lucide-chevron-left).mb-flip:dir(ltr){translate:calc(var(--motion-amp) * 2px) 0}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) .lucide-chevron-up{translate:0 calc(var(--motion-amp) * -2px)}
+  :is(a,button,[role=menuitem],.mb-li__row,.mb-card--interactive):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) .lucide-chevron-down{translate:0 calc(var(--motion-amp) * 2px)}
 }
 /* direction-aware icons (arrows, chevrons that mean «next»): drawn for RTL, mirrored in LTR */
 .mb-flip:dir(ltr){transform:scaleX(-1)}
@@ -141,8 +152,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-iconbtn--sm>svg{inline-size:var(--button-glyph-sm);block-size:var(--button-glyph-sm)}.mb-iconbtn:is(.mb-iconbtn--md,.mb-iconbtn--lg)>svg{inline-size:var(--button-glyph-md);block-size:var(--button-glyph-md)}
 /* label weight by emphasis: a filled button speaks at 600 (HIG prominent = semibold), every other button at 500 */
 .mb-btn:is(.mb-btn--primary,.mb-btn--inverse,.mb-btn--danger-bold){--type-label-weight:var(--font-weight-semibold);--type-label-lg-weight:var(--font-weight-semibold)}
-.mb-iconbtn.mb-btn--ghost{color:var(--icon-subtle)}
-.mb-iconbtn.mb-btn--ghost[data-force~=hover]{color:var(--icon-default)}@media (hover:hover){.mb-iconbtn.mb-btn--ghost:hover:not(:disabled){color:var(--icon-default)}}
+/* an icon-only control wears full ink (iconography.md «رنگ»: icon-default for a control, icon-subtle only for an icon beside words):
+   its glyph is its whole signifier, so it is never fainter than the ghost text buttons beside it («⋯» by «افزودن حقیقت») */
+.mb-iconbtn.mb-btn--ghost{color:var(--icon-default)}
 
 /* ---------- Link: ink, underlined (never the brand colour) ---------- */
 .mb-link__ext{margin-inline-start:var(--space-1);display:inline-block;vertical-align:-0.1em}

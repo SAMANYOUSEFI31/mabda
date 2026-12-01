@@ -204,7 +204,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             <Menu
               label={`کارهای بخش ${node.label}`}
               align="end"
-              trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size="sm" />}
+              // on a phone «⋯» is the head's ONLY control (every action folds into it), so it gets the full touch size: a 20px glyph in a
+              // 40 frame, like the page's own «⋯», instead of 16 in 36 that read as a faint mark beside an 18px title (icons-160 audit)
+              trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size={narrow ? 'md' : 'sm'} />}
               items={[
                 // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
                 // can be one or two words; the last, «حذف», is alone after its own line
@@ -212,12 +214,13 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 ...(narrow && !focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
                 { label: 'فکر کردن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
-                { label: 'خواندن', icon: 'BookOpen', onSelect: () => props.onReadNode(node.id) },
+                { label: 'خواندن', icon: 'BookOpenText', onSelect: () => props.onReadNode(node.id) },
                 ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
                 // a section is where she writes, not only where she reads (the user, 2026-11-28): a thought or a note for THIS section
-                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word
+                // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word, and the
+                // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
                 { divider: true, heading: 'افزودن' },
-                ...(narrow ? [{ label: 'حقیقت', icon: 'Plus' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
+                ...(narrow ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 { label: 'فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },

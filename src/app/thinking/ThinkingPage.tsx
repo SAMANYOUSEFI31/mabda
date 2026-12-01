@@ -40,7 +40,7 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
               fullWidth="phone"
               value={thinkingView}
               onChange={(id) => switchPage(() => setThinkingView(id as 'list' | 'canvas'))}
-              items={[{ id: 'list', label: 'فهرست', icon: 'ListChecks' }, { id: 'canvas', label: 'بوم', icon: 'Workflow' }]}
+              items={[{ id: 'list', label: 'فهرست', icon: 'ListChecks' }, { id: 'canvas', label: 'بوم', icon: 'Presentation' }]}
             />}
           /></div>
           {/* keyed by the view: a new view fades in place like a new page (taste-review.md «تعویض نما»), built in a transition */}

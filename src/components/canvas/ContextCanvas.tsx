@@ -476,8 +476,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
   const frameMenu = (f: ReturnType<typeof freeFrames>[number]) => [
-    { label: 'ببر سمت راست', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, 160, 0) },
-    { label: 'ببر سمت چپ', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, -160, 0) },
+    { label: 'ببر سمت راست', icon: 'ChevronRight' as const, onSelect: () => moveFrame(f, 160, 0) },
+    { label: 'ببر سمت چپ', icon: 'ChevronLeft' as const, onSelect: () => moveFrame(f, -160, 0) },
     { label: 'ببر بالاتر', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, 0, -120) },
     { label: 'ببر پایین‌تر', icon: 'ChevronDown' as const, onSelect: () => moveFrame(f, 0, 120) },
     ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).slice(0, 8).map((o) => ({ label: `کنار «${o.label}» بگذار`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),

@@ -204,3 +204,25 @@ test('label: on the part of the line that is on screen when its middle is not', 
   assert.ok(p.y > 500, 'as near the middle as the window allows');
   assert.equal(placeLabel(route, { w: 60, h: 24 }, [a, b], { within: { x: 2000, y: 0, w: 100, h: 100 } }), null, 'nothing on screen → no chip');
 });
+
+test('router on random overview boards: no two lines on one corridor (bench B9)', () => {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let g = 0; g < 60; g++) {
+    const rects = new Map<string, Rect>(); let n = 0, x = 0;
+    for (let c = 0, cells = 2 + Math.floor(rnd() * 3); c < cells; c++) {
+      const subs = 1 + Math.floor(rnd() * 2);
+      for (let s = 0; s < subs; s++) for (let k = 0, m = 2 + Math.floor(rnd() * 5); k < m; k++) rects.set(`c${n++}`, R(x + s * 244, k * 136, 220, 120));
+      x += subs * 220 + (subs - 1) * 24 + 96;
+    }
+    const edges = Array.from({ length: 2 + Math.floor(rnd() * 7) }, (_, i) => { const a = Math.floor(rnd() * n); const b = Math.floor(rnd() * n); return { id: `e${i}`, from: `c${a}`, to: `c${b === a ? (a + 1) % n : b}` }; });
+    const fwd = createRouter(edges, rects);
+    const runs = edges.flatMap((e) => { const r = fwd.route(e.id)!; return r.detour ? segsOf(r).map(([p, q]) => ({ e: e.id, p, q })) : []; }).filter(({ p, q }) => Math.abs(p.x - q.x) + Math.abs(p.y - q.y) > 40);
+    for (const a of runs) for (const b of runs) {
+      if (a.e >= b.e) continue;
+      const h = (s: typeof a) => Math.abs(s.p.y - s.q.y) < 0.01;
+      if (h(a) !== h(b)) continue;
+      const at = (s: typeof a) => (h(s) ? s.p.y : s.p.x), lo = (s: typeof a) => Math.min(h(s) ? s.p.x : s.p.y, h(s) ? s.q.x : s.q.y), hi = (s: typeof a) => Math.max(h(s) ? s.p.x : s.p.y, h(s) ? s.q.x : s.q.y);
+      if (Math.min(hi(a), hi(b)) - Math.max(lo(a), lo(b)) > 40) assert.ok(Math.abs(at(a) - at(b)) >= 3, `board ${g}: ${a.e} and ${b.e} share a corridor at ${at(a)}`);
+    }
+  }
+});

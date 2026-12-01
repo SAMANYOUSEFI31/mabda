@@ -2,19 +2,19 @@ import type { SVGProps } from 'react';
 import {
   X, TriangleAlert, OctagonAlert, Info, ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   LoaderCircle, Minus, ArrowLeft, ArrowRight, Plus, Flame, Search, Trash2, Bell, CalendarDays, ChartColumn,
-  User, Settings, Ellipsis, Copy, Inbox, Pencil, Share2, LogOut,
+  User, Settings, Ellipsis, Copy, Inbox, Pencil, Share2,
   // Extra names the Mabda app needs (all from lucide).
   Menu, Building2, MessageSquare, Network, Palette, Tag as TagIcon, Shield,
   CreditCard, TrendingUp, FileText, Target, Send, RefreshCw, Eye, Lock, Layers, Table2,
   History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive, CircleDot,
   ZoomIn, ZoomOut, Maximize, Workflow,
   CircleHelp, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
-  SunMoon, FolderInput, RotateCcw, Compass, Gauge, ChevronsUpDown,
+  SunMoon, RotateCcw, Compass, Gauge, ChevronsUpDown,
   // one icon, one meaning (docs/design-system/iconography.md «یک آیکن، یک معنا»)
-  CircleDashed, FlaskConical, MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
+  CircleDashed, FlaskConical, MessageCircleQuestionMark, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
-  Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
+  Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +25,7 @@ import { cx } from './cx.ts';
  * stroke that carries the meaning, so CSS can move or write just that stroke. Nothing here moves unless an ancestor asks for it:
  *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the door of the house, the glass of the bulb, the spine of the book,
  *              the fold of the box when a destination becomes the current one; the tick of a check when something is done.
- *  · `mb-ip`   the arrow of «out / down / up», nudged 1.5px along its own direction while the control is pointed at.
+ *  · `mb-ip`   the arrow of «out / in / down / up», nudged 1.5px along its own direction while the control is pointed at.
  */
 const ink = { className: 'mb-ink', pathLength: '1' } as const;
 // «خانه»: the door swings open on its hinge and closes behind you
@@ -86,6 +86,25 @@ const OutUpload = createLucideIcon('upload', [
   ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', key: 'ih7n3h' }],
 ]);
 
+// «وارد کردن پاسخ» is the way back of «درخواست برای ابزار دیگر»: pointed at, the arrow goes a little further into the folder
+const InFolderInput = createLucideIcon('folder-input', [
+  ['path', { d: 'M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1', key: 'fm4g5t' }],
+  ['path', { d: 'M2 13h10', key: 'pgb2dq', className: 'mb-ip mb-ip--x' }],
+  ['path', { d: 'm9 16 3-3-3-3', key: '6m91ic', className: 'mb-ip mb-ip--x' }],
+]);
+// «خروج»: the arrow leaves the door (drawn mirrored in RTL, so «+x» in its own drawing is the way out on screen too)
+const OutLogOut = createLucideIcon('log-out', [
+  ['path', { d: 'm16 17 5-5-5-5', key: '1bji2h', className: 'mb-ip mb-ip--x' }],
+  ['path', { d: 'M21 12H9', key: 'dn1m92', className: 'mb-ip mb-ip--x' }],
+  ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', key: '1uf3rs' }],
+]);
+// «پیشنهاد به حقیقت»: the arrow rises out of the book
+const UpBookUp = createLucideIcon('book-up', [
+  ['path', { d: 'M12 13V7', key: 'h0r20n', className: 'mb-ip mb-ip--up' }],
+  ['path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20', key: 'k3hazp' }],
+  ['path', { d: 'm9 10 3-3 3 3', key: '11gsxs', className: 'mb-ip mb-ip--up' }],
+]);
+
 // the two lists are drawn for an RTL text: the marker on the right, the lines to its left (lucide draws them LTR). Digits are
 // never mirrored, so «۱ ۲» is drawn again, not flipped (HIG «Right to left»: numbers keep their shape)
 const ListRtl = createLucideIcon('list-rtl', [
@@ -101,20 +120,22 @@ const ListOrderedRtl = createLucideIcon('list-ordered-rtl', [
 const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
-  Copy, Inbox, Pencil, Share2, LogOut, ExternalLink: OutExternalLink,
+  Copy, Inbox, Pencil, Share2, LogOut: OutLogOut, ExternalLink: OutExternalLink,
   ChevronUp, ArrowRight, Menu, Download: OutDownload, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
   Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText, Target, Package: InkPackage, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload: OutUpload, History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
   CircleHelp, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
-  SunMoon, FolderInput, PackageOpen: OutPackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
-  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
+  SunMoon, FolderInput: InFolderInput, PackageOpen: OutPackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
+  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp: UpBookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
+  BookOpenText, Presentation,
 } as const;
 
 export type IconName = keyof typeof ICONS;
+export const ICON_NAMES = Object.keys(ICONS) as IconName[];
 export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl';
 
 /** px values mirror --icon-* tokens (lucide needs a number for the SVG box). */
