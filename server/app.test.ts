@@ -423,6 +423,17 @@ test('semantic contradictions: code picks candidate pairs, the decision layer ju
     assert.ok(res.relationships.some((rel: any) => rel.type === 'supersedes' && rel.sourceId === x.id && rel.targetId === y.id));
     assert.equal(res.pairJudgments.find((j: any) => j.key === [x.id, y.id].sort().join('|')).resolution, `kept:${x.id}`);
     assert.equal((await t.call('POST', '/workspaces/ws_studio/contradictions/judge', {})).json.judged, 0);
+    // «واگرد»: y is what it was, the supersedes edge is gone, the pair has its earlier verdict and is open again
+    const verdict = res.pairJudgments.find((j: any) => j.key === [x.id, y.id].sort().join('|'));
+    assert.ok(res.undoId);
+    const back = (await t.call('POST', '/workspaces/ws_studio/contradictions/resolve', { aId: x.id, bId: y.id, action: 'unkeep', undoId: res.undoId })).json;
+    const y2 = back.objects.find((o: any) => o.id === y.id);
+    assert.deepEqual([y2.status, y2.supersededById ?? null], ['Confirmed', null]);
+    assert.ok(!back.relationships.some((rel: any) => rel.type === 'supersedes' && rel.targetId === y.id));
+    const open = back.pairJudgments.find((j: any) => j.key === verdict.key);
+    assert.deepEqual([open.conflict, open.resolution], [true, null], 'the pair is a contradiction again, as judged before');
+    assert.equal((await t.call('POST', '/workspaces/ws_studio/contradictions/resolve', { aId: x.id, bId: y.id, action: 'unkeep', undoId: res.undoId })).status, 400, 'undone once');
+    assert.equal((await t.call('GET', '/workspaces/ws_studio/archive')).json.removals.some((r: any) => r.kind === 'keep'), false, 'not a removal');
     assert.equal((await t.call('POST', '/workspaces/ws_studio/contradictions/resolve', { aId: x.id, bId: y.id, action: 'keep', keepId: 'ghost' })).status, 400);
   } finally { t.close(); }
 });

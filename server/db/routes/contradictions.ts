@@ -6,6 +6,7 @@ import type { RouteContext } from './context.ts';
 import type { Scope } from '../repo.ts';
 import { AiError } from '../../ai/errors.ts';
 import { RepoError, newId } from '../repo.ts';
+import { keepOne, undoKeep } from '../removal.ts';
 import { ancestorIds, resolveNodeId } from '../../../src/core/nodeTree.ts';
 import { LIMITS } from '../../../src/core/limits.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
@@ -45,6 +46,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const a = find(aId), o = find(bId);
     if (!a || !o) throw new RepoError('not_found', 'یکی از دو مورد پیدا نشد.');
     let impact = { count: 0, assets: [] as Array<{ id: string; title: string; reasons: string[] }> };
+    let undoId: string | undefined;
     const assumed = [a, o].find((x) => x.assumption);
     if (assumed && b.action === 'keep') {
       // keep the truth → the assumption was wrong; keep the assumption → it was right: it becomes a fact, which replaces the other side
@@ -70,8 +72,11 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     } else if (b.action === 'keep') {
       const keepId = String(b.keepId ?? '');
       if (keepId !== aId && keepId !== bId) throw new RepoError('invalid', 'مورد نگه‌داشتنی مشخص نیست.');
-      impact = repo.supersedeBy(s, keepId === aId ? bId : aId, keepId, metaOf(b, { reason: 'تناقض: یکی نگه داشته شد' })).impact;
-      repo.savePairJudgment(s, a, o, { conflict: true, reason: 'حل‌شده توسط کاربر', resolution: `kept:${keepId}` });
+      // one tap, with «واگرد» (patterns.md §۴): the step is written down so the undo puts back exactly what it changed
+      const r = keepOne(repo, s, a, o, keepId, metaOf(b, { reason: 'تناقض: یکی نگه داشته شد' }));
+      impact = r.impact; undoId = r.undoId;
+    } else if (b.action === 'unkeep') {
+      impact = undoKeep(repo, s, String(b.undoId ?? ''));
     } else if (b.action === 'separate') {
       const moveId = String(b.moveId ?? '');
       if (moveId !== aId && moveId !== bId) throw new RepoError('invalid', 'مورد جابه‌جاشونده مشخص نیست.');
@@ -94,7 +99,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       if (prev && typeof prev.reason === 'string') repo.savePairJudgment(s, x, y, { conflict: prev.conflict !== false, reason: prev.reason });
       else repo.deletePairJudgment(s, aId, bId);
     } else throw new RepoError('invalid', 'اقدام نامعتبر است.');
-    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact });
+    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact, ...(undoId ? { undoId } : {}) });
   }));
 
   const coachQuota = (s: Scope) => {

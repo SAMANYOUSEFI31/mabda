@@ -3,6 +3,7 @@ import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '.
 import { containsAny, needlesOf, nodeRemovalPlan, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
+import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -291,7 +292,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
 }
 
 export function listRemovals(repo: Repo, s: Scope): Array<{ id: string; kind: string; label: string; createdAt: string }> {
-  return rows<{ id: string; kind: string; label: string; created_at: string }>(repo, 'SELECT id, kind, label, created_at FROM removal_batches WHERE workspace_id = ? AND user_id = ? AND undone_at IS NULL ORDER BY created_at DESC, id LIMIT 50', s.workspaceId, s.userId)
+  return rows<{ id: string; kind: string; label: string; created_at: string }>(repo, "SELECT id, kind, label, created_at FROM removal_batches WHERE workspace_id = ? AND user_id = ? AND kind = 'node' AND undone_at IS NULL ORDER BY created_at DESC, id LIMIT 50", s.workspaceId, s.userId)
     .map((r) => ({ id: r.id, kind: r.kind, label: r.label, createdAt: r.created_at }));
 }
 
@@ -386,4 +387,80 @@ export function wipeUser(repo: Repo, userId: string): { removed: number } {
   })();
   flushErased(repo);
   return { removed };
+}
+
+// ───────────────────────────── contradiction «نگه داشتن این»: one tap, «واگرد» ─────────────────────────────
+
+interface KeepBatch {
+  aId: string; bId: string; loserId: string; winnerId: string;
+  loserStatus: ContextObject['status']; winnerStatus: ContextObject['status'];
+  /** the edges the keep made (supersedes, carried depends_on / overrides): removed by the undo */
+  rels: string[];
+  /** monitors that followed the kept one (carryMonitor): put back on the claim they were on */
+  metrics: Array<{ id: string; objectId: string | null; name: string }>;
+  /** the verdict the pair had before (a semantic judgement), or none (a pair the rules found) */
+  judgment: { conflict: boolean; reason: string } | null;
+}
+
+/**
+ * «نگه داشتن این» between two truths: the other becomes «جایگزین‌شده» (never deleted). Everything the step changes is written
+ * down as it happens (statuses, new edges, moved monitors, the pair's verdict), so «واگرد» undoes exactly that and nothing else,
+ * like a node removal. A pair with an assumption is not kept here: that is the assumption's review («درست بود»/«غلط بود»).
+ */
+export function keepOne(repo: Repo, s: Scope, a: ContextObject, b: ContextObject, keepId: string, meta: Parameters<Repo['supersedeBy']>[3]) {
+  const loser = keepId === a.id ? b : a, winner = keepId === a.id ? a : b;
+  const key = pairKey(a.id, b.id);
+  const had = repo.listPairJudgments(s).find((j) => j.key === key);
+  const relsBefore = new Set(repo.listRelationships(s).map((r) => r.id));
+  const metrics = rows<{ id: string; object_id: string | null; name: string }>(repo, 'SELECT id, object_id, name FROM metrics WHERE workspace_id = ? AND user_id = ? AND archived = 0 AND object_id IN (?, ?)', s.workspaceId, s.userId, a.id, b.id)
+    .map((m) => ({ id: m.id, objectId: m.object_id, name: m.name }));
+  return repo.db.transaction(() => {
+    const r = repo.supersedeBy(s, loser.id, winner.id, meta);
+    repo.savePairJudgment(s, a, b, { conflict: true, reason: 'حل‌شده توسط کاربر', resolution: `kept:${keepId}` });
+    const batch: KeepBatch = {
+      aId: a.id, bId: b.id, loserId: loser.id, winnerId: winner.id, loserStatus: loser.status, winnerStatus: winner.status,
+      rels: repo.listRelationships(s).filter((x) => !relsBefore.has(x.id)).map((x) => x.id), metrics,
+      judgment: had && !had.resolution ? { conflict: had.conflict, reason: had.reason } : null,
+    };
+    const undoId = newId('rm');
+    repo.db.prepare('INSERT INTO removal_batches (id, user_id, workspace_id, kind, label, payload, created_at) VALUES (?,?,?,?,?,?,?)').run(undoId, s.userId, s.workspaceId, 'keep', `«${winner.title}» نگه داشته شد`, JSON.stringify(batch), now());
+    return { impact: r.impact, undoId };
+  })();
+}
+
+/** «واگرد» of keepOne: both claims as they were and the pair open again. Refused when the step was built on since (the kept one
+ *  replaced or archived, the other one brought back another way): then «واگرد» would rewrite a newer decision of hers */
+export function undoKeep(repo: Repo, s: Scope, undoId: string) {
+  const row = repo.db.prepare("SELECT * FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ? AND kind = 'keep'").get(undoId, s.workspaceId, s.userId) as { payload: string; undone_at: string | null } | undefined;
+  if (!row) throw new RepoError('not_found', 'این کار پیدا نشد.');
+  if (row.undone_at) throw new RepoError('invalid', 'این کار قبلاً برگردانده شده.');
+  const b = JSON.parse(row.payload) as KeepBatch;
+  const loser = repo.getObject(s, b.loserId), winner = repo.getObject(s, b.winnerId);
+  if (!loser || !winner || loser.status !== 'Superseded' || loser.supersededById !== b.winnerId || winner.status !== 'Confirmed') {
+    throw new RepoError('invalid', 'از آن وقت یکی از این دو عوض شده؛ از «بایگانی» برش گردان.');
+  }
+  return repo.withImpact(s, () => repo.db.transaction(() => {
+    const t = now();
+    const meta = { actor: 'user' as const, reason: 'واگرد نگه داشتن در تناقض' };
+    repo.db.prepare('UPDATE context_objects SET status = ?, superseded_by_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(b.loserStatus, t, loser.id, s.workspaceId, s.userId);
+    repo.recordChange(s, { objectId: loser.id, fromVersion: loser.version, toVersion: loser.version, kind: 'contradiction_resolved', meta, before: { status: 'Superseded', supersededById: winner.id }, after: { status: b.loserStatus } });
+    if (b.winnerStatus !== 'Confirmed') {
+      repo.db.prepare('UPDATE context_objects SET status = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(b.winnerStatus, t, winner.id, s.workspaceId, s.userId);
+      repo.recordChange(s, { objectId: winner.id, fromVersion: winner.version, toVersion: winner.version, kind: 'status_changed', meta, before: { status: 'Confirmed' }, after: { status: b.winnerStatus } });
+    }
+    const del = repo.db.prepare('DELETE FROM context_relationships WHERE id = ? AND workspace_id = ? AND user_id = ?');
+    for (const id of b.rels) del.run(id, s.workspaceId, s.userId);
+    // a monitor goes back only if it is still where the keep put it (a later link of hers is newer than this undo)
+    for (const m of b.metrics) {
+      if (m.objectId !== b.loserId) continue;
+      const cur = repo.getMetric(s, m.id);
+      if (!cur || cur.archived || !(cur.objectId === b.winnerId || !cur.objectId)) continue;
+      repo.db.prepare('UPDATE metrics SET object_id = ?, name = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(m.objectId, m.name, t, m.id, s.workspaceId, s.userId);
+      repo.recordChange(s, { objectId: `metric:${m.id}`, fromVersion: 1, toVersion: 1, kind: 'metric_edited', meta, before: { objectId: cur.objectId ?? null }, after: { objectId: m.objectId } });
+    }
+    const x = repo.getObject(s, b.aId)!, y = repo.getObject(s, b.bId)!;
+    if (b.judgment) repo.savePairJudgment(s, x, y, b.judgment);
+    else repo.deletePairJudgment(s, b.aId, b.bId);
+    repo.db.prepare('UPDATE removal_batches SET undone_at = ? WHERE id = ? AND user_id = ?').run(t, undoId, s.userId);
+  })()).impact;
 }
