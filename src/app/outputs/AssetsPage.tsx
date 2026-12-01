@@ -75,16 +75,16 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   return (
     <div className="mb-page-frame space-y-stack-lg">
       {/* the loop's two halves live here: send (the request) and bring back (the answer); the answer's way in sat under «⋯» and
-          could not be found (decisions.md §۴۹), so both are visible where there is room. On a phone they are the first two items of
-          the title's «⋯» (PageHead) */}
+          could not be found (decisions.md §۴۹), so both are visible, with their words, at every width (PageHead) */}
       <PageHead
         title="خروجی‌ها" context={currentWorkspace.name}
         info={{ term: 'خروجی‌ها', text: 'هرچه از حقیقت‌هایت ساختی این‌جا می‌ماند؛ اگر حقیقتی که در آن هست عوض شود، خبرت می‌کند.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
         actions={[
-          // the page's main job stays a button on a phone too (PageHead `pinned`); the answer's way back is also «افزودن › پاسخ ابزار»
-          ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => void request(), pinned: true }] : []),
-          { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true), pinned: true },
+          // the page's two main steps, with their words at every width (PageHead: a row of their own on a phone); the answer's way
+          // back is also «افزودن › پاسخ ابزار»
+          ...(live.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => void request() }] : []),
+          { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
         ]}
         more={[
           { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },

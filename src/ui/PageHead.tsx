@@ -5,20 +5,20 @@ import { Button, IconButton } from './Button.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import type { IconName } from './Icon.tsx';
 
-/** `pinned`: the page's main job (Outputs' «درخواست برای ابزار دیگر»). It stays a visible button where the head is narrow too, in
- *  the title's row before «⋯», instead of folding into it: what a page is for is not an occasional step (HIG: the main action of a
- *  bar is shown; Divar, Digikala keep it on the bar). One keeps its words on a phone; two or more are icon buttons there at once (two
- *  labelled buttons pushed «⋯» off a 390px head): the label is the icon's name and tooltip */
-export interface PageAction { label: string; icon: IconName; onSelect: () => void; pinned?: boolean }
+/** A page's own step (Outputs' «درخواست برای ابزار دیگر» and «وارد کردن پاسخ»). It is visible, with its words, at EVERY width: whether a
+ *  step is shown or kept in «⋯» is decided by how often it is part of the page's work, never by the room the screen has (buttons.md
+ *  «پیدا یا زیر ⋯»). A domain icon alone (a box, a folder with an arrow) names nothing a person has learned, so the words stay too
+ *  (buttons.md «آیکن تنها»; NN/g «Icon Usability»: a label is what makes an icon usable). */
+export interface PageAction { label: string; icon: IconName; onSelect: () => void }
 
 /**
  * A page's head, one grammar for every page (docs/ux/research/headers-trees-persian-type.md §۸ «جای کارها»):
  * - The title is one line where it fits. Its explanation is ⓘ right after the last word, in the flow of the text, never a
  *   standing sentence under it.
  * - A view switch (`views`) is navigation, so it is always visible.
- * - The page's own secondary steps (`actions`) are buttons where the head has room for them beside the title. Where it does
- *   not (a phone, a narrow window), they go into the «⋯» in the title's row, at the end edge, as on a phone's navigation bar
- *   (HIG: no more than two items there; M3 top app bar: overflow past three). That keeps the head to one row, plus the switch.
+ * - The page's own steps (`actions`) are labelled buttons at every width: beside the title where the head is wide; where it is narrow,
+ *   one sits in the title's row before «⋯», and two or more take a row of their own under the title (sharing it by their words), never icons alone
+ *   and never folded into «⋯» for want of room.
  * - Occasional steps (`more`) are always under «⋯», which is always last.
  * Where the head is narrow or wide is decided by the page frame's width (container query `mb-frame`, components.css), not by
  * the screen, so a narrow window on a computer gets the same compact head as a phone.
@@ -41,9 +41,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
   const lead = context ? context.slice(0, context.lastIndexOf(' ') + 1) : title.slice(0, title.lastIndexOf(' ') + 1);
   const last = context ? context.slice(context.lastIndexOf(' ') + 1) : title.slice(title.lastIndexOf(' ') + 1);
   const titleLead = title.slice(0, title.lastIndexOf(' ') + 1), titleLast = title.slice(title.lastIndexOf(' ') + 1);
-  const pinned = actions.filter((a) => a.pinned);
-  const folded = actions.filter((a) => !a.pinned);
-  const overflowItemsNarrow: MenuItem[] = [...folded.map((a) => ({ label: a.label, icon: a.icon, onSelect: a.onSelect })), ...(folded.length && more.length ? [{ divider: true }] : []), ...more];
+  const narrowInTitle = actions.length === 1;
   return (
     <div className="mb-page-head">
       <div className="mb-page-head__title flex items-start gap-inline-sm">
@@ -59,9 +57,10 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
           </h1>
         </div>
         {tools && <span className={`mb-page-head__tools flex min-w-space-0 shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
-        {pinned.length > 0 && <span className={`mb-page-head__overflow--narrow mb-page-head__pinned inline-flex shrink-0 items-center gap-inline-xs ${pinned.length > 1 ? 'mb-page-head__pinned--many' : ''} ${toolsEnd && tools ? '' : 'ms-auto'}`}>{pinned.map((a) => <span key={a.label} className="contents"><Button className="mb-page-head__pinned-text" size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button><IconButton className="mb-page-head__pinned-icon" icon={a.icon} label={a.label} variant="secondary" onClick={a.onSelect} /></span>)}</span>}
-        {overflowItemsNarrow.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || pinned.length ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={overflowItemsNarrow} /></span>}
+        {narrowInTitle && <span className={`mb-page-head__overflow--narrow shrink-0 ${toolsEnd && tools ? '' : 'ms-auto'}`}><Button size="sm" variant="secondary" iconStart={actions[0].icon} onClick={actions[0].onSelect}>{actions[0].label}</Button></span>}
+        {more.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || narrowInTitle ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={more} /></span>}
       </div>
+      {actions.length > 1 && <div className="mb-page-head__steps mb-page-head__overflow--narrow">{actions.map((a) => <Button key={a.label} size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button>)}</div>}
       {(views || actions.length > 0 || more.length > 0) && (
         <div className={views ? 'mb-page-head__actions' : 'mb-page-head__actions mb-page-head__wide-only'}>
           {views}
