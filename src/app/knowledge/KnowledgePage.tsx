@@ -70,6 +70,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   const pastCount = workspaceContexts.filter((o) => o.status === 'Superseded').length;
   const moreItems: MenuItem[] = [
                   ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
+                  ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }, { divider: true } as const] : []),
                   { label: 'افزودن فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) },
                   // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the dialog is the document alone
                   { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: () => setIsMemoryOpen(true) },
@@ -88,8 +89,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
             info={{ term: 'حقیقت', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ حقیقت: تأییدشده. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
             tools={scope}
-            // the packs are a main step of this page (a computer shows the button, as Home and the outputs do); a phone folds it into «⋯»
-            actions={vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) }] : []}
+            // saved requests are reused now and then, not a step of reading or writing truth: «⋯» at every width, as on Outputs and
+            // Home (buttons.md «پیدا یا زیر ⋯»; it was a button on a computer and in «⋯» on a phone, the place decided by the room)
             moreLabel="کارهای دیگر حقیقت"
             more={moreItems}
             views={<SegmentedControl

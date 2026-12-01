@@ -152,11 +152,13 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
         ) : (
           <>
             {(p.lod !== 'mid' || (p.k ?? 1) >= MID_MARKS_FROM || p.selected) && <span className="flex items-center justify-between gap-inline-xs">
-              <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" /><span className="label-sm text-text-subtle">یادداشت</span></span>
+              <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" />{p.selected ? <span className="mb-sr">یادداشت</span> : <span className="label-sm text-text-subtle">یادداشت</span>}</span>
               {p.selected && (
                 <span className="flex items-center">
                   <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => p.onEdit(item)} />
-                  <IconButton icon="BookUp" label="به حقیقت" size="sm" onClick={() => p.onConvert(item)} />
+                  {/* «به حقیقت» is the note's way into the loop and its book-with-arrow is Mabda's own sign, not one a person knows: it keeps its
+                      words (buttons.md «آیکن تنها»); edit and delete are the universal pencil and bin. The word «یادداشت» steps aside for it */}
+                  <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به حقیقت</Button>
                   <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => p.onDelete(item)} />
                 </span>
               )}
