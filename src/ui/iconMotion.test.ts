@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
-import { Icon, ICON_NAMES, type IconName } from './Icon.tsx';
+import { Icon, ICON_NAMES, GOES, type IconName } from './Icon.tsx';
 
 // motion.md «آیکن و نشان»: the icons that move a part carry exactly one marked part, drawn like lucide's own, and nothing else moves
 const html = (name: IconName, draw = false) => renderToStaticMarkup(createElement(Icon, { name, draw }));
@@ -44,23 +44,39 @@ test('«خانه» swings its door, «فکر» has four hidden rays', () => {
   assert.equal(html('Lightbulb').match(/class="mb-ray"/g)?.length, 4);
 });
 
-// motion.md «قاعدهٔ پیش‌نمایش مقصد، دقیق»: an icon moves while its control is pointed at if and only if its drawing has a part that
-// says where the action goes. Every icon is in exactly one of the two lists, so a new icon cannot arrive unclassified, and each
-// moving icon has its CSS (a marked part, or a rule on its lucide class) while no still icon has one.
-const MOVES: IconName[] = ['ExternalLink', 'Download', 'Upload', 'FolderInput', 'PackageOpen', 'Send', 'LogOut', 'BookUp',
-  'RefreshCw', 'RotateCcw', 'Undo2', 'Redo2', 'ArrowLeft', 'ArrowRight', 'ChevronLeft', 'ChevronRight', 'ChevronUp', 'ChevronDown'];
+// motion.md «پاسخ آیکن به نشانگر»: the answer is set by the control's role, so siblings behave alike. In a button every icon answers
+// (its own way if it says where the action goes, else the shared 1px rise); in a row only the «go» icon leans; in a menu row nothing.
+// Every icon is in GOES or not, so a new icon cannot arrive unclassified; each GOES icon has its CSS and no other icon has one.
+const css = readFileSync('src/ui/components.css', 'utf8');
+const block = css.slice(css.indexOf('/* POINTING ANSWER'), css.indexOf('/* direction-aware icons'));
+const rules = block.slice(block.indexOf('@media (hover:hover)'));
 
-test('every icon is classified: it moves on pointing, or it is still', () => {
-  assert.deepEqual(MOVES.filter((n) => !ICON_NAMES.includes(n)), [], 'MOVES names a real icon');
-  const css = readFileSync('src/ui/components.css', 'utf8');
-  const hover = css.slice(css.indexOf('/* POINTING PREVIEW'), css.indexOf('/* direction-aware icons'));
+test('every icon is classified: it says where the action goes, or it rises with the others', () => {
   const classes = (n: IconName) => [...html(n).match(/class="([^"]*)"/)![1].matchAll(/lucide-([a-z0-9-]+)/g)].map((m) => m[1]);
   for (const n of ICON_NAMES) {
     const marked = /mb-ip/.test(html(n));
-    const ruled = classes(n).some((k) => new RegExp(`\\.lucide-${k}(?![a-z0-9-])`).test(hover));
-    if (MOVES.includes(n)) assert.ok(marked || ruled, `${n} is in MOVES but nothing moves it`);
-    else assert.ok(!marked && !ruled, `${n} moves but is not in MOVES (motion.md lists it, or it stays still)`);
+    const ruled = classes(n).some((k) => new RegExp(`\\.lucide-${k}(?![a-z0-9-])`).test(rules));
+    const go = /mb-icon--go/.test(html(n));
+    assert.equal(go, GOES.has(n), `${n}: mb-icon--go matches GOES`);
+    if (GOES.has(n)) assert.ok(marked || ruled, `${n} is in GOES but nothing moves it`);
+    else assert.ok(!marked && !ruled, `${n} has its own movement but is not in GOES`);
   }
+});
+
+test('the answer is per role: buttons rise, menu rows and options never move, disclosures never lean', () => {
+  const selectors = [...rules.matchAll(/^\s*([^{}\n][^{}]*)\{/gm)].map((m) => m[1]).filter((x) => !x.startsWith('@'));
+  assert.ok(selectors.length > 10);
+  for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) {
+    assert.match(part, /:not\(\[role\^=menuitem\],\[role=option\]\)/, `menu rows excluded: ${part.trim().slice(0, 80)}`);
+  }
+  const rise = selectors.find((x) => x.includes('.mb-icon:not(.mb-icon--go'));
+  assert.ok(rise, 'one shared rise for button icons');
+  assert.match(rise!, /^\s*:is\(\.mb-btn,\.mb-iconbtn\)/, 'the rise is for buttons only, not rows, nav or tabs');
+  // a disclosure chevron never leans (it says «opens», not where): every lean rule excludes it; in a button it joins the rise
+  for (const sel of selectors.filter((x) => x !== rise && /chevron|arrow-(left|right)/.test(x))) {
+    for (const part of sel.split(/,(?![^(]*\))/)) assert.match(part, /:not\([^)]*\[aria-expanded\],\[aria-haspopup\]\)/, part.trim().slice(0, 80));
+  }
+  assert.match(rise!, /:is\(\[aria-expanded\],\[aria-haspopup\]\) :is\(\.lucide-chevron-down/, 'a disclosure chevron in a button rises');
 });
 
 test('«وارد کردن» and «خروج» lean in / out, «به حقیقت» rises: the arrow only', () => {

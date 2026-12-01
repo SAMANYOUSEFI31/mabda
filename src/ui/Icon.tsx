@@ -166,10 +166,16 @@ export function useBecame(on: boolean): boolean {
  *  Arrows and chevrons are chosen by meaning at each use (ChevronLeft = «forward» in Persian), so they are not in this list. */
 const MIRRORED: ReadonlySet<string> = new Set(['Undo2', 'Redo2', 'Send', 'LogIn', 'LogOut', 'ListIndentIncrease', 'ListIndentDecrease']);
 
+/** motion.md «پاسخ آیکن به نشانگر»: icons whose drawing says where the action goes. In a button or a row they lean, turn or open that
+ *  way; every other icon in a button answers with the one shared rise. iconMotion.test.ts holds this list against the CSS. */
+export const GOES: ReadonlySet<IconName> = new Set<IconName>(['ExternalLink', 'Download', 'Upload', 'FolderInput', 'PackageOpen', 'Send',
+  'LogOut', 'BookUp', 'RefreshCw', 'RotateCcw', 'Undo2', 'Redo2', 'ArrowLeft', 'ArrowRight', 'ChevronLeft', 'ChevronRight', 'ChevronUp',
+  'ChevronDown']);
+
 export function Icon({ name, size = 'md', className, draw, ...rest }: IconProps) {
   const Cmp = ICONS[name];
   if (!Cmp) return null;
-  return <Cmp size={SIZE_PX[size]} strokeWidth={2} aria-hidden="true" data-draw={draw || undefined} className={cx('mb-icon', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
+  return <Cmp size={SIZE_PX[size]} strokeWidth={2} aria-hidden="true" data-draw={draw || undefined} className={cx('mb-icon', GOES.has(name) && 'mb-icon--go', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
 }
 
 /** Status intent -> icon, mirrors the DS (icon + words, never color alone). */
