@@ -19,7 +19,7 @@ const BASE = process.argv[2] || 'http://localhost:3100';
 // a tablet on its side and a short laptop window, a short phone (667: an iPhone SE, and what a tall phone's browser leaves with
 // its own bars shown), and «r» = the sidebar narrowed to the rail (its name bar pins at the top). WIDTHS=… still picks plain widths.
 const SIZES = (process.env.WIDTHS ? process.env.WIDTHS.split(',').map((w) => `${w}x${Number(w) < 768 ? 844 : 900}${Number(w) < 768 ? 't' : ''}`)
-  : (process.env.SIZES || '390x844t,768x900,1024x900,1280x900,1440x900,844x390t,1024x768t,1280x600,390x667t,1280x900r').split(','))
+  : (process.env.SIZES || '390x844t,768x900,1024x900,1280x900,1440x900,844x390t,1024x768t,1280x600,1366x650,390x667t,1280x900r').split(','))
   .map((s) => { const m = /^(\d+)x(\d+)(t?)(r?)$/.exec(s); return { width: Number(m[1]), height: Number(m[2]), touch: !!m[3], rail: !!m[4] }; });
 
 const measure = (userText = '') => {
@@ -341,34 +341,40 @@ for (const { width: w0, height, touch, rail } of SIZES) {
   await ctx.close();
 }
 // the on-screen keyboard (layout.md «صفحه‌کلید»): a headless browser has none, so a stand-in shrinks the visual viewport to 450px
-// while a field has focus, as iOS reports it. Every field she types in stays inside what is still visible, and the phone bar steps aside
-if (SIZES.some((s) => s.touch && s.width < 768)) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'fa-IR', isMobile: true, hasTouch: true });
-  await ctx.addInitScript(() => {
+// while a field has focus, as iOS reports it. Every field she types in stays inside what is still visible, and the phone bar steps aside.
+// An iPad on its side (1180×820) too: its keyboard leaves ~430px, and a dialog sized by the window put its main button under it (layout.md «تبلت»)
+for (const KB of [{ width: 390, height: 844, vis: 450 }, { width: 1180, height: 820, vis: 430 }].filter((k) => SIZES.some((s) => s.touch && (k.width < 768 ? s.width < 768 : s.width >= 768)))) {
+  const VIS = KB.vis;
+  const ctx = await browser.newContext({ viewport: { width: KB.width, height: KB.height }, locale: 'fa-IR', isMobile: true, hasTouch: true });
+  await ctx.addInitScript((VIS) => {
     const t = new EventTarget(); let kb = false;
-    const fake = { get height() { return kb ? 450 : innerHeight; }, get offsetTop() { return 0; }, get width() { return innerWidth; }, get offsetLeft() { return 0; }, get pageTop() { return scrollY; }, get scale() { return 1; }, addEventListener: (...a) => t.addEventListener(...a), removeEventListener: (...a) => t.removeEventListener(...a) };
+    const fake = { get height() { return kb ? VIS : innerHeight; }, get offsetTop() { return 0; }, get width() { return innerWidth; }, get offsetLeft() { return 0; }, get pageTop() { return scrollY; }, get scale() { return 1; }, addEventListener: (...a) => t.addEventListener(...a), removeEventListener: (...a) => t.removeEventListener(...a) };
     Object.defineProperty(window, 'visualViewport', { get: () => fake });
     const set = (on) => { kb = on; t.dispatchEvent(new Event('resize')); };
     document.addEventListener('focusin', (e) => { if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.target.isContentEditable) setTimeout(() => set(true), 30); });
     document.addEventListener('focusout', () => setTimeout(() => set(false), 30));
-  });
+  }, VIS);
   const page = await ctx.newPage();
   // a click on something closed or disabled must fail fast (`.click().catch(() => {})` otherwise waits 30 s each and the run never ends); navigation keeps a long timeout
   page.setDefaultTimeout(2500); page.setDefaultNavigationTimeout(30000);
   await page.goto(BASE, { waitUntil: 'networkidle' }); await page.waitForTimeout(1500);
-  const seen = (where) => page.evaluate((where) => {
+  const seen = (where) => page.evaluate(([where, VIS]) => {
     const a = document.activeElement, r = a?.getBoundingClientRect(), nav = document.querySelector('.mb-bottomnav.is-fixed');
     const out = [];
     if (!a || !/INPUT|TEXTAREA/.test(a.tagName)) return [`${where}: no field took focus`];
-    if (r.top < 0 || r.bottom > 450) out.push(`${where}: the field being typed in is hidden by the keyboard (${Math.round(r.top)}–${Math.round(r.bottom)}, visible 0–450)`);
+    if (r.top < 0 || r.bottom > VIS) out.push(`${where}: the field being typed in is hidden by the keyboard (${Math.round(r.top)}–${Math.round(r.bottom)}, visible 0–${VIS})`);
     if (nav && getComputedStyle(nav).display !== 'none') out.push(`${where}: the phone bar stays up over the keyboard`);
+    // the dialog's buttons stay above the keyboard: she can send what she typed without closing it first
+    const foot = a.closest('.mb-dialog')?.querySelector('.mb-dialog__foot'), f = foot?.getBoundingClientRect();
+    if (f && f.height && f.bottom > VIS + 1) out.push(`${where}: the dialog's buttons are under the keyboard (${Math.round(f.top)}–${Math.round(f.bottom)}, visible 0–${VIS})`);
     return out;
-  }, where);
-  const k = (where, list) => note(`390 keyboard ${where}`, list);
+  }, [where, VIS]);
+  const k = (where, list) => note(`${KB.width} keyboard ${where}`, list);
   await page.getByRole('button', { name: 'جستجو' }).first().click(); await page.waitForTimeout(700); k('search', await seen('search'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
   for (const kind of ['فکر', 'حقیقت']) {
-    await page.locator('.mb-bottomnav__item.is-action').click(); await page.waitForTimeout(700);
+    if (KB.width < 768) await page.locator('.mb-bottomnav__item.is-action').click(); else await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+    await page.waitForTimeout(700);
     await page.locator('[role=dialog] [role=radio], [role=dialog] [role=tab]').filter({ hasText: new RegExp(`^${kind}$`) }).first().click().catch(() => {});
     await page.waitForTimeout(400);
     for (const f of ['textarea', 'input:not([type=checkbox]):not([type=radio]):not([type=file])']) {
