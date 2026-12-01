@@ -197,7 +197,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             <Menu
               label={`کارهای بخش ${node.label}`}
               align="end"
-              trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size="sm" />}
+              // on a phone «⋯» is the head's ONLY control (every action folds into it), so it gets the full touch size: a 20px glyph in a
+              // 40 frame, like the page's own «⋯», instead of 16 in 36 that read as a faint mark beside an 18px title (icons-160 audit)
+              trigger={<IconButton icon="Ellipsis" label={`کارهای بخش ${node.label}`} size={narrow ? 'md' : 'sm'} />}
               items={[
                 // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
                 // can be one or two words; the last, «حذف», is alone after its own line
