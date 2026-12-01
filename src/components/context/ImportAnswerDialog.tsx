@@ -259,7 +259,9 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
       // every item done: the box's work is over, so closing is its one main step (splitting the same answer again was the primary)
-      footer={<Button variant={allDone ? 'primary' : 'ghost'} data-cancel onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>}
+      // «بستن» is the same step as the sheet's × on a phone and steps aside there (data-cancel); «تمام» is the box's main step once
+      // every item is done, so it must stay (with data-cancel it was hidden on a phone, the one moment it is the answer)
+      footer={<Button variant={allDone ? 'primary' : 'ghost'} data-cancel={allDone ? undefined : ''} onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}

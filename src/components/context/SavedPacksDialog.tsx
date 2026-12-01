@@ -112,8 +112,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
             <Checkbox label="نیازمند بررسی (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
           </fieldset>
-          <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} hint="با تیک، زیربخش‌ها هم می‌آیند؛ بی‌تیک فقط خود بخش و آنچه از بخش‌های بالاتر می‌گیرد." />
-          <p className="body-sm text-text-subtle">هر بخش می‌آورد: دانش خودش + آنچه از بخش‌های بالاتر به ارث می‌برد + خط قرمزهای «همه‌جا». آنچه در یک بخش کنار گذاشته شده، قدیمی‌شده‌ها، نمونه‌ها و یادداشت‌ها هرگز نمی‌آیند؛ فرض و پیشنهادی فقط با تیک و با برچسب «تأییدنشده».</p>
+          <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />
+          {/* no paragraph of the rules here: the preview below says, item by item, what comes and why and what does not (ScopeExplain) */}
 
           </div>
 

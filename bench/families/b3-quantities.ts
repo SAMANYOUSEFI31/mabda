@@ -28,6 +28,13 @@ export const AMOUNTS: Array<[string, Array<[string, number]>]> = [
   ['۵ میلیون نفر', [['person', 5e6]]],
   ['۱۸ میلیون', [['money', 1.8e7]]],
   ['۵۰ هزار تومانی', [['money', 5e4]]],
+  // one amount in parts («۱ سال و ۶ ماه»، closed by an adjective at the END) vs two adjectives («۱ ساله و ۶ ماهه»: two things, or 18
+  // months? Persian writes the one amount «۱ سال و ۶ ماهه»): the second is two quantities, never one invented sum
+  ['۱ سال و ۶ ماه', [['duration', 8760 + 6 * 720]]],
+  ['قرارداد ۱ سال و ۶ ماهه', [['duration', 8760 + 6 * 720]]],
+  ['قراردادهای ۱ ساله و ۶ ماهه داریم', [['duration', 8760], ['duration', 6 * 720]]],
+  // «ۀ» (one letter: ه + ی of ezafe) is a «ه»: «۲ سالۀ» is «۲ ساله»
+  ['دورهٔ ۲ سالۀ آموزشی', [['duration', 17520]]],
   // no quantity here (or none that can be read with certainty)
   ['۳ روزنامه خریدیم', []],
   ['۴ ماهی قرمز خریدیم', []],
