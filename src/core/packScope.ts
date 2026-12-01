@@ -14,6 +14,7 @@ import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
+import { formatJalaliDate } from '../ui/format';
 
 export interface ScopeSeeds {
   /** the nodes whose effective context is read */
@@ -87,14 +88,14 @@ export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, sc
 /** why a thing is left out, one sentence */
 export type LeftReason = 'scope' | 'child' | 'expired' | 'overridden' | 'facet' | 'status' | 'assumption' | 'budget' | 'unranked' | 'kind';
 export const LEFT_REASON_FA: Record<LeftReason, string> = {
-  scope: 'مال بخش دیگری است',
-  child: 'زیربخشی که انتخاب نشده',
-  expired: 'قدیمی شده',
+  scope: 'از بخش‌های دیگر',
+  child: 'در زیربخشی که انتخاب نشد',
+  expired: 'اعتبارش گذشته',
   overridden: 'در این بخش به کار نمی‌رود (کنار گذاشته شده)',
   facet: 'بُعد دیگری دارد',
   status: 'تأییدنشده؛ تیکش نخورده',
   assumption: 'فرض است؛ تیکش نخورده',
-  budget: 'بودجهٔ توکن پر شد',
+  budget: 'جا نشد',
   unranked: 'به درخواست ربطی پیدا نشد',
   kind: 'برای این نوع کار نمی‌آید',
 };
@@ -105,7 +106,7 @@ export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 't
   switch (reason) {
     case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط برای «${name}» است (محدودهٔ اثر: فقط این بخش)` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
     case 'child': return `در زیربخش «${name}» است؛ «با زیربخش‌ها» را روشن کن یا خودش را تیک بزن`;
-    case 'expired': return `تا ${o.validUntil ?? 'تاریخی که گذشته'} معتبر بود`;
+    case 'expired': return o.validUntil ? `تا ${formatJalaliDate(o.validUntil)} معتبر بود` : 'اعتبارش گذشته';
     case 'overridden': return extra?.overriddenByTitle ? `«${extra.overriddenByTitle}» آن را در این بخش کنار گذاشته` : 'در این بخش کنار گذاشته شده';
     default: return LEFT_REASON_FA[reason];
   }

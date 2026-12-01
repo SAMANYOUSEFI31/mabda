@@ -99,7 +99,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           <p className="body-sm text-text-subtle">{about.what}</p>
         </div>
         {/* choosing several cards was only in the «؟» shortcuts (decisions.md §۴۹): said once here, where the result appears */}
-        {scene.layout === 'free' && <p className="body-sm text-text-subtle" data-testid="inspector-multi-hint">چند کارت با هم: Shift + کلیک (لمس: نگه دار، «به انتخاب اضافه کن»).</p>}
+        {scene.layout === 'free' && <p className="body-sm text-text-subtle" data-testid="inspector-multi-hint">چند کارت با هم: Shift + کلیک (لمس: نگه دار، «افزودن به انتخاب»).</p>}
         <p className="body-sm text-text-default">{formatNumber(scene.summary.objects)} مورد{scene.summary.assets ? `، ${formatNumber(scene.summary.assets)} خروجی` : ''}{scene.summary.notes ? `، ${formatNumber(scene.summary.notes)} یادداشت` : ''}، نمای {LOD_FA[p.lod]}</p>
         {scene.edges.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="راهنمای خط‌ها">
@@ -139,7 +139,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         </DetailSection>
         <DetailSection title="بیشتر" count={0}>
           <p className="body whitespace-pre-wrap text-text-default">{o.content.length > 400 ? `${o.content.slice(0, 400)}…` : o.content}</p>
-          <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>قدیمی</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>اعتبارش گذشته</Badge>}</div>
           <div className="flex flex-wrap gap-inline-xs">
             {(item.review || p.onLineage) && moveBtn}
             {item.review && p.onLineage && <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button>}

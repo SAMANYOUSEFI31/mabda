@@ -17,13 +17,15 @@ import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
 import { subtreeIds } from './nodeTree';
 import { thoughtInScope } from './thoughtAbout';
+import { contradictionGroups } from './contradictionGroups';
 import { tehranDay } from './tehranDate';
 import { convertedTo, thinkingOf } from './thinkingMarkers';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
 
 export type SpaceKind = ThinkingKind | 'waiting';
 /** `kinds`: several at once, OR within the facet (faceted search, NN/g); with the section, AND. `kind` is one of them (kept) */
-export interface SpaceFilter { kind?: SpaceKind; kinds?: SpaceKind[]; nodeId?: string }
+/** `own`: the section alone, without its sub-sections («فقط همین بخش»); default = its whole sub-tree («با زیربخش‌ها») */
+export interface SpaceFilter { kind?: SpaceKind; kinds?: SpaceKind[]; nodeId?: string; own?: boolean }
 export interface WaitingItem { type: 'proposal' | 'review' | 'draft'; object: ContextObject }
 export interface SpaceView {
   waiting: WaitingItem[];
@@ -66,17 +68,19 @@ const dueTest = (now?: Date | string | number) => { const today = tehranDay(now 
  * counter counted the node alone and its proposals as «فکر», the page showed the sub-tree and the contradictions too).
  * Returns a counter for many sections at once (the lists are read once, not once per section).
  */
-export function spaceCounter(input: SpaceInput): (nodeId?: string) => Record<SpaceKind, number> {
+export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => Record<SpaceKind, number> {
   const { objects, nodes } = input;
   const waitingAll = waitingOf(objects);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects });
   const isDue = dueTest(input.now);
-  return (nodeId) => {
-    const ids = nodeId ? new Set(subtreeIds(nodes, nodeId)) : null;
+  // two truths or more that disagree on ONE thing are one thing to decide, not one per pair (contradictionGroups.ts)
+  const groups = contradictionGroups(input.contradictions ?? []);
+  return (nodeId, own) => {
+    const ids = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
     const inNode = (id: string) => !ids || ids.has(id);
     const scoped = thoughtsAll.filter((t) => !ids || thoughtInScope(t, ids, objects, nodes));
     return {
-      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + (input.contradictions ?? []).filter((c) => inNode(c.itemA.nodeId) || inNode(c.itemB.nodeId)).length + scoped.filter(isDue).length,
+      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length,
       idea: scoped.filter((t) => t.kind === 'idea').length,
       question: scoped.filter((t) => t.kind === 'question').length,
       assumption: scoped.filter((t) => t.kind === 'assumption').length,
@@ -94,7 +98,7 @@ export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Not
   const waitingAll = waitingOf(objects);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes, objects });
   const isDue = dueTest(input.now);
-  const ids = filter.nodeId ? new Set(subtreeIds(nodes, filter.nodeId)) : null;
+  const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(nodes, filter.nodeId)) : null;
   const inNode = (id: string) => !ids || ids.has(id);
   // a thought is also in the view of every section / knowledge it names with @«…» (its «دربارهٔ»), not only its home
   const inScope = (t: NoteThinkingItem) => !ids || thoughtInScope(t, ids, objects, nodes);
@@ -122,7 +126,7 @@ export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Not
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
     thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind) && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
-    counts: spaceCounter(input)(filter.nodeId),
+    counts: spaceCounter(input)(filter.nodeId, filter.own),
   };
 }
 

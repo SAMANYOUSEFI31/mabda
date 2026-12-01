@@ -58,6 +58,7 @@ interface Props {
 }
 
 const SHOWN = 40;
+const LEFT_ORDER: ExcludeReason[] = ['budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
 const newPackId = () => `rq_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
@@ -192,7 +193,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const left = useMemo(() => {
     const groups = new Map<ExcludeReason, AiRequestResult['excluded']>();
     for (const e of result?.excluded ?? []) groups.set(e.reason, [...(groups.get(e.reason) ?? []), e]);
-    return [...groups.entries()];
+    // what she can still add comes first (it is why the list is here); what never comes (unconfirmed, samples, …) after it
+    return [...groups.entries()].sort(([a], [b]) => LEFT_ORDER.indexOf(a) - LEFT_ORDER.indexOf(b));
   }, [result]);
 
   return (
@@ -308,7 +310,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
               <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(result.markdown))} واژه</Badge>
               <Badge icon={false}>شامل شد ({formatNumber(result.included.length)})</Badge>
-              <Badge intent="neutral" icon={false}>خارج شد ({formatNumber(result.excluded.length)})</Badge>
+              <Badge intent="neutral" icon={false}>نیامد ({formatNumber(result.excluded.length)})</Badge>
               {result.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.assumptions)} فرض (جدا)</Badge>}
               {result.counts.rejected > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.rejected)} گزینهٔ ردشده</Badge>}
             </div>
@@ -332,7 +334,9 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               </ul>
             </ClosedSection>
             {left.length > 0 && (
-              <ClosedSection title="جا نشد (با دلیل؛ می‌شود اضافه‌اش کرد)" count={result.excluded.length}>
+              // everything that did not come, grouped by why (the same title as a saved pack's, ScopeExplain): «جا نشد» is ONE of the
+              // reasons, not the name of the list, and «+ افزودن» is on the rows that can be added, so the title promises nothing more
+              <ClosedSection title="چه نیامد و چرا" count={result.excluded.length}>
                 <div className="mt-stack-sm flex flex-col gap-stack-md">
                   {left.map(([reason, items]) => (
                     <section key={reason} aria-label={EXCLUDE_REASON_FA[reason]}>

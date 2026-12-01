@@ -51,6 +51,15 @@ export const KINDS: Array<[string, ContextType]> = [
   ['با مشتری‌ها به هیچ عنوان قرارداد شفاهی نمی‌بندیم.', 'Constraint'],
   ['تحت هیچ شرایطی اطلاعات بیمار را تلفنی نمی‌دهیم.', 'Constraint'],
   ['پارک جلوی در پارکینگ مجاز نیست.', 'Constraint'],
+  // a condition in the clause BEFORE limits when the rule holds, it does not take it back; «لغو» as a noun is what the rule is about
+  ['اگر مشتری دیر برسد، ورودش مجاز نیست.', 'Constraint'],
+  ['در صورتی که بیمار ناشتا نباشد، آزمایش قند ممنوع است.', 'Constraint'],
+  ['لغو اشتراک بعد از هفتهٔ اول ممنوع است.', 'Constraint'],
+  ['کنسل کردن نوبت کمتر از یک روز مانده مجاز نیست.', 'Constraint'],
+  ['اگر باران آمد، قرار شد جلسه آنلاین باشد.', 'Decision'],
+  // the same words, taken back as a verb or inside the condition itself
+  ['اگر ورود سگ ممنوع شد، خبر بده.', 'Fact'],
+  ['جلسه کنسل شد که قرار شد پنجشنبه باشد.', 'Fact'],
   // plain facts with near-miss words
   ['تابلوی «پارک ممنوع» جلوی در است.', 'Fact'],
   ['قرارداد اجاره تا خرداد است.', 'Fact'],

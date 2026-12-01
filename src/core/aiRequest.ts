@@ -109,23 +109,25 @@ export type IncludeReason = 'constraint' | 'global_decision' | 'rank' | 'small' 
 export type ExcludeReason = 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
 
 export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
-  constraint: 'خط قرمز مؤثر؛ همیشه می‌آید',
-  global_decision: 'تصمیم با دامنهٔ کل؛ همیشه می‌آید',
-  rank: 'رتبهٔ مرتبط با درخواست',
-  small: 'فضا کوچک است؛ همه جا شد',
-  manual: 'افزودهٔ دستی',
-  changed: 'در تغییر اخیر بوده',
+  constraint: 'خط قرمز؛ همیشه می‌آید',
+  global_decision: 'تصمیم «همه‌جا»؛ همیشه می‌آید',
+  rank: 'مرتبط با درخواست',
+  small: 'همه جا شد',
+  manual: 'افزودهٔ تو',
+  changed: 'تازه عوض شده',
 };
 export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
-  scope: 'خارج از دامنه',
-  child: 'زیربخش انتخاب‌نشده',
-  facet: 'بُعدش جزو بُعدهای انتخاب‌شده نیست',
-  expired: 'قدیمی شده',
-  overridden: 'در این بخش اعمال نمی‌شود',
-  unconfirmed: 'تأییدنشده (واقعیت نیست)',
-  sample: 'نمونه است',
-  kind: 'برای این نوع کار نمی‌آید',
-  budget: 'بودجه پر شد',
+  scope: 'از بخش‌های دیگر',
+  child: 'در زیربخشی که انتخاب نشد',
+  facet: 'بُعدش انتخاب نشده',
+  // not «قدیمی»: in the product that word is a truth that needs a look (Needs Review); this is a date that has passed
+  expired: 'اعتبارش گذشته',
+  overridden: 'در این بخش کنار گذاشته شده',
+  unconfirmed: 'تأییدنشده',
+  sample: 'نمونه',
+  kind: 'برای این نوع درخواست نیست',
+  // the ONLY group that did not fit: the text has a size, and the most related came first
+  budget: 'جا نشد',
   unranked: 'به درخواست ربطی پیدا نشد',
 };
 /** a skipped object the user may still add by hand */
@@ -191,7 +193,7 @@ export interface AiRequestResult {
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 /** a user's text must not be able to close our tags */
 const safe = (s: string) => s.replace(/<(\/?)(document|documents|data)\b/gi, '‹$1$2');
-const SOURCE_FA: Record<ContextObject['provenance'], string> = { Onboarding: 'راه‌اندازی اولیه', 'User Input': 'ورودی کاربر', 'AI Suggested': 'پیشنهاد ابزار (تأییدشده)', 'Asset Derived': 'برگرفته از دارایی', Imported: 'واردشده', Sample: 'نمونهٔ مبدأ' };
+const SOURCE_FA: Record<ContextObject['provenance'], string> = { Onboarding: 'راه‌اندازی اولیه', 'User Input': 'ورودی کاربر', 'AI Suggested': 'پیشنهاد ابزار (تأییدشده)', 'Asset Derived': 'برگرفته از خروجی', Imported: 'واردشده', Sample: 'نمونهٔ مبدأ' };
 
 /** `fct_1@v2` */
 export const refOf = (o: Pick<ContextObject, 'id' | 'version'>) => `${o.id}@v${o.version}`;

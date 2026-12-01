@@ -125,7 +125,7 @@ export const ORIGIN_META: Record<'own' | 'inherited' | 'global' | 'overridden' |
   inherited: { label: 'از بخش بالاتر', icon: 'ArrowDownFromLine', cls: 'bg-surface-sunken text-text-default border-border-default' },
   global: { label: 'همه‌جا', icon: 'Layers', cls: 'bg-surface-sunken text-text-default border-border-default' },
   overridden: { label: 'کنار گذاشته‌شده', icon: 'Minus', cls: 'bg-surface-sunken text-text-subtle border-border-default' },
-  expired: { label: 'قدیمی', icon: 'Clock', cls: 'bg-surface-sunken text-text-subtle border-border-default' },
+  expired: { label: 'اعتبارش گذشته', icon: 'Clock', cls: 'bg-surface-sunken text-text-subtle border-border-default' },
 };
 export function OriginBadge({ value, className }: { value: keyof typeof ORIGIN_META; className?: string }) {
   return <MabdaLabel entry={ORIGIN_META[value]} className={className} />;

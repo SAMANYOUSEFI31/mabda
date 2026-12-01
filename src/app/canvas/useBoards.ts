@@ -154,21 +154,37 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   };
 
   /** conflict: keep one (the other becomes Superseded) */
-  const handleKeepContradiction = async (c: Contradiction, keepId: string) => {
-    const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'keep', keepId }));
-    if (!r) return;
+  /** keep one claim: each pair that sets it against another is settled in its favour (one pair, or a group of three rents: the two others
+   *  step aside together), with ONE «واگرد» that puts every one back in reverse order */
+  const handleKeepContradiction = async (pairs: Contradiction[], keepId: string) => {
+    const undoIds: Array<{ c: Contradiction; undoId: string }> = [];
+    let last: Awaited<ReturnType<typeof dataApi.resolveContradiction>> | null = null;
+    for (const c of pairs) {
+      const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'keep', keepId }));
+      if (!r) break;
+      last = r;
+      if (r.undoId) undoIds.push({ c, undoId: r.undoId });
+    }
+    if (!last) return;
+    const r = last;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
-    // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود»
+    const done = pairs.slice(0, Math.max(undoIds.length, 1));
+    // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود» (always one pair)
+    const c = done[0];
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
     // two truths: one tap, «واگرد» puts both back and opens the pair again (patterns.md §۴). With an assumption it is the assumption's
     // review, asked first in the panel like «درست بود» / «غلط بود» everywhere
-    const undoId = r.undoId;
-    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
-      ...(undoId ? { action: { label: 'واگرد', onClick: () => {
-        void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unkeep', undoId })).then((u) => {
-          if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale })); showImpact(u.impact); }
-        });
+    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : done.length > 1 ? `«${kept.title}» ماند؛ ${formatNumber(done.length)} مورد دیگر در تاریخچه است.` : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
+      ...(undoIds.length ? { action: { label: 'واگرد', onClick: () => {
+        void (async () => {
+          for (const { c: p, undoId } of [...undoIds].reverse()) {
+            const u = await attempt(() => dataApi.resolveContradiction(wid, { aId: p.itemA.id, bId: p.itemB.id, action: 'unkeep', undoId }));
+            if (!u) return;
+            patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale }));
+            showImpact(u.impact);
+          }
+        })();
       } } } : {}) });
   };
   /** both claims hold: move one claim to another node */

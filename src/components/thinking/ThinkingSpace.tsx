@@ -13,6 +13,7 @@ import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
+import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE, Tag } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
@@ -43,6 +44,9 @@ interface Props {
   relationships?: ContextRelationship[];
   /** open from a node's counter: only that node (and below) */
   nodeId?: string;
+  /** with `nodeId`: that section alone («فقط همین بخش», what its own counter counted); default its whole sub-tree */
+  own?: boolean;
+  onOwnChange?: (own: boolean) => void;
   onNodeChange: (nodeId: string | undefined) => void;
   /** the empty space's one action: open «افزودن» on «فکر» (in this section when one is picked) */
   onNewThought?: () => void;
@@ -97,7 +101,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const selectMode = selectedIds.length > 0;
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions }, { kinds, nodeId: p.nodeId }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, kinds, p.nodeId]);
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions }, { kinds, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, kinds, p.nodeId, p.own]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
@@ -106,14 +110,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const truthAnchors = useMemo(() => {
     if (!p.nodeId) return [];
     const anchors = new Map<string, ContextObject>();
-    for (const id of subtreeIds(p.nodes, p.nodeId)) {
+    for (const id of p.own ? [p.nodeId] : subtreeIds(p.nodes, p.nodeId)) {
       for (const o of effectiveObjects(id, p.objects, p.nodes, p.relationships ?? [], new Date())) {
         if (o.status === 'Confirmed') anchors.set(o.id, o);
       }
     }
     return [...anchors.values()];
-  }, [p.nodeId, p.objects, p.nodes, p.relationships]);
-  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId]);
+  }, [p.nodeId, p.own, p.objects, p.nodes, p.relationships]);
+  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId, p.own]);
   const toggleSelection = (id: string, selected: boolean) => setSelectedIds((ids) => selected ? [...new Set([...ids, id])] : ids.filter((x) => x !== id));
   const startSynthesis = () => {
     if (selectedThoughts.length < 2) return;
@@ -130,13 +134,18 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
     } finally { setSynthesisBusy(false); }
   };
   const nodeLabel = (id: string) => labelOf(p.nodes, id, '');
+  // the section filter says its reach in its own words when the section has sub-sections: «فقط X» or «X و زیربخش‌ها» (a count that
+  // opened «فقط همین بخش» and a menu's «فکر کردن» that opened the whole branch must not look the same)
+  const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
+  const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
   const proposalsHere = view.waiting.filter((w) => w.type === 'proposal').map((w) => w.object);
   const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
   const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);
   /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
   const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
-  const waitingCount = view.waiting.length + view.contradictions.length + view.due.length;
+  // a contradiction counts once per thing that disagrees, as its own heading and the chip do (contradictionGroups.ts)
+  const waitingCount = view.waiting.length + contradictionGroups(view.contradictions).length + view.due.length;
   const empty = waitingCount + view.thoughts.length === 0;
   const nothingYet = !p.nodeId && Object.values(view.counts).every((n) => !n);
   const count = (k: SpaceKind) => view.counts[k];
@@ -165,6 +174,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         {offered.map((c) => <Checkbox key={c.id} label={`${c.label} (${formatNumber(count(c.id))})`} checked={kinds.includes(c.id)} onChange={() => toggleKind(c.id)} />)}
       </fieldset>
       <NodePickerField label="کدام بخش؟" nodes={p.nodes} value={p.nodeId ?? ''} onChange={(v) => p.onNodeChange(v || undefined)} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
+      {hasSubs && p.onOwnChange && <Checkbox label="با زیربخش‌ها" checked={!p.own} onChange={(e) => p.onOwnChange!(!e.target.checked)} />}
     </div>
   );
   return (
@@ -208,7 +218,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {allThoughtKinds
             ? <Tag onRemove={() => setKinds([])} removeLabel="برداشتن فیلتر">فکرهای باز</Tag>
             : kinds.map((k) => <Tag key={k} onRemove={() => toggleKind(k)} removeLabel="برداشتن فیلتر">{KINDS.find((c) => c.id === k)?.label ?? k}</Tag>)}
-          {p.nodeId && <Tag onRemove={() => p.onNodeChange(undefined)} removeLabel="برداشتن فیلتر">{nodeLabel(p.nodeId)}</Tag>}
+          {p.nodeId && <Tag onRemove={() => p.onNodeChange(undefined)} removeLabel="برداشتن فیلتر">{scopeLabel(p.nodeId)}</Tag>}
           {filterCount > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
         </div>
       )}
@@ -229,7 +239,6 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {view.due.length > 0 && (
             <div className="flex flex-col gap-stack-xs" id="thinking-due">
               <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
-              <p className="body-sm text-text-subtle">رویشان کار می‌کنی؛ حالا بگو درست بود، غلط بود، یا هنوز زود است.</p>
               <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
             </div>
           )}

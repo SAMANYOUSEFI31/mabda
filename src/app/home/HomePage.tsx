@@ -14,6 +14,7 @@ import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
+import { contradictionGroups } from '../../core/contradictionGroups';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
@@ -53,7 +54,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
             nodes={nodes}
             specTitle={attentionSpec?.title ?? ''}
             gaps={attentionGaps}
-            contradictionCount={contradictions.length}
+            contradictionCount={contradictionGroups(contradictions).length}
             staleCount={stale.length}
             reviews={[...reviewNeeds.entries()].map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, dependencyTitles: need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id) }))}
             waiting={waiting}
@@ -116,7 +117,10 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
                   <span className="flex flex-col items-center gap-stack-md">
                     <span className="flex flex-wrap items-center justify-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
-                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>چسباندن متن</Button>
+                      {/* the same name as the page menus' entry for the same box (one thing, one name): «چسباندن متن» promised her text would become
+                          thoughts, the line above says «اول فکر می‌شود», but this box keeps a document as notes. Short lists go in «نوشتن
+                          اولین فکر» (several lines become several thoughts); a whole document comes here */}
+                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>وارد کردن سند</Button>
                       {/* a blank page asks her to recall what to write; a few questions fitted to the space let her recognise it
                           instead (Nielsen 6). They work with no AI and leave confirmed truths, so they belong where she starts */}
                       <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
