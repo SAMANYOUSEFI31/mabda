@@ -19,7 +19,7 @@ import { clusterItems, edgeBudget, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREE
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
 import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
-import { Alert, Badge, Button, ContextMenu, Dialog, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
+import { Alert, Badge, Button, ContextMenu, Dialog, preventClickThrough, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { CanvasEdges, chipSize, sceneRouter } from './CanvasEdges';
 import type { RoutedEdge } from './CanvasEdges';
@@ -694,7 +694,15 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       setNoteDrag(null);
       if (!drop) return;
       if (moved) dropCard(item, stageAt(ev.clientX, ev.clientY), grab);
-      else setCtx({ item, x: x0, y: y0 });
+      // the click this release makes must not land on the menu that opens under the finger (a short window covers the card)
+      else {
+        // the click this release may make must not land on the menu that opens under the finger (a short window covers the card);
+        // after a long hold some browsers send none, so only a click in the next moment is taken
+        const kill = (c: Event) => { c.preventDefault(); c.stopPropagation(); };
+        document.addEventListener('click', kill, { capture: true, once: true });
+        window.setTimeout(() => document.removeEventListener('click', kill, true), 350);
+        setCtx({ item, x: x0, y: y0 });
+      }
     };
     const up = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(ev, true); };
     const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(ev, false); };
@@ -829,7 +837,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       pressAt.current = { x: clientX, y: clientY };
       // the free board: hold = lift (then drag, or let go for the menu); elsewhere cards keep their place and hold = the menu
       const liftable = dragEnabled && !!(item.noteId || item.objectId);
-      press.current = window.setTimeout(() => { pressAt.current = null; if (liftable) liftTouch(item, pointerId, clientX, clientY); else setCtx({ item, x: clientX, y: clientY }); }, liftable ? 400 : 520);
+      press.current = window.setTimeout(() => { pressAt.current = null; if (liftable) liftTouch(item, pointerId, clientX, clientY); else { preventClickThrough(); setCtx({ item, x: clientX, y: clientY }); } }, liftable ? 400 : 520);
       return;
     }
     startDrag(e, item);

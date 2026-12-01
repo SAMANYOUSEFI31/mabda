@@ -107,16 +107,28 @@ for (const size of SIZES) {
   };
   /** every card in view: held (touch) or opened with the secondary button (mouse) — corners and edges included */
   const cards = async (where) => {
-    const pts = await page.locator('[data-testid=canvas-stage] [data-item-id]').evaluateAll((els) => {
+    // where a card is now (closing a menu gives the focus back to its card, and the board may move to show it): measured before each hold
+    const pointOf = (id) => page.evaluate((id) => {
       const s = document.querySelector('[data-testid=canvas-stage]').getBoundingClientRect();
-      return els.map((e) => { const r = e.getBoundingClientRect(); const x = Math.min(Math.max(r.left + r.width / 2, s.left + 4), s.right - 4), y = Math.min(Math.max(r.top + r.height / 2, s.top + 4), s.bottom - 4); return { x, y, id: e.dataset.itemId }; })
-        .filter((p) => { const at = document.elementFromPoint(p.x, p.y); return at?.closest('[data-item-id]')?.getAttribute('data-item-id') === p.id && !at.closest('button'); }); // a card's own button (link) is a tap, not a hold
-    });
-    for (const p of pts.slice(0, 8)) {
+      const e = document.querySelector(`[data-testid=canvas-stage] [data-item-id="${CSS.escape(id)}"]`);
+      if (!e) return null;
+      const r = e.getBoundingClientRect();
+      const x = Math.min(Math.max(r.left + r.width / 2, s.left + 4), s.right - 4), y = Math.min(Math.max(r.top + r.height / 2, s.top + 4), s.bottom - 4);
+      const at = document.elementFromPoint(x, y);
+      // a card's own button (link) is a tap, not a hold; a card under another layer is not in reach
+      return at?.closest('[data-item-id]')?.getAttribute('data-item-id') === id && !at.closest('button') ? { x, y } : null;
+    }, id);
+    const ids = await page.locator('[data-testid=canvas-stage] [data-item-id]').evaluateAll((els) => els.map((e) => e.dataset.itemId));
+    let held = 0;
+    for (const id of ids) {
+      if (held >= 8) break;
+      const p = await pointOf(id);
+      if (!p) continue;
+      held++;
       if (size.touch) await hold(p.x, p.y); else { await page.mouse.click(p.x, p.y, { button: 'right' }); await page.waitForTimeout(300); }
       const n = await page.evaluate(() => document.querySelectorAll('[data-testid=context-menu]').length);
-      if (!n) { findings.push(`[${size.name}] ${where}: card ${p.id} at ${Math.round(p.x)},${Math.round(p.y)} opened no menu`); if (SHOTS) await page.screenshot({ path: join(SHOTS, `${size.name}-nomenu-${p.id.replace(/\W/g, '_')}.png`) }); }
-      await record(`${where} card ${p.id}`);
+      if (!n) { findings.push(`[${size.name}] ${where}: card ${id} at ${Math.round(p.x)},${Math.round(p.y)} opened no menu`); if (SHOTS) await page.screenshot({ path: join(SHOTS, `${size.name}-nomenu-${id.replace(/\W/g, '_')}.png`) }); }
+      await record(`${where} card ${id}`);
       await closeAll();
     }
   };
