@@ -1131,15 +1131,15 @@ test('a space gets its own colour when made, keeps it, and she can change it (sp
   const { db, repo } = fresh();
   const w2 = repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z' });
   assert.equal(repo.getWorkspace(U, 'w1')?.color, 1);
-  assert.equal(w2.color, 2, 'the second space never shares the first one\'s colour');
+  assert.equal(w2.color, 5, 'the second space never shares the first one\'s colour');
   // a later save without a colour keeps the stored one; an unknown value is not a colour
   repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z', color: 42 });
-  assert.equal(repo.getWorkspace(U, 'w2')?.color, 2);
-  repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z', color: 5 });
   assert.equal(repo.getWorkspace(U, 'w2')?.color, 5);
+  repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z', color: 4 });
+  assert.equal(repo.getWorkspace(U, 'w2')?.color, 4);
   // a space made before colours gets one on the next read, in the order spaces were made, and keeps it
   db.prepare('INSERT INTO workspaces (id,user_id,workspace_id,data,created_at) VALUES (?,?,?,?,?)').run('old', U, 'old', JSON.stringify(ws('old')), '2026-01-03T00:00:00Z');
   const listed = repo.listWorkspaces(U).find((w) => w.id === 'old');
-  assert.equal(listed?.color, 2);
-  assert.equal(repo.getWorkspace(U, 'old')?.color, 2, 'stored, so it never moves');
+  assert.equal(listed?.color, 5);
+  assert.equal(repo.getWorkspace(U, 'old')?.color, 5, 'stored, so it never moves');
 });

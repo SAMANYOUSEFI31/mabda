@@ -548,10 +548,10 @@
     "$type": "color",
     "$description": "a space's own colour, numbered in the order new spaces get them (docs/design-system/color.md «رنگ فضا»): the space's tile (its letter on its tint) and the navigation selection while in it. Never status, never on the page's content",
     "1-tile": {
-      "$value": "{color.firouzeh.900}"
+      "$value": "{color.firouzeh.575}"
     },
     "1-ink": {
-      "$value": "{color.firouzeh.200}"
+      "$value": "{color.ink.0}"
     },
     "1-selected": {
       "$value": "{color.firouzeh.950}"
@@ -560,13 +560,13 @@
       "$value": "{color.firouzeh.950}"
     },
     "1-chip": {
-      "$value": "{color.firouzeh.400}"
+      "$value": "{color.firouzeh.575}"
     },
     "2-tile": {
-      "$value": "{color.gol.900}"
+      "$value": "{color.gol.575}"
     },
     "2-ink": {
-      "$value": "{color.gol.200}"
+      "$value": "{color.ink.0}"
     },
     "2-selected": {
       "$value": "{color.gol.950}"
@@ -575,13 +575,13 @@
       "$value": "{color.gol.950}"
     },
     "2-chip": {
-      "$value": "{color.gol.400}"
+      "$value": "{color.gol.575}"
     },
     "3-tile": {
-      "$value": "{color.pesteh.900}"
+      "$value": "{color.pesteh.575}"
     },
     "3-ink": {
-      "$value": "{color.pesteh.200}"
+      "$value": "{color.ink.0}"
     },
     "3-selected": {
       "$value": "{color.pesteh.950}"
@@ -590,13 +590,13 @@
       "$value": "{color.pesteh.950}"
     },
     "3-chip": {
-      "$value": "{color.pesteh.400}"
+      "$value": "{color.pesteh.575}"
     },
     "4-tile": {
-      "$value": "{color.banafsheh.900}"
+      "$value": "{color.banafsheh.575}"
     },
     "4-ink": {
-      "$value": "{color.banafsheh.200}"
+      "$value": "{color.ink.0}"
     },
     "4-selected": {
       "$value": "{color.banafsheh.950}"
@@ -605,13 +605,13 @@
       "$value": "{color.banafsheh.950}"
     },
     "4-chip": {
-      "$value": "{color.banafsheh.400}"
+      "$value": "{color.banafsheh.575}"
     },
     "5-tile": {
-      "$value": "{color.hana.900}"
+      "$value": "{color.hana.575}"
     },
     "5-ink": {
-      "$value": "{color.hana.200}"
+      "$value": "{color.ink.0}"
     },
     "5-selected": {
       "$value": "{color.hana.950}"
@@ -620,13 +620,13 @@
       "$value": "{color.hana.950}"
     },
     "5-chip": {
-      "$value": "{color.hana.400}"
+      "$value": "{color.hana.575}"
     },
     "6-tile": {
-      "$value": "{color.khak.900}"
+      "$value": "{color.khak.575}"
     },
     "6-ink": {
-      "$value": "{color.khak.200}"
+      "$value": "{color.ink.0}"
     },
     "6-selected": {
       "$value": "{color.khak.950}"
@@ -635,7 +635,7 @@
       "$value": "{color.khak.950}"
     },
     "6-chip": {
-      "$value": "{color.khak.400}"
+      "$value": "{color.khak.575}"
     }
   }
 }
