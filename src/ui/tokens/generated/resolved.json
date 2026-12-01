@@ -852,6 +852,16 @@
    "dark": "#27858a"
   },
   {
+   "token": "color.firouzeh.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#208085",
+   "dark": "#208085"
+  },
+  {
    "token": "color.firouzeh.600",
    "css": null,
    "level": "primitive",
@@ -970,6 +980,16 @@
    "alias": null,
    "light": "#a35c79",
    "dark": "#a35c79"
+  },
+  {
+   "token": "color.gol.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#9f5774",
+   "dark": "#9f5774"
   },
   {
    "token": "color.gol.600",
@@ -1092,6 +1112,16 @@
    "dark": "#5f824b"
   },
   {
+   "token": "color.pesteh.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#5a7d47",
+   "dark": "#5a7d47"
+  },
+  {
    "token": "color.pesteh.600",
    "css": null,
    "level": "primitive",
@@ -1210,6 +1240,16 @@
    "alias": null,
    "light": "#8466a5",
    "dark": "#8466a5"
+  },
+  {
+   "token": "color.banafsheh.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#7f62a0",
+   "dark": "#7f62a0"
   },
   {
    "token": "color.banafsheh.600",
@@ -1332,6 +1372,16 @@
    "dark": "#9f664b"
   },
   {
+   "token": "color.hana.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#9b6147",
+   "dark": "#9b6147"
+  },
+  {
    "token": "color.hana.600",
    "css": null,
    "level": "primitive",
@@ -1450,6 +1500,16 @@
    "alias": null,
    "light": "#817365",
    "dark": "#817365"
+  },
+  {
+   "token": "color.khak.575",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#7c6f60",
+   "dark": "#7c6f60"
   },
   {
    "token": "color.khak.600",
@@ -5469,9 +5529,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.firouzeh.200}",
-   "light": "#c9e0e1",
-   "dark": "#043537"
+   "alias": "{color.firouzeh.575}",
+   "light": "#208085",
+   "dark": "#208085"
   },
   {
    "token": "swatch.1-ink",
@@ -5479,9 +5539,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.firouzeh.700}",
-   "light": "#066064",
-   "dark": "#c9e0e1"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.1-selected",
@@ -5509,9 +5569,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.firouzeh.500}",
-   "light": "#379397",
-   "dark": "#68b0b3"
+   "alias": "{color.firouzeh.575}",
+   "light": "#208085",
+   "dark": "#208085"
   },
   {
    "token": "swatch.2-tile",
@@ -5519,9 +5579,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.gol.200}",
-   "light": "#ecd3dc",
-   "dark": "#45202f"
+   "alias": "{color.gol.575}",
+   "light": "#9f5774",
+   "dark": "#9f5774"
   },
   {
    "token": "swatch.2-ink",
@@ -5529,9 +5589,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.gol.700}",
-   "light": "#7a3c56",
-   "dark": "#ecd3dc"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.2-selected",
@@ -5559,9 +5619,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.gol.500}",
-   "light": "#b26986",
-   "dark": "#cc8ba4"
+   "alias": "{color.gol.575}",
+   "light": "#9f5774",
+   "dark": "#9f5774"
   },
   {
    "token": "swatch.3-tile",
@@ -5569,9 +5629,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.pesteh.200}",
-   "light": "#d4dfce",
-   "dark": "#223417"
+   "alias": "{color.pesteh.575}",
+   "light": "#5a7d47",
+   "dark": "#5a7d47"
   },
   {
    "token": "swatch.3-ink",
@@ -5579,9 +5639,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.pesteh.700}",
-   "light": "#3f5e2d",
-   "dark": "#d4dfce"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.3-selected",
@@ -5609,9 +5669,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.pesteh.500}",
-   "light": "#6c8f58",
-   "dark": "#8dad7c"
+   "alias": "{color.pesteh.575}",
+   "light": "#5a7d47",
+   "dark": "#5a7d47"
   },
   {
    "token": "swatch.4-tile",
@@ -5619,9 +5679,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.banafsheh.200}",
-   "light": "#dfd6eb",
-   "dark": "#352546"
+   "alias": "{color.banafsheh.575}",
+   "light": "#7f62a0",
+   "dark": "#7f62a0"
   },
   {
    "token": "swatch.4-ink",
@@ -5629,9 +5689,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.banafsheh.700}",
-   "light": "#60467c",
-   "dark": "#dfd6eb"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.4-selected",
@@ -5659,9 +5719,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.banafsheh.500}",
-   "light": "#9173b3",
-   "dark": "#ae94cd"
+   "alias": "{color.banafsheh.575}",
+   "light": "#7f62a0",
+   "dark": "#7f62a0"
   },
   {
    "token": "swatch.5-tile",
@@ -5669,9 +5729,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.hana.200}",
-   "light": "#ead6ce",
-   "dark": "#432517"
+   "alias": "{color.hana.575}",
+   "light": "#9b6147",
+   "dark": "#9b6147"
   },
   {
    "token": "swatch.5-ink",
@@ -5679,9 +5739,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.hana.700}",
-   "light": "#77452e",
-   "dark": "#ead6ce"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.5-selected",
@@ -5709,9 +5769,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.hana.500}",
-   "light": "#ae7358",
-   "dark": "#c8947c"
+   "alias": "{color.hana.575}",
+   "light": "#9b6147",
+   "dark": "#9b6147"
   },
   {
    "token": "swatch.6-tile",
@@ -5719,9 +5779,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.khak.200}",
-   "light": "#dedad5",
-   "dark": "#342d25"
+   "alias": "{color.khak.575}",
+   "light": "#7c6f60",
+   "dark": "#7c6f60"
   },
   {
    "token": "swatch.6-ink",
@@ -5729,9 +5789,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.khak.700}",
-   "light": "#5d5245",
-   "dark": "#dedad5"
+   "alias": "{color.ink.0}",
+   "light": "#ffffff",
+   "dark": "#ffffff"
   },
   {
    "token": "swatch.6-selected",
@@ -5759,9 +5819,9 @@
    "level": "semantic",
    "type": "color",
    "description": null,
-   "alias": "{color.khak.500}",
-   "light": "#8e8171",
-   "dark": "#ac9f92"
+   "alias": "{color.khak.575}",
+   "light": "#7c6f60",
+   "dark": "#7c6f60"
   },
   {
    "token": "button.radius",
