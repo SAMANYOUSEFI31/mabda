@@ -3,7 +3,9 @@
 /* the height a person can actually see: with the phone's keyboard open it is the visible part above it (keyboard.ts sets
    --visual-viewport-height and --visual-viewport-top from visualViewport); a sheet and its layer follow it, so the field being typed in never slides out of view */
 :root{--app-h:var(--visual-viewport-height, 100dvh)}
-@media (max-width:767px){.mb-dialog-layer{inset:auto 0 auto 0;inset-block-start:var(--visual-viewport-top, 0px);block-size:var(--app-h)}}
+/* every width: a dialog's layer is the visible part of the screen. On a phone AND on a tablet the on-screen keyboard covers the
+   rest (iPad Safari, like iPhone, shrinks only the visual viewport), so a dialog sized by the window put its buttons under the keyboard */
+.mb-dialog-layer:not(.is-inline){inset:auto 0 auto 0;inset-block-start:var(--visual-viewport-top, 0px);block-size:var(--app-h)}
 /* while she types on a phone the bottom bar steps aside: it would sit on the keyboard and cover the field (keyboard.ts) */
 html[data-keyboard] .mb-bottomnav.is-fixed{display:none}
 /*
@@ -642,10 +644,16 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-dialog__foot-row{flex-basis:100%;inline-size:100%}
 @media (min-width:768px){
   /* a dialog hangs from a fixed top edge and grows downward: switching a tab or opening a section never moves its title (layout.md «اسکرول») */
-  .mb-dialog-layer{align-items:flex-start;padding:var(--space-6);padding-block-start:min(10dvh, var(--space-20))}
+  /* one fluid rule for every height, no height breakpoints (layout.md «قد»): the air above a dialog grows with the visible height,
+     12px at 600 (a short laptop, a tablet with its keyboard up, a phone on its side) to 80px from ~870; the air below is the same, up
+     to the 24px of the sides. So a 1366×768 laptop gives the room to the dialog's body, a tall monitor keeps the calm top margin, and
+     everything between moves smoothly. --dialog-room is what the dialog may take */
+  .mb-dialog-layer{--dialog-air:clamp(var(--space-3), calc(var(--space-3) + (var(--app-h) - var(--space-40) * 3.75) / 4), var(--space-20));--dialog-room:calc(var(--app-h) - var(--dialog-air) - min(var(--dialog-air), var(--space-6)));
+    align-items:flex-start;padding:var(--space-6);padding-block:var(--dialog-air) min(var(--dialog-air), var(--space-6))}
+  .mb-dialog__top{padding-block:clamp(var(--space-3), calc(var(--space-3) + (var(--app-h) - var(--space-40) * 3.75) / 20), var(--space-5)) clamp(var(--space-2), calc(var(--space-2) + (var(--app-h) - var(--space-40) * 3.75) / 20), var(--space-4))}
   .mb-dialog-layer.is-alert{align-items:center;padding-block-start:var(--space-6)}
-  .mb-dialog-layer.is-top{align-items:flex-start;padding-block-start:12dvh}
-  .mb-dialog{max-block-size:min(85dvh, calc(var(--space-40) * 5));border-radius:var(--dialog-radius);border-block-end:var(--border-width-thin) solid var(--border-default);padding-block-end:0;animation:mb-pop var(--duration-moderate) var(--ease-enter)}
+  .mb-dialog-layer.is-top{align-items:flex-start;--dialog-air:calc(var(--app-h) * .12);padding-block-start:var(--dialog-air)}
+  .mb-dialog{max-block-size:min(var(--dialog-room), calc(var(--space-40) * 5));border-radius:var(--dialog-radius);border-block-end:var(--border-width-thin) solid var(--border-default);padding-block-end:0;animation:mb-pop var(--duration-moderate) var(--ease-enter)}
   .mb-dialog-layer.is-side .mb-dialog{animation:mb-panel var(--duration-moderate) var(--ease-enter)}
   .mb-dialog--sm{max-inline-size:var(--dialog-width-sm)}.mb-dialog--md{max-inline-size:var(--dialog-width-md)}.mb-dialog--lg{max-inline-size:var(--dialog-width-lg)}.mb-dialog--xl{max-inline-size:var(--dialog-width-xl)}
   .mb-dialog__grab{display:none}
@@ -847,8 +855,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-shell{inline-size:100%;max-inline-size:var(--container-shell);margin-inline:auto}
 }
 /* past the frame's width the bar no longer touches the window's edge: a hairline closes its outer side too, so it reads as the
-   frame's own column (90rem = --container-shell; a media query cannot read a custom property) */
-@media (min-width: 90.0625rem){ .mb-shell > aside{border-inline-start:var(--border-width-thin) solid var(--border-default)} }
+   frame's own column (108rem = --container-shell; a media query cannot read a custom property) */
+@media (min-width: 108.0625rem){ .mb-shell > aside{border-inline-start:var(--border-width-thin) solid var(--border-default)} }
 /* a page's header: the title, then its actions (a view choice, the page's tools, «⋯» last at the end edge). Beside the title only
    where the frame holds both on one line (the same 54rem as the text and its margin); under it otherwise, never split over two rows
    with the title pulled to their middle */
@@ -944,15 +952,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 }
 /* «افزودن»: فکر · حقیقت · فایل are one box. Wide screens: one height for all three (the body scrolls inside); a switch between them has no motion */
 @layer components{
-@media (min-width:768px){.mb-dialog-layer.is-steady .mb-dialog{block-size:min(85dvh, calc(var(--space-40) * 4))}}
-/* a short window (a phone or tablet on its side, a small laptop window): the dialog takes the whole height so its body, not its
-   frame, gets the room; the head is tighter. The description always stays: it may hold what an action will do (a delete), and nothing a person needs to
-   decide is ever hidden to save room (layout.md «چرخش و قد کوتاه») */
-@media (min-width:768px) and (max-height:559px){
-  .mb-dialog-layer:not(.is-alert){padding-block:var(--space-2)}
-  .mb-dialog-layer:not(.is-alert) .mb-dialog,.mb-dialog-layer.is-steady .mb-dialog{max-block-size:calc(100dvh - var(--space-4));block-size:calc(100dvh - var(--space-4))}
-  .mb-dialog__top{padding-block:var(--space-3) var(--space-2)}
-}
+@media (min-width:768px){.mb-dialog-layer.is-steady .mb-dialog{block-size:min(var(--dialog-room), calc(var(--space-40) * 4))}}
+/* (the short-window rules that were here are the fluid air above: one rule, every height. The description under a title is never
+   hidden to save room: it may hold what an action will do, layout.md «چرخش و قد کوتاه») */
 /* phone: a sheet that holds a typed field, tabs or a segmented control opens at the «full» stop and keeps it (overlays.md «ارتفاع»), so
    switching a tab or typing never moves its title (a select raises no keyboard: a sheet of selects, like the filters, is as tall
    as its content); other sheets take their content's height up to 90dvh */
