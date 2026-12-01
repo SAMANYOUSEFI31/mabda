@@ -17,19 +17,19 @@ import { Button } from '../../ui';
 import { cx } from '../../ui/cx';
 import { pageEnterClass } from '../../ui/pageTransition';
 
-export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFocus' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode } & {
+export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFocus' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'updateWorkspace' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode } & {
   /** she stepped into the sample before making a space of her own: the way back to making it, on the sample's own line */
   onOwnSpace?: () => void;
 };
 
 
-export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
+export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, updateWorkspace, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
   const [tourAgain, setTourAgain] = useState(0);
   // the pages' and views' code loads while the app is idle, so a view she opens for the first time is there at once (src/app/lazy.tsx)
   useEffect(() => { warmChunks(); }, []);
   return (
     // one frame for the bar and the page (layout.md «قاب برنامه»): on a wide screen they are centred together, the bar never alone at the window's edge
-    <div className="mb-shell flex min-h-screen flex-col bg-surface-page text-text-default md:flex-row pb-space-24 md:pb-space-0">
+    <div data-swatch={currentWorkspace.color} className="mb-shell flex min-h-screen flex-col bg-surface-page text-text-default md:flex-row pb-space-24 md:pb-space-0">
       {/* WCAG 2.4.1: the first Tab offers to skip the bars and lands in the page itself */}
       <a href="#main" className="mb-skip" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); m?.focus(); m?.scrollIntoView({ block: 'start' }); }}>پرش به محتوا</a>
       {/* Sleek Right Sidebar Navigation & Mobile Drawer */}
@@ -38,6 +38,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
         allWorkspaces={liveWorkspaces}
         onSelectWorkspace={(ws) => { setChatScope(undefined); setCurrentWorkspaceId(ws.id); }}
         onOpenNewWorkspace={() => setIsNewWorkspaceModalOpen(true)}
+        onSetSpaceColor={(color) => void updateWorkspace((w) => ({ ...w, color }))}
         onOpenSearch={() => setPaletteOpen(true)}
         onOpenUsage={() => setUsageOpen(true)}
         onOpenOnboarding={() => setIsOnboardingOpen(true)}

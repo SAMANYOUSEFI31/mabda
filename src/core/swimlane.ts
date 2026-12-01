@@ -192,6 +192,8 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
       const it: SceneItem = {
         id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: colX(l) + (subcols[l] - 1 - Math.floor(j / MAX_STACK)) * (CARD_W + SUBGAP), y: y + ROW_HEAD + (j % MAX_STACK) * (CARD_H + GAP_Y), w: CARD_W, h: CARD_H,
         objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now),
+        // its first facet: «رنگ بر اساس بُعد» colours by it (without it that switch changed nothing)
+        ...(o.facets?.[0] ? { facet: o.facets[0] } : {}),
         ...(isPendingObject(o) ? { pending: true } : {}), ...(together.has(o.id) ? { together: together.get(o.id) } : {}), rowId: node.id,
       };
       items.push(it);

@@ -8,6 +8,7 @@ import { RepoError, Scope, now } from './shared.ts';
 import { LIMITS, objectsRemaining, storageAllows, storageLimitMessage, workspaceLimitMessage } from '../../../src/core/limits.ts';
 import { LIBRARY, purposeOf } from '../../../src/core/specs.ts';
 import { chooseStartTemplate } from '../../../src/core/spaceTemplates.ts';
+import { nextSpaceColor, spaceColorOf, withSpaceColors } from '../../../src/core/spaceColor.ts';
 import type { Workspace } from '../../../src/types/index.ts';
 
 /** fields of the removed subscription model that old rows, old backups or an old client may still carry (limits.test.ts allows them only here) */
@@ -18,7 +19,11 @@ const readWorkspace = (data: string): Workspace => { const ws = JSON.parse(data)
 
 export const workspacesMethods = {
   listWorkspaces(this: Repo, userId: string): Workspace[] {
-    return (this.db.prepare('SELECT data FROM workspaces WHERE user_id = ? ORDER BY created_at').all(userId) as Array<{ data: string }>).map((r) => readWorkspace(r.data));
+    const rows = (this.db.prepare('SELECT data FROM workspaces WHERE user_id = ? ORDER BY created_at').all(userId) as Array<{ data: string }>).map((r) => readWorkspace(r.data));
+    // spaces made before colours get theirs once, in the order they were made, and keep it (spaceColor.ts)
+    const coloured = withSpaceColors(rows);
+    coloured.forEach((w, i) => { if (rows[i].color !== w.color) this.db.prepare('UPDATE workspaces SET data = ? WHERE id = ? AND user_id = ?').run(JSON.stringify(w), w.id, userId); });
+    return coloured;
   },
 
   getWorkspace(this: Repo, userId: string, id: string): Workspace | undefined {
@@ -49,6 +54,9 @@ export const workspacesMethods = {
       if (purpose) ws.purpose = purpose; else delete ws.purpose;
       const template = chooseStartTemplate(purpose, stored ? stored.startTemplate : ws.startTemplate);
       if (stored && !stored.startTemplate) delete ws.startTemplate; else ws.startTemplate = template.id;
+      // the colour: hers when she picks one of the six; otherwise the one it has, or (new) the one her other spaces use least
+      const color = spaceColorOf(ws.color) ?? spaceColorOf(stored?.color) ?? (exists ? undefined : nextSpaceColor(this.listWorkspaces(userId).map((w) => w.color)));
+      if (color) ws.color = color; else delete ws.color;
       // only ids of the library survive, once, in library order
       if (ws.enabledSpecIds !== undefined) ws.enabledSpecIds = LIBRARY.map((x) => x.id).filter((id) => Array.isArray(ws.enabledSpecIds) && ws.enabledSpecIds.includes(id));
       if (!exists) {

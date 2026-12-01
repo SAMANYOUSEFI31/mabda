@@ -164,3 +164,16 @@ export function knowledgeState(object: Pick<ContextObject, 'status'>): Knowledge
     default: return 'past';
   }
 }
+
+/* ---------------- SpaceMark: a space's tile, its first letter on its own colour (color.md «رنگ فضا») ---------------- */
+/** the first letter of a space's name (a whole grapheme: a letter with its marks, an emoji); «؟» for an empty name */
+export const spaceInitial = (name: string): string => {
+  const t = name.trim();
+  if (!t) return '؟';
+  const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('fa', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next().value?.segment : undefined;
+  return seg ?? Array.from(t)[0];
+};
+export function SpaceMark({ name, color, size = 'md', className }: { name: string; color?: number; size?: 'sm' | 'md'; className?: string }) {
+  // decorative: the space's name is always written next to it
+  return <span aria-hidden="true" data-swatch={color} className={cx('mb-spacemark', size === 'sm' && 'mb-spacemark--sm', className)}>{spaceInitial(name)}</span>;
+}

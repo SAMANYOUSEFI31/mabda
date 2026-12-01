@@ -105,7 +105,7 @@ export function buildLineageScene(input: { objects: ContextObject[]; relationshi
       const o = byId.get(id)!;
       items.push({
         id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x, y, w: CARD_W, h: CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status,
-        ...badges(o, input.reviewIds.has(o.id), now), ...(isPending(o) ? { pending: true } : {}), depthFrom: c.d, ...(unapproved && l.ifApproved.includes(id) ? { ifApproved: true } : {}),
+        ...badges(o, input.reviewIds.has(o.id), now), ...(o.facets?.[0] ? { facet: o.facets[0] } : {}), ...(isPending(o) ? { pending: true } : {}), depthFrom: c.d, ...(unapproved && l.ifApproved.includes(id) ? { ifApproved: true } : {}),
       });
       y += CARD_H + GAP_Y;
     }

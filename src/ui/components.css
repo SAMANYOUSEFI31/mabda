@@ -1106,3 +1106,29 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
    an action that never came (round 4, the user). The open layers themselves (.is-portal) stay live */
 :root[data-floating] :is(#root, body > .mb-dialog-layer){pointer-events:none}
 :root[data-floating] .is-portal{pointer-events:auto}
+
+/* «رنگ فضا» (color.md): each space has one of six quiet colours, swatch.<n>-*. `data-swatch` on the frame names the space she is in;
+   on a SpaceMark it names that mark's space. The colour says only «which space»: the space's tile, and the selection of the
+   navigation (side bar, rail, bottom bar) while in it. The page's content, its states and every other selection stay ink */
+@layer components{
+  [data-swatch="1"]{--swatch-tile:var(--swatch-1-tile);--swatch-ink:var(--swatch-1-ink);--swatch-selected:var(--swatch-1-selected);--swatch-chip:var(--swatch-1-chip)}
+  [data-swatch="2"]{--swatch-tile:var(--swatch-2-tile);--swatch-ink:var(--swatch-2-ink);--swatch-selected:var(--swatch-2-selected);--swatch-chip:var(--swatch-2-chip)}
+  [data-swatch="3"]{--swatch-tile:var(--swatch-3-tile);--swatch-ink:var(--swatch-3-ink);--swatch-selected:var(--swatch-3-selected);--swatch-chip:var(--swatch-3-chip)}
+  [data-swatch="4"]{--swatch-tile:var(--swatch-4-tile);--swatch-ink:var(--swatch-4-ink);--swatch-selected:var(--swatch-4-selected);--swatch-chip:var(--swatch-4-chip)}
+  [data-swatch="5"]{--swatch-tile:var(--swatch-5-tile);--swatch-ink:var(--swatch-5-ink);--swatch-selected:var(--swatch-5-selected);--swatch-chip:var(--swatch-5-chip)}
+  [data-swatch="6"]{--swatch-tile:var(--swatch-6-tile);--swatch-ink:var(--swatch-6-ink);--swatch-selected:var(--swatch-6-selected);--swatch-chip:var(--swatch-6-chip)}
+  /* the navigation's selection wears the space (macOS: the sidebar selection takes the accent colour she picked) */
+  .mb-shell[data-swatch] :is(nav,.mb-bottomnav){--bg-selected:var(--swatch-selected);--color-bg-selected:var(--swatch-selected)}
+  /* the space's tile: its first letter on its colour (a workspace switcher's mark, as in Slack or Linear); a square, so it is
+     never read as a «نقطه» (the rhombus says a knowledge state) */
+  .mb-spacemark{display:inline-grid;flex-shrink:0;place-items:center;inline-size:var(--space-6);block-size:var(--space-6);border-radius:var(--radius-sm);background:var(--swatch-tile,var(--bg-neutral-subtle));color:var(--swatch-ink,var(--text-subtle));font-size:var(--type-label-size);font-weight:var(--font-weight-bold);line-height:1;transition:background-color var(--duration-base) var(--ease-standard),color var(--duration-base) var(--ease-standard)}
+  .mb-spacemark--sm{inline-size:var(--space-5);block-size:var(--space-5);font-size:var(--type-label-sm-size)}
+  @media (forced-colors:active){.mb-spacemark{border:var(--border-width-thin) solid CanvasText}}
+  /* the colour choice in the space menu: six round swatches, the chosen one ringed in ink (Reminders, Finder tags) */
+  .mb-swatches{display:flex;flex-wrap:wrap;gap:var(--space-1)}
+  .mb-swatch{display:grid;place-items:center;min-inline-size:var(--touch-target-min);min-block-size:var(--touch-target-min);border-radius:var(--radius-full)}
+  .mb-swatch::before{content:"";inline-size:var(--space-5);block-size:var(--space-5);border-radius:var(--radius-full);background:var(--swatch-chip)}
+  .mb-swatch[aria-checked=true]{box-shadow:0 0 0 var(--border-width-thick) var(--border-selected)}
+  @media (hover:hover){.mb-swatch:hover{background:var(--interaction-hover)}}
+  @media (forced-colors:active){.mb-swatch::before{forced-color-adjust:none}.mb-swatch[aria-checked=true]{outline:var(--border-width-thick) solid Highlight}}
+}

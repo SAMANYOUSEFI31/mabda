@@ -708,8 +708,8 @@ export function AnchoredPanel({ anchor, open, onClose, label, children, classNam
 
 /* ---------------- Menu ---------------- */
 /** choice: a row of mutually exclusive options shown together (e.g. appearance); choosing one does not close the menu */
-export interface MenuChoice { value: string; label: string }
-export interface MenuItem { /** the item moves the focus itself (into a text box): the menu does not give it back to its button after, so on iOS the keyboard rises inside the tap */ focusAway?: boolean; label?: ReactNode; /** plain text the menu's search matches (when `label` is not a string) */ text?: string; /** never hidden by the search */ keep?: boolean; icon?: IconName; onSelect?: () => void; disabled?: boolean; intent?: 'danger'; divider?: boolean; /** with `divider`: a small name for the group that follows (Apple HIG menus: only when it helps scanning a long menu) */ heading?: string; choice?: { options: MenuChoice[]; value: string; onChoose: (value: string) => void } }
+export interface MenuChoice { value: string; label: string; /** a colour swatch (1–6, «رنگ فضا») drawn instead of the label; the label is its name for screen readers and the tooltip */ swatch?: number }
+export interface MenuItem { /** a mark drawn before the label instead of the icon (a space's tile); `icon` then shows at the row's end (the current one's ✓) */ lead?: ReactNode; /** the item moves the focus itself (into a text box): the menu does not give it back to its button after, so on iOS the keyboard rises inside the tap */ focusAway?: boolean; label?: ReactNode; /** plain text the menu's search matches (when `label` is not a string) */ text?: string; /** never hidden by the search */ keep?: boolean; icon?: IconName; onSelect?: () => void; disabled?: boolean; intent?: 'danger'; divider?: boolean; /** with `divider`: a small name for the group that follows (Apple HIG menus: only when it helps scanning a long menu) */ heading?: string; choice?: { options: MenuChoice[]; value: string; onChoose: (value: string) => void } }
 
 /** a labelled group of radio items; used inside Menu and in drawers so both read the same */
 export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: string }) {
@@ -717,6 +717,15 @@ export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: stri
   return (
     <div className="mb-menu__choice" role="group" aria-labelledby={labelId}>
       <span id={labelId} className="mb-menu__choice-label body">{item.icon && <Icon name={item.icon} size="md" />}<span>{item.label}</span></span>
+      {c.options.some((o) => o.swatch) ? (
+        <span className="mb-swatches">
+          {c.options.map((o) => (
+            <button key={o.value} type="button" role="menuitemradio" aria-checked={o.value === c.value} aria-label={o.label} title={o.label} tabIndex={-1}
+              data-swatch={o.swatch} className="mb-swatch"
+              onClick={(e) => { e.stopPropagation(); c.onChoose(o.value); }} />
+          ))}
+        </span>
+      ) : (
       <span className="mb-tabs mb-seg mb-tabs--full">
         {c.options.map((o) => (
           <button key={o.value} type="button" role="menuitemradio" aria-checked={o.value === c.value} tabIndex={-1}
@@ -724,6 +733,7 @@ export function MenuChoiceRow({ item, labelId }: { item: MenuItem; labelId: stri
             onClick={(e) => { e.stopPropagation(); c.onChoose(o.value); }}>{o.label}</button>
         ))}
       </span>
+      )}
     </div>
   );
 }
@@ -781,8 +791,9 @@ function MenuRows({ items, id, quiet, close }: { items: MenuItem[]; id: string; 
           aria-describedby={groupOf[i] >= 0 && !quiet ? `${id}-h${groupOf[i]}` : undefined}
           className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
           onClick={() => { if (it.focusAway) { close(false); it.onSelect?.(); } else { it.onSelect?.(); close(true); } }}>
-          {it.icon && <Icon name={it.icon} size="md" />}
+          {it.lead ?? (it.icon && <Icon name={it.icon} size="md" />)}
           <span>{it.label}</span>
+          {it.lead && it.icon && <Icon name={it.icon} size="md" className="ms-auto" />}
         </button>
       ))}
     </>

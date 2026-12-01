@@ -171,3 +171,9 @@ test('it reads nothing but the objects, relations and notes it is given and chan
   buildOverviewScene(input(objs, rels));
   assert.equal(JSON.stringify({ objs, rels }), snap);
 });
+
+test('a card carries its first facet, so «رنگ بر اساس بُعد» has something to colour by', () => {
+  const s = buildOverviewScene(input([obj('a', 'ship', { facets: ['مالی', 'خانواده'] }), obj('b', 'ship')]));
+  assert.equal(s.items.find((i) => i.objectId === 'a')?.facet, 'مالی');
+  assert.equal(s.items.find((i) => i.objectId === 'b')?.facet, undefined);
+});

@@ -782,6 +782,726 @@
    "dark": "#01242e"
   },
   {
+   "token": "color.firouzeh.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f1f7f8",
+   "dark": "#f1f7f8"
+  },
+  {
+   "token": "color.firouzeh.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#e4eff0",
+   "dark": "#e4eff0"
+  },
+  {
+   "token": "color.firouzeh.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#c9e0e1",
+   "dark": "#c9e0e1"
+  },
+  {
+   "token": "color.firouzeh.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#a0cacc",
+   "dark": "#a0cacc"
+  },
+  {
+   "token": "color.firouzeh.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#68b0b3",
+   "dark": "#68b0b3"
+  },
+  {
+   "token": "color.firouzeh.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#379397",
+   "dark": "#379397"
+  },
+  {
+   "token": "color.firouzeh.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#27858a",
+   "dark": "#27858a"
+  },
+  {
+   "token": "color.firouzeh.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#11777c",
+   "dark": "#11777c"
+  },
+  {
+   "token": "color.firouzeh.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#066064",
+   "dark": "#066064"
+  },
+  {
+   "token": "color.firouzeh.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#06494c",
+   "dark": "#06494c"
+  },
+  {
+   "token": "color.firouzeh.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#043537",
+   "dark": "#043537"
+  },
+  {
+   "token": "color.firouzeh.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#012526",
+   "dark": "#012526"
+  },
+  {
+   "token": "color.gol.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#faf4f6",
+   "dark": "#faf4f6"
+  },
+  {
+   "token": "color.gol.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f5e9ed",
+   "dark": "#f5e9ed"
+  },
+  {
+   "token": "color.gol.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#ecd3dc",
+   "dark": "#ecd3dc"
+  },
+  {
+   "token": "color.gol.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#deb3c3",
+   "dark": "#deb3c3"
+  },
+  {
+   "token": "color.gol.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#cc8ba4",
+   "dark": "#cc8ba4"
+  },
+  {
+   "token": "color.gol.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#b26986",
+   "dark": "#b26986"
+  },
+  {
+   "token": "color.gol.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#a35c79",
+   "dark": "#a35c79"
+  },
+  {
+   "token": "color.gol.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#954f6c",
+   "dark": "#954f6c"
+  },
+  {
+   "token": "color.gol.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#7a3c56",
+   "dark": "#7a3c56"
+  },
+  {
+   "token": "color.gol.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#5f2c42",
+   "dark": "#5f2c42"
+  },
+  {
+   "token": "color.gol.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#45202f",
+   "dark": "#45202f"
+  },
+  {
+   "token": "color.gol.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#301520",
+   "dark": "#301520"
+  },
+  {
+   "token": "color.pesteh.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f4f7f3",
+   "dark": "#f4f7f3"
+  },
+  {
+   "token": "color.pesteh.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#e9efe6",
+   "dark": "#e9efe6"
+  },
+  {
+   "token": "color.pesteh.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#d4dfce",
+   "dark": "#d4dfce"
+  },
+  {
+   "token": "color.pesteh.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#b4c8aa",
+   "dark": "#b4c8aa"
+  },
+  {
+   "token": "color.pesteh.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#8dad7c",
+   "dark": "#8dad7c"
+  },
+  {
+   "token": "color.pesteh.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#6c8f58",
+   "dark": "#6c8f58"
+  },
+  {
+   "token": "color.pesteh.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#5f824b",
+   "dark": "#5f824b"
+  },
+  {
+   "token": "color.pesteh.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#52753e",
+   "dark": "#52753e"
+  },
+  {
+   "token": "color.pesteh.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#3f5e2d",
+   "dark": "#3f5e2d"
+  },
+  {
+   "token": "color.pesteh.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#2f4820",
+   "dark": "#2f4820"
+  },
+  {
+   "token": "color.pesteh.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#223417",
+   "dark": "#223417"
+  },
+  {
+   "token": "color.pesteh.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#16230f",
+   "dark": "#16230f"
+  },
+  {
+   "token": "color.banafsheh.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f7f5fa",
+   "dark": "#f7f5fa"
+  },
+  {
+   "token": "color.banafsheh.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#efebf5",
+   "dark": "#efebf5"
+  },
+  {
+   "token": "color.banafsheh.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#dfd6eb",
+   "dark": "#dfd6eb"
+  },
+  {
+   "token": "color.banafsheh.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#c9b9dd",
+   "dark": "#c9b9dd"
+  },
+  {
+   "token": "color.banafsheh.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#ae94cd",
+   "dark": "#ae94cd"
+  },
+  {
+   "token": "color.banafsheh.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#9173b3",
+   "dark": "#9173b3"
+  },
+  {
+   "token": "color.banafsheh.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#8466a5",
+   "dark": "#8466a5"
+  },
+  {
+   "token": "color.banafsheh.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#775997",
+   "dark": "#775997"
+  },
+  {
+   "token": "color.banafsheh.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#60467c",
+   "dark": "#60467c"
+  },
+  {
+   "token": "color.banafsheh.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#493461",
+   "dark": "#493461"
+  },
+  {
+   "token": "color.banafsheh.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#352546",
+   "dark": "#352546"
+  },
+  {
+   "token": "color.banafsheh.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#241931",
+   "dark": "#241931"
+  },
+  {
+   "token": "color.hana.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#faf5f3",
+   "dark": "#faf5f3"
+  },
+  {
+   "token": "color.hana.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f4ebe6",
+   "dark": "#f4ebe6"
+  },
+  {
+   "token": "color.hana.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#ead6ce",
+   "dark": "#ead6ce"
+  },
+  {
+   "token": "color.hana.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#dbb8a9",
+   "dark": "#dbb8a9"
+  },
+  {
+   "token": "color.hana.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#c8947c",
+   "dark": "#c8947c"
+  },
+  {
+   "token": "color.hana.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#ae7358",
+   "dark": "#ae7358"
+  },
+  {
+   "token": "color.hana.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#9f664b",
+   "dark": "#9f664b"
+  },
+  {
+   "token": "color.hana.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#91593f",
+   "dark": "#91593f"
+  },
+  {
+   "token": "color.hana.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#77452e",
+   "dark": "#77452e"
+  },
+  {
+   "token": "color.hana.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#5d3320",
+   "dark": "#5d3320"
+  },
+  {
+   "token": "color.hana.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#432517",
+   "dark": "#432517"
+  },
+  {
+   "token": "color.hana.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#2f190f",
+   "dark": "#2f190f"
+  },
+  {
+   "token": "color.khak.50",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#f7f6f4",
+   "dark": "#f7f6f4"
+  },
+  {
+   "token": "color.khak.100",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#eeecea",
+   "dark": "#eeecea"
+  },
+  {
+   "token": "color.khak.200",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#dedad5",
+   "dark": "#dedad5"
+  },
+  {
+   "token": "color.khak.300",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#c7bfb7",
+   "dark": "#c7bfb7"
+  },
+  {
+   "token": "color.khak.400",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#ac9f92",
+   "dark": "#ac9f92"
+  },
+  {
+   "token": "color.khak.500",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#8e8171",
+   "dark": "#8e8171"
+  },
+  {
+   "token": "color.khak.550",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#817365",
+   "dark": "#817365"
+  },
+  {
+   "token": "color.khak.600",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#746758",
+   "dark": "#746758"
+  },
+  {
+   "token": "color.khak.700",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#5d5245",
+   "dark": "#5d5245"
+  },
+  {
+   "token": "color.khak.800",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#473e33",
+   "dark": "#473e33"
+  },
+  {
+   "token": "color.khak.900",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#342d25",
+   "dark": "#342d25"
+  },
+  {
+   "token": "color.khak.950",
+   "css": null,
+   "level": "primitive",
+   "type": "color",
+   "description": null,
+   "alias": null,
+   "light": "#231e18",
+   "dark": "#231e18"
+  },
+  {
    "token": "space.0",
    "css": "--space-0",
    "level": "semantic",
@@ -4742,6 +5462,306 @@
    "alias": "{color.lapis.700}",
    "light": "#294aab",
    "dark": "#769dfe"
+  },
+  {
+   "token": "swatch.1-tile",
+   "css": "--swatch-1-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.200}",
+   "light": "#c9e0e1",
+   "dark": "#043537"
+  },
+  {
+   "token": "swatch.1-ink",
+   "css": "--swatch-1-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.700}",
+   "light": "#066064",
+   "dark": "#c9e0e1"
+  },
+  {
+   "token": "swatch.1-selected",
+   "css": "--swatch-1-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.200}",
+   "light": "#c9e0e1",
+   "dark": "#012526"
+  },
+  {
+   "token": "swatch.1-wash",
+   "css": "--swatch-1-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.100}",
+   "light": "#e4eff0",
+   "dark": "#012526"
+  },
+  {
+   "token": "swatch.1-chip",
+   "css": "--swatch-1-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.firouzeh.500}",
+   "light": "#379397",
+   "dark": "#68b0b3"
+  },
+  {
+   "token": "swatch.2-tile",
+   "css": "--swatch-2-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.200}",
+   "light": "#ecd3dc",
+   "dark": "#45202f"
+  },
+  {
+   "token": "swatch.2-ink",
+   "css": "--swatch-2-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.700}",
+   "light": "#7a3c56",
+   "dark": "#ecd3dc"
+  },
+  {
+   "token": "swatch.2-selected",
+   "css": "--swatch-2-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.200}",
+   "light": "#ecd3dc",
+   "dark": "#301520"
+  },
+  {
+   "token": "swatch.2-wash",
+   "css": "--swatch-2-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.100}",
+   "light": "#f5e9ed",
+   "dark": "#301520"
+  },
+  {
+   "token": "swatch.2-chip",
+   "css": "--swatch-2-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.gol.500}",
+   "light": "#b26986",
+   "dark": "#cc8ba4"
+  },
+  {
+   "token": "swatch.3-tile",
+   "css": "--swatch-3-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.200}",
+   "light": "#d4dfce",
+   "dark": "#223417"
+  },
+  {
+   "token": "swatch.3-ink",
+   "css": "--swatch-3-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.700}",
+   "light": "#3f5e2d",
+   "dark": "#d4dfce"
+  },
+  {
+   "token": "swatch.3-selected",
+   "css": "--swatch-3-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.200}",
+   "light": "#d4dfce",
+   "dark": "#16230f"
+  },
+  {
+   "token": "swatch.3-wash",
+   "css": "--swatch-3-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.100}",
+   "light": "#e9efe6",
+   "dark": "#16230f"
+  },
+  {
+   "token": "swatch.3-chip",
+   "css": "--swatch-3-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.pesteh.500}",
+   "light": "#6c8f58",
+   "dark": "#8dad7c"
+  },
+  {
+   "token": "swatch.4-tile",
+   "css": "--swatch-4-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.200}",
+   "light": "#dfd6eb",
+   "dark": "#352546"
+  },
+  {
+   "token": "swatch.4-ink",
+   "css": "--swatch-4-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.700}",
+   "light": "#60467c",
+   "dark": "#dfd6eb"
+  },
+  {
+   "token": "swatch.4-selected",
+   "css": "--swatch-4-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.200}",
+   "light": "#dfd6eb",
+   "dark": "#241931"
+  },
+  {
+   "token": "swatch.4-wash",
+   "css": "--swatch-4-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.100}",
+   "light": "#efebf5",
+   "dark": "#241931"
+  },
+  {
+   "token": "swatch.4-chip",
+   "css": "--swatch-4-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.banafsheh.500}",
+   "light": "#9173b3",
+   "dark": "#ae94cd"
+  },
+  {
+   "token": "swatch.5-tile",
+   "css": "--swatch-5-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.200}",
+   "light": "#ead6ce",
+   "dark": "#432517"
+  },
+  {
+   "token": "swatch.5-ink",
+   "css": "--swatch-5-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.700}",
+   "light": "#77452e",
+   "dark": "#ead6ce"
+  },
+  {
+   "token": "swatch.5-selected",
+   "css": "--swatch-5-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.200}",
+   "light": "#ead6ce",
+   "dark": "#2f190f"
+  },
+  {
+   "token": "swatch.5-wash",
+   "css": "--swatch-5-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.100}",
+   "light": "#f4ebe6",
+   "dark": "#2f190f"
+  },
+  {
+   "token": "swatch.5-chip",
+   "css": "--swatch-5-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.hana.500}",
+   "light": "#ae7358",
+   "dark": "#c8947c"
+  },
+  {
+   "token": "swatch.6-tile",
+   "css": "--swatch-6-tile",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.200}",
+   "light": "#dedad5",
+   "dark": "#342d25"
+  },
+  {
+   "token": "swatch.6-ink",
+   "css": "--swatch-6-ink",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.700}",
+   "light": "#5d5245",
+   "dark": "#dedad5"
+  },
+  {
+   "token": "swatch.6-selected",
+   "css": "--swatch-6-selected",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.200}",
+   "light": "#dedad5",
+   "dark": "#231e18"
+  },
+  {
+   "token": "swatch.6-wash",
+   "css": "--swatch-6-wash",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.100}",
+   "light": "#eeecea",
+   "dark": "#231e18"
+  },
+  {
+   "token": "swatch.6-chip",
+   "css": "--swatch-6-chip",
+   "level": "semantic",
+   "type": "color",
+   "description": null,
+   "alias": "{color.khak.500}",
+   "light": "#8e8171",
+   "dark": "#ac9f92"
   },
   {
    "token": "button.radius",
