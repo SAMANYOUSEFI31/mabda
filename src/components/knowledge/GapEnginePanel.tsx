@@ -14,7 +14,6 @@ interface GapEnginePanelProps {
   spec: WorkstreamSpec;
   readiness: ReadinessResult;
   onAnswerGap: (gap: GapItem, answer: string) => void;
-  onIgnoreGap: (gap: GapItem) => void;
   onProceedAnyway: () => void;
   nodes?: TreeNode[];
 }
@@ -23,7 +22,6 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
   spec,
   readiness,
   onAnswerGap,
-  onIgnoreGap,
   onProceedAnyway,
   nodes,
 }) => {
@@ -129,10 +127,8 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
                         </Button>
                       </div>
 
-                      <div className="flex flex-col gap-inline-sm border-t border-border-subtle pt-inset-md sm:flex-row sm:items-center sm:justify-between">
-                        <Button variant="ghost" size="sm" onClick={() => onIgnoreGap(gap)}>نادیده گرفتن</Button>
-
-                      </div>
+                      {/* no «نادیده گرفتن» here: it saved nothing and only said the gap «no longer blocks», which was not true (the
+                          gap came back on the next look). Going ahead with a gap open is «ادامه با همین‌ها», below */}
                     </div>
                   )}
                 </div>

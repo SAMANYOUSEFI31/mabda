@@ -102,6 +102,21 @@ export const metricsMethods = {
     return this.getMetric(s, id)!;
   },
 
+  /** the «واگرد» of «قطع پایش»: the same monitor, its numbers and cadence, back on its truth. If the truth has since got a monitor of
+   *  its own (or is gone, or can no longer carry one) it comes back unlinked, shown in «منتظر تو» as «وصل کردن», never on the wrong truth */
+  restoreMetric(this: Repo, s: Scope, id: string, meta?: ChangeMeta): Metric {
+    const cur = this.getMetric(s, id);
+    if (!cur) throw new RepoError('not_found', 'عدد پیدا نشد.');
+    if (!cur.archived) return cur;
+    const to = cur.objectId ? this.getObject(s, cur.objectId) : undefined;
+    const fits = !!to && to.status !== 'Archived' && to.type === 'Fact' && !to.assumption && !this.listMetrics(s).some((x) => !x.archived && x.objectId === to.id);
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE metrics SET archived = 0, object_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(fits ? cur.objectId : null, now(), id, s.workspaceId, s.userId);
+      this.recordChange(s, { objectId: `metric:${id}`, fromVersion: 1, toVersion: 1, kind: 'metric_restored', meta: { actor: 'user', ...meta } });
+    })();
+    return this.getMetric(s, id)!;
+  },
+
   listMeasurements(this: Repo, s: Scope, f: { metricId?: string; status?: Measurement['status'] } = {}): Measurement[] {
     const where = ['workspace_id = ?', 'user_id = ?']; const args: unknown[] = [s.workspaceId, s.userId];
     if (f.metricId) { where.push('metric_id = ?'); args.push(f.metricId); }

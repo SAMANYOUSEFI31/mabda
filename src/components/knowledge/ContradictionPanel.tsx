@@ -84,9 +84,9 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
   // the button that opened the fields is gone: focus goes to the first of them, not to the page
   useEffect(() => { if (both) bothRef.current?.querySelector<HTMLElement>('select, button')?.focus(); }, [both]);
   const [busy, setBusy] = useState<string | null>(null);
-  // «این را نگه دار» asks first (patterns.md §۴): the other claim leaves the truth as «جایگزین‌شده», and that does not come back by a
-  // toast's «واگرد» (it stays in its history, but only a new decision brings it back). A slip on a phone is one tap; the question names
-  // which one goes, because the two often share a title
+  // «نگه داشتن این» between two truths is one tap with «واگرد» in the toast (patterns.md §۴: undo over asking; the server writes the
+  // step down and undoes exactly it). With an assumption it is that assumption's review («درست بود» / «غلط بود»), which is asked
+  // everywhere: the question names which one goes, because the two often share a title
   const [keepAsk, setKeepAsk] = useState<{ keep: ContextObject; other: ContextObject; ordinal: string; otherOrdinal: string } | null>(null);
   const label = (id: string) => labelOf(nodes, id, id);
   const moving = moveId === c.itemA.id ? c.itemA : c.itemB;
@@ -105,7 +105,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود' : (c.itemA.assumption || c.itemB.assumption) ? 'فرض غلط بود' : 'نگه داشتن این'}</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => !(c.itemA.assumption || c.itemB.assumption) ? void run(`keep:${o.id}`, () => onKeep(c, o.id)) : setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود' : (c.itemA.assumption || c.itemB.assumption) ? 'فرض غلط بود' : 'نگه داشتن این'}</Button>
       </div>
     </div>
   );

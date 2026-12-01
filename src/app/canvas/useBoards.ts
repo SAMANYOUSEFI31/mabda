@@ -161,7 +161,15 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     showImpact(r.impact);
     // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود»
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
-    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : 'تناقض حل شد؛ آن یکی جایگزین شد و در تاریخچه می‌ماند.' });
+    // two truths: one tap, «واگرد» puts both back and opens the pair again (patterns.md §۴). With an assumption it is the assumption's
+    // review, asked first in the panel like «درست بود» / «غلط بود» everywhere
+    const undoId = r.undoId;
+    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
+      ...(undoId ? { action: { label: 'واگرد', onClick: () => {
+        void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unkeep', undoId })).then((u) => {
+          if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, pairJudgments: u.pairJudgments, stale: u.stale })); showImpact(u.impact); }
+        });
+      } } } : {}) });
   };
   /** both claims hold: move one claim to another node */
   // a move, so it is undone by moving back (patterns.md §۴): «واگرد» puts the claim in its section and opens the pair again
