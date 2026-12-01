@@ -4898,7 +4898,7 @@
    "css": "--button-glyph-sm",
    "level": "component",
    "type": "dimension",
-   "description": "an icon button's glyph",
+   "description": "an icon button's glyph: never smaller than the 16px icon of a text button of the same size beside it (a lone glyph is the button's whole signifier)",
    "alias": "{icon.md}",
    "light": "16px",
    "dark": "16px"
