@@ -543,5 +543,81 @@
     "brand": {
       "$value": "{color.lapis.700}"
     }
+  },
+  "swatch": {
+    "$type": "color",
+    "$description": "a space's own colour, numbered in the order new spaces get them (docs/design-system/color.md «رنگ فضا»): the space's tile (its letter on its tint) and the navigation selection while in it. Never status, never on the page's content",
+    "1-tile": {
+      "$value": "{color.firouzeh.200}"
+    },
+    "1-ink": {
+      "$value": "{color.firouzeh.700}"
+    },
+    "1-selected": {
+      "$value": "{color.firouzeh.200}"
+    },
+    "1-wash": {
+      "$value": "{color.firouzeh.100}"
+    },
+    "2-tile": {
+      "$value": "{color.gol.200}"
+    },
+    "2-ink": {
+      "$value": "{color.gol.700}"
+    },
+    "2-selected": {
+      "$value": "{color.gol.200}"
+    },
+    "2-wash": {
+      "$value": "{color.gol.100}"
+    },
+    "3-tile": {
+      "$value": "{color.pesteh.200}"
+    },
+    "3-ink": {
+      "$value": "{color.pesteh.700}"
+    },
+    "3-selected": {
+      "$value": "{color.pesteh.200}"
+    },
+    "3-wash": {
+      "$value": "{color.pesteh.100}"
+    },
+    "4-tile": {
+      "$value": "{color.banafsheh.200}"
+    },
+    "4-ink": {
+      "$value": "{color.banafsheh.700}"
+    },
+    "4-selected": {
+      "$value": "{color.banafsheh.200}"
+    },
+    "4-wash": {
+      "$value": "{color.banafsheh.100}"
+    },
+    "5-tile": {
+      "$value": "{color.hana.200}"
+    },
+    "5-ink": {
+      "$value": "{color.hana.700}"
+    },
+    "5-selected": {
+      "$value": "{color.hana.200}"
+    },
+    "5-wash": {
+      "$value": "{color.hana.100}"
+    },
+    "6-tile": {
+      "$value": "{color.khak.200}"
+    },
+    "6-ink": {
+      "$value": "{color.khak.700}"
+    },
+    "6-selected": {
+      "$value": "{color.khak.200}"
+    },
+    "6-wash": {
+      "$value": "{color.khak.100}"
+    }
   }
 }

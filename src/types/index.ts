@@ -538,6 +538,9 @@ export interface Workspace {
   /** what the space is for, chosen when it is made: it picks the wording and which start templates are offered (absent = work, as
    *  before). «دیگر» ('other') was stored as 'empty' before; the server reads it through `purposeOf` */
   purpose?: 'personal' | 'work' | 'project' | 'other';
+  /** the space's own colour, 1–6 (src/core/spaceColor.ts; tokens `swatch.<n>-*`): given by the server when the space is made,
+   *  changed by her in the space menu. Only «which space am I in», never status */
+  color?: number;
   /** the start template the space was made from (src/core/spaceTemplates.ts); set once, by the server, when it is made */
   startTemplate?: string;
   /** the workspace is archived: hidden from the menu, nothing deleted; set only by the server («بایگانی») */

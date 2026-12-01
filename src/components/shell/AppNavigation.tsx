@@ -5,7 +5,8 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Workspace, WorkstreamSpec } from '../../types';
-import { BottomNav, BrandMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
+import { BottomNav, SpaceMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
+import { SPACE_COLORS, SPACE_COLOR_FA } from '../../core/spaceColor';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { useSession } from '../../app/shell/SessionGate';
@@ -19,6 +20,8 @@ interface AppNavigationProps {
   allWorkspaces: Workspace[];
   onSelectWorkspace: (ws: Workspace) => void;
   onOpenNewWorkspace: () => void;
+  /** the current space's own colour (color.md «رنگ فضا») */
+  onSetSpaceColor: (color: number) => void;
   onOpenOnboarding: () => void;
   /** the short guided walk again (WelcomeTour) */
   onOpenTour?: () => void;
@@ -191,8 +194,11 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   // navigation.md: the space picker sits at the head of the bar; the account menu is at most 7 rows and has no spaces in it
   const workspaceItems: MenuItem[] = [
     // one's own spaces first, the sample last (§۳۷: «جای من» before «مثال»)
-    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && `، ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
+    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ lead: <SpaceMark name={w.name} color={w.color} />, label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && `، ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
     { label: 'فضای تازه…', icon: 'Plus', onSelect: p.onOpenNewWorkspace, keep: true },
+    // the colour of the space she is in, six quiet swatches (Reminders' list colours): it marks the space, nothing else
+    { divider: true, keep: true },
+    { label: 'رنگ این فضا', icon: 'Palette', keep: true, choice: { value: String(currentWorkspace.color ?? ''), onChoose: (v) => p.onSetSpaceColor(Number(v)), options: SPACE_COLORS.map((c) => ({ value: String(c), label: SPACE_COLOR_FA[c], swatch: c })) } },
     { divider: true, keep: true },
     // a document goes INTO the space she is in, so it is offered where content is added («حقیقت › ⋯», next to «افزودن فایل», and
     // Ctrl/⌘K), not among the spaces: this menu is for choosing a space
@@ -222,7 +228,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         // instead of standing at the far side next to search. A name too long for the bar ends in «…» (a bar is one line; the
         // whole name is in the menu it opens). The sidebar keeps the full-width row with the chevron at its end (a switcher row)
         <button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} className={`flex min-h-touch min-w-space-0 items-center gap-inline-sm rounded-control px-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed ${compact ? 'max-w-full' : 'w-full'}`}>
-          <BrandMark size={compact ? 'sm' : undefined} />
+          <SpaceMark name={currentWorkspace.name} color={currentWorkspace.color} size={compact ? 'sm' : undefined} />
           <span className={compact ? 'body-sm min-w-space-0 truncate text-text-subtle' : 'label min-w-space-0 flex-1 truncate text-text-default'}>{currentWorkspace.name}</span>
           <Icon name="ChevronsUpDown" size="md" className="shrink-0 text-icon-subtle" />
         </button>
@@ -303,7 +309,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         </aside>
       ) : (
         <aside data-testid="sidebar-rail" className={`mb-rail sticky top-space-0 z-dropdown hidden h-screen shrink-0 flex-col items-center border-e border-border-default bg-surface-sunken md:flex ${moved.current ? 'mb-side-close' : ''}`} style={{ '--side-from': width ? `${width}px` : 'var(--sidebar-width)' } as React.CSSProperties} aria-label="نوار کناری باریک">
-          <Menu label="فضاها" filter={{ label: 'جست‌وجوی فضا' }} trigger={<button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} title={currentWorkspace.name} className="grid min-h-touch min-w-touch place-items-center rounded-control transition-colors hover:bg-interaction-hover active:bg-interaction-pressed"><BrandMark /></button>} items={workspaceItems} />
+          <Menu label="فضاها" filter={{ label: 'جست‌وجوی فضا' }} trigger={<button type="button" aria-label={`فضا: ${currentWorkspace.name}، عوض کردن فضا`} title={currentWorkspace.name} className="grid min-h-touch min-w-touch place-items-center rounded-control transition-colors hover:bg-interaction-hover active:bg-interaction-pressed"><SpaceMark name={currentWorkspace.name} color={currentWorkspace.color} /></button>} items={workspaceItems} />
           {toggleButton}
           {p.addAction && <IconButton icon="Plus" label={p.addAction.label} aria-keyshortcuts="N" variant="inverse" onClick={p.addAction.onClick} />}
           <IconButton icon="Search" label="جستجو" aria-keyshortcuts="Control+K Meta+K" variant="ghost" onClick={p.onOpenSearch} />

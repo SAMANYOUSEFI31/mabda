@@ -81,6 +81,14 @@ for (const n of [1, 2, 3, 4, 5]) pairs.push({ fg: [`chart.categorical-${n}`], bg
 // the nuqta is the one cue of a knowledge state (shape first, colour reinforces): every one must be seen on every surface
 for (const n of ['truth', 'pending', 'stale', 'conflict', 'brand']) pairs.push({ fg: [`nuqta.${n}`], bg: ['surface.page', 'surface.raised', 'surface.sunken'], wcag: 3, apca: 0, why: `nuqta ${n}` });
 pairs.push({ fg: ['text.default'], bg: ['bg.neutral-subtle', 'surface.page'], wcag: 7, apca: 70, why: 'text inside a proposal (neutral block)' });
+// a space's own colour (color.md «رنگ فضا»): the letter in its tile is text; the selection while in it carries the label and icon
+for (const n of [1, 2, 3, 4, 5, 6]) {
+  pairs.push({ fg: [`swatch.${n}-ink`], bg: [`swatch.${n}-tile`], wcag: 4.5, apca: 60, why: `space ${n} tile letter` });
+  for (const s of ['surface.sunken', 'surface.page', 'surface.overlay', 'surface.bar']) pairs.push({ fg: ['text.default'], bg: [`swatch.${n}-selected`, s], wcag: 7, apca: 70, why: `selected place in space ${n}` });
+  pairs.push({ fg: ['icon.default'], bg: [`swatch.${n}-selected`, 'surface.sunken'], wcag: 4.5, apca: 0, why: `selected place icon in space ${n}` });
+  // the same six as a quiet wash for a group of cards on the canvas (its «بُعدها»), text on it as on any card
+  for (const t of ['text.default', 'text.subtle']) pairs.push({ fg: [t], bg: [`swatch.${n}-wash`], wcag: t === 'text.default' ? 7 : 4.5, apca: t === 'text.default' ? 75 : 60, why: `${t} on canvas group ${n}` });
+}
 for (const e of ['edge-dependency', 'edge-lineage', 'edge-supersedes']) pairs.push({ fg: [`mabda.${e}`], bg: ['surface.sunken'], wcag: 3, apca: 0, why: 'canvas line' });
 
 for (const mode of ['light', 'dark']) {

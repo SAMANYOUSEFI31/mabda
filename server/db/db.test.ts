@@ -1126,3 +1126,20 @@ test('a space stored as «خالی» (purpose empty) reads as «دیگر» and k
   assert.equal(saved.purpose, 'other');
   assert.equal(saved.startTemplate, undefined, 'a space made before templates does not claim one');
 });
+
+test('a space gets its own colour when made, keeps it, and she can change it (spaceColor.ts)', () => {
+  const { db, repo } = fresh();
+  const w2 = repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z' });
+  assert.equal(repo.getWorkspace(U, 'w1')?.color, 1);
+  assert.equal(w2.color, 2, 'the second space never shares the first one\'s colour');
+  // a later save without a colour keeps the stored one; an unknown value is not a colour
+  repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z', color: 42 });
+  assert.equal(repo.getWorkspace(U, 'w2')?.color, 2);
+  repo.saveWorkspace(U, { ...ws('w2'), createdAt: '2026-01-02T00:00:00Z', color: 5 });
+  assert.equal(repo.getWorkspace(U, 'w2')?.color, 5);
+  // a space made before colours gets one on the next read, in the order spaces were made, and keeps it
+  db.prepare('INSERT INTO workspaces (id,user_id,workspace_id,data,created_at) VALUES (?,?,?,?,?)').run('old', U, 'old', JSON.stringify(ws('old')), '2026-01-03T00:00:00Z');
+  const listed = repo.listWorkspaces(U).find((w) => w.id === 'old');
+  assert.equal(listed?.color, 2);
+  assert.equal(repo.getWorkspace(U, 'old')?.color, 2, 'stored, so it never moves');
+});
