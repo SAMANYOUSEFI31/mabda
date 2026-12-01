@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
-import { Icon, ICON_NAMES, GOES, type IconName } from './Icon.tsx';
+import { Icon, ICON_NAMES, GO, GOES, type IconName } from './Icon.tsx';
 
 // motion.md «آیکن و نشان»: the icons that move a part carry exactly one marked part, drawn like lucide's own, and nothing else moves
 const html = (name: IconName, draw = false) => renderToStaticMarkup(createElement(Icon, { name, draw }));
@@ -52,10 +52,11 @@ const block = css.slice(css.indexOf('/* POINTING ANSWER'), css.indexOf('/* direc
 const rules = block.slice(block.indexOf('@media (hover:hover)'));
 
 test('every icon is classified: it says where the action goes, or it rises with the others', () => {
-  const classes = (n: IconName) => [...html(n).match(/class="([^"]*)"/)![1].matchAll(/lucide-([a-z0-9-]+)/g)].map((m) => m[1]);
   for (const n of ICON_NAMES) {
     const marked = /mb-ip/.test(html(n));
-    const ruled = classes(n).some((k) => new RegExp(`\\.lucide-${k}(?![a-z0-9-])`).test(rules));
+    const kind = GO[n];
+    const ruled = !!kind && kind !== 'part' && rules.includes(`[data-go=${kind}]`);
+    assert.equal(kind === 'part', marked, `${n}: kind «part» exactly when a part of its drawing is marked`);
     const go = /mb-icon--go/.test(html(n));
     assert.equal(go, GOES.has(n), `${n}: mb-icon--go matches GOES`);
     if (GOES.has(n)) assert.ok(marked || ruled, `${n} is in GOES but nothing moves it`);
@@ -73,14 +74,21 @@ test('the answer is per role: buttons rise, menu rows and options never move, di
   assert.ok(rise, 'one shared rise for button icons');
   assert.match(rise!, /^\s*:is\(\.mb-btn,\.mb-iconbtn\)/, 'the rise is for buttons only, not rows, nav or tabs');
   // a disclosure chevron never leans (it says «opens», not where): every lean rule excludes it; in a button it joins the rise
-  for (const sel of selectors.filter((x) => x !== rise && /chevron|arrow-(left|right)/.test(x))) {
+  for (const sel of selectors.filter((x) => x !== rise && /\[data-go=(?:left|right|up|down)\]/.test(x))) {
     for (const part of sel.split(/,(?![^(]*\))/)) assert.match(part, /:not\([^)]*\[aria-expanded\],\[aria-haspopup\]\)/, part.trim().slice(0, 80));
   }
-  assert.match(rise!, /:is\(\[aria-expanded\],\[aria-haspopup\]\) :is\(\.lucide-chevron-down/, 'a disclosure chevron in a button rises');
+  assert.match(rise!, /:is\(\[aria-expanded\],\[aria-haspopup\]\) :is\(\[data-go=down\]/, 'a disclosure chevron in a button rises');
 });
 
 test('«وارد کردن» and «خروج» lean in / out, «به حقیقت» rises: the arrow only', () => {
   assert.equal(html('FolderInput').match(/mb-ip--x/g)?.length, 2);
   assert.equal(html('LogOut').match(/mb-ip--x/g)?.length, 2);
   assert.equal(html('BookUp').match(/mb-ip--up/g)?.length, 2);
+});
+
+test('the CSS speaks of motion KINDS, never of icon names: an icon meets its motion only in Icon.tsx GO', () => {
+  assert.doesNotMatch(css, /\.lucide-/, 'no lucide icon name in the CSS');
+  const kinds = new Set(Object.values(GO));
+  for (const m of css.matchAll(/\[data-go=([a-z-]+)\]/g)) assert.ok(kinds.has(m[1] as never), `unknown kind ${m[1]}`);
+  for (const k of kinds) if (k !== 'part') assert.ok(rules.includes(`[data-go=${k}]`), `kind ${k} has no answer`);
 });
