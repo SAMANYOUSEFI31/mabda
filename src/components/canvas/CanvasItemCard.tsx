@@ -90,7 +90,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
       onPointerLeave={p.onPeek ? () => p.onPeek!(null) : undefined}
       onClick={(e) => { if ((e.target as HTMLElement).closest('button')) return; p.onSelect(item.id, e.shiftKey || e.metaKey || e.ctrlKey); }}
       onDoubleClick={() => p.onOpen(item)}
-      onContextMenu={(e) => { e.preventDefault(); p.onContext(item, e.clientX, e.clientY); }}
+      onContextMenu={(e) => { e.preventDefault(); /* a finger's hold is the board's own (lift, then the menu on release): the browser's long-press menu event would open it mid-drag */ if ((e.nativeEvent as PointerEvent).pointerType === 'touch') return; p.onContext(item, e.clientX, e.clientY); }}
       onFocus={() => p.onFocus(item)}
       onKeyDown={(e) => p.onKey(e, item)}
       className={`${common} p-inset-sm`}
@@ -130,7 +130,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
 
 interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: Lod; k?: number; editing?: { text: string }; draggable: boolean; dragging?: boolean;
   onSelect: (id: string, additive: boolean) => void; onPointerDown: (e: React.PointerEvent, item: SceneItem) => void; onFocus: (item: SceneItem) => void; onKey: (e: React.KeyboardEvent, item: SceneItem) => void;
-  onEdit: (item: SceneItem) => void; onEditText: (text: string) => void; onSave: () => void; onCancel: () => void; onConvert: (item: SceneItem) => void; onDelete: (item: SceneItem) => void }
+  onEdit: (item: SceneItem) => void; onContext?: (item: SceneItem, x: number, y: number) => void; onEditText: (text: string) => void; onSave: () => void; onCancel: () => void; onConvert: (item: SceneItem) => void; onDelete: (item: SceneItem) => void }
 
 /** a free note: it is never knowledge, and says so — «به حقیقت» makes CONFIRMED truth (her own act, decisions.md §۶۴; with «واگرد») */
 export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
@@ -142,6 +142,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
   return (
     <div data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-no-pan="" data-lod={p.lod} tabIndex={0} role="group" aria-label={`یادداشت آزاد روی بوم: ${item.label}. با کلیدهای جهت‌دار جابه‌جا می‌شود.`}
       onPointerDown={(e) => p.onPointerDown(e, item)} onClick={(e) => { if ((e.target as HTMLElement).closest('button, textarea')) return; p.onSelect(item.id, e.shiftKey); }}
+      onContextMenu={p.onContext && !p.editing ? (e) => { e.preventDefault(); if ((e.nativeEvent as PointerEvent).pointerType !== 'touch') p.onContext!(item, e.clientX, e.clientY); } : undefined}
       onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={`${base} p-inset-sm`} style={style}>
       <div dir="rtl" className="flex h-full flex-col gap-stack-xs" style={nm && !p.editing ? { zoom: nm.s } : undefined}>
         {p.editing ? (
