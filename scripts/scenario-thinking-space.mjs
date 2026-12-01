@@ -91,18 +91,19 @@ try {
     await space.getByRole('radio', { name: /^سؤال/ }).click();
     assert.equal(await space.getByText('یک بستهٔ هدیه با قیمت ثابت').count(), 0, 'the filter shows only questions');
     await space.getByRole('radio', { name: /^همه/ }).click();
-    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'پیشنهاد به حقیقت' }).click();
-    const form = page.getByRole('dialog');
-    assert.equal(await form.getByLabel(/^(چه چیزی درست است؟|متن|متن پیش‌نویس)$/).inputValue(), 'قیمت اشتراک سه‌ماهه چقدر باشد؟', 'the text is prefilled');
-    await form.getByLabel(/^(چه چیزی درست است؟|متن|متن پیش‌نویس)$/).fill('قیمت اشتراک سه‌ماهه ۱٫۱ میلیون تومان است.');
-    await form.getByRole('button', { name: 'ذخیره' }).first().click();
+    // «به حقیقت» + the type: her own act is the confirmation (decisions.md §۶۴), with «واگرد» on the toast
+    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به حقیقت' }).click();
+    await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
     let objs = (await state()).objects;
     assert.equal(objs.length, 1);
-    assert.deepEqual([objs[0].status, objs[0].source?.kind], ['Proposed', 'note'], 'proposed, and the line it came from is remembered');
-    await space.getByText('منتظر تو').first().waitFor();
-    await shot('3-waiting');
-    await space.getByRole('button', { name: 'تأیید', exact: true }).first().click();
+    assert.deepEqual([objs[0].status, objs[0].source?.kind], ['Confirmed', 'note'], 'confirmed, and the line it came from is remembered');
+    await shot('3-truth');
+    await page.getByRole('button', { name: 'واگرد' }).first().click();
+    await page.waitForTimeout(700);
+    assert.equal((await state()).objects.length, 0, '«واگرد» takes it back');
+    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به حقیقت' }).click();
+    await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
     objs = (await state()).objects;
     assert.equal(objs[0].status, 'Confirmed');

@@ -19,6 +19,8 @@ interface Props {
   onClose: () => void;
   /** the notes are saved: the page reloads what it shows */
   onImported: () => void;
+  /** «دیدن یادداشت‌ها»: the section the notes went to, with them shown (they are raw material in «حقیقت», not thoughts in «فکر») */
+  onShowNotes?: (nodeId: string) => void;
   /** the other way in of this dialog (memory of another tool) */
   onSwitch: () => void;
 }
@@ -31,7 +33,7 @@ const PREVIEW_CHARS = 420;
  * only. Step 1 pick → step 2 PREVIEW (merge two chunks, split one, leave one out; headings as suggested sections only if you ask)
  * → step 3 saved. By default everything lands in the default place («تازه‌ها»). The whole text stays as a source file.
  */
-export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, onImported, onSwitch }) => {
+export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, onImported, onShowNotes, onSwitch }) => {
   const { managedEnabled } = useAiStatus(); // reading another tool's memory needs the managed AI; the document import itself does not
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -69,15 +71,18 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
     try {
       const r = await dataApi.importDocument(workspaceId, { name: preview.name, text: preview.text, chunks: kept.map((c) => ({ text: c.text, ...(withSections && c.sectionHint ? { section: c.sectionHint } : {}) })) });
       setDone(r);
-      onImported();
-      if (!r.duplicate) toast.show({ intent: 'success', message: `${formatNumber(r.notes.length)} یادداشت ساخته شد.` });
+      onImported(); // the dialog's own last step says what was made, and where: no toast repeating it under the dialog
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
 
   const reset = () => { setPreview(null); setChunks([]); setDone(null); setError(null); };
 
+  // the notes are not where a new user looks first (they wait under their section in «حقیقت»): the step after saving takes her there
+  const notesAt = done?.notes[0]?.nodeId;
   const footer = done
-    ? <Button variant="primary" onClick={onClose}>بستن</Button>
+    ? notesAt && onShowNotes
+      ? <><Button variant="ghost" onClick={onClose}>بستن</Button><Button variant="primary" iconEnd="ChevronLeft" onClick={() => { onClose(); onShowNotes(notesAt); }}>دیدن یادداشت‌ها</Button></>
+      : <Button variant="primary" onClick={onClose}>بستن</Button>
     : preview
       ? <><Button variant="ghost" onClick={reset} disabled={busy}>برگشت</Button>{preview.duplicate
           ? <Button variant="primary" onClick={onClose}>بستن</Button>

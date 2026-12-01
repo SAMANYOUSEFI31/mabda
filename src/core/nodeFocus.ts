@@ -30,16 +30,15 @@ export function abbreviate(path: Crumb[], keepTail = 2): { shown: Crumb[]; hidde
 export interface ChildSummary { node: TreeNode; knowledge: number; openThoughts: number; stale: number; subSections: number }
 
 /** one calm summary per direct sub-section: counts over its whole sub-tree (nothing hidden inside a deeper level) */
-export function childSummaries(nodes: TreeNode[], objects: Pick<ContextObject, 'nodeId' | 'status'>[], openCounts: Map<string, number>, staleIds: Set<string>, parentId: string): ChildSummary[] {
+export function childSummaries(nodes: TreeNode[], objects: Pick<ContextObject, 'nodeId' | 'status'>[], openThoughts: (nodeId: string) => number, staleIds: Set<string>, parentId: string): ChildSummary[] {
   return childrenOf(nodes, parentId).map((node) => {
     const inside = new Set(subtreeIds(nodes, node.id));
     const mine = objects.filter((o) => inside.has(o.nodeId) && isActiveContext(o));
-    let thoughts = 0;
-    for (const id of inside) thoughts += openCounts.get(id) ?? 0;
     return {
       node,
       knowledge: mine.filter((o) => o.status === 'Confirmed').length,
-      openThoughts: thoughts,
+      // the section's open thoughts over its sub-tree, by the thinking space's own count (spaceCounter): not a sum of node counts
+      openThoughts: openThoughts(node.id),
       stale: mine.filter((o) => staleIds.has((o as ContextObject).id)).length,
       subSections: inside.size - 1,
     };

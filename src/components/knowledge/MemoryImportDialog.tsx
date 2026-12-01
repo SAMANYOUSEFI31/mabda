@@ -21,6 +21,8 @@ interface Props {
   onClose: () => void;
   /** a document was saved as notes (the page reloads what it shows) */
   onDocumentImported?: () => void;
+  /** «دیدن یادداشت‌ها» after a document import: the section its notes went to, with the notes shown */
+  onShowNotes?: (nodeId: string) => void;
   /** objects created (already Proposed on the server) */
   onImported: (created: ContextObject[], ledger: import('../../types').LedgerEntry[]) => void;
 }
@@ -32,7 +34,7 @@ export const MemoryImportDialog: React.FC<Props> = (props) => (props.open ? <Ent
 const Entry: React.FC<Props> = (props) => {
   const [mode, setMode] = useState<'document' | 'memory'>('document');
   return mode === 'document'
-    ? <DocumentImportDialog workspaceId={props.workspaceId} onClose={props.onClose} onImported={() => props.onDocumentImported?.()} onSwitch={() => setMode('memory')} />
+    ? <DocumentImportDialog workspaceId={props.workspaceId} onClose={props.onClose} onImported={() => props.onDocumentImported?.()} onShowNotes={props.onShowNotes} onSwitch={() => setMode('memory')} />
     : <Importer {...props} onSwitch={() => setMode('document')} />;
 };
 

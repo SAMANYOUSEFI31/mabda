@@ -95,9 +95,9 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const type = b.type as import('../../../src/types/index.ts').ContextType;
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
-      type, status: 'Proposed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
+      type, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
       source: { kind: 'note', thoughtId: thought.id, ...(thought.sourceNoteId ? { noteId: thought.sourceNoteId } : {}), ...(thought.sourceLineKey ? { lineKey: thought.sourceLineKey } : {}), quote: thought.text, at: nowIso() },
-    }, metaOf(b));
+    }, metaOf(b), { byHand: true });
     res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.patch('/workspaces/:wid/notes/:id', wrap((req, res) => {
@@ -120,7 +120,8 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
 
   /** «استخراج»: the note becomes Proposed objects (provenance AI Suggested) — the user confirms them later. */
   /**
-   * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — always PROPOSED, with the line as its quote.
+   * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — her own act on one line, so CONFIRMED at once
+   * (decisions.md §۶۴; «واگرد» = POST /objects/:id/undo-create), with the line as its quote.
    *   assumption → never (only its review «درست بود», §۵۸) · open_decision → Decision · idea → Fact or Decision
    * A question stays a question. The note itself is never rewritten.
    */
@@ -137,9 +138,9 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
-      type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Proposed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
+      type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
       source: { kind: 'note', label: 'یادداشت', thoughtId: thought.id, noteId: note.id, lineKey: thought.sourceLineKey, quote: thought.text, at: nowIso() },
-    }, metaOf(b));
+    }, metaOf(b), { byHand: true });
     res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   /** «ببر بالاتر»-style split: every ## section of a note becomes a child node (the note stays) */

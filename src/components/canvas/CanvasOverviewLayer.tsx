@@ -10,8 +10,8 @@ import { Button, IconButton, formatNumber } from '../../ui';
 interface View { x: number; y: number; k: number }
 interface Size { w: number; h: number }
 
-const countsText = (c: { knowledge: number; redLines: number; stale: number; openThoughts: number }) =>
-  `${formatNumber(c.knowledge)} دانش${c.redLines ? `، ${formatNumber(c.redLines)} خط قرمز` : ''}${c.stale ? `، ${formatNumber(c.stale)} قدیمی` : ''}${c.openThoughts ? `، ${formatNumber(c.openThoughts)} فکر باز` : ''}`;
+const countsText = (c: { knowledge: number; redLines: number; stale: number; openThoughts: number; waiting: number }) =>
+  `${formatNumber(c.knowledge)} دانش${c.redLines ? `، ${formatNumber(c.redLines)} خط قرمز` : ''}${c.stale ? `، ${formatNumber(c.stale)} قدیمی` : ''}${c.openThoughts ? `، ${formatNumber(c.openThoughts)} فکر باز` : ''}${c.waiting ? `، ${formatNumber(c.waiting)} منتظر تو` : ''}`;
 
 /**
  * The semantic-zoom parts of the overview (docs/canvas-design.md):

@@ -1199,7 +1199,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {layoutEff === 'overview' && scene.overview && (
             <div className="sr-only" data-testid="overview-text">
               <h3>خلاصهٔ ردیف‌ها</h3>
-              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} دانش، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز</li>)}</ul>
+              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} دانش، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز، {formatNumber(r.counts.waiting)} منتظر تو</li>)}</ul>
               <ul aria-label="وابستگی‌های بین ردیف‌ها">{scene.overview.rowEdges.map((e) => <li key={e.id}>{formatNumber(e.count)} مورد از «{scene.overview!.rows.find((r) => r.nodeId === e.to)?.label}» به «{scene.overview!.rows.find((r) => r.nodeId === e.from)?.label}» وابسته است</li>)}</ul>
             </div>
           )}
@@ -1220,7 +1220,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                 ...(layoutEff === 'free' && (ctx.item.noteId || ctx.item.objectId) ? [['جابه‌جا کن به بخش…', () => setMoveTo({ noteId: ctx.item.noteId, objectId: ctx.item.objectId, itemId: ctx.item.id, nodeId: ctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
                 ...(ctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(ctx.item.objectId!)]] as Array<[string, () => void]> : []),
                 ...(ctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(ctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(ctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(ctx.item.objectId) ? 'از بوم فکر بردار' : 'بگذار در بوم فکر', () => { const id = ctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
-                ...(ctx.item.kind === 'note' && ctx.item.noteId ? [['پیشنهاد به حقیقت', () => setToKnowledge(ctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش از این فکر', () => p.onNoteToSection!(ctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
+                ...(ctx.item.kind === 'note' && ctx.item.noteId ? [['به حقیقت', () => setToKnowledge(ctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش از این فکر', () => p.onNoteToSection!(ctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
               ] as Array<[string, () => void]>).map(([label, fn]) => <button key={label} type="button" role="menuitem" autoFocus={label.startsWith('انتخاب')} className="body-sm rounded-control-sm px-inset-sm py-inset-sm text-start text-text-default hover:bg-bg-neutral-subtle" onClick={() => { setCtx(null); fn(); }}>{label}</button>)}
             </div>
           )}
@@ -1339,10 +1339,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         )}
       </Dialog>
 
-      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="پیشنهاد به حقیقت">
+      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="به حقیقت">
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">پیشنهاد می‌شود، نه حقیقت، تا تأییدش کنی. یادداشت هم می‌ماند.</p>
+            <p className="body text-text-default">یادداشت هم می‌ماند.</p>
             <div className="flex flex-wrap gap-inline-xs">{([['Fact', 'واقعیت'], ['Decision', 'تصمیم'], ['Constraint', 'خط قرمز']] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const id = toKnowledge; setToKnowledge(null); await p.onNoteToKnowledge(id, t); }}>{label}</Button>)}</div>
           </div>
         )}

@@ -17,10 +17,13 @@ import { Button } from '../../ui';
 import { cx } from '../../ui/cx';
 import { pageEnterClass } from '../../ui/pageTransition';
 
-export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFocus' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode };
+export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFocus' | 'nodes' | 'contextViewMode' | 'currentWorkspace' | 'deliverables' | 'handleResetDemo' | 'liveWorkspaces' | 'openSpecEditor' | 'pageAction' | 'selectedSpecId' | 'setActiveTab' | 'setArchiveOpen' | 'setChatScope' | 'setContextViewMode' | 'setCurrentWorkspaceId' | 'setDemoConfirm' | 'setDemoDelete' | 'setIsAccountModalOpen' | 'setIsNewWorkspaceModalOpen' | 'setIsOnboardingOpen' | 'setIsSpecLibraryOpen' | 'setPaletteOpen' | 'setSelectedSpecId' | 'setUsageOpen' | 'specs' | 'workspaceContexts' | 'workspaces'> & { children: ReactNode } & { dialogs: ReactNode } & {
+  /** she stepped into the sample before making a space of her own: the way back to making it, on the sample's own line */
+  onOwnSpace?: () => void;
+};
 
 
-export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, workspaceContexts, workspaces, children, dialogs }: AppShellProps) {
+export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
   const [tourAgain, setTourAgain] = useState(0);
   // the pages' and views' code loads while the app is idle, so a view she opens for the first time is there at once (src/app/lazy.tsx)
   useEffect(() => { warmChunks(); }, []);
@@ -64,9 +67,15 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
               end of that line, not on a row of its own (user, 2026-11-28: no purposeless height) */}
           {currentWorkspace.isDemo && (
             // in the page frame, like every page's header (§۵۳ ۹): its first word starts where the title under it starts
-            <p className="mb-page-frame body-sm flex items-center justify-between gap-inline-sm text-text-subtle" data-testid="sample-note">
+            // with two actions a phone keeps the sentence whole on its own line and the actions under it, where its next line starts
+            <p className={cx('mb-page-frame body-sm flex gap-inline-sm text-text-subtle', onOwnSpace ? 'flex-col items-start gap-stack-xs sm:flex-row sm:items-center sm:justify-between sm:gap-inline-sm' : 'items-center justify-between')} data-testid="sample-note">
               <span className="min-w-space-0">این فضای نمونهٔ یک آدم فرضی است؛ راحت دست ببر، فقط همین‌جا عوض می‌شود.</span>
-              <Button size="sm" variant="ghost" iconStart="RotateCcw" className="shrink-0" onClick={() => setDemoConfirm(true)}>بازنشانی</Button>
+              <span className="flex shrink-0 items-center gap-inline-xs">
+                {/* the first-run screen offered the sample as a look before starting; with no space of her own yet, the way back to
+                    starting is on this line, not only in the space switcher (a new user on a phone does not know the title opens it) */}
+                {onOwnSpace && <Button size="sm" variant="secondary" iconStart="Plus" onClick={onOwnSpace}>فضای خودم</Button>}
+                <Button size="sm" variant="ghost" iconStart="RotateCcw" onClick={() => setDemoConfirm(true)}>بازنشانی</Button>
+              </span>
             </p>
           )}
           {/* keyed by the page: a new page fades in place (motion.md «رفتن بین صفحه‌ها») */}

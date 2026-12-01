@@ -54,3 +54,9 @@ const EMPTY: QuickStartQuestion[] = [
 /** the questions match what the space is for (audience.md): a personal or project space is never asked about customers */
 export const quickStartQuestions = (purpose: 'personal' | 'work' | 'project' | 'other' | undefined): QuickStartQuestion[] =>
   purpose === 'personal' ? PERSONAL : purpose === 'project' ? PROJECT : purpose === 'other' ? EMPTY : WORK;
+
+/** «چند سؤال» on an empty Home opens «شروع سریع» straight on its questions (no «which way?» step first): read once as it opens */
+let startOnQuestions = false;
+export const openQuickStartOnQuestions = (on: boolean): void => { startOnQuestions = on; };
+/** read without clearing (a state initializer may run twice under StrictMode); the dialog clears it once mounted */
+export const quickStartOnQuestions = (): boolean => startOnQuestions;

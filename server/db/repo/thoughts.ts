@@ -449,12 +449,14 @@ export const thoughtsMethods = {
     };
   },
 
-  resolveThought(this: Repo, s: Scope, id: string, resolution: { objectId?: string; nodeId?: string }): Thought {
+  /** `byHand`: the truth she made from this very thought with «به حقیقت» (createObject, decisions.md §۶۴) — Confirmed is right there */
+  resolveThought(this: Repo, s: Scope, id: string, resolution: { objectId?: string; nodeId?: string; byHand?: boolean }): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (resolution.objectId) {
       const object = this.getObject(s, resolution.objectId);
-      if (!object || object.status !== 'Proposed') throw new RepoError('invalid', 'فکر فقط با دانش پیشنهادی می‌تواند تبدیل شود.');
+      const mine = !!resolution.byHand && object?.status === 'Confirmed' && object.source?.thoughtId === id;
+      if (!object || (object.status !== 'Proposed' && !mine)) throw new RepoError('invalid', 'فکر فقط با دانش پیشنهادی می‌تواند تبدیل شود.');
     } else if (resolution.nodeId) this.requireNode(s, resolution.nodeId);
     else throw new RepoError('invalid', 'نتیجهٔ تبدیل فکر مشخص نیست.');
     const at = now();

@@ -27,6 +27,8 @@ interface Props {
   /** all open thoughts (the margin lists only the latest few) */
   openThoughtCount?: number;
   onOpenThinking: () => void;
+  /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and they live in «حقیقت», not in «فکر» */
+  notes?: { count: number; onOpen: () => void };
   /** for «همه‌چیز به‌روز است.»: the latest changes, one line each */
   recent: Array<{ id: string; text: string; at: string }>;
   allOpen: boolean;
@@ -93,7 +95,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, recent, allOpen, onToggleAll, more, notice }) => {
+export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -128,7 +130,14 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
     <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
-          {sections.empty && truthCount === 0 ? (
+          {sections.empty && truthCount === 0 && openThoughtCount === 0 && !!notes?.count ? (
+            // only notes (a pasted text, a document): «رفتن به فکرها» led to an empty page, the notes are under their section in «حقیقت»
+            <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
+              <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی حقیقت نشده است.`}</h2>
+              <p className="body text-text-subtle">از هر خط یادداشت می‌شود فکر ساخت.</p>
+              <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
+            </section>
+          ) : sections.empty && truthCount === 0 ? (
             // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">

@@ -87,7 +87,26 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
  * lines, a saved chat, an output) are cleaned too. What stays is one record WITHOUT content: «یک مورد حذف دائمی شد».
  * Only knowledge that is already out of the way (archived or superseded) can be erased: nobody erases the truth by one click.
  */
-export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[] } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number } } {
+/**
+ * «واگرد» of «به حقیقت» (decisions.md §۶۴): the truth she just made from one thought or note is taken back as if never made, and the
+ * thought it came from is open again. Only while it is exactly as made (version 1, still Confirmed, nothing built on it, no output
+ * using it); after that it is ordinary knowledge and leaves by «بایگانی» like any other.
+ */
+export function undoCreate(repo: Repo, s: Scope, id: string): void {
+  const o = repo.getObject(s, id);
+  if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
+  const busy = o.version !== 1 || o.status !== 'Confirmed' || o.provenance === 'Imported'
+    || repo.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id)
+    || repo.listDeliverables(s).some((d) => (d.usedContext ?? []).some((u) => u.id === id))
+    || !!repo.db.prepare('SELECT 1 FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId);
+  if (busy) throw new RepoError('invalid', 'از آن موقع تغییر کرده یا به کار رفته؛ اگر نمی‌خواهی‌اش، بایگانی‌اش کن.');
+  const thoughtId = o.source?.thoughtId;
+  if (thoughtId) { const t = repo.getThought(s, thoughtId); if (t && t.status !== 'open' && t.resolvedObjectId === id) repo.reopenThought(s, thoughtId); }
+  repo.db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
+  purgeObject(repo, s, id, {}, { undo: true });
+}
+
+export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[] } = {}, opts: { undo?: boolean } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number } } {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
@@ -174,7 +193,8 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     for (const did of copies.deliverables ?? []) { if (repo.getDeliverable(s, did)) { deleteDeliverable(repo, s, did); out.deliverables += 1; } }
     repo.db.prepare('DELETE FROM context_objects WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
     // the only thing left: a record that says nothing about the content
-    repo.recordChange(s, { objectId: id, fromVersion: 0, toVersion: 0, kind: 'purged', meta: { actor: 'user', reason: 'یک مورد حذف دائمی شد' } });
+    // «واگرد» of something just made leaves nothing to tell: it was never there
+    if (!opts.undo) repo.recordChange(s, { objectId: id, fromVersion: 0, toVersion: 0, kind: 'purged', meta: { actor: 'user', reason: 'یک مورد حذف دائمی شد' } });
   })();
   flushErased(repo);
   return { purged: id, scrubbed: out };
