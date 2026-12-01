@@ -38,7 +38,7 @@ const BAND_OPTIONS = [
   { value: 'long', label: 'بلند' },
 ];
 const TYPE_OPTIONS = [
-  { value: 'Asset', label: 'دارایی کوچک (سریع)' },
+  { value: 'Asset', label: 'خروجی کوچک (سریع)' },
   { value: 'Deliverable', label: 'خروجی اصلی (تفصیلی)' },
 ];
 

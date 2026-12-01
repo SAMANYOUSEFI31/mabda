@@ -139,7 +139,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         </DetailSection>
         <DetailSection title="بیشتر" count={0}>
           <p className="body whitespace-pre-wrap text-text-default">{o.content.length > 400 ? `${o.content.slice(0, 400)}…` : o.content}</p>
-          <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>قدیمی</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>اعتبارش گذشته</Badge>}</div>
           <div className="flex flex-wrap gap-inline-xs">
             {(item.review || p.onLineage) && moveBtn}
             {item.review && p.onLineage && <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button>}

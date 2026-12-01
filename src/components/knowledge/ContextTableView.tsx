@@ -77,10 +77,8 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
 
   return (
     <section className="flex flex-col gap-stack-md">
-      <div>
-        <h2 className="title-3 text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
-        <p className="body-sm mt-stack-xs text-text-subtle">جستجو کن، با نوع، وضعیت یا بخش فیلتر کن و ببین هرکدام از کجا آمده.</p>
-      </div>
+      {/* the search box and the filters say what they do; a line that read them aloud was taken away (content.md: the best explanation is none) */}
+      <h2 className="title-3 text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
 
       {/* a phone (round 3, «things that are filters should look like filters»): the search stays in view, the three or four
           selects go behind one «فیلترها» button that says how many are on (Material and iOS: a filter sheet when the facets do

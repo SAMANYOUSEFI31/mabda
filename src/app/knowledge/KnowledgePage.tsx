@@ -35,11 +35,16 @@ export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' 
 export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, deliverables, extractingNoteId, filesOpen, setFilesOpen, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, quota, renderCanvas, reviewIdSet, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsMemoryOpen, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
-  // «N فکر باز» and «N منتظر تو» of each section: counted by the thinking space's own rule, with the same inputs it is opened with
-  // (the section's whole sub-tree; contradictions only when shown), so the number is what the page it opens lists
-  const openCounts = useMemo(() => {
+  // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
+  // when shown), so the number is what the page it opens lists. TWO scopes, by what the number sits on (docs/ux/roots.md ر۷):
+  //   - a section's own row (its sub-sections are open right below it, with their own rows): the section ALONE, and it opens «فکر»
+  //     on «فقط همین بخش». Counting the sub-tree there said «۸» above a child's «۷» (15 on screen for 8) beside «یادداشت‌ها (۱)», which
+  //     counts the section alone;
+  //   - a closed «زیربخش‌ها» card (its insides are hidden): the whole sub-tree
+  const [ownCounts, treeCounts] = useMemo(() => {
     const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined });
-    return new Map<string, SectionCounts>(nodes.map((n) => { const c = count(n.id); return [n.id, { thoughts: thoughtTotal(c), waiting: c.waiting }]; }));
+    const of = (own: boolean) => new Map<string, SectionCounts>(nodes.map((n) => { const c = count(n.id, own); return [n.id, { thoughts: thoughtTotal(c), waiting: c.waiting }]; }));
+    return [of(true), of(false)];
   }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions]);
   // the files are an occasional task (§۵۴ ۱۴): a side panel from «⋯ › فایل‌ها», not a tail under every section
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
@@ -130,7 +135,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onOpenAssets={() => setActiveTab('assets')}
               relationships={data.relationships ?? []}
               staleIds={reviewIdSet}
-              openCounts={openCounts}
+              openCounts={treeCounts}
               focusId={focusNodeId}
               onFocus={goFocus}
               nodes={nodes}
@@ -144,8 +149,8 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onReadNode={setReadNodeId}
               onShowEffect={setEffectNodeId}
               effectCount={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], new Date()).length}
-              openCount={(id) => openCounts.get(id) ?? NO_COUNTS}
-              onOpenThinking={(id, kinds) => openThinkingSpace(id, kinds)}
+              openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
+              onOpenThinking={(id, kinds, own) => openThinkingSpace(id, kinds, own)}
               onNewThought={(id) => setThoughtDialog({ nodeId: id })}
               onSplitNote={handleSplitNote}
               samples={data.samples ?? []}

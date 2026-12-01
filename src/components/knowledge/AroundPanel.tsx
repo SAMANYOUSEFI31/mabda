@@ -38,7 +38,7 @@ export const AroundPanel: React.FC<Props> = ({ object, around, allObjects, onOpe
 
   return (
     <div className="flex flex-col gap-stack-lg" role="region" aria-label="اطراف این مورد" data-testid="around">
-      <p className="body-sm text-text-subtle">هرچه به این وصل است، یک‌جا: رابطه‌ها، فکرهایی که از آن نام برده‌اند، خروجی‌هایش و منبعش.</p>
+      {/* no line that lists the groups: each group says its own name right below (content.md, the best explanation is none) */}
       {around.groups.map((g) => (
         <section key={g.id} className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label={g.title} data-testid={`around-${g.id}`}>
           <h4 className="label text-text-default">{g.title} ({formatNumber(g.items.length)})</h4>

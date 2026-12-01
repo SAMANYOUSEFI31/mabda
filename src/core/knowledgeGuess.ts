@@ -53,7 +53,8 @@ const NEVER = '(?:هرگز|هیچ وقت|هیچوقت|هیچگاه|هیچ گاه
 /** words that make a sentence uncertain, wherever they stand in it («شاید تصمیم گرفتیم …»، «… گویا قرار شد …») */
 const HEDGE = new RegExp(`(?:^| )(?:${foldList(['شاید', 'احتمالا', 'احتمالاً', 'فکر کنم', 'فکر می کنم', 'به نظرم', 'به نظر من', 'بهتر است', 'بهتره', 'نمی دانم', 'نمیدانم', 'مطمئن نیستم', 'گویا', 'ظاهرا', 'ظاهراً', 'انگار', 'گمانم', 'گمان کنم', 'حدس می زنم', 'احیانا']).join('|')})(?= )`);
 /** a rule or decision that is no longer one («… ولی منصرف شدیم»، «… که لغو شد»، «… ولی الان آزاد شده») */
-const REVERSED = new RegExp(`(?:^| )(?:${foldList(['منصرف', 'لغو', 'کنسل', 'آزاد شد', 'آزاد شده', 'برداشته شد', 'برداشته شده', 'پس گرفتیم', 'عوض شد', 'دیگر نیست']).join('|')})(?= )`);
+// the VERB forms only: «لغو» / «کنسل» as a noun is what a rule is often about («لغو اشتراک بعد از هفتهٔ اول ممنوع است»)
+const REVERSED = new RegExp(`(?:^| )(?:${foldList(['منصرف', 'لغو شد', 'لغو شده', 'لغو کردیم', 'کنسل شد', 'کنسل شده', 'کنسل کردیم', 'آزاد شد', 'آزاد شده', 'برداشته شد', 'برداشته شده', 'پس گرفتیم', 'عوض شد', 'دیگر نیست']).join('|')})(?= )`);
 /** before the words: someone's report («می‌گفتند … ممنوع است»، «هیچ‌کس نگفته که …»), a condition («اگر قرار شد …»), a question
  *  («آیا قرار شد …»), or a «what» that only refers to it («یادم رفت چه قرار شد») */
 const BEFORE = new RegExp(`(?:^| )(?:${foldList(['گفتند', 'می گفتند', 'می گفت', 'گفته اند', 'گفته بودند', 'می گویند', 'نگفته', 'نگفت', 'نگفتند', 'شنیدم', 'شنیده ام', 'اگر', 'چنانچه', 'در صورتی که', 'درصورتیکه', 'آیا', 'چه', 'چی', 'آنچه', 'هرچه', 'هر چه', 'چیزی که']).join('|')})(?= )`);
@@ -65,10 +66,22 @@ const NEVER_WE = new RegExp(`${NEVER} (?:\\S+ ){0,6}?(نمی ?(?!توان|دان
 /** «نباید …» a norm (not «نباید می‌رفتیم», a regret about the past) */
 const MUST_NOT = /(?:^| )(نباید|نبایستی)(?= (?!می )\S)/;
 
+/** where a «،» stood: a clause boundary (a letter no word has, so the word lists never match across it) */
+const CLAUSE = '¦';
+/** the words said back as Persian writes them: the lists are folded (a half-space is a space), so «تصمیم گرفته ایم» → «تصمیم گرفته‌ایم»,
+ *  «نمی دهیم» → «نمی‌دهیم» */
+const writtenBack = (w: string): string => w.replace(/(^| )(ن?می) /g, '$1$2\u200c').replace(/ه (ایم|اند|ام)(?= |$)/g, 'ه\u200c$1');
+
 /** the sign of ONE sentence (padded, punctuation as spaces): null when the sentence is hedged, reversed, reported, conditional, asked */
 function sentenceSign(t: string): KindSign | null {
   if (HEDGE.test(t) || REVERSED.test(t)) return null;
-  const said = (h: { at: number } | undefined) => !!h && !BEFORE.test(t.slice(0, h.at + 1));
+  // what comes before the words, in the SAME clause: a condition limits WHEN a rule holds, it does not take it back. «اگر مشتری دیر
+  // برسد، ورودش مجاز نیست» is a red line (the «اگر» is in the clause before the «،»); «اگر قرار شد سفر برویم» is not a decision
+  const said = (h: { at: number } | undefined) => {
+    if (!h) return false;
+    const cut = t.lastIndexOf(` ${CLAUSE} `, h.at);
+    return !BEFORE.test(t.slice(cut >= 0 ? cut + 2 : 0, h.at + 1));
+  };
   const no = hit(t, PROHIBITION);
   // «ورود با کفش ممنوع.»: «ممنوع» that ends the sentence is the sign itself
   const end = / ممنوع $/.test(t) ? { word: 'ممنوع', at: t.length - 8 } : undefined;
@@ -92,8 +105,9 @@ export function kindSign(text: string): KindSign | null {
   if (/[؟?]\s*$/.test(text.trim())) return null;
   const signs = normalizeFa(text).split(/[.!؟?؛;\n]+/)
     .filter((x) => x.trim())
-    .map((x) => ` ${x.replace(/[،,:()«»"'\-–—]/g, ' ').replace(/\s+/g, ' ').trim()} `)
-    .map(sentenceSign).filter((x): x is KindSign => !!x);
+    .map((x) => ` ${x.replace(/[،,]/g, ` ${CLAUSE} `).replace(/[:()«»"'\-–—]/g, ' ').replace(/\s+/g, ' ').trim()} `)
+    .map(sentenceSign).filter((x): x is KindSign => !!x)
+    .map((k) => ({ ...k, word: writtenBack(k.word) }));
   const rank = (k: KindSign) => (k.sure ? 0 : 2) + (k.type === 'Constraint' ? 0 : 1);
   return signs.sort((a, b) => rank(a) - rank(b))[0] ?? null;
 }

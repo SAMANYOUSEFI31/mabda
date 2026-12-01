@@ -5,15 +5,20 @@
 
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
+import { contradictionGroups, pairsOf, rivalsOf } from '../../core/contradictionGroups';
+import type { ContradictionGroup } from '../../core/contradictionGroups';
+import { NUMBER_REASON_LEAD } from '../../core/contextEngine';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
 import { Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { rivalsPhrase } from '../../core/displayState';
 
 interface Props {
   contradictions: Contradiction[];
   nodes: TreeNode[];
-  onKeep: (c: Contradiction, keepId: string) => Promise<void>;
+  /** keep `keepId`: every pair given (all that set it against another claim) is settled in its favour, with one «واگرد» */
+  onKeep: (pairs: Contradiction[], keepId: string) => Promise<void>;
   onSeparate: (c: Contradiction, moveId: string, nodeId: string) => Promise<void>;
   /** semantic check (needs an AI key and a plan with it): the button and the quiet daily meter. Absent = not available. */
   check?: { busy: boolean; onCheck: () => void; used: number | null; cap: number };
@@ -39,15 +44,20 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
   if (contradictions.length === 0) {
     return check ? <Card padding="lg" id="contradictions" aria-label="تناقض‌ها"><CheckBar check={check} /></Card> : null;
   }
+  // counted and shown by the ONE thing that disagrees, not by pair: three rents were «۳ تناقض» and three cards of two (contradictionGroups.ts).
+  // No line above the cards: the buttons say both ways out, and «واگرد» + «در تاریخچه می‌ماند» come with the step itself (content.md: the
+  // best explanation is none; the old paragraph read the two buttons aloud and said «این دو» over three)
+  const groups = contradictionGroups(contradictions);
+  // a claim that is a working assumption is reviewed pair by pair («درست بود» / «غلط بود», §۵۸); three truths or more are one card
+  const items = groups.map((g) => (g.members.length > 2 && !g.members.some((o) => o.assumption)
+    ? <Group key={g.id} g={g} nodes={nodes} onKeep={onKeep} />
+    : g.pairs.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)));
   if (nested) {
     return (
       <div id="contradictions" className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
-        <div className="flex flex-col gap-stack-xs">
-          <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(contradictions.length)})</h3>
-          <p className="body-sm text-text-subtle">این دو با هم نمی‌خوانند. یکی را نگه دار تا جای دیگری را بگیرد، یا اگر هر دو درست‌اند، در بخش‌های جدا بگذارشان. چیزی پاک نمی‌شود.</p>
-        </div>
+        <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(groups.length)})</h3>
         {check && <CheckBar check={check} />}
-        {contradictions.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)}
+        {items}
       </div>
     );
   }
@@ -56,12 +66,11 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
       <div className="flex flex-col gap-stack-xs border-b border-border-default pb-inset-lg">
         <div className="flex items-center gap-inline-sm">
           <h2 className="title-3 text-text-default">تناقض‌ها</h2>
-          <Caution>{formatNumber(contradictions.length)} مورد</Caution>
+          <Caution>{formatNumber(groups.length)} مورد</Caution>
         </div>
-        <p className="body-sm text-text-subtle">این دو با هم نمی‌خوانند. یکی را نگه دار تا جای دیگری را بگیرد، یا اگر هر دو درست‌اند، در بخش‌های جدا بگذارشان. چیزی پاک نمی‌شود.</p>
       </div>
       {check && <CheckBar check={check} />}
-      {contradictions.map((c) => <Pair key={c.id} c={c} nodes={nodes} onKeep={onKeep} onSeparate={onSeparate} />)}
+      {items}
     </Card>
   );
 };
@@ -105,7 +114,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => !(c.itemA.assumption || c.itemB.assumption) ? void run(`keep:${o.id}`, () => onKeep(c, o.id)) : setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود' : (c.itemA.assumption || c.itemB.assumption) ? 'فرض غلط بود' : 'نگه داشتن این'}</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => !(c.itemA.assumption || c.itemB.assumption) ? void run(`keep:${o.id}`, () => onKeep([c], o.id)) : setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود' : (c.itemA.assumption || c.itemB.assumption) ? 'فرض غلط بود' : 'نگه داشتن این'}</Button>
       </div>
     </div>
   );
@@ -136,8 +145,45 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal
         title={keepAsk ? `${keepAsk.ordinal} نگه داشته شود؟` : ''}
         description={keepAsk ? keepDescription(keepAsk) : undefined}
-        footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep(c, a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن اولی' : 'نگه داشتن دومی'}</Button></>}
+        footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep([c], a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن اولی' : 'نگه داشتن دومی'}</Button></>}
       />
+    </div>
+  );
+};
+
+/** one card for three claims or more that disagree on one thing: each claim with its own «نگه داشتن این»; keeping one steps aside exactly
+ *  the claims that disagree with IT (all of them when every claim differs, as three rents do). «جدا کن» stays a two-claim step: with
+ *  three, which two to separate is a question of its own, so it waits until the group is down to a pair */
+const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props['onKeep'] }> = ({ g, nodes, onKeep }) => {
+  const [busy, setBusy] = useState<string | null>(null);
+  const label = (id: string) => labelOf(nodes, id, id);
+  const n = g.members.length;
+  const everyone = g.pairs.length === (n * (n - 1)) / 2;
+  const reasons = [...new Set(g.pairs.map((c) => c.reason))];
+  const reason = g.pairs.every((c) => c.reason.startsWith(NUMBER_REASON_LEAD))
+    ? `${formatNumber(n)} مورد دربارهٔ یک موضوع عدد متفاوت دارند.`
+    : reasons.length === 1 ? reasons[0] : `${formatNumber(n)} مورد با هم نمی‌خوانند.`;
+  const keep = async (id: string) => { setBusy(id); try { await onKeep(pairsOf(g, id), id); } finally { setBusy(null); } };
+  return (
+    <div className="mb-group-rule flex flex-col gap-stack-md" data-testid="contradiction-group">
+      <p className="label text-text-default">{reason}</p>
+      <ul className="flex flex-col gap-stack-sm">
+        {g.members.map((o) => (
+          <li key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
+            <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+              <span className="label text-text-default">{o.title}</span>
+              <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
+            </div>
+            <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
+            {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
+            {/* not everyone against everyone: say whom this one disagrees with, since keeping it steps aside only those */}
+            {!everyone && <span className="body-sm text-text-subtle">{rivalsPhrase(rivalsOf(g, o.id), o.title)} نمی‌خواند.</span>}
+            <div className="pt-stack-xs">
+              <Button variant="secondary" size="sm" iconStart="Check" loading={busy === o.id} disabled={!!busy && busy !== o.id} onClick={() => void keep(o.id)}>نگه داشتن این</Button>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 };

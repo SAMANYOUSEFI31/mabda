@@ -1,5 +1,7 @@
 import type { ContextObject, Contradiction } from '../types';
 import { detectContradictions } from './contextEngine';
+import { rivalsById } from './contradictionGroups';
+import { formatNumber } from '../ui/format';
 
 /**
  * The ONE knowledge state a person sees for an object, wherever it is shown (tree, table, search, versions): the stored
@@ -10,19 +12,23 @@ export type DisplayState = 'truth' | 'proposed' | 'stale' | 'conflict' | 'past';
 export const DISPLAY_LABEL: Record<DisplayState, string> = { truth: 'حقیقت', proposed: 'پیشنهاد', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته' };
 
 /**
- * each object in an unresolved contradiction → the other side (first found). UX-04: pass the SAME list the counters show
+ * each object in an unresolved contradiction → EVERY claim it disagrees with (three rents that differ: each names the other two;
+ * keeping only the first one found hid the rest, contradictionGroups.ts). UX-04: pass the SAME list the counters show
  * (unresolvedContradictions: resolutions respected, semantic verdicts included, governance and expiry applied), so a marker
  * and a number never disagree. Without it (a sample view, a test) the certain rules alone are used. Samples never take part.
  */
-export function conflictPartners(objects: ContextObject[], unresolved?: Contradiction[]): Map<string, ContextObject> {
-  const m = new Map<string, ContextObject>();
+export function conflictPartners(objects: ContextObject[], unresolved?: Contradiction[]): Map<string, ContextObject[]> {
   const sample = new Set(objects.filter((o) => o.sample).map((o) => o.id));
-  for (const c of unresolved ?? detectContradictions(objects.filter((o) => !o.sample))) {
-    if (sample.has(c.itemA.id) || sample.has(c.itemB.id)) continue;
-    if (!m.has(c.itemA.id)) m.set(c.itemA.id, c.itemB);
-    if (!m.has(c.itemB.id)) m.set(c.itemB.id, c.itemA);
-  }
-  return m;
+  return rivalsById((unresolved ?? detectContradictions(objects.filter((o) => !o.sample))).filter((c) => !sample.has(c.itemA.id) && !sample.has(c.itemB.id)));
+}
+
+/** «با «الف» نمی‌خواند» / «با «الف» و ۲ مورد دیگر نمی‌خواند»: the first rival by name, the rest counted (the full list is in «فکر»). When
+ *  they share its own title (three «اجارهٔ ماهانه»), the name alone would point at itself: «با ۲ «اجارهٔ ماهانه»ی دیگر» */
+export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?: string): string {
+  const [first, ...rest] = rivals;
+  const same = (t: string) => !!selfTitle && t.trim() === selfTitle.trim();
+  if (rivals.every((r) => same(r.title))) return `با ${rivals.length === 1 ? 'یک' : formatNumber(rivals.length)} «${first.title}» دیگر`;
+  return `با «${first.title}»${rest.length ? ` و ${formatNumber(rest.length)} مورد دیگر` : ''}`;
 }
 
 export function displayState(o: Pick<ContextObject, 'id' | 'status'>, partners?: Map<string, unknown>): DisplayState {

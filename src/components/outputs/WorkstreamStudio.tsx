@@ -458,13 +458,13 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                   <Button variant="secondary" size="lg" iconStart="X" onClick={() => abortRef.current?.abort()}>توقف</Button>
                 ) : (
                   <Button variant="primary" size="lg" iconStart="Package" disabled={previewState !== 'ready' || lock.locked} onClick={() => handleGenerate(false)}>
-                    ساخت دارایی
+                    ساخت خروجی
                   </Button>
                 )}
               </div>}
 
               {managed && isGenerating && (
-                <Alert intent="info" title={stageLabel || 'در حال ساخت دارایی…'}>
+                <Alert intent="info" title={stageLabel || 'در حال ساخت خروجی…'}>
                   <div className="flex items-center gap-inline-sm pt-inset-xs">
                     <Spinner size="sm" label="در حال ساخت" />
                     <Progress indeterminate label="پیشرفت ساخت" intent="neutral" />
@@ -504,19 +504,19 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
       {activeTab === 'history' && (
         <div className="flex flex-col gap-stack-lg">
           <div className="flex items-center justify-between gap-inline-md border-b border-border-default pb-inset-md">
-            <h3 className="headline text-text-default">{managed ? 'دارایی‌های تولیدشده' : 'خروجی‌های ثبت‌شده'} در این جریان کار ({formatNumber(workstreamDeliverables.length)})</h3>
+            <h3 className="headline text-text-default">{managed ? 'خروجی‌های ساخته‌شده' : 'خروجی‌های ثبت‌شده'} در این جریان کار ({formatNumber(workstreamDeliverables.length)})</h3>
             <Button variant="secondary" size="sm" iconStart="Plus" onClick={() => setActiveTab('create')}>{managed ? 'تولید مورد دیگر' : 'آماده‌سازی مورد دیگر'}</Button>
           </div>
 
           {managed && genError && !isGenerating && activeTab === 'history' && (
             <AiErrorNotice error={genError} onRetry={() => { const r = lastRun.current; void handleGenerate(r?.rebuild ?? false, r?.target); }} />
           )}
-          {managed && isGenerating && <Alert intent="info" title={stageLabel || 'در حال ساخت دارایی…'}><Progress indeterminate label="پیشرفت ساخت" intent="neutral" /></Alert>}
+          {managed && isGenerating && <Alert intent="info" title={stageLabel || 'در حال ساخت خروجی…'}><Progress indeterminate label="پیشرفت ساخت" intent="neutral" /></Alert>}
 
           {workstreamDeliverables.length === 0 ? (
             <EmptyState
               title={managed ? 'هنوز خروجی‌ای برای این جریان کار تولید نشده' : 'هنوز خروجی‌ای برای این جریان کار ثبت نشده'}
-              action={<Button variant="primary" onClick={() => setActiveTab('create')}>{managed ? 'تولید اولین دارایی' : 'آماده‌سازی اولین خروجی'}</Button>}
+              action={<Button variant="primary" onClick={() => setActiveTab('create')}>{managed ? 'ساخت اولین خروجی' : 'آماده‌سازی اولین خروجی'}</Button>}
             />
           ) : (
             <div className="flex flex-col gap-stack-lg">
