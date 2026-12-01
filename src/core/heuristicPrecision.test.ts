@@ -12,15 +12,15 @@ import { looksStructured } from './answerStructure';
 import { guessThoughtKind } from './thoughts';
 import type { Thought } from '../types';
 
-test('the kind of a truth is SET only when its words make it certain; a likely rule is only asked about', () => {
+test('the words of a truth never SET its kind; a likely decision or rule is only asked about', () => {
   let quiet = 0, asked = 0, askedRight = 0;
   for (const [text, gold] of TRUTH_KINDS) {
     const s = kindSign(text);
     if (!s) { if (gold !== 'Fact') quiet++; continue; }
     if (!s.sure) { asked++; if (s.type === gold) askedRight++; continue; }
-    assert.equal(s.type, gold, `«${text}» was set to ${s.type} from «${s.word}»`);
+    assert.fail(`«${text}» was set to ${s.type} from «${s.word}»: words only ask (knowledgeGuess.ts)`);
   }
-  assert.equal(quiet, 0, 'every decision and red line of the examples is set or asked about');
+  assert.equal(quiet, 0, 'every decision and red line of the examples is asked about');
   assert.equal(askedRight, asked, 'what is asked about in the examples is a rule');
   for (const text of ASK_ONLY) assert.equal(kindSign(text)?.sure, false, `«${text}» may be asked about, never set`);
 });

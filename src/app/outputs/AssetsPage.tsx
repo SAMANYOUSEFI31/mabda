@@ -59,7 +59,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
     if (!d) { setAiRequest({ scopeNodeId: '' }); return; }
     const asked = d.sourcePackId ? await dataApi.getPack(currentWorkspace.id, d.sourcePackId).then((p) => p.request).catch(() => undefined) : undefined;
     // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
-    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, scopeNodeIds: asked.scopeNodeIds, withChildren: asked.withChildren, extraIds: asked.extraIds, replaces: d.id });
+    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, scopeNodeIds: asked.scopeNodeIds, withChildren: asked.withChildren, facets: asked.facets, extraIds: asked.extraIds, replaces: d.id });
     else { const r = requestOf(d); setAiRequest({ scopeNodeId: '', ...(r.kind ? { kind: r.kind } : {}), request: r.request, replaces: d.id }); }
   };
   const exportJson = () => {

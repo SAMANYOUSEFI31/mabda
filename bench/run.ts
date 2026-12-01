@@ -1,6 +1,7 @@
 /**
  * The Mabda benchmark: `bun run bench` (or `npx tsx bench/run.ts`). Prints a score per family and aspect, and every false claim.
- * `--json <file>` also writes the full result. Exit code 1 when any family is under 95.
+ * `--json <file>` also writes the full result. Exit code 1 when any family has a false claim (✗); a miss (~) is reported, never gated
+ * (the product's rule: precise or silent; bench/README.md «آستانه»).
  * Principles and scoring: bench/README.md.
  */
 import fs from 'node:fs';
@@ -26,8 +27,10 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   const rows: string[] = [];
   for (const f of families) {
     const s = familyScore(f);
-    if (s < 95) fail = true;
-    rows.push(`${f.code}  ${s.toFixed(1).padStart(5)}  ${f.name}`);
+    const wrong = f.aspects.reduce((t, a) => t + aspectScore(a).false, 0);
+    const missed = f.aspects.reduce((t, a) => t + aspectScore(a).miss, 0);
+    if (wrong > 0) fail = true;
+    rows.push(`${f.code}  ${s.toFixed(1).padStart(5)}  ${f.name}  [${wrong ? `✗ ${wrong} غلط` : 'بی‌غلط'}${missed ? `، ${missed} جاافتاده` : ''}]`);
     for (const a of f.aspects) {
       const x = aspectScore(a);
       rows.push(`      ${x.score.toFixed(1).padStart(5)}  ${a.name}  (${x.right}✓ ${x.miss}~ ${x.false}✗ / ${x.n})`);

@@ -15,8 +15,8 @@ import { ClosedSection } from '../shared/ClosedSection';
 import { ScopeExplain } from './ScopeExplain';
 import { copyWhenReady } from '../../services/clipboard';
 
-type PackRow = SavedPack & { tokens: number; counts: { confirmed: number; proposed: number; assumptions: number; rejected: number } };
-interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void }
+type PackRow = SavedPack & { tokens: number; /** the same count as the preview's «واژه» (a token is not a word she knows) */ words?: number; counts: { confirmed: number; proposed: number; assumptions: number; rejected: number } };
+interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void; /** «درخواست»: a request for another tool that starts from this pack (and can take open thoughts along) */ onRequest?: (packId: string) => void }
 
 /** a new pack reads the sub-sections of what is picked (the rule of the node chat and of the audit's gaps); an old one keeps what it had */
 const EMPTY: PackSelection = { nodeIds: [], facets: [], statuses: [], includeAssumptions: true, withChildren: true };
@@ -34,7 +34,7 @@ export function printPack(name: string, markdown: string) {
 /** «بسته‌های دانش»: a named selection, built once and pasted into any outside tool in one click. The AI only gets Confirmed knowledge as fact; assumptions travel apart. */
 export const SavedPacksDialog: React.FC<Props> = (props) => (props.open ? <Packs {...props} /> : null);
 
-const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenObject }) => {
+const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenObject, onRequest }) => {
   const toast = useToast();
   const [packs, setPacks] = useState<PackRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -148,7 +148,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                 <span className="label text-text-default">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-inline-xs">
-                  <Badge intent="neutral" icon={false}>{formatNumber(p.tokens)} توکن</Badge>
+                  {p.words !== undefined && <Badge intent="neutral" icon={false}>{formatNumber(p.words)} واژه</Badge>}
                   <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} واقعیت</Badge>
                   {p.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(p.counts.assumptions)} فرض</Badge>}
                 </span>
@@ -158,6 +158,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
               <p className="caption text-text-subtle">{p.selection.nodeIds.length ? `${formatNumber(p.selection.nodeIds.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}` : 'کل درخت'}{p.selection.facets.length ? `، بُعد: ${p.selection.facets.join('، ')}` : ''}</p>
               <div className="flex flex-wrap gap-inline-xs">
                 <Button size="sm" variant="secondary" iconStart="Copy" loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>
+                {/* the same pack as the start of a request: there, open thoughts can go along with it («افزودن فکرهای باز») */}
+                {onRequest && <Button size="sm" variant="ghost" iconStart="PackageOpen" onClick={() => onRequest(p.id)}>درخواست</Button>}
                 <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditing({ id: p.id, name: p.name, instruction: p.instruction, selection: p.selection, kind: p.kind, template: p.template })}>ویرایش</Button>
                 <Button size="sm" variant="ghost" iconStart="Printer" loading={busy === `p${p.id}`} onClick={() => print(p)}>نسخهٔ چاپی</Button>
                 <Button size="sm" variant="ghost" iconStart="Trash2" onClick={async () => { try { const r = await dataApi.deleteSavedPack(workspaceId, p.id); await load(); const gone = r.pack; toast.show({ intent: 'success', message: `بستهٔ «${p.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreSavedPack(workspaceId, gone).then(load); } } } : {}) }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره.' }); } }}>حذف</Button>

@@ -23,6 +23,8 @@ import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
 import type { NotePayload } from '../../core/thoughtBatch';
 import { MentionTextarea } from '../shared/MentionTextarea';
+import { NO_ROW_EDITS, ThoughtBatchRows, pickedRows } from './ThoughtBatchRows';
+import type { ThoughtRowEdits } from './ThoughtBatchRows';
 
 interface Props {
   open: boolean;
@@ -70,6 +72,9 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
 export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
   // how several lines become thoughts: a visible choice (typedKind.ts), preset from explicit signs only; null = follow that preset
   const [mode, setMode] = useState<SplitMode | null>(null);
+  // several thoughts: her changes per row (kind, place, removed), the same rows as a section's «افزودن فکر» (ThoughtBatchRows)
+  const [edits, setEdits] = useState<ThoughtRowEdits>(NO_ROW_EDITS);
+  const write = (t: string) => { onTextChange(t); if (edits.dropped.size) setEdits((e) => ({ ...e, dropped: new Set() })); };
   // the kind is guessed from the text (؟ → سؤال, otherwise ایده) and SHOWN, like the type of new knowledge: she sees it and can change it
   const [kind, setKind] = useState<ThinkingKind>('idea');
   const [kindTouched, setKindTouched] = useState(false);
@@ -99,11 +104,12 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const splitMode: SplitMode = several ? (mode ?? defaultSplit(text)) : 'one';
   const split = splitMode !== 'one';
   const lines = split ? parseThoughtBatch(text, 'idea', splitMode) : [];
-  const count = split ? lines.length : 1;
   // there is no «no place» in the data: a thought with no section chosen lands in the default section (the first one). The list says so
   // by name instead of promising a «تازه‌ها» that does not exist (docs/ux/decisions.md §۷)
   const fallback = defaultNodeId(nodes);
   const shownNode = node || fallback;
+  const rows = split ? pickedRows(lines, edits, shownNode) : [];
+  const count = split ? rows.length : 1;
   const exact = useMemo(() => (open ? findExactDuplicate(text, thoughts, objects) : null), [open, text, thoughts, objects]);
   // with the intelligence layer off the slot is silent; the deterministic «same words» check speaks (DuplicateNotice)
   const slotDup = useSlot('duplicate', text, node, open && !exact);
@@ -124,9 +130,9 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
     try {
       let ok: boolean;
       if (split) {
-        const notes = composeThoughtBatch(lines.map((l) => ({ text: l.text, kind: l.kind, nodeId: node })));
+        const notes = composeThoughtBatch(rows);
         if (!notes.length) return;
-        ok = await onSaveMany(notes, lines.length, continuous);
+        ok = await onSaveMany(notes, rows.length, continuous);
       } else {
         // the label is a command, not content: «فرض: الف» is saved as the assumption «الف»
         const content = composeThought(typed ? typed.rest : text, kind);
@@ -138,6 +144,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       setSaved((n) => n + count);
       onTextChange('');
       setMode(null);
+      setEdits(NO_ROW_EDITS);
       setKindTouched(false);
       if (continuous) focusBox(); else onClose();
     } finally { setBusy(false); }
@@ -150,9 +157,9 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
       description={switcher ? 'هر چه هنوز قطعی نیست: ایده، سؤال، فرض.' : undefined}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
-      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); }}
+      dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && lines.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
@@ -166,7 +173,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         {switcher}
         <div ref={box} className="flex flex-col gap-stack-xs">
           <MentionTextarea
-            label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={onTextChange} objects={objects}
+            label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={write} objects={objects}
             placeholder="هر طولی، هر شکلی"
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
@@ -183,18 +190,10 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی پاسخ</Button>
           </p>
         )}
-        {several && <SplitChoice value={splitMode} onChange={setMode} text={text} unit="thought" />}
-        {split && lines.length > 0 && (
-          // what will be saved, before it is saved (one row per thought, its kind first): nothing is split out of sight
-          <ul className="flex flex-col gap-stack-xs" data-testid="quick-capture-preview" aria-label="فکرهایی که ثبت می‌شوند">
-            {lines.map((l) => (
-              <li key={l.id} className="flex items-baseline gap-inline-sm border-b border-border-subtle pb-inset-xs last:border-b-0">
-                <span className="caption shrink-0 text-text-subtle">{THINKING_FA[l.kind]}</span>
-                <span className="body-sm min-w-space-0 flex-1 whitespace-pre-wrap text-text-default line-clamp-3">{l.text}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setEdits((e) => ({ ...e, dropped: new Set() })); }} text={text} unit="thought" />}
+        {/* the shared place first, then the rows: each row goes there until she changes that one row */}
+        {split && lines.length > 0 && <NodePickerField label="کجا بروند؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
+        {split && lines.length > 0 && <ThoughtBatchRows lines={lines} edits={edits} onEdits={setEdits} sharedNode={shownNode} nodes={nodes} mode={splitMode} text={text} onText={write} />}
         {!split && (
                     <div className="flex flex-col gap-stack-xs">
             {/* «what kind is this?» is a choice in a form: one shape everywhere, a segmented control (4 options, HIG: up to 5), as
@@ -217,7 +216,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
           </div>
         )}
         {/* the field already shows where it goes (the default is marked in the list): no sentence repeating it under the field */}
-        <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />
+        {!split && <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
         {placeNode && (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="quick-capture-place">
             <span className="body-sm text-text-subtle">جای پیشنهادی: {placeNode.label}</span>

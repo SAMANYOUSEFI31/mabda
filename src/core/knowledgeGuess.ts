@@ -2,15 +2,17 @@
  * «ثبت دانش» defaults: the user only writes what is true; the kind of knowledge and its title are offered as editable choices
  * (docs/design-principles.md → پیش‌فرض به‌جای پرسش). Pure.
  *
- * The rule for every automatic guess in «افزودن» (the user, 2026-11-30): whatever it does or says must be right. «واقعیت» is the
- * plain kind every truth starts as, and the words that move it are said back to her («"ممنوع است" در متن هست»):
- *   تصمیم   — a decision verb: «تصمیم گرفتیم»، «قرار شد»، «قرار گذاشتیم»، «انتخاب کردیم» … → the kind is set
- *   خط قرمز — an explicit prohibition: «ممنوع است»، «مجاز نیست»، «اجازه نداریم»، «تحت هیچ شرایطی»، «به هیچ وجه» … → set
- *   خط قرمز؟ — a habit said as a rule: «هرگز … نمی‌دهیم» (never + a present «we» verb), «نباید …» → ASKED, not set: «هیچ‌وقت دیر
- *             نمی‌رسیم» is a boast and «نباید فراموش کنم» a reminder, so these words can only ever be a question with one tap
- * Measured on src/core/heuristicFixtures.ts (heuristicPrecision.test.ts). Read nowhere, at the root: a bare negative («نداریم /
- * ندارد / نمی‌شود …»: «فعلاً دفتر حضوری نداریم» is a fact; the same grammar says «تخفیف نداریم», a policy), a past «هرگز» («هرگز به
- * شیراز نرفته‌ام»), a capacity («نمی‌توانیم»), «تصمیم ما / تصمیم داریم» («تصمیم ما هنوز معلوم نیست»), a hedge («شاید نباید …»).
+ * The rule for every automatic guess in «افزودن» (the user, 2026-11-30): whatever it does or says must be right. From first principles
+ * there are two kinds of signal, and only one of them may ACT:
+ *   ۱) a typed label at the start («تصمیم: …»، «خط قرمز: …»، typedKind.ts): a convention she chose to write, read by its shape alone,
+ *      the same in any language. It is the ONLY thing that sets the kind.
+ *   ۲) words inside a free sentence («قرار شد»، «ممنوع است»، «هرگز … نمی‌دهیم»): what a sentence MEANS is an open world (a condition,
+ *      a report, a hedge, a decision taken back: no list of exceptions is ever complete), so words never change the kind. They are
+ *      only ASKED about, with the words said back («"قرار شد" دارد؛ تصمیم است؟» + one tap). The question claims nothing but that the
+ *      words are there, which is always true. (Before 2026-12-01 a decision verb or a prohibition SET the kind, and every wrong
+ *      sentence found needed one more exception; that is the trap this removes.)
+ * The lists below (hedge, reversed, reported, conditional) now only keep a question from being asked where it would be odd; a gap in
+ * them costs one needless question, never a wrong kind. Measured in bench B2 and src/core/heuristicFixtures.ts.
  */
 
 import type { ContextType } from '../types';
@@ -42,8 +44,8 @@ export interface KindSign {
   type: ContextType;
   /** the words it was read from, as they are said back to her */
   word: string;
-  /** false: the words are a habit that is a rule only most of the time («هرگز تخفیف نمی‌دهیم» / «هیچ‌وقت دیر نمی‌رسیم»): the kind
-   *  is NOT changed, the words are only asked about with one tap («قاعده است؟ خط قرمز») */
+  /** always false for words in a sentence: the kind is NOT changed, the words are only asked about with one tap. (Kept as a field so
+   *  a caller can never treat a sign as a setting by mistake; only a typed label sets the kind.) */
   sure: boolean;
 }
 
@@ -74,9 +76,9 @@ function sentenceSign(t: string): KindSign | null {
   const ruled = strong && RULE_VERB.test(t.slice(strong.at)) ? strong : undefined;
   const yes = hit(t, DECISION);
   // a prohibition wins over a decision: «تصمیم گرفتیم به هیچ وجه … نکنیم» is a red line
-  for (const p of [no, end, ruled]) if (p && said(p)) return { type: 'Constraint', word: p.word, sure: true };
+  for (const p of [no, end, ruled]) if (p && said(p)) return { type: 'Constraint', word: p.word, sure: false };
   if (no || end || ruled) return null;
-  if (yes) return said(yes) ? { type: 'Decision', word: yes.word, sure: true } : null;
+  if (yes) return said(yes) ? { type: 'Decision', word: yes.word, sure: false } : null;
   const never = NEVER_WE.exec(t);
   if (never) return { type: 'Constraint', word: `${never[0].split(' ')[0]} … ${never[1].replace(/^نمی /, 'نمی\u200c')}`, sure: false };
   const must = MUST_NOT.exec(t);
@@ -96,7 +98,7 @@ export function kindSign(text: string): KindSign | null {
   return signs.sort((a, b) => rank(a) - rank(b))[0] ?? null;
 }
 
-/** the kind to start with: the one its words make SURE, else «واقعیت» */
+/** the kind to start with: «واقعیت», unless a sign were ever sure (none is: words only ask; a typed label is read in typedKind.ts) */
 export function guessType(text: string): ContextType {
   const s = kindSign(text);
   return s?.sure ? s.type : 'Fact';

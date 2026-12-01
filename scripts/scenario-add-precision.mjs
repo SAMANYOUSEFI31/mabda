@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * «افزودن» says only what it read (the precision rule, 2026-11-30) — on a REAL server + temp SQLite, 1280 and 390, light and dark:
- *   • «تخفیف … مجاز نیست» sets «خط قرمز» and says the words; «دفتر حضوری نداریم» stays «واقعیت» and says nothing;
- *   • «هرگز … نمی‌دهیم» is ASKED about («قاعده است؟ خط قرمز»), the kind is not changed until she taps;
+ *   • words never set the kind (2026-12-01): «تخفیف … مجاز نیست» stays «واقعیت» and ASKS («"مجاز نیست"؛ قاعده است؟»), one
+ *     tap sets it; «دفتر حضوری نداریم» says nothing; «هرگز … نمی‌دهیم» is asked the same way;
+ *   • «ثبت پشت‌سرهم» in «حقیقت»: saved, the box is empty again and the footer counts; several thoughts have a row each with a
+ *     place chip under one «کجا بروند؟»; «فایل» takes several files at once;
  *   • «چند حقیقت» + Ctrl/⌘+Enter adds proposals (the shortcut follows the mode, like the button);
  *   • «چند حقیقت» opens in the same box with the text still there, and «یک حقیقت» comes back to it;
  *   • the place is the field «کجا برود؟» in «فکر» and «حقیقت» alike; a saved truth written again is said once;
@@ -61,16 +63,16 @@ try {
     assert.equal(await dlg.getByText(/اگر جای دیگری انتخاب نکنی/).count(), 0, 'the field already says where it goes');
     await tbox.fill('');
 
-    step(`[${tag}] truth: explicit words set the kind and are said back; a bare negative is a fact`);
+    step(`[${tag}] truth: words never set the kind, they ask with the words; a bare negative says nothing`);
     await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).click();
     const box = page.locator('#context-content');
     await box.waitFor();
     dlg = page.getByRole('dialog').filter({ has: box });
     const kind = (n) => dlg.getByRole('radio', { name: n, exact: true });
     await box.fill('تخفیف بالای ۲۰ درصد مجاز نیست.');
-    await page.waitForFunction(() => document.querySelector('[data-testid="typed-kind-note"]'));
-    assert.equal(await kind('خط قرمز').getAttribute('aria-checked'), 'true');
-    assert.match(await dlg.getByTestId('typed-kind-note').innerText(), /خط قرمز، چون «مجاز نیست» دارد/);
+    await dlg.getByTestId('kind-ask').waitFor();
+    assert.equal(await kind('واقعیت').getAttribute('aria-checked'), 'true', 'asked, not set');
+    assert.match(await dlg.getByTestId('kind-ask').innerText(), /«مجاز نیست»؛ قاعده است؟/);
     assert.equal(await dlg.getByText('مطمئن نیستی؟', { exact: false }).count(), 0, 'with the switch on top, «فکر» is one tap away');
     assert.equal(await dlg.getByRole('button', { name: /کجا برود؟/ }).count(), 1, 'the same place field as «فکر»');
     await shot('2-truth-sure');
@@ -88,6 +90,18 @@ try {
     await press(dlg.getByTestId('kind-ask').getByRole('button', { name: 'خط قرمز' }));
     assert.equal(await kind('خط قرمز').getAttribute('aria-checked'), 'true');
     assert.equal(await dlg.getByTestId('kind-ask').count(), 0);
+
+    step(`[${tag}] «ثبت پشت‌سرهم» in «حقیقت»: saved, an empty box again, the footer counts`);
+    const cont = dlg.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' });
+    await press(cont);
+    await box.fill('ساعت کاری دفتر از ۹ تا ۵ است.');
+    await press(page.getByRole('button', { name: 'افزودن حقیقت' }));
+    await page.getByText('۱ مورد ثبت شد.').waitFor();
+    assert.equal(await box.inputValue(), '', 'a fresh box for the next one');
+    assert.equal(await page.getByRole('dialog').filter({ has: box }).count(), 1, 'still open');
+    await shot('3b-truth-continuous');
+    await press(page.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' }));
+    dlg = page.getByRole('dialog').filter({ has: box });
 
     step(`[${tag}] «چند حقیقت» in the same box, the text kept, and back`);
     await box.fill('لحن ما گرم و محترمانه است\nخط قرمز: تخفیف بیش از ۲۰٪ مجاز نیست');
@@ -148,6 +162,32 @@ try {
     await page.keyboard.press('Control+Enter');
     await page.getByText('۲ پیشنهاد در «فکر» منتظر تأیید توست.').first().waitFor();
     await page.getByRole('dialog').filter({ has: box }).waitFor({ state: 'detached' });
+
+    step(`[${tag}] several thoughts: a row each, its place a chip under one «کجا بروند؟»`);
+    dlg = await openAdd();
+    const tb = dlg.locator('textarea').first();
+    await tb.fill('کانال تلگرام بزنیم\nقیمت بستهٔ پایه را بالا ببریم؟\nفرض: مشتری‌ها هفته‌ای یک بار خرید می‌کنند');
+    await press(dlg.getByRole('radio', { name: 'هر خط یک فکر' }));
+    const rows = dlg.getByTestId('thought-batch-preview').locator('li');
+    await rows.first().waitFor();
+    assert.equal(await rows.count(), 3);
+    assert.equal(await dlg.getByRole('button', { name: /^کجا بروند؟/ }).count(), 1, 'one shared place');
+    assert.equal(await rows.nth(1).getByRole('radio', { name: 'سؤال', exact: true }).getAttribute('aria-checked'), 'true');
+    assert.equal(await rows.nth(2).getByRole('radio', { name: 'فرض', exact: true }).getAttribute('aria-checked'), 'true');
+    await page.getByRole('button', { name: 'افزودن ۳ فکر' }).waitFor();
+    await shot('7-thought-rows');
+    await rows.nth(1).scrollIntoViewIfNeeded();
+    await shot('7b-thought-row', rows.nth(1));
+    await tb.fill('');
+    step(`[${tag}] «فایل»: several files at once`);
+    await press(dlg.getByRole('radio', { name: 'فایل', exact: true }));
+    const fd = page.getByRole('dialog', { name: 'افزودن' });
+    await fd.locator('input[type=file]').setInputFiles([{ name: 'قرارداد.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') }, { name: 'فاکتور.png', mimeType: 'image/png', buffer: Buffer.from([137, 80, 78, 71]) }]);
+    await fd.getByRole('list', { name: 'فایل‌های انتخاب‌شده' }).waitFor();
+    await page.getByRole('button', { name: 'افزودن ۲ فایل' }).waitFor();
+    await shot('8-files');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'دور بریز' }).click().catch(() => {});
 
     if (errors.length) throw new Error(errors.join('\n'));
     await ctx.close();

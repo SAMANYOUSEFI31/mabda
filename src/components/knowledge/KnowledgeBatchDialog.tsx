@@ -12,7 +12,7 @@ import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
-import { NodePickerField } from '../structure/NodePicker';
+import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
 
 const NO_SECTION = [{ value: '', label: 'بدون بخش مشخص' }];
@@ -72,7 +72,15 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                   {mode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
                 </div>
                 <SegmentedControl label="نوع" value={kind[l.id] ?? l.type} onChange={(v) => setKind((m) => ({ ...m, [l.id]: v as ContextType }))} items={TYPES.map((t) => ({ id: t, label: TYPE_CHIP_FA[t] }))} />
-                <NodePickerField label="کجا برود؟" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
+                {/* words never set a kind (knowledgeGuess.ts): asked, with the words said back, one tap answers */}
+                {l.ask && !kind[l.id] && (
+                  <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
+                    <span>«{l.ask.word}»؛ {l.ask.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => setKind((m) => ({ ...m, [l.id]: l.ask!.type }))}>{TYPE_CHIP_FA[l.ask.type]}</Button>
+                  </p>
+                )}
+                {/* the row goes where «کجا بروند؟» says until she changes this one row: a chip, not a second field (ThoughtBatchRows) */}
+                <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
               </li>
             ))}
           </ul>
