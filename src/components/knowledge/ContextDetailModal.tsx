@@ -418,7 +418,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       steady={switchable}
       dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '')}
       title={title_}
-      description={undefined /* the switch on top (or the title) already says what is added: no sentence repeating it (the user, 2026-11-30) */}
+      // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
+      // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)
+      description={switchable ? 'آنچه قطعی است؛ خروجی‌ها از همین ساخته می‌شوند.' : undefined}
       footer={
         isEditing && tab !== 'edit' ? (
           // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
@@ -677,7 +679,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {isEditing && object && onPatchObject && (
           <div className="flex flex-col gap-stack-xs">
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>کجا به کار برود</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setPromote((p) => (p ? null : { to: parentNodeId ?? 'global', reason: '' }))}>جابه‌جایی</Button></div>
             {promote && (() => {
               const eff = scopeEffect(nodes, relationships ?? [], object, promote.to === 'global' ? { kind: 'global' } : { kind: 'node', nodeId: promote.to }, new Date());
               const unchanged = promote.to === 'global' ? object.reach === 'global' : promote.to === object.nodeId && object.reach !== 'global';
@@ -688,7 +690,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   <NodePickerField label="این دانش مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : eff.sentence}</p>
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
-                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال به این جا</Button></div>
+                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال</Button></div>
                 </div>
               );
             })()}

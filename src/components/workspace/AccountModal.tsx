@@ -62,7 +62,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
               <p className="body-sm text-text-subtle">همهٔ این فضا را در یک فایل می‌گیری. برگرداندنش همیشه یک فضای تازه می‌سازد و روی چیزی نمی‌نویسد.</p>
             </div>
             <Button variant="secondary" iconStart="Download" fullWidth onClick={onExportAllData}>پشتیبان کامل «{currentWorkspace.name}»</Button>
-            <Button variant="secondary" iconStart="Upload" fullWidth disabled={restoring} onClick={() => fileRef.current?.click()}>{restoring ? 'در حال برگرداندن…' : 'برگرداندن از فایل پشتیبان…'}</Button>
+            <Button variant="secondary" iconStart="Upload" fullWidth disabled={restoring} onClick={() => fileRef.current?.click()}>{restoring ? 'در حال برگرداندن…' : 'برگرداندن پشتیبان…'}</Button>
             <input
               ref={fileRef} type="file" accept="application/json,.json" className="sr-only" tabIndex={-1} aria-hidden="true"
               onChange={async (e) => {

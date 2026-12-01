@@ -269,7 +269,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
               <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} مورد</Badge>
-              {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>همه یک فکر بماند</Button>}
+              {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>یک فکر بماند</Button>}
               {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : packs.length > 0 ? <Caution>بستهٔ این جواب معلوم نیست؛ با همهٔ دانش مقایسه شد</Caution> : null}
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}

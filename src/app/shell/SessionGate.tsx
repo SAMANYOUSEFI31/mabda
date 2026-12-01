@@ -91,7 +91,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
           {/* consent can be declined: a wrong link or a shared device must not leave her with only «ادامه بده» */}
           <div className="flex flex-wrap items-center gap-inline-sm">
             <Button variant="primary" loading={consenting} onClick={() => void accept()}>{consentError ? 'دوباره' : 'فهمیدم، ادامه بده'}</Button>
-            <Button variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج از این دستگاه</Button>
+            <Button variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج</Button>
           </div>
         </main>
       </div>

@@ -71,14 +71,14 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
                   {i.origin !== 'expired' && i.object.validUntil ? ` معتبر تا ${formatJalaliDate(i.object.validUntil)}.` : ''}
                 </p>
                 <p className="body line-clamp-2 text-text-default">{i.object.content}</p>
-                {canSetAside(i) && <div><Button size="sm" variant="secondary" iconStart="Minus" onClick={() => { setSetAside(i); setBy(mine.find((m) => !overrideProblem(m, i.object, nodes))?.id ?? ''); setReason(''); setError(''); }}>برای این بخش کنار بگذار</Button></div>}
+                {canSetAside(i) && <div><Button size="sm" variant="secondary" iconStart="Minus" onClick={() => { setSetAside(i); setBy(mine.find((m) => !overrideProblem(m, i.object, nodes))?.id ?? ''); setReason(''); setError(''); }}>کنار گذاشتن</Button></div>}
                 {(i.origin === 'inherited' || i.origin === 'global') && !canSetAside(i) && mine.length === 0 && ancestorIds(nodes, nodeId).includes(i.object.nodeId) && <p className="caption text-text-subtle">برای کنار گذاشتنش اول در همین بخش یک تصمیم ثبت کن.</p>}
                 {i.origin === 'overridden' && i.overriddenBy && <div><Button size="sm" variant="ghost" onClick={() => onRemoveOverride(i.overriddenBy!, i.object.id)}>برگردان</Button></div>}
               </div>
             ))}
           </section>
         ))}
-        {mine.length === 0 && <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAddToNode(nodeId)}>افزودن تصمیم به این بخش</Button></div>}
+        {mine.length === 0 && <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAddToNode(nodeId)}>افزودن تصمیم</Button></div>}
         {setAside && (
           <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کنار گذاشتن برای این بخش">
             <p className="label text-text-default">«{setAside.object.title}» برای «{node?.label}» و زیرشاخه‌هایش کنار می‌رود. جای دیگر همچنان اثر دارد.</p>

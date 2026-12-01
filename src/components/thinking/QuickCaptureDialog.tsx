@@ -147,6 +147,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   return (
     <Dialog
       open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
+      // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
+      description={switcher ? 'هر چه هنوز قطعی نیست: ایده، سؤال، فرض.' : undefined}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
@@ -178,7 +180,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
             <span>تیتر یا جدول دارد.</span>
-            <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی در «پاسخ ابزار»</Button>
+            <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی پاسخ</Button>
           </p>
         )}
         {several && <SplitChoice value={splitMode} onChange={setMode} text={text} unit="thought" />}

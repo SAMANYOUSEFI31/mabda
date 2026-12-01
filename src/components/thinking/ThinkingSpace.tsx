@@ -205,7 +205,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
             <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(waitingCount)})</h2>
-            {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">اگر همه را تأیید کنم</Button>} items={previewItems} />}
+            {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم">پیش‌نمایش تأیید</Button>} items={previewItems} />}
           </div>
           {/* two truths that do not agree come first: until one is chosen, whatever is approved next may rest on the wrong one */}
           {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}

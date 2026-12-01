@@ -83,7 +83,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         <ul className="flex flex-col gap-stack-xs">{p.selection.slice(0, 8).map((id) => <li key={id}><button type="button" className="body-sm text-start text-text-default underline-offset-2 hover:underline" onClick={() => p.onSelect(id)}>{titleOf(id)}</button></li>)}</ul>
         {p.selection.length > 8 && <p className="body-sm text-text-subtle">و {formatNumber(p.selection.length - 8)} مورد دیگر</p>}
         <div className="flex flex-wrap gap-inline-xs">
-          {p.onMakeSection && <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={p.onMakeSection}>ساخت بخش از این موارد</Button>}
+          {p.onMakeSection && <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={p.onMakeSection}>ساخت بخش</Button>}
           <Button size="sm" variant="ghost" onClick={p.onClear}>پاک کردن انتخاب</Button>
         </div>
       </div>
@@ -143,7 +143,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           <div className="flex flex-wrap gap-inline-xs">
             {(item.review || p.onLineage) && moveBtn}
             {item.review && p.onLineage && <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button>}
-            {p.placed && p.onUnplace ? <Button size="sm" variant="ghost" onClick={() => p.onUnplace!(o.id)}>از بوم فکر بردار</Button> : p.onPlace && scene.layout !== 'free' ? <Button size="sm" variant="ghost" onClick={() => p.onPlace!(o.id)}>بگذار در بوم فکر</Button> : null}
+            {p.placed && p.onUnplace ? <Button size="sm" variant="ghost" onClick={() => p.onUnplace!(o.id)}>برداشتن از بوم</Button> : p.onPlace && scene.layout !== 'free' ? <Button size="sm" variant="ghost" onClick={() => p.onPlace!(o.id)}>گذاشتن روی بوم</Button> : null}
           </div>
         </DetailSection>
       </div>

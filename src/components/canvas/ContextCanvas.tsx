@@ -1071,7 +1071,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         // a phone: one row, no box around it (one container level; at 320 the boxed bar took two rows from a 640px screen and the
         // details sheet fell under the bottom bar). The chosen card is the one in the middle, and the sheet names it
         <div className={`flex items-center gap-inline-sm ${isMobile ? 'justify-between' : 'flex-wrap rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs'}`} data-testid="lineage-bar" role="status">
-          <Button size="sm" variant="secondary" iconStart="ArrowRight" aria-label="برگشت به نمای کلی" onClick={exitLineage}>{isMobile ? 'برگشت' : 'برگشت به نمای کلی'}</Button>
+          <Button size="sm" variant="secondary" iconStart="ArrowRight" aria-label="برگشت به نمای کلی" onClick={exitLineage}>{isMobile ? 'برگشت' : 'نمای کلی'}</Button>
           <span className={`body-sm min-w-space-0 flex-1 text-text-default ${isMobile ? 'sr-only' : ''}`}>دور «{objectById.get(lineage.id)?.title ?? ''}»{scene.lineage && (scene.lineage.hidden.upstream + scene.lineage.hidden.downstream) > 0 ? `، ${formatNumber(scene.lineage.hidden.upstream + scene.lineage.hidden.downstream)} مورد دورتر` : ''}</span>
           <SegmentedControl label="چند قدم" value={String(lineage.depth)} onChange={(v) => setLineage({ ...lineage, depth: Number(v) })} items={[{ id: '1', label: '۱ قدم' }, { id: '2', label: '۲ قدم' }, { id: '3', label: '۳ قدم' }]} />
         </div>
@@ -1089,7 +1089,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               since a standing sentence is read once and takes a row every time (research س۱) */}
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
           {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط نیاز به بازبینی' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: بُعد' : ''].filter(Boolean).join('، ')}</span>}
-          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی حقیقت" onClick={p.onPreviewTruth}>اگر همه را تأیید کنم</Button>}
+          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی حقیقت" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
         </div>
       )}
 
@@ -1245,7 +1245,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       {mode === 'thinking' && (
         <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت حقیقت را کنار فکرها بیاور"
           description="خودِ کارت حقیقت است، نه کپی."
-          footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>بگذار روی بوم فکر</Button></>}>
+          footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>گذاشتن روی بوم</Button></>}>
           <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
         </Dialog>
       )}

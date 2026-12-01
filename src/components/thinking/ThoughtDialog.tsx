@@ -126,7 +126,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
                   </div>
                   <div className="flex flex-wrap gap-inline-xs">
                     {splitMode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setText((t) => joinToPrevious(t, l.id))}>به قبلی بچسبان</Button>}
-                    {splitMode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setText((t) => splitFromPrevious(t, l.rest[l.rest.length - 1]))}>خط آخر را جدا کن</Button>}
+                    {splitMode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setText((t) => splitFromPrevious(t, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
                   </div>
                   <SegmentedControl label="نوع" value={lineKind[l.id] ?? l.kind} onChange={(v) => setLineKind((m) => ({ ...m, [l.id]: v as ThinkingKind }))} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
                   <NodePickerField label="کجا برود؟" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />

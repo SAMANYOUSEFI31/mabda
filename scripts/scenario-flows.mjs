@@ -114,7 +114,7 @@ try {
     await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر', exact: true }).evaluate((n) => n.click());
     await page.getByRole('menuitem', { name: /آوردن کارت حقیقت/ }).click();
     await page.getByRole('dialog').getByLabel('کدام کارت؟').selectOption({ label: 'تخفیف نداریم' });
-    await page.getByRole('dialog').getByRole('button', { name: 'بگذار روی بوم فکر' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'گذاشتن روی بوم' }).click();
     await page.waitForTimeout(700);
     let free = (await state()).canvas.free;
     const at = free.find((i) => i.itemRef === `obj:${anchor.id}`);

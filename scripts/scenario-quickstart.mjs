@@ -62,7 +62,7 @@ try {
     assert.ok(proposed.length >= 1, 'extraction made Proposed objects labelled «متن چسبانده‌شده»');
 
     step(`[${width}] confirm → Context pack → copy`);
-    await page.getByRole('button', { name: /^تأیید .* مورد و ساخت بسته/ }).click();
+    await page.getByRole('button', { name: /^تأیید .* مورد$/ }).click();
     await page.getByText('بستهٔ دانش تو آماده است').waitFor();
     await page.getByRole('button', { name: 'کپی بسته' }).click();
     await page.getByRole('button', { name: 'کپی شد' }).waitFor();

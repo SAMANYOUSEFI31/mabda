@@ -114,7 +114,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </p>
           </div>
           <div className="flex shrink-0 items-center gap-inline-xs">
-            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از این دانش</Button>}
+            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از دانش</Button>}
             <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
             <Menu
               label="بیشتر دربارهٔ این خروجی"
