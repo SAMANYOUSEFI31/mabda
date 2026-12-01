@@ -177,7 +177,7 @@ const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props[
             <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
             {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
             {/* not everyone against everyone: say whom this one disagrees with, since keeping it steps aside only those */}
-            {!everyone && <span className="body-sm text-text-subtle">{rivalsPhrase(rivalsOf(g, o.id))} نمی‌خواند.</span>}
+            {!everyone && <span className="body-sm text-text-subtle">{rivalsPhrase(rivalsOf(g, o.id), o.title)} نمی‌خواند.</span>}
             <div className="pt-stack-xs">
               <Button variant="secondary" size="sm" iconStart="Check" loading={busy === o.id} disabled={!!busy && busy !== o.id} onClick={() => void keep(o.id)}>نگه داشتن این</Button>
             </div>

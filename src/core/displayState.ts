@@ -22,9 +22,12 @@ export function conflictPartners(objects: ContextObject[], unresolved?: Contradi
   return rivalsById((unresolved ?? detectContradictions(objects.filter((o) => !o.sample))).filter((c) => !sample.has(c.itemA.id) && !sample.has(c.itemB.id)));
 }
 
-/** «با «الف» نمی‌خواند» / «با «الف» و ۲ مورد دیگر نمی‌خواند»: the first rival by name, the rest counted (the full list is in «فکر») */
-export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[]): string {
+/** «با «الف» نمی‌خواند» / «با «الف» و ۲ مورد دیگر نمی‌خواند»: the first rival by name, the rest counted (the full list is in «فکر»). When
+ *  they share its own title (three «اجارهٔ ماهانه»), the name alone would point at itself: «با ۲ «اجارهٔ ماهانه»ی دیگر» */
+export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?: string): string {
   const [first, ...rest] = rivals;
+  const same = (t: string) => !!selfTitle && t.trim() === selfTitle.trim();
+  if (rivals.every((r) => same(r.title))) return `با ${rivals.length === 1 ? 'یک' : formatNumber(rivals.length)} «${first.title}» دیگر`;
   return `با «${first.title}»${rest.length ? ` و ${formatNumber(rest.length)} مورد دیگر` : ''}`;
 }
 

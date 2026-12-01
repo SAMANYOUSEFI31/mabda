@@ -29,4 +29,6 @@ test('three claims that differ: each one names BOTH others, not only the first f
   assert.deepEqual(p.get('a')?.map((o) => o.id).sort(), ['b', 'c']);
   assert.deepEqual(p.get('c')?.map((o) => o.id).sort(), ['a', 'b']);
   assert.equal(rivalsPhrase(p.get('a')!), 'با «اجارهٔ ماهانه» و ۱ مورد دیگر');
+  assert.equal(rivalsPhrase(p.get('a')!, 'اجارهٔ ماهانه'), 'با ۲ «اجارهٔ ماهانه» دیگر', 'the same title: not a name that points at itself');
+  assert.equal(rivalsPhrase([b], 'اجارهٔ ماهانه'), 'با یک «اجارهٔ ماهانه» دیگر');
 });
