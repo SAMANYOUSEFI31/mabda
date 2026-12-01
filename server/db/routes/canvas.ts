@@ -125,6 +125,9 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const list = Array.isArray(body(req).dependsOn) ? (body(req).dependsOn as unknown[]).filter((x): x is string => typeof x === 'string') : null;
     if (!list) throw new RepoError('invalid', 'فهرست وابستگی‌ها لازم است.');
+    // the whole list is replaced: a list made from an older copy would drop a link added elsewhere in silence → 409 (what she saw is sent)
+    const seen = body(req).expectedDependsOn;
+    if (Array.isArray(seen) && [...seen].map(String).sort().join('|') !== repo.dependenciesOf(s, req.params.id).sort().join('|')) throw new RepoError('conflict', CHANGED_ELSEWHERE);
     const r = repo.setDependencies(s, req.params.id, list, metaOf(body(req)));
     res.json({ relationships: r.relationships, changes: repo.listChanges(s), stale: stale(s) });
   }));

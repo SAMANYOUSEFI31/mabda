@@ -74,7 +74,7 @@ export const AttentionPanel: React.FC<Props> = ({ specTitle, gaps, contradiction
       </div>
 
       <div className="flex flex-wrap items-center gap-inline-sm">
-        <Button variant="ghost" size="sm" iconStart="History" onClick={onOpenChanges}>در ۷ روز اخیر چه چیزی عوض شد؟</Button>
+        <Button variant="ghost" size="sm" iconStart="History" onClick={onOpenChanges}>تغییرهای ۷ روز اخیر</Button>
         {showWeekly && <Button variant="ghost" size="sm" iconStart="CalendarCheck" onClick={onOpenWeekly}>بازبینی هفتگی</Button>}
         {showWeekly && weeklyDue && <Badge icon={false}>موعد بازبینی</Badge>}
       </div>

@@ -62,7 +62,7 @@ export const SectionTemplatesDialog: React.FC<Props> = ({ open, samplesCount, on
         </section>
         <MyTemplates open={open} workspaceId={templates.workspaceId} nodes={templates.nodes} onApplyTemplate={templates.onApply} place={place} />
         {/* grey examples a template brought: they are not knowledge, so they go all at once and nothing is archived */}
-        {samplesCount > 0 && <div><Button variant="ghost" iconStart="Trash2" loading={busy} onClick={async () => { setBusy(true); try { await onRemoveAll(); } finally { setBusy(false); } }}>حذف همهٔ نمونه‌های خاکستری ({formatNumber(samplesCount)})</Button></div>}
+        {samplesCount > 0 && <div><Button variant="ghost" iconStart="Trash2" loading={busy} onClick={async () => { setBusy(true); try { await onRemoveAll(); } finally { setBusy(false); } }}>حذف نمونه‌ها ({formatNumber(samplesCount)})</Button></div>}
       </div>
     </Dialog>
   );

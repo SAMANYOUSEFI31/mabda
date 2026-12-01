@@ -111,7 +111,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
                   <span className="flex flex-col items-center gap-stack-md">
                     <span className="flex flex-wrap items-center justify-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
-                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>یا یک متن بچسبان</Button>
+                      <Button variant="ghost" iconStart="FolderInput" onClick={() => setIsMemoryOpen(true)}>چسباندن متن</Button>
                     </span>
                     {first.sections.length > 0 && (
                       <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">

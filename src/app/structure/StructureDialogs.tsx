@@ -42,7 +42,7 @@ export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApply
       onOpenCoach={(nodeId) => setNodeDialog({ kind: 'coach', nodeId })}
       onSaveProposals={handleSaveProposals}
       onLedger={setLedger}
-      onRename={(nodeId, label, description) => nodeOp(() => dataApi.renameNode(wid, nodeId, { label, description }))}
+      onRename={(nodeId, label, description) => { const seen = nodes.find((n) => n.id === nodeId); return nodeOp(() => dataApi.renameNode(wid, nodeId, { label, description, ...(seen ? { expectedLabel: seen.label, expectedDescription: seen.description ?? '' } : {}) })); }}
       relationships={data.relationships}
       onMove={(nodeId, parentId, reason) => nodeOp(() => dataApi.moveNode(wid, nodeId, parentId, undefined, reason))}
       onReorder={async (nodeId, index) => { await nodeOp(() => dataApi.moveNode(wid, nodeId, nodes.find((n) => n.id === nodeId)?.parentId ?? '', index)); }}

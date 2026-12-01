@@ -1,8 +1,10 @@
 /**
- * Word-level text comparison for the «قبل / بعد» views. Pure, no dependencies.
+ * Word-level text comparison for the «قبل / بعد» views. Pure.
  * Tokens are words (letters/digits/marks, including the Persian half-space U+200C inside a word), runs of whitespace
  * and single punctuation marks — so Persian text and mixed RTL/LTR text diff by meaning units, not by bytes.
  */
+
+import { jaccard, titleTokens } from './contextEngine';
 
 export type DiffKind = 'same' | 'del' | 'add';
 export interface DiffSegment { kind: DiffKind; text: string }
@@ -61,14 +63,13 @@ export function sidesOf(segments: DiffSegment[]): { before: DiffSegment[]; after
 /** true when nothing differs */
 export const isSame = (segments: DiffSegment[]) => segments.every((s) => s.kind === 'same');
 
-/** cheap similarity of two titles (0..1, Jaccard over words) — used to pick «related» items, never shown to the user */
+/**
+ * Similarity of two titles (0..1, Jaccard over their meaningful words) — used to pick «related» items. The words are the same ones
+ * every other matcher uses (`titleTokens`: the shared Persian fold, the stop words out), so «اجارهٔ ماهانه» and «اجاره ماهانه» are
+ * one title here too, and two titles that only share «در، برای، مورد» are not «related» (bench B1).
+ */
 export function titleSimilarity(a: string, b: string): number {
-  const w = (s: string) => new Set(tokenize(s.toLowerCase()).filter((t) => /[\p{L}\p{N}]/u.test(t)));
-  const x = w(a), y = w(b);
-  if (!x.size || !y.size) return 0;
-  let n = 0;
-  for (const t of x) if (y.has(t)) n++;
-  return n / (x.size + y.size - n);
+  return jaccard(titleTokens(a), titleTokens(b));
 }
 
 /** how many WORDS were removed and added (whitespace and single punctuation are not counted) */

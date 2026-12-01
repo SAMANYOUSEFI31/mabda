@@ -118,7 +118,7 @@ try {
     await box(dlg).fill(answer);
     await dlg.getByTestId('smart-paste-note').waitFor();
     await shot('6-smart-paste');
-    await dlg.getByRole('button', { name: 'بخش‌بندی در «پاسخ ابزار»' }).click();
+    await dlg.getByRole('button', { name: 'بخش‌بندی پاسخ' }).click();
     await page.getByLabel('پاسخ ابزار', { exact: true }).waitFor();
     assert.equal(await page.getByLabel('پاسخ ابزار', { exact: true }).inputValue(), answer, 'the pasted answer travels');
     await dlg.page().keyboard.press('Escape');

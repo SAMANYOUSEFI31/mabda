@@ -147,7 +147,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
           </>
         )
         : step === 'review' ? (
-          <><Button variant="ghost" onClick={() => setStep('pack')}>بدون تأیید ادامه بده</Button><Button variant="primary" loading={busy} onClick={() => { if (!picked.size) { setNeed('pick'); return; } setNeed(null); void confirm(); }}>تأیید {formatNumber(picked.size)} مورد و ساخت بسته</Button></>
+          <><Button variant="ghost" onClick={() => setStep('pack')}>بدون تأیید ادامه بده</Button><Button variant="primary" loading={busy} onClick={() => { if (!picked.size) { setNeed('pick'); return; } setNeed(null); void confirm(); }}>تأیید {formatNumber(picked.size)} مورد</Button></>
         ) : (
           <Button variant="primary" onClick={onClose}>تمام شد</Button>
         )
@@ -217,7 +217,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                   ))}
                 </ul>
                 {made.proposed > 0 && (
-                  <Alert intent="info" title={`${formatNumber(made.proposed)} مورد پیشنهادی است`} action={<Button size="sm" variant="secondary" onClick={() => { onClose(); onOpenThinking(); }}>رفتن به فضای فکر</Button>}>
+                  <Alert intent="info" title={`${formatNumber(made.proposed)} مورد پیشنهادی است`} action={<Button size="sm" variant="secondary" onClick={() => { onClose(); onOpenThinking(); }}>فضای فکر</Button>}>
                     پیشنهادی‌ها هنوز حقیقت نیستند؛ در «فکر» هرکدام را تأیید یا رد کن.
                   </Alert>
                 )}

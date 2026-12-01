@@ -46,7 +46,7 @@ export const MyTemplates: React.FC<Props> = ({ open, workspaceId, nodes, onApply
             <div key={t.id} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default p-inset-lg">
               <span className="label text-text-default">{t.name}{kinds.length > 1 && <> <Badge intent="neutral" icon={false}>{t.kind === 'node' ? 'بخش' : 'جریان کار'}</Badge></>}</span>
               <span className="flex gap-inline-xs">
-                <Button size="sm" variant="secondary" iconStart="Plus" aria-label={`افزودن به این فضا: ${t.name}`} loading={busy === t.id} onClick={async () => { setBusy(t.id); try { await onApplyTemplate(t.id, (place ?? parent) || undefined); } finally { setBusy(null); } }}>افزودن به این فضا</Button>
+                <Button size="sm" variant="secondary" iconStart="Plus" aria-label={`افزودن به این فضا: ${t.name}`} loading={busy === t.id} onClick={async () => { setBusy(t.id); try { await onApplyTemplate(t.id, (place ?? parent) || undefined); } finally { setBusy(null); } }}>افزودن</Button>
                 <Button size="sm" variant="ghost" iconStart="Trash2" aria-label={`حذف قالب ${t.name}`} onClick={async () => { const r = await dataApi.deleteTemplate(t.id); setTemplates((l) => l.filter((x) => x.id !== t.id)); const gone = r.template; toast.show({ intent: 'success', message: `قالب «${t.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreTemplate(workspaceId, gone).then(() => dataApi.listTemplates()).then((x) => setTemplates(x.templates)); } } } : {}) }); }}>حذف</Button>
               </span>
             </div>

@@ -48,7 +48,7 @@ export function FirstRunScreen({ attempt, data, handleCreateWorkspace, creatingW
             {archived.map((w) => <div key={w.id} className="flex items-center justify-between gap-inline-sm"><span className="body">{w.name}</span><Button size="sm" variant="secondary" iconStart="Undo2" onClick={() => { void attempt(() => dataApi.archiveWorkspace(w.id, false)).then((r) => { if (r) { setWs(r.workspaces); setCurrentWorkspaceId(w.id); } }); }}>برگردان</Button></div>)}
           </div>
         )}
-        {session?.mode === 'invite' && <div><Button size="sm" variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج از این دستگاه</Button></div>}
+        {session?.mode === 'invite' && <div><Button size="sm" variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج</Button></div>}
       </div>
     </div>
   );

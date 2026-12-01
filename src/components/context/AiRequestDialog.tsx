@@ -273,7 +273,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body whitespace-pre-line text-text-default">{answer.text}</p>}
             {thoughtIds.length > 0 && !answer.streaming && answer.text && onSaveAsThought && (
               <Button size="sm" variant="secondary" iconStart={savedAsThought ? 'Check' : 'Lightbulb'} loading={savingThought} disabled={savedAsThought} onClick={() => void saveAsThought()}>
-                {savedAsThought ? 'به‌عنوان فکر باز ذخیره شد' : 'پاسخ را به‌عنوان فکر تازه نگه دار'}
+                {savedAsThought ? 'در «فکر» ماند' : 'نگه داشتن در «فکر»'}
               </Button>
             )}
           </section>

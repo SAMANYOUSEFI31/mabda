@@ -120,7 +120,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       {step === 1 && (
         reviewsLeft.length === 0 ? <p className="body text-text-subtle">چیزی نیاز به بازبینی ندارد.</p> : (
           <div className="flex flex-col gap-stack-md">
-            <div><Button size="sm" variant="secondary" loading={busy === 'all-reviews'} onClick={() => run('all-reviews', reviewsLeft.map((r) => r.object.id), onAcceptReview)}>همه را بدون تغییر بپذیر ({formatNumber(reviewsLeft.length)})</Button></div>
+            <div><Button size="sm" variant="secondary" loading={busy === 'all-reviews'} onClick={() => run('all-reviews', reviewsLeft.map((r) => r.object.id), onAcceptReview)}>پذیرفتن همه ({formatNumber(reviewsLeft.length)})</Button></div>
             <ul className="flex flex-col gap-stack-sm">
               {reviewsLeft.map((r) => (
                 <li key={r.object.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md sm:flex-row sm:items-center sm:justify-between">
@@ -164,7 +164,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
                   {data.waiting.concurrent.map((u) => (
                     <li key={u.ids.join('+')} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                       <span className="body text-text-default">{u.ids.map((id) => `«${title(id)}»`).join('، ')}</span>
-                      <span><Button size="sm" variant="secondary" disabled={!notDone(u.ids).length} loading={busy === u.ids.join('+')} onClick={() => run(u.ids.join('+'), notDone(u.ids), onConfirm)}>همه را با هم تأیید کن</Button></span>
+                      <span><Button size="sm" variant="secondary" disabled={!notDone(u.ids).length} loading={busy === u.ids.join('+')} onClick={() => run(u.ids.join('+'), notDone(u.ids), onConfirm)}>تأیید همه</Button></span>
                     </li>
                   ))}
                 </ul>

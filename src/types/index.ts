@@ -438,6 +438,8 @@ export interface GeneratedDeliverable {
   };
   rebuildCount: number;
   createdAt: string;
+  /** set by the server on every save: the version a later save must have seen (409 otherwise) */
+  updatedAt?: string;
   /** `content` is Markdown; blocks keep the per-block structure for Context/asset actions */
   blocks?: ContentBlock[];
   plan?: AiPlan;

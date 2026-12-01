@@ -105,7 +105,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">
-        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود؛ این را نگه دار' : (c.itemA.assumption || c.itemB.assumption) ? 'این را نگه دار؛ فرض غلط بود' : 'این را نگه دار'}</Button>
+        <Button variant="secondary" size="sm" iconStart="Check" loading={busy === `keep:${o.id}`} onClick={() => setKeepAsk(o.id === c.itemA.id ? { keep: c.itemA, other: c.itemB, ordinal: 'مورد اول', otherOrdinal: 'مورد دوم' } : { keep: c.itemB, other: c.itemA, ordinal: 'مورد دوم', otherOrdinal: 'مورد اول' })}>{o.assumption ? 'فرض درست بود' : (c.itemA.assumption || c.itemB.assumption) ? 'فرض غلط بود' : 'نگه داشتن این'}</Button>
       </div>
     </div>
   );
@@ -136,7 +136,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal
         title={keepAsk ? `${keepAsk.ordinal} نگه داشته شود؟` : ''}
         description={keepAsk ? keepDescription(keepAsk) : undefined}
-        footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep(c, a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن مورد اول' : 'نگه داشتن مورد دوم'}</Button></>}
+        footer={<><Button variant="ghost" data-cancel onClick={() => setKeepAsk(null)}>انصراف</Button><Button variant="primary" iconStart="Check" onClick={() => { const a = keepAsk; setKeepAsk(null); if (a) void run(`keep:${a.keep.id}`, () => onKeep(c, a.keep.id)); }}>{keepAsk?.ordinal === 'مورد اول' ? 'نگه داشتن اولی' : 'نگه داشتن دومی'}</Button></>}
       />
     </div>
   );

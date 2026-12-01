@@ -47,9 +47,14 @@ test('requestQuickCapture بدون window بی‌اثر و بی‌خطاست', (
   assert.doesNotThrow(() => requestQuickCapture('x'));
 });
 
-test('«the same words» (any order, any punctuation, little words aside) is said; a mere likeness is not (precision rule, 2026-11-30)', () => {
+test('«the same statement» (the same words in order, or one phrase moved; any punctuation) is said; a mere likeness is not (precision rule, 2026-11-30)', () => {
   const objects = [ob('o1', 'قیمت', 'قیمت ۲۰ میلیون تومان')];
-  assert.equal(findNearDuplicate('تومان ۲۰ میلیون، قیمت', [], objects)?.id, 'o1');
+  assert.equal(findNearDuplicate('قیمت ۲۰ میلیون تومان!', [th('t0', 'قیمت ۲۰ میلیون تومان')], [])?.id ?? findExactDuplicate('قیمت ۲۰ میلیون تومان!', [th('t0', 'قیمت ۲۰ میلیون تومان')], [])?.id, 't0');
+  // the same words in another order may be another claim: who manages whom, which way, which number goes with which (bench B2)
+  assert.equal(findNearDuplicate('تومان ۲۰ میلیون، قیمت', [], objects), null);
+  assert.equal(findNearDuplicate('علی مدیر مستقیم سارا است', [th('t2', 'سارا مدیر مستقیم علی است')], []), null);
+  assert.equal(findNearDuplicate('تخفیف ۵ درصد برای خرید بالای ۱۰ میلیون', [th('t3', 'تخفیف ۱۰ درصد برای خرید بالای ۵ میلیون')], []), null);
+  assert.equal(findNearDuplicate('برای سارا گزارش را بفرستم', [th('t4', 'گزارش را برای سارا بفرستم')], [])?.id, 't4', 'a phrase moved whole');
   assert.equal(findNearDuplicate('قیمت ۲۰ میلیون تومان', [], objects), null, 'an exact one is the exact check, not this');
   assert.equal(findNearDuplicate('قیمت ۲۰ میلیون', [], objects), null, 'a word less is another sentence: never «maybe»');
   assert.equal(findNearDuplicate('قیمت ۳۰ میلیون تومان', [], objects), null, 'another number is another fact');

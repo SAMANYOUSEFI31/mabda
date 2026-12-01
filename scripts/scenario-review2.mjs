@@ -121,9 +121,9 @@ try {
       await page.getByTestId('canvas-stage').focus(); await page.keyboard.press('Digit0'); await wait(500);
       await card('سفر تیمی بهار').evaluate((n) => n.dispatchEvent(new MouseEvent('click', { bubbles: true })));
       await card('بودجهٔ سفر').evaluate((n) => n.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey: true })));
-      await page.getByRole('button', { name: 'ساخت بخش از این موارد' }).first().waitFor({ timeout: 4000 });
+      await page.getByRole('button', { name: 'ساخت بخش' }).first().waitFor({ timeout: 4000 });
       await shot('canvas-select');
-      await page.getByRole('button', { name: 'ساخت بخش از این موارد' }).first().click();
+      await page.getByRole('button', { name: 'ساخت بخش' }).first().click();
       await page.getByLabel('نام بخش').fill('سفر تیمی');
       await shot('section-dialog');
       await page.getByRole('dialog').getByRole('button', { name: 'ساخت بخش', exact: true }).click();

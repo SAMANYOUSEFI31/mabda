@@ -48,7 +48,7 @@ export const BlockView: React.FC<BlockViewProps> = ({ block, variant = 'compact'
           <p className="body-sm text-text-subtle">{block.proposal.content}</p>
           {block.proposal.reason && <p className="caption text-text-subtle">{block.proposal.reason}</p>}
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => onApproveProposal(block)}>تأیید و افزودن به حقیقت</Button>
+            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => onApproveProposal(block)}>افزودن به حقیقت</Button>
             {onDismissProposal && <Button size="sm" variant="ghost" onClick={() => onDismissProposal(block)}>رد کردن</Button>}
           </div>
         </Card>

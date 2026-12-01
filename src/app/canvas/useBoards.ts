@@ -107,7 +107,9 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     } } } : {}) });
   };
   const handleSetDependencies = async (objectId: string, dependsOn: string[]) => {
-    const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn));
+    // what she saw is sent with it: a link added on another device since makes this a 409, never a silent drop
+    const seen = (data?.relationships ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
+    const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
   };
   /** «بدون تغییر بپذیر» — writes a review_accepted Change; the derived «needs review» state disappears */

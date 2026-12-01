@@ -130,7 +130,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
                       </div>
 
                       <div className="flex flex-col gap-inline-sm border-t border-border-subtle pt-inset-md sm:flex-row sm:items-center sm:justify-between">
-                        <Button variant="ghost" size="sm" onClick={() => onIgnoreGap(gap)}>نادیده گرفتن این جای خالی</Button>
+                        <Button variant="ghost" size="sm" onClick={() => onIgnoreGap(gap)}>نادیده گرفتن</Button>
 
                       </div>
                     </div>
