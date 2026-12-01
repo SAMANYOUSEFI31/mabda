@@ -134,8 +134,10 @@ export const objectsMethods = {
   },
 
   /** `opts.reviewedAssumption`: the fact an assumption became with «درست بود» (reviewAssumption) — Confirmed by her review, it keeps
-   *  «از فرض آمد» (source.thoughtId) and the caller resolves the thought; every other thought makes only a suggestion */
-  createObject(this: Repo, s: Scope, input: ObjectInput & { id?: string }, meta?: ChangeMeta, opts: { reviewedAssumption?: boolean } = {}): ContextObject {
+   *  «از فرض آمد» (source.thoughtId) and the caller resolves the thought.
+   *  `opts.byHand`: her own explicit act on ONE thought («به حقیقت», decisions.md §۶۴) — it becomes Confirmed truth at once (with
+   *  «واگرد»). Anything else made from a thought (bulk input, an AI answer, the plain objects API) stays a suggestion. */
+  createObject(this: Repo, s: Scope, input: ObjectInput & { id?: string }, meta?: ChangeMeta, opts: { reviewedAssumption?: boolean; byHand?: boolean } = {}): ContextObject {
     this.assertWorkspace(s);
     if (input.source?.kind === 'mcp') throw new RepoError('invalid', 'این نوع منشأ فقط برای خواندن داده‌های تاریخی پشتیبانی می‌شود.');
     noAssumption(input);
@@ -148,7 +150,8 @@ export const objectsMethods = {
     if (input.source?.thoughtId && !promotedThought) throw new RepoError('not_found', 'فکر مبدأ پیدا نشد.');
     if (promotedThought && !opts.reviewedAssumption) {
       if (promotedThought.status !== 'open') throw new RepoError('invalid', 'این فکر قبلاً به نتیجه رسیده است.');
-      if (input.status && input.status !== 'Proposed') throw new RepoError('forbidden', 'فکر فقط می‌تواند دانش پیشنهادی بسازد؛ تأیید با کاربر است.');
+      if (input.status && input.status !== 'Proposed' && !(opts.byHand && input.status === 'Confirmed')) throw new RepoError('forbidden', 'فکر فقط می‌تواند دانش پیشنهادی بسازد؛ تأیید با کاربر است.');
+      if (opts.byHand && promotedThought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
       if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به حقیقت می‌رود.');
       if (promotedThought.kind === 'open_decision' && input.type !== 'Decision') throw new RepoError('invalid', 'تصمیم باز فقط به‌صورت تصمیم به دانش می‌رود.');
       const source = {
@@ -161,7 +164,7 @@ export const objectsMethods = {
       };
       if (!promotedThought.sourceNoteId) { delete source.noteId; delete source.lineKey; }
       // an assumption made into knowledge is a plain fact (a suggestion until she approves it): no fact is ever flagged «فرض»
-      input = { ...input, status: 'Proposed', source };
+      input = { ...input, status: opts.byHand ? 'Confirmed' : 'Proposed', source };
     }
     // a person never claims `Sample`; knowledge made from one of Mabda's example notes is Mabda's example too (sampleIds.ts)
     if (input.provenance === 'Sample') input = { ...input, provenance: 'User Input' };
@@ -172,7 +175,7 @@ export const objectsMethods = {
     this.db.transaction(() => {
       this.insertObject(s, o);
       this.recordChange(s, { objectId: o.id, fromVersion: 0, toVersion: 1, kind: o.provenance === 'Imported' ? 'imported' : 'created', meta, after: { type: o.type, title: o.title, nodeId: o.nodeId, status: o.status }, source: o.source });
-      if (promotedThought && !opts.reviewedAssumption) this.resolveThought(s, promotedThought.id, { objectId: o.id });
+      if (promotedThought && !opts.reviewedAssumption) this.resolveThought(s, promotedThought.id, { objectId: o.id, byHand: opts.byHand });
     })();
     return o;
   },

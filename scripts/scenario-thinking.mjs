@@ -72,7 +72,7 @@ try {
 
     step(`[${width}] convert the assumption: the form is PREFILLED, saved as PROPOSED, flagged, with the note line as its quote`);
     const row = space.locator('li').filter({ hasText: A });
-    await row.getByRole('button', { name: 'پیشنهاد به حقیقت' }).click();
+    await row.getByRole('button', { name: 'به حقیقت' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'ذخیره' }).first().click();
     await page.waitForTimeout(800);
     const st1 = await api('/workspaces/ws_studio/state');

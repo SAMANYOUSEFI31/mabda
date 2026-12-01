@@ -63,7 +63,7 @@ test('every icon is classified: it moves on pointing, or it is still', () => {
   }
 });
 
-test('«وارد کردن» and «خروج» lean in / out, «پیشنهاد به حقیقت» rises: the arrow only', () => {
+test('«وارد کردن» and «خروج» lean in / out, «به حقیقت» rises: the arrow only', () => {
   assert.equal(html('FolderInput').match(/mb-ip--x/g)?.length, 2);
   assert.equal(html('LogOut').match(/mb-ip--x/g)?.length, 2);
   assert.equal(html('BookUp').match(/mb-ip--up/g)?.length, 2);

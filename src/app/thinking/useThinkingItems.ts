@@ -25,7 +25,9 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: 'پیشنهاد شد؛ در صندوق پیشنهادها منتظر تأیید توست.' });
+    // her own act on one thought is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
+    const made = r.object;
+    toast.show({ intent: 'success', message: `«${made.title}» حقیقت شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
   };
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]): Promise<boolean> => {
     if (!item.id) return false;
