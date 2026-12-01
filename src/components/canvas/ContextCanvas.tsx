@@ -1242,12 +1242,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           })()}
           <ContextMenu open={!!ctx} anchor={ctx?.anchor ?? null} at={ctx?.at ?? null} label="منوی کارت" onClose={() => setCtx(null)}
             items={mctx ? ([
-                ['انتخاب و روشن کردن اثرگذارها', () => select(mctx.item.id)],
-                ...(mode === 'thinking' && (mctx.item.noteId || mctx.item.thoughtId || mctx.item.objectId) ? [[selSet.has(mctx.item.id) ? 'از انتخاب بردار' : 'به انتخاب اضافه کن', () => select(mctx.item.id, true)]] as Array<[string, () => void]> : []),
+                ['انتخاب', () => select(mctx.item.id)],
+                ...(mode === 'thinking' && (mctx.item.noteId || mctx.item.thoughtId || mctx.item.objectId) ? [[selSet.has(mctx.item.id) ? 'برداشتن از انتخاب' : 'افزودن به انتخاب', () => select(mctx.item.id, true)]] as Array<[string, () => void]> : []),
                 ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جا کن به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
                 ...(mctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(mctx.item.objectId!)]] as Array<[string, () => void]> : []),
-                ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'از بوم فکر بردار' : 'بگذار در بوم فکر', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
-                ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به حقیقت', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش از این فکر', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
+                ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'برداشتن از بوم' : 'گذاشتن روی بوم', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
+                ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به حقیقت', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
               ] as Array<[string, () => void]>).map(([label, fn]) => ({ label, onSelect: fn })) : []} />
           {inspectorOpen && (floating || phoneSheet) && inspector}
         </div>
