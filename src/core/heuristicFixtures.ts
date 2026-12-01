@@ -69,7 +69,8 @@ export const ASK_ONLY: string[] = ['هیچ‌وقت دیر نمی‌رسیم.', 
 
 /** two thoughts (or a thought and a truth) and whether the second really is a duplicate of the first */
 export const DUPLICATE_PAIRS: Array<[string, string, boolean]> = [
-  ['جلسهٔ هفتگی دوشنبه‌هاست', 'جلسه هفتگی دوشنبه ها است', true],
+  // «هاست» = «ها است» only most of the time («هاست» is also «host»): not read as the same (2026-12-01, exact over broad)
+  ['جلسهٔ هفتگی دوشنبه‌هاست', 'جلسه هفتگی دوشنبه ها است', false],
   ['به بادام‌زمینی حساسیت دارم.', 'به بادام زمینی حساسیت دارم', true],
   ['قیمت بسته را بالا ببریم؟', 'قیمت بسته را بالا ببریم', true],
   // the same claim with a phrase moved: a person sees it, rules cannot tell it from «کتاب علی را / کتاب را علی» (2026-12-01): not said

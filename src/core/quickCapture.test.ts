@@ -57,7 +57,9 @@ test('«the same statement» (the same words in the same order; any punctuation 
   // a moved phrase: which reorderings keep a meaning is a question of meaning («کتاب علی را به سارا داد / کتاب را علی به سارا داد»)
   assert.equal(findNearDuplicate('برای سارا گزارش را بفرستم', [th('t4', 'گزارش را برای سارا بفرستم')], []), null, 'a moved phrase is not called the same');
   assert.equal(findNearDuplicate('کتاب را علی به سارا داد', [th('t5', 'کتاب علی را به سارا داد')], []), null);
-  assert.equal(findNearDuplicate('کتابها را مرتب کنیم', [th('t6', 'کتاب‌ها را مرتب کنیم')], [])?.id, 't6', 'one word, three spellings');
+  assert.equal(findNearDuplicate('کتاب ها را مرتب کنیم', [th('t6', 'کتاب‌ها را مرتب کنیم')], [])?.id ?? findExactDuplicate('کتاب ها را مرتب کنیم', [th('t6', 'کتاب‌ها را مرتب کنیم')], [])?.id, 't6', 'a half-space is a space');
+  // joined is another spelling that rules cannot tell from another word («تن‌ها / تنها»): not called the same
+  assert.equal(findNearDuplicate('تنها خسته‌ایم امروز', [th('t7', 'تن‌ها خسته‌ایم امروز')], []), null);
   assert.equal(findNearDuplicate('قیمت ۲۰ میلیون تومان', [], objects), null, 'an exact one is the exact check, not this');
   assert.equal(findNearDuplicate('قیمت ۲۰ میلیون', [], objects), null, 'a word less is another sentence: never «maybe»');
   assert.equal(findNearDuplicate('قیمت ۳۰ میلیون تومان', [], objects), null, 'another number is another fact');

@@ -42,16 +42,13 @@ export function findExactDuplicate(text: string, thoughts: Thought[], objects: C
 }
 
 /**
- * the words of a text in their order, as one spelling: the fold already makes «ي/ی»، «ك/ک»، digits, diacritics and a half-space the
- * same; here a plural suffix written apart, with a half-space or joined («کتاب‌ها / کتاب ها / کتابها») is glued back to its word, so
- * the three spellings of one word are one word. Nothing else is touched: no word is dropped and none is cut, so «پنجشنبه» and
- * «پنجشنبه‌ها» (this Thursday, every Thursday), a negation, «یا» against «و», or another number are never «the same words».
+ * the words of a text in their order, after the fold only (ي/ی، ك/ک، digits, diacritics, a half-space written as a space: one letter
+ * or one space written two ways, exact by Unicode). Nothing is joined, dropped or cut. Joining «کتاب ها» to «کتابها» was tried and
+ * is not exact: «تن‌ها» (bodies) and «تنها» (alone) are two words; reading «هاست» as «ها است» is not either («هاست» is also «host»).
+ * So «پنجشنبه» / «پنجشنبه‌ها», a negation, «یا» against «و», another number, or another spelling of a suffix is never «the same».
  */
 const SUFFIX = new Set(['ها', 'های', 'هایی', 'هایش', 'هایمان']);
-/** «دوشنبه‌هاست» is «دوشنبه‌ها است» written short (the copula after «ها»): one more spelling of the same words */
-const seq = (text: string): string[] => normalizeForDuplicate(text).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean)
-  .flatMap((w) => (w === 'هاست' ? ['ها', 'است'] : [w]))
-  .reduce<string[]>((out, w) => { if (SUFFIX.has(w) && out.length) out[out.length - 1] += w; else out.push(w); return out; }, []);
+const seq = (text: string): string[] => normalizeForDuplicate(text).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean);
 const eqArr = (a: string[], b: string[]) => a.length === b.length && a.every((w, i) => w === b[i]);
 
 /**
