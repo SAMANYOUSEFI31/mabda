@@ -18,9 +18,9 @@ test('کوتاه‌کردن مسیر برای موبایل: اول، …، دو 
   assert.equal(abbreviate(pathTo(nodes, 'b')).hidden.length, 0);
 });
 
-test('خلاصهٔ زیربخش‌ها روی کل زیردرخت شمرده می‌شود، نه فقط فرزند مستقیم', () => {
+test('خلاصهٔ زیربخش‌ها روی کل زیردرخت شمرده می‌شود؛ فکرِ باز همان شمارش فضای فکر برای آن زیربخش است', () => {
   const objs = [ob('1', 'b'), ob('2', 'c'), ob('3', 'd'), ob('4', 'd', { status: 'Proposed' }), ob('5', 'z')];
-  const [s] = childSummaries(nodes, objs, new Map([['d', 2]]), new Set(['3']), 'a');
+  const [s] = childSummaries(nodes, objs, (id) => (id === 'b' ? 2 : 0), new Set(['3']), 'a');
   assert.deepEqual([s.node.id, s.knowledge, s.openThoughts, s.stale, s.subSections], ['b', 3, 2, 1, 2]);
 });
 

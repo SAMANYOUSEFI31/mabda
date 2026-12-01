@@ -14,6 +14,7 @@ import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
+import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { firstSteps } from '../../core/spaceTemplates';
 import { Button, Card, EmptyState, IconButton, Menu, PageHead } from '../../ui';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -23,19 +24,22 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ChangesPanel = lazyNamed(() => import('../../components/knowledge/ChangesPanel'), 'ChangesPanel');
 
-export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setWeeklyOpen' | 'stale' |  'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
+export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setWeeklyOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
-  const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the same thoughts the thinking space lists (thoughtItem drops one without a kind), so the counts agree
-  const count = spaceTally(workspaceContexts, openThoughts.length);
+export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale, thinking,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
+  const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
+  // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
+  const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes })());
+  const count = spaceTally(workspaceContexts, thoughtCount);
   // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
-    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
-    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
+    // a state that is one group of «منتظر تو» lands on that group
+    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); } },
+    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); } },
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace(undefined, ['idea', 'question', 'assumption', 'open_decision']) },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
@@ -134,7 +138,13 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
               truthCount={count.truth}
               tally={stateRows}
               thoughts={openThoughts.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((t) => ({ id: t.id, text: t.text, at: t.createdAt }))}
-              openThoughtCount={openThoughts.length}
+              openThoughtCount={thoughtCount}
+              notes={(() => {
+                // the newest note's section, opened with its notes shown (the same way search opens a note)
+                const list = data?.notes ?? [];
+                const newest = list.reduce<typeof list[number] | undefined>((a, n) => (!a || n.createdAt > a.createdAt ? n : a), undefined);
+                return newest ? { count: list.length, onOpen: () => { setActiveTab('context'); setContextViewMode('doc'); setFocusNotes({ nodeId: newest.nodeId, n: Date.now() }); revealWhenThere(`node-${newest.nodeId}`); } } : undefined;
+              })()}
               onOpenThinking={() => openThinkingSpace()}
               // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
               // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions.md §۴۹)

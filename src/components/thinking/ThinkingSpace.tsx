@@ -14,7 +14,7 @@ import { thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE } from '../../ui';
+import { Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE, Tag } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
@@ -196,6 +196,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       </>}
 
       <div className="flex flex-col gap-stack-lg">
+      {/* what is filtered stays in sight above the list it narrows, each one removable on its own (Material filter chips, Gmail's
+          search chips): arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the
+          other thoughts were hidden, not gone (Nielsen 1) */}
+      {!nothingYet && activeFilters > 0 && (
+        <div className="flex flex-wrap items-center gap-inline-xs" role="group" aria-label="فیلترهای فعال" data-testid="thinking-active-filters">
+          {kinds.map((k) => <Tag key={k} onRemove={() => toggleKind(k)} removeLabel="برداشتن فیلتر">{KINDS.find((c) => c.id === k)?.label ?? k}</Tag>)}
+          {p.nodeId && <Tag onRemove={() => p.onNodeChange(undefined)} removeLabel="برداشتن فیلتر">{nodeLabel(p.nodeId)}</Tag>}
+          {activeFilters > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+        </div>
+      )}
       {p.lead}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
@@ -211,7 +221,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}
           {/* a working assumption whose review date has come: the same three ways as on Home and in the weekly review (§۵۸) */}
           {view.due.length > 0 && (
-            <div className="flex flex-col gap-stack-xs">
+            <div className="flex flex-col gap-stack-xs" id="thinking-due">
               <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
               <p className="body-sm text-text-subtle">رویشان کار می‌کنی؛ حالا بگو درست بود، غلط بود، یا هنوز زود است.</p>
               <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
@@ -220,7 +230,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
               rewrites and the reviews did not; decisions.md §۴۹). The name «منتظر تو» stays: it holds more than proposals */}
           {drafts.length > 0 && (
-            <div className="flex flex-col gap-stack-xs">
+            <div className="flex flex-col gap-stack-xs" id="thinking-drafts">
               <h3 className="headline text-text-default">تغییرها ({formatNumber(drafts.length)})</h3>
               <p className="body-sm text-text-subtle">متن تازه برای حقیقتی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.</p>
             </div>
@@ -241,8 +251,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               </div>
             </Card>
           ))}
-          {proposalsHere.length > 0 && <ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} nodes={p.nodes} keepOrder nested hints={proposalHints} />}
-          {reviews.length > 0 && <h3 className="headline text-text-default">نیاز به بازبینی ({formatNumber(reviews.length)})</h3>}
+          {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
+          {reviews.length > 0 && <h3 id="thinking-reviews" className="headline text-text-default">نیاز به بازبینی ({formatNumber(reviews.length)})</h3>}
           {reviews.length > 0 && (
             <ul className="flex flex-col gap-stack-xs" aria-label="نیاز به بازبینی">
               {reviews.map((o) => (

@@ -12,6 +12,8 @@ import React, { startTransition, useEffect, useMemo, useRef, useState } from 're
 import { conflictPartners, displayState } from '../../core/displayState';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
 import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
+import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
+import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, sectionPath, treeIndent , labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
@@ -21,6 +23,9 @@ import type { NodeDialogState } from '../structure/NodeDialogs';
 import { NodeNotes } from '../thinking/NodeNotes';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
+
+/** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): over its whole sub-tree */
+export interface SectionCounts { thoughts: number; waiting: number }
 
 interface ContextTreeDocViewProps {
   /** show the superseded truths too (the page's «⋯ › نمایش گذشته‌ها») */
@@ -46,13 +51,14 @@ interface ContextTreeDocViewProps {
   onNodeAction: (state: NonNullable<NodeDialogState>) => void;
   onChatWithNode: (nodeId: string) => void;
   onReadNode: (nodeId: string) => void;
-  openCounts?: Map<string, number>;
+  openCounts?: Map<string, SectionCounts>;
   onShowEffect: (nodeId: string) => void;
   /** how many things are in force at a node (own, from above, everywhere) — the summary sentence */
   effectCount: (nodeId: string) => number;
-  /** how many thoughts and waiting suggestions this node has («۳ فکر باز») */
-  openCount: (nodeId: string) => number;
-  onOpenThinking: (nodeId: string) => void;
+  /** what of this section (its whole sub-tree) is still in «فکر»: its open thoughts, and what waits for her decision */
+  openCount: (nodeId: string) => SectionCounts;
+  /** opens «فکر» on this section with the kinds a counter counted, so it lists exactly that */
+  onOpenThinking: (nodeId: string, kinds?: SpaceKind[]) => void;
   onNewThought: (nodeId: string) => void;
   onSplitNote: (noteId: string) => Promise<void>;
   /** grey examples (starter / template): displayed, never part of knowledge */
@@ -170,6 +176,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
     const notesOpen = openNotes.has(node.id);
+    const open = props.openCount(node.id);
     // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
@@ -261,10 +268,13 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
 
             {/* the truth stays clean: what is still a thought or a suggestion is NOT listed here — one calm counter opens it in the thinking space,
                 where it is already filtered to this node. The raw notes of the node are one closed click away. */}
-            {(props.openCount(node.id) > 0 || nodeNotes.length > 0 || notesOpen) && (
+            {(open.thoughts > 0 || open.waiting > 0 || nodeNotes.length > 0 || notesOpen) && (
               <section className="flex flex-col gap-stack-sm" aria-label={`فکر و یادداشتِ ${node.label}`}>
                 <div className="flex flex-wrap items-center gap-inline-xs">
-                  {props.openCount(node.id) > 0 && <Button size="sm" variant="ghost" iconStart="Lightbulb" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id)}>{formatNumber(props.openCount(node.id))} فکر باز</Button>}
+                  {/* each number opens «فکر» on this section with exactly what it counted: «فکر باز» was the node's thoughts AND its
+                      proposals, and opened the sub-tree with contradictions too (a root's «۱ فکر باز» listed 23 items) */}
+                  {open.thoughts > 0 && <Button size="sm" variant="ghost" iconStart="Lightbulb" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id, THOUGHT_SPACE_KINDS)}>{formatNumber(open.thoughts)} فکر باز</Button>}
+                  {open.waiting > 0 && <Button size="sm" variant="ghost" iconStart="Inbox" data-testid="open-waiting" onClick={() => props.onOpenThinking(node.id, ['waiting'])}>{formatNumber(open.waiting)} منتظر تو</Button>}
                   {(nodeNotes.length > 0 || notesOpen) && <Button size="sm" variant="ghost" iconStart="StickyNote" aria-expanded={notesOpen} onClick={() => toggleNotes(node.id)}>یادداشت‌ها ({formatNumber(nodeNotes.length)})</Button>}
                 </div>
                 {notesOpen && (
@@ -308,7 +318,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         )}
 
         {focused
-          ? (kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, props.openCounts ?? new Map(), props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />)
+          ? (kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, (id) => props.openCounts?.get(id)?.thoughts ?? 0, props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />)
           : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
       </section>
     );

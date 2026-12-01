@@ -20,14 +20,6 @@ export function useThinkingItems(p: AppCoreScope) {
   const { attempt, data, nodes, patch, setAiRequest, toast, wid, workspaceContexts } = p;
   // ── thinking items (derived from note lines; src/core/thinkingMarkers.ts) ──
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
-  /** «N فکر باز» per node: open thoughts + what waits for approval (one pass, not one per node) */
-  const openCounts = useMemo(() => {
-    const m = new Map<string, number>();
-    const v = thinkingSpace({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes });
-    for (const w of v.waiting) m.set(w.object.nodeId, (m.get(w.object.nodeId) ?? 0) + 1);
-    for (const t of [...v.due, ...v.thoughts]) m.set(t.nodeId, (m.get(t.nodeId) ?? 0) + 1);
-    return m;
-  }, [workspaceContexts, data?.notes, nodes, thinking]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
     if (!item.id) return;
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
@@ -125,5 +117,5 @@ export function useThinkingItems(p: AppCoreScope) {
   // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions.md §۵۸)
   const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
-  return { thinking, openCounts, handleSetAsideThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
+  return { thinking, handleSetAsideThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
 }

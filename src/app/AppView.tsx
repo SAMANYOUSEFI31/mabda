@@ -60,7 +60,7 @@ export function AppView(p: AppScope) {
   // patterns.md §5: while another space is coming, the page she was on stays (still, not dimmed, not clickable); a failure shows in its place
   const switching = ready.data.workspace.id !== ready.currentWorkspaceId;
   return (
-    <AppShell {...ready} dialogs={<AppDialogs {...ready} />}>
+    <AppShell {...ready} dialogs={<AppDialogs {...ready} />} onOwnSpace={sampleFirst && p.liveWorkspaces.every((w) => w.isDemo) ? () => setSampleFirst(false) : undefined}>
       {p.loadError ? (
         <ErrorState
           title="این فضا باز نشد"

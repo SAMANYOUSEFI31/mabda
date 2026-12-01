@@ -50,17 +50,50 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
   return (input.thoughts ?? thinkingOf(input.notes)).filter((i) => i.status !== 'resolved' && !convertedTo(i, input.objects));
 }
 
+type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number };
+
+const waitingOf = (objects: ContextObject[]): WaitingItem[] => [
+  ...objects.filter((o) => live(o) && o.status === 'Proposed').map((o) => ({ type: 'proposal' as const, object: o })),
+  ...objects.filter((o) => live(o) && o.status === 'Needs Review').map((o) => ({ type: 'review' as const, object: o })),
+  ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
+];
+const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today; };
+
+/**
+ * THE counts of the thinking space in a section (its whole sub-tree; no section = the whole space), whatever kind is picked: what
+ * its chips say, and what every «N فکر باز» / «N منتظر تو» elsewhere says before opening it with that section and those kinds. One
+ * rule, so a number can never promise a different set than the page it opens (a section's «۱ فکر باز» opened 23 items: the
+ * counter counted the node alone and its proposals as «فکر», the page showed the sub-tree and the contradictions too).
+ * Returns a counter for many sections at once (the lists are read once, not once per section).
+ */
+export function spaceCounter(input: SpaceInput): (nodeId?: string) => Record<SpaceKind, number> {
+  const { objects, nodes } = input;
+  const waitingAll = waitingOf(objects);
+  const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects });
+  const isDue = dueTest(input.now);
+  return (nodeId) => {
+    const ids = nodeId ? new Set(subtreeIds(nodes, nodeId)) : null;
+    const inNode = (id: string) => !ids || ids.has(id);
+    const scoped = thoughtsAll.filter((t) => !ids || thoughtInScope(t, ids, objects, nodes));
+    return {
+      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + (input.contradictions ?? []).filter((c) => inNode(c.itemA.nodeId) || inNode(c.itemB.nodeId)).length + scoped.filter(isDue).length,
+      idea: scoped.filter((t) => t.kind === 'idea').length,
+      question: scoped.filter((t) => t.kind === 'question').length,
+      assumption: scoped.filter((t) => t.kind === 'assumption').length,
+      open_decision: scoped.filter((t) => t.kind === 'open_decision').length,
+    };
+  };
+}
+/** the kinds that are a thought (not «منتظر تو»): what «N فکر باز» counts and opens */
+export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption', 'open_decision'];
+export const thoughtTotal = (c: Record<SpaceKind, number>): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], 0);
+
 /** the three lists, filtered by kind and by node (a node's whole sub-tree) */
 export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number }, filter: SpaceFilter = {}): SpaceView {
   const { objects, notes, nodes } = input;
-  const waitingAll: WaitingItem[] = [
-    ...objects.filter((o) => live(o) && o.status === 'Proposed').map((o) => ({ type: 'proposal' as const, object: o })),
-    ...objects.filter((o) => live(o) && o.status === 'Needs Review').map((o) => ({ type: 'review' as const, object: o })),
-    ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
-  ];
+  const waitingAll = waitingOf(objects);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes, objects });
-  const today = tehranDay(input.now ?? new Date());
-  const isDue = (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today;
+  const isDue = dueTest(input.now);
   const ids = filter.nodeId ? new Set(subtreeIds(nodes, filter.nodeId)) : null;
   const inNode = (id: string) => !ids || ids.has(id);
   // a thought is also in the view of every section / knowledge it names with @«…» (its «دربارهٔ»), not only its home
@@ -89,13 +122,7 @@ export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Not
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
     thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind) && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
-    counts: {
-      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + contradictionsScoped.length + thoughtsScoped.filter(isDue).length,
-      idea: thoughtsScoped.filter((t) => t.kind === 'idea').length,
-      question: thoughtsScoped.filter((t) => t.kind === 'question').length,
-      assumption: thoughtsScoped.filter((t) => t.kind === 'assumption').length,
-      open_decision: thoughtsScoped.filter((t) => t.kind === 'open_decision').length,
-    },
+    counts: spaceCounter(input)(filter.nodeId),
   };
 }
 
