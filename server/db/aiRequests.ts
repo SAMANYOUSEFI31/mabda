@@ -12,6 +12,8 @@ export interface AiRequestOptions {
   scopeNodeIds?: string[];
   /** the sub-sections of the picked sections are read too (default: yes — the same rule as the node chat and the audit's gaps) */
   withChildren?: boolean;
+  /** a saved pack's dimensions, when the request starts from it */
+  facets?: string[];
   tokenBudget?: number;
   extraIds?: string[];
   focusObjectId?: string;
@@ -34,7 +36,7 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   const scopeNodeIds = [...new Set([...(o.scopeNodeIds ?? []), ...(o.scopeNodeId ? [o.scopeNodeId] : [])])].filter((id) => nodes.some((n) => n.id === id));
   const specs = [...repo.listSpecs(s), ...enabledBuiltInSpecs(ws)];
   return buildAiRequest({
-    kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
+    kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
     relationships: repo.listRelationships(s), now, extraIds: o.extraIds, focusObjectId: o.focusObjectId, packId: o.packId,
     thoughts: availableThoughts.map(({ id, kind, text, nodeId }) => ({ id, kind, text, nodeId })),
     changes: o.kind === 'change_review' ? repo.listChanges(s) : undefined,

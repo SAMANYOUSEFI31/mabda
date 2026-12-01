@@ -12,7 +12,7 @@ import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
-import { NodePickerField } from '../structure/NodePicker';
+import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
 
 const NO_SECTION = [{ value: '', label: 'بدون بخش مشخص' }];
@@ -79,7 +79,8 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                     <Button type="button" size="sm" variant="secondary" onClick={() => setKind((m) => ({ ...m, [l.id]: l.ask!.type }))}>{TYPE_CHIP_FA[l.ask.type]}</Button>
                   </p>
                 )}
-                <NodePickerField label="کجا برود؟" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
+                {/* the row goes where «کجا بروند؟» says until she changes this one row: a chip, not a second field (ThoughtBatchRows) */}
+                <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
               </li>
             ))}
           </ul>

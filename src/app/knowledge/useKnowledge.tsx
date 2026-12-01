@@ -60,7 +60,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     }
   };
 
-  const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean }): Promise<ContextObject | undefined> => {
+  const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }): Promise<ContextObject | undefined> => {
     const existing = draft.id ? workspaceContexts.find((o) => o.id === draft.id) : undefined;
     if (existing) {
       const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
@@ -84,7 +84,8 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
     track('action.record');
     // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
-    toast.show({ intent: 'success', message: `${r.object.status === 'Confirmed' ? 'حقیقت' : 'پیشنهاد'} ثبت شد؛ در «حقیقت» می‌بینی‌اش.`, duration: 7000, action: { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) } });
+    // quiet while «ثبت پشت‌سرهم» keeps the box open: its footer counts what was saved (the same as «افزودن ← فکر», §۴۸)
+    if (!opts?.quiet) toast.show({ intent: 'success', message: `${r.object.status === 'Confirmed' ? 'حقیقت' : 'پیشنهاد'} ثبت شد؛ در «حقیقت» می‌بینی‌اش.`, duration: 7000, action: { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) } });
     return r.object;
   };
 

@@ -8,13 +8,16 @@ import type { ContextObject, Thought, TreeNode } from '../../types';
 import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
 import { composeThought, guessThoughtKind, THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { Button, Dialog, IconButton, SegmentedControl, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
 import { THOUGHT_WORD, defaultSplit, hasSeveralLines, relabel, thoughtLabel } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
-import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
+import { insertSoftBreak } from '../../core/batchLines';
+import { NO_ROW_EDITS, ThoughtBatchRows, pickedRows } from './ThoughtBatchRows';
+import type { ThoughtRowEdits } from './ThoughtBatchRows';
+import { useContinuous } from '../shared/continuousAdd';
 import type { NotePayload } from '../../core/thoughtBatch';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { AboutPicker } from './AboutPicker';
@@ -56,23 +59,26 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
     const ta = box.current?.querySelector('textarea');
     const at = ta ? ta.selectionStart : text.length;
     const r = insertSoftBreak(text, at, ta ? ta.selectionEnd : at);
-    setText(r.value); setDropped(new Set());
+    setText(r.value); clearDropped();
     requestAnimationFrame(() => { const t = box.current?.querySelector('textarea'); if (t) { t.focus(); t.setSelectionRange(r.caret, r.caret); } });
   };
   const tokens = about.map((t) => aboutToken(t.label)).join(' ');
   // batch preview: the default kind for lines no rule decided, and per-line changes (kept by the line's position in the text)
   const [defKind, setDefKind] = useState<ThinkingKind>('idea');
-  const [lineKind, setLineKind] = useState<Record<number, ThinkingKind>>({});
-  const [lineNode, setLineNode] = useState<Record<number, string>>({});
-  const [dropped, setDropped] = useState<Set<number>>(new Set());
+  const [edits, setEdits] = useState<ThoughtRowEdits>(NO_ROW_EDITS);
+  const clearDropped = () => setEdits((e) => (e.dropped.size ? { ...e, dropped: new Set() } : e));
   const [mode, setMode] = useState<SplitMode | null>(null);
-  useEffect(() => { if (open) { setMode(null); setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setLineKind({}); setLineNode({}); setDropped(new Set()); } }, [open, nodeId, initialKind, initialAbout, initialText]);
+  // «ثبت پشت‌سرهم»: the same preference as every other «افزودن» (continuousAdd.ts); the count of what was saved sits by it
+  const [continuous, setContinuous] = useContinuous();
+  const [saved, setSaved] = useState(0);
+  const fresh = () => { setMode(null); setText(''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setDefKind('idea'); setEdits(NO_ROW_EDITS); };
+  useEffect(() => { if (open) { setMode(null); setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setEdits(NO_ROW_EDITS); setSaved(0); } }, [open, nodeId, initialKind, initialAbout, initialText]);
   // several lines are never split out of sight: a visible choice, preset from explicit signs only (typedKind.ts)
   const several = !!onSaveMany && hasSeveralLines(text);
   const splitMode: SplitMode = several ? (mode ?? defaultSplit(text)) : 'one';
   const parsed = splitMode !== 'one' ? parseThoughtBatch(text, defKind, splitMode) : [];
   const batch = parsed.length > 1;
-  const lines = batch ? parsed.filter((l) => !dropped.has(l.id)) : [];
+  const rows = batch ? pickedRows(parsed, edits, node) : [];
   // «فرض: …» says the kind by typing; a kind she chose (or the box was opened with) still wins
   const typed = thoughtLabel(text);
   // a kind given on opening (initialKind) is chosen: this effect runs in the same commit as the opening one, before `touched` is true, and used to overwrite it with the guess from the still-empty text
@@ -80,24 +86,30 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
 
   const save = async () => {
     if (busy) return; // a second Ctrl/⌘+Enter while saving: the button is disabled then, the shortcut must be too
+    // closing, or — with «ثبت پشت‌سرهم» — an empty box for the next one, in the same place and about the same things
+    const done = (n: number) => { if (continuous) { setSaved((c) => c + n); fresh(); } else onClose(); };
     if (batch && onSaveMany) {
-      const notes = composeThoughtBatch(lines.map((l) => ({ text: `${l.text} ${tokens}`.trim(), kind: lineKind[l.id] ?? l.kind, nodeId: lineNode[l.id] ?? node })));
+      const notes = composeThoughtBatch(rows.map((r) => ({ ...r, text: `${r.text} ${tokens}`.trim() })));
       if (!notes.length) return;
       setBusy(true);
-      try { await onSaveMany(notes, lines.length); onClose(); } finally { setBusy(false); }
+      try { if ((await onSaveMany(notes, rows.length)) !== false) done(rows.length); } finally { setBusy(false); }
       return;
     }
     const own = typed ? typed.rest : text;
     const content = composeThought(tokens ? `${own.trim()} ${tokens}` : own, kind);
     if (!content) return;
     setBusy(true);
-    try { await onSave(node, content); onClose(); } finally { setBusy(false); }
+    try { if ((await onSave(node, content)) !== false) done(1); } finally { setBusy(false); }
   };
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog
       open={open} onClose={onClose} size="md" title="افزودن فکر"
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && lines.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `ذخیرهٔ ${formatNumber(lines.length)} فکر` : 'ذخیره'}</Button></>}
+      // × / Esc with words she wrote asks first, like every other «افزودن» (it closed and lost them)
+      dirty={!!text.trim() && text !== (initialText ?? '')}
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
+        <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
+          <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
@@ -105,36 +117,16 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); setDropped(new Set()); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
+        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
         </div>
-        {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="thought" />}
+        {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); clearDropped(); }} text={text} unit="thought" />}
         {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         {!batch && !touched && text.trim() && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
         {batch && <SegmentedControl label="نوع بقیه" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
         <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !batch} />
-        {batch && (
-          <div className="flex flex-col gap-stack-sm" data-testid="thought-batch-preview">
-            <p className="sr-only" aria-live="polite">{formatNumber(lines.length)} فکر</p>
-            <ul className="flex flex-col gap-stack-sm">
-              {lines.map((l) => (
-                <li key={l.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised p-inset-sm">
-                  <div className="flex items-start justify-between gap-inline-sm">
-                    <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">{l.text}</p>
-                    <IconButton icon="X" label={`برداشتن «${l.text.slice(0, 30)}»`} onClick={() => setDropped((d) => new Set(d).add(l.id))} />
-                  </div>
-                  <div className="flex flex-wrap gap-inline-xs">
-                    {splitMode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setText((t) => joinToPrevious(t, l.id))}>به قبلی بچسبان</Button>}
-                    {splitMode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => setText((t) => splitFromPrevious(t, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
-                  </div>
-                  <SegmentedControl label="نوع" value={lineKind[l.id] ?? l.kind} onChange={(v) => setLineKind((m) => ({ ...m, [l.id]: v as ThinkingKind }))} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-                  <NodePickerField label="کجا برود؟" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+        {batch && <ThoughtBatchRows lines={parsed} edits={edits} onEdits={setEdits} sharedNode={node} nodes={nodes} extra={[{ value: '', label: 'بدون بخش مشخص' }]} mode={splitMode} text={text} onText={(t) => { setText(t); clearDropped(); }} />}
       </div>
     </Dialog>
   );

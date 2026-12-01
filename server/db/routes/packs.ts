@@ -53,6 +53,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
       tokenBudget: typeof b.tokenBudget === 'number' ? b.tokenBudget : undefined,
       extraIds: Array.isArray(b.extraIds) ? b.extraIds.filter((x): x is string => typeof x === 'string').slice(0, 200) : undefined, packId: wanted,
       thoughtIds,
+      facets: Array.isArray(b.facets) ? b.facets.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20) : undefined,
     }, clock());
     // the line is optional (decisions.md §۲۴): without it the record is named by where it is about, like a saved pack is
     const scopeIds = Array.isArray(b.scopeNodeIds) ? b.scopeNodeIds.filter((x): x is string => typeof x === 'string').slice(0, 40) : typeof b.scopeNodeId === 'string' && b.scopeNodeId ? [b.scopeNodeId] : [];
@@ -60,7 +61,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     // what was asked, kept with the record so «درخواست دوباره» opens the same request (kind, line, sections), not an empty one
     // «درخواست دوباره» of an output: the answer is offered as an update of that output (only one of this space's own)
     const replaces = typeof b.replaces === 'string' && repo.getDeliverable(s, b.replaces) ? b.replaces : undefined;
-    const spec = { kind: b.kind, request, scopeNodeIds: scopeIds, withChildren: typeof b.withChildren === 'boolean' ? b.withChildren : undefined, extraIds: Array.isArray(b.extraIds) ? b.extraIds.filter((x): x is string => typeof x === 'string').slice(0, 200) : [], ...(replaces ? { replaces } : {}) };
+    const spec = { kind: b.kind, request, scopeNodeIds: scopeIds, withChildren: typeof b.withChildren === 'boolean' ? b.withChildren : undefined, ...(Array.isArray(b.facets) && b.facets.length ? { facets: b.facets.filter((x): x is string => typeof x === 'string').slice(0, 20) } : {}), extraIds: Array.isArray(b.extraIds) ? b.extraIds.filter((x): x is string => typeof x === 'string').slice(0, 200) : [], ...(replaces ? { replaces } : {}) };
     if (record && !repo.getPack(s, wanted)) repo.savePack(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, wanted);
     res.json({ ...r, packId: wanted, recorded: record });
   }));
