@@ -693,6 +693,41 @@ try {
     await ctx.close();
   }
 
+  step('layout.md «اسکرول و نوار اسکرول» · one bar at a time (goal: a bar says where THIS box is; scrolling one box never lights another), and a box\'s track never runs beside a head pinned inside it');
+  {
+    const { ctx, page } = await open(1280, 720);
+    await sample(page);
+    await nav(page, 'حقیقت');
+    await radio(page, 'سند');
+    await guard('scrolling the page lights the page\'s bar only, not the document outline\'s', async () => {
+      await page.waitForFunction(() => { const o = document.querySelector('.doc-outline'); return o && !o.hasAttribute('data-scrolling'); }, null, { timeout: 4000 });
+      await page.mouse.move(300, 400); await page.mouse.wheel(0, 400);
+      await page.waitForFunction(() => document.documentElement.hasAttribute('data-scrolling'));
+      // a bar is drawn when its box is marked, or (any engine that colours bars by inheritance) when its colour is not transparent
+      const lit = await page.evaluate(() => [document.documentElement, ...document.querySelectorAll('.doc-outline, .mb-sidebar__nav')].filter((e) => e.matches('[data-scrolling], [data-scroll-near]') || !/^(auto|rgba\(0, 0, 0, 0\)|transparent)/.test(getComputedStyle(e).scrollbarColor)).map((e) => e.tagName + '.' + e.className));
+      assert.deepEqual(lit, ['HTML.'], `lit: ${lit.join(', ')}`);
+    });
+    await page.getByRole('button', { name: 'افزودن' }).first().click();
+    await page.getByRole('dialog').locator('button[aria-haspopup=dialog]').first().click();
+    const p = page.locator('.mb-anchored').first();
+    await p.waitFor();
+    for (let i = 0; i < 10 && !(await p.evaluate((e) => e.scrollHeight > e.clientHeight + 1)); i++) {
+      const tw = p.locator('[role=treeitem][aria-expanded=false] .mb-nodepicker__twisty').first();
+      if (!(await tw.count())) break;
+      await tw.click(); await settled(page);
+    }
+    await guard('a picker that scrolls: only its bar shows, its track and keyboard stops start under its pinned search', async () => {
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-scrolling'), null, { timeout: 4000 });
+      const b = await p.boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height - 30); await page.mouse.wheel(0, 120);
+      await page.waitForFunction((e) => e.hasAttribute('data-scrolling'), await p.elementHandle());
+      const r = await p.evaluate((e) => ({ page: document.documentElement.hasAttribute('data-scrolling'), track: parseFloat(e.style.getPropertyValue('--track-start')), pad: parseFloat(e.style.scrollPaddingBlockStart), head: e.querySelector('.mb-nodepicker__search').getBoundingClientRect().bottom - e.getBoundingClientRect().top - e.clientTop }));
+      assert.equal(r.page, false, 'the page\'s bar lit while the picker scrolled');
+      assert.ok(Math.abs(r.track - r.head) <= 1 && Math.abs(r.pad - r.head) <= 1, `track ${r.track}, scroll-padding ${r.pad}, head ${r.head}`);
+    });
+    await ctx.close();
+  }
+
   step('§۵۳ PWA · installable');
   await guard('manifest and icons are served', async () => {
     const m = await (await fetch(`${BASE}/manifest.webmanifest`)).json();

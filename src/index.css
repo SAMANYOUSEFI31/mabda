@@ -37,21 +37,40 @@
   .tabular-nums { font-variant-numeric: tabular-nums; }
 }
 
-/* Scrollbars (layout.md «اسکرول و نوار اسکرول»): the place of a bar is always kept, so it never moves the layout; the bar itself is
-   thin and shows while something scrolls, when the pointer is over a scrolling box or near the page's bar, and for a moment after
-   a page opens (src/ui/scrollbars.ts). Its color is the input border (3:1 on the paper, both themes). Touch and forced colors keep
-   the system's own bars. */
-:root { --scroll-thumb: transparent; }
-:root[data-scrolling], :root[data-scroll-near] { --scroll-thumb: var(--border-input); }
+/* Scrollbars (layout.md «اسکرول و نوار اسکرول»). One bar for every scroller, drawn by us only where a mouse or trackpad is the
+   pointer; touch screens and forced colors keep the system's own bars (overlay, shown while scrolling, the platform's look).
+   - Place: the page's and a dialog body's bar keep their place (scrollbar-gutter), so a bar never moves the layout.
+   - When: a scroller's bar is drawn only for THAT scroller (src/ui/scrollbars.ts sets data-scrolling / data-scroll-near on the one
+     box): while it scrolls (any device), while the pointer is over it (a box inside the page) or near the page's own edge, and once
+     when it appears with more than fits (a page opening, a dialog or menu opening). Scrolling one box never lights another.
+   - Track: never beside a head pinned inside the box (a menu's or picker's search) and never in a rounded corner: it starts and
+     ends at --track-start / --track-end (measured by scrollbars.ts).
+   - Look: a rounded thumb inside a 12px lane, the input border colour (3:1 on every surface, both themes); a little wider and
+     darker under the pointer and while dragged. No arrow buttons, no track colour.
+   Chromium and Safari draw it from ::-webkit-scrollbar (which they ignore once scrollbar-color is set, so that is kept for the
+   others); Firefox gets the standard thin bar in the same colour, with no track inset (it has no way to say one). */
 @media (min-width: 768px), (pointer: fine) { html { scrollbar-gutter: stable; } } /* phones draw overlay bars that take no room; a narrow desk window (or 200% zoom) still has a classic bar */
-* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-:where(.mb-dialog__body, .mb-sidebar__nav, .mb-table-wrap, pre, [data-scroll-x], [role=listbox], [role=menu], .doc-outline):hover { --scroll-thumb: var(--border-input); }
 .mb-dialog__body { scrollbar-gutter: stable; }
 /* the sidebar's rows keep the search field's width: no gutter is held for a bar that only appears in a very short window
    (shared edges, Gestalt). When it does appear, the rows narrow once by its width; nothing else moves. */
 .mb-sidebar__nav { scrollbar-gutter: auto; }
-@media (hover: none) { * { scrollbar-color: auto; } }
-@media (forced-colors: active) { * { scrollbar-color: auto; } }
+@media (hover: hover) and (pointer: fine) and (not (forced-colors: active)) {
+  ::-webkit-scrollbar { inline-size: var(--space-3); block-size: var(--space-3); background: transparent; }
+  ::-webkit-scrollbar-track { background: transparent; margin-block: var(--track-start, 0px) var(--track-end, 0px); }
+  ::-webkit-scrollbar-track:horizontal { margin-block: 0; margin-inline: var(--track-start, 0px) var(--track-end, 0px); }
+  ::-webkit-scrollbar-corner, ::-webkit-resizer { background: transparent; }
+  ::-webkit-scrollbar-button { display: none; }
+  ::-webkit-scrollbar-thumb { background: transparent; border: calc(var(--space-1) * .75) solid transparent; background-clip: padding-box; border-radius: var(--radius-full); min-block-size: var(--space-8); min-inline-size: var(--space-8); }
+  /* the page's own bar: Chromium styles the window's bar from <body> (its overflow-x is what reached the window), so the root's
+     state is read there too */
+  :is([data-scrolling], [data-scroll-near], :root:is([data-scrolling], [data-scroll-near]) > body)::-webkit-scrollbar-thumb { background-color: var(--border-input); }
+  :is([data-scrolling], [data-scroll-near], :root:is([data-scrolling], [data-scroll-near]) > body)::-webkit-scrollbar-thumb:hover,
+  :is([data-scrolling], [data-scroll-near], :root:is([data-scrolling], [data-scroll-near]) > body)::-webkit-scrollbar-thumb:active { background-color: var(--text-subtle); border-width: calc(var(--space-1) * .5); }
+  @supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+    :is([data-scrolling], [data-scroll-near]) { scrollbar-color: var(--border-input) transparent; }
+  }
+}
 
 /* Chat panel height: viewport minus app chrome on phones, a fixed comfortable height from md up (built from space tokens). */
 @utility h-chat {
