@@ -207,6 +207,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     try { await apply(b); } finally { setApplying(null); }
   };
 
+  const allDone = !!res && blocks.length > 0 && blocks.every((b) => b.done);
   const ready = blocks.filter((b) => !b.done && (isContextKind(b.kind) || (!!thoughtKindOf(b.kind) && !!onSaveThought)) && (choice[b.id]?.action === 'new' || (choice[b.id]?.action === 'update' && onUpdateDraft)));
   const applyAll = async () => { if (busy || applying) return; setBusy(true); try { for (const b of ready) await apply(b); } finally { setBusy(false); } };
 
@@ -257,7 +258,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       steady={switchable}
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
-      footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
+      // every item done: the box's work is over, so closing is its one main step (splitting the same answer again was the primary)
+      footer={<Button variant={allDone ? 'primary' : 'ghost'} data-cancel onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}
@@ -286,7 +288,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} />
           </div>}
           {/* one primary per view: before the split it is «جدا کردن», after it the step that saves («انجام هر N مورد») */}
-          <Button variant={res && ready.length > 1 ? 'secondary' : 'primary'} loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
+          <Button variant={res ? 'secondary' : 'primary'} loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
         </div>
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={parse}>دوباره</Button>}>{error}</Alert>}
 

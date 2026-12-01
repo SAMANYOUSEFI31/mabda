@@ -93,7 +93,8 @@ test('row counters and the one-counted-line-per-pair-of-rows data that the zoome
   const sub = s.overview!.rows.find((r) => r.nodeId === 'sub')!;
   assert.equal(sub.counts.redLines, 1);
   assert.equal(sub.counts.stale, 1, 'expired counts as stale; the Needs Review one is a suggestion and is not drawn without «در راه»');
-  assert.equal(sub.counts.openThoughts, 3, 'an open thought and two waiting suggestions');
+  assert.equal(sub.counts.openThoughts, 1, 'the open thought only: a suggestion is not a thought');
+  assert.equal(sub.counts.waiting, 2, 'the two waiting suggestions, on their own');
   const re = s.overview!.rowEdges;
   assert.equal(re.length, 1);
   assert.deepEqual([re[0].from, re[0].to, re[0].count], ['ship', 'sub', 3], 'several lines are ONE line with a count (the pending r3 is not drawn)');

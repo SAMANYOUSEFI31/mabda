@@ -10,7 +10,7 @@ import type { ContextObject, ContextRelationship, Contradiction, Note, ThoughtKi
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { thinkingSpace } from '../../core/thinkingSpace';
+import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -142,6 +142,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const count = (k: SpaceKind) => view.counts[k];
   const shownCount = waitingCount + view.thoughts.length;
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
+  const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
@@ -154,7 +155,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   ];
 
   const phone = useMedia(PHONE);
-  const filterLabel = activeFilters ? `فیلترها (${formatNumber(activeFilters)})` : 'فیلترها';
+  // the button counts the filters the way the chips show them (all four kinds of thought are one: «فکرهای باز»)
+  const filterCount = allThoughtKinds ? 1 + (p.nodeId ? 1 : 0) : activeFilters;
+  const filterLabel = filterCount ? `فیلترها (${formatNumber(filterCount)})` : 'فیلترها';
   const facets = (
     <div className="flex flex-col gap-stack-lg">
       <fieldset className="flex flex-col gap-stack-sm">
@@ -201,9 +204,12 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           other thoughts were hidden, not gone (Nielsen 1) */}
       {!nothingYet && activeFilters > 0 && (
         <div className="flex flex-wrap items-center gap-inline-xs" role="group" aria-label="فیلترهای فعال" data-testid="thinking-active-filters">
-          {kinds.map((k) => <Tag key={k} onRemove={() => toggleKind(k)} removeLabel="برداشتن فیلتر">{KINDS.find((c) => c.id === k)?.label ?? k}</Tag>)}
+          {/* all four kinds of thought (Home's «N فکر باز») read as one filter, «everything but what waits», not four chips */}
+          {allThoughtKinds
+            ? <Tag onRemove={() => setKinds([])} removeLabel="برداشتن فیلتر">فکرهای باز</Tag>
+            : kinds.map((k) => <Tag key={k} onRemove={() => toggleKind(k)} removeLabel="برداشتن فیلتر">{KINDS.find((c) => c.id === k)?.label ?? k}</Tag>)}
           {p.nodeId && <Tag onRemove={() => p.onNodeChange(undefined)} removeLabel="برداشتن فیلتر">{nodeLabel(p.nodeId)}</Tag>}
-          {activeFilters > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+          {filterCount > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
         </div>
       )}
       {p.lead}
