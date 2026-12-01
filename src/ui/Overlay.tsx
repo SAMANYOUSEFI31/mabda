@@ -1,4 +1,5 @@
 import { Fragment, cloneElement, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { holdInert, lockScroll } from './pageLock';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { UiText } from './privacy.tsx';
 import { createPortal } from 'react-dom';
@@ -128,10 +129,9 @@ export function Dialog({ open, onClose, title, description, children, footer, in
       (safe || (seen ? field : null) || items()[0] || el).focus();
     }
     // make the rest of the page inert while the dialog is open
-    const siblings = Array.from(document.body.children).filter((n) => n !== layer.current && !n.hasAttribute('inert') && !n.matches('.mb-toast-stack'));
-    siblings.forEach((n) => n.setAttribute('inert', ''));
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // (reference-counted in pageLock.ts: a dialog over a dialog must not restore a stale value when it unmounts after its parent)
+    const releaseInert = holdInert(Array.from(document.body.children).filter((n) => n !== layer.current && !n.matches('.mb-toast-stack')));
+    const releaseScroll = lockScroll();
     const onKey = (e: KeyboardEvent) => {
       // only the top layer hears a key: a picker or a second dialog over this one closes alone, and a menu or popover that
       // already took this Escape (useDismiss, capture phase) is not a reason to close the dialog under it too
@@ -155,8 +155,8 @@ export function Dialog({ open, onClose, title, description, children, footer, in
       if (at >= 0) overlayStack.splice(at, 1);
       syncOverlayHistory();
       document.removeEventListener('keydown', onKey);
-      siblings.forEach((n) => n.removeAttribute('inert'));
-      document.body.style.overflow = prevOverflow;
+      releaseInert();
+      releaseScroll();
       (opener.current as HTMLElement | null)?.focus?.();
     };
   }, [open, inline]);
