@@ -8,6 +8,7 @@
     "start": "tsx server.ts",
     "build": "node scripts/tokens/build.mjs --check && node scripts/check-design.mjs && vite build",
     "test:guards": "node scripts/scenario-guards.mjs",
+    "test:overlays": "node scripts/scenario-overlays.mjs",
     "check:design": "node scripts/check-design.mjs && tsx --test --test-reporter=dot src/ui/language.test.ts",
     "screens": "node scripts/screens.mjs && node scripts/overflow.mjs && node scripts/a11y.mjs && node scripts/forced.mjs",
     "a11y": "node scripts/a11y.mjs",

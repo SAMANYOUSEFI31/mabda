@@ -17,9 +17,9 @@ import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
 import { clusterItems, edgeBudget, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
-import type { MenuItem } from '../../ui';
+import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
-import { Alert, Badge, Button, Dialog, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
+import { Alert, Badge, Button, ContextMenu, Dialog, EmptyState, IconButton, Menu, Popover, RadioGroup, SegmentedControl, Select, Switch, TextField, Textarea, formatNumber, useToast, useMedia } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { CanvasEdges, chipSize, sceneRouter } from './CanvasEdges';
 import type { RoutedEdge } from './CanvasEdges';
@@ -144,7 +144,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // the free canvas: a section's frame moves all its cards together (live offset while dragging)
   const [groupDrag, setGroupDrag] = useState<{ key: string; dx: number; dy: number } | null>(null);
   const [frameDlg, setFrameDlg] = useState<string | null>(null);
-  const [frameMenuAt, setFrameMenuAt] = useState<{ key: string; x: number; y: number } | null>(null);
+  const [frameMenuAt, setFrameMenuAt] = useState<{ key: string; anchor: HTMLElement; at: AnchorBox } | null>(null);
+  const lastFrameMenu = useRef(frameMenuAt);
+  if (frameMenuAt) lastFrameMenu.current = frameMenuAt;
   const [moveTo, setMoveTo] = useState<{ noteId?: string; objectId?: string; itemId: string; nodeId: string } | null>(null);
   /** «ساخت بخش از این موارد»: the name and where it hangs; the cards are the current selection */
   const [fromItems, setFromItems] = useState<{ label: string; parentId: string } | null>(null);
@@ -164,7 +166,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [helpOpen, setHelpOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [ctx, setCtx] = useState<{ item: SceneItem; x: number; y: number } | null>(null);
+  const [ctx, setCtxState] = useState<{ item: SceneItem; anchor: HTMLElement | null; at: AnchorBox } | null>(null);
   const [tipsDone, setTipsDone] = useState<number[]>(readTips);
   const [hist, setHist] = useState(() => createHistory());
   useEffect(() => { try { const old = readPrefs(); localStorage.setItem(PREF_KEY, JSON.stringify({ layouts: { ...old.layouts, [mode]: layout }, rowOrder })); } catch { /* a per-viewer convenience only */ } }, [layout, mode, rowOrder]);
@@ -200,6 +202,26 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [fitH, setFitH] = useState<number | null>(null);
   const wheelPans = fullscreen || fitH !== null;
   const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, holdPointer, bottomRoom, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
+  /** a card's menu (overlays.md «منوی زمینه»): with a mouse it opens at the pointer; held by a finger or opened from the keyboard
+   *  it stands against the card's visible part (below it, or above when there is no room), so the finger never covers it */
+  // the last menu's rows stay while it fades out
+  const lastCtx = useRef(ctx);
+  if (ctx) lastCtx.current = ctx;
+  const mctx = ctx ?? lastCtx.current;
+  const setCtx = useCallback((next: { item: SceneItem; x: number; y: number; by?: 'pointer' | 'card' } | null) => {
+    if (!next) { setCtxState(null); return; }
+    const { item, x, y, by = 'card' } = next;
+    const anchor = box.current?.querySelector<HTMLElement>(`[data-item-id="${CSS.escape(item.id)}"]`) ?? null;
+    const point: AnchorBox = { top: y, bottom: y, left: x, right: x }; // check:design-ignore: viewport geometry is physical
+    let at = point;
+    if (by === 'card' && anchor && box.current) {
+      const c = anchor.getBoundingClientRect(), s = box.current.getBoundingClientRect();
+      const seen = { top: Math.max(c.top, s.top), bottom: Math.min(c.bottom, s.bottom), left: Math.max(c.left, s.left), right: Math.min(c.right, s.right) }; // check:design-ignore: viewport geometry is physical
+      // a card zoomed taller than a third of the window would push the menu to the screen's edge: a band around the finger instead
+      if (seen.bottom > seen.top && seen.right > seen.left) at = seen.bottom - seen.top > window.innerHeight / 3 ? { ...point, top: y - 28, bottom: y + 28 } : seen;
+    }
+    setCtxState({ item, anchor, at });
+  }, [box]);
   useEffect(() => { setFarList(false); }, [shapeKey]);
   const sceneRef = useRef(scene); sceneRef.current = scene;
   const sizeNow = useRef(size); sizeNow.current = size;
@@ -1143,7 +1165,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                     style={{ transform: `translate(${f.head.x + live.dx}px, ${f.head.y + live.dy}px)`, inlineSize: f.head.w, minBlockSize: Math.max(f.head.h, 32 * headScale), zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }} onPointerDown={(e) => startFrameDrag(e, f)}>
                    <div dir="rtl" className={`flex justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(f.head.h, 32 * headScale) }}>
                     <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
-                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" onClick={(e) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setFrameMenuAt({ key: f.key, x: r.left, y: r.bottom }); }} />}
+                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" aria-expanded={frameMenuAt?.key === f.key} onClick={(e) => { const b = e.currentTarget as HTMLElement; setFrameMenuAt(frameMenuAt?.key === f.key ? null : { key: f.key, anchor: b, at: b.getBoundingClientRect() }); }} />}
                    </div>
                   </div>
                 );
@@ -1158,13 +1180,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   const at = inGroup ? { ...at0, x: at0.x + groupDrag!.dx, y: at0.y + groupDrag!.dy } : at0;
                   const common = { lod, k: view.k, selected: selSet.has(i.id), dimmed: false, draggable: dragEnabled, onSelect: select, onFocus: (it: SceneItem) => { if (document.activeElement?.matches(':focus-visible')) reveal(it.x, it.y, it.w, it.h); }, /* keyboard focus only: a tap that pans the card away mid-press would land its click on the empty stage (§۴۸) */ onKey: onCardKey };
                   if (i.kind === 'note') {
-                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag}
+                    return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag} onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })}
                       onEdit={(it) => setEditing({ id: it.id, text: it.summary ?? '', base: p.notes.find((n) => n.id === it.noteId)?.updatedAt })} onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
                       onSave={async () => { if (editing && i.noteId) { if ((await p.onUpdateNote(i.noteId, editing.text, editing.base)) !== false) setEditing(null); } }} onCancel={() => setEditing(null)} onConvert={(it) => setToKnowledge(it.noteId ?? null)} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
                   }
                   return <CanvasItemCard key={i.id} item={at} {...common} neighbour={neighbours.has(i.id)} dragging={noteDrag?.id === i.id} tint={colorFacet && i.facet ? FACET_TINT[facetNames.indexOf(i.facet) % FACET_TINT.length] : undefined}
                     dimmed={focusSet.size > 0 && !showAllEdges && !focusSet.has(i.id) && !neighbours.has(i.id)} onPeek={i.kind === 'object' ? onPeek : undefined} onOpen={(it) => { const o = it.objectId ? objectById.get(it.objectId) : undefined; if (o) p.onOpenObject(o); else if (it.kind === 'asset' || it.kind === 'assets') p.onOpenAssets(); }}
-                    onContext={(it, x, y) => setCtx({ item: it, x, y })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && setActions(it.objectId)} />;
+                    onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && setActions(it.objectId)} />;
                 })}
               {/* the names of the lines in focus, above the cards (placeLabel keeps them off every card, so a card dragged over one is the only overlap) */}
               {chips.map((c) => (
@@ -1203,27 +1225,22 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               <ul aria-label="وابستگی‌های بین ردیف‌ها">{scene.overview.rowEdges.map((e) => <li key={e.id}>{formatNumber(e.count)} مورد از «{scene.overview!.rows.find((r) => r.nodeId === e.to)?.label}» به «{scene.overview!.rows.find((r) => r.nodeId === e.from)?.label}» وابسته است</li>)}</ul>
             </div>
           )}
-          {frameMenuAt && (() => {
-            const f = frames.find((x) => x.key === frameMenuAt.key);
-            if (!f) return null;
-            return (
-              <div role="menu" aria-label={`جابه‌جا کردن بخش ${f.label}`} data-testid="frame-menu" className="fixed z-dialog flex min-w-overlay-xs flex-col rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised" style={{ insetBlockStart: frameMenuAt.y, insetInlineStart: frameMenuAt.x }} onKeyDown={(e) => { if (e.key === 'Escape') setFrameMenuAt(null); }}>
-                {frameMenu(f).filter((m) => 'label' in m).map((m) => <button key={(m as { label: string }).label} type="button" role="menuitem" autoFocus={(m as { label: string }).label.startsWith('ببر سمت راست')} className="body-sm rounded-control-sm px-inset-sm py-inset-sm text-start text-text-default hover:bg-bg-neutral-subtle" style={{ minBlockSize: 44 }} onClick={() => { setFrameMenuAt(null); (m as { onSelect: () => void }).onSelect(); box.current?.focus({ preventScroll: true }); }}>{(m as { label: string }).label}</button>)}
-              </div>
-            );
+          {(() => {
+            // the frame's ⋯ stands on the zoomed board: its menu lives in the overlay layer, placed against the button like any menu
+            const m = frameMenuAt ?? lastFrameMenu.current;
+            const f = m ? frames.find((x) => x.key === m.key) : undefined;
+            return <ContextMenu open={!!frameMenuAt && !!f} anchor={m?.anchor ?? null} at={m?.at ?? null} testId="frame-menu" label={f ? `جابه‌جا کردن بخش ${f.label}` : 'جابه‌جا کردن بخش'}
+              onClose={() => setFrameMenuAt(null)} items={f ? frameMenu(f) : []} />;
           })()}
-          {ctx && (
-            <div role="menu" aria-label="منوی کارت" className="fixed z-dialog flex min-w-overlay-xs flex-col rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised" style={{ insetBlockStart: ctx.y, insetInlineStart: ctx.x }} onKeyDown={(e) => { if (e.key === 'Escape') setCtx(null); }}>
-              {([
-                ['انتخاب و روشن کردن اثرگذارها', () => select(ctx.item.id)],
-                ...(mode === 'thinking' && (ctx.item.noteId || ctx.item.thoughtId || ctx.item.objectId) ? [[selSet.has(ctx.item.id) ? 'از انتخاب بردار' : 'به انتخاب اضافه کن', () => select(ctx.item.id, true)]] as Array<[string, () => void]> : []),
-                ...(layoutEff === 'free' && (ctx.item.noteId || ctx.item.objectId) ? [['جابه‌جا کن به بخش…', () => setMoveTo({ noteId: ctx.item.noteId, objectId: ctx.item.objectId, itemId: ctx.item.id, nodeId: ctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
-                ...(ctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(ctx.item.objectId!)]] as Array<[string, () => void]> : []),
-                ...(ctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(ctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(ctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(ctx.item.objectId) ? 'از بوم فکر بردار' : 'بگذار در بوم فکر', () => { const id = ctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
-                ...(ctx.item.kind === 'note' && ctx.item.noteId ? [['به حقیقت', () => setToKnowledge(ctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش از این فکر', () => p.onNoteToSection!(ctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
-              ] as Array<[string, () => void]>).map(([label, fn]) => <button key={label} type="button" role="menuitem" autoFocus={label.startsWith('انتخاب')} className="body-sm rounded-control-sm px-inset-sm py-inset-sm text-start text-text-default hover:bg-bg-neutral-subtle" onClick={() => { setCtx(null); fn(); }}>{label}</button>)}
-            </div>
-          )}
+          <ContextMenu open={!!ctx} anchor={ctx?.anchor ?? null} at={ctx?.at ?? null} label="منوی کارت" onClose={() => setCtx(null)}
+            items={mctx ? ([
+                ['انتخاب و روشن کردن اثرگذارها', () => select(mctx.item.id)],
+                ...(mode === 'thinking' && (mctx.item.noteId || mctx.item.thoughtId || mctx.item.objectId) ? [[selSet.has(mctx.item.id) ? 'از انتخاب بردار' : 'به انتخاب اضافه کن', () => select(mctx.item.id, true)]] as Array<[string, () => void]> : []),
+                ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جا کن به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
+                ...(mctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(mctx.item.objectId!)]] as Array<[string, () => void]> : []),
+                ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'از بوم فکر بردار' : 'بگذار در بوم فکر', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
+                ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به حقیقت', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش از این فکر', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
+              ] as Array<[string, () => void]>).map(([label, fn]) => ({ label, onSelect: fn })) : []} />
           {inspectorOpen && (floating || phoneSheet) && inspector}
         </div>
         {inspectorOpen && !floating && !phoneSheet && inspector}

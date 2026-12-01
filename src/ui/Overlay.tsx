@@ -495,13 +495,14 @@ function useDismiss(active: boolean, refs: Array<React.RefObject<HTMLElement | n
 /** overlays.md «جای لایه‌های شناور»: a menu or popover sits below the bars pinned at the top (the app bar, a page bar that is
  *  stuck), above the phone's bottom bar, and inside the content's own side margins, so it is never nearer the screen's edge
  *  than the text it belongs to. A trigger inside one of those bars is measured against the rest of the window. */
-export function floatArea(trigger: Element): { top: number; bottom: number; left: number; right: number } { // check:design-ignore: viewport geometry is physical (getBoundingClientRect)
+export function floatArea(trigger: Element, box?: AnchorBox): { top: number; bottom: number; left: number; right: number } { // check:design-ignore: viewport geometry is physical (getBoundingClientRect)
   const vw = document.documentElement.clientWidth, vh = window.innerHeight, gap = 8;
   const gutter = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--inset-lg')) || 16;
   // the part of the screen she can see (iOS: above the keyboard, and not the part a toolbar or the home bar takes)
   const vv = window.visualViewport;
   const visibleTop = vv ? vv.offsetTop : 0, visibleBottom = vv ? vv.offsetTop + vv.height : vh;
   let top = visibleTop + gap, bottom = visibleBottom - gap - safeBottom(), left = gutter, right = vw - gutter;
+  const tr = box ?? trigger.getBoundingClientRect();
   for (const bar of document.querySelectorAll<HTMLElement>('[data-sticky], .mb-bottomnav.is-fixed')) {
     if (bar.contains(trigger)) continue;
     // a page's own pinned bar belongs to the page: a menu of the app's shell (the sidebar, the rail) may pass over it, never over the app's bars
@@ -510,7 +511,9 @@ export function floatArea(trigger: Element): { top: number; bottom: number; left
     if (pos !== 'fixed' && pos !== 'sticky') continue;
     const r = bar.getBoundingClientRect();
     if (!r.width || !r.height || r.bottom <= visibleTop || r.top >= visibleBottom) continue;
-    if (r.top < visibleTop + (visibleBottom - visibleTop) / 3) top = Math.max(top, r.bottom + gap); else bottom = Math.min(bottom, r.top - gap);
+    // a bar above the trigger bounds the top, one below it the bottom (a page's pinned bar that has not reached the top yet sits
+    // mid-screen: counted by where the screen is, it closed the room below a trigger under it, and the menu fell back over the tab bar)
+    if (r.top + r.bottom < tr.top + tr.bottom) top = Math.max(top, r.bottom + gap); else bottom = Math.min(bottom, r.top - gap);
   }
   const main = trigger.closest('main');
   if (main && !trigger.closest('[role=dialog], .mb-dialog-layer')) {
@@ -543,12 +546,17 @@ function peek(m: HTMLElement, h: number, natural: number): number {
   return Math.max(Math.min(h, 160), Math.round(best));
 }
 
+/** a box in the window's coordinates (from getBoundingClientRect) */
+export interface AnchorBox { top: number; bottom: number; left: number; right: number } // check:design-ignore: viewport geometry is physical
+
 /** place a floating panel against its trigger inside floatArea: preferred side, flips when there is no room, slides to fit,
  *  scrolls itself only when taller than the room there is */
-function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', side: 'top' | 'bottom', fill = false, keepSide = false): CSSProperties {
-  const tr = t.getBoundingClientRect();
+function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', side: 'top' | 'bottom', fill = false, keepSide = false, at?: AnchorBox): CSSProperties {
+  // `at`: a box of its own to stand against (a context menu: the held card's visible part, or the pointer), measured like a trigger;
+  // the element still says which side reads first and which bars count
+  const tr = at ? { ...at, width: at.right - at.left, height: at.bottom - at.top } : t.getBoundingClientRect();
   const gap = 8;
-  let a = floatArea(t);
+  let a = floatArea(t, at);
   // the app's bars never give way (round 3, the iPhone test: a long «⋯» lay over the top bar and the tab bar, and the frame
   // she navigates by vanished): a menu taller than the room between them scrolls inside it, and its last row in view is cut
   // through its middle, so it is seen that more follow (iOS menus, M3 menus). Only a room too short to hold a few rows at all
@@ -578,7 +586,8 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   const mh = peek(m, cover ? Math.min(natural, whole) : Math.max(Math.min(natural, up ? above : below), Math.min(natural, 160)), natural);
   let y = cover ? (up ? tr.bottom - mh : tr.top) : up ? tr.top - gap - mh : tr.bottom + gap;
   y = Math.max(a.top, Math.min(y, a.bottom - mh));
-  const rtl = getComputedStyle(t).direction === 'rtl';
+  // a box of its own reads in the page's direction (the panel's, in the overlay layer): a canvas card sits on a board laid out left to right
+  const rtl = getComputedStyle(at ? m : t).direction === 'rtl';
   let x = rtl === (align === 'start') ? tr.right - mw : tr.left;
   x = Math.max(a.left, Math.min(x, a.right - mw));
   // the height was freed by hand above; React does not write a style it believes unchanged, so put it back here too
@@ -744,6 +753,42 @@ export function tidyMenuItems(list: MenuItem[]): MenuItem[] {
   return out;
 }
 
+/** a menu's own keys (overlays.md «منو»): ↑ ↓ wrap around, Home and End, and the first letter of a row moves to it */
+function menuKeyStep(e: React.KeyboardEvent, list: HTMLElement[]) {
+  if (!list.length) return;
+  const i = list.indexOf(document.activeElement as HTMLElement);
+  if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+  if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
+  if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const k = e.key.toLocaleLowerCase('fa');
+    const next = [...list.slice(i + 1), ...list.slice(0, i + 1)].find((el) => (el.textContent ?? '').trim().toLocaleLowerCase('fa').startsWith(k));
+    if (next) { e.preventDefault(); next.focus(); }
+  }
+}
+const menuEnabled = (m: HTMLElement | null) => Array.from(m?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled),[role="menuitemradio"]') ?? []);
+
+/** the rows of a menu, one grammar for every menu (a trigger's, a card's context menu): lines, small group names, choices, rows */
+function MenuRows({ items, id, quiet, close }: { items: MenuItem[]; id: string; quiet: boolean; close: (refocus?: boolean) => void }) {
+  // a row's accessible description is its group's heading («فکر» … «افزودن»): the heading is only drawn, so a one-word row still says
+  // what it is for a screen reader (the name stays the row's own words)
+  const groupOf: number[] = []; { let g = -1; items.forEach((it, i) => { if (it.divider) g = it.heading ? i : -1; groupOf.push(g); }); }
+  return (
+    <>
+      {items.map((it, i) => it.divider ? <Fragment key={i}>{i > 0 && <div role="separator" className="mb-menu__sep" />}{it.heading && !quiet && <div role="none" id={`${id}-h${i}`} className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
+        <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
+          aria-describedby={groupOf[i] >= 0 && !quiet ? `${id}-h${groupOf[i]}` : undefined}
+          className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
+          onClick={() => { if (it.focusAway) { close(false); it.onSelect?.(); } else { it.onSelect?.(); close(true); } }}>
+          {it.icon && <Icon name={it.icon} size="md" />}
+          <span>{it.label}</span>
+        </button>
+      ))}
+    </>
+  );
+}
+
 export function Menu({ trigger, items: rawItems, label = 'منو', align = 'start', side = 'bottom', className, filter }: MenuProps) {
   const allItems = tidyMenuItems(rawItems);
   const [open, setOpen] = useState(false);
@@ -754,9 +799,6 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
   const items = searchable && q
     ? allItems.filter((it) => it.keep || (!it.divider && !it.choice && norm(it.text ?? (typeof it.label === 'string' ? it.label : '')).includes(q)))
     : allItems;
-  // a row's accessible description is its group's heading («فکر» … «افزودن»): the heading is only drawn, so a one-word row still says
-  // what it is for a screen reader (the name stays the row's own words)
-  const groupOf: number[] = []; { let g = -1; items.forEach((it, i) => { if (it.divider) g = it.heading ? i : -1; groupOf.push(g); }); }
   const search = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLSpanElement>(null);
   const btn = useRef<HTMLElement | null>(null);
@@ -768,7 +810,7 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
   const close = (refocus?: boolean) => { setOpen(false); if (refocus) btn.current?.focus(); };
   useDismiss(open, [root, menu], (esc) => close(esc));
   useBlockUnder(open);
-  const enabled = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled),[role="menuitemradio"]') ?? []);
+  const enabled = () => menuEnabled(menu.current);
   // The panel lives in the document's overlay layer (a portal), never inside the trigger's container (a scrolling
   // sidebar would clip it). Placed by placeAgainst inside floatArea: below the pinned bars, above the bottom bar, within
   // the content margins; scrolls itself only when taller than the room there is (overlays.md «جای لایه‌های شناور»).
@@ -795,17 +837,8 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
     if (!list.length) return;
     const i = list.indexOf(document.activeElement as HTMLElement);
     if (e.key === 'ArrowUp' && i === 0 && search.current) { e.preventDefault(); search.current.focus(); return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
-    if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
-    if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
     if (e.key === 'Tab') close(false);
-    // type the first letter of a row to move to it (overlays.md «منو»)
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const k = e.key.toLocaleLowerCase('fa');
-      const next = [...list.slice(i + 1), ...list.slice(0, i + 1)].find((el) => (el.textContent ?? '').trim().toLocaleLowerCase('fa').startsWith(k));
-      if (next) { e.preventDefault(); next.focus(); }
-    }
+    menuKeyStep(e, list);
   };
   return (
     <span className={cx('mb-popover', className)} ref={root}>
@@ -826,18 +859,58 @@ export function Menu({ trigger, items: rawItems, label = 'منو', align = 'star
             </div>
           )}
           {searchable && q && items.every((it) => it.keep || it.divider) && <p role="none" className="mb-menu__empty body-sm">چیزی پیدا نشد.</p>}
-          {items.map((it, i) => it.divider ? <Fragment key={i}>{i > 0 && <div role="separator" className="mb-menu__sep" />}{it.heading && !q && <div role="none" id={`${id}-h${i}`} className="mb-menu__head caption">{it.heading}</div>}</Fragment> : it.choice ? <MenuChoiceRow key={i} item={it} labelId={`${id}-c${i}`} /> : (
-            <button key={i} type="button" role="menuitem" tabIndex={-1} disabled={it.disabled}
-              aria-describedby={groupOf[i] >= 0 && !q ? `${id}-h${groupOf[i]}` : undefined}
-              className={cx('mb-menu__item', 'body', it.intent === 'danger' && 'is-danger')}
-              onClick={() => { if (it.focusAway) { close(false); it.onSelect?.(); } else { it.onSelect?.(); close(true); } }}>
-              {it.icon && <Icon name={it.icon} size="md" />}
-              <span>{it.label}</span>
-            </button>
-          ))}
+          <MenuRows items={items} id={id} quiet={!!q} close={close} />
         </div>,
         document.body,
       )}
     </span>
+  );
+}
+
+/* ---------------- ContextMenu ---------------- */
+/**
+ * The menu of a thing held or opened with the secondary button (a card on the canvas), with no button of its own. The same rows, keys and layer as
+ * Menu, and the same placement rule (overlays.md «جای لایه‌های شناور»): it stands against `at` (on touch the held card's visible
+ * part, so the finger never covers it and it opens below or above the card the way iOS and Android do; with a mouse the pointer),
+ * flips to the side with room, slides to stay inside the window and its bars, and scrolls itself only when taller than the room.
+ * `anchor` is the thing itself: its writing direction places the menu, and Escape gives the focus back to it.
+ */
+export function ContextMenu({ open, anchor, at, items: rawItems, label, onClose, testId = 'context-menu' }: {
+  open: boolean; anchor: HTMLElement | null; at: AnchorBox | null; items: MenuItem[]; label: string; onClose: () => void; testId?: string;
+}) {
+  const items = tidyMenuItems(rawItems);
+  const menu = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<CSSProperties | null>(null);
+  const id = useId();
+  const presence = usePresence(open, menu);
+  const shut = useRef(onClose);
+  shut.current = onClose;
+  const close = (refocus?: boolean) => { shut.current(); if (refocus && anchor?.isConnected) anchor.focus({ preventScroll: true }); };
+  useDismiss(open, [menu], (esc) => close(esc));
+  useBlockUnder(open);
+  const place = useCallback(() => { if (anchor && at && menu.current) setPos(placeAgainst(anchor, menu.current, 'start', 'bottom', false, false, at)); }, [anchor, at]);
+  useLayoutEffect(() => { if (open) place(); }, [open, place, items.length]);
+  useEffect(() => { if (!presence.mounted) setPos(null); }, [presence.mounted]);
+  // the window changed (a phone turned, the keyboard went down): placed again; a scroll or a wheel elsewhere moves what it belongs
+  // to out from under it, so it closes, the way a desktop context menu does
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => { if (!(e.target instanceof Node && menu.current?.contains(e.target))) shut.current(); };
+    window.addEventListener('resize', place);
+    window.visualViewport?.addEventListener('resize', place);
+    window.addEventListener('wheel', away, { capture: true, passive: true });
+    window.addEventListener('scroll', away, true);
+    return () => { window.removeEventListener('resize', place); window.visualViewport?.removeEventListener('resize', place); window.removeEventListener('wheel', away, true); window.removeEventListener('scroll', away, true); };
+  }, [open, place]);
+  useEffect(() => { if (open && pos) menuEnabled(menu.current)[0]?.focus({ preventScroll: true }); }, [open, pos !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onKey = (e: React.KeyboardEvent) => { if (e.key === 'Tab') { e.preventDefault(); close(true); return; } menuKeyStep(e, menuEnabled(menu.current)); };
+  if (!presence.mounted) return null;
+  return createPortal(
+    <div id={`${id}-m`} role="menu" aria-label={label} ref={menu} onKeyDown={onKey} data-state={presence.state} data-testid={testId}
+      style={pos ?? { position: 'fixed', insetBlockStart: 0, insetInlineStart: 0, visibility: 'hidden' }}
+      className={cx('mb-popover__panel', 'mb-menu', 'is-portal')}>
+      <MenuRows items={items} id={id} quiet={false} close={close} />
+    </div>,
+    document.body,
   );
 }
