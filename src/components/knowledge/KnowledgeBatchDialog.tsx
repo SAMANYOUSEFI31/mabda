@@ -111,10 +111,10 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, on
   return (
     <Dialog
       open={open} onClose={onClose} size="lg" title="چند دانش با هم"
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter">{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
     >
       {/* Ctrl/⌘+Enter presses the one button, as in every «افزودن» */}
-      <div onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); void save(); } }}>
+      <div>
         <KnowledgeBatchBody text={text} onText={setText} nodes={nodes} state={batch} />
       </div>
     </Dialog>

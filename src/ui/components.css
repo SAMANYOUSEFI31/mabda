@@ -34,17 +34,15 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* the meaning stroke is written in: a destination that became current, a check that says «done» */
 .mb-door{transform-box:view-box;transform-origin:9px 21px}
 [data-ink] .mb-door{animation:mb-door var(--duration-slow) var(--ease-standard)}
-@keyframes mb-door{40%{scale:.3 1}}
+@keyframes mb-door{40%{scale:calc(1 - .7 * var(--motion-amp)) 1}}
 .mb-ray{opacity:0;stroke-dasharray:1 1;stroke-dashoffset:1}
 [data-ink] .mb-ray{animation:mb-ray var(--duration-slow) var(--ease-enter)}
-@keyframes mb-ray{0%{opacity:1;stroke-dashoffset:1}45%{opacity:1;stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
+@keyframes mb-ray{0%{opacity:var(--motion-amp);stroke-dashoffset:1}45%{opacity:var(--motion-amp);stroke-dashoffset:0}100%{opacity:0;stroke-dashoffset:0}}
 .mb-turn{opacity:0;transform-box:view-box;transform-origin:12px 12px}
 [data-ink] .mb-turn{animation:mb-turn var(--duration-slow) var(--ease-standard)}
-@keyframes mb-turn{0%{opacity:1;scale:1 1}80%{opacity:1}100%{opacity:0;scale:-1 1}}
+@keyframes mb-turn{0%{opacity:var(--motion-amp);scale:1 1}80%{opacity:var(--motion-amp)}100%{opacity:0;scale:-1 1}}
 :is([data-ink],.mb-icon[data-draw]) .mb-ink{stroke-dasharray:1 1;animation:mb-ink var(--duration-slow) var(--ease-standard) backwards}
-@keyframes mb-ink{from{stroke-dashoffset:1}}
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) :is(.mb-ink,.mb-turn,.mb-door,.mb-ray){animation:none!important}}
-:root[data-motion=reduced] :is(.mb-ink,.mb-turn,.mb-door,.mb-ray){animation:none!important}
+@keyframes mb-ink{from{stroke-dashoffset:var(--motion-amp)}}
 /* a menu or picker that is open turns its ▾ over (state, not hover) */
 :is(button,[role=button]) .lucide-chevron-down{transition:rotate var(--duration-base) var(--ease-standard)}
 [aria-expanded=true] > .mb-btn__content .lucide-chevron-down,[aria-expanded=true] > .lucide-chevron-down{rotate:calc(var(--motion-amp) * 180deg)}
@@ -88,9 +86,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-spin{animation:mb-spin var(--duration-spin) linear infinite}
 @keyframes mb-spin{to{transform:rotate(360deg)}}
 
-/* one focus indicator for every control (lapis ring, 2px, offset 2px); outline survives forced-colors mode */
-:is(.mb-btn,.mb-iconbtn,.mb-link,.mb-card--interactive,.mb-tab,.mb-tabpanel,.mb-tag--toggle,.mb-tag__remove,.mb-bottomnav__item,.mb-table-wrap,.mb-field__input,.mb-li__row,.mb-crumbs__link):focus-visible,
-:is(.mb-btn,.mb-iconbtn,.mb-link,.mb-card--interactive,.mb-tab,.mb-field__input,.mb-bottomnav__item,.mb-li__row)[data-force~=focus]{
+/* one focus indicator for every control (lapis ring, 2px, offset 2px; outline survives forced-colors mode): ONE rule by role, in
+   index.css «@layer base» (everything that can take focus: a, button, input, select, textarea, summary, [tabindex]), so a new control
+   has it by construction; a component only adjusts the offset where its ring would be cut (a row inside a list, a menu item). This
+   line is the states gallery's forced copy of it (data-force), not a second rule. */
+[data-force~=focus]{
   outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 
 /* target vs paint: a control is DRAWN at its idiom's size (control.* tokens: 36/40/48 on touch, 32/36/40 with a mouse) and on
@@ -384,8 +384,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-reveal{interpolate-size:allow-keywords;overflow:clip;min-block-size:0;transition:block-size var(--duration-base) var(--ease-standard),opacity var(--duration-base) var(--ease-standard) calc(var(--duration-instant) / 2)}
   @starting-style{.mb-reveal{block-size:0;opacity:0}}
 }
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) .mb-reveal{transition-property:opacity}}
-:root[data-motion=reduced] .mb-reveal{transition-property:opacity}
+/* «کاهش حرکت»: a height that grows is not a travel a token can shorten; only the fade stays (structural, motion.md «کاهش حرکت») */
+@media (prefers-reduced-motion:reduce){.mb-reveal{transition-property:opacity}}
 /* a large part that opens in place (Home «جزئیات بیشتر»): too tall to grow without throwing the page, so it only settles in — a fade
    and 4px, base (motion.md «ورود»); the page then brings it into view. «کاهش حرکت»: the 4px is zero, a fade only. */
 .mb-appear{animation:mb-in var(--duration-base) var(--ease-enter)}
@@ -468,13 +468,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-bottomnav__badge{overflow:clip}
 .mb-bottomnav__num{display:block}
 .mb-bottomnav__badge[data-changed]{animation:mb-badge var(--duration-base) var(--ease-enter)}
-@keyframes mb-badge{from{opacity:0;scale:.6}}
+@keyframes mb-badge{from{opacity:0;scale:calc(1 - .4 * var(--motion-amp))}}
 .mb-bottomnav__num[data-roll=up]{animation:mb-roll-up var(--duration-base) var(--ease-enter)}
 .mb-bottomnav__num[data-roll=down]{animation:mb-roll-down var(--duration-base) var(--ease-enter)}
-@keyframes mb-roll-up{from{opacity:0;translate:0 70%}}
-@keyframes mb-roll-down{from{opacity:0;translate:0 -70%}}
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) :is(.mb-bottomnav__badge[data-changed],.mb-bottomnav__num[data-roll]){animation-name:mb-fade}}
-:root[data-motion=reduced] :is(.mb-bottomnav__badge[data-changed],.mb-bottomnav__num[data-roll]){animation-name:mb-fade}
+@keyframes mb-roll-up{from{opacity:0;translate:0 calc(70% * var(--motion-amp))}}
+@keyframes mb-roll-down{from{opacity:0;translate:0 calc(-70% * var(--motion-amp))}}
 
 /* ---------- Popover / Menu ---------- */
 .mb-popover{position:relative;display:inline-flex}
@@ -543,9 +541,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-toast-slot{display:flex;justify-content:center;inline-size:100%}
 .mb-toast-slot[data-state=closed]{overflow:hidden;pointer-events:none;animation:mb-toast-out var(--duration-moderate) var(--ease-exit) forwards}
 @keyframes mb-toast-out{0%{opacity:1;block-size:var(--toast-h)}60%{opacity:0;block-size:var(--toast-h);margin-block-end:0}100%{opacity:0;block-size:0;margin-block-end:calc(var(--stack-sm) * -1)}}
-/* «کاهش حرکت»: only the fade; the place closes at once */
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) .mb-toast-slot[data-state=closed]{animation-name:mb-out}}
-:root[data-motion=reduced] .mb-toast-slot[data-state=closed]{animation-name:mb-out}
+/* «کاهش حرکت»: only the fade; the place closes at once (structural: a collapsing height is not a token travel) */
+@media (prefers-reduced-motion:reduce){.mb-toast-slot[data-state=closed]{animation-name:mb-out}}
 /* the time left of a toast with a way back («واگرد»): a hairline along its foot that runs out from the end toward the start (the
    way the text is read), stopping whenever the clock is held. Only there: a plain note has nothing to decide, so no clock to watch */
 .mb-toast{position:relative}
@@ -573,7 +570,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-skel--text{block-size:var(--space-3)}
 .mb-skel--circle{border-radius:var(--radius-pill)}
 .mb-skel--rect{border-radius:var(--card-radius)}
-@keyframes mb-pulse{50%{opacity:var(--opacity-40)}}
+@keyframes mb-pulse{50%{opacity:calc(1 - (1 - var(--opacity-40)) * var(--motion-amp))}}
 
 /* ---------- List ---------- */
 .mb-list{list-style:none;margin:0;padding:0;border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);background:var(--card-surface);overflow:hidden}
@@ -727,7 +724,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-nuqta[data-settle]{animation:mb-settle var(--duration-slow) var(--ease-settle)}
 .mb-nuqta[data-swap]{animation:mb-fade var(--duration-fast) var(--ease-standard)}
 }
-@keyframes mb-settle{from{scale:1.9;opacity:0}}
+@keyframes mb-settle{from{scale:calc(1 + .9 * var(--motion-amp));opacity:0}}
 
 /* «مورد دانش» (components.md): no box; the Nuqta component (src/ui/Nuqta.tsx) hangs in the 24px at the inline start and says
  * the state in shape and in words for screen readers. Proposals and samples sit in a neutral block. */
@@ -772,7 +769,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* §۳۳: the space name over the page once its title has scrolled away, rail only */
 .mb-rail-title{position:fixed;inset-block-start:0;inset-inline-start:calc(max(0px,(100% - var(--container-shell)) / 2) + var(--sidebar-rail));inset-inline-end:max(0px,calc((100% - var(--container-shell)) / 2));z-index:var(--layer-chrome);animation:mb-rail-title-in var(--duration-fast) var(--ease-enter)}
 @keyframes mb-rail-title-in{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.mb-rail-title{animation:none}}
 .mb-rail{inline-size:var(--sidebar-rail);padding-inline:var(--space-2);padding-block:var(--inset-lg);gap:var(--stack-md)}
 .mb-rail__nav{gap:var(--stack-xs)}
 /* a short window (a phone or a tablet on its side): all eight rail controls fit without the destinations scrolling under the search
@@ -788,8 +784,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-side-close>*{animation:mb-fade var(--duration-fast) var(--ease-standard) var(--duration-instant) backwards}
 @keyframes mb-side-grow{from{inline-size:var(--sidebar-rail)}}
 @keyframes mb-side-shrink{from{inline-size:var(--side-from)}}
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) :is(.mb-side-open,.mb-side-close){animation:none}}
-:root[data-motion=reduced] :is(.mb-side-open,.mb-side-close){animation:none}
+@media (prefers-reduced-motion:reduce){:is(.mb-side-open,.mb-side-close){animation:none}} /* structural: a width */
 .mb-sidebar__nav{overflow-y:auto;overflow-x:clip;margin-inline:calc(var(--space-1) * -1);padding-inline:var(--space-1)}
 .mb-sidebar-handle{position:absolute;inset-block:0;inset-inline-end:calc((var(--space-2) + var(--border-width-thin)) / -2);inline-size:calc(var(--space-2) + var(--border-width-thin));cursor:col-resize;touch-action:none;z-index:var(--layer-raised)}
 .mb-sidebar-handle::after{content:"";position:absolute;inset-block:0;inset-inline:0;margin-inline:auto;inline-size:var(--border-width-thick);background:transparent;transition:background-color var(--duration-fast) var(--ease-standard)}
@@ -921,13 +916,18 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @keyframes mb-panel-out{to{opacity:0;translate:calc(var(--distance-lg) * -1) 0}}
 
 /* Unlayered on purpose: these overrides must beat the generated :root tokens (tokens.css is unlayered too). */
-/* «کاهش حرکت» (motion.md), in one place: from the device, or data-motion="reduced" on <html>. Nothing travels or grows; every
- * entry is a fade at `fast`, the skeleton holds still, the spinner keeps turning (it is the only sign of work). Components write no
- * conditions of their own. */
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]){--motion-amp:0;--distance-sm:0px;--distance-md:0px;--distance-lg:0px;--scale-enter:1;--scale-press:1;--duration-base:var(--duration-fast);--duration-moderate:var(--duration-fast);--duration-slow:var(--duration-fast);--duration-stagger:0ms}}
-:root[data-motion=reduced]{--motion-amp:0;--distance-sm:0px;--distance-md:0px;--distance-lg:0px;--scale-enter:1;--scale-press:1;--duration-base:var(--duration-fast);--duration-moderate:var(--duration-fast);--duration-slow:var(--duration-fast);--duration-stagger:0ms}
-@media (prefers-reduced-motion:reduce){:root:not([data-motion=full]) :is(.mb-dialog,.mb-skel){animation-name:mb-fade}:root:not([data-motion=full]) .mb-skel{animation:none}:root:not([data-motion=full]) .mb-nuqta[data-settle]{animation-name:mb-fade}:root:not([data-motion=full]) .mb-dialog-layer[data-state=closed] :is(.mb-dialog,.mb-scrim){animation-name:mb-out;animation-duration:var(--duration-instant)}:root:not([data-motion=full]){scroll-behavior:auto}}
-:root[data-motion=reduced] :is(.mb-dialog){animation-name:mb-fade}:root[data-motion=reduced] .mb-skel{animation:none}:root[data-motion=reduced] .mb-nuqta[data-settle]{animation-name:mb-fade}:root[data-motion=reduced] .mb-dialog-layer[data-state=closed] :is(.mb-dialog,.mb-scrim){animation-name:mb-out;animation-duration:var(--duration-instant)}
+/* «کاهش حرکت» (motion.md), in one place: the device's setting. Nothing travels or grows; every entry is a fade at `fast`, the
+ * skeleton holds still, the spinner keeps turning (it is the only sign of work). The rule is the TOKENS: every distance, scale and
+ * amplitude a component moves by is a token (or × --motion-amp), so a component writes no condition of its own. A condition is
+ * written only where the movement is structural and no token can shorten it, each saying why: a sheet that travels its own height
+ * (below), a height or width that changes (.mb-reveal, the toast's collapse, the sidebar), travel by measured geometry (the canvas,
+ * the tour). reducedMotion.test.ts holds this. */
+@media (prefers-reduced-motion:reduce){
+  :root{--motion-amp:0;--distance-sm:0px;--distance-md:0px;--distance-lg:0px;--scale-enter:1;--scale-press:1;--duration-base:var(--duration-fast);--duration-moderate:var(--duration-fast);--duration-slow:var(--duration-fast);--duration-stagger:0ms;scroll-behavior:auto}
+  /* structural: a phone's sheet travels its own height (mb-sheet), so every dialog enters and leaves as a fade */
+  .mb-dialog{animation-name:mb-fade}
+  .mb-dialog-layer[data-state=closed] :is(.mb-dialog,.mb-scrim){animation-name:mb-out;animation-duration:var(--duration-instant)}
+}
 /* theme switch: no motion — every transition is off for one frame so hundreds of things do not recolour together (src/ui/theme.ts) */
 :root[data-theme-switching] *,:root[data-theme-switching] *::before,:root[data-theme-switching] *::after{transition:none!important}
 /* the solar date field (components.md «تقویم»): Saturday first, Friday quieter, today ringed, the chosen day in ink */
@@ -946,7 +946,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-cal__day.is-today{border-color:var(--border-bold)}
 .mb-cal__day.is-selected{background:var(--bg-selected);border-color:var(--border-selected)}
 .mb-cal__day:disabled,.mb-cal__quick:disabled{color:var(--text-disabled);cursor:not-allowed}
-.mb-cal__day:focus-visible,.mb-cal__quick:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 .mb-cal__foot{display:flex;flex-wrap:wrap;gap:var(--inline-xs);border-block-start:var(--border-width-thin) solid var(--border-subtle);padding-block-start:var(--stack-sm)}
 .mb-cal__quick{display:inline-flex;align-items:center;justify-content:center;min-inline-size:var(--touch-target-min);gap:var(--inline-xs);min-block-size:var(--touch-target-min);padding-inline:var(--inset-sm);border-radius:var(--radius-md);border:0;background:transparent;color:var(--text-default);cursor:pointer}
 }
@@ -985,7 +984,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tour__spot{position:fixed;z-index:var(--layer-dialog);border-radius:var(--radius-control);box-shadow:0 0 0 100vmax var(--bg-scrim);pointer-events:none;transition:top var(--duration-base) var(--ease-standard),left var(--duration-base) var(--ease-standard),width var(--duration-base) var(--ease-standard),height var(--duration-base) var(--ease-standard)}
 .mb-tour__scrim{position:fixed;inset:0;z-index:var(--layer-dialog);background:var(--bg-scrim)}
 .mb-tour__card{position:fixed;z-index:var(--layer-popover)}
-@media (prefers-reduced-motion: reduce){.mb-tour__spot{transition:none}}
+@media (prefers-reduced-motion: reduce){.mb-tour__spot{transition:none}} /* structural: it travels by measured geometry */
 /* a page's «⋯»: beside the actions where they sit beside the title; in the title's row (end edge) where the actions wrap under it,
    so a full-width view switch keeps its row and «⋯» never sits alone (docs/ux/research/headers-trees-persian-type.md س۴) */
 @layer components{
