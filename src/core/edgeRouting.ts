@@ -27,7 +27,46 @@ export interface RouteOptions {
   slotB?: number;
   /** distance kept from the cards (default 8) */
   clearance?: number;
+  /** how much room a long run (a corridor) has from the lines already drawn (createRouter passes it; alone, every corridor is free) */
+  room?: Room;
 }
+/** the distance from a straight run (horizontal at y = `at` from `lo` to `hi`, or vertical at x = `at`) to the nearest parallel run of another line beside it; Infinity when none */
+export type Room = (horizontal: boolean, at: number, lo: number, hi: number) => number;
+/**
+ * Two parallel runs are two corridors when their centres are FREE_ROOM apart (half a lane). Where a gap is already full at that
+ * spacing (a 24px gap holds three), the line takes the place with the most room, if that is at least TIGHT_ROOM: lines are drawn
+ * 1.75px wide (2.75 emphasised), so 3px still leaves a visible gap between them at full size, where 0 would draw one line.
+ */
+const FREE_ROOM = 6;
+const TIGHT_ROOM = 3;
+/**
+ * Where a corridor may move when its first place is taken by another line: the nearest free place (searched CORRIDOR_STEP apart), at most
+ * CORRIDOR_REACH from where it would be. Why a search and not a fixed offset per lane: the room between two cards is a fact of the
+ * board (16px between stacked cards, 24px between sub-columns), so a fixed rule either overflows the narrow gap or collapses two
+ * lines onto one coordinate (bench B9). Asking which places are actually free gives each line its own corridor wherever there is room.
+ */
+const CORRIDOR_STEP = 1;
+const CORRIDOR_REACH = 36;
+/** of the places base + shifts (nearest first) that fit, the nearest with FREE_ROOM, else the one with the most room if that is TIGHT_ROOM or more, else the nearest */
+function bestPlace(base: number, ds: number[], fits: (v: number) => boolean, roomAt: (v: number) => number): number | undefined {
+  let best: number | undefined, most = -1, first: number | undefined;
+  for (const d of ds) {
+    const v = base + d;
+    if (!fits(v)) continue;
+    const r = roomAt(v);
+    if (r >= FREE_ROOM) return v;
+    if (first === undefined) first = v;
+    if (r > most) { most = r; best = v; }
+  }
+  return most >= TIGHT_ROOM ? best : first;
+}
+/** how a whole route stands: 2 = every run free, 1 = tight somewhere, 0 = on another line somewhere */
+const roomOf = (pts: Pt[], room?: Room): number => {
+  if (!room) return 2;
+  const least = Math.min(Infinity, ...runsOf(pts).map((x) => room(x.horizontal, x.at, x.lo, x.hi)));
+  return least >= FREE_ROOM ? 2 : least >= TIGHT_ROOM ? 1 : 0;
+};
+const SHIFTS: number[] = [0]; for (let d = CORRIDOR_STEP; d <= CORRIDOR_REACH; d += CORRIDOR_STEP) SHIFTS.push(d, -d);
 export interface Route {
   sideA: Side;
   sideB: Side;
@@ -110,7 +149,7 @@ const dedupe = (pts: Pt[]): Pt[] => {
 };
 
 /** the horizontal case: leave `a` through its east or west side, enter `b` through the facing one. Everything else is this, transposed. */
-function routeHorizontal(start: Pt, end: Pt, dirOut: 1 | -1, a: Rect, b: Rect, obstacles: Rect[], lane: number, clearance: number): { pts: Pt[]; detour: boolean } {
+function routeHorizontal(start: Pt, end: Pt, dirOut: 1 | -1, a: Rect, b: Rect, obstacles: Rect[], lane: number, clearance: number, room?: Room): { pts: Pt[]; detour: boolean } {
   const blockers = obstacles.map((o) => inflate(o, 2));
   const ends = [a, b];
   const inside = (p: Pt, r: Rect) => p.x > r.x && p.x < r.x + r.w && p.y > r.y && p.y < r.y + r.h;
@@ -143,15 +182,35 @@ function routeHorizontal(start: Pt, end: Pt, dirOut: 1 | -1, a: Rect, b: Rect, o
   const bottom = Math.max(a.y + a.h, b.y + b.h, ...span.map((r) => r.y + r.h)) + 12 + Math.abs(lane) * LANE_SPACING;
   // stubs that cross (the cards are closer than two stubs) would make the line run back over itself: no detour then
   const crossing = (inn - out) * dirOut < 0 && (end.x - start.x) * dirOut > 0;
-  const tries = crossing ? [] : [top, bottom].map((cy) => dedupe([start, { x: out, y: start.y }, { x: out, y: cy }, { x: inn, y: cy }, { x: inn, y: end.y }, end]));
+  const make = (o: number, cy: number, i: number) => dedupe([start, { x: o, y: start.y }, { x: o, y: cy }, { x: i, y: cy }, { x: i, y: end.y }, end]);
+  // each of the three long runs takes the nearest place that crosses no card, and of those the nearest one no other line runs on:
+  // first the corridor, then the run out of `a` and the run into `b` (each stays at least 4px outside its own card). Where no free
+  // place is left the line shares a corridor rather than cross a card (a shared corridor still shows both lines; a card hides one)
+  const runClear = (p: Pt, q: Pt) => !blockers.some((r) => segmentHitsRect(p, q, r));
+  // a run moves only to make room beside another line: a run that crosses a card where the design puts it stays there (the route
+  // then fails as before and the «C» is tried), so no line is squeezed into a gap narrower than its stand-off
+  const pick = (base: number, fits: (v: number) => boolean, roomAt: (v: number) => number) => (fits(base) ? bestPlace(base, SHIFTS, fits, roomAt) ?? base : base);
+  const place = (cy: number, room: Room): Pt[] => {
+    const y = pick(cy, (v) => (cy < start.y ? v <= Math.min(a.y, b.y) - 4 : v >= Math.max(a.y + a.h, b.y + b.h) + 4) && runClear({ x: out, y: v }, { x: inn, y: v }), (v) => room(true, v, Math.min(out, inn), Math.max(out, inn)));
+    const o = pick(out, (v) => (v - start.x) * dirOut >= 4 && runClear({ x: v, y: start.y }, { x: v, y }), (v) => room(false, v, Math.min(start.y, y), Math.max(start.y, y)));
+    const i = pick(inn, (v) => (end.x - v) * dirOut >= 4 && runClear({ x: v, y }, { x: v, y: end.y }), (v) => room(false, v, Math.min(end.y, y), Math.max(end.y, y)));
+    return make(o, y, i);
+  };
+  const tries = crossing ? [] : [top, bottom].flatMap((cy) => [place(cy, room ?? (() => Infinity)), make(out, cy, inn)]);
   const length = (pts: Pt[]) => pts.slice(1).reduce((s, p, i) => s + Math.abs(p.x - pts[i].x) + Math.abs(p.y - pts[i].y), 0);
-  const valid = tries.filter(ok).sort((p, q) => length(p) - length(q));
+  // a route that keeps to free corridors beats a shorter one that runs on another line
+  const valid = tries.filter(ok).sort((p, q) => roomOf(q, room) - roomOf(p, room) || length(p) - length(q));
   if (valid.length) return { pts: valid[0], detour: true };
   // nothing is clear (a wall of cards): the straight channel anyway, so the edge is at least drawn
   const x = (start.x + end.x) / 2;
   return { pts: dedupe([start, { x, y: start.y }, { x, y: end.y }, end]), detour: true };
 }
 
+/** the long runs of a polyline (the short stubs at the cards are not corridors) */
+export const runsOf = (pts: Pt[]): Array<{ horizontal: boolean; at: number; lo: number; hi: number }> => pts.slice(1).map((q, i) => {
+  const p = pts[i]; const horizontal = Math.abs(p.y - q.y) < 0.01;
+  return { horizontal, at: horizontal ? p.y : p.x, lo: Math.min(horizontal ? p.x : p.y, horizontal ? q.x : q.y), hi: Math.max(horizontal ? p.x : p.y, horizontal ? q.x : q.y) };
+}).filter((x) => x.hi - x.lo > STUB * 2);
 const lengthOf = (pts: Pt[]) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p.x - pts[i].x, p.y - pts[i].y), 0);
 function pointAt(pts: Pt[], at: number): Pt {
   let left = at;
@@ -180,7 +239,7 @@ export function roundedPath(pts: Pt[], radius = CORNER): string {
 }
 
 /** the «C» route: out of `a` and into `b` through the same outer side, along a corridor clear of every card between them; the shortest of the given sides, or null */
-function hugRoute(a: Rect, b: Rect, sides: Side[], others: Rect[], lane: number, slotA: number, slotB: number): { pts: Pt[]; side: Side } | null {
+function hugRoute(a: Rect, b: Rect, sides: Side[], others: Rect[], lane: number, slotA: number, slotB: number, room?: Room): { pts: Pt[]; side: Side } | null {
   const blockers = others.map((o) => inflate(o, 2));
   const gap = standOff(lane);
   let best: { pts: Pt[]; side: Side; len: number } | null = null;
@@ -197,6 +256,12 @@ function hugRoute(a: Rect, b: Rect, sides: Side[], others: Rect[], lane: number,
       if (!hit) break;
       c = dir > 0 ? (horizontalSide ? hit.x + hit.w : hit.y + hit.h) + gap : (horizontalSide ? hit.x : hit.y) - gap;
       pts = make(c);
+    }
+    // taken by another line: the nearest free place further out (outward only, so it never comes nearer the cards)
+    if (room) {
+      const lo = horizontalSide ? Math.min(s.y, e.y) : Math.min(s.x, e.x), hi = horizontalSide ? Math.max(s.y, e.y) : Math.max(s.x, e.x);
+      const v = bestPlace(c, SHIFTS.filter((d) => d >= 0).map((d) => dir * d), (v) => { const p = make(v); return !blockers.some((r) => segmentHitsRect(p[1], p[2], r)); }, (v) => room(!horizontalSide, v, lo, hi));
+      if (v !== undefined) { c = v; pts = make(c); }
     }
     pts = dedupe(pts);
     if (pathHitsAny(pts, blockers)) continue;
@@ -219,9 +284,9 @@ export function routeEdge(a: Rect, b: Rect, o: RouteOptions = {}): Route {
   const end = attachPoint(b, sideB, o.slotB ?? lane * LANE_SPACING);
   let pts: Pt[]; let detour: boolean;
   if (sideA === 'e' || sideA === 'w') {
-    ({ pts, detour } = routeHorizontal(start, end, sideA === 'e' ? 1 : -1, a, b, others, lane, clearance));
+    ({ pts, detour } = routeHorizontal(start, end, sideA === 'e' ? 1 : -1, a, b, others, lane, clearance, o.room));
   } else {
-    const r = routeHorizontal(transposePt(start), transposePt(end), sideA === 's' ? 1 : -1, transposeRect(a), transposeRect(b), others.map(transposeRect), lane, clearance);
+    const r = routeHorizontal(transposePt(start), transposePt(end), sideA === 's' ? 1 : -1, transposeRect(a), transposeRect(b), others.map(transposeRect), lane, clearance, o.room && ((h, at, lo, hi) => o.room!(!h, at, lo, hi)));
     pts = r.pts.map(transposePt); detour = r.detour;
   }
   let sides: [Side, Side] = [sideA, sideB], ends = { start, end };
@@ -229,9 +294,15 @@ export function routeEdge(a: Rect, b: Rect, o: RouteOptions = {}): Route {
   // narrow gap): the facing sides have no way through, and the old fallback ran the line straight UNDER every card in between, so it
   // showed only in the gaps («a line that comes and goes»). Then the line leaves and enters by the same OUTER side of both cards and
   // runs in the free corridor beside them (a «C»), the usual answer of orthogonal connectors (draw.io, Visio)
-  if (detour && pathHitsAny(pts, others.map((r) => inflate(r, 2)))) {
-    const hug = hugRoute(a, b, sideA === 'n' || sideA === 's' ? ['w', 'e'] : ['n', 's'], others, lane, o.slotA ?? 0, o.slotB ?? 0);
-    if (hug) { pts = hug.pts; sides = [hug.side, hug.side]; ends = { start: pts[0], end: pts[pts.length - 1] }; }
+  // The same «C» also answers a detour that found no corridor of its own: the gap beside a card holds only so many lines (24px, three),
+  // and a fourth one there would run on top of another. Leaving by the outer side keeps it a separate line (it is longer, and is
+  // taken only when it is clear and free)
+  const blocked = detour && pathHitsAny(pts, others.map((r) => inflate(r, 2)));
+  const crowded = detour && !blocked && roomOf(pts, o.room) < 2;
+  if (blocked || crowded) {
+    const hug = hugRoute(a, b, sideA === 'n' || sideA === 's' ? ['w', 'e'] : ['n', 's'], others, lane, o.slotA ?? 0, o.slotB ?? 0, o.room);
+    const takes = hug && (blocked || roomOf(hug.pts, o.room) > roomOf(pts, o.room));
+    if (hug && takes) { pts = hug.pts; sides = [hug.side, hug.side]; ends = { start: pts[0], end: pts[pts.length - 1] }; }
   }
   const len = lengthOf(pts);
   const last = pts[pts.length - 1], prev = pts[pts.length - 2] ?? pts[0];
@@ -312,16 +383,20 @@ export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, 
     for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) for (const r of grid.get(`${gx},${gy}`) ?? []) out.add(r);
     return [...out];
   };
-  const route1 = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => { const a = rects.get(e.from)!, b = rects.get(e.to)!; return routeEdge(a, b, { obstacles: near(a, b), lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`) }); };
-  // detours of DIFFERENT pairs can pick the same corridor around the same obstacles: one line on top of another hides which card
-  // goes where. Each detour that would run along a corridor already taken moves one lane further out (a few tries at most).
+  const route1 = (e: RouteEdgeInput, lane = laneOf.get(e.id) ?? 0) => { const a = rects.get(e.from)!, b = rects.get(e.to)!; return routeEdge(a, b, { obstacles: near(a, b), lane, slotA: slotOf.get(`${e.id}|a`), slotB: slotOf.get(`${e.id}|b`), room }); };
+  // detours can pick the same corridor around the same obstacles: one line on top of another hides which card goes where. The long
+  // runs of every detour drawn are kept here, and `room` tells a new run how far it is from the nearest parallel one beside it
   // (indexed by the corridor's coordinate, so checking a run looks at the few runs near it, not at every detour of the board)
   type Run = { horizontal: boolean; at: number; lo: number; hi: number };
   const taken = new Map<string, Run[]>();
   const bucket = (h: boolean, at: number) => `${h ? 'h' : 'v'}${Math.floor(at / LANE_SPACING)}`;
   const take = (list: Run[]) => { for (const x of list) { const k = bucket(x.horizontal, x.at); let l = taken.get(k); if (!l) taken.set(k, (l = [])); l.push(x); } };
-  const runs = (r: Route) => r.points.slice(1).map((q, i) => { const p = r.points[i]; const horizontal = Math.abs(p.y - q.y) < 0.01; return { horizontal, at: horizontal ? p.y : p.x, lo: Math.min(horizontal ? p.x : p.y, horizontal ? q.x : q.y), hi: Math.max(horizontal ? p.x : p.y, horizontal ? q.x : q.y) }; }).filter((x) => x.hi - x.lo > STUB * 2);
-  const clashes = (r: Route) => runs(r).some((x) => [-1, 0, 1].some((d) => (taken.get(bucket(x.horizontal, x.at + d * LANE_SPACING)) ?? []).some((t) => Math.abs(t.at - x.at) < LANE_SPACING / 2 && Math.min(t.hi, x.hi) - Math.max(t.lo, x.lo) > 0)));
+  const runs = (r: Route) => runsOf(r.points);
+  const room: Room = (horizontal, at, lo, hi) => {
+    let least = Infinity;
+    for (const d of [-1, 0, 1]) for (const t of taken.get(bucket(horizontal, at + d * LANE_SPACING)) ?? []) if (t.horizontal === horizontal && Math.min(t.hi, hi) - Math.max(t.lo, lo) > 0) least = Math.min(least, Math.abs(t.at - at));
+    return least;
+  };
   const cache = new Map<string, Route>();
   /** the box a line can possibly occupy before it is routed: its two cards, widened by the farthest a detour can go */
   const reachOf = (id: string): Rect | null => {
@@ -330,26 +405,34 @@ export function createRouter(edges: RouteEdgeInput[], rects: Map<string, Rect>, 
     const x = Math.min(a.x, b.x) - DETOUR_REACH, y = Math.min(a.y, b.y) - DETOUR_REACH;
     return { x, y, w: Math.max(a.x + a.w, b.x + b.w) + DETOUR_REACH - x, h: Math.max(a.y + a.h, b.y + b.h) + DETOUR_REACH - y };
   };
+  // A line yields to the lines drawn before it, and a drawn line is kept: the canvas keeps one router per board (not per view),
+  // so panning only adds lines and never moves one already on screen. (Routing every earlier line that could share a corridor
+  // first would make the order irrelevant even across rebuilds, but it routes almost the whole board before the first frame:
+  // ~200ms on a 300-card board on a desktop, several times that on a phone)
   const route = (id: string): Route | null => {
     const hit = cache.get(id); if (hit) return hit;
-    const e = byId.get(id); if (!e) return null;
+    if (!byId.has(id)) return null;
+    routeNow(id);
+    return cache.get(id)!;
+  };
+  const routeNow = (id: string): void => {
+    const e = byId.get(id)!;
+    // each corridor of a detour already takes the nearest place with room (routeEdge's `room`). Only a line left ON another one (no
+    // place with room in its gaps) tries the other lanes: the first that is clear and has room wins. A lane that runs under a card is
+    // worse than sharing a corridor (it replaced a clean route with the fallback under the cards, bench B9), so it is never taken
     let r = route1(e);
-    if (r.detour) {
-      // another lane is taken only when it is CLEAR: a lane that runs under a card is worse than sharing a corridor (it replaced a
-      // clean route with the fallback under the cards, bench B9). The first clear lane that shares no corridor wins, else the first clear one
+    if (r.detour && roomOf(r.points, room) === 0) {
       const a = rects.get(e.from)!, b = rects.get(e.to)!;
       const blockers = near(a, b).filter((x) => !same(x, a) && !same(x, b)).map((x) => inflate(x, 2));
       const clear = (x: Route) => !pathHitsAny(x.points, blockers);
-      if (clashes(r)) {
-        const base = laneOf.get(e.id) ?? 0;
-        const tries = [r];
-        for (let k = 1; k <= 4; k++) tries.push(route1(e, base - k), route1(e, base + k));
-        r = tries.find((x) => clear(x) && !clashes(x)) ?? tries.find(clear) ?? r;
+      const base = laneOf.get(e.id) ?? 0;
+      for (let k = 1; k <= 2 && roomOf(r.points, room) === 0; k++) for (const lane of [base - k, base + k]) {
+        const x = route1(e, lane);
+        if (clear(x) && roomOf(x.points, room) > roomOf(r.points, room)) { r = x; break; }
       }
-      take(runs(r));
     }
+    if (r.detour) take(runs(r));
     cache.set(id, r);
-    return r;
   };
   return { route, reachOf, ids: live.map((e) => e.id) };
 }
