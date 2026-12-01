@@ -6,7 +6,9 @@ test('هر خط یک پیشنهاد؛ تیتر و خط خالی نادیده', (
   const r = parseKnowledgeBatch('# برند\n\n- لحن ما گرم است\n۲. تخفیف بیش از ۲۰٪ مجاز نیست');
   assert.equal(r.length, 2);
   assert.equal(r[0].type, 'Fact');
-  assert.equal(r[1].type, 'Constraint');
+  // words never set the kind: the row asks («"مجاز نیست"؛ قاعده است؟»)
+  assert.equal(r[1].type, 'Fact');
+  assert.equal(r[1].ask?.type, 'Constraint');
 });
 
 test('برچسب صریح بر قاعده مقدم است و از متن برداشته می‌شود', () => {

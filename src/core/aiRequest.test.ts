@@ -278,3 +278,19 @@ test('a title made from the first sentence is not written twice in a row', () =>
   assert.equal(md.split('هیچ دارویی را بدون نسخه مصرف نمی‌کنم').length - 1, 1);
   assert.match(md, /مخاطب اصلی\nفریلنسرهای طراح/, 'a title of its own still comes first');
 });
+
+test('a saved pack\'s dimensions carry into a request: only knowledge of those dimensions, red lines always (the pack\'s own rule)', () => {
+  const objects = [
+    o('f_a', { title: 'لحن', content: 'لحن گرم', facets: ['برند'] }),
+    o('f_b', { title: 'هزینه', content: 'هزینهٔ ارسال', facets: ['مالی'] }),
+    o('c_x', { type: 'Constraint', title: 'بدون تخفیف', content: 'تخفیف نمی‌دهیم', nodeId: 'business' }),
+  ];
+  const r = buildAiRequest(base({ objects, facets: ['برند'] }));
+  const inIds = r.included.map((i) => i.id);
+  assert.ok(inIds.includes('f_a') && inIds.includes('c_x'));
+  assert.ok(!inIds.includes('f_b'));
+  const left = r.excluded.find((e) => e.id === 'f_b');
+  assert.equal(left?.reason, 'facet');
+  assert.equal(left?.canAdd, true, 'she can still add it by hand');
+  assert.deepEqual(buildAiRequest(base({ objects })).included.map((i) => i.id).sort(), ['c_x', 'f_a', 'f_b'], 'no dimensions: everything');
+});

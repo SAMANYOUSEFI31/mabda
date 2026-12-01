@@ -106,7 +106,7 @@ export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا �
 export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
 
 export type IncludeReason = 'constraint' | 'global_decision' | 'rank' | 'small' | 'manual' | 'changed';
-export type ExcludeReason = 'scope' | 'child' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
+export type ExcludeReason = 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
 
 export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
   constraint: 'خط قرمز مؤثر؛ همیشه می‌آید',
@@ -119,6 +119,7 @@ export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
 export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   scope: 'خارج از دامنه',
   child: 'زیربخش انتخاب‌نشده',
+  facet: 'بُعدش جزو بُعدهای انتخاب‌شده نیست',
   expired: 'قدیمی شده',
   overridden: 'در این بخش اعمال نمی‌شود',
   unconfirmed: 'تأییدنشده (واقعیت نیست)',
@@ -128,7 +129,7 @@ export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   unranked: 'به درخواست ربطی پیدا نشد',
 };
 /** a skipped object the user may still add by hand */
-const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['scope', 'child', 'budget', 'unranked']);
+const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['scope', 'child', 'facet', 'budget', 'unranked']);
 
 export interface IncludedItem { id: string; version: number; type: ContextObject['type']; title: string; nodeLabel: string; reason: IncludeReason; tokens: number; assumption: boolean; /** «از "برند"، همه‌جا» — where it was written and why it reaches this scope */ from: string }
 export interface ExcludedItem { id: string; type: ContextObject['type']; title: string; nodeLabel: string; reason: ExcludeReason; tokens: number; canAdd: boolean; /** the reason as a sentence that names the node / the exception */ why: string }
@@ -143,6 +144,9 @@ export interface AiRequestInput {
   scopeNodeIds?: string[];
   /** the sub-sections of the picked sections are read too (default: no) */
   withChildren?: boolean;
+  /** only knowledge with one of these dimensions (a saved pack's «بُعد»); red lines in force come whatever their dimension, the same
+   *  rule as the saved pack itself (contextPack.ts), so starting a request from a pack reads what the pack reads */
+  facets?: string[];
   /** tokens for the data blocks (always-included items may exceed it; `overBudget` says so) */
   tokenBudget?: number;
   workspaceName: string;
@@ -235,6 +239,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const standing = standingOver(scope, input.objects, nodes, rels, now);
 
   const live = input.objects.filter(isActiveContext);
+  const facetSet = new Set(input.facets ?? []);
   const excluded: ExcludedItem[] = [];
   const itemTokens = (o: ContextObject) => estimateTokens(renderDoc(o, path(o.nodeId)));
   const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
@@ -253,6 +258,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');
     else if (o.status !== 'Confirmed') leave(o, 'unconfirmed');
+    else if (facetSet.size && o.type !== 'Constraint' && !isAssumption(o) && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
     else candidates.push(o);
   }

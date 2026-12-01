@@ -44,11 +44,15 @@ import { MonitorFields, MonitorPanel, clearPendingMonitorLink, monitorDraftOf, m
 import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
+import { useContinuous } from '../shared/continuousAdd';
 import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 
 interface ContextDetailModalProps {
+  /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
+  again?: { saved: number; switchable: boolean };
+  onAgain?: (nodeId: string, count: number, switchable: boolean) => void;
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
   object: ContextObject | null;
@@ -56,7 +60,7 @@ interface ContextDetailModalProps {
   onClose: () => void;
   /** `reason` only for an edit of confirmed knowledge: it is stored in the Change, never in the text */
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
-  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean }) => Promise<ContextObject | undefined>;
+  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
@@ -128,8 +132,21 @@ const writeTruthDraft = (wid: string, d: { title: string; content: string }) => 
 const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
 const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicate(d.text) === normalizeForDuplicate(text);
 
-export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) =>
-  props.isOpen ? <ContextDetailForm {...props} /> : null;
+/**
+ * «ثبت پشت‌سرهم» for a new truth: after a save the form starts again, empty, in the same place, with no motion (the same swap as the
+ * kinds of «افزودن»: a steady dialog over <html data-add-switch>). A fresh form, not a reset of thirty fields one by one, so nothing
+ * of the last truth (a date, an example, a dependency) can ride into the next one.
+ */
+export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => {
+  const [round, setRound] = useState<{ n: number; node: string; saved: number; switchable: boolean }>({ n: 0, node: '', saved: 0, switchable: false });
+  useEffect(() => { if (!props.isOpen) setRound((r) => (r.n ? { n: 0, node: '', saved: 0, switchable: false } : r)); }, [props.isOpen]);
+  if (!props.isOpen) return null;
+  const onAgain = (node: string, count: number, switchable: boolean) => {
+    document.documentElement.setAttribute('data-add-switch', '');
+    setRound((r) => ({ n: r.n + 1, node, saved: r.saved + count, switchable }));
+  };
+  return <ContextDetailForm key={round.n} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
+};
 
 const TYPE_OPTIONS = [
   { value: 'Fact', label: 'واقعیت اثبات‌شده' },
@@ -186,10 +203,16 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onOpenAssets,
   onOpenRelated,
   onPatchObject,
+  again,
+  onAgain,
 }) => {
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
   // the kind switch only when opened from the global «افزودن»; a section's «+ حقیقت» is locked to «حقیقت» (addRequest.ts)
-  const [switchable] = useState(() => !object && addSwitchable());
+  const [switchable] = useState(() => !object && (again ? again.switchable : addSwitchable()));
+  // «ثبت پشت‌سرهم»: the same preference as every «افزودن» (continuousAdd.ts); only for a NEW truth written here (not a prefilled one)
+  const [continuous, setContinuous] = useContinuous();
+  const goesOn = !object && !!onAgain && continuous;
+  const saved = again?.saved ?? 0;
   useEffect(() => () => markAddSwitchable(false), []);
 
   // opening a knowledge that has a waiting draft shows what she clicked: the CONFIRMED text, the same as the card. The draft is shown
@@ -383,8 +406,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
     setSaving(true); setSaveFailed(false);
     void saveThenClose(
-      () => onSave(updated, reason || asDraft ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}) } : undefined),
-      onClose,
+      () => onSave(updated, reason || asDraft || goesOn ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) } : undefined),
+      goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
       async (saved) => {
         const id = saved.id;
         if (onSetDependencies && !sameDeps) await onSetDependencies(id, deps);
@@ -399,7 +422,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const proposeMany = async () => {
     if (!onProposeBatch || !batch.lines.length || saving) return;
     setSaving(true);
-    try { await onProposeBatch(batch.proposals()); dropUnsent(); onClose(); } finally { setSaving(false); }
+    try {
+      const n = batch.lines.length;
+      await onProposeBatch(batch.proposals()); dropUnsent();
+      if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else onClose();
+    } finally { setSaving(false); }
   };
   const title_ = isEditing
     ? 'ویرایش دانش'
@@ -415,7 +442,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       onClose={onClose}
       onDiscard={dropUnsent}
       size="md"
-      steady={switchable}
+      steady={switchable || goesOn}
       dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '')}
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
@@ -438,7 +465,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 ]}
               />
             )}
-            <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
+            <Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button>
+            {!object && onAgain && (
+              // «باز بماند» by the button it changes (like «Create more» beside «Create»), the same row as «افزودن ← فکر»
+              <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
+                <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div>
+            )}
             {many
               ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length} aria-keyshortcuts="Control+Enter Meta+Enter">{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
               : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} aria-keyshortcuts="Control+Enter Meta+Enter">{isEditing ? saveLabel : addLabel}</Button>}
@@ -555,11 +587,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
-        {!typeTouched && (typed || sign?.sure) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.` : `${TYPE_CHIP_FA[sign!.type]}، چون «${sign!.word}» دارد.`}</p>}
-        {/* a habit said as a rule («هرگز … نمی‌دهیم»): a rule most of the time, not always, so it is ASKED with its words, never set */}
-        {!typeTouched && sign && !sign.sure && type !== sign.type && (
+        {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
+        {/* words in a sentence never set the kind (what a sentence means is an open world: knowledgeGuess.ts); they are ASKED, with
+            the words said back, and one tap answers. Only a typed «تصمیم: …» sets it */}
+        {!typeTouched && sign && type !== sign.type && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
-            <span>«{sign.word}» یک قاعده است؟</span>
+            <span>«{sign.word}»؛ {sign.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
             <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{TYPE_CHIP_FA[sign.type]}</Button>
           </p>
         )}

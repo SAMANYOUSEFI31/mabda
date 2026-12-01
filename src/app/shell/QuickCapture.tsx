@@ -14,13 +14,14 @@ import { QUICK_CAPTURE_EVENT, defaultSectionFor } from '../../core/quickCapture'
 import { ADD_EVENT, defaultAddKind, dialogOpen, importableFile, markAddSwitchable, requestAdd, setPendingAddText, setPendingImportFile } from '../../core/addRequest';
 import type { AddRequest } from '../../core/addRequest';
 import { AddKindSwitch, switchAdd } from '../../components/shared/AddKindSwitch';
-import { Button, Dialog } from '../../ui';
+import { Button, Dialog, IconButton, formatNumber } from '../../ui';
 import { NodePickerField } from '../../components/structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
 import { registerPaletteCommand } from '../../core/globalSearch';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
+import { useContinuous } from '../../components/shared/continuousAdd';
 
 const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog');
 
@@ -31,10 +32,6 @@ const writeDraft = (wid: string, text: string) => { try { if (text) sessionStora
 
 export type QuickCaptureProps = Pick<ReadyScope, 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'workspaceContexts'>;
 
-const PREF = 'mabda.quickCapture.continuous';
-// off unless she turned it on (§۴۸): the common case — and the very first save — is one thought, after which the dialog closes and
-// the toast says where it went; «Create more» in Linear is off by default too
-const readContinuous = () => { try { return localStorage.getItem(PREF) === 'on'; } catch { return false; } };
 
 export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, setIsMemoryOpen, workspaceContexts }: QuickCaptureProps) {
   const [open, setOpen] = useState(false);
@@ -52,7 +49,8 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
   // another space: its own draft. A dialog opened while the space was still loading stays open (closing what she just opened
   // would lose her place); it takes the new space's draft and place
   useEffect(() => { setDraft((d) => (d.wid === wid ? d : { wid, text: readDraft(wid) })); setNode(defaultSectionFor(focusNodeId, nodes)); }, [wid]);
-  const [continuous, setContinuous] = useState(readContinuous);
+  // «ثبت پشت‌سرهم»: one preference for every kind of «افزودن» (src/components/shared/continuousAdd.ts)
+  const [continuous, setContinuous] = useContinuous();
   /** opened from a scoped «+ فکر» (the thinking page): locked to «فکر», no switch */
   const [scoped, setScoped] = useState(false);
   const here = defaultSectionFor(focusNodeId, nodes);
@@ -107,7 +105,7 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
         <QuickCaptureDialog
           open={open} onClose={() => setOpen(false)} nodes={nodes} objects={workspaceContexts} thoughts={data.thoughts}
           text={text} onTextChange={setText} node={node} onNodeChange={setNode}
-          continuous={continuous} onContinuousChange={(on) => { setContinuous(on); try { localStorage.setItem(PREF, on ? 'on' : 'off'); } catch { /* a per-viewer convenience only */ } }}
+          continuous={continuous} onContinuousChange={setContinuous}
           onSave={handleSaveThought} onSaveMany={handleSaveThoughts}
           onWriteAsTruth={scoped ? undefined : (t) => switchAdd('thought', 'truth', t, node, () => { setOpen(false); setText(''); })}
           onUseAnswer={scoped ? undefined : (t) => switchAdd('thought', 'answer', t, node, () => { setOpen(false); setText(''); })}
@@ -119,39 +117,66 @@ export function QuickCapture({ activeTab, data, focusNodeId, handleSaveThought, 
   );
 }
 
-/** «فایل» side of «افزودن»: pick a file and where it belongs; extracting knowledge from it stays in «فایل‌ها» */
+/** «فایل» side of «افزودن»: pick one or more files and where they belong; extracting knowledge from one stays in «فایل‌ها» */
 function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: { nodeId: string; scoped: boolean; nodes: QuickCaptureProps['nodes']; onClose: () => void; onUpload: QuickCaptureProps['handleUploadFile']; onImportInstead: (f: File) => void }) {
-  const [file, setFile] = useState<File | null>(null);
+  // several at once: the files of one section are often picked together (the system picker's own multi-select). They share the
+  // place, the one thing this box asks; a file that belongs elsewhere is a second «افزودن» (the user and Gemini, 2026-12-01)
+  const [files, setFiles] = useState<File[]>([]);
   const pick = useRef<HTMLInputElement>(null);
   const [node, setNode] = useState(nodeId);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const { managedEnabled } = useAiStatus(); // extracting from a file is the frozen managed AI: with it off, only «kept» is promised
-  const add = async () => { if (!file) { setErr('اول یک فایل انتخاب کن.'); return; } setBusy(true); try { await onUpload(file, node); onClose(); } finally { setBusy(false); } };
+  const add = async () => {
+    if (!files.length) { setErr('اول یک فایل انتخاب کن.'); return; }
+    setBusy(true);
+    try {
+      // one after another, so a failure says which file and keeps the rest of the list here to try again
+      const left = [...files];
+      while (left.length) {
+        const ok = await onUpload(left[0], node);
+        if (!ok) { setFiles(left); return; }
+        left.shift();
+      }
+      onClose();
+    } finally { setBusy(false); }
+  };
+  const one = files.length === 1 ? files[0] : null;
   return (
-    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={!!file} steady={!scoped}
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!file} onClick={add}>افزودن فایل</Button></>}>
+    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={files.length > 0} steady={!scoped}
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!files.length} onClick={add}>{files.length > 1 ? `افزودن ${formatNumber(files.length)} فایل` : 'افزودن فایل'}</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}
         {/* the browser's own picker says «No file chosen» in English: a Persian row instead, the real input stays for the keyboard */}
         <div className="flex flex-col gap-stack-xs">
           <span id="file-add-label" className="label text-text-default">کدام فایل؟</span>
           <div className="flex flex-wrap items-center gap-inline-md">
-            <Button type="button" variant="secondary" iconStart="Upload" aria-describedby="file-add-name" onClick={() => pick.current?.click()}>{file ? 'فایل دیگر' : 'انتخاب فایل'}</Button>
-            <span id="file-add-name" className={file ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{file ? file.name : 'فایلی انتخاب نشده'}</span>
+            <Button type="button" variant="secondary" iconStart="Upload" aria-describedby="file-add-name" onClick={() => pick.current?.click()}>{files.length ? 'فایل دیگر' : 'انتخاب فایل'}</Button>
+            {files.length <= 1 && <span id="file-add-name" className={one ? 'body text-text-default min-w-space-0 break-all' : 'body text-text-subtle'}>{one ? one.name : 'فایلی انتخاب نشده'}</span>}
           </div>
-          <input ref={pick} type="file" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setErr(''); }} />
+          {files.length > 1 && (
+            <ul id="file-add-name" className="flex flex-col gap-stack-xs" aria-label="فایل‌های انتخاب‌شده">
+              {files.map((f, i) => (
+                <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-inline-sm">
+                  <span className="body min-w-space-0 break-all text-text-default">{f.name}</span>
+                  <IconButton icon="X" label={`برداشتن «${f.name}»`} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* «فایل دیگر» adds to the list (a second pick from another folder), never replaces what she already chose */}
+          <input ref={pick} type="file" multiple className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { const picked = Array.from(e.target.files ?? []); setFiles((l) => [...l, ...picked.filter((p) => !l.some((x) => x.name === p.name && x.size === p.size))]); e.target.value = ''; setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}
         </div>
         {/* the other door for the same file (decisions.md §۶): keeping it as a source here, or breaking its text into notes there.
-            Said only once a readable file is picked, so the plain «keep this file» path stays one step */}
-        {file && importableFile(file.name) && (
+            Said only for ONE readable file, so the plain «keep these files» path stays one step */}
+        {one && importableFile(one.name) && (
           <div className="flex flex-wrap items-center gap-inline-xs">
             <span className="body-sm text-text-subtle">متنش تکه‌تکه به یادداشت‌ها برود؟</span>
-            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(file)}>وارد کردن سند</Button>
+            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>وارد کردن سند</Button>
           </div>
         )}
-        <NodePickerField label="کجا برود؟" nodes={nodes} value={node} onChange={setNode} />
+        <NodePickerField label={files.length > 1 ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} />
       </div>
     </Dialog>
   );

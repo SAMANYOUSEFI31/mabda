@@ -178,6 +178,16 @@ function nameWordsIn(words: Set<string>, label: string): string {
   return hit.length ? `«${hit.join(' ')}»` : `«${label}»`;
 }
 
+/** the words this text shares with the knowledge of a section, said as the evidence of «it may go there» (at most three, the longest
+ *  first). Shared WORDS is all a likeness by rules knows; «it is about the same thing» would be a claim about meaning (2026-12-01) */
+const GLUE = new Set(['ها', 'های', 'هایی', 'است', 'می', 'هم', 'شد', 'شده', 'بود', 'باشد', 'کنیم', 'کند', 'شود']);
+function sharedWords(words: Set<string>, objects: ContextObject[], nodeId: string): string {
+  const there = new Set<string>();
+  for (const o of objects) if (o.nodeId === nodeId) for (const t of titleTokens(`${o.title} ${o.content}`)) there.add(t);
+  const hit = [...words].filter((w) => there.has(w) && !GLUE.has(w)).sort((a, b) => b.length - a.length || a.localeCompare(b)).slice(0, 3);
+  return hit.map((w) => `«${w}»`).join('، ');
+}
+
 function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
   const r = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (!r.length) return {};
@@ -227,7 +237,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const byKnowledge = new Set<string>();
     for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) { votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); } }
     const { top, alt } = bestOf(votes);
-    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? 'چون دانش نزدیک به آن آنجاست' : `چون ${nameWordsIn(words, labelOf(ctx.nodes, top, ''))} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
+    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? (sharedWords(words, pool, top) ? `چون ${sharedWords(words, pool, top)} در دانش آن بخش هم آمده` : '') : `چون ${nameWordsIn(words, labelOf(ctx.nodes, top, ''))} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
     return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نشد؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
@@ -330,7 +340,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const byKnowledge = new Set<string>();
   for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? 'چون موارد مشابه آنجاست' : `چون ${nameWordsIn(blockWords, label)} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
+  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? (sharedWords(blockWords, pool, top) ? `چون ${sharedWords(blockWords, pool, top)} در دانش آن بخش هم آمده` : '') : `چون ${nameWordsIn(blockWords, label)} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
 }
 

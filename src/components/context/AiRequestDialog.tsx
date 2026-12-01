@@ -35,6 +35,10 @@ interface Props {
   /** «درخواست دوباره»: the sections, the sub-section switch and the hand-added items of the request the output came from */
   initialScopes?: string[];
   initialWithChildren?: boolean;
+  /** a saved pack's dimensions («درخواست دوباره» of an output made from one) */
+  initialFacets?: string[];
+  /** «درخواست» on a saved pack: the request starts from it, the same as picking it in «شروع از درخواست ذخیره‌شده» */
+  initialPackId?: string;
   initialExtraIds?: string[];
   /** «درخواست دوباره» of an output: its id travels with the request, so the answer can update it instead of making a twin */
   replaces?: string;
@@ -64,7 +68,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -77,6 +81,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
   const [withChildren, setWithChildren] = useState(initialWithChildren ?? !initialThoughtIds?.length);
   const [extraIds, setExtraIds] = useState<string[]>(initialExtraIds ?? []);
+  /** a saved pack's «بُعد»: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
+  const [facets, setFacets] = useState<string[]>(initialFacets ?? []);
   /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
   const [thoughtIds, setThoughtIds] = useState(initialThoughtIds ?? []);
   const [result, setResult] = useState<Result | null>(null);
@@ -98,22 +104,28 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** open thoughts she can add: those of the chosen sections (all of them for the whole space), and the ones already going */
   const openThoughts = addableThoughts(thoughts, nodes, scopes, withChildren, thoughtIds);
   const toggleThought = (id: string, on: boolean) => setThoughtIds((ids) => (on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((x) => x !== id)));
-  const requestScope = { scopeNodeIds: scopes, withChildren };
+  const requestScope = { scopeNodeIds: scopes, withChildren, ...(facets.length ? { facets } : {}) };
   const toggleScope = (id: string, on: boolean) => { setScopes((s) => (on ? [...s, id] : s.filter((x) => x !== id))); setExtraIds([]); };
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
-  const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; selection: { nodeIds: string[]; withChildren?: boolean } }>>([]);
+  const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; instruction?: string; selection: { nodeIds: string[]; withChildren?: boolean; facets?: string[] } }>>([]);
   useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
   /** the line the last saved request put in the field (cleared by the next one only if she did not change it) */
   const appliedTemplate = useRef<string | null>(null);
   const startFrom = (id: string) => {
     const pk = packs.find((x) => x.id === id); if (!pk) return;
     if (pk.kind) setKind(pk.kind);
-    setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, pk.template));
-    appliedTemplate.current = pk.template?.trim() ? pk.template : null;
+    // the pack's line: its request line, else its instruction (a pack made in «بسته‌های دانش» has only that)
+    const line = pk.template?.trim() ? pk.template : pk.instruction?.trim() ? pk.instruction : undefined;
+    setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, line));
+    appliedTemplate.current = line ?? null;
     setScopes(pk.selection.nodeIds.filter((n) => nodes.some((x) => x.id === n)));
     setWithChildren(pk.selection.withChildren !== false);
+    setFacets(pk.selection.facets ?? []);
     setExtraIds([]);
   };
+  // opened from «درخواست» on a saved pack: start from it once the list is here
+  const startedOnce = useRef(false);
+  useEffect(() => { if (initialPackId && !startedOnce.current && packs.some((x) => x.id === initialPackId)) { startedOnce.current = true; startFrom(initialPackId); } }, [packs]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the preview follows the choices; typing waits a moment so every key does not ask the server
   useEffect(() => {
@@ -126,7 +138,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, kind, request, scopeKey, withChildren, extraIds, thoughtIds, packId]);
+  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, thoughtIds, packId]);
 
   // the line is optional (decisions.md §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
   const ready = !hasMissingThoughts;
@@ -263,6 +275,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           {scopes.length > 0 && <div><Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>کل فضا</Button></div>}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} hint="اگر همه جا نشوند، مرتبط‌ترین‌ها می‌آیند و بقیه با دلیلشان کنار می‌مانند." />}
+        {/* a saved pack's «بُعد» came along: said, with the one way to drop it (never a hidden filter) */}
+        {facets.length > 0 && (
+          <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
+            <span>فقط بُعد: {facets.join('، ')}</span>
+            <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={() => { setFacets([]); setExtraIds([]); }}>همهٔ بُعدها</Button>
+          </p>
+        )}
 
         {ai.managedEnabled && answerError && <AiErrorNotice error={answerError} onRetry={answerHere} retrying={busy === 'answer'} />}
         {ai.managedEnabled && answer && (

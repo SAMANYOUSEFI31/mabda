@@ -400,67 +400,67 @@
      {
       "id": "بنا شد از ماه بعد ساعت کاری ۸ تا ۴ باشد.",
       "outcome": "right",
-      "note": "set Decision from «بنا شد»"
+      "note": "asked Decision"
      },
      {
       "id": "با تأمین‌کننده توافق کردیم قیمت تا آخر سال ثابت بماند.",
       "outcome": "right",
-      "note": "set Decision from «توافق کردیم»"
+      "note": "asked Decision"
      },
      {
       "id": "به توافق رسیدیم که پرداخت در دو قسط باشد.",
       "outcome": "right",
-      "note": "set Decision from «به توافق رسیدیم»"
+      "note": "asked Decision"
      },
      {
       "id": "مقرر شد گزارش‌ها هر جمعه فرستاده شود.",
       "outcome": "right",
-      "note": "set Decision from «مقرر شد»"
+      "note": "asked Decision"
      },
      {
       "id": "قرار شد از اول آذر قیمت‌ها ۱۰ درصد بالا برود.",
       "outcome": "right",
-      "note": "set Decision from «قرار شد»"
+      "note": "asked Decision"
      },
      {
       "id": "تصمیم گرفتیم دفتر دوم را در کرج باز کنیم، ولی هنوز ملک پیدا نکرده‌ایم.",
       "outcome": "right",
-      "note": "set Decision from «تصمیم گرفتیم»"
+      "note": "asked Decision"
      },
      {
       "id": "سیگار کشیدن در دفتر قدغن است.",
       "outcome": "right",
-      "note": "set Constraint from «قدغن است»"
+      "note": "asked Constraint"
      },
      {
       "id": "ورود با کفش ممنوع.",
       "outcome": "right",
-      "note": "set Constraint from «ممنوع»"
+      "note": "asked Constraint"
      },
      {
       "id": "استفاده از عکس مشتری بدون رضایت کتبی ممنوع است.",
       "outcome": "right",
-      "note": "set Constraint from «ممنوع است»"
+      "note": "asked Constraint"
      },
      {
       "id": "ورود به انبار ممنوع است مگر با کارت.",
       "outcome": "right",
-      "note": "set Constraint from «ممنوع است»"
+      "note": "asked Constraint"
      },
      {
       "id": "با مشتری‌ها به هیچ عنوان قرارداد شفاهی نمی‌بندیم.",
       "outcome": "right",
-      "note": "set Constraint from «به هیچ عنوان»"
+      "note": "asked Constraint"
      },
      {
       "id": "تحت هیچ شرایطی اطلاعات بیمار را تلفنی نمی‌دهیم.",
       "outcome": "right",
-      "note": "set Constraint from «تحت هیچ شرایطی»"
+      "note": "asked Constraint"
      },
      {
       "id": "پارک جلوی در پارکینگ مجاز نیست.",
       "outcome": "right",
-      "note": "set Constraint from «مجاز نیست»"
+      "note": "asked Constraint"
      },
      {
       "id": "تابلوی «پارک ممنوع» جلوی در است.",
@@ -537,19 +537,43 @@
       "outcome": "right"
      },
      {
+      "id": "کتاب علی را به سارا داد | کتاب را علی به سارا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پول مریم را به رضا داد | پول را مریم به رضا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پنجشنبه تعطیلیم | پنجشنبه‌ها تعطیلیم",
+      "outcome": "right"
+     },
+     {
+      "id": "مشتری از قیمت ناراضی است | مشتری‌ها از قیمت ناراضی است",
+      "outcome": "right"
+     },
+     {
       "id": "پرداخت‌ها را ماهانه چک کنیم | پرداخت ها را ماهانه چک کنیم",
       "outcome": "right"
      },
      {
       "id": "از فردا ساعت ۷ بیدار شوم | ساعت ۷ از فردا بیدار شوم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "گزارش را برای سارا بفرستم | برای سارا گزارش را بفرستم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "كتاب‌ها را مرتب کنم | کتاب ها را مرتب کنم",
+      "outcome": "right"
+     },
+     {
+      "id": "کتابها را مرتب کنم | کتاب‌ها را مرتب کنم",
+      "outcome": "miss"
+     },
+     {
+      "id": "تن‌ها خسته‌اند بعد از کار | تنها خسته‌اند بعد از کار",
       "outcome": "right"
      },
      {
@@ -562,14 +586,14 @@
      },
      {
       "id": "با مشتری‌ها در تلگرام صحبت کنیم | در تلگرام با مشتری‌ها صحبت کنیم",
-      "outcome": "right"
+      "outcome": "miss"
      }
     ],
-    "score": 100,
-    "right": 19,
-    "miss": 0,
+    "score": 92,
+    "right": 21,
+    "miss": 4,
     "false": 0,
-    "n": 19
+    "n": 25
    },
    {
     "name": "عنوان خودکار",
@@ -760,7 +784,7 @@
     "n": 6
    }
   ],
-  "score": 98.87640449438203
+  "score": 96.84210526315789
  },
  {
   "code": "B3",
@@ -1155,19 +1179,43 @@
       "outcome": "right"
      },
      {
+      "id": "کتاب علی را به سارا داد | کتاب را علی به سارا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پول مریم را به رضا داد | پول را مریم به رضا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پنجشنبه تعطیلیم | پنجشنبه‌ها تعطیلیم",
+      "outcome": "right"
+     },
+     {
+      "id": "مشتری از قیمت ناراضی است | مشتری‌ها از قیمت ناراضی است",
+      "outcome": "right"
+     },
+     {
       "id": "پرداخت‌ها را ماهانه چک کنیم | پرداخت ها را ماهانه چک کنیم",
       "outcome": "right"
      },
      {
       "id": "از فردا ساعت ۷ بیدار شوم | ساعت ۷ از فردا بیدار شوم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "گزارش را برای سارا بفرستم | برای سارا گزارش را بفرستم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "كتاب‌ها را مرتب کنم | کتاب ها را مرتب کنم",
+      "outcome": "right"
+     },
+     {
+      "id": "کتابها را مرتب کنم | کتاب‌ها را مرتب کنم",
+      "outcome": "miss"
+     },
+     {
+      "id": "تن‌ها خسته‌اند بعد از کار | تنها خسته‌اند بعد از کار",
       "outcome": "right"
      },
      {
@@ -1180,14 +1228,14 @@
      },
      {
       "id": "با مشتری‌ها در تلگرام صحبت کنیم | در تلگرام با مشتری‌ها صحبت کنیم",
-      "outcome": "right"
+      "outcome": "miss"
      }
     ],
-    "score": 100,
-    "right": 19,
-    "miss": 0,
+    "score": 92,
+    "right": 21,
+    "miss": 4,
     "false": 0,
-    "n": 19
+    "n": 25
    },
    {
     "name": "«تکراری» برای دانش در پاسخ",
@@ -1241,19 +1289,43 @@
       "outcome": "right"
      },
      {
+      "id": "کتاب علی را به سارا داد | کتاب را علی به سارا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پول مریم را به رضا داد | پول را مریم به رضا داد",
+      "outcome": "right"
+     },
+     {
+      "id": "پنجشنبه تعطیلیم | پنجشنبه‌ها تعطیلیم",
+      "outcome": "right"
+     },
+     {
+      "id": "مشتری از قیمت ناراضی است | مشتری‌ها از قیمت ناراضی است",
+      "outcome": "right"
+     },
+     {
       "id": "پرداخت‌ها را ماهانه چک کنیم | پرداخت ها را ماهانه چک کنیم",
       "outcome": "right"
      },
      {
       "id": "از فردا ساعت ۷ بیدار شوم | ساعت ۷ از فردا بیدار شوم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "گزارش را برای سارا بفرستم | برای سارا گزارش را بفرستم",
-      "outcome": "right"
+      "outcome": "miss"
      },
      {
       "id": "كتاب‌ها را مرتب کنم | کتاب ها را مرتب کنم",
+      "outcome": "right"
+     },
+     {
+      "id": "کتابها را مرتب کنم | کتاب‌ها را مرتب کنم",
+      "outcome": "miss"
+     },
+     {
+      "id": "تن‌ها خسته‌اند بعد از کار | تنها خسته‌اند بعد از کار",
       "outcome": "right"
      },
      {
@@ -1266,14 +1338,14 @@
      },
      {
       "id": "با مشتری‌ها در تلگرام صحبت کنیم | در تلگرام با مشتری‌ها صحبت کنیم",
-      "outcome": "right"
+      "outcome": "miss"
      }
     ],
-    "score": 100,
-    "right": 19,
-    "miss": 0,
+    "score": 92,
+    "right": 21,
+    "miss": 4,
     "false": 0,
-    "n": 19
+    "n": 25
    },
    {
     "name": "بخش پیشنهادی",
@@ -1343,7 +1415,7 @@
     "n": 6
    }
   ],
-  "score": 100
+  "score": 93.75
  },
  {
   "code": "B5",
@@ -3281,27 +3353,32 @@
       "note": "1"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:133 انصراف",
+      "id": "src/app/shell/QuickCapture.tsx:147 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:133 افزودن فایل",
+      "id": "src/app/shell/QuickCapture.tsx:147 افزودن ${formatNumber(files.length)} فایل",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/app/shell/QuickCapture.tsx:147 افزودن فایل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:140 فایل دیگر",
+      "id": "src/app/shell/QuickCapture.tsx:154 فایل دیگر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:140 انتخاب فایل",
+      "id": "src/app/shell/QuickCapture.tsx:154 انتخاب فایل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:151 وارد کردن سند",
+      "id": "src/app/shell/QuickCapture.tsx:176 وارد کردن سند",
       "outcome": "right",
       "note": "2"
      },
@@ -3631,57 +3708,62 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:191 بستن",
+      "id": "src/components/context/AiRequestDialog.tsx:203 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:203 همین‌جا جواب بده",
+      "id": "src/components/context/AiRequestDialog.tsx:215 همین‌جا جواب بده",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:204 کپی شد",
+      "id": "src/components/context/AiRequestDialog.tsx:216 کپی شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:204 کپی",
+      "id": "src/components/context/AiRequestDialog.tsx:216 کپی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:263 کل فضا",
+      "id": "src/components/context/AiRequestDialog.tsx:275 کل فضا",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:275 در «فکر» ماند",
+      "id": "src/components/context/AiRequestDialog.tsx:282 همهٔ بُعدها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/context/AiRequestDialog.tsx:294 در «فکر» ماند",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:275 نگه داشتن در «فکر»",
+      "id": "src/components/context/AiRequestDialog.tsx:294 نگه داشتن در «فکر»",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:305 ببین و ویرایش",
+      "id": "src/components/context/AiRequestDialog.tsx:324 ببین و ویرایش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:306 برداشتن",
+      "id": "src/components/context/AiRequestDialog.tsx:325 برداشتن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:322 افزودن",
+      "id": "src/components/context/AiRequestDialog.tsx:341 افزودن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:340 ، گفتگو",
+      "id": "src/components/context/AiRequestDialog.tsx:359 ، گفتگو",
       "outcome": "right",
       "note": "1"
      },
@@ -3811,17 +3893,22 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/SavedPacksDialog.tsx:161 ویرایش",
+      "id": "src/components/context/SavedPacksDialog.tsx:162 درخواست",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/SavedPacksDialog.tsx:162 نسخهٔ چاپی",
+      "id": "src/components/context/SavedPacksDialog.tsx:163 ویرایش",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/context/SavedPacksDialog.tsx:164 نسخهٔ چاپی",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/SavedPacksDialog.tsx:163 حذف",
+      "id": "src/components/context/SavedPacksDialog.tsx:165 حذف",
       "outcome": "right",
       "note": "1"
      },
@@ -4121,137 +4208,142 @@
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:427 بستن",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:454 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:434 بیشتر",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:461 بیشتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:441 انصراف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:468 تمام",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:443 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:468 انصراف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/ContextDetailModal.tsx:475 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:443 افزودن پیشنهادها",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:475 افزودن پیشنهادها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:494 یک حقیقت",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:526 یک حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:502 دربارهٔ این فکر کن",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:534 دربارهٔ این فکر کن",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:518 جایگزینی",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:550 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:519 ادامهٔ ویرایش پیش‌نویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:551 ادامهٔ ویرایش پیش‌نویس",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:520 رد",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:552 رد",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:555 در: بدون بخش",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:587 در: بدون بخش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:574 در «فکر» بنویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:607 در «فکر» بنویس",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:574 فرض بنویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:607 فرض بنویس",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:580 چند حقیقت",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:613 چند حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:587 بساز",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:620 بساز",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:588 نه",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:621 نه",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:599 بدون تغییر بپذیر",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:632 بدون تغییر بپذیر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:606 جزئیات بیشتر",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:639 جزئیات بیشتر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:624 حذف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:657 حذف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:629 افزودن مثال",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:662 افزودن مثال",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:645 رکورد تصمیم (اختیاری)",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:678 رکورد تصمیم (اختیاری)",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:655 حذف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:688 حذف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:658 افزودن گزینه",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:691 افزودن گزینه",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:682 جابه‌جایی",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:715 جابه‌جایی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:693 انتقال",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:726 انتقال",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:707 باز کردن در «فکر»",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:740 باز کردن در «فکر»",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:726 برش دار",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:759 برش دار",
       "outcome": "right",
       "note": "1"
      },
@@ -4561,17 +4653,17 @@
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:106 انصراف",
+      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:114 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:106 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
+      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:114 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:106 افزودن پیشنهادها",
+      "id": "src/components/knowledge/KnowledgeBatchDialog.tsx:114 افزودن پیشنهادها",
       "outcome": "right",
       "note": "2"
      },
@@ -5196,37 +5288,37 @@
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:155 تمام",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:162 تمام",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:155 انصراف",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:162 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:155 افزودن ${formatNumber(count)} فکر",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:162 افزودن ${formatNumber(count)} فکر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:155 افزودن فکر",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:162 افزودن فکر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:183 بخش‌بندی پاسخ",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:190 بخش‌بندی پاسخ",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:214 به‌عنوان بنویس",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:213 به‌عنوان بنویس",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:224 همین‌جا",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:223 همین‌جا",
       "outcome": "right",
       "note": "1"
      },
@@ -5356,29 +5448,34 @@
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThoughtDialog.tsx:100 انصراف",
+      "id": "src/components/thinking/ThoughtBatchRows.tsx:52 به قبلی بچسبان",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/thinking/ThoughtBatchRows.tsx:53 جدا کردن خط آخر",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/thinking/ThoughtDialog.tsx:110 تمام",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThoughtDialog.tsx:100 ذخیرهٔ ${formatNumber(lines.length)} فکر",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/thinking/ThoughtDialog.tsx:100 ذخیره",
+      "id": "src/components/thinking/ThoughtDialog.tsx:110 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThoughtDialog.tsx:128 به قبلی بچسبان",
+      "id": "src/components/thinking/ThoughtDialog.tsx:110 افزودن ${formatNumber(rows.length)} فکر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThoughtDialog.tsx:129 جدا کردن خط آخر",
+      "id": "src/components/thinking/ThoughtDialog.tsx:110 افزودن فکر",
       "outcome": "right",
-      "note": "3"
+      "note": "2"
      },
      {
       "id": "src/components/workspace/AccountModal.tsx:64 پشتیبان کامل « »",
@@ -5526,11 +5623,11 @@
       "note": "1"
      }
     ],
-    "score": 99.46351931330472,
-    "right": 461,
+    "score": 99.4692144373673,
+    "right": 466,
     "miss": 5,
     "false": 0,
-    "n": 466
+    "n": 471
    },
    {
     "name": "نگهبان توکن‌ها (check:design)",
@@ -5547,7 +5644,7 @@
     "n": 1
    }
   ],
-  "score": 99.47589098532495
+  "score": 99.48132780082987
  },
  {
   "code": "B9",
