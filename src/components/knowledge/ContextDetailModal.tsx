@@ -555,11 +555,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
-        {!typeTouched && (typed || sign?.sure) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{typed ? `نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.` : `${TYPE_CHIP_FA[sign!.type]}، چون «${sign!.word}» دارد.`}</p>}
-        {/* a habit said as a rule («هرگز … نمی‌دهیم»): a rule most of the time, not always, so it is ASKED with its words, never set */}
-        {!typeTouched && sign && !sign.sure && type !== sign.type && (
+        {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
+        {/* words in a sentence never set the kind (what a sentence means is an open world: knowledgeGuess.ts); they are ASKED, with
+            the words said back, and one tap answers. Only a typed «تصمیم: …» sets it */}
+        {!typeTouched && sign && type !== sign.type && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
-            <span>«{sign.word}» یک قاعده است؟</span>
+            <span>«{sign.word}»؛ {sign.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
             <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{TYPE_CHIP_FA[sign.type]}</Button>
           </p>
         )}

@@ -42,49 +42,37 @@ export function findExactDuplicate(text: string, thoughts: Thought[], objects: C
 }
 
 /**
- * the words of a text in their order, with the bits of Persian grammar that do not change what is said left out: the plural «ها /
- * های» and the copula «است» written apart or with a half-space («دوشنبه‌هاست» = «دوشنبه ها است»; the fold turns a half-space into a
- * space). Nothing is cut off a word (a suffix rule would make «تنها» «تن» and «درست» «در»); «نیست»، «یا»، numbers and every other
- * word stay, so a negation, «یا» against «و», or another number is never «the same words».
+ * the words of a text in their order, as one spelling: the fold already makes «ي/ی»، «ك/ک»، digits, diacritics and a half-space the
+ * same; here a plural suffix written apart, with a half-space or joined («کتاب‌ها / کتاب ها / کتابها») is glued back to its word, so
+ * the three spellings of one word are one word. Nothing else is touched: no word is dropped and none is cut, so «پنجشنبه» and
+ * «پنجشنبه‌ها» (this Thursday, every Thursday), a negation, «یا» against «و», or another number are never «the same words».
  */
-const GRAMMAR = new Set(['است', 'ها', 'های', 'هاست', 'هایی', 'هایش', 'هایمان']);
-const seq = (text: string): string[] => normalizeForDuplicate(text).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter((w) => w && !GRAMMAR.has(w));
-/** the words that move with their phrase in Persian: a preposition opens a phrase («از شنبه»، «برای سارا»), «را» closes the object */
-const PREP = new Set(['از', 'به', 'با', 'در', 'برای', 'تا', 'بر', 'بی', 'جز', 'مثل', 'روی', 'زیر', 'کنار', 'درباره', 'دربارهٔ', 'توی', 'سر']);
-const JOIN = new Set(['و', 'یا']);
+const SUFFIX = new Set(['ها', 'های', 'هایی', 'هایش', 'هایمان']);
+/** «دوشنبه‌هاست» is «دوشنبه‌ها است» written short (the copula after «ها»): one more spelling of the same words */
+const seq = (text: string): string[] => normalizeForDuplicate(text).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean)
+  .flatMap((w) => (w === 'هاست' ? ['ها', 'است'] : [w]))
+  .reduce<string[]>((out, w) => { if (SUFFIX.has(w) && out.length) out[out.length - 1] += w; else out.push(w); return out; }, []);
 const eqArr = (a: string[], b: string[]) => a.length === b.length && a.every((w, i) => w === b[i]);
 
 /**
- * Do two texts SAY the same thing (not merely use the same words)? The same words in the same order — or the same sentence with ONE
- * whole phrase moved, the way Persian moves a phrase without changing what it says: a phrase that opens with a preposition («از
- * فردا»، «برای سارا»، «در تلگرام») or an object closed by «را» («گزارش را»). Swapping who does what to whom keeps every word and
- * changes the claim («سارا مدیر علی است / علی مدیر سارا است»، «از تهران به شیراز / از شیراز به تهران»، «تخفیف ۱۰ درصد بالای ۵
- * میلیون / ۵ درصد بالای ۱۰ میلیون»); a set of words called those «the same» (bench B2). A phrase is never cut through «و / یا».
+ * Do two texts SAY the same thing? Only when they are the same words in the same order, once the writing is folded to one spelling.
+ * That is a fact about the TEXT, true in any language, so the hint that rests on it («همین را پیش‌تر نوشته‌ای») is never wrong.
+ * Until 2026-12-01 a sentence with one phrase moved («از فردا ساعت ۷ / ساعت ۷ از فردا») counted too: a model of Persian word order
+ * with a list of prepositions. That list could not tell a phrase from a possessive: «کتاب علی را به سارا داد» (he gave Ali's book
+ * to Sara) and «کتاب را علی به سارا داد» (Ali gave the book to Sara) are one move apart and say different things (bench B2). Which
+ * reorderings keep a meaning is a question of meaning, which rules cannot answer without exceptions; a moved phrase is now simply
+ * not called the same (a missed hint, never a wrong one).
  */
 export function sameStatement(a: string, b: string): boolean {
   const x = seq(a), y = seq(b);
-  if (!x.length || x.length !== y.length) return false;
-  if (eqArr(x, y)) return true;
-  // the multiset must match before any move is tried
-  if ([...x].sort().join(' ') !== [...y].sort().join(' ')) return false;
-  for (let i = 0; i < x.length; i++) for (let j = i + 1; j <= x.length; j++) {
-    const block = x.slice(i, j);
-    const phrase = PREP.has(block[0]) || block[block.length - 1] === 'را';
-    if (!phrase || JOIN.has(block[block.length - 1]) || JOIN.has(x[j] ?? '') || JOIN.has(x[i - 1] ?? '')) continue;
-    const rest = [...x.slice(0, i), ...x.slice(j)];
-    for (let k = 0; k <= rest.length; k++) {
-      if (k === i) continue;
-      if (eqArr([...rest.slice(0, k), ...block, ...rest.slice(k)], y)) return true;
-    }
-  }
-  return false;
+  return x.length > 0 && eqArr(x, y);
 }
 
 /** the meaningful words (prepositions and «را/که/این» out): how many there are, for the three-word floor of a hint */
-const meaningful = (text: string) => [...titleTokens(normalizeForDuplicate(text))].filter((w) => !GRAMMAR.has(w)).length;
+const meaningful = (text: string) => [...titleTokens(normalizeForDuplicate(text))].filter((w) => !SUFFIX.has(w) && w !== 'است').length;
 
 /**
- * «همین واژه‌ها را پیش‌تر نوشته‌ای» بدون هیچ مدل: همان جمله (`sameStatement`: همان واژه‌ها به همان ترتیب، یا با یک عبارتِ جابه‌جاشده) و
+ * «همین واژه‌ها را پیش‌تر نوشته‌ای» بدون هیچ مدل: همان جمله (`sameStatement`: همان واژه‌ها به همان ترتیب) و
  * دست‌کم سه واژهٔ معنادار. «شباهت» (سه‌چهارم واژه‌ها مشترک) کنار رفت: «۲۰ میلیون / ۳۰ میلیون»، «دفتر تهران / دفتر شیراز»،
  * «ناراضی‌اند / ناراضی نیستند» را تکراری می‌خواند (heuristicFixtures.ts)؛ یک «شاید» که اغلب غلط است، اعتماد را می‌برد.
  * فقط یک اشاره است؛ چیزی را نمی‌بندد.

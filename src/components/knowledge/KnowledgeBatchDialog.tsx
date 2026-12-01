@@ -72,6 +72,13 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                   {mode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
                 </div>
                 <SegmentedControl label="نوع" value={kind[l.id] ?? l.type} onChange={(v) => setKind((m) => ({ ...m, [l.id]: v as ContextType }))} items={TYPES.map((t) => ({ id: t, label: TYPE_CHIP_FA[t] }))} />
+                {/* words never set a kind (knowledgeGuess.ts): asked, with the words said back, one tap answers */}
+                {l.ask && !kind[l.id] && (
+                  <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
+                    <span>«{l.ask.word}»؛ {l.ask.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
+                    <Button type="button" size="sm" variant="secondary" onClick={() => setKind((m) => ({ ...m, [l.id]: l.ask!.type }))}>{TYPE_CHIP_FA[l.ask.type]}</Button>
+                  </p>
+                )}
                 <NodePickerField label="کجا برود؟" nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
               </li>
             ))}

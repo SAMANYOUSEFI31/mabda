@@ -2,30 +2,38 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FALLBACK_TITLE, guessTitle, guessType, kindSign, previewLine } from './knowledgeGuess';
 
-test('red line: only an explicit prohibition, and the words are said back', () => {
-  for (const t of ['بازگشت وجه ممنوع است', 'تخفیف بالای ۲۰ درصد مجاز نیست', 'اجازه نداریم اطلاعات مشتری را بفروشیم', 'تحت هیچ شرایطی پیام شبانه نمی‌فرستیم', 'به هیچ وجه بدون قرارداد شروع نمی‌کنیم']) assert.equal(guessType(t), 'Constraint', t);
-  assert.deepEqual(kindSign('بازگشت وجه ممنوع است'), { type: 'Constraint', word: 'ممنوع است', sure: true });
+const asked = (t: string) => { const k = kindSign(t); return k && !k.sure ? k.type : null; };
+
+test('words never SET the kind: a typed «تصمیم: …» is the only thing that does (2026-12-01, first principles)', () => {
+  for (const t of ['بازگشت وجه ممنوع است', 'قرار شد قیمت از ماه بعد عوض شود', 'تصمیم گرفتیم به هیچ وجه تخفیف ندهیم', 'هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم']) {
+    assert.equal(guessType(t), 'Fact', t);
+    assert.equal(kindSign(t)?.sure, false, t);
+  }
 });
 
-test('a negative verb, «هرگز» or «نباید» never SETS a red line: everyday facts use them (precision rule, 2026-11-30)', () => {
-  for (const t of ['تخفیف نداریم', 'فعلاً دفتر حضوری نداریم', 'خانه پارکینگ ندارد', 'هرگز به شیراز نرفته‌ام', 'نمی‌توانیم بیش از ده سفارش بپذیریم', 'واردات این قطعه ممنوع شده', 'نباید قیمت را پنهان کنیم']) assert.equal(guessType(t), 'Fact', t);
-  assert.equal(kindSign('تخفیف نداریم'), null);
+test('red line: an explicit prohibition is ASKED, and the words are said back', () => {
+  for (const t of ['بازگشت وجه ممنوع است', 'تخفیف بالای ۲۰ درصد مجاز نیست', 'اجازه نداریم اطلاعات مشتری را بفروشیم', 'تحت هیچ شرایطی پیام شبانه نمی‌فرستیم', 'به هیچ وجه بدون قرارداد شروع نمی‌کنیم']) assert.equal(asked(t), 'Constraint', t);
+  assert.deepEqual(kindSign('بازگشت وجه ممنوع است'), { type: 'Constraint', word: 'ممنوع است', sure: false });
 });
 
-test('decision: «تصمیم گرفتیم / انتخاب کردیم / قرار شد …»; «تصمیم ما» or a question is not one', () => {
-  for (const t of ['تصمیم گرفتیم اینستاگرام کانال اصلی باشد', 'انتخاب کردیم ارسال را با پست پیشتاز انجام بدهیم', 'قرار شد قیمت از ماه بعد عوض شود', 'تصمیم گرفتیم تخفیف ندهیم']) assert.equal(guessType(t), 'Decision', t);
-  for (const t of ['تصمیم ما دربارهٔ قیمت هنوز معلوم نیست', 'هنوز تصمیم نگرفته‌ایم', 'قرار شد کی بیاید؟']) assert.equal(guessType(t), 'Fact', t);
+test('a negative verb or a past «هرگز» is not even asked about: everyday facts use them (precision rule, 2026-11-30)', () => {
+  for (const t of ['تخفیف نداریم', 'فعلاً دفتر حضوری نداریم', 'خانه پارکینگ ندارد', 'هرگز به شیراز نرفته‌ام', 'نمی‌توانیم بیش از ده سفارش بپذیریم', 'واردات این قطعه ممنوع شده']) assert.equal(kindSign(t), null, t);
 });
 
-test('a prohibition wins over a decision; everything else is a fact', () => {
-  assert.equal(guessType('تصمیم گرفتیم به هیچ وجه تخفیف ندهیم'), 'Constraint');
-  for (const t of ['مخاطب اصلی ما فریلنسرهای طراح‌اند', 'قیمت اشتراک ماهانه پانصد هزار تومان است', '', '   ']) assert.equal(guessType(t), 'Fact', t);
+test('decision: «تصمیم گرفتیم / انتخاب کردیم / قرار شد …» is asked; «تصمیم ما» or a question is not', () => {
+  for (const t of ['تصمیم گرفتیم اینستاگرام کانال اصلی باشد', 'انتخاب کردیم ارسال را با پست پیشتاز انجام بدهیم', 'قرار شد قیمت از ماه بعد عوض شود', 'تصمیم گرفتیم تخفیف ندهیم']) assert.equal(asked(t), 'Decision', t);
+  for (const t of ['تصمیم ما دربارهٔ قیمت هنوز معلوم نیست', 'هنوز تصمیم نگرفته‌ایم', 'قرار شد کی بیاید؟']) assert.equal(kindSign(t), null, t);
+});
+
+test('a prohibition is asked before a decision; a plain sentence says nothing', () => {
+  assert.equal(asked('تصمیم گرفتیم به هیچ وجه تخفیف ندهیم'), 'Constraint');
+  for (const t of ['مخاطب اصلی ما فریلنسرهای طراح‌اند', 'قیمت اشتراک ماهانه پانصد هزار تومان است', '', '   ']) assert.equal(kindSign(t), null, t);
 });
 
 test('Arabic letters, ZWNJ and punctuation do not matter', () => {
-  assert.equal(guessType('اجازه نمي‌دهيم کسی وارد شود'), 'Constraint');
-  assert.equal(guessType('«ممنوع است»!'), 'Constraint');
-  assert.equal(guessType('تصمیم گرفتیم، کانال تلگرام باشد.'), 'Decision');
+  assert.equal(asked('اجازه نمي‌دهيم کسی وارد شود'), 'Constraint');
+  assert.equal(asked('«ممنوع است»!'), 'Constraint');
+  assert.equal(asked('تصمیم گرفتیم، کانال تلگرام باشد.'), 'Decision');
 });
 
 test('title: the first sentence, no list marker, no trailing punctuation, never cut mid-word, a mention loses its @«»', () => {
@@ -51,10 +59,10 @@ test('title: no Markdown signs — bold, a link, code, a table or a code block n
 });
 
 test('a marker counts only as a whole word: «استاندارد» is not «ندارد», «برقرار شد» is not «قرار شد» (algorithm review #1)', () => {
-  assert.equal(guessType('این بسته استاندارد است'), 'Fact');
-  assert.equal(guessType('ارتباط با مشتری برقرار شد'), 'Fact');
-  assert.equal(guessType('قرار شد جمعه‌ها تعطیل باشیم'), 'Decision');
-  assert.equal(guessType('استفاده از تلفن ممنوعه است'), 'Constraint');
+  assert.equal(kindSign('این بسته استاندارد است'), null);
+  assert.equal(kindSign('ارتباط با مشتری برقرار شد'), null);
+  assert.equal(asked('قرار شد جمعه‌ها تعطیل باشیم'), 'Decision');
+  assert.equal(asked('استفاده از تلفن ممنوعه است'), 'Constraint');
 });
 
 test('a habit said as a rule is asked about with its words, never set; a past, a capacity, a wish or a hedge is not even asked', () => {
