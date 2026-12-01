@@ -150,16 +150,34 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     assert.equal(derived.json.derivedFrom[0], thought.id);
     assert.notEqual(derived.json.thought.id, thought.id);
 
+    // «به حقیقت» on one thought is her own act, so it is the confirmation (decisions.md §۶۴)
     const promoted = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision' });
-    assert.equal(promoted.json.object.status, 'Proposed');
+    assert.equal(promoted.json.object.status, 'Confirmed');
     assert.equal(promoted.json.object.source.thoughtId, thought.id);
     assert.equal(promoted.json.thoughts.find((x: any) => x.id === thought.id).status, 'resolved');
+    // «واگرد»: the truth goes as if never made, the thought is open again
+    const undone = await t.call('POST', `/workspaces/ws_studio/objects/${promoted.json.object.id}/undo-create`, {});
+    assert.equal(undone.status, 200);
+    assert.ok(!undone.json.objects.some((o: any) => o.id === promoted.json.object.id));
+    assert.equal(undone.json.thoughts.find((x: any) => x.id === thought.id).status, 'open');
+    assert.ok(!(await t.call('GET', '/workspaces/ws_studio/state')).json.changes.some((c: any) => c.objectId === promoted.json.object.id), 'no trace of the undone truth');
+    // once changed it is ordinary knowledge: «واگرد» no longer applies (it leaves by «بایگانی»)
+    const again = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision' });
+    await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { content: 'متن تازه' });
+    assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${again.json.object.id}/undo-create`, {})).status, 400);
+    await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { status: 'Archived' });
+    const reproposed = await t.call('POST', `/workspaces/ws_studio/thoughts/${derived.json.thought.id}/promote`, { type: 'Decision' });
+    assert.equal(reproposed.json.object.status, 'Confirmed');
+    const promotedProposal = (await t.call('POST', '/workspaces/ws_studio/objects', {
+      type: 'Decision', status: 'Proposed', provenance: 'User Input', title: 'پیشنهاد', content: 'از فکر', nodeId: 'offer',
+      source: { kind: 'note', thoughtId: (await t.call('POST', '/workspaces/ws_studio/thoughts/derive', { parentIds: [thought.id], nodeId: 'offer', kind: 'idea', text: 'فکر سوم' })).json.thought.id, at: '2026-03-01T00:00:00Z' },
+    })).json.object;
     const forbidden = await t.call('POST', '/workspaces/ws_studio/objects', {
       type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: 'مستقیم', content: 'نباید حقیقت شود', nodeId: 'offer',
-      source: { kind: 'note', thoughtId: derived.json.thought.id, at: '2026-03-01T00:00:00Z' },
+      source: { kind: 'note', thoughtId: (await t.call('POST', '/workspaces/ws_studio/thoughts/derive', { parentIds: [thought.id], nodeId: 'offer', kind: 'idea', text: 'فکر چهارم' })).json.thought.id, at: '2026-03-01T00:00:00Z' },
     });
-    assert.equal(forbidden.status, 403, 'Thought-linked knowledge cannot be created as confirmed Truth');
-    const confirmed = await t.call('PATCH', `/workspaces/ws_studio/objects/${promoted.json.object.id}`, { status: 'Confirmed' });
+    assert.equal(forbidden.status, 403, 'the plain objects API (bulk input, AI answers) never makes confirmed Truth from a thought');
+    const confirmed = await t.call('PATCH', `/workspaces/ws_studio/objects/${promotedProposal.id}`, { status: 'Confirmed' });
     assert.equal(confirmed.json.object.status, 'Confirmed', 'the existing user confirmation path remains authoritative');
   } finally { t.close(); }
 });
@@ -674,7 +692,7 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.canvas.free[0].x, 300);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.objects.length, before, 'a note is not Context');
     const k = await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${id}/to-knowledge`, { type: 'Decision' });
-    assert.deepEqual([k.json.object.status, k.json.object.type, k.json.object.title, k.json.object.source.kind], ['Proposed', 'Decision', 'شاید قیمت را کم کنیم', 'note']);
+    assert.deepEqual([k.json.object.status, k.json.object.type, k.json.object.title, k.json.object.source.kind], ['Confirmed', 'Decision', 'شاید قیمت را کم کنیم', 'note']);
     assert.ok(k.json.notes.some((n: any) => n.id === id), 'the note stays');
     await t.call('DELETE', `/workspaces/ws_studio/notes/${id}`);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.canvas.free.length, 0, 'the position is removed with the note');

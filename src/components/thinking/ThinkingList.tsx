@@ -141,10 +141,10 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                 <Menu
                   label="انتقال فکر به دانش"
                   align="end"
-                  trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>پیشنهاد به حقیقت</Button>}
+                  trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به حقیقت</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
-                    // where it lands is said, not assumed: the proposal goes to the thought's section (it is changeable when approving)
-                    label: `پیشنهاد ${type === 'Fact' ? 'واقعیت' : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    // her pick IS the confirmation (decisions.md §۶۴), so where it lands is said, not assumed: the thought's section
+                    label: `${type === 'Fact' ? 'واقعیت' : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: type === 'Fact' ? 'FileText' : type === 'Decision' ? 'Target' : 'Ban',
                     onSelect: () => void run(it, type),
                   }))}

@@ -4,7 +4,7 @@
  */
 import type { RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
-import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, purgeImpact, purgeObject, restoreDeliverable, restoreObject, restoreTarget } from '../removal.ts';
+import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, purgeImpact, purgeObject, restoreDeliverable, restoreObject, restoreTarget, undoCreate } from '../removal.ts';
 
 export function registerArchiveRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, wrap, stale } = ctx;
@@ -14,6 +14,7 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
     const restoreTo = Object.fromEntries(objects.filter((o) => !live.has(o.nodeId)).map((o) => [o.id, restoreTarget(repo, s, o.nodeId)]));
     res.json({ objects, restoreTo, removals: listRemovals(repo, s), deliverables: repo.listDeliverables(s).filter((d) => d.archivedAt) }); }));
   router.post('/workspaces/:wid/objects/:id/restore', wrap((req, res) => { const s = scopeOf(req); const r = restoreObject(repo, s, req.params.id, typeof body(req).nodeId === 'string' ? body(req).nodeId : undefined); res.json({ object: r.object, impact: r.impact, stale: stale(s), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) }); }));
+  router.post('/workspaces/:wid/objects/:id/undo-create', wrap((req, res) => { const s = scopeOf(req); undoCreate(repo, s, req.params.id); res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: stale(s) }); }));
   router.get('/workspaces/:wid/objects/:id/purge-impact', wrap((req, res) => { res.json({ impact: purgeImpact(repo, scopeOf(req), req.params.id) }); }));
   router.delete('/workspaces/:wid/objects/:id/permanent', wrap((req, res) => {
     const s = scopeOf(req);

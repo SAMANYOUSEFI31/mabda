@@ -98,7 +98,7 @@ const OutLogOut = createLucideIcon('log-out', [
   ['path', { d: 'M21 12H9', key: 'dn1m92', className: 'mb-ip mb-ip--x' }],
   ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', key: '1uf3rs' }],
 ]);
-// «پیشنهاد به حقیقت»: the arrow rises out of the book
+// «به حقیقت»: the arrow rises out of the book
 const UpBookUp = createLucideIcon('book-up', [
   ['path', { d: 'M12 13V7', key: 'h0r20n', className: 'mb-ip mb-ip--up' }],
   ['path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20', key: 'k3hazp' }],

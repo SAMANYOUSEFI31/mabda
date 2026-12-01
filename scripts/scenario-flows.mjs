@@ -166,12 +166,10 @@ try {
     await page.getByRole('button', { name: 'باز کردن' }).first().click();
     const sp = page.getByTestId('thinking-space');
     await sp.waitFor();
-    await sp.locator('li', { hasText: 'قیمت پایهٔ کارگاه' }).getByRole('button', { name: 'پیشنهاد به حقیقت' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'ذخیره' }).first().click();
+    // «به حقیقت» + the type: her own act is the confirmation (decisions.md §۶۴), 2 taps
+    await sp.locator('li', { hasText: 'قیمت پایهٔ کارگاه' }).getByRole('button', { name: 'به حقیقت' }).click();
+    await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
-    await sp.getByText('منتظر تو').first().waitFor();
-    await sp.getByRole('button', { name: 'تأیید', exact: true }).first().click();
-    await page.waitForTimeout(600);
     assert.ok((await state()).objects.some((o) => o.title.includes('قیمت پایهٔ کارگاه') || o.content.includes('قیمت پایهٔ کارگاه')), 'decided: it is knowledge now');
     await shot('5-decided');
 

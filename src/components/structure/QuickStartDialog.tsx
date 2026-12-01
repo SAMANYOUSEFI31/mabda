@@ -10,7 +10,7 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import { asAiError, generateDeliverableApi } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
-import { quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
+import { openQuickStartOnQuestions, quickStartOnQuestions, quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
 import { clientId } from '../../core/ids';
 import { copyText } from '../../services/clipboard';
@@ -49,8 +49,11 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
   const QUESTIONS = quickStartQuestions(purpose);
   const ai = useAiStatus();
   const toast = useToast();
-  const [step, setStep] = useState<'choose' | 'input' | 'review' | 'pack'>('choose');
-  const [path, setPath] = useState<Path>('text');
+  // opened from «چند سؤال» on an empty Home: straight to the questions (read once; a second opening from the menu starts at «choose»)
+  const [onQuestions] = useState(() => quickStartOnQuestions());
+  useEffect(() => { openQuickStartOnQuestions(false); }, []);
+  const [step, setStep] = useState<'choose' | 'input' | 'review' | 'pack'>(onQuestions ? 'input' : 'choose');
+  const [path, setPath] = useState<Path>(onQuestions ? 'questions' : 'text');
   const [text, setText] = useState('');
   const [source, setSource] = useState(SOURCES[0]);
   const [answers, setAnswers] = useState<Record<string, string>>({});

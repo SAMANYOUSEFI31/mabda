@@ -28,6 +28,15 @@ test('دستور جمع‌بندی: نقشهٔ بخش‌ها، قاعدهٔ جد
   assert.ok(sessionSummaryPrompt([]).includes('هنوز بخشی نساخته‌ام'));
 });
 
+test('دستور بیرون کشیدن از فایل: همان نقشه و همان قالب، فقط دربارهٔ فایل، نه گفتگو', () => {
+  const p = sessionSummaryPrompt(nodes, 'file');
+  assert.ok(p.includes('فایلی را که همراه این پیام فرستادم'));
+  assert.ok(!p.includes('گفتگو'), 'nothing about a chat that was never had');
+  assert.ok(p.includes('- کسب‌وکار / آفر / قیمت') && p.includes(SPLIT_RULE) && p.includes('Section:'));
+  const kinds = parseByHeadings(fenced(p))!.map((b) => b.kind);
+  assert.deepEqual(kinds, ['decision', 'fact', 'constraint', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
+});
+
 test('یک قالب برای سه دستور: درخواست، بسته و جمع‌بندی همان سرتیترها را دارند', () => {
   const set = (t: string) => new Set(parseByHeadings(fenced(t))!.map((b) => b.kind));
   assert.deepEqual(set(RESPONSE_FORMAT), set(AI_RESPONSE_FORMAT));

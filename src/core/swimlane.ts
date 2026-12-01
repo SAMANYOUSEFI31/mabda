@@ -76,7 +76,8 @@ export interface OverviewRow {
   depth: number;
   /** it has deeper sections rolled into it (can be opened) */
   rolledUp: number;
-  counts: { knowledge: number; redLines: number; stale: number; openThoughts: number };
+  /** `openThoughts`: open thoughts only; `waiting`: suggestions and reviews not drawn here (the words «فکر باز» and «منتظر تو», as on a section) */
+  counts: { knowledge: number; redLines: number; stale: number; openThoughts: number; waiting: number };
   y: number; h: number;
 }
 export interface RowEdge { id: string; /** the row of the influencer */ from: string; /** the row of the influenced */ to: string; count: number; edgeIds: string[] }
@@ -141,7 +142,9 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   for (const o of objects) rowObjects.set(rowKeyOfObject(o), [...(rowObjects.get(rowKeyOfObject(o)) ?? []), o]);
   const rowThoughts = new Map<string, number>();
   if (!byFacet) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
-  if (!byFacet) for (const o of input.objects) if (isPendingObject(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowThoughts.set(rowKeyOf(o.nodeId), (rowThoughts.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
+  // a suggestion is not a thought: counted on its own, so «فکر باز» never says more than the thoughts there are
+  const rowWaiting = new Map<string, number>();
+  if (!byFacet) for (const o of input.objects) if (isPendingObject(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
 
   const order: Array<{ node: TreeNode; depth: number }> = [];
   const rowDepth = rowDepthOf(input.nodes);
@@ -197,7 +200,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     const below = byFacet ? 0 : input.nodes.filter((n) => n.id !== node.id && rowKeyOf(n.id) === node.id).length;
     rows.push({
       nodeId: node.id, label: node.label, depth, rolledUp: below,
-      counts: { knowledge: list.filter((o) => !isPendingObject(o)).length, redLines: list.filter((o) => o.type === 'Constraint').length, stale: list.filter(stale).length, openThoughts: thoughts },
+      counts: { knowledge: list.filter((o) => !isPendingObject(o)).length, redLines: list.filter((o) => o.type === 'Constraint').length, stale: list.filter(stale).length, openThoughts: thoughts, waiting: rowWaiting.get(node.id) ?? 0 },
       y, h,
     });
     boxes.push({ id: `row:${node.id}`, kind: 'row', label: node.label, depth, x: 0, y, w: width, h, nodeId: node.id, count: list.length, hint: 'بخش درخت؛ ستون‌ها لایهٔ وابستگی‌اند. ترتیب ردیف‌ها فقط نمایش است.' });

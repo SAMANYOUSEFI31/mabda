@@ -67,7 +67,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   };
   const handleNoteToKnowledge = async (id: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
-    if (r) { applyBundle(r); toast.show({ intent: 'success', message: 'پیشنهاد شد؛ در ستون «در فکر» منتظر تأیید توست.' }); }
+    if (!r) return;
+    applyBundle(r);
+    // her own act on one note is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
+    const made = r.object;
+    toast.show({ intent: 'success', message: `«${made.title}» حقیقت شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
     const a = await attempt(() => dataApi.canvasReset(wid));

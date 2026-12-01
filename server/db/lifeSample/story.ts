@@ -59,10 +59,13 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     const t = await thought(text);
     await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy });
   };
+  // a SUGGESTION made from a thought: since «به حقیقت» on one thought is her confirmation (decisions.md §۶۴), suggestions come from
+  // bulk input and AI answers — the objects API keeps them Proposed and remembers the thought (source.thoughtId)
+  const suggest = async (t: AnyJson, type: 'Fact' | 'Decision' | 'Constraint') =>
+    (await api.post<AnyJson>(`${b}/objects`, { type, status: 'Proposed', provenance: 'User Input', title: t.text.length > 70 ? `${t.text.slice(0, 70)}…` : t.text, content: t.text, nodeId: t.nodeId, source: { kind: 'note', thoughtId: t.id, at: t.createdAt } })).object;
   const promote = async (key: string, snippet: string, type: 'Fact' | 'Decision' | 'Constraint') => {
     const t = await thought(snippet);
-    const r = await api.post<AnyJson>(`${b}/thoughts/${t.id}/promote`, { type });
-    O[key] = r.object.id;
+    O[key] = (await suggest(t, type)).id;
   };
   // «پایش» is an option on a truth (docs/product-scope.md): every number here lives on one of her facts
   const metric = async (key: string, on: string, unit: string, direction: 'up' | 'down', target: number, cadence: 'week' | 'month') => { M[key] = (await api.post<AnyJson>(`${b}/metrics`, { objectId: O[on], unit, direction, target, cadence })).metric.id; };
@@ -432,8 +435,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
   await dependsOn('landlord', 'rent');
   at(9, 8, 30);
   const proposalThought = await thought('اسفند اجاره را تمدید کنم');
-  const pr = await api.post<AnyJson>(`${b}/thoughts/${proposalThought.id}/promote`, { type: 'Decision' });
-  O.renew = pr.object.id;
+  O.renew = (await suggest(proposalThought, 'Decision')).id;
   await edit('renew', { title: 'تمدید اجاره با سقف افزایش', content: 'اگر افزایش اجاره از ۲۰ درصد بیشتر نشد، همین خانه را یک سال دیگر تمدید می‌کنم؛ بیشتر از آن، خانه‌گردی را از بهمن شروع می‌کنم.' });
   await dependsOn('renew', 'landlord', 'fixedCost');
   await api.post(`${b}/objects/${O.renew}/replace`, { replacesId: O.stayThisYear });

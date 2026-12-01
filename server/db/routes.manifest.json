@@ -13,6 +13,7 @@
  "POST /workspaces/:wid/removals/:id/undo",
  "GET /workspaces/:wid/archive",
  "POST /workspaces/:wid/objects/:id/restore",
+ "POST /workspaces/:wid/objects/:id/undo-create",
  "GET /workspaces/:wid/objects/:id/purge-impact",
  "DELETE /workspaces/:wid/objects/:id/permanent",
  "POST /workspaces/:wid/deliverables/:id/archive",

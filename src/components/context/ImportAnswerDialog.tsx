@@ -22,7 +22,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Te
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
-import { addSwitchable, clearPendingAddText, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
+import { addSwitchable, clearPendingAddText, importableFile, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
@@ -95,9 +95,24 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   // the thoughts as they were when the answer was split: closing one with an item must not re-map the others under her hands
   const [thoughtsAtParse, setThoughtsAtParse] = useState<Thought[]>([]);
   const openThought = (id?: string) => (id ? thoughts.find((t) => t.id === id && t.status === 'open') : undefined);
-  const copySummary = async () => {
-    const ok = await copyText(sessionSummaryPrompt(nodes));
-    toast.show(ok ? { intent: 'success', message: 'دستور کپی شد؛ آخر گفتگو بفرستش و جواب را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
+  const copySummary = async (source: 'chat' | 'file' = 'chat') => {
+    const ok = await copyText(sessionSummaryPrompt(nodes, source));
+    toast.show(ok ? { intent: 'success', message: source === 'file' ? 'دستور کپی شد؛ با فایل به ابزارت بده و جواب را همین‌جا بچسبان.' : 'دستور کپی شد؛ آخر گفتگو بفرستش و جواب را همین‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. دوباره امتحان کن.' });
+  };
+  // a file of hers (several truths and thoughts for several sections): its text comes into the box and goes through the same split
+  // and mapping as a pasted answer, nothing saved until she says. Read by the server's document reader (txt, md, docx, text pdf);
+  // a photo or a scan has no text to read here, so she is handed the extraction request for her own AI tool instead of an OCR
+  const filePick = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  const [fileTrouble, setFileTrouble] = useState<string | null>(null);
+  const readFile = async (f: File) => {
+    setFileTrouble(null); setError(null);
+    if (!importableFile(f.name)) { setFileTrouble(f.type.startsWith('image/') ? 'متن عکس این‌جا خوانده نمی‌شود.' : 'این نوع فایل این‌جا خوانده نمی‌شود.'); return; }
+    setReading(true);
+    try {
+      const doc = await dataApi.previewDocument(workspaceId, { file: f });
+      setText(doc.text); setRes(null); setBlocks([]);
+    } catch (e) { setFileTrouble(e instanceof DataApiError ? e.message : 'فایل خوانده نشد.'); } finally { setReading(false); }
   };
 
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); setPackId(p[0]?.id ?? ''); }).catch(() => setPacks([])); }, [workspaceId]);
@@ -192,6 +207,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     try { await apply(b); } finally { setApplying(null); }
   };
 
+  const allDone = !!res && blocks.length > 0 && blocks.every((b) => b.done);
   const ready = blocks.filter((b) => !b.done && (isContextKind(b.kind) || (!!thoughtKindOf(b.kind) && !!onSaveThought)) && (choice[b.id]?.action === 'new' || (choice[b.id]?.action === 'update' && onUpdateDraft)));
   const applyAll = async () => { if (busy || applying) return; setBusy(true); try { for (const b of ready) await apply(b); } finally { setBusy(false); } };
 
@@ -242,7 +258,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       steady={switchable}
       title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
-      footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}
+      // every item done: the box's work is over, so closing is its one main step (splitting the same answer again was the primary)
+      footer={<Button variant={allDone ? 'primary' : 'ghost'} data-cancel onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}
@@ -250,17 +267,28 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
         {!res && (
           <div className="flex flex-col gap-inline-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md sm:flex-row sm:items-center" data-testid="summary-prompt">
             <p className="body-sm min-w-space-0 flex-1 text-text-subtle">این دستور را آخر گفتگو در ابزار دیگر بفرست تا جواب مرتب برگردد.</p>
-            <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary()}>کپی دستور جمع‌بندی</Button>
+            <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('chat')}>کپی دستور جمع‌بندی</Button>
           </div>
         )}
         <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگر" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
+        {!res && (
+          <div className="flex flex-col gap-stack-xs">
+            <input ref={filePick} type="file" accept=".txt,.md,.docx,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f); }} />
+            <div><Button size="sm" variant="ghost" iconStart="Upload" className="-ms-inset-md" loading={reading} onClick={() => filePick.current?.click()}>از فایل</Button></div>
+            {fileTrouble && (
+              <Alert intent="warning" action={<Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('file')}>کپی دستور</Button>}>
+                {fileTrouble} فایل را با این دستور به ابزار هوش مصنوعی خودت بده و جوابش را این‌جا بچسبان.
+              </Alert>
+            )}
+          </div>
+        )}
         <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           {/* only a space that has a «بسته» asks which one: with none, the only answer is «هیچ‌کدام» and the question is noise */}
           {packs.length > 0 && <div className="sm:flex-1">
             <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} />
           </div>}
           {/* one primary per view: before the split it is «جدا کردن», after it the step that saves («انجام هر N مورد») */}
-          <Button variant={res && ready.length > 1 ? 'secondary' : 'primary'} loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
+          <Button variant={res ? 'secondary' : 'primary'} loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>جدا کردن موردها</Button>
         </div>
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={parse}>دوباره</Button>}>{error}</Alert>}
 

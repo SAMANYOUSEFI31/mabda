@@ -217,6 +217,8 @@ export const dataApi = {
   freeNoteToKnowledge: (id: string, noteId: string, type: 'Fact' | 'Decision' | 'Constraint') => call<CanvasBundle & { object: ContextObject }>('POST', `${ws(id)}/canvas/free/notes/${noteId}/to-knowledge`, { type }),
   setOverride: (id: string, objectId: string, targetId: string, reason: string) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[] }>('POST', `${ws(id)}/objects/${objectId}/overrides`, { targetId, reason }),
   removeOverride: (id: string, objectId: string, targetId: string, reason?: string) => call<{ relationships: ContextRelationship[]; changes: import('../types').ContextChange[] }>('POST', `${ws(id)}/objects/${objectId}/overrides/remove`, { targetId, reason }),
+  /** «واگرد» of «به حقیقت»: the just-made truth goes as if never made; its thought is open again (decisions.md §۶۴) */
+  undoCreate: (id: string, objectId: string) => call<{ objects: ContextObject[]; thoughts: import('../types').Thought[]; changes: import('../types').ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/undo-create`, {}),
   convertThinkingItem: (id: string, thoughtId: string, type: ContextObject['type']) => call<{ object: ContextObject; objects: ContextObject[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/promote`, { type }),
   reviseThought: (id: string, thoughtId: string, text: string, expectedUpdatedAt?: string) => call<{ thought: import('../types').Thought; revisions: import('../types').ThoughtRevision[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/revise`, { text, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
   /** an assumption: «رویش کار می‌کنم» on / off, or its review date (docs/ux/decisions.md §۵۸) */
