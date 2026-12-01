@@ -472,8 +472,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div>
             )}
             {many
-              ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length} aria-keyshortcuts="Control+Enter Meta+Enter">{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
-              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} aria-keyshortcuts="Control+Enter Meta+Enter">{isEditing ? saveLabel : addLabel}</Button>}
+              ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
+              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
@@ -511,7 +511,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
         </div>
       )}
-      <form id="context-detail-form" noValidate onSubmit={handleSubmit} onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.requestSubmit(); } }} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
+      <form id="context-detail-form" noValidate onSubmit={handleSubmit} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
         {saveFailed && (
           // the reason is in the toast; here, the one thing she needs to know: nothing she wrote is lost (§۵۳ ۲)
           <Alert intent="danger" title="ذخیره نشد؛ متن تو همین‌جا مانده است">

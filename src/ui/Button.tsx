@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { createContext, forwardRef, useContext } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Icon, useBecame } from './Icon.tsx';
@@ -7,6 +7,11 @@ import { useShownBusy } from './useShownBusy.ts';
 import { UiText } from './privacy.tsx';
 
 type ForceState = 'hover' | 'active' | 'focus';
+
+/** true inside a dialog's footer: there the primary button is what Ctrl/⌘+Enter presses (Overlay.tsx «Dialog»), and says so */
+export const DialogFootContext = createContext(false);
+/** the one chord that presses a dialog's main action, from anywhere in it (core/shortcuts.ts «ذخیره در فرم») */
+export const MAIN_ACTION_KEYS = 'Control+Enter Meta+Enter';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** Only ONE `primary` per view. */
@@ -33,6 +38,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   // «کپی» → «کپی شد»: when the icon turns into a check after a press, the tick is written in (motion.md «آیکن و نشان»)
   const done = useBecame(iconStart === 'Check');
   const asLink = Boolean(href) && !inert;
+  const inFoot = useContext(DialogFootContext);
   const Tag = (asLink ? 'a' : 'button') as 'button';
   const tagProps = asLink ? { href } : { type, disabled: inert };
   return (
@@ -41,6 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       className={cx('mb-btn', `mb-btn--${variant}`, `mb-btn--${size}`, size === 'lg' ? 'label-lg' : 'label',
         fullWidth && 'mb-btn--full', glow && variant === 'primary' && 'mb-btn--glow', spin && 'is-loading', className)}
       aria-busy={loading || undefined}
+      aria-keyshortcuts={inFoot && variant === 'primary' ? MAIN_ACTION_KEYS : undefined}
       data-force={forceState}
       {...tagProps}
       {...rest}
@@ -48,7 +55,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       <span className="mb-btn__content">
         {iconStart && <Icon name={iconStart} size="md" draw={done} />}
         <span className="mb-btn__label"><UiText personal={personal}>{children}</UiText></span>
-        {iconEnd && <Icon name={iconEnd} size="md" className={cx('mb-flip', iconEnd === 'ChevronLeft' && 'mb-fwd')} />}
+        {iconEnd && <Icon name={iconEnd} size="md" className="mb-flip" />}
       </span>
       {spin && (
         <span className="mb-btn__spin" aria-hidden="true"><Icon name="LoaderCircle" size="md" className="mb-spin" /></span>

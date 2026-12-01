@@ -107,13 +107,12 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
       open={open} onClose={onClose} size="md" title="افزودن فکر"
       // × / Esc with words she wrote asks first, like every other «افزودن» (it closed and lost them)
       dirty={!!text.trim() && text !== (initialText ?? '')}
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} aria-keyshortcuts="Control+Enter Meta+Enter" title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
     >
       <div className="flex flex-col gap-stack-md" onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-        if (e.ctrlKey || e.metaKey) { e.preventDefault(); void save(); return; }
         if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">

@@ -29,7 +29,7 @@
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   h1, h2, h3, h4, h5, h6, p { margin: 0; }
-  /* one focus ring everywhere (same as the components) */
+  /* one focus ring everywhere, by role: anything that can take focus (components.css adds no second rule, only offsets) */
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: var(--focus-width) solid var(--border-focus);
     outline-offset: var(--focus-offset);
@@ -84,24 +84,23 @@
   padding-block-end: max(var(--inset-md), var(--safe-bottom));
 }
 
-/* Board cards: a gentle lift while dragging; no movement for people who ask for less motion. */
+/* Board cards: a gentle lift while dragging; its size and tilt are × --motion-amp, so with «کاهش حرکت» the card lifts without moving. */
 .canvas-card { transition: box-shadow var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
 .canvas-card.is-lifted { box-shadow: var(--shadow-overlay); z-index: var(--layer-raised); transition: box-shadow var(--duration-fast) var(--ease-standard); cursor: grabbing; } /* carried: above the others, follows the pointer with no lag */
 /* opaque while carried: the card backgrounds are washes (5–16% alpha), and a card carried over another showed both texts at once */
 .canvas-card.is-lifted { background: var(--surface-overlay); }
 .canvas-card.is-lifted.is-note { background: linear-gradient(var(--bg-warning-subtle), var(--bg-warning-subtle)) var(--surface-overlay); }
-@media (prefers-reduced-motion: no-preference) { .canvas-card.is-lifted { scale: 1.03; } }
+.canvas-card.is-lifted { scale: calc(1 + .03 * var(--motion-amp)); }
 .canvas-card.is-ghost { box-shadow: var(--shadow-overlay); cursor: grabbing; }
-.canvas-card:focus-visible { outline: var(--focus-width) solid var(--border-focus); outline-offset: var(--focus-offset); }
-@media (prefers-reduced-motion: no-preference) { .canvas-card.is-ghost { rotate: -1.5deg; } }
-@media (prefers-reduced-motion: reduce) { .canvas-card { transition: none; } }
+.canvas-card.is-ghost { rotate: calc(-1.5deg * var(--motion-amp)); }
 
 /* Persian digits for numbered lists, a grab cursor on board cards. */
 .list-persian { list-style-type: persian; }
 .canvas-card:not(.is-ghost) { cursor: grab; }
 .canvas-card:not(.is-ghost):active { cursor: grabbing; }
 
-/* Canvas: other cards make room with ease-standard (FLIP, motion.md «جابه‌جایی ردیف»); nothing moves for people who ask for less motion. */
+/* Canvas: other cards make room with ease-standard (FLIP, motion.md «جابه‌جایی ردیف»). Structural «کاهش حرکت» rule: the distance is
+   measured geometry (where a card goes), not a token, so the move is not shortened but skipped. */
 .canvas-glide { transition: transform var(--duration-moderate) var(--ease-standard), opacity var(--duration-fast) var(--ease-standard); }
 @media (prefers-reduced-motion: reduce) { .canvas-glide { transition: none; } }
 
@@ -112,7 +111,6 @@
 /* no margin of its own: html's scroll-padding already stops a jump under the pinned bars. Both together stopped it twice as low
    (a phone: 266px instead of 129px, under a third of the screen of empty top) — decisions.md §۵۲ */
 .doc-anchor { scroll-margin-block-start: 0; }
-.doc-anchor:focus-visible { outline: var(--focus-width) solid var(--border-focus); outline-offset: var(--focus-offset); }
 /* the outline rail stays in view while the long document scrolls (desktop); on phones it is a menu instead.
    It is a column of its own, closed on the text's side by a hairline (a column rule in print), and when it is longer than the
    window it scrolls INSIDE that column: its bar sits against the rule, on the side facing the text (inline-end: the left in RTL),
@@ -140,7 +138,6 @@ section[data-reading] { border-inline-start-color: var(--icon-subtle); }
 .note-line:hover .note-mark, .note-line:focus-within .note-mark, .note-line .note-mark[aria-expanded='true'] { opacity: 1; }
 /* touch: nothing is hover-only — the «علامت بزن» button is always visible and tappable (long-press stays as a shortcut) */
 @media (hover: none) { .note-line .note-mark { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .note-line .note-mark { transition: none; } }
 
 /* entering a section: a short slide that follows the reading direction (RTL: deeper = from the start side) */
 /* «رفتن به عمق»: the new section comes from the end edge (the left in RTL) */
@@ -150,7 +147,6 @@ section[data-reading] { border-inline-start-color: var(--icon-subtle); }
    out and the whole page would slip). Clipped sideways only, a ring's width outside the column so focus rings still show;
    overflow: clip is not a scroll container, so the pinned path bar inside keeps pinning (layout.md «بی‌جابه‌جایی») */
 .focus-scope { overflow-x: clip; padding-inline: var(--space-1); margin-inline: calc(var(--space-1) * -1); }
-@media (prefers-reduced-motion: reduce) { .focus-enter { animation: none; } }
 
 /* the path bar of a section we are inside stays in view while the section scrolls: UNDER the app's bar, never in its place
    (layout.md «چه چیزی بالا می‌ماند»; --sticky-top is measured in src/ui/pinned.ts) */
@@ -178,6 +174,5 @@ html { scroll-padding-block-end: calc(var(--fixed-bottom-inset, 0px) + var(--spa
 li:hover .think-pick, li:focus-within .think-pick, [data-selecting] .think-pick { opacity: 1; }
 @media (hover: none) { .think-pick { opacity: 1; } }
 @media (forced-colors: active) { .think-pick { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .think-pick { transition: none; } }
 /* what to do with the ticked thoughts stays in view while she ticks further down the list */
 .think-bar { position: sticky; inset-block-start: calc(var(--sticky-top, 0px) + var(--space-2)); z-index: var(--layer-sticky); }

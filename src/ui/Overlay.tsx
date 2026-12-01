@@ -8,7 +8,7 @@ import { toastDuration } from './toastTime.ts';
 import { cx } from './cx.ts';
 import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
-import { Button, IconButton } from './Button.tsx';
+import { Button, DialogFootContext, IconButton } from './Button.tsx';
 import type { StatusIntent } from './Display.tsx';
 
 /* ---------------- Dialog ---------------- */
@@ -138,6 +138,14 @@ export function Dialog({ open, onClose, title, description, children, footer, in
       // already took this Escape (useDismiss, capture phase) is not a reason to close the dialog under it too
       if (e.defaultPrevented || overlayStack[overlayStack.length - 1] !== back) return;
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current?.(); }
+      // Ctrl/⌘+Enter presses the dialog's main action from anywhere in it (core/shortcuts.ts «ذخیره در فرم»): ONE rule by role,
+      // the footer's primary button (one per view), so every form dialog has it and none wires its own. A field with a nearer
+      // action of its own (adding an option inside the dialog) takes the key first and prevents it; a disabled or busy main
+      // action is not pressed
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing) {
+        const main = el.querySelector<HTMLElement>(':scope > .mb-dialog__foot .mb-btn--primary');
+        if (main && !main.matches(':disabled,[aria-disabled=true]')) { e.preventDefault(); main.click(); }
+      }
       if (e.key === 'Tab') {
         const list = Array.from(items());
         if (!list.length) return;
@@ -286,8 +294,8 @@ export function Dialog({ open, onClose, title, description, children, footer, in
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
         </div>
-        {children && <div className="mb-dialog__body" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}>{children}</div>}
-        {footer && <div className="mb-dialog__foot">{footer}</div>}
+        {children && <div className="mb-dialog__body" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}><DialogFootContext.Provider value={false}>{children}</DialogFootContext.Provider></div>}
+        {footer && <div className="mb-dialog__foot"><DialogFootContext.Provider value={true}>{footer}</DialogFootContext.Provider></div>}
       </div>
     </div>
   );
