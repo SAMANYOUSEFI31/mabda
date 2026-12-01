@@ -20,7 +20,8 @@ export interface HomeInput {
   /** outputs that are no longer up to date, with the reasons the impact engine gave */
   stale: Array<{ deliverableId: string; reasons: Array<{ message: string }> }>;
   deliverables: Array<{ id: string; title: string; createdAt: string }>;
-  contradictions: Array<{ id: string; titleA: string; titleB: string; idA: string }>;
+  /** one per thing that disagrees (contradictionGroups.ts): the titles of every claim in it */
+  contradictions: Array<{ id: string; titles: string[] }>;
   reviews: Array<{ id: string; title: string; because: string[] }>;
   /** decisions that can be decided now (everything they rest on is confirmed) */
   ready: Array<{ id: string; title: string }>;
@@ -57,7 +58,8 @@ function allActions(input: HomeInput): HomeAction[] {
     all.push({ id: `stale:${d.id}`, kind: 'stale', text: `خروجی ${q(d.title)} دیگر به‌روز نیست${s.reasons[0] ? `: ${s.reasons[0].message}` : '.'}`, button: 'باز کردن', target: { type: 'asset', id: d.id }, score: recent ? 95 : 70 });
   }
   // two items often share a title («اجارهٔ ماهانه» written twice with different amounts): then the sentence names it once
-  for (const c of input.contradictions) all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: c.titleA.trim() === c.titleB.trim() ? `دو مورد ${q(c.titleA)} با هم نمی‌خوانند.` : `${q(c.titleA)} و ${q(c.titleB)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
+  // three rents that differ are ONE row («۳ مورد «اجارهٔ ماهانه»»), not three rows of two
+  for (const c of input.contradictions) all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: `${claimsPhrase(c.titles)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
   for (const r of input.reviews) all.push({ id: `review:${r.id}`, kind: 'review', text: `${q(r.title)} به‌خاطر تغییر ${r.because.map(q).join('، ')} یک نگاه می‌خواهد.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 });
   for (const d of input.ready) all.push({ id: `ready:${d.id}`, kind: 'ready', text: `تصمیم ${q(d.title)} آماده است؛ هرچه به آن تکیه دارد تأیید شده.`, button: 'تصمیم بگیر', target: { type: 'object', id: d.id }, score: 70 });
   if (input.proposedCount > 0) all.push({ id: 'proposals', kind: 'proposals', text: `${fa(input.proposedCount)} پیشنهاد منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'proposals' }, score: 60 });
@@ -75,6 +77,16 @@ function allActions(input: HomeInput): HomeAction[] {
 
   all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return all;
+}
+
+/** «دو مورد «الف»» when they share a title, «الف» و «ب»، «الف»، «ب» و «ج», or the first two and «N مورد دیگر» */
+function claimsPhrase(titles: string[]): string {
+  const t = titles.map((x) => x.trim());
+  const n = t.length;
+  if (new Set(t).size === 1) return `${n === 2 ? 'دو' : formatNumber(n)} مورد ${q(t[0])}`;
+  if (n === 2) return `${q(t[0])} و ${q(t[1])}`;
+  if (n === 3) return `${q(t[0])}، ${q(t[1])} و ${q(t[2])}`;
+  return `${q(t[0])}، ${q(t[1])} و ${formatNumber(n - 2)} مورد دیگر`;
 }
 
 export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAction[]; total: number } {

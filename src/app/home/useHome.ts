@@ -8,6 +8,7 @@ import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
+import { contradictionGroups } from '../../core/contradictionGroups';
 import { spaceCounter } from '../../core/thinkingSpace';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
@@ -34,7 +35,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => setSavedPackCount(0));
   }, [savedPacksWid, isPacksOpen, aiRequest]);
   const vf = visibleFeatures({
-    now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictions.length,
+    now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,
     metrics: (data?.metrics ?? []).filter((m) => !m.archived).length, savedPacks: savedPackCount, proposed: workspaceContexts.filter((o) => o.status === 'Proposed').length,
     confirmed: workspaceContexts.filter((o) => o.status === 'Confirmed').length,
   });
@@ -42,7 +43,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     now: new Date(),
     stale: stale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
-    contradictions: contradictions.map((c) => ({ id: c.id, titleA: c.itemA.title, titleB: c.itemB.title, idA: c.itemA.id })),
+    contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
     reviews: [...reviewNeeds.entries()].map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id) })),
     ready: waiting.ready.map((u) => ({ id: u.ids[0], title: workspaceContexts.find((o) => o.id === u.ids[0])?.title ?? u.ids[0] })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed').length,

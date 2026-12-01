@@ -261,8 +261,8 @@ const sameQuantity = (x: Quantity, y: Quantity): boolean =>
  *  positions are the original's): «پایش» offers to replace the one that differs from the last recorded number */
 export interface QuantitySpan { cls: string; value: number; index: number; length: number }
 
-/** one character for one character, so a position in it is a position in the text: digits Latin, ي/ى/ك Persian, a half-space a space */
-const fold1 = (t: string) => toLatin(t).replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u200f\u200e]/g, ' ');
+/** one character for one character, so a position in it is a position in the text: digits Latin, ي/ى/ك Persian, ۀ/ة «ه», a half-space a space */
+const fold1 = (t: string) => toLatin(t).replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ۀة]/g, 'ه').replace(/[\u200c\u200f\u200e]/g, ' ');
 /**
  * A number: «۲٬۵۰۰٬۰۰۰» / «2,500,000» (thousands), «۱٫۵» (the Persian decimal sign, what formatNumber writes), «1.5» and «۱/۵» (the
  * decimal point and the slash Persian handwriting uses). A «.» or «/» before EXACTLY three digits («10.000»، «1/500») may be a
@@ -303,9 +303,12 @@ function scanQuantities(text: string): Scanned[] {
     if (n === null || (!mult && !unit) || !suffixOk(unit, m[4])) continue;
     let value = n * (mult ? MULT[mult] : 1);
     let end = at + m[0].length;
-    // «۱ میلیون و ۵۰۰ هزار تومان»، «۲ ساعت و ۳۰ دقیقه»: one amount, written in parts that get smaller
+    // «۱ میلیون و ۵۰۰ هزار تومان»، «۲ ساعت و ۳۰ دقیقه»: one amount, written in parts that get smaller. Not after a part that is already
+    // a closed adjective («۱ ساله و ۶ ماهه»: a one-year and a six-month one, or 18 months? Persian writes the one amount «۱ سال و ۶
+    // ماهه»): an ambiguous reading is not read as one sum (silence over a wrong number)
     let lastScale = mult ? MULT[mult] : unit ? UNIT_CLASS[unit].scale : 1;
     for (;;) {
+      if (m[4]) break;
       const k = MORE.exec(t.slice(end));
       if (!k) break;
       const n2 = numberOf(k[1]);
@@ -349,6 +352,9 @@ export interface ContradictionContext extends Omit<GovernanceInput, 'objects'> {
  * where both govern the same place now (coGoverning.ts: valid, same section or ancestor, «همه‌جا», exceptions). Without the tree
  * every valid pair may meet.
  */
+/** the start of a «same topic, different number» reason: a group of such pairs is said as one line (ContradictionPanel) */
+export const NUMBER_REASON_LEAD = 'دو مورد دربارهٔ یک موضوع عدد متفاوت دارند';
+
 export function detectContradictions(objects: ContextObject[], ctx: ContradictionContext = {}): Contradiction[] {
   const governs = ctx.governs ?? governanceOf({ objects, ...ctx });
   const rules = ctx.rules ?? DEFAULT_RULE_PACK;
@@ -386,7 +392,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
             id: `contra_${a.id}_${b.id}`,
             itemA: a,
             itemB: b,
-            reason: `دو مورد دربارهٔ یک موضوع عدد متفاوت دارند: «${toFa(va[0].text)}» در برابر «${toFa(vb[0].text)}».`,
+            reason: `${NUMBER_REASON_LEAD}: «${toFa(va[0].text)}» در برابر «${toFa(vb[0].text)}».`,
             suggestedResolution: 'کدام عدد درست است؟ یکی را تأیید کن و دیگری را «جایگزین‌شده» کن.',
           });
           break;

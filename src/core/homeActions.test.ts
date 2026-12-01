@@ -15,7 +15,7 @@ test('at most three, one per kind, best first: a recent stale output › contrad
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 3), dl('a2', 'برنامهٔ محتوا', 5)],
     stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» از نسخهٔ ۲ به ۳ تغییر کرد.' }] }, { deliverableId: 'a2', reasons: [{ message: 'x' }] }],
-    contradictions: [{ id: 'c1', titleA: 'الف', titleB: 'ب', idA: 'o1' }],
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }],
     reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه'] }],
     ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 4, weekly: { due: true, changes: 6 }, dueDecisions: 2,
   }));
@@ -30,7 +30,7 @@ test('at most three, one per kind, best first: a recent stale output › contrad
 test('every action is one sentence and one button, in plain words (no ids, no machinery)', () => {
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 1)], stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» تغییر کرد.' }] }],
-    contradictions: [{ id: 'c1', titleA: 'الف', titleB: 'ب', idA: 'o1' }], reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه', 'لحن'] }],
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه', 'لحن'] }],
     ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 2, weekly: { due: true, changes: 3 }, dueDecisions: 1,
   }));
   for (const a of [...r.top, ...r.rest]) {
@@ -41,9 +41,9 @@ test('every action is one sentence and one button, in plain words (no ids, no ma
 });
 
 test('an old stale output ranks below a contradiction; a recent one above it', () => {
-  const old = homeActions(base({ deliverables: [dl('a1', 'قدیمی', 90)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titleA: 'الف', titleB: 'ب', idA: 'o' }] }));
+  const old = homeActions(base({ deliverables: [dl('a1', 'قدیمی', 90)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titles: ['الف', 'ب'] }] }));
   assert.deepEqual(old.top.map((a) => a.kind), ['contradiction', 'stale']);
-  const fresh = homeActions(base({ deliverables: [dl('a1', 'تازه', 2)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titleA: 'الف', titleB: 'ب', idA: 'o' }] }));
+  const fresh = homeActions(base({ deliverables: [dl('a1', 'تازه', 2)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titles: ['الف', 'ب'] }] }));
   assert.deepEqual(fresh.top.map((a) => a.kind), ['stale', 'contradiction']);
 });
 
@@ -54,7 +54,7 @@ test('deterministic and stable: same input, same order; an unknown output is ski
 });
 
 test('targets: an output goes to the assets, a decision opens, the rest scroll to their section', () => {
-  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 1, contradictions: [{ id: 'c', titleA: 'الف', titleB: 'ب', idA: 'o' }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
+  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 1, contradictions: [{ id: 'c', titles: ['الف', 'ب'] }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
   const t = Object.fromEntries([...r.top, ...r.rest].map((a) => [a.kind, a.target]));
   assert.deepEqual(t.stale, { type: 'asset', id: 'a1' });
   assert.deepEqual(t.ready, { type: 'object', id: 'o3' });
@@ -78,7 +78,7 @@ test('home sections follow patterns.md §۸: waiting, then missing, then out of 
   assert.equal(homeSections(base(), []).empty, true);
   const r = homeSections(base({
     deliverables: [dl('a1', 'متن تبلیغ', 3)], stale: [{ deliverableId: 'a1', reasons: [{ message: 'x' }] }],
-    contradictions: [{ id: 'c1', titleA: 'الف', titleB: 'ب', idA: 'o1' }], proposedCount: 2,
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], proposedCount: 2,
   }), [
     { key: 'price', label: 'قیمت', question: 'قیمت چقدر است؟', nodeId: 'n1', importance: 'required', status: 'missing' },
     { key: 'tone', label: 'لحن', question: 'لحن؟', nodeId: 'n1', importance: 'required', status: 'confirmed' },
@@ -100,7 +100,7 @@ test('answering a gap from home opens a new truth bound to that gap, in its plac
 });
 
 test('a contradiction between two items with the same title names it once', () => {
-  const r = homeActions(base({ contradictions: [{ id: 'c1', titleA: 'اجارهٔ ماهانه', titleB: 'اجارهٔ ماهانه', idA: 'o1' }] }));
+  const r = homeActions(base({ contradictions: [{ id: 'c1', titles: ['اجارهٔ ماهانه', 'اجارهٔ ماهانه'] }] }));
   assert.equal(r.top[0].text, 'دو مورد «اجارهٔ ماهانه» با هم نمی‌خوانند.');
 });
 
@@ -151,4 +151,11 @@ test('due decisions and due assumptions are two lines: each count is exactly wha
   assert.deepEqual(asm!.target, { type: 'thinking' });
   const onlyAssumptions = homeActions(base({ dueDecisions: 0, dueAssumptions: 1 }));
   assert.deepEqual([...onlyAssumptions.top, ...onlyAssumptions.rest].map((a) => a.kind), ['due-assumptions']);
+});
+
+test('three claims that disagree on one thing are ONE row, not three rows of two', () => {
+  const r = homeActions(base({ contradictions: [{ id: 'c1', titles: ['اجارهٔ ماهانه', 'اجارهٔ ماهانه', 'اجارهٔ ماهانه'] }] }));
+  assert.equal(r.top[0].text, '۳ مورد «اجارهٔ ماهانه» با هم نمی‌خوانند.');
+  const s = homeActions(base({ contradictions: [{ id: 'c1', titles: ['الف', 'ب', 'ج'] }] }));
+  assert.equal(s.top[0].text, '«الف»، «ب» و «ج» با هم نمی‌خوانند.');
 });
