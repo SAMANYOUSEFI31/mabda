@@ -29,7 +29,7 @@ const CHECKED: Record<string, string[]> = {
 export const WORD_TABLES: Record<string, string> = {
   MX: 'src/core/metricsText.ts', CADENCE_FA: 'src/core/metricsText.ts', VERDICT_FA: 'src/core/metricsText.ts',
   THINKING_FA: 'src/core/thinkingMarkers.ts', TYPE_CHIP_FA: 'src/core/knowledgeGuess.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
-  LANE_FA: 'src/core/canvasModel.ts',
+  LANE_FA: 'src/core/canvasModel.ts', PURPOSE_LABEL: 'src/core/specs.ts',
   // derived: Object.fromEntries(REQUEST_KINDS → label); REQUEST_KINDS is checked as a table of literal labels below
   KIND_LABEL: 'src/core/aiRequest.ts',
 };

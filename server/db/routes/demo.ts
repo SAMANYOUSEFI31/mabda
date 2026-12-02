@@ -11,6 +11,8 @@ import { RepoError } from '../repo.ts';
 export function registerDemoRoutes(ctx: RouteContext): void {
   const { repo, clock, router, scopeOf, body, wrap, userOf } = ctx;
   router.post('/demo/reset', wrap((req, res) => {
+    // the sample is the owner's tool now that a new space starts from a template (decisions.md «فضاها و نمودار پایش»): a tester cannot build one
+    if (req.mabdaUser?.role === 'tester') throw new RepoError('forbidden', 'فضای نمونه فقط برای صاحب محصول است.');
     const demo = applyDemo(repo, userOf(req), clock());
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), workspaceId: demo.id });
   }));
@@ -29,6 +31,9 @@ export function registerDemoRoutes(ctx: RouteContext): void {
   router.put('/workspaces/:wid', wrap((req, res) => {
     const ws = body(req) as Workspace;
     if (ws.id !== req.params.wid) throw new RepoError('invalid', 'شناسهٔ فضا نامطابق است.');
+    // a rename travels through this save: a name is one trimmed line, never empty
+    if (typeof ws.name !== 'string' || !ws.name.trim() || ws.name.trim().length > 100) throw new RepoError('invalid', 'نام فضا را بنویس.');
+    ws.name = ws.name.trim();
     res.json(repo.saveWorkspace(userOf(req), ws));
   }));
 

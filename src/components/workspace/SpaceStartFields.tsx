@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button, Checkbox, RadioGroup, SegmentedControl, formatNumber } from '../../ui';
 import type { StartTemplate, TemplateNode } from '../../core/startTemplate';
-import type { WorkspacePurpose } from '../../core/specs';
+import { PURPOSE_LABEL, type WorkspacePurpose } from '../../core/specs';
 import { templatePreview, templatesFor } from '../../core/spaceTemplates';
 
 /**
@@ -30,7 +30,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
         <span className="label text-text-default">این فضا برای چیست؟</span>
         <SegmentedControl
           label="این فضا برای چیست؟" fullWidth value={purpose} onChange={(id) => pick(id as WorkspacePurpose)}
-          items={[{ id: 'personal', label: 'شخصی' }, { id: 'work', label: 'کسب‌وکار' }, { id: 'project', label: 'پروژه' }, ...(entry ? [] : [{ id: 'other', label: 'دیگر' }])]}
+          items={[...(['personal', 'work', 'project'] as const), ...(entry ? [] : (['other'] as const))].map((id) => ({ id, label: PURPOSE_LABEL[id] }))}
         />
       </div>
       {name}

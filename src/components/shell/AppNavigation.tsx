@@ -7,6 +7,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Workspace, WorkstreamSpec } from '../../types';
 import { BottomNav, SpaceMark, Button, Dialog, Icon, IconButton, Menu, MenuChoiceRow, NavItem, useNavGlide, useTheme, useHints, useMedia, THEME_LABEL, THEME_ORDER } from '../../ui';
 import { SPACE_COLORS, SPACE_COLOR_FA } from '../../core/spaceColor';
+import { PURPOSE_LABEL } from '../../core/specs';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { useSession } from '../../app/shell/SessionGate';
@@ -22,6 +23,8 @@ interface AppNavigationProps {
   onOpenNewWorkspace: () => void;
   /** the current space's own colour (color.md «رنگ فضا») */
   onSetSpaceColor: (color: number) => void;
+  /** «تغییر نام این فضا…» */
+  onRenameSpace: () => void;
   onOpenOnboarding: () => void;
   /** the short guided walk again (WelcomeTour) */
   onOpenTour?: () => void;
@@ -56,8 +59,8 @@ const SEARCH_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(
  * which is also the only place the plan is shown.
  */
 /** each space says what kind it is in the picker (navigation.md «انتخابگر فضا») */
-// what a space is for; «خالی» named only how it started, and read «… · خالی» beside a space full of truths: no word for it
-const PURPOSE_FA = { personal: 'شخصی', work: 'کاری', project: 'پروژه', other: '' } as const;
+// the kind a row names is what the space is FOR (PURPOSE_LABEL, the word the new-space form used); «دیگر» is no kind, so its row names none
+const kindOf = (w: Workspace): string => (w.isDemo ? 'نمونه' : (w.purpose ?? 'work') !== 'other' ? PURPOSE_LABEL[w.purpose ?? 'work'] : '');
 
 
 export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
@@ -188,22 +191,42 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const { session, signOut } = useSession();
   const [peopleOpen, setPeopleOpen] = useState(false);
   const online = session?.mode === 'invite';
+  // the owner, or the one person of a local install (a tester is neither): the sample is theirs to build and rebuild
+  const ownerish = !online || session?.user?.role === 'owner';
   // the account line says whose it is (there is no plan to name: the subscription model was removed)
   const accountLine = online ? (session?.user?.name ?? '') : 'روی همین دستگاه';
   const [theme, setTheme] = useTheme();
   // navigation.md: the space picker sits at the head of the bar; the account menu is at most 7 rows and has no spaces in it
   const workspaceItems: MenuItem[] = [
     // one's own spaces first, the sample last (§۳۷: «جای من» before «مثال»)
-    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({ lead: <SpaceMark name={w.name} color={w.color} />, label: `${w.name}${w.isDemo ? ' (نمونه)' : ''}${PURPOSE_FA[w.purpose ?? 'work'] && `، ${PURPOSE_FA[w.purpose ?? 'work']}`}`, icon: w.id === currentWorkspace.id ? 'Check' : undefined, onSelect: () => p.onSelectWorkspace(w) })),
+    // the name first and whole (a long one wraps in the menu; the bar's own row ends in «…»), the kind after it as a quiet detail at the
+    // row's end, the way a settings row names its value; the current one's ✓ follows it
+    ...[...allWorkspaces].sort((a, b) => Number(!!a.isDemo) - Number(!!b.isDemo)).map((w): MenuItem => ({
+      lead: <SpaceMark name={w.name} color={w.color} />,
+      text: w.name,
+      // the ✓ has a column of its own in every row, so the kinds stand in one line whichever space is current
+      label: (
+        <span className="mb-menu-row flex w-full items-center gap-inline-md">
+          <span className="min-w-space-0 flex-1 [overflow-wrap:anywhere]">{w.name}</span>
+          {kindOf(w) && <span className="body-sm shrink-0 text-text-subtle">{kindOf(w)}</span>}
+          <span className="inline-flex w-icon-md shrink-0 justify-center" aria-hidden="true">{w.id === currentWorkspace.id && <Icon name="Check" size="md" />}</span>
+          {w.id === currentWorkspace.id && <span className="sr-only">، فضای فعلی</span>}
+        </span>
+      ),
+      onSelect: () => p.onSelectWorkspace(w),
+    })),
     { label: 'فضای تازه…', icon: 'Plus', onSelect: p.onOpenNewWorkspace, keep: true },
-    // the colour of the space she is in, six quiet swatches (Reminders' list colours): it marks the space, nothing else
+    // what she can do to the space she is in sits under the list: its name and its colour (Reminders' list: «Show List Info»). The
+    // swatches are six quiet colours: they mark the space, nothing else. Removing it lives in «حساب و داده‌ها», behind a typed name,
+    // not one tap from a list she switches spaces in all day
     { divider: true, keep: true },
+    { label: 'تغییر نام این فضا…', icon: 'Pencil', onSelect: p.onRenameSpace, keep: true, focusAway: true },
     { label: 'رنگ این فضا', icon: 'Palette', keep: true, choice: { value: String(currentWorkspace.color ?? ''), onChoose: (v) => p.onSetSpaceColor(Number(v)), options: SPACE_COLORS.map((c) => ({ value: String(c), label: SPACE_COLOR_FA[c], swatch: c })) } },
-    { divider: true, keep: true },
-    // a document goes INTO the space she is in, so it is offered where content is added («حقیقت › ⋯», next to «افزودن فایل», and
-    // Ctrl/⌘K), not among the spaces: this menu is for choosing a space
-    { label: 'بازسازی فضای نمونه', icon: 'RotateCcw', onSelect: p.onResetDemo, keep: true },
-    ...(p.onDeleteDemo ? [{ label: 'حذف فضای نمونه', icon: 'Trash2' as const, onSelect: p.onDeleteDemo, keep: true }] : []),
+    // the sample is the owner's tool (a tester starts from a template, decisions.md «فضاها و نمودار پایش»): the owner (and the one person of a local install) builds,
+    // rebuilds and deletes it from here; a tester sees nothing about it, except «حذف» on a leftover sample while she is in it
+    ...(ownerish || (currentWorkspace.isDemo && p.onDeleteDemo) ? [{ divider: true, keep: true } as const] : []),
+    ...(ownerish ? [{ label: 'بازسازی فضای نمونه', icon: 'RotateCcw' as const, onSelect: p.onResetDemo, keep: true }] : []),
+    ...(p.onDeleteDemo && (ownerish || currentWorkspace.isDemo) ? [{ label: 'حذف فضای نمونه', icon: 'Trash2' as const, onSelect: p.onDeleteDemo, keep: true }] : []),
   ];
   const [hintsOn, setHints] = useHints();
   const accountItems: MenuItem[] = [

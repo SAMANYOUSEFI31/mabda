@@ -87,6 +87,8 @@ export const BLANK_START: StartTemplate = {
  * «دیگر» is a space outside the three; it was stored as 'empty' before (read through `purposeOf`). Absent = work, as before.
  */
 export type WorkspacePurpose = 'personal' | 'work' | 'project' | 'other';
+/** what each kind is called wherever a space's kind is shown (the new-space form, the space picker): one word, one place. «دیگر» is the absence of a kind, so a picker row shows nothing for it */
+export const PURPOSE_LABEL: Record<WorkspacePurpose, string> = { personal: 'شخصی', work: 'کسب‌وکار', project: 'پروژه', other: 'دیگر' };
 /** a stored or sent purpose, cleaned: the old «خالی» ('empty') is «دیگر» now; anything unknown is no purpose */
 export const purposeOf = (raw: unknown): WorkspacePurpose | undefined =>
   raw === 'empty' ? 'other' : raw === 'personal' || raw === 'work' || raw === 'project' || raw === 'other' ? raw : undefined;
