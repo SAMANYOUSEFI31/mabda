@@ -128,7 +128,7 @@ const headOf = (o: ContextObject, byId: Map<string, ContextObject>): ContextObje
 
 /**
  * The answer's own headings against her tree («Tree-to-tree»): the deepest heading of the item's path (its own title included) that
- * IS one of her sections (the same name, or the same words), and — only when that match is an ancestor heading — the heading right
+ * IS one of her sections (the same name, or the same words in the same order), and — only when that match is an ancestor heading — the heading right
  * under it that is not a section yet but gathers two or more items: «make it, under the matched one». At most ONE new level.
  */
 export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 'method'>, nodes: TreeNode[], pathCounts?: Map<string, number>): { node?: TreeNode; heading?: string; fresh?: { label: string; parentId?: string; heading: string } } {
@@ -137,10 +137,13 @@ export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 
   const byWords = (h: string) => {
     const exact = nodeByPath(nodes, h.replace(/[/›»«>←\\]/g, ' '));
     if (exact) return exact;
-    const w = titleTokens(h);
-    if (!w.size) return undefined;
-    const hits = nodes.map((n) => ({ n, sc: jaccard(w, titleTokens(n.label)) })).filter((x) => x.sc >= 0.75).sort((a, b) => b.sc - a.sc);
-    return hits.length && (hits.length === 1 || hits[0].sc > hits[1].sc) ? hits[0].n : undefined;
+    // otherwise only the same words in the same order (sameStatement): «قیمت فروش عمده محصول» shares 3 of 4 words with
+    // «قیمت فروش محصول» and is another section; this match fills the section field, so a likeness never decides it
+    // — or the same parts joined by «و» in another order («بازاریابی و محتوا» = «محتوا و بازاریابی»: a list of names commutes)
+    const parts = (t: string) => t.split(/\s+و\s+/).map((x) => x.trim()).filter(Boolean);
+    const sameList = (a: string, b: string) => { const x = parts(a), y = parts(b); if (x.length < 2 || x.length !== y.length) return false; const left = [...y]; return x.every((p) => { const i = left.findIndex((q) => sameStatement(p, q)); if (i < 0) return false; left.splice(i, 1); return true; }); };
+    const hits = nodes.filter((n) => sameStatement(h, n.label) || sameList(h, n.label));
+    return hits.length === 1 ? hits[0] : undefined;
   };
   for (let i = chain.length - 1; i >= 0; i--) {
     const node = byWords(chain[i]);
