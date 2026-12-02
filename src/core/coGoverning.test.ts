@@ -8,7 +8,6 @@ import assert from 'node:assert/strict';
 import { detectContradictions, calculateReadinessAndGaps } from './contextEngine';
 import { candidatePairs, unresolvedContradictions, pairKey } from './contradictionCandidates';
 import { governanceOf } from './coGoverning';
-import type { RulePack } from './contradictionRules';
 import type { ContextObject, ContextRelationship, TreeNode, WorkstreamSpec } from '../types';
 
 const NODES: TreeNode[] = [
@@ -20,7 +19,7 @@ const NODES: TreeNode[] = [
 const NOW = new Date('2026-11-15T09:00:00Z');
 const o = (id: string, p: Partial<ContextObject>): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'تخفیف', content: '', nodeId: 'shop', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...p });
 const noDiscount = (p: Partial<ContextObject> = {}) => o('nd', { type: 'Decision', content: 'تخفیف نداریم', ...p });
-const discount = (p: Partial<ContextObject> = {}) => o('d', { content: 'تخفیف ۲۰٪ برای خرید اول', ...p });
+const discount = (p: Partial<ContextObject> = {}) => o('d', { content: '۲۰٪ تخفیف داریم', ...p });
 const keys = (cs: Array<{ itemA: ContextObject; itemB: ContextObject }>) => cs.map((c) => pairKey(c.itemA.id, c.itemB.id));
 const ctx = (relationships: ContextRelationship[] = []) => ({ nodes: NODES, relationships, now: NOW });
 const overrides = (sourceId: string, targetId: string): ContextRelationship => ({ id: `r_${sourceId}`, workspaceId: 'w', sourceId, targetId, type: 'overrides', createdAt: '' } as ContextRelationship);
@@ -61,13 +60,9 @@ test('expired knowledge contradicts nothing (before: an expired «تخفیف ن�
   assert.equal(unresolvedContradictions([{ ...a, content: 'الف' }, { ...b, content: 'ب' }], [verdict], ctx()).length, 0);
 });
 
-test('CORE-07: the «تخفیف نداریم» rule lives in a replaceable pack', () => {
-  const pair = [noDiscount(), discount()];
-  assert.equal(detectContradictions(pair, { ...ctx(), rules: [] }).length, 0, 'without the pricing pack the engine knows nothing about discounts');
-  const delivery: RulePack = [{ id: 'no_weekend', says: /جمعه ارسال نداریم/, contradictedBy: /ارسال جمعه/, reason: 'r', suggestedResolution: 's' }];
-  const found = detectContradictions([o('x', { title: 'ارسال', content: 'جمعه ارسال نداریم' }), o('y', { title: 'ارسال', content: 'ارسال جمعه با هزینهٔ بیشتر' })], { ...ctx(), rules: delivery });
-  assert.deepEqual(found.map((c) => c.reason), ['r']);
-  assert.equal(detectContradictions(pair, ctx()).length, 1, 'the default pack still finds it');
+test('the engine has no domain list: «نداریم / داریم» is found in any subject, not only discounts', () => {
+  assert.equal(detectContradictions([o('x', { title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'جمعه‌ها ارسال داریم' })], ctx()).length, 1);
+  assert.equal(detectContradictions([o('x', { title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'ارسال جمعه با هزینهٔ بیشتر' })], ctx()).length, 0, 'other words: a judgement, not a rule');
 });
 
 test('CORE-05: an expired item does not fill a gap', () => {
