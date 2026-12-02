@@ -86,7 +86,7 @@ for (const target of TARGETS) {
     const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, i) => {
       // `theme-color` meta cannot use var(); it is the one documented raw value (same as the DS brief).
-      // `check:design-ignore` pragma: for APIs that force a physical key (e.g. recharts margin). Use sparingly.
+      // `check:design-ignore` pragma: for APIs that force a physical key (e.g. a charting API that forces a physical margin key). Use sparingly.
       const exempt = /name="theme-color"|check:design-ignore/.test(line);
       for (const rule of rules) {
         if (rule.line) {

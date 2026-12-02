@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Measurement, Metric } from '../../types';
 import type { DecisionMoment } from '../../core/metrics';
 import { MX } from '../../core/metricsText';
@@ -21,6 +21,8 @@ const TOP = 30;      // room for the reading above the plot
 const BOTTOM = 30;   // the date labels and the marks of decisions
 const END_PAD = 14;  // the end side (left): the newest point and its number never touch the edge
 const START_PAD = 8; // the start side (right): the oldest point sits inside the axis column's edge
+/** a thin page-coloured outline under a label: where it crosses a line (the target, a ruler value) the text stays readable, the line is not drawn through it */
+const HALO: React.CSSProperties = { paintOrder: 'stroke', stroke: 'var(--surface-raised)', strokeWidth: 3, strokeLinejoin: 'round' };
 const CHAR = 7;      // one caption character, for sizing the axis column and the reading
 
 interface Props {
@@ -45,6 +47,7 @@ interface Props {
  */
 export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusIds = [], today }) => {
   const box = useRef<HTMLDivElement>(null);
+  const gid = useId().replace(/:/g, '');
   const [width, setWidth] = useState(320);
   const [pick, setPick] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -100,7 +103,6 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
   const readW = (i: number) => reading(i).length * (CHAR - 0.4) + 20;
   const lastLabel = label(series[last].value);
   const lastW = lastLabel.length * CHAR + 4;
-  const lastAbove = y(series[last].value) - plotTop > 14;
   const showDates = plotRight - plotLeft > 200 && t1 - t0 > DAY;
 
   return (
@@ -121,7 +123,7 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
             {metric.target !== undefined && (
               <g>
                 <line x1={plotLeft} x2={plotRight + START_PAD} y1={y(metric.target)} y2={y(metric.target)} className="stroke-border-success" strokeWidth={1.5} strokeDasharray="6 4" />
-                <text x={width - 2} y={y(metric.target)} textAnchor="end" dominantBaseline="middle" className="caption fill-text-success">{label(metric.target)}</text>
+                <text x={width - 2} y={y(metric.target)} textAnchor="end" dominantBaseline="middle" className="caption fill-text-success" style={HALO}>{label(metric.target)}</text>
               </g>
             )}
             {/* the date axis: a mark for every decision; one that states an expectation of this number reaches up through the plot */}
@@ -130,10 +132,13 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
             {focus.map((d) => <line key={d.id} x1={x(t(d.at))} x2={x(t(d.at))} y1={plotTop} y2={plotBottom + 7} className="stroke-border-info" strokeWidth={2} strokeDasharray={`3 3`} />)}
             {showDates && <text x={plotRight} y={H - 6} textAnchor="end" className="caption fill-text-subtle">{dayMonth(series[0].at)}</text>}
             {(showDates || t1 - t0 <= DAY) && <text x={showDates ? plotLeft : plotRight} y={H - 6} textAnchor={showDates ? 'start' : 'end'} className="caption fill-text-subtle">{dayMonth(t1 - t0 <= DAY ? series[0].at : today)}</text>}
+            {/* a whisper of depth under the line: ink at 6% fading to nothing at the baseline (no colour is added to the page) */}
+            <defs><linearGradient id={`${gid}-area`} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--text-default)" stopOpacity={0.06} /><stop offset="1" stopColor="var(--text-default)" stopOpacity={0} /></linearGradient></defs>
+            {series.length > 1 && <polygon points={`${xs[0].toFixed(1)},${plotBottom} ${pts} ${xs[last].toFixed(1)},${plotBottom}`} fill={`url(#${gid}-area)`} stroke="none" />}
             <polyline points={pts} fill="none" className="stroke-text-default" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
             {series.map((s, i) => (dotsAll || i === last) && i !== shown && <circle key={s.id} cx={xs[i]} cy={y(s.value)} r={i === last ? 4.5 : 3} className="fill-text-default stroke-surface-raised" strokeWidth={1.5} />)}
             {/* the newest number, written beside its dot (the answer to «what is it now?» needs no touch) */}
-            {shown === null && <text x={place(xs[last], lastW)} y={lastAbove ? y(series[last].value) - 10 : y(series[last].value) + 16} textAnchor="middle" className="caption fill-text-default font-medium">{lastLabel}</text>}
+            {shown === null && <text x={place(xs[last], lastW)} y={y(series[last].value) - 10} textAnchor="middle" className="caption fill-text-default font-medium" style={HALO}>{lastLabel}</text>}
             {shown !== null && (
               <g>
                 <line x1={xs[shown]} x2={xs[shown]} y1={plotTop} y2={plotBottom} className="stroke-border-default" strokeWidth={1} />
