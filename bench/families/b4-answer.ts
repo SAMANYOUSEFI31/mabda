@@ -6,6 +6,7 @@
 import { aspect, type FamilyResult } from '../lib';
 import { parseByStructure } from '../../src/core/answerStructure';
 import { mapBlock } from '../../src/core/answerMapping';
+import { sharedTopic } from '../../src/core/mentions';
 import type { ParsedBlock } from '../../src/core/answerParser';
 import type { ContextObject, Thought, TreeNode } from '../../src/types';
 import { DUPLICATES } from './b2-add';
@@ -72,5 +73,44 @@ export function runB4(): FamilyResult {
     const got = r.replaces ? 'replaces' : r.related.length ? 'related' : 'none';
     rel.add(`${mine} ~ ${theirs}`, got === want ? 'right' : got === 'none' ? 'miss' : 'false', got);
   }
-  return { code: 'B4', name: 'پاسخ ابزار دیگر: بُرش و نگاشت', aspects: [lossless, dupT, dupK, place, rel] };
+  // meaning audit 1405/09/11 (written to break the rules, before narrowing them): a default that ACTS must be provable
+  const upd = aspect('«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)');
+  const lifeNodes: TreeNode[] = [{ id: 'f', label: 'فروشگاه', description: '' }, { id: 'h', label: 'خانواده', description: '' }, { id: 's', label: 'سلامت', description: '' }, { id: 'w', label: 'کار', description: '' }];
+  const at = (id: string, title: string, content: string, nodeId: string, extra: Partial<ContextObject> = {}) => ({ ...ob(title, content, nodeId), id, ...extra } as ContextObject);
+  const UPD: Array<[string, string, ContextObject, boolean]> = [
+    ['تخفیف', '۲۰٪ برای خرید عمده', at('o', 'تخفیف', '۱۰٪ برای دانشجوها', 'f'), false],
+    ['قیمت', 'تیشرت ۳۰۰ هزار تومان', at('o', 'قیمت', 'کفش ۱ میلیون تومان', 'f'), false],
+    ['جلسه', 'جلسه با مشتری الف شنبه', at('o', 'جلسه', 'جلسه با تیم دوشنبه', 'w'), false],
+    ['نکته', 'قبل از جلسه آب بخور', at('o', 'نکته', 'شب‌ها زود بخواب', 's'), false],
+    ['قیمت اشتراک', 'ماهی ۴۵۰ هزار تومان', at('o', 'قیمت اشتراک', 'ماهی ۴۲۰ هزار تومان', 'f'), true],
+    ['اجارهٔ دفتر', 'ماهی ۲۲ میلیون', at('o', 'اجاره دفتر', 'ماهی ۱۸ میلیون', 'w'), true],
+    ['مخاطب اصلی', 'مدیران کسب‌وکارهای کوچک', at('o', 'مخاطب اصلی', 'فریلنسرها', 'w', { slotKey: 'audience' }), true],
+    ['هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', at('o', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان', 'h'), false],
+  ];
+  for (const [title, body, o, want] of UPD) {
+    const got = mapBlock(blk('fact', title, body), { objects: [o], nodes: lifeNodes }).action === 'update';
+    upd.add(`${title}: ${body} ← ${o.content}`, got === want ? 'right' : got ? 'false' : 'miss');
+  }
+  const sect = aspect('بخش پیشنهادی از دانش هم‌واژه (خصمانه)');
+  const pool = [at('a', 'شیر خشک بچه', 'هر ماه ۴ قوطی', 'h'), at('b', 'قیمت شیر', 'هر لیتر ۴۰ هزار تومان در فروشگاه', 'f'), at('c', 'دکتر', 'دکتر قلب سه‌شنبه', 's'), at('d', 'جلسه', 'جلسه با مدیر شنبه', 'w')];
+  const SECT: Array<[string, string, string]> = [
+    ['شیر', 'شیر کم‌چرب بخرم', ''],
+    ['قیمت جدید', 'قیمت شیر شد ۵۰ هزار تومان', 'f'],
+    ['ماه', 'این ماه خیلی خسته‌ام', ''],
+    ['جلسه', 'جلسهٔ اولیا و مربیان مدرسهٔ سارا', ''],
+    ['خرید', 'هر لیتر شیر در فروشگاه گران شده', 'f'],
+  ];
+  for (const [title, body, want] of SECT) {
+    const got = mapBlock(blk('fact', title, body), { objects: pool, nodes: lifeNodes }).nodeId ?? '';
+    sect.add(`${title}: ${body}`, got === want ? 'right' : got === '' ? 'miss' : 'false', got);
+  }
+  const dep = aspect('«وابسته است؟» از هم‌واژگی عنوان (خصمانه)');
+  const DEP: Array<[string, string, boolean]> = [
+    ['قیمت بستهٔ هدیه', 'قیمت', true], ['ورزش صبح', 'ورزش', true], ['ساعت کاری پنجشنبه', 'ساعت کاری', true], ['سفر شمال', 'سفر', true],
+    ['قیمت اشتراک ماهانه', 'قیمت اشتراک سالانه', false], ['زمان ارسال تهران', 'زمان ارسال شهرستان', false], ['جلسهٔ هفتگی تیم', 'جلسه هفتگی با مشتری', false],
+    ['قیمت فروش عمده', 'قیمت فروش تک', false], ['کلاس زبان سارا', 'کلاس زبان علی', false], ['هدف پس‌انداز امسال', 'هدف پس‌انداز پارسال', false],
+    ['خرید ماشین', 'خرید خانه', false], ['تخفیف دانشجویی', 'تخفیف نداریم', true], ['مخاطب کمپین پاییز', 'مخاطب اصلی', true],
+  ];
+  for (const [a, b, want] of DEP) { const got = !!sharedTopic(a, b); dep.add(`${a} ~ ${b}`, got === want ? 'right' : got ? 'false' : 'miss'); }
+  return { code: 'B4', name: 'پاسخ ابزار دیگر: بُرش و نگاشت', aspects: [lossless, dupT, dupK, place, rel, upd, sect, dep] };
 }

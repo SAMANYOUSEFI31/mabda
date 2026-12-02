@@ -12,10 +12,11 @@ const base = { title: 'قیمت بستهٔ هدیه', type: 'Decision' as const,
 const dep = (s: string, t: string): ContextRelationship => ({ id: `${s}>${t}`, sourceId: s, targetId: t, type: 'depends_on', createdAt: '' });
 
 test('a decision from above that talks about the same thing is offered, with where it comes from and the shared words', () => {
-  const r = suggestUpstreamLinks({ ...base, objects: [obj('p', 'sub', 'قیمت بستهٔ اشتراک'), obj('t', 'sub', 'لحن برند')] });
+  const r = suggestUpstreamLinks({ ...base, objects: [obj('p', 'sub', 'قیمت بسته'), obj('s', 'sub', 'قیمت بستهٔ اشتراک'), obj('t', 'sub', 'لحن برند')] });
   assert.deepEqual(r.map((x) => x.targetId), ['p']);
   assert.equal(r[0].fromNode, 'اشتراک');
   assert.equal(r[0].because, 'قیمت، بسته');
+  // «قیمت بستهٔ اشتراک» and «قیمت بستهٔ هدیه» are two siblings, not one about the other (meaning audit, 6 of 10 wrong)
 });
 
 test('ONE shared word is not evidence: «قیمت اشتراک ماهانه» is not offered for «قیمت بستهٔ هدیه» (precision rule, 2026-11-30)', () => {
@@ -47,7 +48,7 @@ test('a red line “everywhere” reaches the section too (global); a Fact being
 });
 
 test('already linked, turned down and cycle-closing links are left out; at most three', () => {
-  const objects = [obj('a', 'sub', 'قیمت بستهٔ اشتراک'), obj('b', 'sub', 'قیمت بستهٔ پایه'), obj('c', 'root', 'قیمت بستهٔ کلی'), obj('d', 'root', 'قیمت بستهٔ نهایی'), obj('me', 'gift', 'قیمت بستهٔ هدیه')];
+  const objects = [obj('a', 'sub', 'قیمت بسته'), obj('b', 'sub', 'قیمت'), obj('c', 'root', 'بسته'), obj('d', 'root', 'هدیه'), obj('me', 'gift', 'قیمت بستهٔ هدیه')];
   assert.equal(suggestUpstreamLinks({ ...base, objects }).length, 3, 'capped');
   const r1 = suggestUpstreamLinks({ ...base, selfId: 'me', objects, relationships: [dep('me', 'a')], dismissed: ['b'] });
   assert.ok(!r1.some((x) => x.targetId === 'a' || x.targetId === 'b'));
@@ -64,8 +65,10 @@ test('it creates nothing: relationships and objects are untouched', () => {
   assert.equal(rels.length, 0);
 });
 
-test('sharedTopic: two shared words and a Jaccard of 0.4, or the whole of the shorter title; one word between two longer titles is not', () => {
+test('sharedTopic: only the whole of the shorter title; siblings that share two words are not one topic', () => {
   assert.deepEqual(sharedTopic('قیمت', 'قیمت بستهٔ هدیه'), ['قیمت']);
   assert.equal(sharedTopic('قیمت اشتراک ماهانه', 'قیمت بستهٔ هدیه'), null);
-  assert.deepEqual(sharedTopic('قیمت بستهٔ ویژه', 'قیمت بستهٔ هدیه'), ['قیمت', 'بسته']);
+  assert.equal(sharedTopic('قیمت بستهٔ ویژه', 'قیمت بستهٔ هدیه'), null);
+  for (const [a, b] of [['قیمت اشتراک ماهانه', 'قیمت اشتراک سالانه'], ['کلاس زبان سارا', 'کلاس زبان علی'], ['زمان ارسال تهران', 'زمان ارسال شهرستان'], ['هدف پس‌انداز امسال', 'هدف پس‌انداز پارسال']]) assert.equal(sharedTopic(a, b), null, `${a} / ${b}`);
+  for (const [a, b] of [['ورزش', 'ورزش صبح'], ['ساعت کاری', 'ساعت کاری پنجشنبه'], ['سفر', 'سفر شمال']]) assert.ok(sharedTopic(a, b), `${a} / ${b}`);
 });

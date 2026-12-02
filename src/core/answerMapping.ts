@@ -14,7 +14,7 @@ import type { ParsedBlock } from './answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
 import { stripAbout } from './thoughtAbout';
-import { jaccard, normalizeFa, titleTokens } from './contextEngine';
+import { claimTokens, jaccard, normalizeFa, titleTokens, valueClaim } from './contextEngine';
 import { sameStatement } from './quickCapture';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
@@ -319,7 +319,12 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   if (best && sameItem(best.o)) {
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}${scope} «${best.o.title}» همین متن را دارد.` };
   }
-  if (best && sameStatement(block.title, best.o.title)) {
+  // the same title is not yet the same thing («تخفیف»، «قیمت»، «جلسه»، «نکته» name a kind of thing, and two of them are two things:
+  // bench B4, 4 of 6 wrong). «به‌روزرسانی» is the default only where it is provable: the target is a single-valued slot of the space
+  // (`slotKey`: a template's «قیمت اشتراک»), or the two say the same claim with another number (valueClaim, the contradiction rule).
+  // Otherwise the same title only names the look-alike, below, and «به‌روزرسانی» stays one choice away
+  const sameClaim = (o: ContextObject) => { const a = valueClaim(block.title, body), b = valueClaim(o.title, o.content); return !!a && !!b && a.key === b.key; };
+  if (best && sameStatement(block.title, best.o.title) && (best.o.slotKey || sameClaim(best.o))) {
     if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}عنوانش همان «${best.o.title}» است و متنش فرق دارد؛ برای همین به‌روزرسانی آن پیشنهاد شد.` };
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با همین عنوان از قبل در انتظار تأیید است.` };
   }
@@ -338,7 +343,11 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const blockWords = titleTokens(`${block.title} ${body}`);
   const votes = profileVotes(blockWords, ctx.nodes);
   const byKnowledge = new Set<string>();
-  for (const x of scored.slice(0, 3)) { votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
+  // a piece of knowledge is evidence for its section only when it shares two claim words with the text (amounts and prepositions out):
+  // one shared word («شیر» in «شیر کم‌چرب بخرم» and «قیمت شیر») is not the same subject (the rule of sharedTopic, mentions.ts)
+  const claim = claimTokens(`${block.title}\n${body}`);
+  const shares2 = (o: ContextObject) => { let k = 0; for (const w of claimTokens(`${o.title}\n${o.content}`)) if (claim.has(w) && !GLUE.has(w) && ++k >= 2) return true; return false; };
+  for (const x of scored.slice(0, 3)) { if (!shares2(x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
   if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? (sharedWords(blockWords, pool, top) ? `چون ${sharedWords(blockWords, pool, top)} در دانش آن بخش هم آمده` : '') : `چون ${nameWordsIn(blockWords, label)} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };

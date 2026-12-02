@@ -406,6 +406,25 @@ function polarOf(words: string[]): { key: string; neg: boolean } | null {
   return { key: `${rest.join(' ')}|${verb}`, neg };
 }
 
+/**
+ * «One amount of one thing»: every word of the item (title and text, the amount taken out) is its key, and it says exactly one amount.
+ * Two items with the same key say the same thing; their amounts are the same claim or a conflict. Null when the item is not such a
+ * claim: no amount or two, a question, a time that depends on the day it was written, a denial. Used by the contradiction rule and
+ * by «به‌روزرسانی» of an outside answer (answerMapping.ts): the same claim with a new number IS an update of it.
+ */
+export function valueClaim(title: string, content: string): { key: string; amount: Scanned; text: string } | null {
+  const whole = `${title}\n${content}`;
+  if (/[?؟]/.test(whole) || deictic(whole)) return null;
+  const { words, amounts } = claimWords(whole);
+  if (!amounts.length || amounts.some((q) => q.cls !== amounts[0].cls || q.value !== amounts[0].value)) return null; // one amount
+  if (!words.length || words.some((w) => w === 'نمی' || NEG_HAVE.test(w))) return null; // a denial is the other rule's
+  const q = amounts[0];
+  return { key: [...new Set(words)].sort().join(' '), amount: q, text: whole.slice(q.index, q.index + q.length) };
+}
+
+/** the words that carry a claim (amounts, prepositions and the copula out): the evidence two texts share, and nothing weaker */
+export const claimTokens = (text: string): Set<string> => new Set(claimWords(text).words);
+
 export function detectContradictions(objects: ContextObject[], ctx: ContradictionContext = {}): Contradiction[] {
   const governs = ctx.governs ?? governanceOf({ objects, ...ctx });
   const now = ctx.now ?? Date.now();
@@ -422,14 +441,8 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
   // 1) the same claim, another number: grouped by its words, so only items that say exactly the same thing are ever compared
   const byClaim = new Map<string, Array<{ o: ContextObject; q: Scanned; text: string }>>();
   for (const o of active) {
-    const whole = `${o.title}\n${o.content}`;
-    if (/[?؟]/.test(whole) || deictic(whole)) continue;
-    const { words, amounts } = claimWords(whole);
-    if (!amounts.length || amounts.some((q) => q.cls !== amounts[0].cls || q.value !== amounts[0].value)) continue; // one amount
-    if (!words.length || words.some((w) => w === 'نمی' || NEG_HAVE.test(w))) continue; // a denial is the other rule's
-    const key = [...new Set(words)].sort().join(' ');
-    const q = amounts[0];
-    (byClaim.get(key) ?? byClaim.set(key, []).get(key)!).push({ o, q, text: whole.slice(q.index, q.index + q.length) });
+    const c = valueClaim(o.title, o.content);
+    if (c) (byClaim.get(c.key) ?? byClaim.set(c.key, []).get(c.key)!).push({ o, q: c.amount, text: c.text });
   }
   for (const group of byClaim.values()) {
     for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
