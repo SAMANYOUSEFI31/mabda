@@ -11,6 +11,8 @@ import { fileURLToPath } from 'url';
 import { createApp, proxyHopsFrom } from './server/app.ts';
 import { DEFAULT_DB_PATH, databaseUrl, openDatabase } from './server/db/database.ts';
 import { resolveAuthMode } from './server/auth/http.ts';
+import { signInOptionsFromEnv } from './server/auth/signin.ts';
+import { smsFromEnv } from './server/auth/sms.ts';
 import { backupDirFor, restoreIfAsked, restoreIntoIfAsked, restoresIntoOpenDatabase, scheduleDailyBackups } from './server/backup.ts';
 import { decommissionLegacyByok } from './server/ai/decommission.ts';
 
@@ -51,8 +53,8 @@ if (restoreAfterOpen) {
 const backupDir = backupDirFor(DEFAULT_DB_PATH);
 const stopBackups = process.env.NODE_ENV === 'production' || process.env.MABDA_BACKUP_DIR ? scheduleDailyBackups(db, backupDir) : () => {};
 const publicOrigin = process.env.MABDA_PUBLIC_URL?.trim() || undefined;
-const { app, aiSessions } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS) });
-console.log(`[auth] ${auth.mode === 'invite' ? 'invite mode: every person signs in with their own link' : 'local mode: one person on this computer'}`);
+const { app, aiSessions } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
+console.log(`[auth] ${auth.mode === 'invite' ? `sign-in on: invite links + phone and password (sign-up ${signInOptionsFromEnv(process.env).signup ? 'open' : 'closed'}, SMS ${smsFromEnv(process.env) ? 'on' : 'off'})` : 'local mode: one person on this computer'}`);
 
 /** At start-up, verify the configured model ids against the managed key's model list. Never guesses. */
 async function verifyManagedModels() {

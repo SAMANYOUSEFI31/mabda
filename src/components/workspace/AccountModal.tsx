@@ -9,6 +9,7 @@ import { Button, Card, Dialog } from '../../ui';
 import { DangerDialog } from '../shared/Removal';
 import { WIPE_WORDS } from './wipeWords';
 import { useSession } from '../../app/shell/SessionGate';
+import { SignInSection } from './SignInSection';
 export { WIPE_WORDS };
 
 interface AccountModalProps {
@@ -29,9 +30,9 @@ interface AccountModalProps {
 }
 
 /**
- * «حساب و داده‌ها». Signing in is a personal link (online) or nothing at all (one person on their own computer); there is no
- * password, phone number or SMS, so none is shown. What is here is real: the backup and its restore, and the three levels of
- * removal — archive a workspace, delete it, delete everything of this person (never anyone else's).
+ * «حساب و داده‌ها». Online: how this person signs in (SignInSection: a phone and a password added to the account a link made,
+ * «تغییر رمز», «خروج از دستگاه‌های دیگر»); on one's own computer there is no sign-in, so none is shown. Then the backup and its
+ * restore, and the three levels of removal — archive a workspace, delete it, delete everything of this person (never anyone else's).
  */
 export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, currentWorkspace, onExportAllData, onRestoreBackup, onOpenArchive, onArchiveWorkspace, onDeleteWorkspace, onDeleteEverything }) => {
   const [confirm, setConfirm] = useState<null | 'workspace' | 'everything'>(null);
@@ -39,7 +40,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
   const fileRef = useRef<HTMLInputElement>(null);
   // who else can read it is said as it is: a tester's data is open to the owner (the notice she accepted), so «فقط با ورود خودت»
   // was not true for her; and no text of hers is sent anywhere by itself (Clarity hides what she writes; AI is off)
-  const { session } = useSession();
+  const { session, update } = useSession();
   const who = session?.user?.role === 'tester'
     ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و جز تو، صاحب مبدأ هم می‌تواند ببیندشان.'
     : session?.mode === 'invite' ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود.' : 'نوشته‌هایت روی همین سرور مبدأ می‌ماند.';
@@ -47,7 +48,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
   return (
     <>
-      <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description="پشتیبان، بایگانی و حذف فضا.">
+      <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description={session?.mode === 'invite' ? 'ورود، پشتیبان، بایگانی و حذف فضا.' : 'پشتیبان، بایگانی و حذف فضا.'}>
         <div className="flex flex-col gap-stack-md">
           <Card padding="lg" className="flex flex-col gap-stack-xs">
             <span className="label text-text-default">داده‌های تو کجاست؟</span>
@@ -55,6 +56,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
               {who} به سرویس دیگری فرستاده نمی‌شوند؛ هر متنی را خودت کپی می‌کنی.
             </p>
           </Card>
+
+          {session?.mode === 'invite' && session.user && <SignInSection session={session} onSession={update} />}
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
             <div className="flex flex-col gap-stack-xs">

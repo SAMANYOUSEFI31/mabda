@@ -113,7 +113,7 @@ export function clearLegacyData(workspaceIds: string[]) {
 }
 
 export type MetricsBundle = { metrics: import('../types').Metric[]; measurements: import('../types').Measurement[]; stale?: import('../core/impactEngine').StaleAsset[] };
-export interface PersonInfo { id: string; name: string; role: 'tester'; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean }
+export interface PersonInfo { id: string; name: string; role: 'tester'; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean; /** masked (0912•••6789) */ phone?: string; hasPassword?: boolean; joinedVia?: 'invite' | 'signup' }
 export interface ErrorReportInfo { id: string; userId: string; source: 'client' | 'server'; name: string; message: string; stack?: string; path?: string; createdAt: string }
 /** the owner's tools (server/auth/owner.ts): people and their links, error reports */
 export const ownerApi = {

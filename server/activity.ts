@@ -17,7 +17,7 @@ import type { ActivityEvent, ActivityKind, Props } from '../src/core/activity.ts
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
 const SPACE = /^[A-Za-z0-9_-]{1,80}$/;
 /** routes whose requests are not the person's own actions: the log itself, error reports, owner tools, counters, sign-in */
-const SKIP = /^\/api\/(activity|client-errors|owner|usage|health|join|logout|session)(\/|$)/;
+const SKIP = /^\/api\/(activity|client-errors|owner|usage|health|join|logout|session|auth|account\/(credentials|code|sign-out-others))(\/|$)/;
 
 const newId = () => `act_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
 

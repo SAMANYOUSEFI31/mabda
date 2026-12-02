@@ -10,6 +10,7 @@ import { Repo } from './db/repo.ts';
 import { FileService } from './files/service.ts';
 import { installAuth, rateLimit, securityHeaders, userIdOf } from './auth/http.ts';
 import type { AuthMode } from './auth/http.ts';
+import type { SignInOptions } from './auth/signin.ts';
 import { createOwnerRouter } from './auth/owner.ts';
 import { ErrorLog } from './diagnostics.ts';
 import { ActivityLog } from './activity.ts';
@@ -27,6 +28,8 @@ export interface AppOptions {
   /** how many proxies stand in front of the server (default 1: Render's). A CDN in front adds one; a wrong number makes every
    *  visitor look like one address, so the sign-in limit would lock everyone out at once (`MABDA_PROXY_HOPS`) */
   proxyHops?: number;
+  /** self sign-up and SMS codes (server/auth/signin.ts); default: sign-up open, no SMS */
+  signIn?: SignInOptions;
 }
 
 /** `MABDA_PROXY_HOPS`: a whole number 1..5; anything else means the default 1 */
@@ -65,7 +68,7 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
     return out;
   });
   app.use('/api', activity.middleware());
-  const { accounts } = installAuth(app, db, mode, { clock: opts.clock, publicOrigin: opts.publicOrigin });
+  const { accounts } = installAuth(app, db, mode, { clock: opts.clock, publicOrigin: opts.publicOrigin, signIn: opts.signIn });
 
   // screens, dialogs and visits from the browser (src/services/activity.ts): signed-in only, at most 60 batches a minute per person
   app.post('/api/activity', rateLimit({ windowMs: 60_000, max: 60, key: (req) => req.mabdaUser?.id ?? req.ip ?? '' }), (req, res) => {

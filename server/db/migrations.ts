@@ -860,6 +860,38 @@ export const MIGRATIONS: Migration[] = [
       moveAssumptionsToThinking(db);
     },
   },
+  {
+    version: 35,
+    name: 'sign-in with a phone number and a password (self sign-up), rolling sessions, one-time SMS codes',
+    up(db) {
+      // The account stays the one id of every layer: a phone and a password are added to it, so a person who came with an invite
+      // link keeps every piece of their data when they add them. phone = E.164 (src/core/phone.ts), unique; password = scrypt
+      // (server/auth/password.ts), never the password itself. phone_verified_at: the number was proven by an SMS code (NULL = typed
+      // only). joined_via: how the account began (invite = the owner made it, signup = the person did).
+      db.exec('ALTER TABLE accounts ADD COLUMN phone TEXT');
+      db.exec('ALTER TABLE accounts ADD COLUMN password_hash TEXT');
+      db.exec('ALTER TABLE accounts ADD COLUMN phone_verified_at TEXT');
+      db.exec("ALTER TABLE accounts ADD COLUMN joined_via TEXT NOT NULL DEFAULT 'invite'");
+      db.exec('CREATE UNIQUE INDEX idx_accounts_phone ON accounts(phone)');
+      // a sign-in lives while it is used (expires_at moves forward), up to a fixed end (created_at + the longest life)
+      db.exec('ALTER TABLE auth_sessions ADD COLUMN last_used_at TEXT');
+      // how this device signed in: 'link' (an invite or recovery link the owner made: it may set a new password without the old one),
+      // 'password', 'code' (an SMS code), 'owner' (the owner key)
+      db.exec('ALTER TABLE auth_sessions ADD COLUMN via TEXT');
+      // one live code per number and purpose; only its hash is kept, and a few wrong tries end it
+      db.exec(`
+        CREATE TABLE auth_codes (
+          phone TEXT NOT NULL,
+          purpose TEXT NOT NULL CHECK (purpose IN ('signup', 'reset', 'attach')),
+          code_hash TEXT NOT NULL,
+          tries INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          PRIMARY KEY (phone, purpose)
+        );
+      `);
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

@@ -16,6 +16,7 @@ import type { ActivityLog } from '../activity.ts';
 import { computeKpis, eventsCsv } from '../../src/core/activity.ts';
 import { LOCAL_USER } from './http.ts';
 import { freshCopy } from '../backup.ts';
+import { maskPhone } from '../../src/core/phone.ts';
 
 const originOf = (req: Request, publicOrigin?: string) => publicOrigin?.replace(/\/+$/, '') ?? `${req.get('x-forwarded-proto') ?? req.protocol}://${req.get('x-forwarded-host') ?? req.get('host')}`;
 /** the personal link: the code is in the #fragment, which browsers never send to a server, so it is not in any request log */
@@ -31,7 +32,13 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
     throw e;
   };
 
-  r.get('/people', (_req, res) => { res.json({ mode: deps.mode.mode, people: deps.mode.mode === 'invite' ? accounts.list().filter((a) => a.role === 'tester') : [] }); });
+  // the owner tells people apart by name and a masked number (src/core/phone.ts): enough to help someone back in, not to call them
+  r.get('/people', (_req, res) => {
+    const people = deps.mode.mode === 'invite'
+      ? accounts.list().filter((a) => a.role === 'tester').map(({ phone, ...a }) => ({ ...a, ...(phone ? { phone: maskPhone(phone) } : {}) }))
+      : [];
+    res.json({ mode: deps.mode.mode, people });
+  });
   r.post('/people', (req, res) => {
     try {
       inviteOnly();

@@ -11,8 +11,10 @@ import express from 'express';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { SqlLike } from '../db/sql/types.ts';
 import { Accounts, AuthError, OWNER_ID, sha256 } from './accounts.ts';
-import type { Account, Role } from './accounts.ts';
+import type { Account, Role, SessionVia } from './accounts.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';
+import { installSignIn } from './signin.ts';
+import type { SignInOptions } from './signin.ts';
 
 /** the one user of the local mode (also the id that existing single-user databases already use) */
 export const LOCAL_USER = 'local';
@@ -20,7 +22,8 @@ export const SESSION_COOKIE = 'mabda_session';
 
 export type AuthMode = { mode: 'local' } | { mode: 'invite'; ownerCode: string };
 /** `consented`: a tester has accepted the owner-access notice (always true for the owner and the one local person) */
-export interface RequestUser { id: string; role: Role | 'local'; name: string; consented: boolean }
+export interface RequestUser { id: string; role: Role | 'local'; name: string; consented: boolean; /** the person's own number (E.164) */ phone?: string; hasPassword?: boolean;
+  /** how this device signed in: a link (the owner vouched) may set a new password without the old one */ signedInWith?: SessionVia }
 
 declare module 'express-serve-static-core' {
   interface Request { mabdaUser?: RequestUser }
@@ -110,7 +113,8 @@ const cookie = (req: Request, value: string, maxAge: number) =>
 const sameSecret = (a: string, b: string) => crypto.timingSafeEqual(Buffer.from(sha256(a), 'hex'), Buffer.from(sha256(b), 'hex'));
 
 /**
- * Installs sign-in on the app. Routes it owns: POST /api/join (link code → cookie), GET /api/session, POST /api/logout, POST /api/consent.
+ * Installs sign-in on the app. Routes it owns: POST /api/join (link code → cookie), GET /api/session, POST /api/logout, POST /api/consent,
+ * and the phone-and-password routes of server/auth/signin.ts (/api/auth/*, /api/account/*).
  * Everything else under /api gets `req.mabdaUser` or a 401.
  */
 /**
@@ -121,11 +125,18 @@ export const clarityProjectId = (): string | undefined => {
   const v = process.env.CLARITY_PROJECT_ID?.trim();
   return v && /^[a-z0-9]{6,16}$/i.test(v) ? v : undefined;
 };
-const sessionBody = (user: RequestUser | null) => ({ mode: 'invite' as const, user, ...(clarityProjectId() ? { clarityId: clarityProjectId() } : {}) });
+const toUser = (a: Account & { via?: SessionVia }): RequestUser => ({
+  id: a.id, role: a.role, name: a.name, consented: a.role === 'owner' || (a.consentVersion ?? 0) >= OWNER_NOTICE_VERSION,
+  ...(a.phone ? { phone: a.phone } : {}), hasPassword: a.hasPassword, ...(a.via ? { signedInWith: a.via } : {}),
+});
 
-const toUser = (a: Account): RequestUser => ({ id: a.id, role: a.role, name: a.name, consented: a.role === 'owner' || (a.consentVersion ?? 0) >= OWNER_NOTICE_VERSION });
-
-export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, opts: { clock?: () => Date; publicOrigin?: string } = {}): { accounts: Accounts } {
+export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, opts: { clock?: () => Date; publicOrigin?: string; signIn?: SignInOptions } = {}): { accounts: Accounts } {
+  const signInOptions: SignInOptions = opts.signIn ?? { signup: true };
+  // what the sign-in screen may offer: making an account by oneself, and SMS codes (proof of the number, «فراموشی رمز»)
+  const sessionBody = (user: RequestUser | null) => ({
+    mode: 'invite' as const, user, signIn: { signup: signInOptions.signup, sms: !!signInOptions.sms },
+    ...(clarityProjectId() ? { clarityId: clarityProjectId() } : {}),
+  });
   const accounts = new Accounts(db, opts.clock);
   const ipKey = (req: Request) => req.ip ?? 'unknown';
 
@@ -146,16 +157,26 @@ export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, o
     let account = code && code.length <= 200 && sameSecret(code, mode.ownerCode) ? accounts.ensureOwner() : accounts.byCode(code);
     if (account?.disabledAt) account = undefined;
     if (!account) return void res.status(401).json({ error: { code: 'invalid_link', message: 'این لینک دعوت کار نمی‌کند. شاید عوض شده یا خاموش شده است؛ از کسی که آن را فرستاده لینک تازه بخواه.' } });
-    const old = readCookie(req, SESSION_COOKIE);
-    accounts.endSession(old);
-    const s = accounts.startSession(account.id);
-    res.setHeader('Set-Cookie', cookie(req, s.token, s.maxAgeSeconds));
-    res.json(sessionBody(toUser(account)));
+    startSession(req, res, account.id, account.role === 'owner' ? 'owner' : 'link');
   });
 
-  app.use('/api', (req, _res, next) => {
-    const a = accounts.bySession(readCookie(req, SESSION_COOKIE));
-    if (a) req.mabdaUser = toUser(a);
+  /** a new sign-in on this device (the old one on it ends first: a fixed session id cannot be planted, OWASP session fixation) */
+  function startSession(req: Request, res: Response, accountId: string, via: SessionVia) {
+    accounts.endSession(readCookie(req, SESSION_COOKIE));
+    const s = accounts.startSession(accountId, via);
+    res.setHeader('Set-Cookie', cookie(req, s.token, s.maxAgeSeconds));
+    res.json(sessionBody(toUser({ ...accounts.get(accountId)!, via })));
+  }
+  const signIn = installSignIn(app, { accounts, options: signInOptions, clock: opts.clock, rateLimit, startSession, sessionToken: (req) => readCookie(req, SESSION_COOKIE) });
+
+  app.use('/api', (req, res, next) => {
+    const token = readCookie(req, SESSION_COOKIE);
+    const a = accounts.bySession(token);
+    if (a) {
+      req.mabdaUser = toUser(a);
+      // a sign-in in use lives on: the cookie's life moves forward with the server's (accounts.ts → SESSION_IDLE_DAYS)
+      if (a.renewSeconds && token && !res.getHeader('Set-Cookie')) res.setHeader('Set-Cookie', cookie(req, token, a.renewSeconds));
+    }
     next();
   });
   app.get('/api/session', (req, res) => { res.json(sessionBody(req.mabdaUser ?? null)); });
@@ -166,7 +187,7 @@ export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, o
   });
   app.use('/api', (req, res, next) => {
     if (req.path === '/health') return next();
-    if (!req.mabdaUser) return void res.status(401).json({ error: { code: 'unauthenticated', message: 'برای دیدن داده‌ها اول با لینک دعوت شخصی‌ات وارد شو.' } });
+    if (!req.mabdaUser) return void res.status(401).json({ error: { code: 'unauthenticated', message: 'برای دیدن داده‌ها اول وارد شو.' } });
     next();
   });
   // informed consent is stored on the person (not on one device), so the owner can see who has accepted
@@ -174,6 +195,7 @@ export function installAuth(app: express.Express, db: SqlLike, mode: AuthMode, o
     const a = accounts.consent(req.mabdaUser!.id, OWNER_NOTICE_VERSION);
     res.json(sessionBody(a ? toUser(a) : req.mabdaUser ?? null));
   });
+  signIn.installSignedIn((req) => sessionBody(req.mabdaUser ?? null));
   return { accounts };
 }
 
