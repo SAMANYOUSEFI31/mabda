@@ -45,6 +45,7 @@
 | [mabda/lessons.md](mabda/lessons.md) | درس‌ها با شاهد و شمارهٔ PR، نقطه‌های کور و آنچه هنوز وارسی نشده |
 | [mabda/decision-index.md](mabda/decision-index.md) | پیش از باز کردن دوبارهٔ یک بحث: تصمیم، دلیل، گزینه‌های ردشده، بر اساس جنبه |
 | [mabda/inventory.md](mabda/inventory.md) | شاخه‌ها و PRها: ادغام‌شده، باز، رهاشده |
+| [mabda/branches-removed.md](mabda/branches-removed.md) | نام و SHA هر شاخهٔ پاک‌شده و راه برگرداندنش |
 
 ## منبع‌ها و نگه‌داری
 
