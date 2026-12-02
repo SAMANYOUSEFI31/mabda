@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { carriesStructure, htmlToMarkdown, parseHtml } from './htmlMarkdown.ts';
+import { carriesStructure, htmlToMarkdown, parseHtml, rowsToTable } from './htmlMarkdown.ts';
 
 const md = (html: string, headings?: 'box' | 'keep') => htmlToMarkdown(parseHtml(html), { headings });
 
@@ -39,4 +39,10 @@ test('carriesStructure: only a shape the plain text would lose', () => {
 
 test('parseHtml: unclosed paragraphs and list items close like a browser closes them', () => {
   assert.equal(md('<p>یک<p>دو<ul><li>الف<li>ب</ul>'), 'یک\n\nدو\n\n- الف\n- ب');
+});
+
+test('a table from a spreadsheet: pipes escaped, empty rows dropped, one cell is not a table', () => {
+  assert.equal(rowsToTable([['نام', 'قیمت'], ['چای', '۲۰|۳۰'], ['', '']]), '| نام | قیمت |\n| --- | --- |\n| چای | ۲۰\\|۳۰ |');
+  assert.equal(rowsToTable([['تنها']]), null);
+  assert.equal(htmlToMarkdown(parseHtml('<style>td{}</style><table><tr><td>نام</td><td>قیمت</td></tr><tr><td>چای</td><td>۲۰</td></tr></table>')), '| نام | قیمت |\n| --- | --- |\n| چای | ۲۰ |');
 });

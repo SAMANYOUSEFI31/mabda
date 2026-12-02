@@ -4,6 +4,7 @@
  */
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
+import { markdownPlain } from '../../core/markdownPlain';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
@@ -116,7 +117,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
       {!sections.empty && recent.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرها</p>
-          {recent.map((c) => <MarginNote key={c.id} icon="History"><span className="flex flex-col"><span className="line-clamp-2">{c.text}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
+          {recent.map((c) => <MarginNote key={c.id} icon="History"><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
         </div>
       )}
     </div>
@@ -154,7 +155,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
                   <ul className="flex flex-col divide-y divide-border-subtle">
                     {recent.map((c) => (
                       <li key={c.id} className="flex items-baseline justify-between gap-inline-md py-stack-xs">
-                        <span className="body min-w-space-0 text-text-default">{c.text}</span>
+                        <span className="body min-w-space-0 text-text-default">{markdownPlain(c.text)}</span>
                         <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
                       </li>
                     ))}

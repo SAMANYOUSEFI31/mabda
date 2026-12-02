@@ -10,7 +10,7 @@ import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import type { ExpectationRow } from '../../core/metrics';
 import { suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { WorkingAssumptionBadge, Badge, Button, Textarea, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
+import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
 interface Props {
   /** working assumptions of «فکر» whose review date has come (decisions.md §۵۸) */
@@ -41,7 +41,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
           {assumptions.map((t) => (
             <div key={t.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="body whitespace-pre-wrap text-text-default">{t.text}</span>
+                <div className="min-w-space-0 flex-1"><TextBody text={t.text} /></div>
                 <span className="flex items-center gap-inline-xs"><WorkingAssumptionBadge thought={t} /><Caution>موعد {formatJalaliDate(t.reviewBy!)}</Caution></span>
               </div>
               <p className="body-sm text-text-subtle">فرض در «فکر»، {titleOfNode(t.nodeId)}</p>

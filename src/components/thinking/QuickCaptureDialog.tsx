@@ -172,7 +172,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         {switcher}
         <div ref={box} className="flex flex-col gap-stack-xs">
           <MentionTextarea
-            label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={write} objects={objects}
+            label="چه چیزی به ذهنت رسید؟" rows={4} value={text} onValueChange={write} objects={objects} pasteShape="box"
             placeholder="هر طولی، هر شکلی"
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
@@ -186,7 +186,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
             <span>تیتر یا جدول دارد.</span>
-            <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی پاسخ</Button>
+            <Button type="button" size="sm" variant="secondary" iconStart="FolderInput" onClick={() => onUseAnswer!(text)}>بخش‌بندی متن</Button>
           </p>
         )}
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setEdits((e) => ({ ...e, dropped: new Set() })); }} text={text} unit="thought" />}

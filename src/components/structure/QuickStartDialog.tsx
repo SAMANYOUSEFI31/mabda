@@ -11,7 +11,7 @@ import { asAiError, generateDeliverableApi } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { openQuickStartOnQuestions, quickStartOnQuestions, quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
-import { Alert, Badge, Button, Checkbox, Dialog, Markdown, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, TextBody, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
 import { clientId } from '../../core/ids';
 import { copyText } from '../../services/clipboard';
 
@@ -194,7 +194,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                   {created.map((o) => (
                     <li key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                       <Checkbox label={<span className="flex flex-wrap items-center gap-inline-sm"><TypeBadge value={o.type} /><span className="label text-text-default">{o.title}</span></span>} checked={picked.has(o.id)} onChange={(e) => setPicked((s) => { const n = new Set(s); if (e.target.checked) n.add(o.id); else n.delete(o.id); return n; })} />
-                      <p className="body text-text-default">{o.content}</p>
+                      <TextBody text={o.content} />
                       {o.source?.quote && <p className="body-sm text-text-subtle">نقل از متن: «{o.source.quote}»</p>}
                     </li>
                   ))}

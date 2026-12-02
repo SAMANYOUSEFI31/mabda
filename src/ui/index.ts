@@ -23,6 +23,7 @@ export * from './format.ts';
 export { UiText, UI_WORDS, PERSON_WORDS, uiParts } from './privacy.tsx';
 export * from './mabda.tsx';
 export { Markdown } from './Markdown.tsx';
+export { TextBody } from './TextBody.tsx';
 export type { HeadingAnchor } from './Markdown.tsx';
 export { useTheme, THEME_ORDER, THEME_LABEL, resolveDark } from './theme.ts';
 export type { ThemePref } from './theme.ts';

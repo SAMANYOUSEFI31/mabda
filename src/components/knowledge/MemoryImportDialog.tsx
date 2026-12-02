@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import type { ContextObject } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { DocumentImportDialog } from './DocumentImportDialog';
-import { Alert, Badge, Button, Dialog, Select, Textarea, TypeBadge, formatNumber, useToast, Caution } from '../../ui';
+import { TextBody, Alert, Badge, Button, Dialog, Select, Textarea, TypeBadge, formatNumber, useToast, Caution } from '../../ui';
 import { copyText } from '../../services/clipboard';
 
 const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'ابزار دیگر'];
@@ -85,7 +85,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
             {result.created.map((o) => (
               <div key={o.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                 <span className="flex flex-wrap items-center gap-inline-sm"><TypeBadge value={o.type} /><span className="label text-text-default">{o.title}</span></span>
-                <p className="body text-text-default">{o.content}</p>
+                <TextBody text={o.content} />
                 {o.source?.quote ? <p className="body-sm text-text-subtle">نقل از متن: «{o.source.quote}»</p> : <p className="body-sm text-text-subtle">نقل مستقیمی برای این مورد پیدا نشد.</p>}
               </div>
             ))}

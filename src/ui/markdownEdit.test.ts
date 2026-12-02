@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, listEnter, pasteLink, tableMarkdown } from './markdownEdit.ts';
+import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, listEnter, pasteLink } from './markdownEdit.ts';
 
 const run = (op: Parameters<typeof formatEdit>[0], text: string, s: number, e = s) => {
   const ed = formatEdit(op, text, s, e);
@@ -185,7 +185,3 @@ test('Tab: a sub-item by the width of the marker above, a numbered first child s
   assert.equal(run('indent', '- الف', 3).out, '- الف', 'the first item has nothing to be a child of');
 });
 
-test('a table from a spreadsheet', () => {
-  assert.equal(tableMarkdown([['نام', 'قیمت'], ['چای', '۲۰|۳۰'], ['', '']]), '| نام | قیمت |\n| --- | --- |\n| چای | ۲۰\\|۳۰ |');
-  assert.equal(tableMarkdown([['تنها']]), null);
-});

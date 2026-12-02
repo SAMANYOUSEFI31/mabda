@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
+import { pasteShaped } from './pasteShape.ts';
+import type { PasteShape } from './pasteShape.ts';
 import type { IconName } from './Icon.tsx';
 import { formatNumber } from './format.ts';
 import { UiText } from './privacy.tsx';
@@ -76,9 +78,12 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   /** a control for the whole field at the end of the label row («پیش‌نمایش»: MentionTextarea) */
   labelEnd?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
+  /** a box whose text is shown as Markdown keeps the shape of a pasted page or document (pasteShape.ts): `box` writes headings
+   *  as the bar's two levels, `keep` keeps a document's own levels (the importers cut sections by them) */
+  pasteShape?: PasteShape;
 }
 
-export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, ref, ...rest }: TextareaProps) {
+export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, ...rest }: TextareaProps) {
   const auto = useId();
   const fid = id || auto;
   const [len, setLen] = useState(String(value ?? defaultValue ?? '').length);
@@ -89,6 +94,7 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
         ref={ref} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
+        onPaste={(e) => { if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}
         className="mb-field__input mb-field__input--multi body" {...rest}
       />
       {below}

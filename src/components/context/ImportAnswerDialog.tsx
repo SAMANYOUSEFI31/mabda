@@ -256,7 +256,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       // exit / enter while switching (`steady`), else the switch read as a second dialog opening over the first (the user)
       size={switchable ? 'md' : 'xl'}
       steady={switchable}
-      title={switchable ? 'افزودن' : 'وارد کردن پاسخ ابزار دیگر'}
+      title={switchable ? 'افزودن' : 'وارد کردن متن'}
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
       // every item done: the box's work is over, so closing is its one main step (splitting the same answer again was the primary)
       // «بستن» is the same step as the sheet's × on a phone and steps aside there (data-cancel); «تمام» is the box's main step once
@@ -272,7 +272,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('chat')}>کپی دستور جمع‌بندی</Button>
           </div>
         )}
-        <Textarea label="پاسخ ابزار" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="جواب ChatGPT، Claude یا هر ابزار دیگر" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
+        <Textarea label="متن" pasteShape="keep" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="پاسخ ChatGPT، متن یک صفحه، یک پیام…" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
         {!res && (
           <div className="flex flex-col gap-stack-xs">
             <input ref={filePick} type="file" accept=".txt,.md,.docx,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f); }} />

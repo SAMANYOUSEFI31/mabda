@@ -9,7 +9,8 @@ import { activeMention, applyMention, mentionCandidates } from '../../core/menti
 import { Button, IconButton, Markdown, Menu, TYPE_META, Textarea } from '../../ui';
 import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
-import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, insertBlock, listEnter, pasteLink, tableMarkdown } from '../../ui/markdownEdit';
+import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, listEnter, pasteLink } from '../../ui/markdownEdit';
+import type { PasteShape } from '../../ui/pasteShape';
 import type { FormatOp, TextEdit } from '../../ui/markdownEdit';
 
 interface Props {
@@ -35,6 +36,9 @@ interface Props {
    * Left out: the plain box as before (quick boxes stay quick).
    */
   structure?: 'full' | 'lists';
+  /** keep the shape of a pasted page (pasteShape.ts); a `full` box always does. A thought box does too: a thought that holds a
+   *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «متن» cuts it along */
+  pasteShape?: PasteShape;
 }
 
 // the row: what a text needs most often, in GitHub's order (text · block · lists), no more than fits a phone's width in one line
@@ -46,15 +50,6 @@ const OPS: { op: FormatOp; icon: IconName; label: string; only?: 'full'; toggle?
   { op: 'bullet', icon: 'List', label: 'فهرست', toggle: true },
   { op: 'number', icon: 'ListOrdered', label: 'فهرست شماره‌دار', toggle: true },
 ];
-
-/** cells of the first table in pasted HTML (a spreadsheet, a page), or null */
-function htmlTableRows(html: string): string[][] | null {
-  if (!/<table[\s>]/i.test(html)) return null;
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const table = doc.querySelector('table');
-  if (!table) return null;
-  return [...table.querySelectorAll('tr')].map((tr) => [...tr.querySelectorAll('th,td')].map((c) => (c as HTMLElement).innerText ?? c.textContent ?? ''));
-}
 
 /**
  * An edit put into the box by the browser's own editing, so ⌘Z / Ctrl+Z takes it back like typing and the keyboard (an IME on a
@@ -79,7 +74,7 @@ function put(el: HTMLTextAreaElement, ed: TextEdit, onValueChange: (t: string) =
  * no relationship is made here (the save step only SUGGESTS one; src/core/mentions.ts).
  * Keys while the list is open: ↑ ↓ move, Enter or Tab choose. The list closes when the caret leaves the `@word`.
  */
-export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure }) => {
+export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape }) => {
   const uid = useId();
   const ta = useRef<HTMLTextAreaElement | null>(null);
   const [caret, setCaret] = useState(0);
@@ -134,14 +129,13 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
           const now = el.value;
           requestAnimationFrame(() => { if (el.value === now && document.activeElement === el) { put(el, ed, onValueChange); sync(el); } });
         }}
+        // a copied page, document or spreadsheet keeps its headings, lists and tables (Textarea `pasteShape`, decisions §۶۵);
+        // what has no shape and is a URL pasted over selected words makes them a link (GitHub)
+        pasteShape={pasteShape ?? (structure === 'full' ? 'box' : undefined)}
         onPaste={(e) => {
           if (structure !== 'full') return;
           const el = e.currentTarget;
-          const html = e.clipboardData.getData('text/html');
-          const rows = html ? htmlTableRows(html) : null;
-          const table = rows ? tableMarkdown(rows) : null;
-          // a table from a spreadsheet or a page arrives as a table (GitHub); a URL over selected words makes them a link
-          const ed = table ? insertBlock(el.value, el.selectionStart, el.selectionEnd, table) : pasteLink(el.value, el.selectionStart, el.selectionEnd, e.clipboardData.getData('text/plain'));
+          const ed = pasteLink(el.value, el.selectionStart, el.selectionEnd, e.clipboardData.getData('text/plain'));
           if (!ed) return;
           e.preventDefault();
           put(el, ed, onValueChange); sync(el);

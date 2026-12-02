@@ -5,11 +5,12 @@
  *   its dialog is locked to that kind (no switch) and opens on that place (still changeable).
  * Pure rules + a window event, so every entry opens the same dialogs.
  */
-/** «پاسخ ابزار»: the answer of another tool (often to a «درخواست برای ابزار دیگر» she made here) is one more thing she brings in,
- *  so it is one more kind of the same «افزودن», not a door hidden in three «⋯» menus (the user, 2026-11-28). It opens the importer,
- *  which splits the answer into items and says where each goes; nothing is saved without her */
+/** «متن» (was «پاسخ ابزار», decisions §۶۵): a text she brings from elsewhere — another tool's answer (often to a «درخواست برای
+ *  ابزار دیگر» she made here), a page, a message — is one more kind of the same «افزودن», not a door hidden in three «⋯» menus
+ *  (the user, 2026-11-28). It opens the importer, which splits the text into items and says where each goes; nothing is saved
+ *  without her. Named by what she has in hand (a text), like «فایل», not by one source of it */
 export type AddKind = 'thought' | 'truth' | 'file' | 'answer';
-export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'پاسخ ابزار' }];
+export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'متن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
 export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean }
 export const ADD_EVENT = 'mabda:add';

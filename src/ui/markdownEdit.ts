@@ -8,7 +8,7 @@
  *  · `formatEdit`  heading / bullet / number / quote / bold / code / link / table / indent for the lines or the words selected
  *                  (a second press of a toggle takes it away) — the set of GitHub's comment box, refined (decisions.md §۶۲)
  *  · `listEnter`   after Enter inside a list item or a quote: the next marker, or, on an empty one, the end of the list
- *  · `pasteLink`   a URL pasted over selected words makes them a link (GitHub); `tableMarkdown` a table copied from a spreadsheet
+ *  · `pasteLink`   a URL pasted over selected words makes them a link (GitHub); a copied page / spreadsheet keeps its shape: pasteShape.ts
  */
 
 export type FormatOp = 'heading' | 'subheading' | 'bullet' | 'number' | 'quote' | 'bold' | 'code' | 'link' | 'table' | 'indent' | 'outdent';
@@ -304,19 +304,7 @@ export function pasteLink(text: string, start: number, end: number, pasted: stri
   return { from: start, to: end, insert, selStart: start + insert.length, selEnd: start + insert.length };
 }
 
-/**
- * A table copied from a spreadsheet or a page (its cells as rows of text) as a Markdown table: the first row is the header, a
- * `|` in a cell is escaped, a line break in a cell becomes a space (no raw HTML is ever rendered). Null when it is not a table.
- */
-export function tableMarkdown(rows: string[][]): string | null {
-  const clean = rows.map((r) => r.map((c) => c.replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|').trim())).filter((r) => r.some(Boolean));
-  const width = Math.max(0, ...clean.map((r) => r.length));
-  if (clean.length < 2 || width < 2) return null;
-  const line = (r: string[]) => `| ${Array.from({ length: width }, (_, i) => r[i] ?? '').join(' | ')} |`;
-  return [line(clean[0]), `| ${Array(width).fill('---').join(' | ')} |`, ...clean.slice(1).map(line)].join('\n');
-}
-
-/** a block (a pasted table) at the selection, on lines of its own; the caret after it */
+/** a block (a pasted page or table) at the selection, on lines of its own; the caret after it */
 export function insertBlock(text: string, start: number, end: number, block: string): TextEdit {
   const [b, a] = blockGaps(text, start, end);
   const insert = b + block + a;

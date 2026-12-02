@@ -62,7 +62,7 @@ export const COMMANDS: SearchCommand[] = [
   { id: 'go-canvas', title: 'رفتن به نمای کلی حقیقت', keywords: ['نمای کلی', 'نقشه', 'رابطه', 'وابستگی', 'بوم'] },
   { id: 'go-assets', title: 'رفتن به خروجی‌ها', keywords: ['دارایی', 'خروجی', 'قدیمی', 'ردپا', 'به‌روز'] },
   { id: 'packs', title: 'بسته‌های دانش', keywords: ['کپی', 'بسته'] },
-  { id: 'import', title: 'وارد کردن پاسخ ابزار دیگر', keywords: ['چسباندن', 'پاسخ', 'ابزار'] },
+  { id: 'import', title: 'وارد کردن متن', keywords: ['چسباندن', 'پاسخ', 'ابزار', 'صفحه', 'سایت', 'جواب'] },
   { id: 'import-doc', title: 'وارد کردن سند', keywords: ['سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },
   { id: 'templates', title: 'قالب‌های بخش', keywords: ['قالب', 'بخش آماده', 'ساختار'] },
   { id: 'files', title: 'فایل‌ها', keywords: ['فایل', 'پیوست', 'سند', 'آپلود'] },
