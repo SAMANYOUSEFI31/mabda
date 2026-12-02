@@ -15,6 +15,7 @@ import {
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
   Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
+  ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -25,7 +26,6 @@ import { cx } from './cx.ts';
  * stroke that carries the meaning, so CSS can move or write just that stroke. Nothing here moves unless an ancestor asks for it:
  *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the door of the house, the glass of the bulb, the spine of the book,
  *              the fold of the box when a destination becomes the current one; the tick of a check when something is done.
- *  · `mb-ip`   the arrow of «out / in / down / up», nudged 1.5px along its own direction while the control is pointed at.
  */
 const ink = { className: 'mb-ink', pathLength: '1' } as const;
 // «خانه»: the door swings open on its hinge and closes behind you
@@ -63,48 +63,6 @@ const InkCircleCheck = createLucideIcon('circle-check', [
   ['circle', { cx: '12', cy: '12', r: '10', key: '1mglay' }],
   ['path', { d: 'm9 12 2 2 4-4', key: 'dzmm74', ...ink }],
 ]);
-const OutExternalLink = createLucideIcon('external-link', [
-  ['path', { d: 'M15 3h6v6', key: '1q9fwt', className: 'mb-ip mb-ip--out' }],
-  ['path', { d: 'M10 14 21 3', key: 'gplh6r', className: 'mb-ip mb-ip--out' }],
-  ['path', { d: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6', key: 'a6xqqp' }],
-]);
-// «درخواست برای ابزار دیگر» packs what she knows to take elsewhere: pointed at, the two flaps lift a little, the box opening
-const OutPackageOpen = createLucideIcon('package-open', [
-  ['path', { d: 'M12 22v-9', key: 'x3hkom' }],
-  ['path', { d: 'M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z', key: '2ntwy6', className: 'mb-ip mb-ip--lift-a' }],
-  ['path', { d: 'M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13', key: '1pmm1c' }],
-  ['path', { d: 'M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z', key: '12ttoo', className: 'mb-ip mb-ip--lift-b' }],
-]);
-const OutDownload = createLucideIcon('download', [
-  ['path', { d: 'M12 15V3', key: 'm9g1x1', className: 'mb-ip mb-ip--down' }],
-  ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', key: 'ih7n3h' }],
-  ['path', { d: 'm7 10 5 5 5-5', key: 'brsn70', className: 'mb-ip mb-ip--down' }],
-]);
-const OutUpload = createLucideIcon('upload', [
-  ['path', { d: 'M12 3v12', key: '1x0j5s', className: 'mb-ip mb-ip--up' }],
-  ['path', { d: 'm17 8-5-5-5 5', key: '7q97r8', className: 'mb-ip mb-ip--up' }],
-  ['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4', key: 'ih7n3h' }],
-]);
-
-// «وارد کردن پاسخ» is the way back of «درخواست برای ابزار دیگر»: pointed at, the arrow goes a little further into the folder
-const InFolderInput = createLucideIcon('folder-input', [
-  ['path', { d: 'M2 9V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-1', key: 'fm4g5t' }],
-  ['path', { d: 'M2 13h10', key: 'pgb2dq', className: 'mb-ip mb-ip--x' }],
-  ['path', { d: 'm9 16 3-3-3-3', key: '6m91ic', className: 'mb-ip mb-ip--x' }],
-]);
-// «خروج»: the arrow leaves the door (drawn mirrored in RTL, so «+x» in its own drawing is the way out on screen too)
-const OutLogOut = createLucideIcon('log-out', [
-  ['path', { d: 'm16 17 5-5-5-5', key: '1bji2h', className: 'mb-ip mb-ip--x' }],
-  ['path', { d: 'M21 12H9', key: 'dn1m92', className: 'mb-ip mb-ip--x' }],
-  ['path', { d: 'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', key: '1uf3rs' }],
-]);
-// «به حقیقت»: the arrow rises out of the book
-const UpBookUp = createLucideIcon('book-up', [
-  ['path', { d: 'M12 13V7', key: 'h0r20n', className: 'mb-ip mb-ip--up' }],
-  ['path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20', key: 'k3hazp' }],
-  ['path', { d: 'm9 10 3-3 3 3', key: '11gsxs', className: 'mb-ip mb-ip--up' }],
-]);
-
 // the two lists are drawn for an RTL text: the marker on the right, the lines to its left (lucide draws them LTR). Digits are
 // never mirrored, so «۱ ۲» is drawn again, not flipped (HIG «Right to left»: numbers keep their shape)
 const ListRtl = createLucideIcon('list-rtl', [
@@ -120,14 +78,14 @@ const ListOrderedRtl = createLucideIcon('list-ordered-rtl', [
 const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
-  Copy, Inbox, Pencil, Share2, LogOut: OutLogOut, ExternalLink: OutExternalLink,
-  ChevronUp, ArrowRight, Menu, Download: OutDownload, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
+  Copy, Inbox, Pencil, Share2, LogOut, ExternalLink,
+  ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
   Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText, Target, Package: InkPackage, Send, RefreshCw, Eye, Lock,
-  Layers, Table2, Upload: OutUpload, History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive,
+  Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
   CircleHelp, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
-  SunMoon, FolderInput: InFolderInput, PackageOpen: OutPackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
-  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp: UpBookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
+  SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
+  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
@@ -166,17 +124,13 @@ export function useBecame(on: boolean): boolean {
  *  Arrows and chevrons are chosen by meaning at each use (ChevronLeft = «forward» in Persian), so they are not in this list. */
 const MIRRORED: ReadonlySet<string> = new Set(['Undo2', 'Redo2', 'Send', 'LogIn', 'LogOut', 'ListIndentIncrease', 'ListIndentDecrease']);
 
-/** motion.md «پاسخ آیکن به نشانگر»: icons whose drawing says where the action goes, each with the KIND of its answer. In a button or
- *  a row it leans, turns or opens that way; every other icon in a button answers with the one shared rise. This map is the only
- *  place an icon's name meets its motion: the icon carries `data-go="<kind>"` and the CSS speaks only of kinds, never of names.
- *  · `part`  a marked part of the drawing moves (mb-ip--*: out, down, up, x, lift)  · `turn-cw` / `turn-ccw` the arrows start their turn
- *  · `send`  leans the way it flies  · `back` / `fwd` toward the start / end of the reading line  · `left` / `right` / `up` / `down`
- *  the way the drawing points. iconMotion.test.ts holds the kinds against the CSS. */
-export type GoKind = 'part' | 'turn-cw' | 'turn-ccw' | 'send' | 'back' | 'fwd' | 'left' | 'right' | 'up' | 'down';
+/** motion.md «پاسخ به نشانگر»: the «go» marks, each with the way it points. Pointing never moves a button's icon; at the end of a ROW,
+ *  CARD or LINK a go mark leans 2px its own way (left / right), and a ▾ that opens something turns over while open (down). This map
+ *  is the only place an icon's name meets its motion: the icon carries `data-go="<kind>"` and the CSS speaks only of kinds, never of
+ *  names (iconMotion.test.ts). */
+export type GoKind = 'left' | 'right' | 'down';
 export const GO: Readonly<Partial<Record<IconName, GoKind>>> = {
-  ExternalLink: 'part', Download: 'part', Upload: 'part', FolderInput: 'part', PackageOpen: 'part', LogOut: 'part', BookUp: 'part',
-  RefreshCw: 'turn-cw', RotateCcw: 'turn-ccw', Send: 'send', Undo2: 'back', Redo2: 'fwd',
-  ArrowLeft: 'left', ChevronLeft: 'left', ArrowRight: 'right', ChevronRight: 'right', ChevronUp: 'up', ChevronDown: 'down',
+  ArrowLeft: 'left', ChevronLeft: 'left', ArrowRight: 'right', ChevronRight: 'right', ChevronDown: 'down',
 };
 export const GOES: ReadonlySet<IconName> = new Set(Object.keys(GO) as IconName[]);
 

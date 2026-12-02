@@ -25,7 +25,7 @@ export function MarginItem({ children, margin, onRowClick }: { children: ReactNo
 export function MarginNote({ icon, lead, children, action }: { icon?: IconName; lead?: ReactNode; children: ReactNode; action?: ReactNode }) {
   return (
     <p className="mb-margin__line body-sm text-text-subtle">
-      {lead ? <span className="mb-margin__icon">{lead}</span> : icon ? <Icon name={icon} size="sm" className="mb-margin__icon" /> : null}
+      {lead || icon ? <span className="mb-lead mb-margin__icon">{lead ?? <Icon name={icon!} size="sm" />}</span> : null}
       <span>{children}{action ? <> {action}</> : null}</span>
     </p>
   );

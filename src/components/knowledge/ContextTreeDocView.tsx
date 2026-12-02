@@ -128,19 +128,19 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
-    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="proposed" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
+    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="proposed" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
     // every claim it disagrees with, not only the first found (three rents: «و ۱ مورد دیگر»); the way to settle it is the note's own
     // action, to where the pair waits («فکر › منتظر تو»), not an instruction with nowhere to do it
     const rivals = conflictWith.get(obj.id);
-    if (rivals?.length) notes.push(<MarginNote key="c" lead={<Nuqta state="conflict" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => props.onOpenThinking(obj.nodeId, ['waiting'])}>حل کردن</button>}>{rivals.length === 1 && rivals[0].nodeId !== obj.nodeId ? `${rivalsPhrase(rivals, obj.title)} در بخش «${nodeName(rivals[0].nodeId)}» نمی‌خواند.` : `${rivalsPhrase(rivals, obj.title)} نمی‌خواند.`}</MarginNote>);
+    if (rivals?.length) notes.push(<MarginNote key="c" lead={<Nuqta state="conflict" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onOpenThinking(obj.nodeId, ['waiting'])}>حل کردن</button>}>{rivals.length === 1 && rivals[0].nodeId !== obj.nodeId ? `${rivalsPhrase(rivals, obj.title)} در بخش «${nodeName(rivals[0].nodeId)}» نمی‌خواند.` : `${rivalsPhrase(rivals, obj.title)} نمی‌خواند.`}</MarginNote>);
     // past: what this replaced, in the margin of the item that replaced it (the newest one; the rest are counted)
     const before = objects.filter((o) => o.supersededById === obj.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    if (before.length) notes.push(<MarginNote key="p" lead={<Nuqta state="past" size="sm" />} action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={() => setCompare({ before: before[0], after: obj })}>مقایسه</button>}>پیش‌تر: {before[0].content}{before.length > 1 ? ` (و ${formatNumber(before.length - 1)} مورد پیش‌تر)` : ''}</MarginNote>);
+    if (before.length) notes.push(<MarginNote key="p" lead={<Nuqta state="past" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => setCompare({ before: before[0], after: obj })}>مقایسه</button>}>پیش‌تر: {before[0].content}{before.length > 1 ? ` (و ${formatNumber(before.length - 1)} مورد پیش‌تر)` : ''}</MarginNote>);
     // the way back to the outputs: said only where this truth WAS used (nothing under the ones nothing was built from), as the
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
     const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
-    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm inline-flex min-h-touch min-w-touch items-center justify-center text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها قدیمی است.</MarginNote>);
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها قدیمی است.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
@@ -152,7 +152,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
-        <Card padding="md" knowledge={state} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
+        <Card padding="md" knowledge={state} lead={restatesTitle(obj.title, obj.content) ? (hasMarkdown(obj.content) ? 'body' : 'reading') : 'headline'} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
           {/* a title made from the text itself is not said twice: the heading stays for the screen reader's outline */}
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           {/* its lines as written (a multi-line truth was run into one paragraph); a table or a list from an answer, as one */}
@@ -263,7 +263,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body text-text-subtle"><Nuqta state="gap" className="mt-space-1" /><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map(card)}</MarginList></div>

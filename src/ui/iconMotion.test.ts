@@ -17,12 +17,6 @@ test('destinations and checks have one stroke to write in, with pathLength 1', (
   }
 });
 
-test('out / down / up arrows mark only the arrow', () => {
-  assert.equal(html('ExternalLink').match(/mb-ip--out/g)?.length, 2);
-  assert.equal(html('Download').match(/mb-ip--down/g)?.length, 2);
-  assert.equal(html('Upload').match(/mb-ip--up/g)?.length, 2);
-});
-
 test('draw is opt-in: an icon is still unless asked', () => {
   assert.doesNotMatch(html('Check'), /data-draw/);
   assert.match(html('Check', true), /data-draw="true"/);
@@ -34,61 +28,49 @@ test('«حقیقت» turns a page instead: one leaf, hidden until it turns', () 
   assert.doesNotMatch(out, /mb-ink/);
 });
 
-test('«درخواست برای ابزار دیگر» lifts its two flaps', () => {
-  const out = html('PackageOpen');
-  assert.match(out, /mb-ip--lift-a/); assert.match(out, /mb-ip--lift-b/);
-});
-
 test('«خانه» swings its door, «فکر» has four hidden rays', () => {
   assert.equal(html('House').match(/class="mb-door"/g)?.length, 1);
   assert.equal(html('Lightbulb').match(/class="mb-ray"/g)?.length, 4);
 });
 
-// motion.md «پاسخ آیکن به نشانگر»: the answer is set by the control's role, so siblings behave alike. In a button every icon answers
-// (its own way if it says where the action goes, else the shared 1px rise); in a row only the «go» icon leans; in a menu row nothing.
-// Every icon is in GOES or not, so a new icon cannot arrive unclassified; each GOES icon has its CSS and no other icon has one.
+// motion.md «پاسخ به نشانگر»: pointing never moves a BUTTON's icon (its answer is the hover layer and the press, the same for every
+// button); at the end of a row, card or link the «go» mark leans its own way; a disclosure ▾ never leans; menu rows never move.
 const css = readFileSync('src/ui/components.css', 'utf8');
 const block = css.slice(css.indexOf('/* POINTING ANSWER'), css.indexOf('/* direction-aware icons'));
 const rules = block.slice(block.indexOf('@media (hover:hover)'));
+const selectors = [...rules.matchAll(/^\s*([^{}\n][^{}]*)\{/gm)].map((m) => m[1]).filter((x) => !x.startsWith('@'));
+// split a selector list at its top-level commas only (the role list inside :is(...) has commas of its own)
+const topLevel = (sel: string) => { const out: string[] = []; let depth = 0, from = 0; [...sel].forEach((c, i) => { if (c === '(') depth++; else if (c === ')') depth--; else if (c === ',' && depth === 0) { out.push(sel.slice(from, i)); from = i + 1; } }); out.push(sel.slice(from)); return out; };
+const parts = selectors.flatMap(topLevel).map((x) => x.trim());
 
-test('every icon is classified: it says where the action goes, or it rises with the others', () => {
-  for (const n of ICON_NAMES) {
-    const marked = /mb-ip/.test(html(n));
-    const kind = GO[n];
-    const ruled = !!kind && kind !== 'part' && rules.includes(`[data-go=${kind}]`);
-    assert.equal(kind === 'part', marked, `${n}: kind «part» exactly when a part of its drawing is marked`);
-    const go = /mb-icon--go/.test(html(n));
-    assert.equal(go, GOES.has(n), `${n}: mb-icon--go matches GOES`);
-    if (GOES.has(n)) assert.ok(marked || ruled, `${n} is in GOES but nothing moves it`);
-    else assert.ok(!marked && !ruled, `${n} has its own movement but is not in GOES`);
-  }
+test('no part of a drawing is marked to move on pointing any more', () => {
+  for (const n of ICON_NAMES) assert.doesNotMatch(html(n), /mb-ip/, n);
+  assert.doesNotMatch(css, /\.mb-ip\b/);
 });
 
-test('the answer is per role: buttons rise, menu rows and options never move, disclosures never lean', () => {
-  const selectors = [...rules.matchAll(/^\s*([^{}\n][^{}]*)\{/gm)].map((m) => m[1]).filter((x) => !x.startsWith('@'));
-  assert.ok(selectors.length > 10);
-  for (const sel of selectors) for (const part of sel.split(/,(?![^(]*\))/)) {
-    assert.match(part, /:not\(\[role\^=menuitem\],\[role=option\]\)/, `menu rows excluded: ${part.trim().slice(0, 80)}`);
+test('a button\'s icon never moves on pointing: no rule reaches .mb-btn or .mb-iconbtn', () => {
+  assert.ok(parts.length >= 4);
+  for (const part of parts) {
+    assert.match(part, /^:is\(a,\.mb-li__row,\.mb-card--interactive,button:not\(\.mb-btn,\.mb-iconbtn\)\)/, `rows, cards and links only: ${part.slice(0, 80)}`);
+    assert.match(part, /:not\(\[role\^=menuitem\],\[role=option\]\)/, `menu rows excluded: ${part.slice(0, 80)}`);
+    assert.match(part, /:not\([^)]*\[aria-expanded\],\[aria-haspopup\]\)/, `a disclosure never leans: ${part.slice(0, 80)}`);
+    assert.match(part, /\[data-go=(left|right)\]/, `only the left / right go mark leans: ${part.slice(0, 80)}`);
   }
-  const rise = selectors.find((x) => x.includes('.mb-icon:not(.mb-icon--go'));
-  assert.ok(rise, 'one shared rise for button icons');
-  assert.match(rise!, /^\s*:is\(\.mb-btn,\.mb-iconbtn\)/, 'the rise is for buttons only, not rows, nav or tabs');
-  // a disclosure chevron never leans (it says «opens», not where): every lean rule excludes it; in a button it joins the rise
-  for (const sel of selectors.filter((x) => x !== rise && /\[data-go=(?:left|right|up|down)\]/.test(x))) {
-    for (const part of sel.split(/,(?![^(]*\))/)) assert.match(part, /:not\([^)]*\[aria-expanded\],\[aria-haspopup\]\)/, part.trim().slice(0, 80));
-  }
-  assert.match(rise!, /:is\(\[aria-expanded\],\[aria-haspopup\]\) :is\(\[data-go=down\]/, 'a disclosure chevron in a button rises');
+  // nothing else on pointing translates or turns an icon anywhere in the stylesheet
+  const plain = css.replace(/\/\*[^]*?\*\//g, '');
+  const moving = [...plain.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /:hover/.test(m[1]) && /\.mb-icon(?![a-z-])|\bsvg\b/.test(m[1]) && /translate|rotate/.test(m[2])).map((m) => m[1].trim().slice(0, 80));
+  assert.deepEqual(moving, []);
 });
 
-test('«وارد کردن» and «خروج» lean in / out, «به حقیقت» rises: the arrow only', () => {
-  assert.equal(html('FolderInput').match(/mb-ip--x/g)?.length, 2);
-  assert.equal(html('LogOut').match(/mb-ip--x/g)?.length, 2);
-  assert.equal(html('BookUp').match(/mb-ip--up/g)?.length, 2);
+test('the go marks are the arrows and chevrons that point the way, and a ▾ that turns over when open', () => {
+  for (const n of ICON_NAMES) assert.equal(/mb-icon--go/.test(html(n)), GOES.has(n), n);
+  assert.deepEqual([...GOES].sort(), ['ArrowLeft', 'ArrowRight', 'ChevronDown', 'ChevronLeft', 'ChevronRight']);
+  assert.match(css, /\[aria-expanded=true\] > \.mb-btn__content \[data-go=down\]/);
 });
 
 test('the CSS speaks of motion KINDS, never of icon names: an icon meets its motion only in Icon.tsx GO', () => {
   assert.doesNotMatch(css, /\.lucide-/, 'no lucide icon name in the CSS');
   const kinds = new Set(Object.values(GO));
   for (const m of css.matchAll(/\[data-go=([a-z-]+)\]/g)) assert.ok(kinds.has(m[1] as never), `unknown kind ${m[1]}`);
-  for (const k of kinds) if (k !== 'part') assert.ok(rules.includes(`[data-go=${k}]`), `kind ${k} has no answer`);
+  for (const k of kinds) assert.ok(css.includes(`[data-go=${k}]`), `kind ${k} has no answer`);
 });

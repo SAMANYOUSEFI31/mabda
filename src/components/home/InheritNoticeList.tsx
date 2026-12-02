@@ -34,12 +34,14 @@ export const InheritNoticeList: React.FC<Props> = ({ notices, onSeen, onOpenSect
       <ul className="flex flex-col gap-stack-sm">
         {shown.map((n) => (
           <li key={n.key} className="flex flex-col gap-stack-xs rounded-control-sm bg-surface-sunken p-inset-md">
-            <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <span className="body-sm flex w-full items-center gap-inline-xs text-text-default sm:w-auto sm:min-w-space-0 sm:flex-1">
-                <Icon name="FolderTree" size="md" className="shrink-0 text-icon-subtle" />
+            {/* sign and actions level with the sentence's first line (layout.md «تراز»): centred on a two-line block, the icon sat
+                between the lines (the user, 2026-12-02) */}
+            <div className="body-sm flex flex-wrap items-start justify-between gap-inline-sm">
+              <span className="flex w-full items-start gap-inline-xs text-text-default sm:w-auto sm:min-w-space-0 sm:flex-1">
+                <span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span>
                 <span>{inheritSentence(n, formatNumber)}{n.everywhere ? ' (خط قرمز است و جاهای دیگر هم اثر دارد.)' : ''}</span>
               </span>
-              <span className="flex items-center gap-inline-xs">
+              <span className="mb-lead gap-inline-xs">
                 <Button size="sm" variant="ghost" aria-expanded={open === n.key} onClick={() => setOpen(open === n.key ? null : n.key)}>{open === n.key ? 'بستن' : 'نشان دادن جاها'}</Button>
                 <Button size="sm" variant="secondary" onClick={() => onSeen(n.key)}>دیدم</Button>
               </span>

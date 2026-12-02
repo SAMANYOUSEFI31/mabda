@@ -39,7 +39,7 @@ export const AiStatusBanner: React.FC = () => {
   if (loading && !status && !error) return null;
   const bar = (tone: 'warning' | 'danger', text: string, action: React.ReactNode) => (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-inline-md rounded-control-sm border px-inset-md py-inset-xs ${tone === 'danger' ? 'border-border-danger-subtle bg-bg-danger-subtle' : 'border-border-warning-subtle bg-bg-warning-subtle'}`}>
-      <span className="flex items-center gap-inline-sm body-sm text-text-default"><Icon name="TriangleAlert" size="sm" className={tone === 'danger' ? 'text-icon-danger' : 'text-icon-warning'} />{text}</span>
+      <span className="flex items-start gap-inline-sm body-sm text-text-default"><span className="mb-lead"><Icon name="TriangleAlert" size="sm" className={tone === 'danger' ? 'text-icon-danger' : 'text-icon-warning'} /></span><span>{text}</span></span>
       {action}
     </div>
   );

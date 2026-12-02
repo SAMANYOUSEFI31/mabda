@@ -85,7 +85,8 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
 
   return (
     <section id="proposal-inbox" className="flex flex-col gap-stack-lg" aria-label="صندوق پیشنهادها">
-      <div className={`flex flex-col justify-between gap-inline-md md:flex-row md:items-center ${nested ? '' : 'border-b border-border-default pb-inset-lg'}`}>
+      {/* the menu is level with the heading's line, not with the middle of heading + sentence (layout.md «تراز») */}
+      <div className={`flex flex-col justify-between gap-inline-md md:flex-row md:items-start ${nested ? '' : 'border-b border-border-default pb-inset-lg'}`}>
         <div className="flex flex-col gap-stack-xs">
           {/* one count format everywhere: «عنوان (n)» (§۳۸) */}
           {nested
@@ -93,12 +94,12 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
           <p className="body-sm text-text-subtle">تا تأییدشان نکنی، حقیقت نمی‌شوند و در هیچ خروجی به کار نمی‌روند.</p>
         </div>
-        {actions}
+        <span className={`mb-lead ${nested ? 'headline' : 'title-3'}`}>{actions}</span>
       </div>
 
       <ul className="flex flex-col gap-stack-md">
         {rows.map(({ item: o, key, leaving }) => (
-          <li key={key} ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge flex flex-col gap-stack-sm p-inset-lg">
+          <li key={key} ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">
             <Nuqta state={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge__nuqta" />
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
               <div className="flex flex-col gap-stack-xs">
