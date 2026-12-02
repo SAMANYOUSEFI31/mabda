@@ -2,7 +2,7 @@
  * What to show next to an AI suggestion so the user can see an inconsistency herself (the inbox treats each suggestion as a
  * «proposed change»). Pure. Nothing here judges meaning: it only finds the existing objects the suggestion is about.
  *  • `replaces`: the live object it provably edits — same slot, or the same claim with another amount (valueClaim: «اجارهٔ دفتر ماهی
- *    ۱۸ میلیون» → «… ۲۲ میلیون»). The SAME rule as «به‌روزرسانی» of an outside answer (answerMapping.ts, #178): one question, one rule.
+ *    ۱۸ میلیون» → «… ۲۲ میلیون»). The SAME rule as «به‌روزرسانی» of an outside answer (answerMapping.ts, PR ۱۷۸): one question, one rule.
  *  • `sameTitle`: a live object in the same node, of the same type, with the same title that is NOT provably the same thing («تخفیف»،
  *    «جلسه» name a kind of thing; bench B4: same title = same thing was 4 of 6 wrong). Said in a neutral line; replacing it stays her
  *    explicit choice, never the default (algorithm gates 3 and 5, 2026-12-02)

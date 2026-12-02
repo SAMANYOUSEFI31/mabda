@@ -21,7 +21,7 @@ test('same title is not yet the same thing: said as `sameTitle`, never `replaces
   assert.deepEqual(r.related.map((x) => x.id), ['c']);
 });
 
-test('the same claim with another amount → replaces (the rule of «به‌روزرسانی» in answerMapping, #178)', () => {
+test('the same claim with another amount → replaces (the rule of «به‌روزرسانی» in answerMapping, PR ۱۷۸)', () => {
   const p = o('p', { status: 'Proposed', type: 'Fact', title: 'اجارهٔ دفتر', content: 'ماهی ۲۲ میلیون' });
   assert.equal(proposalContext(p, [o('a', { type: 'Fact', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون' })]).replaces?.id, 'a');
   const q = o('q', { status: 'Proposed', type: 'Fact', title: 'تخفیف', content: '۲۰٪ برای خرید عمده' });
