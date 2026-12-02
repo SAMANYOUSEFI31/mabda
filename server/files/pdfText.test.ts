@@ -81,3 +81,10 @@ test('pagesToMarkdown: a lone page number is the page\'s furniture; a bullet is 
 test('a PDF that is not a PDF is a clear Persian error', async () => {
   await assert.rejects(extractText(Buffer.from('not a pdf'), 'a.pdf'), FileExtractError);
 });
+
+test('a Word file keeps its headings, list and table (fixtures/fa-pandoc.docx, made from fa-source.md)', async () => {
+  const md = await extractText(fx('fa-pandoc.docx'), 'a.docx');
+  assert.match(md, /^# برنامهٔ فروش پاییز$/m);
+  assert.match(md, /^- راه‌اندازی کمپین Instagram برای محصول جدید$/m);
+  assert.match(md, /\| بخش \| هزینه \| مسئول \|\n\| --- \| --- \| --- \|\n\| تبلیغات \| ۴۵ میلیون \| سارا \|/);
+});
