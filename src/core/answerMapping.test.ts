@@ -79,11 +79,11 @@ test('دامنه: با بسته فقط داخل دانش همان بسته می�
   assert.equal(mapBlock(b, { objects, nodes, pack: [{ id: 'tone', version: 3 }] }).targetId, 'tone');
 });
 
-test('مورد تازه: بخش از Section، وگرنه از موارد مشابه، وگرنه هیچ', () => {
+test('مورد تازه: بخش از Section؛ موارد مشابه فقط بخشی را پیشنهاد می‌کنند (فیلد خالی می‌ماند)؛ وگرنه هیچ', () => {
   assert.deepEqual([mapBlock(blk('Section: برند\nچیزی کاملاً نامربوط به همه', 'ایدهٔ نو'), { objects, nodes }).nodeId], ['brand']);
   const sim = mapBlock(blk('گرم بودن لحن در شبکه‌های اجتماعی مهم است', 'لحن در شبکه'), { objects, nodes });
   assert.equal(sim.action, 'new');
-  assert.equal(sim.nodeId, 'brand');
+  assert.deepEqual([sim.nodeId, sim.hintNodeId, sim.basis], ['', 'brand', 'similar'], 'shared words are a one-tap hint, never a choice (gate 3)');
   const none = mapBlock(blk('کاملاً بی‌ربط qwerty', 'zzz'), { objects, nodes });
   assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
 });
@@ -115,11 +115,11 @@ test('سؤالِ پاسخ یک فکر است، نه دانش: بخشش را مث
   const named = mapBlock(blk('بخش: برند\nلحن را برای جوان‌ترها عوض کنیم؟', 'لحن', 'question'), { objects, nodes });
   assert.deepEqual([named.action, named.nodeId, named.basis], ['new', 'brand', 'explicit']);
   const near = mapBlock(blk('اشتراک ماهانه را گران‌تر کنیم؟', 'قیمت اشتراک ماهانه', 'question'), { objects, nodes });
-  assert.deepEqual([near.action, near.nodeId, near.basis], ['new', 'price', 'similar']);
+  assert.deepEqual([near.action, near.nodeId, near.hintNodeId, near.basis], ['new', '', 'price', 'similar']);
   const none = mapBlock(blk('هوا فردا چطور است؟', 'هوا', 'question'), { objects, nodes });
   assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
   const para = mapBlock(blk('اشتراک ماهانه را باید بازبینی کرد', 'متن', 'paragraph'), { objects, nodes });
-  assert.deepEqual([para.action, para.nodeId], ['ignore', 'price'], 'a paragraph is not saved unless she asks; its section is ready if she does');
+  assert.deepEqual([para.action, para.nodeId, para.hintNodeId], ['ignore', '', 'price'], 'a paragraph is not saved unless she asks; its section is offered if she does');
   assert.equal(mapBlock(blk('خروجی', 'خروجی', 'asset'), { objects, nodes }).action, 'ignore');
 });
 

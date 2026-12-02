@@ -39,7 +39,6 @@ test('every file that can show an internal-AI label reads the flag', () => {
   const ALLOWED = [
     'src/components/shared/AiNotices.tsx', // the error card: reached only from flag-gated actions
     'src/components/knowledge/CoachPanel.tsx', // the panel itself: opened only from flag-gated entries
-    'src/components/context/SmartChat.tsx', // the focused thread: opened only from a flag-gated entry
     'src/components/context/NodeThreadPanel.tsx', // same thread, same entry
     'src/components/knowledge/ProposalInbox.tsx', // «مربی دانش» is a historical source name of an old suggestion
   ];

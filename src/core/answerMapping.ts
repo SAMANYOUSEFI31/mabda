@@ -25,8 +25,11 @@ export interface BlockMapping {
   action: MapAction;
   /** the existing knowledge an update / duplicate is about */
   targetId?: string;
-  /** the suggested section for a NEW item ('' = none) */
+  /** the section a NEW item goes to ('' = none): set only from explicit evidence (the answer's «Section:», the thought it continues,
+   *  a heading named like a section). Shared words never fill it: they only offer `hintNodeId` (algorithm gates 3–5, 2026-12-02) */
   nodeId: string;
+  /** a section the WORDS point at (shared claim words with its knowledge, its name in the text): offered as one tap, never picked */
+  hintNodeId?: string;
   basis: 'explicit' | 'similar' | 'none';
   /** a short sentence for the person, in her language */
   reason: string;
@@ -46,7 +49,7 @@ export interface BlockMapping {
   closesThought?: boolean;
   /** thought only: the thoughts a NEW one continues (her request was made from them): kept as its sources, they stay as they are */
   parentIds?: string[];
-  /** a second section that fits about as well as `nodeId`: offered next to it, never picked for her */
+  /** a second section that fits about as well as `hintNodeId`: offered next to it, never picked for her */
   altNodeId?: string;
   /** decision only: the options the answer says were looked at and set aside («Rejected: گزینه — دلیل»), kept in the decision's record */
   rejected?: Array<{ title: string; reason: string }>;
@@ -161,9 +164,13 @@ export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 
 function profileVotes(words: Set<string>, nodes: TreeNode[]): Map<string, number> {
   const votes = new Map<string, number>();
   if (!words.size) return votes;
-  const cover = (t: Set<string>) => { if (!t.size) return 0; let k = 0; for (const x of t) if (words.has(x)) k++; return k / t.size; };
+  // glue never counts («ها» of «خاستگاه‌ها» met the «ها» of «مشتری‌ها»: a section offered for a text that never named it, 2026-12-02)
+  const meaning = (t: Set<string>) => new Set([...t].filter((x) => !GLUE.has(x)));
+  const cover = (t0: Set<string>) => { const t = meaning(t0); if (!t.size) return 0; let k = 0; for (const x of t) if (words.has(x)) k++; return k / t.size; };
   for (const n of nodes) {
-    const name = cover(titleTokens(n.label));
+    // the section's WHOLE name is in the text, or it is no evidence: one word of «کارگاه برشته‌کاری» in «یک کارگاه آموزش …» is another
+    // workshop (the same-words rule of headings and of shared claim words)
+    const name = cover(titleTokens(n.label)) === 1 ? 1 : 0;
     const path = cover(titleTokens(pathTo(nodes, n.id).map((c) => c.label).join(' ')));
     const desc = cover(titleTokens(n.description ?? ''));
     const sc = name * 1 + path * 0.3 + desc * 0.6;
@@ -174,12 +181,6 @@ function profileVotes(words: Set<string>, nodes: TreeNode[]): Map<string, number
 }
 
 /** the best section from the votes, and a close second (within 15%) to offer beside it */
-/** the words of a section's NAME that the text really has, as the name writes them: the evidence a likeness may say, and no more */
-function nameWordsIn(words: Set<string>, label: string): string {
-  const hit = label.split(/\s+/).filter((w) => [...titleTokens(w)].some((t) => words.has(t)));
-  return hit.length ? `«${hit.join(' ')}»` : `«${label}»`;
-}
-
 /** the words this text shares with the knowledge of a section, said as the evidence of «it may go there» (at most three, the longest
  *  first). Shared WORDS is all a likeness by rules knows; «it is about the same thing» would be a claim about meaning (2026-12-01) */
 const GLUE = new Set(['ها', 'های', 'هایی', 'است', 'می', 'هم', 'شد', 'شده', 'بود', 'باشد', 'کنیم', 'کند', 'شود']);
@@ -194,6 +195,22 @@ function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
   const r = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   if (!r.length) return {};
   return { top: r[0][0], ...(r[1] && r[1][1] >= r[0][1] * 0.85 ? { alt: r[1][0] } : {}) };
+}
+
+/** ONE rule for «this text is near that knowledge», for thoughts and knowledge alike: two shared claim words (amounts and glue out).
+ *  One shared word («شیر» in «شیر کم‌چرب بخرم» and «قیمت شیر») is not the same subject (the rule of sharedTopic, mentions.ts) */
+function sharesTwo(claim: Set<string>, o: ContextObject): boolean {
+  let k = 0;
+  for (const w of claimTokens(`${o.title}\n${o.content}`)) if (claim.has(w) && !GLUE.has(w) && ++k >= 2) return true;
+  return false;
+}
+
+/** words are a hint, never a choice: the field stays empty and the section is offered (a chip) with the words that point at it */
+function hinted(nodes: TreeNode[], top: string, alt: string | undefined, byKnowledge: boolean, words: Set<string>, pool: ContextObject[]): Pick<BlockMapping, 'nodeId' | 'hintNodeId' | 'altNodeId' | 'basis'> & { say: string } {
+  const label = labelOf(nodes, top, '');
+  const shared = byKnowledge ? sharedWords(words, pool, top) : '';
+  const why = shared ? `${shared} در دانش «${label}» هم هست` : `نام «${label}» در متن آمده`;
+  return { nodeId: '', hintNodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', say: `بخش را خودت انتخاب کن؛ ${why}${alt ? `، «${labelOf(nodes, alt, '')}» هم به همان اندازه` : ''}.` };
 }
 
 const DUP_CONTENT = 0.85;
@@ -237,9 +254,10 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
     const votes = profileVotes(words, ctx.nodes);
     const byKnowledge = new Set<string>();
-    for (const o of pool) { const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); if (sc >= 0.15) { votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); } }
+    const claim = claimTokens(`${block.title}\n${body}`);
+    for (const o of pool) { if (!sharesTwo(claim, o)) continue; const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); }
     const { top, alt } = bestOf(votes);
-    if (top) return { ...base, ...from, action, nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `بخش «${labelOf(ctx.nodes, top, '')}» را ${byKnowledge.has(top) ? (sharedWords(words, pool, top) ? `چون ${sharedWords(words, pool, top)} در دانش آن بخش هم آمده` : '') : `چون ${nameWordsIn(words, labelOf(ctx.nodes, top, ''))} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${fromNote}` };
+    if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), words, pool); return { ...base, ...from, action, ...at, reason: `${say}${fromNote}` }; }
     return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نشد؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
@@ -349,10 +367,9 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   // a piece of knowledge is evidence for its section only when it shares two claim words with the text (amounts and prepositions out):
   // one shared word («شیر» in «شیر کم‌چرب بخرم» and «قیمت شیر») is not the same subject (the rule of sharedTopic, mentions.ts)
   const claim = claimTokens(`${block.title}\n${body}`);
-  const shares2 = (o: ContextObject) => { let k = 0; for (const w of claimTokens(`${o.title}\n${o.content}`)) if (claim.has(w) && !GLUE.has(w) && ++k >= 2) return true; return false; };
-  for (const x of scored.slice(0, 3)) { if (!shares2(x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
+  for (const x of scored.slice(0, 3)) { if (!sharesTwo(claim, x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const label = labelOf(ctx.nodes, top, ''); return { ...base, ...like, action: 'new', nodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', reason: `${pre}تازه است؛ بخش «${label}» را ${byKnowledge.has(top) ? (sharedWords(blockWords, pool, top) ? `چون ${sharedWords(blockWords, pool, top)} در دانش آن بخش هم آمده` : '') : `چون ${nameWordsIn(blockWords, label)} در این متن آمده`} پیشنهاد شد.${alt ? ` «${labelOf(ctx.nodes, alt, '')}» هم تقریباً به همان اندازه می‌خورد.` : ''}${placeNote}${alike}` }; }
+  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}تازه است. ${say}${placeNote}${alike}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
 }
 

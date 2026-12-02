@@ -34,7 +34,7 @@ const WRITES: Array<[string, string, string, string]> = [
 ];
 
 /** surfaces that are frozen (managed AI) or owner-only test tools: not part of the product a tester sees */
-const OUT_OF_PRODUCT = ['TestDataSection', 'TestLivePanel', 'CoachPanel', 'NodeThreadPanel', 'SmartChat'];
+const OUT_OF_PRODUCT = ['TestDataSection', 'TestLivePanel', 'CoachPanel', 'NodeThreadPanel'];
 
 export function runB8(): FamilyResult {
   const w = aspect('قفل ۴۰۹ روی نوشتن‌های جایگزین‌کننده');
