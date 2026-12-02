@@ -10,7 +10,7 @@ import type { KnowledgeLine } from '../../core/knowledgeBatch';
 import { hasSeveralLines } from '../../core/typedKind';
 import type { SplitMode } from '../../core/typedKind';
 import { SplitChoice } from '../shared/SplitChoice';
-import { insertSoftBreak, joinToPrevious, splitFromPrevious } from '../../core/batchLines';
+import { insertSoftBreak, joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
@@ -69,7 +69,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                 </div>
                 <div className="flex flex-wrap gap-inline-xs">
                   {mode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>به قبلی بچسبان</Button>}
-                  {mode === 'line' && l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
+                  {mode === 'line' && l.rest.length > 0 && canSplit(text, l.rest[l.rest.length - 1]) && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
                 </div>
                 <SegmentedControl label="نوع" value={kind[l.id] ?? l.type} onChange={(v) => setKind((m) => ({ ...m, [l.id]: v as ContextType }))} items={TYPES.map((t) => ({ id: t, label: TYPE_CHIP_FA[t] }))} />
                 {/* words never set a kind (knowledgeGuess.ts): asked, with the words said back, one tap answers */}

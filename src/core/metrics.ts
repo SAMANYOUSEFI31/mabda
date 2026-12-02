@@ -10,7 +10,7 @@
  */
 
 import { tehranDay } from './tehranDate';
-import { jaccard, quantitySpans, titleTokens } from './contextEngine';
+import { jaccard, normalizeFa, quantitySpans, titleTokens } from './contextEngine';
 import { formatNumber, toLatinDigits } from '../ui/format';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricCadence, MetricDirection, MetricExpectation, ExpectationVerdict, UsedContextRef } from '../types';
 
@@ -143,6 +143,13 @@ export const linkCandidates = (metric: Pick<Metric, 'name'>, metrics: Metric[], 
     .map((o) => ({ object: o, score: jaccard(name, titleTokens(o.title)) }))
     .sort((a, b) => b.score - a.score || a.object.title.localeCompare(b.object.title))
     .map(({ object, score }) => ({ object, like: score >= 0.34 }));
+};
+/** the truth «وصل کردن» may choose by itself: only one whose title is the number's name in the same words, and only when it is the
+ *  ONLY such truth. Shared words («وزن» → «وزن هدف») only order the list; a choice made for her would be acted on (gate 3) */
+export const linkDefault = (metric: Pick<Metric, 'name'>, candidates: Array<{ object: ContextObject }>): string => {
+  const name = normalizeFa(metric.name);
+  const same = candidates.filter((c) => normalizeFa(c.object.title) === name);
+  return same.length === 1 ? same[0].object.id : '';
 };
 export const CADENCE_DAYS: Record<MetricCadence, number> = { week: 7, month: 30 };
 

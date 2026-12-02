@@ -9,7 +9,7 @@ import type { ThinkingKind } from '../../core/thinkingMarkers';
 import type { BatchLine } from '../../core/thoughtBatch';
 import type { SplitMode } from '../../core/typedKind';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { joinToPrevious, splitFromPrevious } from '../../core/batchLines';
+import { joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
 import { Button, IconButton, SegmentedControl, formatNumber } from '../../ui';
 import { NodePlaceChip } from '../structure/NodePicker';
 import type { NodePickerOption } from '../structure/NodePicker';
@@ -50,7 +50,7 @@ export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, ext
             {mode === 'line' && (l.id > 0 || l.rest.length > 0) && (
               <div className="flex flex-wrap gap-inline-xs">
                 {l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>به قبلی بچسبان</Button>}
-                {l.rest.length > 0 && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
+                {l.rest.length > 0 && canSplit(text, l.rest[l.rest.length - 1]) && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
               </div>
             )}
             <SegmentedControl label="نوع" value={edits.kind[l.id] ?? l.kind} onChange={(v) => onEdits({ ...edits, kind: { ...edits.kind, [l.id]: v as ThinkingKind } })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />

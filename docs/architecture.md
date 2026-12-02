@@ -71,7 +71,7 @@
 | --- | --- | --- |
 | **ثبت** | فکر، یادداشت، دانش، فایل، وارد کردن پاسخ AI و حافظهٔ AI | `ThoughtDialog`، `KnowledgeBatchDialog`، `ImportAnswerDialog`، `MemoryImportDialog`، `FilesPanel`؛ `batchLines.ts`، `answerMapping.ts` |
 | **سازمان‌دهی** | بخش‌ها، جابه‌جایی، ورود به بخش، نمای کلی ردیفی | `ContextTreeDocView`، `NodeDialogs`، `nodeTree.ts`، `nodeMove.ts`، `swimlane.ts` |
-| **اتصال** | تکیه دارد، دربارهٔ، جایگزین، اعمال نشود؛ «وصل کن» | `ConnectDialog`، `RelationPicker`، `AboutPicker`، `connectRules.ts`، `upstreamLinks.ts` |
+| **اتصال** | تکیه دارد، دربارهٔ، جایگزین، اعمال نشود؛ «وصل کن» | `ConnectDialog`، `RelationPicker`، `AboutPicker`، `connectRules.ts` |
 | **Context** | بسته و درخواست برای AI، «چه آمد / چه نیامد» | `ContextPackDialog`، `AiRequestDialog`، `ScopeExplain`؛ `contextPack.ts` |
 | **فهم و تصمیم** | ببین چه به چه تکیه دارد، اگر عوض کنم چه می‌شود، حقیقت در دو لحظه | `ContextCanvas`، `TruthCompareDialog`، `DecisionOptionsDialog`؛ `lineage.ts`، `truthCompare.ts`، `decisionGraph.ts` |
 | **نگهداری و بازبینی** | بایگانی، حذف، بازبینی هفتگی، خبر ارث‌بری | `ArchiveDialog`، `Removal.tsx`، `WeeklyReviewDialog`، `AttentionPanel`؛ `removal.ts`، `weeklyReview.ts`، `inheritNotice.ts` |
@@ -265,7 +265,7 @@
 | حوزه | موتورها | سازوکار |
 | --- | --- | --- |
 | دانش و حقیقت | `effectiveContext`، `contextStatus`، `contextEngine`، `knowledgeGuess`، `assumptions`، `redlineExamples`، `provenance`، `versionHistory`، `truthCompare`، `textDiff` | حل دانش مؤثر، Gap و Readiness، منشأ، مقایسهٔ منبع |
-| رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `upstreamLinks`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
+| رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
 | فکر و یادداشت | `thinkingMarkers`، `thinkingSpace`، `thoughts`، `thoughtAbout`، `thoughtBatch`، `mentions`، `batchLines`، `homeActions` | تجزیهٔ خط، «فکر باز» (`openThoughts`)، ارتقا، نگاشت ورودی |
 | بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `mapModel`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
 | ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `knowledgeBatch`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |

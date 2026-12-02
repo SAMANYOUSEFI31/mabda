@@ -20,12 +20,20 @@ export const isContinuation = (raw: string): boolean => /^(?: {2,}|\t)\S/.test(r
 /** a markdown heading or a blank line is never an item */
 const skip = (raw: string) => !raw.trim() || raw.trim().startsWith('#');
 
+/** a row of a Markdown table («| a | b |»): a table is ONE item, its rows never become items of their own (a pasted page keeps its
+ *  tables as Markdown since §۶۵, and «|---|---|» is no thought) */
+const tableRow = (raw: string) => /^\s*\|.*\|\s*$/.test(raw);
+
 export function groupLines(text: string): LineGroup[] {
   const out: LineGroup[] = [];
+  let inTable = false;
   text.replace(/\r/g, '').split('\n').forEach((raw, index) => {
-    if (skip(raw)) return;
+    if (skip(raw)) { inTable = false; return; }
     const body = raw.trim();
-    if (isContinuation(raw) && out.length) { out[out.length - 1].rest.push({ index, text: body }); return; }
+    const row = tableRow(raw);
+    const continuesTable = row && inTable;
+    inTable = row;
+    if ((isContinuation(raw) || continuesTable) && out.length) { out[out.length - 1].rest.push({ index, text: body }); return; }
     out.push({ id: index, first: body.replace(BULLET, '').trim(), rest: [] });
   });
   return out.filter((g) => g.first);
@@ -44,6 +52,9 @@ export function joinToPrevious(text: string, index: number): string {
   lines[index] = `  ${lines[index].trim()}`;
   return lines.join('\n');
 }
+
+/** can «جدا کردن خط آخر» split source line `index` out? Only an indented line: a table row belongs to its table */
+export const canSplit = (text: string, index: number): boolean => isContinuation(text.replace(/\r/g, '').split('\n')[index] ?? '');
 
 /** «جدا کن»: remove the indent of source line `index` so it is an item of its own again */
 export function splitFromPrevious(text: string, index: number): string {

@@ -54,16 +54,19 @@ const labelCore = (label: string) => normalizeFa(label.replace(/\([^)]*\)/g, '')
  * Does this object fill that required/suggested item?
  *  1. an object with an explicit `slotKey` fills exactly the item whose `key` equals it — and no other (the binding the
  *     Gap answer flow and proposal writes);
- *  2. only an object WITHOUT a slotKey (legacy data) is matched by TITLE (the item's label core).
+ *  2. only an object WITHOUT a slotKey is matched by TITLE, and only by the same words (the item's label, or its core without
+ *     the parenthesis) — never by a title that contains it.
  * Living in the same node, or mentioning the item's key in the text, never counts.
  */
 export function fillsItem(req: { key?: string; label: string }, o: ContextObject): boolean {
   if (o.content.trim().length === 0) return false;
   if (o.slotKey) return !!req.key && o.slotKey === req.key;
+  // only the SAME words prove it (gates: closed domain, silence = «filled»): a title that merely CONTAINS the label is another
+  // thing as often as not («بودجهٔ خرید ماهانه» is not a trip's «بودجه»), so it never fills; she binds such a truth with «دارمش»
   const title = normalizeFa(o.title);
   const core = labelCore(req.label);
   if (core.length === 0) return false;
-  return title.includes(core) || normalizeFa(req.label) === title;
+  return labelCore(o.title) === core || normalizeFa(req.label) === title;
 }
 
 /** The object that fills a required item, if any (same matching rule the readiness uses). Confirmed wins over Proposed; an explicit slot wins over a title match. */

@@ -27,7 +27,6 @@ import { KnowledgeBatchBody, useKnowledgeBatch } from './KnowledgeBatchDialog';
 import type { BatchProposal } from './KnowledgeBatchDialog';
 import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
-import { suggestUpstreamLinks } from '../../core/upstreamLinks';
 import { AroundPanel } from './AroundPanel';
 import { aroundOf } from '../../core/around';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
@@ -316,12 +315,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [turnedDown, setTurnedDown] = useState<string[]>(readNo);
   const linkSuggestions = useMemo(() => {
     const dismissed = [...deps, ...allObjects.map((o) => o.id).filter((id) => turnedDown.includes(noKey(id)))];
-    const named = suggestLinks({ text: content, title, selfId: object?.id, objects: allObjects, relationships, dismissed });
-    // …and what reaches this section from ABOVE and talks about the same thing (a hint with its reason; one tap accepts)
-    const above = suggestUpstreamLinks({ title: title.trim() || guessTitle(content), type, nodeId, selfId: object?.id, objects: allObjects, nodes, relationships, dismissed: [...dismissed, ...named.map((s) => s.targetId)] });
-    return [...named, ...above];
+    // only what she NAMED («@»): a title that shares words with another is no evidence that one depends on the other
+    return suggestLinks({ text: content, selfId: object?.id, objects: allObjects, relationships, dismissed });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [content, title, type, nodeId, nodes, object?.id, allObjects, relationships, deps, turnedDown]);
+  }, [content, object?.id, allObjects, relationships, deps, turnedDown]);
   const turnDown = (targetId: string) => { const next = [...turnedDown, noKey(targetId)].slice(-200); setTurnedDown(next); try { localStorage.setItem('mabda.mentions.no', JSON.stringify(next)); } catch { /* optional */ } };
   const history = useMemo(() => versionHistory(changes), [changes]);
   // the items this one replaced, newest first (each replaced item points at what replaced it: supersededById)

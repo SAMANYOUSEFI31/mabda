@@ -21,7 +21,9 @@ export interface InheritSubNode {
   nodeId: string;
   label: string;
   /** approved knowledge of THAT sub-section whose topic overlaps with the change (the shared-words rule of mentions.ts) */
-  overlapping: Array<{ id: string; title: string }>;
+  /** approved items of that sub-section whose title holds every word of the changed one's (or the reverse): `words` are those
+   *  shared words, the only thing said about them (not «the same topic», which words cannot prove) */
+  overlapping: Array<{ id: string; title: string; words: string[] }>;
 }
 export interface InheritNotice {
   /** stable: the newest change of the group; «دیدم» stores it */
@@ -108,7 +110,8 @@ export function buildInheritNotices(input: {
           for (const other of input.objects) {
             if (other.nodeId !== sub || other.id === object.id || other.status !== 'Confirmed' || other.sample) continue;
             if (isExpired(other, now) || entry.overlapping.some((x) => x.id === other.id)) continue;
-            if (sharedTopic(object.title, other.title)) entry.overlapping.push({ id: other.id, title: other.title });
+            const words = sharedTopic(object.title, other.title);
+            if (words) entry.overlapping.push({ id: other.id, title: other.title, words });
           }
           subs.set(sub, entry);
         }

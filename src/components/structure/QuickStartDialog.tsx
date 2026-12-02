@@ -3,14 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useRef, useState } from 'react';
-import type { AiErrorInfo, ContextDraft, ContextObject, GeneratedDeliverable, LedgerEntry } from '../../types';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import type { AiErrorInfo, ContextDraft, ContextObject, GeneratedDeliverable, LedgerEntry, TreeNode } from '../../types';
 import type { PackInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { asAiError, generateDeliverableApi } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { openQuickStartOnQuestions, quickStartOnQuestions, quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
+import { defaultNodeId } from '../../core/nodeTree';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, TextBody, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
 import { clientId } from '../../core/ids';
 import { copyText } from '../../services/clipboard';
@@ -24,7 +25,7 @@ interface Props {
   onConfirmMany: (ids: string[]) => Promise<void>;
   onSampleDone: (d: GeneratedDeliverable) => void;
   /** the workspace's nodes: the summary names where things went */
-  nodes: Array<{ id: string; label: string }>;
+  nodes: TreeNode[];
   /** «ببین»: close and open that node in the structure */
   onGoToNode: (nodeId: string) => void;
   /** the suggestions that are not approved yet wait in the thinking space */
@@ -46,7 +47,7 @@ const SOURCES = ['ChatGPT', 'Claude', 'Gemini', 'ابزار دیگر'];
 export const QuickStartDialog: React.FC<Props> = (props) => (props.open ? <Wizard {...props} /> : null);
 
 const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObjects, onConfirmMany, onSampleDone, nodes, onGoToNode, onOpenThinking, onOpenDocumentImport, purpose }) => {
-  const QUESTIONS = quickStartQuestions(purpose);
+  const QUESTIONS = useMemo(() => quickStartQuestions(purpose, nodes, defaultNodeId(nodes)), [purpose, nodes]);
   const ai = useAiStatus();
   const toast = useToast();
   // opened from «چند سؤال» on an empty Home: straight to the questions (read once; a second opening from the menu starts at «choose»)

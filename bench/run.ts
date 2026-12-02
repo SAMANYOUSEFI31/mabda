@@ -16,9 +16,10 @@ import { runB7 } from './families/b7-calendar';
 import { runB8 } from './families/b8-safety-copy';
 import { runB9 } from './families/b9-canvas';
 import { runB10 } from './families/b10-contradictions';
+import { runB11 } from './families/b11-defaults';
 
 export function runAll(): FamilyResult[] {
-  return [runB1(), runB2(), runB3(), runB4(), runB5(), runB6(), runB7(), runB8(), runB9(), runB10()];
+  return [runB1(), runB2(), runB3(), runB4(), runB5(), runB6(), runB7(), runB8(), runB9(), runB10(), runB11()];
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('bench/run.ts')) {

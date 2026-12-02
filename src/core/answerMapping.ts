@@ -87,7 +87,6 @@ export function extractRejected(body: string): { body: string; rejected: Array<{
 }
 
 const SAME_THOUGHT = 0.6;
-const NEAR_THOUGHT = 0.3;
 const clipT = (s: string) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
 
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
@@ -128,7 +127,7 @@ const headOf = (o: ContextObject, byId: Map<string, ContextObject>): ContextObje
 
 /**
  * The answer's own headings against her tree («Tree-to-tree»): the deepest heading of the item's path (its own title included) that
- * IS one of her sections (the same name, or the same words), and — only when that match is an ancestor heading — the heading right
+ * IS one of her sections (the same name, or the same words in the same order), and — only when that match is an ancestor heading — the heading right
  * under it that is not a section yet but gathers two or more items: «make it, under the matched one». At most ONE new level.
  */
 export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 'method'>, nodes: TreeNode[], pathCounts?: Map<string, number>): { node?: TreeNode; heading?: string; fresh?: { label: string; parentId?: string; heading: string } } {
@@ -137,10 +136,13 @@ export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 
   const byWords = (h: string) => {
     const exact = nodeByPath(nodes, h.replace(/[/›»«>←\\]/g, ' '));
     if (exact) return exact;
-    const w = titleTokens(h);
-    if (!w.size) return undefined;
-    const hits = nodes.map((n) => ({ n, sc: jaccard(w, titleTokens(n.label)) })).filter((x) => x.sc >= 0.75).sort((a, b) => b.sc - a.sc);
-    return hits.length && (hits.length === 1 || hits[0].sc > hits[1].sc) ? hits[0].n : undefined;
+    // otherwise only the same words in the same order (sameStatement): «قیمت فروش عمده محصول» shares 3 of 4 words with
+    // «قیمت فروش محصول» and is another section; this match fills the section field, so a likeness never decides it
+    // — or the same parts joined by «و» in another order («بازاریابی و محتوا» = «محتوا و بازاریابی»: a list of names commutes)
+    const parts = (t: string) => t.split(/\s+و\s+/).map((x) => x.trim()).filter(Boolean);
+    const sameList = (a: string, b: string) => { const x = parts(a), y = parts(b); if (x.length < 2 || x.length !== y.length) return false; const left = [...y]; return x.every((p) => { const i = left.findIndex((q) => sameStatement(p, q)); if (i < 0) return false; left.splice(i, 1); return true; }); };
+    const hits = nodes.filter((n) => sameStatement(h, n.label) || sameList(h, n.label));
+    return hits.length === 1 ? hits[0] : undefined;
   };
   for (let i = chain.length - 1; i >= 0; i--) {
     const node = byWords(chain[i]);
@@ -248,7 +250,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
 
 /**
  * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
- * default; else the closest thought it could close (the request's thoughts first, then all of them) → offered, off by default.
+ * default; else the closest of the request's own thoughts it could close → offered, off by default (never another thought of the space).
  * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
  * her own «درست بود» (decisions.md §۵۸), so an answer that names one is set aside with that sentence.
  */
@@ -267,8 +269,9 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const pick = (list: typeof open, min: number) => list.filter(fits).map((t) => ({ t, sc: jaccard(words, titleTokens(t.text)) }))
     .filter((x) => x.sc >= min).sort((a, b) => b.sc - a.sc || a.t.id.localeCompare(b.t.id))[0]?.t;
   const fromList = open.filter((t) => fromIds.has(t.id));
-  // the request's own thoughts: the closest one, or the only one that fits; otherwise any open thought that is clearly about the same
-  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined) ?? pick(open, NEAR_THOUGHT);
+  // only the request's own thoughts (she sent THOSE to the other tool): the closest one, or the only one that fits. Any other open
+  // thought of the space is never offered on shared words (a 30% overlap brought up unrelated thoughts; she has «Ref:» and «فکر»)
+  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined);
   return near ? { ...m, thoughtId: near.id, closesThought: false } : m;
 }
 

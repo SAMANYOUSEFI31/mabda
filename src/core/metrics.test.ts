@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CADENCE_DAYS, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
+import { CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
 import { allMetricTexts, afterSentence, expectationSentence, MX } from './metricsText.ts';
 import { buildContextPack } from './contextPack.ts';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricExpectation } from '../types/index.ts';
@@ -224,4 +224,12 @@ test('«وصل کردن»: a truth she already has comes first when its title is
   const c = linkCandidates({ name: 'صندوق اضطراری' }, ms, objects);
   assert.deepEqual(c.map((x) => x.object.id), ['b', 'a']);
   assert.deepEqual(c.map((x) => x.like), [true, false]);
+});
+
+test('linkDefault: shared words never choose the truth; only the one with the same name does', () => {
+  const f = (id: string, title: string) => ({ object: { id, title } as unknown as import('../types').ContextObject });
+  assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن هدف'), f('b', 'قد')]), '');
+  assert.equal(linkDefault({ name: 'فروش ماهانه' }, [f('a', 'هدف فروش ماهانه')]), '');
+  assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن هدف'), f('b', 'وزن')]), 'b');
+  assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن'), f('b', 'وزن ')]), '', 'two with the same name: she chooses');
 });

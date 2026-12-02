@@ -116,3 +116,12 @@ test('فضای تازه بدون دانش: نام و توضیح بخش سرنخ 
   const both = mapAnswer([{ id: 'a', kind: 'idea', title: 'x', markdown: 'آفر و قیمت برای مشتریان', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
   assert.ok(both.nodeId && both.altNodeId && both.nodeId !== both.altNodeId);
 });
+
+test('تیتر سند فقط با همان واژه‌ها به بخش می‌رسد، نه با شباهت', () => {
+  const nodes = [{ id: 'p', parentId: null, label: 'قیمت فروش محصول', description: '' }, { id: 'q', parentId: null, label: 'برنامه سفر شمال', description: '' }] as unknown as Parameters<typeof sectionFromHeadings>[1];
+  const at = (title: string) => sectionFromHeadings({ method: 'structure', path: [], title }, nodes).node?.id;
+  assert.equal(at('قیمت فروش عمده محصول'), undefined, 'one more word is another section');
+  assert.equal(at('برنامه سفر شمال تابستان'), undefined);
+  assert.equal(at('قیمت فروش محصول'), 'p');
+  assert.equal(at('قيمت فروش محصول'), 'p', 'ي/ی is one letter');
+});

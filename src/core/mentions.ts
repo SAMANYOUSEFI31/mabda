@@ -6,7 +6,7 @@
  */
 
 import type { ContextObject, ContextRelationship } from '../types';
-import { jaccard, normalizeFa, titleTokens } from './contextEngine';
+import { normalizeFa, titleTokens } from './contextEngine';
 import { buildSearchIndex, searchIndex } from './globalSearch';
 import { isActiveContext } from './contextStatus';
 
@@ -65,23 +65,8 @@ export function suggestLinks(input: { text: string; title?: string; selfId?: str
     seen.add(id);
     out.push({ targetId: id, title: t.title });
   }
-  // not named, but the TITLES share words: a deterministic, explainable hint (at most two; never an AI guess; same section alone is
-  // not a reason). Also while a NEW item is written (it has no id yet, so nothing can depend on it and there is no cycle to avoid):
-  // it was offered only on an edit, though the moment of writing is when a related truth is worth remembering
-  if (input.title) {
-    const mine = titleTokens(input.title);
-    const reach = new Set<string>(); // what already depends on me (the reverse link would be a cycle)
-    const into = new Map<string, string[]>();
-    for (const r of input.relationships) if (r.type === 'depends_on') into.set(r.targetId, [...(into.get(r.targetId) ?? []), r.sourceId]);
-    if (input.selfId) for (const stack = [input.selfId]; stack.length;) { const c = stack.pop()!; for (const n of into.get(c) ?? []) if (!reach.has(n)) { reach.add(n); stack.push(n); } }
-    const topic = input.objects
-      .filter((o) => o.id !== input.selfId && o.status === 'Confirmed' && !have.has(o.id) && !no.has(o.id) && !seen.has(o.id) && !reach.has(o.id))
-      .map((o) => { const t = titleTokens(o.title); const shared = [...mine].filter((w) => t.has(w)); return { o, shared, score: jaccard(mine, t) }; })
-      .filter((x) => x.shared.length >= 2 && x.score >= 0.4)
-      .sort((a, b) => b.score - a.score || a.o.title.localeCompare(b.o.title))
-      .slice(0, 2);
-    for (const x of topic) out.push({ targetId: x.o.id, title: x.o.title, because: x.shared.join('، ') });
-  }
+  // shared title words are NOT offered as «وابسته به» (gates 4–5, 1405/09/11): a dependency cannot be judged at a glance, a wrong
+  // yes surfaces weeks later as a false «قدیمی», and she already has the explicit way — naming it with «@» or the «وابسته به» picker
   return out;
 }
 

@@ -86,8 +86,22 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
+    // caching (docs/deploy.md «به‌روزرسانی»): a page or the service worker is always asked of the server again (no-cache = revalidate,
+    // so a new deploy is seen on the next open); built files carry their content hash in the name, so they never change and are
+    // kept for a year. Old hashed names simply stop being referenced.
+    const noCache = (res: express.Response) => res.setHeader('Cache-Control', 'no-cache');
+    app.use(express.static(distPath, {
+      index: false,
+      setHeaders: (res, file) => {
+        if (file.includes(`${path.sep}assets${path.sep}`)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        else if (file.endsWith('.html') || file.endsWith('sw.js') || file.endsWith('.webmanifest')) noCache(res);
+      },
+    }));
+    // a built file of an older deploy is gone: say so (404) instead of answering with the page, so the app sees a failed load and
+    // picks up the new build (src/services/freshBuild.ts) rather than trying to run HTML as a script
+    app.use('/assets', (_req, res) => { res.status(404).end(); });
     app.get('*', (_req, res) => {
+      noCache(res);
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }
