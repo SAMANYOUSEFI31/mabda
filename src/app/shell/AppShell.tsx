@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import type { ReadyScope } from '../shared';
 import { Shortcuts } from '../../components/shell/Shortcuts';
 import { WelcomeTour } from '../../components/shell/WelcomeTour';
+import { RenameSpaceDialog } from '../../components/workspace/RenameSpaceDialog';
 import { useEffect, useState } from 'react';
 import { warmChunks } from '../lazy';
 import { Button } from '../../ui';
@@ -25,6 +26,7 @@ export type AppShellProps = Pick<ReadyScope, 'activeTab' | 'focusNodeId' | 'goFo
 
 export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMode, currentWorkspace, deliverables, handleResetDemo, liveWorkspaces, openSpecEditor, pageAction, selectedSpecId, setActiveTab, setArchiveOpen, setChatScope, setContextViewMode, setCurrentWorkspaceId, setDemoConfirm, setDemoDelete, setIsAccountModalOpen, setIsNewWorkspaceModalOpen, setIsOnboardingOpen, setIsSpecLibraryOpen, setPaletteOpen, setSelectedSpecId, setUsageOpen, specs, updateWorkspace, workspaceContexts, workspaces, children, dialogs, onOwnSpace }: AppShellProps) {
   const [tourAgain, setTourAgain] = useState(0);
+  const [renaming, setRenaming] = useState(false);
   // the pages' and views' code loads while the app is idle, so a view she opens for the first time is there at once (src/app/lazy.tsx)
   useEffect(() => { warmChunks(); }, []);
   return (
@@ -38,6 +40,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
         allWorkspaces={liveWorkspaces}
         onSelectWorkspace={(ws) => { setChatScope(undefined); setCurrentWorkspaceId(ws.id); }}
         onOpenNewWorkspace={() => setIsNewWorkspaceModalOpen(true)}
+        onRenameSpace={() => setRenaming(true)}
         onSetSpaceColor={(color) => void updateWorkspace((w) => ({ ...w, color }))}
         onOpenSearch={() => setPaletteOpen(true)}
         onOpenUsage={() => setUsageOpen(true)}
@@ -56,6 +59,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
         addAction={pageAction}
       />
 
+      <RenameSpaceDialog open={renaming} name={currentWorkspace.name} onClose={() => setRenaming(false)} onRename={async (name) => { await updateWorkspace((w) => ({ ...w, name, slug: name.toLowerCase().replace(/\s+/g, '-') })); }} />
       <WelcomeTour request={tourAgain} />
       <Shortcuts onGoTab={(tab) => setActiveTab(tab, { restore: true })} onGoSpace={(i) => { const ws = liveWorkspaces[i]; if (ws) { setChatScope(undefined); setCurrentWorkspaceId(ws.id); } }} />
       {/* Main Content Area */}

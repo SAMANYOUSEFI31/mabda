@@ -5,7 +5,7 @@
 
 import React, { useRef, useState } from 'react';
 import { Workspace } from '../../types';
-import { Button, Card, Dialog, Icon } from '../../ui';
+import { Button, Card, Dialog } from '../../ui';
 import { DangerDialog } from '../shared/Removal';
 import { WIPE_WORDS } from './wipeWords';
 import { useSession } from '../../app/shell/SessionGate';
@@ -41,8 +41,8 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
   // was not true for her; and no text of hers is sent anywhere by itself (Clarity hides what she writes; AI is off)
   const { session } = useSession();
   const who = session?.user?.role === 'tester'
-    ? 'هرچه می‌نویسی روی سرور همین مبدأ می‌ماند؛ جز تو فقط صاحب مبدأ به آن دسترسی دارد.'
-    : session?.mode === 'invite' ? 'هرچه می‌نویسی روی سرور همین مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود.' : 'هرچه می‌نویسی روی همین سرور مبدأ می‌ماند.';
+    ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و جز تو، صاحب مبدأ هم می‌تواند ببیندشان.'
+    : session?.mode === 'invite' ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود.' : 'نوشته‌هایت روی همین سرور مبدأ می‌ماند.';
   const closeAll = () => { setConfirm(null); onClose(); };
 
   return (
@@ -52,7 +52,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
           <Card padding="lg" className="flex flex-col gap-stack-xs">
             <span className="label text-text-default">داده‌های تو کجاست؟</span>
             <p className="body-sm text-text-subtle">
-              {who} نوشته‌هایت خودکار جایی فرستاده نمی‌شوند؛ هر متنی را خودت کپی می‌کنی.
+              {who} به سرویس دیگری فرستاده نمی‌شوند؛ هر متنی را خودت کپی می‌کنی.
             </p>
           </Card>
 
@@ -85,10 +85,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
           </div>
 
           <div className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg">
-            <span className="label inline-flex items-center gap-inline-xs text-text-danger">
-              <Icon name="OctagonAlert" size="md" />
-              منطقهٔ خطر
-            </span>
+            <span className="label text-text-default">حذف برای همیشه</span>
             <Button variant="danger" iconStart="Trash2" fullWidth onClick={() => setConfirm('workspace')}>حذف دائمی فضا «{currentWorkspace.name}»…</Button>
             <Button variant="danger" iconStart="Trash2" fullWidth onClick={() => setConfirm('everything')}>حذف همهٔ داده‌ها…</Button>
           </div>
@@ -97,13 +94,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
       <DangerDialog
         open={isOpen && confirm === 'workspace'} onClose={() => setConfirm(null)} title={`حذف دائمی «${currentWorkspace.name}»`}
-        description="همه‌چیز این فضا پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. (برای این‌که چیزی پنهان نماند: یک نسخه تا ۱۴ روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند.) فضاهای دیگر دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن."
+        description="همه‌چیز این فضا برای همیشه پاک می‌شود و برنمی‌گردد. فضاهای دیگرت دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن. نسخهٔ پشتیبان سرور تا ۱۴ روز می‌ماند و بعد خودبه‌خود پاک می‌شود؛ اگر صاحب مبدأ نسخه‌ای جدا گرفته باشد، پاک کردنش با خود اوست."
         confirmLabel="حذف دائمی فضا" typed={currentWorkspace.isDemo ? undefined : { phrase: currentWorkspace.name, label: 'نام فضا' }} ack="می‌دانم که این کار برنمی‌گردد"
         onConfirm={async () => { await onDeleteWorkspace(); closeAll(); }}
       />
       <DangerDialog
         open={isOpen && confirm === 'everything'} onClose={() => setConfirm(null)} title="حذف همهٔ داده‌ها"
-        description="همهٔ فضاهایت و هرچه در آن‌هاست پاک می‌شود و تو دیگر نمی‌توانی برش گردانی. (برای این‌که چیزی پنهان نماند: یک نسخه تا ۱۴ روز در پشتیبان‌های روزانهٔ سرور می‌ماند و بعد خودبه‌خود پاک می‌شود؛ نسخه‌ای که صاحب مبدأ قبلاً دانلود کرده، تا خودش پاکش نکند می‌ماند.) بعد از آن، برنامه خالی شروع می‌شود. اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر."
+        description="همهٔ فضاهایت و هرچه در آن‌هاست برای همیشه پاک می‌شود و برنمی‌گردد؛ بعد از آن برنامه خالی شروع می‌شود. اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر. نسخهٔ پشتیبان سرور تا ۱۴ روز می‌ماند و بعد خودبه‌خود پاک می‌شود؛ اگر صاحب مبدأ نسخه‌ای جدا گرفته باشد، پاک کردنش با خود اوست."
         confirmLabel="حذف همهٔ داده‌ها" typed={{ phrase: WIPE_WORDS, label: 'عبارت تأیید' }}
         onConfirm={async () => { await onDeleteEverything(); closeAll(); }}
       />

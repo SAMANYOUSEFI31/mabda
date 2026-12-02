@@ -7,6 +7,7 @@ import { migrate } from '../db/migrations.ts';
 import { resolveAuthMode } from './http.ts';
 import type { AiService } from '../ai/service.ts';
 import { OWNER_NOTICE_VERSION } from '../../src/core/ownerNotice.ts';
+import { applyDemo } from '../db/demo.ts';
 import { openDatabase } from '../db/database.ts';
 
 const OWNER_CODE = 'owner-code-for-tests-0123456789';
@@ -68,15 +69,17 @@ test('two testers: each sees only their own data; ids from someone else answer �
     const a = t.browser(); await a.join((await owner.call('POST', '/owner/people', { name: 'A' })).json.link.split('#join=')[1]);
     const b = t.browser(); await b.join((await owner.call('POST', '/owner/people', { name: 'B' })).json.link.split('#join=')[1]);
 
-    // §۳۷، §۴۸: a tester starts with nothing anyone else wrote in a space of their own — only the ONE marked sample, under their own ids (DB-PG-01)
+    // §۳۷، §۴۸، decisions.md «فضاها و نمودار پایش»: a tester starts with nothing: no space and no sample (a template teaches what the sample did); only the owner builds one
     const wa = (await a.call('POST', '/bootstrap', {})).json.workspaces;
     const wb = (await b.call('POST', '/bootstrap', {})).json.workspaces;
-    assert.equal(wa.length, 1); assert.equal(wb.length, 1);
-    assert.ok(wa[0].isDemo && wb[0].isDemo, 'the only space is the marked sample');
-    assert.equal((await a.call('POST', '/bootstrap', {})).json.workspaces.length, 1, 'a second load builds nothing more');
+    assert.equal(wa.length, 0); assert.equal(wb.length, 0);
+    assert.equal((await a.call('POST', '/demo/reset', {})).status, 403, 'a tester cannot build the sample');
+    // isolation is checked on a sample built for each directly (under their own ids, DB-PG-01)
+    const uidA = (await a.call('GET', '/session')).json.user.id; const uidB = (await b.call('GET', '/session')).json.user.id;
+    const demoA = applyDemo(t.repo, uidA, new Date('2026-11-18T10:00:00Z')); const demoB = applyDemo(t.repo, uidB, new Date('2026-11-18T10:00:00Z'));
+    wa.push(demoA); wb.push(demoB);
     assert.ok(wa.every((w: any) => !wb.some((x: any) => x.id === w.id)), 'no shared workspace id');
-    const da = (await a.call('POST', '/demo/reset', {})).json.workspaceId;
-    const db = (await b.call('POST', '/demo/reset', {})).json.workspaceId;
+    const da = demoA.id; const db = demoB.id;
     assert.notEqual(da, db);
     const stA = (await a.call('GET', `/workspaces/${da}/state`)).json;
     const stB = (await b.call('GET', `/workspaces/${db}/state`)).json;
@@ -87,8 +90,6 @@ test('two testers: each sees only their own data; ids from someone else answer �
     const objIds = new Set(stA.objects.map((o: any) => o.id));
     assert.ok(stA.deliverables.every((d: any) => d.usedContext.every((u: any) => objIds.has(u.id))));
     assert.ok(stA.canvas.free.filter((c: any) => c.itemRef.startsWith('note:')).every((c: any) => stA.notes.some((n: any) => `note:${n.id}` === c.itemRef)));
-    // B rebuilding the showcase does not touch A's
-    await b.call('POST', '/demo/reset', {});
     assert.equal((await a.call('GET', `/workspaces/${da}/state`)).json.objects.length, stA.objects.length);
 
     // B cannot read or write A's workspace: it answers exactly like a workspace that does not exist
@@ -130,6 +131,7 @@ test('CSRF: a change from another site is refused; the owner can replace a link 
     assert.equal((await a.call('POST', '/bootstrap', {}, { origin: 'https://evil.example' })).status, 403);
     assert.equal((await a.call('POST', '/bootstrap', {}, { 'sec-fetch-site': 'cross-site' })).status, 403);
     assert.equal((await a.call('POST', '/bootstrap', {})).status, 200);
+    assert.equal((await a.call('PUT', '/workspaces/ws_mine', { id: 'ws_mine', name: 'فضای من', slug: 'mine', description: '', todayChatCount: 0, enabledSpecIds: [], createdAt: '2026-11-18T10:00:00Z' })).status, 200);
 
     // a new link: the old one stops working and every device of that person is signed out
     const fresh = (await owner.call('POST', `/owner/people/${made.person.id}/link`)).json.link;
@@ -268,7 +270,8 @@ test('the AI context is read for the person asking, never for one fixed person (
   try {
     const owner = t.browser(); await owner.join(OWNER_CODE);
     const b = t.browser(); await b.join((await owner.call('POST', '/owner/people', { name: 'B' })).json.link.split('#join=')[1]);
-    const ws = (await b.call('POST', '/bootstrap', {})).json.workspaces[0];
+    await b.call('POST', '/bootstrap', {});
+    const ws = (await b.call('PUT', '/workspaces/ws_b', { id: 'ws_b', name: 'فضای B', slug: 'b', description: '', todayChatCount: 0, enabledSpecIds: [], createdAt: '2026-11-18T10:00:00Z' })).json;
     const userId = (await b.call('GET', '/session')).json.user.id;
     const s = { userId, workspaceId: ws.id };
     const node = t.repo.listNodes(s)[0];
