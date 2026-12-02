@@ -9,8 +9,8 @@
     <meta property="og:description" content="منبع حقیقت تو، برای کار، پروژه و زندگی" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#faf5f0" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1713" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9f8f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#10151f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- installable (PWA): name, icons, standalone window; the worker is registered in production only (src/main.tsx) -->
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -25,6 +25,8 @@
         try { pref = localStorage.getItem('mabda:theme') || 'system'; } catch (e) {}
         var dark = pref === 'dark' || (pref !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.classList.toggle('dark', dark);
+        // the browser bar follows the chosen mode from the first frame, not only the system's (same values as the metas above; src/ui/tokens.test.ts keeps them equal to --surface-page)
+        if (pref === 'dark' || pref === 'light') { var c = dark ? '#10151f' : '#f9f8f5'; var m = document.querySelectorAll('meta[name="theme-color"]'); for (var i = 0; i < m.length; i++) m[i].setAttribute('content', c); }
       })();
     </script>
   </head>

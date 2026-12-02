@@ -158,3 +158,18 @@ test('type roles only: no retired size-named type class in the app', () => {
   walk(join(import.meta.dirname, '..'));
   assert.deepEqual(bad, []);
 });
+
+test('the page colour written outside the CSS (browser bar, install splash) is the token\'s, in light and dark', () => {
+  // index.html and the manifest cannot read CSS variables, so they repeat --surface-page; this keeps the copies from drifting when the palette moves
+  const css = readFileSync(join(OUT_DIR, 'tokens.css'), 'utf8');
+  const pages = [...css.matchAll(/--surface-page:\s*(#[0-9a-f]{6})/gi)].map((m) => m[1].toLowerCase());
+  assert.equal(pages.length, 2, 'light and dark --surface-page');
+  const [light, dark] = pages;
+  const root = join(OUT_DIR, '..', '..', '..', '..');
+  const html = readFileSync(join(root, 'index.html'), 'utf8');
+  assert.match(html, new RegExp(`prefers-color-scheme: light\\)" content="${light}"`), 'index.html theme-color (light)');
+  assert.match(html, new RegExp(`prefers-color-scheme: dark\\)" content="${dark}"`), 'index.html theme-color (dark)');
+  const manifest = JSON.parse(readFileSync(join(root, 'public', 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.theme_color, light, 'manifest theme_color');
+  assert.equal(manifest.background_color, light, 'manifest background_color');
+});

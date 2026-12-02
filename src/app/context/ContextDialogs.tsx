@@ -12,7 +12,7 @@ import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
-const AiRequestDialog = lazyNamed(() => import('../../components/context/AiRequestDialog'), 'AiRequestDialog');
+const AiRequestDialog = lazyNamed(() => import('../../components/context/AiRequestDialog'), 'AiRequestDialog', { warm: true });
 const ContextPackDialog = lazyNamed(() => import('../../components/context/ContextPackDialog'), 'ContextPackDialog');
 const ImportAnswerDialog = lazyNamed(() => import('../../components/context/ImportAnswerDialog'), 'ImportAnswerDialog', { warm: true });
 const NodeThreadPanel = lazyNamed(() => import('../../components/context/NodeThreadPanel'), 'NodeThreadPanel');
