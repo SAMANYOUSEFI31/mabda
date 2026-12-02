@@ -10,7 +10,6 @@ import { labelOf } from '../../core/nodeTree';
 import { Button, Icon, TextField } from '../../ui';
 
 interface Props {
-  label: string;
   /** the truths that may be chosen */
   options: ContextObject[];
   nodes: TreeNode[];
@@ -28,7 +27,7 @@ const folds = (s: string) => { const n = normalizeFa(s); return [n, n.replace(/\
  * every truth of the space was a 43-line select in the sample space. Nothing is listed until something is typed; Enter takes the
  * first match; the chosen one is a chip that clears with one tap.
  */
-export const TruthPicker: React.FC<Props> = ({ label, options, nodes, value, onChange }) => {
+export const TruthPicker: React.FC<Props> = ({ options, nodes, value, onChange }) => {
   const [q, setQ] = useState('');
   const chosen = value ? options.find((o) => o.id === value) : undefined;
   const matches = useMemo(() => {
@@ -39,8 +38,8 @@ export const TruthPicker: React.FC<Props> = ({ label, options, nodes, value, onC
   const pick = (id: string) => { onChange(id); setQ(''); };
   if (chosen) {
     return (
-      <div className="flex flex-col gap-stack-xs" role="group" aria-label={label}>
-        <span className="label text-text-default">{label}</span>
+      <div className="flex flex-col gap-stack-xs" role="group" aria-label="کدام حقیقت؟">
+        <span className="label text-text-default">کدام حقیقت؟</span>
         <div><Button personal type="button" size="sm" variant="secondary" iconStart="BookOpen" iconEnd="X" aria-label={`برداشتن ${chosen.title}`} onClick={() => onChange(undefined)}>{chosen.title}</Button></div>
       </div>
     );
@@ -48,12 +47,12 @@ export const TruthPicker: React.FC<Props> = ({ label, options, nodes, value, onC
   return (
     <div className="flex flex-col gap-stack-xs">
       <TextField
-        label={label} iconStart="Search" value={q} placeholder="چند حرف از عنوان…" enterKeyHint="search"
+        label="کدام حقیقت؟" iconStart="Search" value={q} placeholder="چند حرف از عنوان…" enterKeyHint="search"
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && matches[0]) { e.preventDefault(); pick(matches[0].id); } }}
       />
       {matches.length > 0 && (
-        <ul className="flex flex-col gap-stack-xs" aria-label={`نتیجهٔ جستجو برای ${label}`}>
+        <ul className="flex flex-col gap-stack-xs" aria-label="نتیجهٔ جستجو برای کدام حقیقت؟">
           {matches.map((o) => (
             <li key={o.id}>
               <button type="button" onClick={() => pick(o.id)} className="body flex min-h-touch w-full items-center gap-inline-sm rounded-control-sm border border-border-subtle px-inset-md text-start text-text-default hover:bg-interaction-hover">
