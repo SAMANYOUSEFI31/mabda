@@ -23,11 +23,13 @@ test('افزودن و برداشتن گزینه فقط همان خط را عوض
 
 test('تناقض با خط قرمز در حاکم همان بخش، قطعی و بدون حدس', () => {
   const guard = ob('g', { type: 'Constraint', title: 'مرز قیمت کارگاه', content: 'تخفیف نداریم' });
-  const hit = optionConflicts({ title: 'تخفیف ۲۰ درصد برای ثبت‌نام زودهنگام', text: 'تخفیف ۲۰ درصد برای ثبت‌نام زودهنگام' }, 'ws', [guard], nodes, [], '2026-01-01');
+  const hit = optionConflicts({ title: '۲۰ درصد تخفیف داریم', text: '۲۰ درصد تخفیف داریم' }, 'ws', [guard], nodes, [], '2026-01-01');
   const none = optionConflicts({ title: 'فروش حضوری', text: 'فروش حضوری' }, 'ws', [guard], nodes, [], '2026-01-01');
   assert.equal(hit.length, 1);
   assert.equal(hit[0].constraint.id, 'g');
   assert.equal(none.length, 0);
+  const scoped = optionConflicts({ title: 'تخفیف ۲۰ درصد برای ثبت‌نام زودهنگام', text: '' }, 'ws', [guard], nodes, [], '2026-01-01');
+  assert.equal(scoped.length, 0, 'other words: no claim either way (and the dialog says nothing when it finds nothing)');
 });
 
 test('رکورد انتخاب: انتخاب‌شده بدون دلیل، بقیه با دلیل رد', () => {

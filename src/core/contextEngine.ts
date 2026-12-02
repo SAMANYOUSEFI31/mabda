@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { blockedPairs } from './pairBlocking';
 import {  ContextObject,
   ContextRelationship,
   Contradiction,
@@ -16,8 +15,6 @@ import { foldList, persianFold } from './persianFold';
 import { isValidKnowledge } from './validity';
 import { governanceOf } from './coGoverning';
 import type { GovernanceInput } from './coGoverning';
-import { DEFAULT_RULE_PACK, doesIt } from './contradictionRules';
-import type { RulePack } from './contradictionRules';
 
 /**
  * Returns parent chain for a node to resolve context inheritance:
@@ -254,7 +251,7 @@ const UNIT_CLASS: Record<string, { cls: string; scale: number }> = {
 };
 
 /** the same amount: equal, or (a duration written in two different units) within 10% — «۴ هفته» and «۱ ماه» say the same */
-const sameQuantity = (x: Quantity, y: Quantity): boolean =>
+const sameQuantity = (x: Pick<Quantity, 'cls' | 'value' | 'unit'>, y: Pick<Quantity, 'cls' | 'value' | 'unit'>): boolean =>
   x.value === y.value || (x.cls === 'duration' && x.unit !== y.unit && Math.abs(x.value - y.value) <= 0.1 * Math.max(x.value, y.value));
 
 /** the same quantities as `extractQuantities`, with where each one is written in the text (digits mapped one to one, so the
@@ -334,79 +331,135 @@ export function extractQuantities(text: string): Quantity[] {
 }
 
 /**
- * Deterministic, high-precision contradiction detection (no model):
- *  1. same topic (near-identical titles) but different numbers in the same unit class (price, %, days…);
- *  2. a «no discount» constraint against an object that defines a discount.
- * Semantic contradictions (different words, same claim) are the decision layer's job — it receives only
- * candidate pairs and answers one closed question; this function never invents a conflict from keywords alone.
+ * Certain contradictions, without a model. «Certain» is measured, not assumed: bench B10 (adversarial Persian pairs, written before
+ * anyone else's examples). The old rules (titles ≥60% alike + any two different numbers; a «no discount» regex) were wrong in 32 of
+ * 44 claims there: two periods («ماهانه / سالانه»), a range and a value inside it, a part and a whole, the past and now, two
+ * products under one title, «قیمت بدون تخفیف». A claim of conflict the reader has to check is a wrong one, so the engine now says
+ * only what it can prove from the words:
+ *   1. the SAME claim with another number: every word of the two items (title and text, number taken out) is the same, each says
+ *      one amount, and the amounts differ («اجارهٔ دفتر: ماهی ۱۸ میلیون» / «اجاره دفتر: ماهی ۲۲ میلیون»). One extra word («حدود»،
+ *      «سالانه»، «پارسال»، «حداکثر»، a name) and it is silent: that word may be the whole difference.
+ *   2. the SAME sentence, once said and once denied: the same words and the same verb, one with «نمی‌/ندار‌» («قهوه نمی‌خورم» /
+ *      «قهوه می‌خورم»، «تخفیف نمی‌دهیم» / «۱۰٪ تخفیف می‌دهیم»). The denying side has no number (a ban of «۵۰٪» is not a ban of every
+ *      discount); a question is no claim.
+ * Not covered, by design: the same thing in other words («حضوری / آنلاین»، «گوشت قرمز / استیک»), numbers in words, a scoped
+ * statement against a general one. Those need meaning (a model; contradictionCandidates.ts is that layer's input) — silence here
+ * is not «no conflict», and no screen may say it is.
+ * A pair counts only where both govern the same place now (coGoverning.ts: valid, same section or ancestor, «همه‌جا», exceptions).
+ * Without the tree every valid pair may meet.
  */
 export interface ContradictionContext extends Omit<GovernanceInput, 'objects'> {
-  /** the domain rules (contradictionRules.ts); default: the pricing pack */
-  rules?: RulePack;
   /** a governance check already built for these objects (the caller shares one between engines) */
   governs?: (a: ContextObject, b: ContextObject) => boolean;
 }
 
-/**
- * Certain (rule-based) contradictions: same topic with different numbers, and the domain rules of a rule pack. A pair counts only
- * where both govern the same place now (coGoverning.ts: valid, same section or ancestor, «همه‌جا», exceptions). Without the tree
- * every valid pair may meet.
- */
 /** the start of a «same topic, different number» reason: a group of such pairs is said as one line (ContradictionPanel) */
-export const NUMBER_REASON_LEAD = 'دو مورد دربارهٔ یک موضوع عدد متفاوت دارند';
+export const NUMBER_REASON_LEAD = 'دو مورد یک چیز را با دو عدد گفته‌اند';
+
+// words that carry no part of the claim: prepositions, «ما/من» (the verb already says who), the copula
+const CLAIM_STOP = new Set(foldList(['و', 'در', 'به', 'از', 'برای', 'با', 'را', 'که', 'این', 'آن', 'ما', 'من', 'است', 'هست']));
+/** one sentence of an item: its words (folded, without stop words) and the original text, to quote */
+const sentencesOf = (text: string): Array<{ raw: string; question: boolean }> => {
+  const parts = text.split(/((?<!\d)\.|\.(?!\d)|[!؟?؛\n])/);
+  const out: Array<{ raw: string; question: boolean }> = [];
+  for (let i = 0; i < parts.length; i += 2) if (parts[i].trim()) out.push({ raw: parts[i].trim(), question: parts[i + 1] === '?' || parts[i + 1] === '؟' });
+  return out;
+};
+/** the text with its amounts taken out, as words; `amounts` = what was taken out */
+function claimWords(text: string): { words: string[]; amounts: Scanned[] } {
+  const amounts = scanQuantities(text);
+  let t = fold1(text);
+  for (const q of [...amounts].reverse()) t = t.slice(0, q.index) + ' ' + t.slice(q.index + q.length);
+  const words = normalizeFa(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean);
+  // «می‌باشد» is the copula too
+  const kept: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    if (words[i] === 'می' && words[i + 1] === 'باشد') { i++; continue; }
+    if (!CLAIM_STOP.has(words[i])) kept.push(words[i]);
+  }
+  return { words: kept, amounts };
+}
+/**
+ * A time that only means something from the day it was written («امروز»، «این هفته»، «ماه پیش»): two items that both say «امروز»
+ * were written on two days, so their two numbers (or a yes and a no) are two days, not a conflict. Such a claim is never compared.
+ */
+const DEICTIC_TIME = new RegExp(`(^| )(${foldList(['امروز', 'دیروز', 'فردا', 'پریروز', 'پس فردا', 'امشب', 'دیشب', 'فردا شب', 'امسال', 'پارسال', 'اکنون']).join('|')})( |$)|(^| )(این|همین) (روز|هفته|ماه|سال|فصل|ترم|روزها|هفته ها|ماه ها)( |$)|(^| )(روز|هفته|ماه|سال|فصل) (پیش|گذشته|قبل|بعد|آینده|دیگر)( |$)`);
+const deictic = (text: string) => DEICTIC_TIME.test(normalizeFa(text).replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' '));
+const NEG_HAVE = /^ندار(م|یم|ی|ید|د|ند)$/;
+const HAVE = /^دار(م|یم|ی|ید|د|ند)$/;
+/** a sentence with exactly one present-tense verb that can be said or denied: «(ن)می X» or «(ن)دار-» */
+function polarOf(words: string[]): { key: string; neg: boolean } | null {
+  let verb: string | null = null, neg = false, at = -1, len = 0;
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    let v: string | null = null, n = false, l = 1;
+    if ((w === 'می' || w === 'نمی') && words[i + 1]) { v = `می ${words[i + 1]}`; n = w === 'نمی'; l = 2; }
+    else if (NEG_HAVE.test(w)) { v = w.slice(1); n = true; }
+    else if (HAVE.test(w)) v = w;
+    if (!v) continue;
+    if (verb) return null; // two verbs: which one is denied is not known
+    verb = v; neg = n; at = i; len = l; i += l - 1;
+  }
+  if (!verb) return null;
+  const rest = [...new Set([...words.slice(0, at), ...words.slice(at + len)])].sort();
+  if (!rest.length) return null;
+  return { key: `${rest.join(' ')}|${verb}`, neg };
+}
 
 export function detectContradictions(objects: ContextObject[], ctx: ContradictionContext = {}): Contradiction[] {
   const governs = ctx.governs ?? governanceOf({ objects, ...ctx });
-  const rules = ctx.rules ?? DEFAULT_RULE_PACK;
   const now = ctx.now ?? Date.now();
   const active = objects.filter((o) => (o.status === 'Confirmed' || o.status === 'Proposed') && isValidKnowledge(o, now));
   const contradictions: Contradiction[] = [];
-  const tokens = new Map(active.map((o) => [o.id, titleTokens(o.title)]));
-  const quantities = new Map(active.map((o) => [o.id, extractQuantities(`${o.title} ${o.content}`)]));
-  const text = new Map(active.map((o) => [o.id, toLatin(normalizeFa(o.content))]));
+  const said = new Set<string>();
+  const push = (a: ContextObject, b: ContextObject, reason: string, suggestedResolution: string) => {
+    const k = [a.id, b.id].sort().join('|');
+    if (a.id === b.id || said.has(k) || !governs(a, b)) return;
+    said.add(k);
+    contradictions.push({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason, suggestedResolution });
+  };
 
-  // only pairs that share a title word can be «the same topic»; each domain rule pairs its two small groups
-  const extra: Array<[number, number]> = [];
-  for (const r of rules) {
-    const says = active.map((o, i) => (r.says.test(text.get(o.id)!) ? i : -1)).filter((i) => i >= 0);
-    const does = active.map((o, i) => (doesIt(r, text.get(o.id)!) ? i : -1)).filter((i) => i >= 0);
-    for (const x of says) for (const y of does) if (x !== y) extra.push([Math.min(x, y), Math.max(x, y)]);
+  // 1) the same claim, another number: grouped by its words, so only items that say exactly the same thing are ever compared
+  const byClaim = new Map<string, Array<{ o: ContextObject; q: Scanned; text: string }>>();
+  for (const o of active) {
+    const whole = `${o.title}\n${o.content}`;
+    if (/[?؟]/.test(whole) || deictic(whole)) continue;
+    const { words, amounts } = claimWords(whole);
+    if (!amounts.length || amounts.some((q) => q.cls !== amounts[0].cls || q.value !== amounts[0].value)) continue; // one amount
+    if (!words.length || words.some((w) => w === 'نمی' || NEG_HAVE.test(w))) continue; // a denial is the other rule's
+    const key = [...new Set(words)].sort().join(' ');
+    const q = amounts[0];
+    (byClaim.get(key) ?? byClaim.set(key, []).get(key)!).push({ o, q, text: whole.slice(q.index, q.index + q.length) });
   }
-  const pairs = blockedPairs(active.map((o) => tokens.get(o.id)!), { extra });
-  {
-    for (const [i, j] of pairs) {
-      const a = active[i];
-      const b = active[j];
-      if (!governs(a, b)) continue;
+  for (const group of byClaim.values()) {
+    for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
+      const x = group[i], y = group[j];
+      if (x.q.cls !== y.q.cls || sameQuantity(x.q, y.q)) continue;
+      push(x.o, y.o, `${NUMBER_REASON_LEAD}: «${toFa(x.text)}» در برابر «${toFa(y.text)}».`, 'کدام عدد درست است؟ یکی را تأیید کن و دیگری را «جایگزین‌شده» کن.');
+    }
+  }
 
-      // 1) same topic, different numbers
-      if (jaccard(tokens.get(a.id)!, tokens.get(b.id)!) >= 0.6) {
-        const qa = quantities.get(a.id)!;
-        const qb = quantities.get(b.id)!;
-        const classes = new Set(qa.map((q) => q.cls).filter((c) => qb.some((q) => q.cls === c)));
-        for (const cls of classes) {
-          const va = qa.filter((q) => q.cls === cls);
-          const vb = qb.filter((q) => q.cls === cls);
-          if (va.some((x) => vb.some((y) => sameQuantity(x, y)))) continue;
-          contradictions.push({
-            id: `contra_${a.id}_${b.id}`,
-            itemA: a,
-            itemB: b,
-            reason: `${NUMBER_REASON_LEAD}: «${toFa(va[0].text)}» در برابر «${toFa(vb[0].text)}».`,
-            suggestedResolution: 'کدام عدد درست است؟ یکی را تأیید کن و دیگری را «جایگزین‌شده» کن.',
-          });
-          break;
-        }
-      }
-
-      // 2) the domain rules: one side forbids what the other does
-      for (const r of rules) {
-        for (const [x, y] of [[a, b], [b, a]] as const) {
-          if (r.says.test(text.get(x.id)!) && doesIt(r, text.get(y.id)!) && !contradictions.some((c) => c.id === `contra_${x.id}_${y.id}`)) {
-            contradictions.push({ id: `contra_${x.id}_${y.id}`, itemA: x, itemB: y, reason: r.reason, suggestedResolution: r.suggestedResolution });
-          }
-        }
-      }
+  // 2) the same sentence, said and denied
+  const byPolar = new Map<string, { yes: Array<{ o: ContextObject; s: string }>; no: Array<{ o: ContextObject; s: string }> }>();
+  for (const o of active) {
+    // a sentence under a lead-in («در سفر:»، «## رمضان») or in a table row means something only with that line: not read
+    if (/:\s*$|^\s*#|^\s*\|/m.test(o.content)) continue;
+    const sentences = sentencesOf(o.content.trim() ? o.content : o.title);
+    for (const { raw, question } of sentences) {
+      if (question || deictic(raw)) continue;
+      const { words, amounts } = claimWords(raw);
+      const p = polarOf(words);
+      if (!p || (p.neg && amounts.length)) continue;
+      const slot = byPolar.get(p.key) ?? byPolar.set(p.key, { yes: [], no: [] }).get(p.key)!;
+      (p.neg ? slot.no : slot.yes).push({ o, s: raw });
+    }
+  }
+  for (const { yes, no } of byPolar.values()) {
+    for (const n of no) for (const y of yes) {
+      const redLine = n.o.type === 'Constraint';
+      push(n.o, y.o,
+        redLine ? `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».` : `یکی می‌گوید «${toFa(n.s)}» و دیگری «${toFa(y.s)}».`,
+        redLine ? 'یا خط قرمز را درست کن یا آن مورد را.' : 'کدام درست است؟ یکی را نگه دار.');
     }
   }
 

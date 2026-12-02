@@ -75,7 +75,7 @@ test('detectContradictions identifies opposing decisions and price violations', 
       status: 'Confirmed',
       provenance: 'User Input',
       title: 'مرز قیمت‌گذاری',
-      content: 'ما تخفیف نداریم و قیمت‌ها مقطوع است.',
+      content: 'ما تخفیف نداریم.',
       nodeId: 'offer',
       version: 1,
       createdAt: '2026-10-31',
@@ -88,7 +88,7 @@ test('detectContradictions identifies opposing decisions and price violations', 
       status: 'Confirmed',
       provenance: 'User Input',
       title: 'کمپین بلک‌فرایدی',
-      content: 'برگزاری جشنواره همراه با تخفیف ۵۰٪ برای بسته‌های پرو.',
+      content: 'برای جشنواره ۵۰٪ تخفیف داریم.',
       nodeId: 'offer',
       version: 1,
       createdAt: '2026-10-31',
@@ -96,9 +96,12 @@ test('detectContradictions identifies opposing decisions and price violations', 
     },
   ];
 
-  const contradictions = detectContradictions(conflictingObjects);
+  // different words around the same «تخفیف داریم» are not the same claim: silent (a model's question, not a rule's)
+  assert.equal(detectContradictions(conflictingObjects).length, 0);
+  const same = [conflictingObjects[0], { ...conflictingObjects[1], content: 'ما ۵۰٪ تخفیف داریم.' }];
+  const contradictions = detectContradictions(same);
   assert.equal(contradictions.length, 1);
-  assert.match(contradictions[0].reason, /«تخفیف نداریم»/);
+  assert.match(contradictions[0].reason, /^خط قرمز می‌گوید «ما تخفیف نداریم»/);
 });
 
 const obj = (over: Partial<ContextObject>): ContextObject => ({
@@ -189,7 +192,8 @@ test('durations in different units are one class: «۲۴ ساعت» = «۱ رو�
 test('a sentence that refuses the discount does not «define» one: «حتی تخفیف ۱۰٪ هم نمی‌دهیم» agrees with «تخفیف نداریم» (algorithm review #3)', () => {
   const rule = obj({ id: 'r', type: 'Constraint', title: 'تخفیف', content: 'تخفیف نداریم.' });
   assert.equal(detectContradictions([rule, obj({ id: 'x', title: 'سیاست قیمت', content: 'حتی تخفیف ۱۰٪ هم نمی‌دهیم.' })]).length, 0);
-  assert.equal(detectContradictions([rule, obj({ id: 'y', title: 'جشنواره', content: 'برای عید تخفیف ۲۰٪ داریم. بقیهٔ سال نداریم.' })]).length, 1, 'another sentence defines it');
+  assert.equal(detectContradictions([rule, obj({ id: 'y', title: 'جشنواره', content: 'بقیهٔ سال نداریم. تخفیف ۲۰٪ داریم.' })]).length, 1, 'another sentence of the item says it');
+  assert.equal(detectContradictions([rule, obj({ id: 'z', title: 'جشنواره', content: 'برای عید تخفیف ۲۰٪ داریم.' })]).length, 0, '«برای عید»: a scoped yes against an unscoped no needs meaning');
 });
 
 test('CORE-12: a high score with a Proposed or ambiguous required item never says «all confirmed»', () => {
