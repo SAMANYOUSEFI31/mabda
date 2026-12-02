@@ -13,6 +13,7 @@ import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat'
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer } from '../../core/answerMapping';
+import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
@@ -342,7 +343,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                         <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
                         {ctx && m && c && <Select label="کجا می‌رود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actionOptions(m, b)} />}
-                        {ctx && m && c && c.pick && <Select label="کدام حقیقت؟" value={c.targetId ?? ''} placeholder="انتخاب کن" onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: e.target.value || undefined } }))} options={truths.map((o) => ({ value: o.id, label: `${o.title} (${labelOf(nodes, o.nodeId, 'بی‌بخش')})` }))} />}
+                        {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker label="کدام حقیقت؟" options={truths} nodes={nodes} value={c.targetId} onChange={(id) => setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } }))} /></div>}
                         {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
                         {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
                       </div>

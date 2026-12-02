@@ -69,7 +69,7 @@ export const AttentionPanel: React.FC<Props> = ({ specTitle, gaps, contradiction
           <h2 className="title-3 text-text-default">همهٔ کارها</h2>
         </div>
         <p className="body-sm text-text-subtle">
-          {total ? `هر جواب کوتاه همین‌جا حقیقت می‌شود. این‌ها چیزهایی‌اند که «${specTitle}» لازم دارد.` : 'سؤال باز یا خروجیِ نیازمند نگاه نداری.'}
+          {total ? `هر جواب کوتاه همین‌جا حقیقت می‌شود.${specTitle ? ` این‌ها چیزهایی‌اند که «${specTitle}» لازم دارد.` : ''}` : 'سؤال باز یا خروجیِ نیازمند نگاه نداری.'}
         </p>
       </div>
 
