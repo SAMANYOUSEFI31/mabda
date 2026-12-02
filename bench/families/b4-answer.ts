@@ -57,6 +57,14 @@ export function runB4(): FamilyResult {
   place.add('description alone is not evidence', !p2.nodeId && !p2.hintNodeId ? 'right' : 'false', p2.nodeId || p2.hintNodeId);
   const p3 = mapBlock(blk('fact', 'فروش آنلاین', 'فروش آنلاین ۲۰ درصد رشد کرد', []), { objects: [], nodes });
   place.add('name in text = offered, not filled', p3.nodeId ? 'false' : p3.hintNodeId === 'n2' ? 'right' : 'miss', p3.nodeId || p3.hintNodeId);
+  // found on the sample space (2026-12-02): glue («ها») and one word of a two-word name are not the section's name
+  const glueNodes: TreeNode[] = [{ id: 'g1', label: 'خاستگاه‌ها', description: 'کشورها و مزرعه‌ها' }, { id: 'g2', label: 'کارگاه برشته‌کاری', description: '' }];
+  const g1 = mapBlock(blk('idea', 'قهوهٔ دمی', 'قیمت قهوهٔ دمی بالا رفته و مشتری‌ها می‌پرسند'), { objects: [], nodes: glueNodes });
+  place.add('«ها» is not a name', !g1.nodeId && !g1.hintNodeId ? 'right' : 'false', g1.nodeId || g1.hintNodeId);
+  const g2 = mapBlock(blk('idea', 'ایدهٔ تازه', 'یک کارگاه آموزش دم‌آوری برگزار کنیم'), { objects: [], nodes: glueNodes });
+  place.add('one word of a two-word name', !g2.nodeId && !g2.hintNodeId ? 'right' : 'false', g2.nodeId || g2.hintNodeId);
+  const g3 = mapBlock(blk('idea', 'برشته', 'زمان کارگاه برشته‌کاری را عوض کنیم'), { objects: [], nodes: glueNodes });
+  place.add('the whole name = offered', g3.nodeId ? 'false' : g3.hintNodeId === 'g2' ? 'right' : 'miss', g3.nodeId || g3.hintNodeId);
   const p4 = mapBlock(blk('fact', 'ساعت کاری دفتر شیراز', 'از ۹ تا ۵', []), { objects: [ob('ساعت کاری دفتر تهران', 'از ۹ تا ۵', 'n2')], nodes });
   place.add('look-alike is not «update»', p4.action === 'new' ? 'right' : 'false', p4.action);
   const rel = aspect('مرتبط‌ها و «جایگزین می‌کند» کنار پیشنهاد');
