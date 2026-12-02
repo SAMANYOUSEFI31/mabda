@@ -187,7 +187,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
-            <Textarea label="متن فکر" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
+            <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
             <SegmentedControl label="نوع فکر" value={draftKind} onChange={(value) => setDraftKind(value as ThoughtKind)} items={THOUGHT_KINDS.map((kind) => ({ id: kind, label: THINKING_FA[kind] }))} />
             {manage.mode === 'revise' && manage.item.id && nodes && <AboutPicker objects={objects} nodes={nodes} value={draftAbout} onChange={setDraftAbout} />}
           </div>

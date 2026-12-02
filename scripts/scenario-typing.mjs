@@ -109,7 +109,7 @@ try {
     await truth.getByTestId('typed-kind-note').waitFor();
     assert.ok(await checked(truth, 'تصمیم'), 'the truth box reads the same word');
     await shot('5-truth-typed');
-    step(`[${tag}] پاسخ ساختاردار چسبانده‌شده ← پیشنهاد «پاسخ ابزار»؛ متن همراه می‌رود`);
+    step(`[${tag}] پاسخ ساختاردار چسبانده‌شده ← پیشنهاد «متن»؛ متن همراه می‌رود`);
     // a fresh page: the truth box above holds unsent words (its own «دور بریز؟» is not what this step checks)
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.getByText(/^خانه: /).waitFor();
@@ -118,9 +118,9 @@ try {
     await box(dlg).fill(answer);
     await dlg.getByTestId('smart-paste-note').waitFor();
     await shot('6-smart-paste');
-    await dlg.getByRole('button', { name: 'بخش‌بندی پاسخ' }).click();
-    await page.getByLabel('پاسخ ابزار', { exact: true }).waitFor();
-    assert.equal(await page.getByLabel('پاسخ ابزار', { exact: true }).inputValue(), answer, 'the pasted answer travels');
+    await dlg.getByRole('button', { name: 'بخش‌بندی متن' }).click();
+    await page.getByLabel('متن', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('متن', { exact: true }).inputValue(), answer, 'the pasted answer travels');
     await dlg.page().keyboard.press('Escape');
     errors.length && console.log('page errors:', errors);
     assert.deepEqual(errors, []);

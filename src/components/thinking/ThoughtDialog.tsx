@@ -116,7 +116,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <MentionTextarea label="فکرت را بنویس" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
+        <MentionTextarea label="فکرت را بنویس" pasteShape="box" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
         </div>
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); clearDropped(); }} text={text} unit="thought" />}
         {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}

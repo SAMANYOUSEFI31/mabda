@@ -4,6 +4,7 @@
  */
 
 import { persianFold } from '../../core/persianFold';
+import { markdownPlain } from '../../core/markdownPlain';
 import { restatesTitle } from '../../core/persianFold';
 import type { Contradiction } from '../../types';
 import React, { useMemo, useState } from 'react';
@@ -171,7 +172,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
                 <span className="headline text-text-default">{obj.title}</span>
                 <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
-              {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{obj.content}</p>}
+              {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
               <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners)]}، `}{getNodeLabel(obj.nodeId)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
             </Card>
           ))}
@@ -191,7 +192,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
               { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={r.status} conflict={!r.sample && partners.has(r.id)} /> },
               { key: 'nodeId', label: 'شاخه', render: (r) => getNodeLabel(r.nodeId) },
               { key: 'provenance', label: 'منبع', render: (r) => PROVENANCE_LABEL[r.provenance] },
-              { key: 'content', label: 'محتوا', render: (r) => <span className="line-clamp-1 max-w-overlay-xs text-text-subtle">{r.content}</span> },
+              { key: 'content', label: 'محتوا', render: (r) => <span className="line-clamp-1 max-w-overlay-xs text-text-subtle">{markdownPlain(r.content)}</span> },
               {
                 key: 'actions',
                 label: 'اقدام',

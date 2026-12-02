@@ -11,7 +11,7 @@ import { NUMBER_REASON_LEAD } from '../../core/contextEngine';
 import React, { useEffect, useRef, useState } from 'react';
 import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
-import { Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { TextBody, Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 import { rivalsPhrase } from '../../core/displayState';
 
 interface Props {
@@ -108,7 +108,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         <span className="flex items-center gap-inline-xs">{o.assumption ? <Badge intent="neutral" icon={false}>فرض، رویش کار می‌کنی</Badge> : <><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>}</span>
       </div>
       <span className="body-sm text-text-subtle">{o.assumption ? `در «فکر»، بخش: ${label(o.nodeId)}` : `بخش: ${label(o.nodeId)}، نسخهٔ ${formatNumber(o.version)}`}</span>
-      {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
+      {!restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
           buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
@@ -175,7 +175,7 @@ const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props[
               <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
             </div>
             <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
-            {!restatesTitle(o.title, o.content) && <p className="body text-text-default">{o.content}</p>}
+            {!restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
             {/* not everyone against everyone: say whom this one disagrees with, since keeping it steps aside only those */}
             {!everyone && <span className="body-sm text-text-subtle">{rivalsPhrase(rivalsOf(g, o.id), o.title)} نمی‌خواند.</span>}
             <div className="pt-stack-xs">

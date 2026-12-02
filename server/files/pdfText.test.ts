@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { extractText, FileExtractError } from './extract.ts';
+import { joinBreaks, pagesToMarkdown, readLine } from './pdfText.ts';
+import type { PdfPiece } from './pdfText.ts';
+import { brokenText } from './textSanity.ts';
+
+const fx = (name: string) => readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)));
+
+// fixtures/fa-source.md made into PDFs by two writers that store right-to-left text differently: Chromium («Save as PDF», one
+// glyph per piece, presentation forms) and LibreOffice (words, visual order, marks drawn after their letter)
+for (const [file, joined] of [['fa-chromium.pdf', true], ['fa-libreoffice.pdf', false]] as const) {
+  test(`a Persian PDF from ${file} reads in reading order, as Markdown`, async () => {
+    const md = await extractText(fx(file), file);
+    assert.match(md, /^# برنام(?:ه\u0654?|\u06C0) فروش پاییز$/m, 'the title is a heading, its words in order');
+    assert.match(md, /این سند دربار(?:ه\u0654?|\u06C0) فروش سه ماه آینده است\. هدف ما رسیدن به ۱۲۰ مشتری تازه تا پایان آذر است و بودج(?:ه\u0654?|\u06C0) تبلیغات 45 میلیون تومان است\./,
+      'a wrapped paragraph is one paragraph, the number and the Latin digits in their place');
+    assert.match(md, /^## کارهای اصلی$/m);
+    assert.match(md, /راه‌?اندازی کمپین Instagram برای محصول جدید/, 'an English word inside a Persian line keeps its place');
+    // LibreOffice laid this table out left to right (its first column on the left); the table reads as the page shows it
+    assert.match(md, /\| (بخش|مسئول) \| هزینه \| (مسئول|بخش) \|\n\| --- \| --- \| --- \|/, 'the table is a table');
+    assert.match(md, /\| ۴۵ میلیون \|/);
+    assert.match(md, /کلمه‌?های English وسط آن جای درستی دارند یا جابه‌?جا می‌?شوند\.$/m);
+    if (joined) assert.match(md, /خط‌ها/, 'a non-joiner the letter shapes prove is put back');
+    assert.equal(brokenText(md), null);
+    assert.doesNotMatch(md, /[ﭐ-﷿ﹰ-ﻼ]/, 'no presentation forms');
+    assert.doesNotMatch(md, /-- 1 of 1 --/);
+  });
+}
+
+test('an English PDF with a Persian phrase and a mixed table', async () => {
+  const md = await extractText(fx('en-fa-chromium.pdf'), 'a.pdf');
+  assert.match(md, /^# Quarterly plan$/m);
+  assert.match(md, /The campaign name is «کمپین پاییز» and it starts in Azar\./);
+  assert.match(md, /\| Item \| Owner \|\n\| --- \| --- \|\n\| Ads \| سارا \|\n\| Fair \| Ali \|/, 'the table keeps its columns: its direction is the whole table\'s');
+});
+
+test('the text the old reader made of a Persian PDF is caught as reversed, never shown', () => {
+  assert.equal(brokenText(fx('fa-chromium.old-reader.txt').toString('utf8')), 'reversed');
+});
+
+test('brokenText: only what cannot be real writing', () => {
+  const ok = 'این یک متن عادی است که برای آزمون نوشته شده و باید درست خوانده شود. ما از این متن برای سنجش استفاده می کنیم و با آن کار داریم.';
+  assert.equal(brokenText(ok), null);
+  assert.equal(brokenText([...ok].reverse().join('')), 'reversed');
+  assert.equal(brokenText('Plain English text, nothing Persian at all, is never judged by Persian words.'), null);
+  assert.equal(brokenText('  abc'), 'unmapped');
+  assert.equal(brokenText('ÇíäÏå ÈÑäÇãå ÝÑæÔ ÓÇá ÂíäÏå ÈÇ ãÔÊÑí åÇí ÌÏíÏ æ ÞÏíãí ÈÑÇí åãå ßÇÑåÇ'), 'unmapped', 'a pre-Unicode Persian font read as Latin-1');
+  assert.equal(brokenText(Array.from({ length: 40 }, (_, i) => (i % 2 ? 'م' : 'ن')).join(' ')), 'scattered');
+});
+
+test('readLine: right-to-left pieces in visual order → reading order; an English run keeps its own order', () => {
+  const p = (str: string, x: number, w: number, dir = 'rtl'): PdfPiece => ({ str, x, y: 0, w, size: 10, dir });
+  // visual left → right: «جدید» «Mabda» « » «Pro» «نسخه»; read: نسخه Mabda Pro جدید
+  assert.equal(readLine([p('جدید', 0, 20), p('Mabda', 25, 25, 'ltr'), p(' ', 50, 3, 'ltr'), p('Pro', 53, 15, 'ltr'), p('نسخه', 73, 20)]), 'نسخه Mabda Pro جدید');
+  // a mark the writer drew after its letter comes back behind it: «ٔه» → «هٔ»
+  assert.equal(readLine([p('ٔه', 0, 0), p('برنام', 0.5, 20)]), 'برنامهٔ');
+});
+
+test('joinBreaks: the non-joiner only where the shapes prove it', () => {
+  assert.equal(joinBreaks('ﻪﻫﺎ'), 'ه‌ها', 'a final heh followed by a letter was cut by a non-joiner');
+  assert.equal(joinBreaks('ﻫﻪ'), 'هه', 'joined shapes stay joined');
+  assert.equal(joinBreaks('ﺎﻫ'), 'اه', 'a letter that never joins forward says nothing');
+});
+
+test('pagesToMarkdown: a lone page number is the page\'s furniture; a bullet is a list item; aligned columns are a table', () => {
+  const line = (y: number, parts: Array<[string, number, number]>, size = 10): PdfPiece[] => parts.map(([str, x, w]) => ({ str, x, y, w, size, dir: 'ltr' }));
+  const md = pagesToMarkdown([[
+    ...line(800, [['Title', 0, 60]], 16),
+    ...line(780, [['• first item', 0, 60]]),
+    ...line(765, [['• second item', 0, 70]]),
+    ...line(740, [['Name', 0, 30], ['Cost', 100, 25]]),
+    ...line(728, [['Tea', 0, 20], ['20', 100, 12]]),
+    ...line(20, [['3', 300, 5]]),
+  ]]);
+  assert.equal(md, '# Title\n\n- first item\n- second item\n\n| Name | Cost |\n| --- | --- |\n| Tea | 20 |');
+});
+
+test('a PDF that is not a PDF is a clear Persian error', async () => {
+  await assert.rejects(extractText(Buffer.from('not a pdf'), 'a.pdf'), FileExtractError);
+});
+
+test('a Word file keeps its headings, list and table (fixtures/fa-pandoc.docx, made from fa-source.md)', async () => {
+  const md = await extractText(fx('fa-pandoc.docx'), 'a.docx');
+  assert.match(md, /^# برنامهٔ فروش پاییز$/m);
+  assert.match(md, /^- راه‌اندازی کمپین Instagram برای محصول جدید$/m);
+  assert.match(md, /\| بخش \| هزینه \| مسئول \|\n\| --- \| --- \| --- \|\n\| تبلیغات \| ۴۵ میلیون \| سارا \|/);
+});

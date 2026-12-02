@@ -4,6 +4,7 @@
  */
 
 import { restatesTitle } from '../../core/persianFold';
+import { markdownPlain } from '../../core/markdownPlain';
 import { requestAdd } from '../../core/addRequest';
 import type { Contradiction, GeneratedDeliverable } from '../../types';
 import { outputsByObject } from '../../core/outputsOfTruth';
@@ -169,7 +170,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         <h4 className="headline min-w-space-0 flex-1 text-text-subtle">{obj.title}</h4>
         <div className="flex max-w-1/2 flex-wrap justify-end gap-inline-xs"><SampleBadge /><TypeBadge value={obj.type} /></div>
       </div>
-      <p className="body line-clamp-3 text-text-subtle">{obj.content}</p>
+      <p className="body line-clamp-3 text-text-subtle">{markdownPlain(obj.content)}</p>
       <p className="body-sm text-text-subtle">با نوشتن متن خودت روی این مثال، مال خودت می‌شود.</p>
     </Card>
   );

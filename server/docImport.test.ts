@@ -6,7 +6,7 @@ import { migrate } from './db/migrations.ts';
 import { Repo } from './db/repo.ts';
 import { DocImportService } from './docimport/service.ts';
 import { IMPORT_BUDGET_TOKENS, locateInSource, planChunks } from './docimport/plan.ts';
-import { htmlToText, readDocument } from './docimport/readers.ts';
+import { readDocument } from './docimport/readers.ts';
 import { registerSlotProvider } from '../src/core/suggestionSlots.ts';
 import type { Workspace } from '../src/types/index.ts';
 import { openDatabase } from './db/database.ts';
@@ -113,10 +113,6 @@ test('.docx (a real zip): headings and text are read, entities decoded, chunks f
   assert.match(r.text, /۴۹۰ هزار تومان است & تخفیف/);
   const chunks = planChunks(r.text);
   assert.deepEqual(chunks.map((c) => c.heading), ['قیمت‌گذاری', 'مخاطب', 'کانال‌ها']);
-});
-
-test('htmlToText: lists become bullets, tags are stripped, entities decoded once', () => {
-  assert.equal(htmlToText('<h2>تیتر</h2><p>الف &amp;lt; ب</p><ul><li>یک</li><li><strong>دو</strong></li></ul>'), '## تیتر\n\nالف &lt; ب\n\n- یک\n- دو');
 });
 
 test('.pdf with a text layer is read; an empty or broken file is a clear Persian error', async () => {
