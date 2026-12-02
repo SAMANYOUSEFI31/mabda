@@ -98,6 +98,11 @@ export function runB4(): FamilyResult {
     [pf('p', 'ساعت کاری', 'شنبه تا چهارشنبه ۹ تا ۵', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'ساعت کاری', 'پنجشنبه ۹ تا ۱'), false],
     [pf('p', 'هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان'), false],
     [pf('p', 'هدف', 'کاهش وزن تا ۷۰ کیلو', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هدف', 'پس‌انداز ۵۰ میلیون'), false],
+    // round 3 (1405/09/12): the claim key kept role words and order — «من/ما»، «از/به» are not glue (Gemini audit)
+    [pf('p', 'سهم', 'سهم ما ۱۰۰ میلیون تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'سهم', 'سهم من ۲۰ میلیون تومان'), false],
+    [pf('p', 'هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان'), false],
+    [pf('p', 'بدهی', 'سارا به علی ۸ میلیون تومان بدهکار است', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'بدهی', 'علی به سارا ۵ میلیون تومان بدهکار است'), false],
+    [pf('p', 'سهم من', 'سهم من ۲۵ میلیون تومان است', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'سهم من', '۲۰ میلیون تومان'), true],
   ];
   for (const [p, x, want] of REP) {
     const got = !!proposalContext(p, [x]).replaces;
@@ -116,6 +121,9 @@ export function runB4(): FamilyResult {
     ['اجارهٔ دفتر', 'ماهی ۲۲ میلیون', at('o', 'اجاره دفتر', 'ماهی ۱۸ میلیون', 'w'), true],
     ['مخاطب اصلی', 'مدیران کسب‌وکارهای کوچک', at('o', 'مخاطب اصلی', 'فریلنسرها', 'w', { slotKey: 'audience' }), true],
     ['هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', at('o', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان', 'h'), false],
+    ['سهم', 'سهم ما ۱۰۰ میلیون تومان', at('o', 'سهم', 'سهم من ۲۰ میلیون تومان', 'h'), false],
+    ['هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان', at('o', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان', 'f'), false],
+    ['ظرفیت سالن', 'حداقل ۳۰ نفر', at('o', 'ظرفیت سالن', 'حداقل ۲۰ نفر', 'w'), false],
   ];
   for (const [title, body, o, want] of UPD) {
     const got = mapBlock(blk('fact', title, body), { objects: [o], nodes: lifeNodes }).action === 'update';

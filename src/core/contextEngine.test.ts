@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  valueClaim,
   getAncestorNodeIds,
   calculateReadinessAndGaps,
   detectContradictions,
@@ -251,4 +252,33 @@ test('CORE-13: gaps follow their dependencies through any chain, stably; a cycle
   const cyc = gapOrder([g('p', ['q']), g('q', ['p']), g('r')]);
   assert.equal(keys(cyc), 'r,p,q', 'the cycle comes after what can be ordered, in input order');
   assert.equal(keys(gapOrder([g('s', ['s', 'missing'])])), 's', 'self and unknown dependencies are ignored');
+});
+
+// 1405/09/12: «the same claim» is the same words in the same order (the sameStatement rule); role words, the title, «بعضی» and bounds count
+test('the claim key keeps who, to whom and which: «من/ما»، «از/به»، «این/آن» are part of it, nothing is sorted', () => {
+  const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
+  const none = (a: ContextObject, b: ContextObject) => assert.equal(detectContradictions([a, b]).length, 0, `${a.content} | ${b.content}`);
+  const one = (a: ContextObject, b: ContextObject) => assert.equal(detectContradictions([a, b]).length, 1, `${a.content} | ${b.content}`);
+  none(o('a', 'سهم من', '۲۰ میلیون تومان'), o('b', 'سهم ما', '۱۰۰ میلیون تومان'));
+  none(o('a', 'هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان'), o('b', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان'));
+  none(o('a', 'طلب', 'علی از سارا طلب دارد'), o('b', 'طلب', 'سارا از علی طلب ندارد'));
+  none(o('a', 'قیمت', 'قیمت این مدل ۲ میلیون تومان'), o('b', 'قیمت', 'قیمت آن مدل ۳ میلیون تومان'));
+  one(o('a', 'سهم من', 'سهم من ۲۰ میلیون تومان است'), o('b', 'سهم من', '۲۵ میلیون تومان'));
+  one(o('a', 'وام', 'وام نمی‌گیرم'), o('b', 'وام', 'وام می‌گیرم'));
+});
+
+test('the title is part of a claim when it adds a word; a red line holds wherever it governs', () => {
+  const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
+  assert.equal(detectContradictions([o('a', 'سارا', 'قهوه نمی‌خورد'), o('b', 'علی', 'قهوه می‌خورد')]).length, 0, 'the subject is in the title');
+  assert.equal(detectContradictions([o('a', 'سفر', 'قهوه نمی‌خورم'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 0, 'two scopes');
+  assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 1, 'an unscoped «I never» meets any «I do»');
+  assert.equal(detectContradictions([o('a', 'مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'), o('b', 'کمپین', '۵۰٪ تخفیف داریم')]).length, 1, 'a red line\'s title is its name');
+});
+
+test('«بعضی/گاهی» and a bound on the amount are never a point claim', () => {
+  const o = (id: string, title: string, content: string) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
+  for (const [a, b] of [['بعضی مشتری‌ها تخفیف می‌گیرند', 'بعضی مشتری‌ها تخفیف نمی‌گیرند'], ['گاهی قهوه می‌خورم', 'گاهی قهوه نمی‌خورم'], ['بعضی کلاس‌ها ۲ ساعت است', 'بعضی کلاس‌ها ۳ ساعت است'], ['حداقل ۲۰ نفر', 'حداقل ۳۰ نفر'], ['بیش از ۵۰ نفر می‌آیند', 'بیش از ۸۰ نفر می‌آیند'], ['تا ۲ روز', 'تا ۴ روز'], ['حدود ۲۰ میلیون تومان', 'حدود ۳۰ میلیون تومان'], ['۵۰۰ هزار تومان به بالا رایگان', '۱ میلیون تومان به بالا رایگان']]) {
+    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
+  }
+  assert.equal(valueClaim('حداقل سفارش', '۲ میلیون تومان')?.text, '۲ میلیون تومان', 'a bound in the NAME of the thing is not a bound on the amount');
 });
