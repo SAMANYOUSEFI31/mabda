@@ -78,13 +78,13 @@ export function TextField({ personal, label, hint, error, required, disabled, id
 /**
  * A password with «نمایش» at its end (NIST SP 800-63B §5.1.1.2: let the person see what they typed, instead of a second «repeat»
  * field). Paste and the browser's password manager work (no blocking); `autoComplete` says which: `current-password` to sign in,
- * `new-password` to make one (the manager then offers a strong one). Always LTR-free: the direction follows what is typed.
+ * `new-password` to make one (the manager then offers a strong one). LTR, as a password is mostly Latin and its dots have no direction.
  */
 export function PasswordField({ type: _type, ...rest }: Omit<TextFieldProps, 'iconEnd'>) {
   const [shown, setShown] = useState(false);
   return (
     <TextField
-      {...rest} type={shown ? 'text' : 'password'} autoCapitalize="off" autoCorrect="off" spellCheck={false} dir="auto"
+      {...rest} type={shown ? 'text' : 'password'} autoCapitalize="off" autoCorrect="off" spellCheck={false} dir="ltr"
       endAction={<IconButton size="sm" icon={shown ? 'EyeOff' : 'Eye'} label={shown ? 'پنهان کردن رمز' : 'نمایش رمز'} selected={shown} onClick={() => setShown((v) => !v)} disabled={rest.disabled} />}
     />
   );

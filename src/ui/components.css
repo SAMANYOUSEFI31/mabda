@@ -264,6 +264,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a control inside the field's end (PasswordField «نمایش»): drawn small, hit at the full target (the ::after rule above) */
 .mb-inputwrap__action{position:absolute;inset-block-start:50%;translate:0 -50%;inset-inline-end:var(--inset-xs);display:flex}
 .mb-inputwrap:has(.mb-inputwrap__action) .mb-field__input{padding-inline-end:calc(var(--inset-xs) + var(--button-height-sm) + var(--inline-sm))}
+/* the field's text may run the other way than the page (a Latin password in the RTL app, dir=auto): the room for the control is
+   kept on the side the control is drawn on, which is the page's end, not the text's (attribute selectors: :dir() is rewritten by the build) */
+[dir=rtl] .mb-inputwrap:has(.mb-inputwrap__action) .mb-field__input[dir=ltr],[dir=ltr] .mb-inputwrap:has(.mb-inputwrap__action) .mb-field__input[dir=rtl]{padding-inline-end:var(--inset-md);padding-inline-start:calc(var(--inset-xs) + var(--button-height-sm) + var(--inline-sm))}
 .mb-field__input--sm{min-block-size:var(--field-height-sm)}.mb-field__input--lg{min-block-size:var(--field-height-lg)}
 .mb-field__input:read-only:not(:disabled):not(select):not(button){background:var(--surface-sunken);border-color:var(--border-default)}
 .mb-field__input--multi{padding-block:var(--inset-sm);resize:vertical;min-block-size:calc(var(--field-height-md) * 2);line-height:var(--line-height-relaxed)}
