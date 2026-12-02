@@ -108,8 +108,14 @@ export function textNumberMismatch(content: string, metric: Pick<Metric, 'unit'>
   const unit = metric.unit.trim();
   if (unit) {
     // the unit as she wrote it on the monitor («سفارش», «کیلومتر», «میلیون تومان»), after a number
-    const re = new RegExp(`(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)[\\s\u200c]*${unit.split(/\s+/).map(esc).join('[\\s\u200c]*')}`, 'g');
-    for (const m of latin.matchAll(re)) found.push({ index: m.index!, length: m[0].length, agrees: near(Number(m[1].replace(/,/g, '')), last.value) });
+    const after = `[\\s\u200c]*${unit.split(/\s+/).map(esc).join('[\\s\u200c]*')}`;
+    const re = new RegExp(`(?<![\\d/.,])(\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?)${after}`, 'g');
+    for (const m of latin.matchAll(re)) {
+      // a number that can be read two ways is not read at all: «۷۲/۵» (72.5 or a fraction), «۱۰.۰۰۰» (10 or ten thousand)
+      if (/^\d{1,3}\.\d{3}$/.test(m[1])) return null;
+      found.push({ index: m.index!, length: m[0].length, agrees: near(Number(m[1].replace(/,/g, '')), last.value) });
+    }
+    if (new RegExp(`\\d/\\d+(?:\\.\\d+)?${after}`).test(latin)) return null;
   }
   // the same class (money, percent…) counts too; a duration only in its own unit: «هر ۲ روز» is not a claim about «ساعت خواب»
   const want = quantitySpans(`${last.value} ${unit}`)[0];

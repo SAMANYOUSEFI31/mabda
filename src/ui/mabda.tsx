@@ -167,12 +167,14 @@ export function knowledgeState(object: Pick<ContextObject, 'status'>): Knowledge
 }
 
 /* ---------------- SpaceMark: a space's tile, its first letter on its own colour (color.md «رنگ فضا») ---------------- */
-/** the first letter of a space's name (a whole grapheme: a letter with its marks, an emoji); «؟» for an empty name */
+/** the first letter of a space's name (a whole grapheme: a letter with its marks, an emoji), after any opening quote or bracket; «؟» for an empty name */
 export const spaceInitial = (name: string): string => {
   const t = name.trim();
   if (!t) return '؟';
-  const seg = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? new Intl.Segmenter('fa', { granularity: 'grapheme' }).segment(t)[Symbol.iterator]().next().value?.segment : undefined;
-  return seg ?? Array.from(t)[0];
+  const segs = typeof Intl !== 'undefined' && 'Segmenter' in Intl ? Array.from(new Intl.Segmenter('fa', { granularity: 'grapheme' }).segment(t), (x) => x.segment) : Array.from(t);
+  // a quote, a bracket or a dash before the name is not its first letter: the first grapheme that is a letter, a digit or a picture;
+  // a name of marks only keeps its first one
+  return segs.find((g) => /[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(g)) ?? segs[0];
 };
 export function SpaceMark({ name, color, size = 'md', className }: { name: string; color?: number; size?: 'sm' | 'md'; className?: string }) {
   // decorative: the space's name is always written next to it
