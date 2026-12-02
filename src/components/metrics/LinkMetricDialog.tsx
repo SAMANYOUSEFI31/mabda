@@ -11,7 +11,7 @@
 
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, Metric } from '../../types';
-import { linkCandidates } from '../../core/metrics';
+import { linkCandidates, linkDefault } from '../../core/metrics';
 import { Button, Dialog, Select } from '../../ui';
 
 interface Props {
@@ -29,7 +29,8 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
   const candidates = useMemo(() => (metric ? linkCandidates(metric, metrics, objects) : []), [metric, metrics, objects]);
   const [picked, setPicked] = useState('');
   const [busy, setBusy] = useState(false);
-  const value = picked || candidates.find((c) => c.like)?.object.id || '';
+  // nothing is chosen for her on a guess: only a truth named exactly like the number is ready (linkDefault)
+  const value = picked || (metric ? linkDefault(metric, candidates) : '');
   if (!metric) return null;
   const like = candidates.filter((c) => c.like);
   return (
