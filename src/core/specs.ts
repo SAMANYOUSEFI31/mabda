@@ -349,9 +349,14 @@ const defaultSpecs = (purpose: WorkspacePurpose | undefined): WorkstreamSpec[] =
   purpose === undefined || purpose === 'work' ? WORKSTREAM_SPECS.filter((s) => LEGACY_SPEC_IDS.includes(s.id))
     : purpose === 'other' ? [] : LIBRARY.filter((s) => s.purposes?.includes(purpose));
 
-/** what a NEW space is created with: the workstreams written for its kind (a work or empty space starts with none and picks) */
-export const starterSpecIds = (purpose: WorkspacePurpose): string[] =>
-  purpose === 'personal' || purpose === 'project' ? LIBRARY.filter((s) => s.purposes?.includes(purpose)).map((s) => s.id) : [];
+/** what a NEW space is created with: the workstreams written for its kind AND its tree — every section a workstream asks about is
+ *  in the tree the space starts with (a «سلامت» space gets the visit brief, not the trip plan; a «پایان‌نامه» project has no «دامنه»
+ *  for the project brief). A work or empty space starts with none and picks. `tree`: the start template's section keys */
+export const starterSpecIds = (purpose: WorkspacePurpose, tree?: Iterable<string>): string[] => {
+  if (purpose !== 'personal' && purpose !== 'project') return [];
+  const keys = tree ? new Set(tree) : undefined;
+  return LIBRARY.filter((s) => s.purposes?.includes(purpose) && (!keys || s.requiredContext.every((r) => !r.nodeId || keys.has(r.nodeId)))).map((s) => s.id);
+};
 
 /** the library workstreams the workspace has taken (absent `enabledSpecIds` = the defaults for its kind) */
 export const enabledBuiltInSpecs = (ws: Pick<Workspace, 'enabledSpecIds' | 'purpose'> | undefined): WorkstreamSpec[] =>

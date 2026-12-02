@@ -51,8 +51,9 @@ test('every grey example names a node key of ITS OWN template (no guessing at th
 
 test('quick start still lands in a branch every DEFAULT tree has; another template only moves an answer to the first section', () => {
   for (const p of PURPOSES) {
-    const branches = new Set(templateTree(startTemplateFor(p)).map((n) => n.id));
-    for (const q of quickStartQuestions(p)) assert.ok(branches.has(q.nodeId), `${p}: ${q.nodeId}`);
+    const tree = templateTree(startTemplateFor(p));
+    const branches = new Set(tree.map((n) => n.id));
+    for (const q of quickStartQuestions(p, tree, tree[0].id)) assert.ok(branches.has(q.nodeId), `${p}: ${q.nodeId}`);
   }
 });
 

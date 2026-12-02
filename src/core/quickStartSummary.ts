@@ -51,9 +51,18 @@ const EMPTY: QuickStartQuestion[] = [
   { key: 'never', label: 'چه کاری را نباید کرد؟', type: 'Constraint', title: 'خط قرمز', nodeId: 'notes' },
 ];
 
-/** the questions match what the space is for (audience.md): a personal or project space is never asked about customers */
-export const quickStartQuestions = (purpose: 'personal' | 'work' | 'project' | 'other' | undefined): QuickStartQuestion[] =>
-  purpose === 'personal' ? PERSONAL : purpose === 'project' ? PROJECT : purpose === 'other' ? EMPTY : WORK;
+/**
+ * The questions are asked of the space's own TREE, not of its kind alone (the user, twice: a «مالی و قراردادها» space was asked
+ * about health). One rule: a kind's set is asked only where every section it writes into is in this space — the tree it was
+ * written for (a personal space is never asked about customers, audience.md); any other tree (another template, or sections she
+ * renamed or removed) gets the general questions, written into her first section. So no answer lands in a section she does not have.
+ */
+export function quickStartQuestions(purpose: 'personal' | 'work' | 'project' | 'other' | undefined, nodes: Array<Pick<TreeNode, 'id'>>, firstNodeId: string): QuickStartQuestion[] {
+  const own = purpose === 'personal' ? PERSONAL : purpose === 'project' ? PROJECT : purpose === 'other' ? EMPTY : WORK;
+  const ids = new Set(nodes.map((n) => n.id));
+  if (own.every((q) => ids.has(q.nodeId))) return own;
+  return EMPTY.map((q) => (ids.has(q.nodeId) ? q : { ...q, nodeId: firstNodeId }));
+}
 
 /** «چند سؤال» on an empty Home opens «شروع سریع» straight on its questions (no «which way?» step first): read once as it opens */
 let startOnQuestions = false;

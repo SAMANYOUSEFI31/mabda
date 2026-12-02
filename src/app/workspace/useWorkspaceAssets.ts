@@ -11,6 +11,7 @@ import { LIMITS, chatCountToday, workspaceLimitMessage } from '../../core/limits
 import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
+import { templateTree } from '../../core/startTemplate';
 import { dataApi } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
@@ -132,7 +133,8 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     // what the space is for travels with the form (PurposeField); it picks the starting tree on the server
     const form = new FormData(e.currentTarget as HTMLFormElement);
     const purpose = purposeOf(form.get('purpose')) ?? 'personal';
-    const startTemplate = chooseStartTemplate(purpose, form.get('startTemplate')).id;
+    const template = chooseStartTemplate(purpose, form.get('startTemplate'));
+    const startTemplate = template.id;
     const withSamples = form.get('withSamples') === '1';
     // which kind and template people choose are labels from a list, never text she typed (src/core/activity.ts cleanProps)
     logUi('feature', { key: 'action.space-new', purpose, template: startTemplate, samples: withSamples });
@@ -145,7 +147,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       slug: newWsName.trim().toLowerCase().replace(/\s+/g, '-'),
       description: { personal: 'فضای شخصی در مبدأ', work: 'فضا در مبدأ', project: 'فضای پروژه در مبدأ', other: 'فضا در مبدأ' }[purpose],
       todayChatCount: 0,
-      enabledSpecIds: starterSpecIds(purpose), // personal / project: the ones written for it; work / other: none, «شروع سریع» or the library brings them in
+      enabledSpecIds: starterSpecIds(purpose, templateTree(template).map((n) => n.id)), // personal / project: the ones written for it; work / other: none, «شروع سریع» or the library brings them in
       createdAt: new Date().toISOString(),
     };
     creating.current = true; setCreatingWorkspace(true);

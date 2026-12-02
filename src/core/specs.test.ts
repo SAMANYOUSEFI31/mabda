@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { WORKSTREAM_SPECS, currentSpecIds, enabledBuiltInSpecs, starterSpecIds } from './specs';
+import { ALL_START_TEMPLATES } from './spaceTemplates';
 
 test('workstream library: absent enabledSpecIds = every built-in (old workspaces unchanged); a list picks; an empty list shows none', () => {
   assert.equal(enabledBuiltInSpecs({}).length, WORKSTREAM_SPECS.length);
@@ -77,4 +78,13 @@ test('the start trees are the first words a new space shows: none of the banned 
   assert.ok(texts.length > 10);
   const bad = texts.flatMap((t) => BANNED.filter((b) => b.re.test(t)).map((b) => `«${t}»: «${b.word}» → ${b.say}`));
   assert.deepEqual(bad, []);
+});
+
+test('a new space starts only with the workstreams its own tree can answer', () => {
+  const keys = (id: string) => templateTree(ALL_START_TEMPLATES.find((t) => t.id === id)!).map((n) => n.id);
+  assert.deepEqual(starterSpecIds('personal', keys('personal')).sort(), ['lib_health_brief', 'lib_trip_plan']);
+  assert.deepEqual(starterSpecIds('personal', keys('health')), ['lib_health_brief']);
+  assert.deepEqual(starterSpecIds('personal', keys('money')), [], 'the money space is not given a health brief or a trip plan');
+  assert.deepEqual(starterSpecIds('project', keys('project')), ['lib_project_brief']);
+  assert.deepEqual(starterSpecIds('work', keys('services')), []);
 });
