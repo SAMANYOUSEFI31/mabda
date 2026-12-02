@@ -29,7 +29,7 @@ test('the same claim with another amount → replaces (the rule of «به‌رو
   assert.deepEqual([r.replaces, r.sameTitle?.id], [undefined, 'b']);
 });
 
-test('no match → related = same-node objects sharing two claim words, best first, max 3; other nodes, proposals and superseded ones are ignored', () => {
+test('no match → related = same-node objects with a close title, best first, max 3; other nodes, proposals and superseded ones are ignored', () => {
   const p = o('p', { status: 'Proposed', title: 'قیمت پایه ماهانه محصول' });
   const objs = [
     o('near1', { title: 'قیمت پایه محصول' }), o('near2', { title: 'قیمت ماهانه' }), o('far', { title: 'لحن برند' }),

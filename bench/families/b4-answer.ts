@@ -48,30 +48,52 @@ export function runB4(): FamilyResult {
     const saidK = k.action === 'duplicate';
     dupK.add(`${a} | ${b}`, saidK === gold ? 'right' : saidK ? 'false' : 'miss');
   }
+  // a section FILLED for her must have explicit evidence; words only offer one (hintNodeId, one tap). Gates 3–5, 2026-12-02
   const place = aspect('بخش پیشنهادی');
   const p1 = mapBlock(blk('fact', 'هزینهٔ تبلیغات', 'ماهی ۵ میلیون', ['بازاریابی']), { objects: [], nodes });
-  place.add('heading = section', p1.nodeId === 'n1' ? 'right' : p1.nodeId ? 'false' : 'miss');
+  place.add('heading = section (filled)', p1.nodeId === 'n1' ? 'right' : p1.nodeId ? 'false' : 'miss');
   const p2 = mapBlock(blk('fact', 'هزینه‌ها', 'بودجه و قیمت کمی بالا رفته', []), { objects: [], nodes });
-  // only the DESCRIPTION of «مالی» shares words: a name that is not in the text is not evidence, so no section is claimed
-  place.add('description alone is not evidence', p2.nodeId === '' || p2.nodeId === 'n3' ? (p2.nodeId === '' ? 'right' : 'false') : 'false', p2.nodeId);
+  // only the DESCRIPTION of «مالی» shares words: a name that is not in the text is not evidence, so nothing is filled or offered
+  place.add('description alone is not evidence', !p2.nodeId && !p2.hintNodeId ? 'right' : 'false', p2.nodeId || p2.hintNodeId);
   const p3 = mapBlock(blk('fact', 'فروش آنلاین', 'فروش آنلاین ۲۰ درصد رشد کرد', []), { objects: [], nodes });
-  place.add('name in text', p3.nodeId === 'n2' ? 'right' : p3.nodeId ? 'false' : 'miss');
+  place.add('name in text = offered, not filled', p3.nodeId ? 'false' : p3.hintNodeId === 'n2' ? 'right' : 'miss', p3.nodeId || p3.hintNodeId);
   const p4 = mapBlock(blk('fact', 'ساعت کاری دفتر شیراز', 'از ۹ تا ۵', []), { objects: [ob('ساعت کاری دفتر تهران', 'از ۹ تا ۵', 'n2')], nodes });
   place.add('look-alike is not «update»', p4.action === 'new' ? 'right' : 'false', p4.action);
   const rel = aspect('مرتبط‌ها و «جایگزین می‌کند» کنار پیشنهاد');
   const po = (id: string, title: string, status = 'Confirmed', type = 'Decision') => ({ ...ob(title, title), id, status, type } as unknown as ContextObject);
-  const REL: Array<[string, string, 'replaces' | 'related' | 'none']> = [
-    ['اجارهٔ ماهانه', 'اجاره ماهانه', 'replaces'],
-    ['برنامه‌ریزی فصل ۲', 'برنامه ریزی فصل 2', 'replaces'],
-    ['تأمین‌کنندهٔ اصلی', 'تامین کننده اصلی', 'replaces'],
+  // same title is NOT yet the same thing (the B4 «به‌روزرسانی» audit below): it is only said («sameTitle»), never the default replace
+  const REL: Array<[string, string, 'replaces' | 'sameTitle' | 'related' | 'none']> = [
+    ['اجارهٔ ماهانه', 'اجاره ماهانه', 'sameTitle'],
+    ['برنامه‌ریزی فصل ۲', 'برنامه ریزی فصل 2', 'sameTitle'],
+    ['تأمین‌کنندهٔ اصلی', 'تامین کننده اصلی', 'sameTitle'],
     ['قیمت بستهٔ پایه', 'قیمت بستهٔ پایهٔ ماهانه', 'related'],
     ['تصمیم در مورد ارسال برای مشتری', 'تصمیم در مورد قیمت برای فروشنده', 'none'],
     ['ساعت کاری دفتر تهران', 'لحن برند در اینستاگرام', 'none'],
   ];
   for (const [mine, theirs, want] of REL) {
     const r = proposalContext(po('p', mine, 'Proposed'), [po('x', theirs)]);
-    const got = r.replaces ? 'replaces' : r.related.length ? 'related' : 'none';
+    const got = r.replaces ? 'replaces' : r.sameTitle ? 'sameTitle' : r.related.length ? 'related' : 'none';
     rel.add(`${mine} ~ ${theirs}`, got === want ? 'right' : got === 'none' ? 'miss' : 'false', got);
+  }
+  // written to break the rule before running it (2026-12-02): «جایگزینی» as the default must be provable — a slot, or one claim with
+  // another amount. A title that names a kind of thing («تخفیف»، «جلسه»، «قیمت») is two things
+  const rep = aspect('«جایگزینی» پیش‌فرض در صندوق پیشنهادها (خصمانه)');
+  const pf = (id: string, title: string, content: string, extra: Partial<ContextObject> = {}) => ({ ...ob(title, content, 'n2'), id, ...extra } as ContextObject);
+  const REP: Array<[ContextObject, ContextObject, boolean]> = [
+    [pf('p', 'اجارهٔ دفتر', 'ماهی ۲۲ میلیون', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'اجاره دفتر', 'ماهی ۱۸ میلیون'), true],
+    [pf('p', 'قیمت اشتراک', 'ماهی ۴۵۰ هزار تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'قیمت اشتراک', 'ماهی ۴۲۰ هزار تومان'), true],
+    [pf('p', 'مخاطب اصلی', 'مدیران کسب‌وکارهای کوچک', { status: 'Proposed', slotKey: 'audience' } as Partial<ContextObject>), pf('x', 'مخاطب', 'فریلنسرها', { slotKey: 'audience' }), true],
+    [pf('p', 'تخفیف', '۲۰٪ برای خرید عمده', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'تخفیف', '۱۰٪ برای دانشجوها'), false],
+    [pf('p', 'جلسه', 'جلسه با مشتری الف شنبه', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'جلسه', 'جلسه با تیم دوشنبه'), false],
+    [pf('p', 'قیمت', 'تیشرت ۳۰۰ هزار تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'قیمت', 'کفش ۱ میلیون تومان'), false],
+    [pf('p', 'نکته', 'قبل از جلسه آب بخور', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'نکته', 'شب‌ها زود بخواب'), false],
+    [pf('p', 'ساعت کاری', 'شنبه تا چهارشنبه ۹ تا ۵', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'ساعت کاری', 'پنجشنبه ۹ تا ۱'), false],
+    [pf('p', 'هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان'), false],
+    [pf('p', 'هدف', 'کاهش وزن تا ۷۰ کیلو', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هدف', 'پس‌انداز ۵۰ میلیون'), false],
+  ];
+  for (const [p, x, want] of REP) {
+    const got = !!proposalContext(p, [x]).replaces;
+    rep.add(`${p.title}: ${p.content} ← ${x.content}`, got === want ? 'right' : got ? 'false' : 'miss');
   }
   // meaning audit 1405/09/11 (written to break the rules, before narrowing them): a default that ACTS must be provable
   const upd = aspect('«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)');
@@ -91,18 +113,27 @@ export function runB4(): FamilyResult {
     const got = mapBlock(blk('fact', title, body), { objects: [o], nodes: lifeNodes }).action === 'update';
     upd.add(`${title}: ${body} ← ${o.content}`, got === want ? 'right' : got ? 'false' : 'miss');
   }
+  // shared words never FILL a section (a wrong one is filed by «انجام هر N» and found weeks later); they only offer one. «false» = filled
+  // at all, or offered where the words are about another thing; «miss» = a right offer not made
   const sect = aspect('بخش پیشنهادی از دانش هم‌واژه (خصمانه)');
   const pool = [at('a', 'شیر خشک بچه', 'هر ماه ۴ قوطی', 'h'), at('b', 'قیمت شیر', 'هر لیتر ۴۰ هزار تومان در فروشگاه', 'f'), at('c', 'دکتر', 'دکتر قلب سه‌شنبه', 's'), at('d', 'جلسه', 'جلسه با مدیر شنبه', 'w')];
-  const SECT: Array<[string, string, string]> = [
-    ['شیر', 'شیر کم‌چرب بخرم', ''],
-    ['قیمت جدید', 'قیمت شیر شد ۵۰ هزار تومان', 'f'],
-    ['ماه', 'این ماه خیلی خسته‌ام', ''],
-    ['جلسه', 'جلسهٔ اولیا و مربیان مدرسهٔ سارا', ''],
-    ['خرید', 'هر لیتر شیر در فروشگاه گران شده', 'f'],
+  const SECT: Array<[ParsedBlock['kind'], string, string, string]> = [
+    ['fact', 'شیر', 'شیر کم‌چرب بخرم', ''],
+    ['fact', 'قیمت جدید', 'قیمت شیر شد ۵۰ هزار تومان', 'f'],
+    ['fact', 'ماه', 'این ماه خیلی خسته‌ام', ''],
+    ['fact', 'جلسه', 'جلسهٔ اولیا و مربیان مدرسهٔ سارا', ''],
+    ['fact', 'خرید', 'هر لیتر شیر در فروشگاه گران شده', 'f'],
+    // thoughts: the same rule as knowledge (they used a 0.15 word overlap that one shared word could pass)
+    ['idea', 'شیر', 'شاید شیر کم‌چرب بخرم', ''],
+    ['question', 'دکتر', 'دکتر دندان را کی بروم؟', ''],
+    ['idea', 'جلسه', 'جلسهٔ کلاس زبان را جابه‌جا کنم', ''],
+    ['question', 'قیمت شیر', 'قیمت شیر در فروشگاه بالا رفته؛ جای دیگری بخرم؟', 'f'],
+    ['idea', 'دکتر قلب', 'نوبت دکتر قلب را جلو بیندازم', 's'],
   ];
-  for (const [title, body, want] of SECT) {
-    const got = mapBlock(blk('fact', title, body), { objects: pool, nodes: lifeNodes }).nodeId ?? '';
-    sect.add(`${title}: ${body}`, got === want ? 'right' : got === '' ? 'miss' : 'false', got);
+  for (const [kind, title, body, want] of SECT) {
+    const m = mapBlock(blk(kind, title, body), { objects: pool, nodes: lifeNodes, thoughts: [] });
+    const got = m.hintNodeId ?? '';
+    sect.add(`${title}: ${body}`, m.nodeId ? 'false' : got === want ? 'right' : got === '' ? 'miss' : 'false', m.nodeId ? `filled ${m.nodeId}` : got);
   }
   const dep = aspect('«وابسته است؟» از هم‌واژگی عنوان (خصمانه)');
   const DEP: Array<[string, string, boolean]> = [
@@ -112,5 +143,5 @@ export function runB4(): FamilyResult {
     ['خرید ماشین', 'خرید خانه', false], ['تخفیف دانشجویی', 'تخفیف نداریم', true], ['مخاطب کمپین پاییز', 'مخاطب اصلی', true],
   ];
   for (const [a, b, want] of DEP) { const got = !!sharedTopic(a, b); dep.add(`${a} ~ ${b}`, got === want ? 'right' : got ? 'false' : 'miss'); }
-  return { code: 'B4', name: 'پاسخ ابزار دیگر: بُرش و نگاشت', aspects: [lossless, dupT, dupK, place, rel, upd, sect, dep] };
+  return { code: 'B4', name: 'پاسخ ابزار دیگر: بُرش و نگاشت', aspects: [lossless, dupT, dupK, place, rel, rep, upd, sect, dep] };
 }
