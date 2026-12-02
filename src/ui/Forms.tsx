@@ -6,6 +6,7 @@ import { pasteShaped } from './pasteShape.ts';
 import type { PasteShape } from './pasteShape.ts';
 import type { IconName } from './Icon.tsx';
 import { formatNumber } from './format.ts';
+import { IconButton } from './Button.tsx';
 import { UiText } from './privacy.tsx';
 
 type ForceState = 'hover' | 'active' | 'focus';
@@ -50,23 +51,42 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   /** the label can be a person's words: it stays masked in a session replay (privacy.tsx) */
   personal?: boolean;
   iconStart?: IconName; iconEnd?: IconName; forceState?: ForceState;
+  /** a small control inside the field's end (PasswordField's «نمایش»); takes iconEnd's place */
+  endAction?: ReactNode;
 }
 
-export function TextField({ personal, label, hint, error, required, disabled, id, forceState, className, type = 'text', size = 'md', iconStart, iconEnd, ...rest }: TextFieldProps) {
+export function TextField({ personal, label, hint, error, required, disabled, id, forceState, className, type = 'text', size = 'md', iconStart, iconEnd, endAction, ...rest }: TextFieldProps) {
   const auto = useId();
   const fid = id || auto;
   return (
     <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className}>
-      <span className={cx('mb-inputwrap', iconStart && 'has-start', iconEnd && 'has-end')}>
+      <span className={cx('mb-inputwrap', iconStart && 'has-start', (iconEnd || endAction) && 'has-end')}>
         {iconStart && <Icon name={iconStart} size="md" className="mb-inputwrap__icon is-start" />}
         <input
           id={fid} type={type} disabled={disabled} aria-required={required || undefined} data-force={forceState}
           aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
           className={cx('mb-field__input', 'body', SIZE_CLS[size])} {...rest}
         />
-        {iconEnd && <Icon name={iconEnd} size="md" className="mb-inputwrap__icon is-end" />}
+        {iconEnd && !endAction && <Icon name={iconEnd} size="md" className="mb-inputwrap__icon is-end" />}
+        {endAction && <span className="mb-inputwrap__action">{endAction}</span>}
       </span>
     </FieldShell>
+  );
+}
+
+/* ---------------- PasswordField ---------------- */
+/**
+ * A password with «نمایش» at its end (NIST SP 800-63B §5.1.1.2: let the person see what they typed, instead of a second «repeat»
+ * field). Paste and the browser's password manager work (no blocking); `autoComplete` says which: `current-password` to sign in,
+ * `new-password` to make one (the manager then offers a strong one). Always LTR-free: the direction follows what is typed.
+ */
+export function PasswordField({ type: _type, ...rest }: Omit<TextFieldProps, 'iconEnd'>) {
+  const [shown, setShown] = useState(false);
+  return (
+    <TextField
+      {...rest} type={shown ? 'text' : 'password'} autoCapitalize="off" autoCorrect="off" spellCheck={false} dir="auto"
+      endAction={<IconButton size="sm" icon={shown ? 'EyeOff' : 'Eye'} label={shown ? 'پنهان کردن رمز' : 'نمایش رمز'} selected={shown} onClick={() => setShown((v) => !v)} disabled={rest.disabled} />}
+    />
   );
 }
 

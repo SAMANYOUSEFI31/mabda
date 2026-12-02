@@ -6,14 +6,19 @@ import { deadline } from './deadline';
 
 export type SessionRole = 'owner' | 'tester' | 'local';
 /** `consented`: the person has accepted the owner-access notice (kept on the server, for the person, not the device) */
-export interface SessionUser { id: string; role: SessionRole; name: string; consented: boolean }
-export interface SessionInfo { mode: 'local' | 'invite'; user: SessionUser | null; /** Microsoft Clarity project id, only when the deploy sets one (invite mode) */ clarityId?: string }
+export interface SessionUser { id: string; role: SessionRole; name: string; consented: boolean; /** their own number, E.164 */ phone?: string; hasPassword?: boolean;
+  /** how this device signed in: with a link the old password is not asked for (server/auth/signin.ts) */ signedInWith?: 'link' | 'password' | 'code' | 'owner' }
+export interface SessionInfo {
+  mode: 'local' | 'invite'; user: SessionUser | null; /** Microsoft Clarity project id, only when the deploy sets one (invite mode) */ clarityId?: string;
+  /** what the sign-in screen may offer (server/auth/signin.ts): making an account by oneself, SMS codes */
+  signIn?: { signup: boolean; sms: boolean };
+}
 
 /** the event every API call raises when the server says «not signed in» (the sign-in screen listens) */
 export const SIGNED_OUT_EVENT = 'mabda:signed-out';
 
 export class SessionError extends Error {
-  constructor(message: string, public readonly kind: 'invalid_link' | 'network' | 'server') { super(message); }
+  constructor(message: string, public readonly kind: 'invalid_link' | 'network' | 'server', public readonly code?: string, public readonly field?: string) { super(message); }
 }
 
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -26,7 +31,7 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
   const j = await res.json().catch(() => ({}));
   if (!res.ok) {
     const message = typeof j?.error?.message === 'string' ? j.error.message : `خطای سرور (${res.status}). دوباره امتحان کن.`;
-    throw new SessionError(message, j?.error?.code === 'invalid_link' ? 'invalid_link' : 'server');
+    throw new SessionError(message, j?.error?.code === 'invalid_link' ? 'invalid_link' : 'server', j?.error?.code, j?.error?.field);
   }
   return j as T;
 }
@@ -49,4 +54,14 @@ export const sessionApi = {
   join: (code: string) => send<SessionInfo>('POST', '/join', { code }),
   signOut: () => send<{ ok: true }>('POST', '/logout', {}),
   consent: () => send<SessionInfo>('POST', '/consent', {}),
+  /** phone first: is there an account for this number? (`phone` comes back as E.164) */
+  checkPhone: (phone: string) => send<{ phone: string; exists: boolean; disabled?: boolean }>('POST', '/auth/phone', { phone }),
+  login: (phone: string, password: string) => send<SessionInfo>('POST', '/auth/login', { phone, password }),
+  sendCode: (phone: string, purpose: 'signup' | 'reset') => send<{ sent: true; resendSeconds: number }>('POST', '/auth/code', { phone, purpose }),
+  signUp: (input: { phone: string; name: string; password: string; code?: string }) => send<SessionInfo>('POST', '/auth/signup', input),
+  reset: (input: { phone: string; code: string; password: string }) => send<SessionInfo>('POST', '/auth/reset', input),
+  /** signed in: a phone and a password on this account (or a new password); `currentPassword` when it already has one */
+  setCredentials: (input: { phone: string; password: string; currentPassword?: string; code?: string }) => send<SessionInfo>('POST', '/account/credentials', input),
+  sendAccountCode: (phone: string) => send<{ sent: true; resendSeconds: number }>('POST', '/account/code', { phone }),
+  signOutOthers: () => send<{ ended: number }>('POST', '/account/sign-out-others', {}),
 };

@@ -2,20 +2,24 @@
  * Before anything else: who is this? (server/auth/http.ts)
  * - local mode: one person, straight in.
  * - invite mode: a personal link in the address bar (`#join=…`) signs this device in once and is removed from the address;
- *   without a sign-in the page says how to get in (there is no password to type: the link is the key).
+ *   without a sign-in, «ورود یا ثبت‌نام» (SignInScreen: phone and password, or the link pasted).
  * Any later «not signed in» from the server (the link was replaced, the person turned off, the sign-in expired) comes back here.
  */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Button, EmptyState, ErrorState, PageSkeleton, TextField } from '../../ui';
-import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeFrom, inviteCodeInAddress, sessionApi } from '../../services/session';
+import { Button, ErrorState, PageSkeleton } from '../../ui';
+import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeInAddress, sessionApi } from '../../services/session';
+import { SignInScreen } from './SignInScreen';
 import type { SessionInfo } from '../../services/session';
 import { startClarity } from '../../services/clarity';
 import { visitId } from '../../services/activity';
 import { testerCode } from '../../core/testerCode';
 
-type GateState = { status: 'checking' } | { status: 'in'; session: SessionInfo } | { status: 'out'; reason?: 'invalid_link' | 'signed_out' } | { status: 'error'; message: string };
+type SignInOptions = NonNullable<SessionInfo['signIn']>;
+type GateState = { status: 'checking' } | { status: 'in'; session: SessionInfo } | { status: 'out'; reason?: 'invalid_link' | 'signed_out'; options?: SignInOptions } | { status: 'error'; message: string };
+/** a server from before self sign-up says nothing about it: sign-in with a phone is offered, sign-up is not */
+const DEFAULT_OPTIONS: SignInOptions = { signup: false, sms: false };
 
-const SessionContext = createContext<{ session: SessionInfo | null; signOut: () => Promise<void> }>({ session: null, signOut: async () => {} });
+const SessionContext = createContext<{ session: SessionInfo | null; signOut: () => Promise<void>; /** the server's newer answer (a phone and password added) */ update: (s: SessionInfo) => void }>({ session: null, signOut: async () => {}, update: () => {} });
 /** the signed-in person and «خروج» (null outside the gate, e.g. in a preview) */
 export const useSession = () => useContext(SessionContext);
 /** may this person build and rebuild the sample space? The owner, or the one person of a local install; an invited tester never
@@ -42,12 +46,15 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       if (code) {
         forgetInviteCode();
         try { setState({ status: 'in', session: await sessionApi.join(code) }); return; } catch (e) {
-          if (e instanceof SessionError && e.kind === 'invalid_link') { setState({ status: 'out', reason: 'invalid_link' }); return; }
+          if (e instanceof SessionError && e.kind === 'invalid_link') {
+            const s = await sessionApi.current().catch(() => undefined);
+            setState({ status: 'out', reason: 'invalid_link', options: s?.signIn }); return;
+          }
           throw e;
         }
       }
       const s = await sessionApi.current();
-      setState(s.mode === 'local' || s.user ? { status: 'in', session: s } : { status: 'out' });
+      setState(s.mode === 'local' || s.user ? { status: 'in', session: s } : { status: 'out', options: s.signIn });
     } catch (e) {
       setState({ status: 'error', message: e instanceof Error ? e.message : String(e) });
     }
@@ -55,7 +62,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { void check(); }, [check]);
   useEffect(() => {
-    const out = () => setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out' } : s));
+    const out = () => setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out', options: s.session.signIn } : s));
     window.addEventListener(SIGNED_OUT_EVENT, out);
     // a link opened while the app is already open (pasted into the same tab)
     const onHash = () => { if (inviteCodeInAddress()) void check(); };
@@ -63,8 +70,9 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     return () => { window.removeEventListener(SIGNED_OUT_EVENT, out); window.removeEventListener('hashchange', onHash); };
   }, [check]);
 
+  const update = useCallback((session: SessionInfo) => setState((s) => (s.status === 'in' ? { status: 'in', session } : s)), []);
   const signOut = useCallback(async () => {
-    try { await sessionApi.signOut(); } finally { setState({ status: 'out', reason: 'signed_out' }); }
+    try { await sessionApi.signOut(); } finally { setState((s) => ({ status: 'out', reason: 'signed_out', options: s.status === 'in' ? s.session.signIn : undefined })); }
   }, []);
 
   const user = state.status === 'in' ? state.session.user : null;
@@ -100,52 +108,14 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
       </div>
     );
   }
-  if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut }}>{children}</SessionContext.Provider>;
+  if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
+  if (state.status === 'out') return <SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => setState({ status: 'in', session })} />;
   return (
     <div className="min-h-screen bg-surface-page text-text-default">
       <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
         {state.status === 'checking' && <PageSkeleton label="در حال باز کردن مبدأ" />}
         {state.status === 'error' && <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />}
-        {/* one column, one sentence, one field: the notice she must accept comes right after the link, on its own screen */}
-        {state.status === 'out' && (
-          <div className="mx-auto flex w-full max-w-form flex-col gap-stack-xl">
-          <EmptyState
-            title={state.reason === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند' : 'ورود با لینک دعوت'}
-            description={state.reason === 'invalid_link'
-              ? 'شاید عوض یا خاموش شده است؛ از فرستنده لینک تازه بخواه.'
-              : 'لینک شخصی‌ای را که برایت فرستاده‌اند باز کن، یا همین‌جا بچسبان.'}
-          />
-          <PasteLink onIn={(session) => setState({ status: 'in', session })} />
-          </div>
-        )}
       </main>
     </div>
-  );
-}
-
-/**
- * The same link, pasted: for a place where it cannot be opened (an app on an iPhone's home screen has no address bar and its own
- * sign-in; Telegram's browser does not hand its sign-in to the browser it opens). One field, one step; a wrong paste says why.
- */
-function PasteLink({ onIn }: { onIn: (s: SessionInfo) => void }) {
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const go = async () => {
-    const code = inviteCodeFrom(text);
-    if (!code) { setError(text.trim() ? 'این لینک دعوت نیست. کل لینکی را که برایت فرستاده‌اند کپی کن و این‌جا بچسبان.' : 'اول لینک دعوت را این‌جا بچسبان.'); return; }
-    setBusy(true); setError('');
-    try { onIn(await sessionApi.join(code)); }
-    catch (e) { setError(e instanceof SessionError && e.kind === 'invalid_link' ? 'این لینک دعوت کار نمی‌کند؛ شاید عوض شده یا خاموش شده است. از فرستنده لینک تازه بخواه.' : e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
-  };
-  return (
-    <form className="flex flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); void go(); }}>
-      <TextField
-        label="لینک دعوت" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} error={error || undefined}
-        dir="ltr" autoComplete="off" autoCapitalize="off" spellCheck={false} inputMode="url" placeholder="https://…/#join=…"
-      />
-      <div><Button type="submit" variant="primary" loading={busy}>ورود</Button></div>
-    </form>
   );
 }

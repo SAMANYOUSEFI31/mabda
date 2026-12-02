@@ -4,7 +4,7 @@
  */
 import { OWNER_NOTICE_VERSION } from '../../core/ownerNotice';
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, PageSkeleton, TextField, formatJalaliDateTime } from '../../ui';
+import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, PageSkeleton, TextField, formatJalaliDateTime, toFaDigits } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import { TestDataSection } from './TestDataSection';
 import type { ErrorReportInfo, PersonInfo } from '../../services/dataApi';
@@ -12,6 +12,10 @@ import { testerCode } from '../../core/testerCode';
 import { copyText } from '../../services/clipboard';
 
 interface Props { open: boolean; onClose: () => void }
+
+/** how this person gets in: their masked number (isolated, so its digits keep their order in the Persian line) and who made the account */
+const whoLine = (p: PersonInfo) => [p.phone ? `\u2066${toFaDigits(p.phone)}\u2069` : '', p.joinedVia === 'signup' ? 'خودش ثبت‌نام کرد' : '']
+  .filter(Boolean).map((t) => `${t}، `).join('');
 
 export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   const [people, setPeople] = useState<PersonInfo[] | null>(null);
@@ -46,7 +50,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   const copy = async () => setCopied(await copyText(fresh!.link)); // the selection copy too, where the Clipboard API is refused
 
   return (
-    <Dialog open={open} onClose={onClose} title="افراد آزمون" description="برای هر نفر یک لینک شخصی بساز؛ هر کس با لینک خودش فقط دادهٔ خودش را می‌بیند." size="lg">
+    <Dialog open={open} onClose={onClose} title="افراد آزمون" description="هر کس فقط دادهٔ خودش را می‌بیند. لینک شخصی برای دعوت است، و برای کسی که رمزش را گم کرده." size="lg">
       <div className="flex flex-col gap-stack-lg">
         <form className="flex flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !busy) void invite(); }}>
           <TextField label="نام نفر تازه" hint="فقط برای اینکه خودت بدانی لینک مال کیست." value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
@@ -68,14 +72,14 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           <h3 id="people-h" className="label text-text-default">افراد</h3>
           {loadError ? <ErrorState title="فهرست باز نشد" description={loadError} onRetry={() => void load()} />
             : !people ? <PageSkeleton label="در حال آوردن فهرست" />
-            : !people.length ? <EmptyState title="هنوز کسی دعوت نشده" description="نام اولین نفر را بنویس و «ساختن لینک» را بزن." />
+            : !people.length ? <EmptyState title="هنوز کسی نیامده" description="کسی ثبت‌نام نکرده و لینکی هم نساخته‌ای." />
             : (
               <List label="افراد آزمون">
                 {people.map((p) => (
                   <ListItem
                     key={p.id}
                     title={p.name}
-                    description={p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`}
+                    description={whoLine(p) + (p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`)}
                     trailing={(
                       <span className="flex flex-wrap gap-inline-xs">
                         <Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void replace(p)}>لینک تازه</Button>
