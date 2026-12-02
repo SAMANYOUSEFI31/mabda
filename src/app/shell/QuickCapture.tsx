@@ -23,7 +23,7 @@ import type { ReadyScope } from '../shared';
 import { letterKeysOn } from '../../core/shortcuts';
 import { useContinuous } from '../../components/shared/continuousAdd';
 
-const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog');
+const QuickCaptureDialog = lazyNamed(() => import('../../components/thinking/QuickCaptureDialog'), 'QuickCaptureDialog', { warm: true });
 
 // one unsent draft PER SPACE: a thought begun in one space must never show up (or be saved) in another
 const draftKey = (wid: string) => `mabda.quickDraft.${wid}`;

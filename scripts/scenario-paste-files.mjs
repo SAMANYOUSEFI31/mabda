@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * «نوشتن و وارد کردن متن در همه‌جا» (docs/ux/decisions.md §۶۵) on a REAL server + temp SQLite, 1280 and 390, light and dark:
- *   • a page copied in a browser (text/html: heading, list, table, link) pasted into «افزودن › متن», «حقیقت» and «فکر» keeps its
+ *   • a page copied in a browser (text/html: heading, list, table, link) pasted into «افزودن › وارد کردن», «حقیقت» and «فکر» keeps its
  *     shape as Markdown; the plain text the browser would paste is not used;
  *   • a Persian PDF made by Chromium (server/files/fixtures) read through «از فایل» comes in reading order, with its table;
  *   • the pasted truth shows its table in «پیش‌نمایش»; a pasted thought offers «بخش‌بندی متن».
@@ -57,8 +57,8 @@ try {
       return page.getByRole('dialog', { name: 'افزودن' });
     };
 
-    step(`[${tag}] «متن»: صفحهٔ کپی‌شده با تیتر، فهرست، جدول و پیوند می‌آید`);
-    let dlg = await open('متن');
+    step(`[${tag}] «وارد کردن»: صفحهٔ کپی‌شده با تیتر، فهرست، جدول و پیوند می‌آید`);
+    let dlg = await open('وارد کردن');
     const box = dlg.getByLabel('متن', { exact: true });
     await box.waitFor();
     await paste(box);
@@ -70,7 +70,7 @@ try {
     assert.match(v, /\*\*۱۲۰ مشتری\*\*/);
     await shot('1-text');
 
-    step(`[${tag}] «متن» › از فایل: PDF فارسی ساختهٔ Chromium به ترتیب خواندن`);
+    step(`[${tag}] «وارد کردن» › از فایل: PDF فارسی ساختهٔ Chromium به ترتیب خواندن`);
     await box.fill('');
     await dlg.locator('input[type=file]').setInputFiles('server/files/fixtures/fa-chromium.pdf');
     for (let i = 0; i < 80 && !/فروش پاییز/.test(await box.inputValue()); i++) await wait(250);

@@ -37,7 +37,7 @@ interface Props {
    */
   structure?: 'full' | 'lists';
   /** keep the shape of a pasted page (pasteShape.ts); a `full` box always does. A thought box does too: a thought that holds a
-   *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «متن» cuts it along */
+   *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «وارد کردن» cuts it along */
   pasteShape?: PasteShape;
 }
 

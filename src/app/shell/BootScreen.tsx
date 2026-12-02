@@ -9,12 +9,12 @@
  */
 
 import { useState } from 'react';
-import { ErrorState, PageSkeleton, Skeleton } from '../../ui';
+import { BottomNav, ErrorState, NavItem, PageSkeleton, Skeleton } from '../../ui';
 import type { AppScope } from '../shared';
 
-export type BootScreenProps = Pick<AppScope, 'boot' | 'currentWorkspaceId' | 'loadError' | 'reload' | 'startup'>;
+export type BootScreenProps = Pick<AppScope, 'activeTab' | 'boot' | 'currentWorkspaceId' | 'loadError' | 'reload' | 'startup'>;
 
-export function BootScreen({ boot, currentWorkspaceId, loadError, reload, startup }: BootScreenProps) {
+export function BootScreen({ activeTab, boot, currentWorkspaceId, loadError, reload, startup }: BootScreenProps) {
   const [retrying, setRetrying] = useState(false);
   const failed = boot.status === 'error' || loadError;
   const retry = async () => { setRetrying(true); try { await (boot.status === 'error' ? startup() : reload(currentWorkspaceId)); } finally { setRetrying(false); } };
@@ -33,14 +33,18 @@ export function BootScreen({ boot, currentWorkspaceId, loadError, reload, startu
       </div>
     );
   }
-  return <ShellSkeleton />;
+  return <ShellSkeleton activeTab={activeTab} />;
 }
+
+/** the four places do not depend on the server: they are the real ones from the first frame (only the space's name and the page wait) */
+const noop = () => {};
 
 /**
  * The app's own frame while the first space comes, at the same sizes and places as AppShell (sidebar or rail, top bar; on a phone
  * the top bar and the bottom bar), so nothing moves when the space arrives: only the page area fills in.
  */
-function ShellSkeleton() {
+function ShellSkeleton({ activeTab }: { activeTab: string }) {
+  const here = activeTab === 'workstreams' ? 'assets' : activeTab;
   const docked = (() => {
     const wide = window.matchMedia('(min-width: 1280px)').matches, roomy = window.matchMedia('(min-width: 1024px)').matches;
     let pref: string | null = null;
@@ -53,11 +57,13 @@ function ShellSkeleton() {
     <div className="mb-shell flex min-h-screen flex-col bg-surface-page text-text-default md:flex-row pb-space-24 md:pb-space-0" aria-busy="true">
       {docked ? (
         <aside aria-hidden="true" className="sticky top-space-0 hidden h-screen w-sidebar shrink-0 flex-col gap-stack-lg border-e border-border-default bg-surface-sunken p-inset-lg md:flex" style={width ? { inlineSize: `${width}px` } : undefined}>
-          <Skeleton width="70%" /><Skeleton variant="rect" width="100%" height="var(--space-10)" /><Skeleton lines={4} />
+          <Skeleton width="70%" /><Skeleton variant="rect" width="100%" height="var(--space-10)" />
+          <nav inert aria-hidden="true" className="mb-sidebar__nav flex flex-col gap-stack-xs"><NavItem icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem icon="BookOpen" label="حقیقت" selected={here === 'context'} onClick={noop} /><NavItem icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
         </aside>
       ) : (
         <aside aria-hidden="true" className="mb-rail sticky top-space-0 hidden h-screen shrink-0 flex-col items-center gap-stack-md border-e border-border-default bg-surface-sunken py-inset-lg md:flex">
-          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} variant="circle" width="var(--space-8)" height="var(--space-8)" />)}
+          <Skeleton variant="circle" width="var(--space-8)" height="var(--space-8)" />
+          <nav inert aria-hidden="true" className="mb-rail__nav flex w-full flex-col"><NavItem compact icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem compact icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem compact icon="BookOpen" label="حقیقت" selected={here === 'context'} onClick={noop} /><NavItem compact icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
         </aside>
       )}
       <div className="flex-1 flex flex-col min-w-space-0">
@@ -68,7 +74,13 @@ function ShellSkeleton() {
           <PageSkeleton label="در حال آوردن فضا" />
         </main>
       </div>
-      <div aria-hidden="true" className="mb-bottomnav fixed bottom-space-0 start-space-0 end-space-0 md:hidden"><div className="h-space-16" /></div>
+      <div inert aria-hidden="true" className="contents">
+        <BottomNav fixed label="منوی پایینی موبایل" className="md:hidden" value={here} onChange={noop} items={[
+          { id: 'home', label: 'خانه', icon: 'House' }, { id: 'thinking', label: 'فکر', icon: 'Lightbulb' },
+          { id: 'capture', label: 'افزودن', icon: 'Plus', action: true },
+          { id: 'context', label: 'حقیقت', icon: 'BookOpen' }, { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
+        ]} />
+      </div>
     </div>
   );
 }

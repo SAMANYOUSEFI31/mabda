@@ -6,6 +6,7 @@
 // first: .env must be read before any module reads process.env (the database path is read at import)
 import 'dotenv/config';
 import express from 'express';
+import compression from 'compression';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp, proxyHopsFrom } from './server/app.ts';
@@ -91,6 +92,9 @@ async function startServer() {
     // caching (docs/deploy.md «به‌روزرسانی»): a page or the service worker is always asked of the server again (no-cache = revalidate,
     // so a new deploy is seen on the next open); built files carry their content hash in the name, so they never change and are
     // kept for a year. Old hashed names simply stop being referenced.
+    // gzip for the page and the built files only (the API routes above are untouched): the build is ~1.4 MB of script, and a phone on a
+    // slow network waited for all of it uncompressed (scripts/measure-startup.mjs). A host that compresses in front already sends `Content-Encoding`.
+    app.use(compression());
     const noCache = (res: express.Response) => res.setHeader('Cache-Control', 'no-cache');
     app.use(express.static(distPath, {
       index: false,
