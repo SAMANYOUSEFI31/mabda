@@ -347,7 +347,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                         {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
                       </div>
                       {ctx && m && c && (<>
-                      <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
+                      {/* the mapping's sentence is about ITS choice: once she picks the truth herself it no longer applies */}
+                      {!c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>}
                       {/* the sections the WORDS point at: one tap each, never picked for her (answerMapping.ts `hintNodeId`) */}
                       {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
                         <div className="flex flex-wrap gap-inline-xs">
