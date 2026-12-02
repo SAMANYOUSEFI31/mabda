@@ -250,7 +250,7 @@
 | `knowledge/` | جزئیات، جدول، سند، تاریخچهٔ نسخه، تغییرات، ورود گروهی و حافظه، بایگانی، مقایسهٔ منبع، گزینه‌های تصمیم، خواننده و اثر بخش، صندوق پیشنهاد، تناقض، Coach، موتور Gap، منشأ، تأثیر، انتخابگر رابطه |
 | `thinking/` | `ThinkingSpace`، `ThinkingList`، `ThoughtDialog`، `NodeNotes`، `NoteLines`، `AboutPicker` |
 | `structure/` | `NodeDialogs`، `QuickStartDialog`، `SectionTemplatesDialog` |
-| `context/` | `ContextPackDialog`، `AiRequestDialog`، `ImportAnswerDialog`، `SavedPacksDialog`، `ScopeExplain`، `NodeThreadPanel`، `SmartChat` |
+| `context/` | `ContextPackDialog`، `AiRequestDialog`، `ImportAnswerDialog`، `SavedPacksDialog`، `ScopeExplain`، `NodeThreadPanel` (`SmartChat` حذف شد، ۱۴۰۵/۰۹/۱۱: هیچ‌جا وارد نمی‌شد) |
 | `outputs/` | `AssetLibrary`، `WorkstreamStudio`، `SpecEditorModal`، `SpecLibraryDialog`، `ContextReplayCard` |
 | `canvas/` | `ContextCanvas` و اجزایش (لبه، بازرس، کارت، نقشهٔ کوچک، لایهٔ نمای کلی، اتصال)، `usePanZoom` |
 | `metrics/`، `files/`، `workspace/` | `Monitor` (فیلدها و پنل پایش)، `MetricChart`، `MetricQuickEntry`؛ `FilesPanel`؛ حساب، مصرف و دفتر |
