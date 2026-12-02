@@ -34,6 +34,8 @@ const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
   { value: 'asset', label: 'فقط خروجی' },
 ];
 const METHOD_FA = { headings: 'بر اساس سرتیترها', structure: 'بر اساس ساختار خود متن', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
+/** the action-menu value of «به‌روزرسانی حقیقتی دیگر…»: an update whose target she picks */
+const UPDATE_OTHER = 'update-other';
 const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانهٔ صریح', similar: 'شباهت', none: 'بدون سرنخ' };
 
 interface Props {
@@ -74,7 +76,7 @@ const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, 
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean }
+interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
 const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
   const toast = useToast();
@@ -182,10 +184,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     }
     if (!m || !c || !isContextKind(b.kind)) return false;
     if (c.action === 'ignore' || c.action === 'duplicate') { mark(b.id, c.action === 'duplicate' ? 'تکراری بود؛ چیزی ثبت نشد' : 'نادیده گرفته شد'); return false; }
-    if (c.action === 'update' && m.targetId && onUpdateDraft) {
-      const target = objects.find((o) => o.id === m.targetId);
+    const tid = c.pick ? c.targetId : m.targetId;
+    if (c.action === 'update' && !tid) { setError('حقیقتی را که باید به‌روز شود انتخاب کن.'); return false; }
+    if (c.action === 'update' && tid && onUpdateDraft) {
+      const target = objects.find((o) => o.id === tid);
       if (!target || target.status !== 'Confirmed') { setError('دانشی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
-      const ok = await onUpdateDraft(m.targetId, { title: b.title || target.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
+      const ok = await onUpdateDraft(tid, { title: b.title || target.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
       if (ok) mark(b.id, `پیش‌نویس روی «${target.title}» ساخته شد؛ در «فکر» تأییدش کن`);
       return ok;
     }
@@ -208,7 +212,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   };
 
   const allDone = !!res && blocks.length > 0 && blocks.every((b) => b.done);
-  const ready = blocks.filter((b) => !b.done && (isContextKind(b.kind) || (!!thoughtKindOf(b.kind) && !!onSaveThought)) && (choice[b.id]?.action === 'new' || (choice[b.id]?.action === 'update' && onUpdateDraft)));
+  const ready = blocks.filter((b) => !b.done && (isContextKind(b.kind) || (!!thoughtKindOf(b.kind) && !!onSaveThought)) && (choice[b.id]?.action === 'new' || (choice[b.id]?.action === 'update' && !!onUpdateDraft && !!(choice[b.id]?.pick ? choice[b.id]?.targetId : maps.get(b.id)?.targetId))));
   const applyAll = async () => { if (busy || applying) return; setBusy(true); try { for (const b of ready) await apply(b); } finally { setBusy(false); } };
 
   /** the block being saved as an asset: a second click while it saves must not make a second asset */
@@ -245,8 +249,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   ] : [
     { value: 'new', label: ACTION_FA.new },
     ...(m.targetId ? [{ value: 'update', label: `${ACTION_FA.update} «${titleOf(m.targetId)}»` }, { value: 'duplicate', label: `${ACTION_FA.duplicate} «${titleOf(m.targetId)}»` }] : []),
+    // an explicit way to the truth it updates, whatever the likeness found (algorithm gate 5: one tap beats a guess)
+    ...(onUpdateDraft && truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? `${ACTION_FA.update} حقیقتی دیگر…` : `${ACTION_FA.update} حقیقتی…` }] : []),
     { value: 'ignore', label: ACTION_FA.ignore },
   ];
+  /** the truths an item can update, by section then title (a draft goes on a CONFIRMED one only) */
+  const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
 
   return (
     <Dialog
@@ -333,15 +341,20 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                         <Select label="چیست؟" value={b.kind === 'paragraph' ? '' : b.kind} placeholder="انتخاب کن" onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
-                        {ctx && m && c && <Select label="کجا می‌رود؟" value={c.action} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, action: e.target.value as MapAction } }))} options={actionOptions(m, b)} />}
+                        {ctx && m && c && <Select label="کجا می‌رود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actionOptions(m, b)} />}
+                        {ctx && m && c && c.pick && <Select label="کدام حقیقت؟" value={c.targetId ?? ''} placeholder="انتخاب کن" onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: e.target.value || undefined } }))} options={truths.map((o) => ({ value: o.id, label: `${o.title} (${labelOf(nodes, o.nodeId, 'بی‌بخش')})` }))} />}
                         {ctx && m && c && c.action === 'new' && <NodePickerField label="در کدام بخش؟" nodes={nodes} value={c.nodeId} onChange={(v) => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } }))} extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(onCreateSection ? [{ value: NEW_SECTION, label: 'بخش تازه…' }] : [])]} />}
                         {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
                       </div>
                       {ctx && m && c && (<>
                       <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>
-                      {/* two sections fit about as well: the second is one tap away, never picked for her */}
-                      {m.altNodeId && c.action === 'new' && c.nodeId !== m.altNodeId && (
-                        <div><Button size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: m.altNodeId! } }))}>به‌جایش در «{labelOf(nodes, m.altNodeId, '')}»</Button></div>
+                      {/* the sections the WORDS point at: one tap each, never picked for her (answerMapping.ts `hintNodeId`) */}
+                      {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
+                        <div className="flex flex-wrap gap-inline-xs">
+                          {[m.hintNodeId, m.altNodeId].filter((id): id is string => !!id && id !== c.nodeId).map((id) => (
+                            <Button key={id} size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>در «{labelOf(nodes, id, '')}»</Button>
+                          ))}
+                        </div>
                       )}
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «فکر» تأیید کنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (

@@ -122,6 +122,11 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   ) : !restatesTitle(o.title, o.content) && (
                     <TextBody text={o.content} />
                   )}
+                  {/* the same title is not yet the same thing (proposalContext.ts): said, with its text, so she sees both; replacing it is
+                      her choice in «⋯», never the default */}
+                  {ctx.sameTitle && (
+                    <p className="body-sm text-text-subtle">با همین عنوان این را هم داری: <span className="text-text-default">{ctx.sameTitle.content.length > 140 ? `${ctx.sameTitle.content.slice(0, 140)}…` : ctx.sameTitle.content}</span></p>
+                  )}
                   {!ctx.replaces && ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
                       <span className="label-sm text-text-subtle">نزدیک به این از قبل داری؛ با هم می‌خوانند؟</span>
@@ -137,7 +142,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             })()}
             {o.source?.reason && <p className="body-sm text-text-subtle">دلیل پیشنهاد: {o.source.reason}</p>}
             {(() => {
-              const replaces = proposalContext(o, context ?? objects).replaces;
+              const { replaces, sameTitle } = proposalContext(o, context ?? objects);
               // components.md «گروه دکمه»: at most three side by side, the rest under «⋯» (§۳۸). The decision and its two everyday
               // alternatives stay together; «کنار قبلی» is rare and waits in «⋯». The optional reason is not a decision but a note ON
               // one, so it sits with the source line, labelled like its neighbours (§۴۸: a speech bubble alone reads as «comment» or
@@ -158,12 +163,13 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                       : <Button size="sm" variant="secondary" iconStart="Check" onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
                     {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => onEdit(o)}>ویرایش</Button>}
                     <Button size="sm" variant="ghost" iconStart="X" onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
-                    {(replaces || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
+                    {(replaces || sameTitle || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
                       // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
                       // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button
                       ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(o) }] : []),
                       { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason },
                       ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, onSelect: () => accept(o, reasonOf(o.id)) }] : []),
+                      ...(sameTitle ? [{ label: `جایگزینی «${sameTitle.title}»`, icon: 'Replace' as const, onSelect: () => replace(o, sameTitle.id, reasonOf(o.id)) }] : []),
                     ]} />}
                   </div>
                 </div>

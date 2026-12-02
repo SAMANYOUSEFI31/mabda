@@ -12,15 +12,24 @@ test('same slot → the proposal replaces that live object', () => {
   assert.equal(r.replaces?.id, 'a');
 });
 
-test('same node + type + identical title (spacing/case ignored) → replaces; a different type is only «related»', () => {
+test('same title is not yet the same thing: said as `sameTitle`, never `replaces` (bench B4: 4 of 6 wrong); a different type is only «related»', () => {
   const p = o('p', { status: 'Proposed', title: 'قیمت  پایه' });
-  assert.equal(proposalContext(p, [o('a', { title: 'قیمت پایه' })]).replaces?.id, 'a');
+  const r0 = proposalContext(p, [o('a', { title: 'قیمت پایه' })]);
+  assert.deepEqual([r0.replaces, r0.sameTitle?.id], [undefined, 'a']);
   const r = proposalContext(p, [o('c', { type: 'Fact', title: 'قیمت پایه' })]);
-  assert.equal(r.replaces, undefined);
+  assert.deepEqual([r.replaces, r.sameTitle], [undefined, undefined]);
   assert.deepEqual(r.related.map((x) => x.id), ['c']);
 });
 
-test('no match → related = same-node objects with a close title, best first, max 3; other nodes, proposals and superseded ones are ignored', () => {
+test('the same claim with another amount → replaces (the rule of «به‌روزرسانی» in answerMapping, #178)', () => {
+  const p = o('p', { status: 'Proposed', type: 'Fact', title: 'اجارهٔ دفتر', content: 'ماهی ۲۲ میلیون' });
+  assert.equal(proposalContext(p, [o('a', { type: 'Fact', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون' })]).replaces?.id, 'a');
+  const q = o('q', { status: 'Proposed', type: 'Fact', title: 'تخفیف', content: '۲۰٪ برای خرید عمده' });
+  const r = proposalContext(q, [o('b', { type: 'Fact', title: 'تخفیف', content: '۱۰٪ برای دانشجوها' })]);
+  assert.deepEqual([r.replaces, r.sameTitle?.id], [undefined, 'b']);
+});
+
+test('no match → related = same-node objects sharing two claim words, best first, max 3; other nodes, proposals and superseded ones are ignored', () => {
   const p = o('p', { status: 'Proposed', title: 'قیمت پایه ماهانه محصول' });
   const objs = [
     o('near1', { title: 'قیمت پایه محصول' }), o('near2', { title: 'قیمت ماهانه' }), o('far', { title: 'لحن برند' }),

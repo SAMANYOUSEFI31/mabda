@@ -107,14 +107,14 @@ test('درخت پاسخ با درخت او: تیتر هم‌نام بخش است
   assert.deepEqual(dm.get(deep[0].id)!.newSection, { label: 'تقویم لینکدین', parentId: 'mk' });
 });
 
-test('فضای تازه بدون دانش: نام و توضیح بخش سرنخ است؛ دو بخشِ نزدیک هر دو گفته می‌شوند؛ بی‌سرنخ ← بدون بخش', () => {
+test('فضای تازه بدون دانش: نام بخش در متن فقط پیشنهاد است؛ دو بخشِ نزدیک هر دو گفته می‌شوند؛ بی‌سرنخ ← بدون بخش', () => {
   const one = mapAnswer([{ id: 'a', kind: 'idea', title: 'پیگیری', markdown: 'پیگیری مشتریان قدیمی هر ماه', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
-  assert.deepEqual([one.nodeId, one.basis], ['crm', 'similar']);
-  assert.match(one.reason, /چون «مشتریان» در این متن آمده/, 'the reason names the words of the section the text really has');
+  assert.deepEqual([one.nodeId, one.hintNodeId, one.basis], ['', 'crm', 'similar']);
+  assert.match(one.reason, /«مشتریان» در متن آمده/, 'the reason names the words of the section the text really has');
   const none = mapAnswer([{ id: 'a', kind: 'idea', title: 'هوا', markdown: 'هوا امروز خوب است', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
   assert.equal(none.nodeId, '');
   const both = mapAnswer([{ id: 'a', kind: 'idea', title: 'x', markdown: 'آفر و قیمت برای مشتریان', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
-  assert.ok(both.nodeId && both.altNodeId && both.nodeId !== both.altNodeId);
+  assert.ok(!both.nodeId && both.hintNodeId && both.altNodeId && both.hintNodeId !== both.altNodeId);
 });
 
 test('تیتر سند فقط با همان واژه‌ها به بخش می‌رسد، نه با شباهت', () => {
