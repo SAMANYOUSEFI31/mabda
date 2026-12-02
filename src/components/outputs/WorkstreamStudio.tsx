@@ -377,7 +377,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
               <div className="flex flex-col gap-stack-sm" data-testid="readiness-line">
                 <p className="body text-text-default">
                   {todo.length === 0
-                    ? (managed ? 'همه‌چیز لازم هست؛ آمادهٔ ساخت است.' : 'همه‌چیز لازم هست؛ آمادهٔ کپی است.')
+                    ? (managed ? 'به همهٔ پرسش‌ها جواب داده‌ای؛ آمادهٔ ساخت است.' : 'به همهٔ پرسش‌ها جواب داده‌ای؛ آمادهٔ کپی است.')
                     : `${managed ? 'برای ساخت بهتر' : 'برای نتیجهٔ بهتر'} ${formatNumber(todo.length)} چیز کم است${readiness.gaps.length > todo.length ? ` (${formatNumber(readiness.gaps.length - todo.length)} مورد دیگر در «چه چیزی کم است»)` : ''}؛ می‌توانی همین‌جا جواب بدهی${managed ? ' یا بدون آن‌ها بسازی' : ' یا بدون آن‌ها کپی کنی'}.`}
                 </p>
                 {todo.map((g) => (

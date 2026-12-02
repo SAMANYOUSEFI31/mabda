@@ -39,7 +39,7 @@ test('calculateReadinessAndGaps detects missing required items and calculates sc
       type: 'Fact',
       status: 'Confirmed',
       provenance: 'User Input',
-      title: 'حوزهٔ کسب‌وکار و تخصص مشاوره برند',
+      title: 'حوزهٔ کسب‌وکار و تخصص',
       content: 'ما به صورت تخصصی مشاوره استراتژی برند و محتوا ارائه می‌دهیم.',
       nodeId: 'business',
       version: 1,
@@ -64,6 +64,20 @@ test('calculateReadinessAndGaps detects missing required items and calculates sc
   const partialResult = calculateReadinessAndGaps(spec, mockObjects);
   assert.equal(partialResult.confirmedCount >= 1, true);
   assert.equal(partialResult.score >= 40, true);
+});
+
+test('fillsItem: only the same words (or an explicit slot) fill an item; a title that contains the label never does', () => {
+  const o = (title: string, extra: Partial<ContextObject> = {}): ContextObject => ({ id: 'x', workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: 'متن', nodeId: 'n', version: 1, createdAt: '', updatedAt: '', ...extra });
+  const budget = { key: 'trip_budget', label: 'بودجه' };
+  // adversarial: each title contains the label but is another thing
+  for (const t of ['بودجهٔ خرید ماهانه', 'بودجه تبلیغات سال بعد', 'بی‌بودجه', 'سقف بودجه', 'بودجه‌بندی خانه']) assert.equal(fillsItem(budget, o(t)), false, t);
+  assert.equal(fillsItem(budget, o('بودجه')), true);
+  assert.equal(fillsItem(budget, o(' بودجه ')), true);
+  assert.equal(fillsItem({ key: 'aud', label: 'مخاطب اصلی (ICP)' }, o('مخاطب اصلی')), true, 'the parenthesis of a label is not part of what she types');
+  assert.equal(fillsItem({ key: 'aud', label: 'مخاطب اصلی' }, o('مخاطب اصلی (ICP)')), true);
+  assert.equal(fillsItem(budget, o('هر چیزی', { slotKey: 'trip_budget' })), true, 'an explicit slot fills its item');
+  assert.equal(fillsItem(budget, o('بودجه', { slotKey: 'other' })), false, 'and no other');
+  assert.equal(fillsItem(budget, o('بودجه', { content: '  ' })), false, 'an empty truth fills nothing');
 });
 
 test('detectContradictions identifies opposing decisions and price violations', () => {

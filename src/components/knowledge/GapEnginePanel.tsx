@@ -66,7 +66,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
         {readiness.gaps.length === 0 ? (
           <div className="flex flex-col items-center gap-stack-sm rounded-control-sm border border-border-success-subtle bg-surface-sunken p-inset-xl text-center">
             <Icon name="CircleCheck" size="2xl" className="text-icon-success" />
-            <p className="headline text-text-success">جای خالی‌ای نیست؛ همه‌چیز لازم هست.</p>
+            <p className="headline text-text-success">به همهٔ پرسش‌های این جریان جواب داده‌ای.</p>
             <p className="body-sm text-text-subtle">خروجی‌های این جریان کار آمادهٔ ساختن‌اند.</p>
           </div>
         ) : (
