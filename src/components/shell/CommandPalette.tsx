@@ -7,7 +7,7 @@ import { track } from '../../services/usage';
 import { logUi } from '../../services/activity';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { MORE_STEP, SEARCH_GROUP_LABEL, groupOrder, pushRecent, recentHits, registeredCommand, searchIndex, shownCount, snippetFor } from '../../core/globalSearch';
-import type { SearchHit, SearchIndex, SearchKind } from '../../core/globalSearch';
+import type { SearchCommand, SearchHit, SearchIndex, SearchKind } from '../../core/globalSearch';
 import { Button, Dialog, Icon, Nuqta, formatNumber } from '../../ui';
 import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
@@ -23,6 +23,8 @@ interface Props {
   onPick: (hit: SearchHit) => void;
   /** nothing found: keep the words as a thought instead of losing them */
   onAddThought?: (text: string) => void;
+  /** the commands this app offers right now (default: all) */
+  commands?: SearchCommand[];
 }
 
 /**
@@ -41,7 +43,7 @@ export const CommandPalette: React.FC<Props> = (props) => (props.open ? <Palette
 const RECENT_KEY = 'mabda.recent';
 const readRecent = (): Array<{ kind: SearchKind; id: string }> => { try { const v = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 
-const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
+const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, commands }) => {
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const uid = useId();
@@ -50,7 +52,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
   // the dialog places focus on its own after mounting; the search box takes it right after
   useEffect(() => { input.current?.focus(); const t = setTimeout(() => input.current?.focus(), 60); return () => clearTimeout(t); }, []);
   const [expanded, setExpanded] = useState<Partial<Record<SearchKind, number>>>({});
-  const groups = useMemo(() => searchIndex(index, query), [index, query]);
+  const groups = useMemo(() => searchIndex(index, query, { commands }), [index, query, commands]);
   // an empty box shows the latest opened as their own group, never a blank list
   const recent = useMemo(() => (query.trim() ? [] : recentHits(index, readRecent())), [index, query]);
   // the rows in the order they are shown: the visible hits of each group, then its «نمایش بیشتر» row while hits remain

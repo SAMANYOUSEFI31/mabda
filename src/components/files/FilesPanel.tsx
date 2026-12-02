@@ -70,16 +70,18 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
         <div className="flex flex-col gap-stack-xs">
           <h2 className="title-3 text-text-default">فایل‌ها</h2>
           <p className="body-sm text-text-subtle">
-            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'txt، md، pdf و docx تا ۲۵ مگابایت؛ کنار دانشت می‌ماند.'}
+            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'فایل‌هایی که پیش‌تر گذاشته‌ای. متن یک فایل را از «افزودن › متن» بیاور.'}
           </p>
         </div>
-        <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
+        {/* keeping a file is offered only while Mabda's own AI can read it (frozen, MABDA_MANAGED_AI): until then a kept file shows
+            nothing but its name, so the list stays for the files she already has and the upload is not offered (same rule as «افزودن») */}
+        {managed && <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
           <div className="sm:w-overlay-xs">
             <NodePickerField label="محل در درخت" nodes={nodes} value={nodeId} onChange={setNodeId} />
           </div>
           <input ref={input} type="file" accept=".txt,.md,.pdf,.docx" className="sr-only" aria-label="انتخاب فایل" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
           <Button variant="secondary" iconStart="Upload" loading={busy === 'upload'} onClick={() => input.current?.click()}>بارگذاری فایل</Button>
-        </div>
+        </div>}
       </div>
 
       {blocked && <Alert intent="warning" title="سهمیهٔ فایل پر است">{blocked}</Alert>}
