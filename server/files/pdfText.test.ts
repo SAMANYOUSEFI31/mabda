@@ -93,6 +93,8 @@ test('readLine: numbers after Persian letters read in the line\'s direction, not
   const p = (str: string, x: number, w: number, dir = 'rtl'): PdfPiece => ({ str, x, y: 0, w, size: 10, dir });
   // Chromium draws «ساعت ۸-۱۰» as ONE left-to-right piece in visual order: «۱۰-۸»
   assert.equal(readLine([p('۱۰-۸', 0, 20, 'ltr'), p(' ', 20, 3, 'ltr'), p('ساعت', 24, 20)]), 'ساعت ۸-۱۰');
+  // «۱،۲،۳» with no spaces: the Persian comma joins the digits into one run (UAX #9 W4), drawn and read as written
+  assert.equal(readLine([p('۱،۲،۳', 0, 20, 'ltr'), p(' ', 20, 3, 'ltr'), p('بخش', 24, 20)]), 'بخش ۱،۲،۳');
   // the same three numbers drawn as separate pieces with spaces between: «۸ - ۱۰»
   assert.equal(readLine([p('۱۰', 0, 10, 'ltr'), p(' ', 10, 3, 'ltr'), p('-', 13, 3, 'ltr'), p(' ', 16, 3, 'ltr'), p('۸', 19, 5, 'ltr'), p(' ', 24, 3, 'ltr'), p('ساعت', 27, 20)]), 'ساعت ۸ - ۱۰');
   assert.equal(readLine([p('۳', 0, 5, 'ltr'), p(' ', 5, 3, 'ltr'), p('،', 8, 3), p('۲', 11, 5, 'ltr'), p(' ', 16, 3, 'ltr'), p('،', 19, 3), p('۱', 22, 5, 'ltr'), p(' ', 27, 3, 'ltr'), p('بخش', 30, 20)]), 'بخش ۱، ۲، ۳');

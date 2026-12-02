@@ -130,8 +130,10 @@ export function readLine(visual: PdfPiece[]): string {
     base.forEach((sg, k) => { if (sg.cls === 'L') strong = 'L'; else if (sg.cls === 'R') strong = 'R'; else if (sg.cls === 'D' && strong === 'R') an.add(k); });
   }
   const inner = (c: Cls, k: number) => (dir === 'rtl' ? c === 'L' || (c === 'D' && !an.has(k)) : c === 'R');
-  /** a number piece drawn as one string keeps its digit groups left → right, but the groups themselves are in visual order */
-  const readNumbers = (str: string) => (str.match(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,:/\u066B\u066C][0-9\u0660-\u0669\u06F0-\u06F9]+)*|[^0-9\u0660-\u0669\u06F0-\u06F9]/g) ?? [str]).reverse().join('');
+  /** a number piece drawn as one string keeps its digit groups left → right, but the groups themselves are in visual order. A common
+   *  separator between digits joins them into ONE number in the bidi algorithm (UAX #9 W4: «.» «,» «:» «/» «٫» «٬» and the Persian
+   *  comma «،» U+060C): «۱،۲،۳» is drawn as written and stays so */
+  const readNumbers = (str: string) => (str.match(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,:/\u066B\u066C\u060C][0-9\u0660-\u0669\u06F0-\u06F9]+)*|[^0-9\u0660-\u0669\u06F0-\u06F9]/g) ?? [str]).reverse().join('');
   const order: typeof segs = [];
   let i = 0;
   while (i < base.length) {
