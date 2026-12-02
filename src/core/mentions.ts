@@ -33,16 +33,16 @@ export function extractMentions(text: string, objects: ContextObject[]): Mention
 export interface LinkSuggestion { targetId: string; title: string; /** why it was suggested when it was NOT named with @: the shared words of the two titles */ because?: string; /** a suggestion from ABOVE: the section the target lives in («از بخش "X" به اینجا می‌رسد») */ fromNode?: string }
 
 /**
- * The one deterministic «same topic» rule for two titles: at least two shared words and a Jaccard of 0.4 or more — or every word
- * of the shorter title is in the other («قیمت» / «قیمت بستهٔ هدیه»: the second is about the first). Returns the shared words, or
- * null. ONE shared word between two longer titles («قیمت اشتراک ماهانه» / «قیمت بستهٔ هدیه») is not the same topic: it was
+ * The one deterministic «same topic» rule for two titles: every word of the shorter title is in the other («قیمت» / «قیمت بستهٔ
+ * هدیه»: the second is about the first). Returns the shared words, or null. ONE shared word between two longer titles («قیمت اشتراک ماهانه» / «قیمت بستهٔ هدیه») is not the same topic: it was
  * accepted where knowledge reaches a sub-section from above, and asked «وابسته است؟» of two things that only share «قیمت»
  * (precision rule, 2026-11-30).
  */
 export function sharedTopic(a: string, b: string): string[] | null {
   const x = titleTokens(a), y = titleTokens(b);
   const shared = [...x].filter((w) => y.has(w));
-  if (shared.length >= 2 && jaccard(x, y) >= 0.4) return shared;
+  // two or more shared words with one different word each are SIBLINGS, not one about the other: «قیمت اشتراک ماهانه / سالانه»،
+  // «کلاس زبان سارا / علی»، «زمان ارسال تهران / شهرستان» (6 of 10 such suggestions were wrong, 1405/09/11). Only containment is evidence
   const short = x.size <= y.size ? x : y;
   return short.size > 0 && shared.length === short.size ? shared : null;
 }

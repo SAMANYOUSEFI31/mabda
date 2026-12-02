@@ -51,16 +51,26 @@ test('شناسهٔ ناموجود: گفته می‌شود و به شباهت م�
   assert.equal(r.basis, 'similar');
 });
 
-test('شباهت بدون نشانه: عنوان مشابه + متن متفاوت = به‌روزرسانی؛ متن تقریباً یکی = تکراری؛ در انتظار = تکراری با توضیح', () => {
-  assert.equal(mapBlock(blk('اشتراک ماهانه هفت میلیون تومان است', 'قیمت اشتراک ماهانه'), { objects, nodes }).action, 'update');
+test('شباهت بدون نشانه: «به‌روزرسانی» فقط وقتی اثبات‌شدنی است (همان ادعا با عدد دیگر، یا جای تک‌مقداری)؛ عنوان یکسان به‌تنهایی فقط «شبیه»', () => {
+  const priced = [ob('p4', { title: 'قیمت اشتراک ماهانه', content: 'ماهی ۴ میلیون تومان' })];
+  assert.deepEqual(['update', 'p4'], ((m) => [m.action, m.targetId])(mapBlock(blk('ماهی ۷ میلیون تومان', 'قیمت اشتراک ماهانه'), { objects: priced, nodes })));
+  const slot = [ob('aud', { title: 'مخاطب اصلی', content: 'فریلنسرها', slotKey: 'audience' })];
+  assert.equal(mapBlock(blk('مدیران کسب‌وکارهای کوچک', 'مخاطب اصلی'), { objects: slot, nodes }).action, 'update', 'a template slot holds one value');
+  // the same generic title over two different things (bench B4 / meaning audit: 4 of 6 were wrong): named, never the default
+  const generic = [ob('d1', { title: 'تخفیف', content: '۱۰٪ برای دانشجوها' })];
+  const g = mapBlock(blk('۲۰٪ برای خرید عمده', 'تخفیف'), { objects: generic, nodes });
+  assert.deepEqual([g.action, g.targetId], ['new', 'd1']);
   // the same text under ANOTHER title is not certainly the same item («ساعت کاری دفتر تهران / شیراز: از ۹ تا ۵»): it stays «تازه»
   // and names the look-alike, «تکراری» one choice away (bench B4)
   const other = mapBlock(blk('اشتراک ماهانه چهار میلیون تومان است', 'چیز دیگر'), { objects, nodes });
   assert.equal(other.action, 'new');
   assert.ok(other.targetId, 'the look-alike is named');
   assert.equal(mapBlock(blk('اشتراک ماهانه چهار میلیون تومان است', 'اشتراک ماهانه چهار میلیون تومان است'), { objects, nodes }).action, 'duplicate');
+  // «ارسال رایگان برای همه» is not the pending «ارسال بالای دو میلیون رایگان است»: before, the shared title skipped it as a copy
   const p = mapBlock(blk('ارسال رایگان برای همه', 'ارسال رایگان'), { objects, nodes });
-  assert.deepEqual([p.action, p.targetId], ['duplicate', 'pend']);
+  assert.deepEqual([p.action, p.targetId], ['new', 'pend']);
+  const pend2 = [ob('pp', { title: 'هزینهٔ ارسال', status: 'Proposed', content: '۵۰ هزار تومان' })];
+  assert.deepEqual(((m) => [m.action, m.targetId])(mapBlock(blk('۸۰ هزار تومان', 'هزینهٔ ارسال'), { objects: pend2, nodes })), ['duplicate', 'pp'], 'the same claim waits for her answer on the pending one');
 });
 
 test('دامنه: با بسته فقط داخل دانش همان بسته می‌گردد', () => {
