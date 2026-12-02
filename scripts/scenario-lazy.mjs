@@ -67,12 +67,12 @@ try {
     await page.screenshot({ path: `docs/screens/lazy-${width}-1-failed.png` });
     await page.unroute('**/components/thinking/ThinkingSpace.tsx*');
     await alert.getByRole('button', { name: 'دوباره' }).click();
-    await page.getByRole('radio', { name: /^منتظر تو/ }).waitFor({ timeout: 10000 }); // the thinking space itself
+    await page.locator('#thinking-filter-slot').waitFor({ state: 'attached', timeout: 10000 }); // the thinking space itself (its page head)
     assert.equal(await page.getByRole('alert').filter({ hasText: 'این بخش بار نشد' }).count(), 0, 'the message is gone after the retry');
     assert.ok(requested.includes('ThinkingSpace'));
 
     step(`[${width}] 3: an everyday dialog is already here when it is opened`);
-    await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox', { name: 'جستجو' }).fill('فکر تازه'); await click(page.locator('[role=dialog] [role=option]').filter({ hasText: 'فکر تازه' }).first());
+    await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox', { name: 'جستجو' }).fill('فکر تازه'); await click(page.locator('[role=dialog] [role=option]').filter({ hasText: 'افزودن فکر' }).first());
     await page.getByRole('dialog').waitFor({ timeout: 10000 });
     assert.ok(requested.includes('ThoughtDialog'), 'ThoughtDialog is here');
     assert.deepEqual(errors, [], 'no page errors');

@@ -57,10 +57,10 @@ export const carryAddText = (from: AddKind, to: AddKind, text: string | undefine
   return out;
 };
 
-/** «افزودن ← فایل» → «تکه‌تکه به یادداشت‌ها»: the file she already picked waits here for «وارد کردن سند», so she does not pick it twice */
+/** «افزودن ← فایل» → «تکه‌تکه به یادداشت‌ها»: the file she already picked waits here for «سند به یادداشت‌ها», so she does not pick it twice */
 let pendingImport: File | null = null;
 export const setPendingImportFile = (f: File | null): void => { pendingImport = f; };
 /** read without clearing (a state initializer may run twice); clear with setPendingImportFile(null) once mounted */
 export const pendingImportFile = (): File | null => pendingImport;
-/** the files «وارد کردن سند» can read (DocumentImportDialog's picker) */
+/** the files «سند به یادداشت‌ها» can read (DocumentImportDialog's picker) */
 export const importableFile = (name: string): boolean => /\.(txt|md|pdf|docx)$/i.test(name);

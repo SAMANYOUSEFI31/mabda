@@ -63,7 +63,7 @@ export const COMMANDS: SearchCommand[] = [
   { id: 'go-assets', title: 'رفتن به خروجی‌ها', keywords: ['دارایی', 'خروجی', 'قدیمی', 'ردپا', 'به‌روز'] },
   { id: 'packs', title: 'بسته‌های دانش', keywords: ['کپی', 'بسته'] },
   { id: 'import', title: 'وارد کردن متن', keywords: ['چسباندن', 'پاسخ', 'ابزار', 'صفحه', 'سایت', 'جواب'] },
-  { id: 'import-doc', title: 'وارد کردن سند', keywords: ['سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },
+  { id: 'import-doc', title: 'سند به یادداشت‌ها', keywords: ['سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },
   { id: 'templates', title: 'قالب‌های بخش', keywords: ['قالب', 'بخش آماده', 'ساختار'] },
   { id: 'files', title: 'فایل‌ها', keywords: ['فایل', 'پیوست', 'سند', 'آپلود'] },
 ];

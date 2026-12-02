@@ -297,7 +297,7 @@ export const dataApi = {
   deleteFile: (id: string, fileId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/files/${fileId}`),
 };
 
-/** «وارد کردن سند»: the preview of the notes a document would become (nothing is saved) and the commit */
+/** «سند به یادداشت‌ها»: the preview of the notes a document would become (nothing is saved) and the commit */
 export interface DocumentPreviewInfo {
   name: string;
   text: string;

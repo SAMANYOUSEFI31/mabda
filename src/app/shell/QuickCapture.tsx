@@ -173,7 +173,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
         {one && importableFile(one.name) && (
           <div className="flex flex-wrap items-center gap-inline-xs">
             <span className="body-sm text-text-subtle">متنش تکه‌تکه به یادداشت‌ها برود؟</span>
-            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>وارد کردن سند</Button>
+            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>سند به یادداشت‌ها</Button>
           </div>
         )}
         <NodePickerField label={files.length > 1 ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} />
