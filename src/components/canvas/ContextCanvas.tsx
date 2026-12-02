@@ -945,11 +945,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // the overview always has one more step out (its list of rows), whatever the size of the space: a level is a level, not a fallback
   const zoomOutOff = farList || (layoutEff !== 'overview' && view.k <= range.min + 0.005);
   const zoomInOff = !farList && view.k >= range.max - 0.005;
-  const search = (
-      <span className="relative">
-      <TextField id="canvas-search" size="md" iconStart="Search" aria-label="جستجوی کارت" placeholder="جستجوی کارت" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { goTo(results[0].id); setQuery(''); setSearchOpen(false); } }} className={compact ? 'w-full' : 'w-space-40'} autoFocus={compact} />
+  // the search box has one width by where it sits: on a row of its own (a phone's bars) it is the row's whole width, a 390px phone's
+  // field was a 160px stub with the rest of the row empty; inline in the desktop toolbar it keeps a fixed width so the toolbar does
+  // not move while she types. Its text starts at the start side (the right, in Persian) whatever she types, as every field does
+  const searchBox = (ownRow: boolean) => (
+      <span className={ownRow ? 'relative block w-full' : 'relative'}>
+      <TextField id="canvas-search" size="md" iconStart="Search" aria-label="جستجوی کارت" placeholder="جستجوی کارت" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { goTo(results[0].id); setQuery(''); setSearchOpen(false); } }} className={ownRow ? 'w-full' : 'w-space-40'} autoFocus={ownRow} />
       {results.length > 0 && (
-        <ul role="listbox" aria-label="نتیجهٔ جستجو" className="absolute top-full z-dropdown mt-stack-xs flex min-w-overlay-xs flex-col rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised">
+        <ul role="listbox" aria-label="نتیجهٔ جستجو" className={`absolute top-full z-dropdown mt-stack-xs flex flex-col rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised ${ownRow ? 'w-full' : 'min-w-overlay-xs'}`}>
           {results.map((r) => <li key={r.id} role="presentation"><button type="button" role="option" aria-selected="false" className="body-sm w-full rounded-control-sm px-inset-sm py-inset-xs text-start text-text-default hover:bg-bg-neutral-subtle" onClick={() => { goTo(r.id); setQuery(''); setSearchOpen(false); }}>{r.label}</button></li>)}
         </ul>
       )}
@@ -997,7 +1000,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           ...moreItems,
         ]} />
       </div>
-      {searchOpen && search}
+      {searchOpen && searchBox(true)}
       {rotateHint && (
         <div role="note" data-testid="canvas-rotate-hint" className="flex items-center justify-between gap-inline-sm">
           <p className="body-sm text-text-subtle">گوشی را افقی کن تا ستون‌های بیشتری جا شود.</p>
@@ -1027,13 +1030,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           ]} />
         </span>
       </div>
-      {searchOpen && search}
+      {searchOpen && searchBox(true)}
     </div>
   );
   const toolbar = compact ? compactBar : isMobile && !fullscreen ? phoneBar : (
     <div className={`flex flex-wrap items-center gap-inline-sm ${sheet ? 'order-last border-t border-border-default pt-inset-sm' : ''}`} role="toolbar" aria-label="نوار ابزار بوم" data-testid="canvas-toolbar">
       {layouts.length > 1 && <SegmentedControl label="چیدمان بوم" value={layout} onChange={(id) => { setLayout(id as CanvasLayout); clearSelection(); }} items={layouts.map((k) => ({ id: k, label: LAYOUT_FA[k] }))} />}
-      {search}
+      {searchBox(false)}
       <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
       {!lineage && (isMobile
         ? <IconButton icon="Link2" label="وصل کن" aria-pressed={connectMode} onClick={toggleConnect} />
