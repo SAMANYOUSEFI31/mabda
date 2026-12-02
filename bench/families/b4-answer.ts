@@ -74,7 +74,8 @@ export function runB4(): FamilyResult {
     ['اجارهٔ ماهانه', 'اجاره ماهانه', 'sameTitle'],
     ['برنامه‌ریزی فصل ۲', 'برنامه ریزی فصل 2', 'sameTitle'],
     ['تأمین‌کنندهٔ اصلی', 'تامین کننده اصلی', 'sameTitle'],
-    ['قیمت بستهٔ پایه', 'قیمت بستهٔ پایهٔ ماهانه', 'related'],
+    // shared title words are no longer «related» (1405/09/12): only the same slot is (the structure), so «none» is right here
+    ['قیمت بستهٔ پایه', 'قیمت بستهٔ پایهٔ ماهانه', 'none'],
     ['تصمیم در مورد ارسال برای مشتری', 'تصمیم در مورد قیمت برای فروشنده', 'none'],
     ['ساعت کاری دفتر تهران', 'لحن برند در اینستاگرام', 'none'],
   ];

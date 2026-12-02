@@ -34,8 +34,8 @@ interface Props {
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions.md §۳۸) */
   nested?: boolean;
   /** every object of the space, when `objects` is only the proposals to list: what a proposal would replace or sits next to is
-   *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after, «جایگزینی» and
-   *  «نزدیک به این از قبل داری» never appeared there */
+   *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after and «جایگزینی»
+   *  never appeared there */
   context?: ContextObject[];
 }
 
@@ -129,7 +129,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   )}
                   {!ctx.replaces && ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                      <span className="label-sm text-text-subtle">نزدیک به این از قبل داری؛ با هم می‌خوانند؟</span>
+                      <span className="label-sm text-text-subtle">برای همین جای خالی این را هم داری</span>
                       <ul className="flex flex-col gap-stack-xs">
                         {ctx.related.map((r) => (
                           <li key={r.id} className="body-sm text-text-default"><span className="label-sm">{r.title}:</span> {r.content.length > 140 ? `${r.content.slice(0, 140)}…` : r.content}</li>

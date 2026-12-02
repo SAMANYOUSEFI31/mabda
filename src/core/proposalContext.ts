@@ -6,12 +6,14 @@
  *  • `sameTitle`: a live object in the same node, of the same type, with the same title that is NOT provably the same thing («تخفیف»،
  *    «جلسه» name a kind of thing; bench B4: same title = same thing was 4 of 6 wrong). Said in a neutral line; replacing it stays her
  *    explicit choice, never the default (algorithm gates 3 and 5, 2026-12-02)
- *  • `related`:  other live objects in the same slot, or in the same node with a close title (up to 3). Display only, never acts. Two
- *    shared claim words was tried (2026-12-02) and read «تصمیم در مورد ارسال…» near «تصمیم در مورد قیمت…» (bench B4): kept as is
+ *  • `related`:  other live objects that answer the SAME slot (the template's question): a fact of the structure (up to 3). Display only.
+ *    Until 1405/09/12 it also listed objects of the same node whose titles shared 40% of their words, under «نزدیک به این از قبل
+ *    داری؛ با هم می‌خوانند؟». Removed (algorithm gates 2, 7, 10): shared title words are not closeness, the question framed a word
+ *    overlap as a consistency check — so where no box showed, «nothing to check» was read into its silence — and 0.4 was a tuned
+ *    number, not a rule. What two items provably disagree on is the contradiction engine's (contextEngine.ts), said by its evidence.
  */
 
 import type { ContextObject } from '../types';
-import { titleSimilarity } from './textDiff';
 import { normalizeFa, valueClaim } from './contextEngine';
 
 const live = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Needs Review';
@@ -28,12 +30,6 @@ export function proposalContext(proposal: ContextObject, objects: ContextObject[
   const sameClaim = claim ? titled.filter((o) => valueClaim(o.title, o.content)?.key === claim.key) : [];
   const replaces = sameSlot[0] ?? sameClaim[0];
   const sameTitle = replaces ? undefined : titled[0];
-  const scored = others
-    .filter((o) => o.id !== replaces?.id && o.id !== sameTitle?.id && o.nodeId === proposal.nodeId)
-    .map((o) => ({ o, score: titleSimilarity(o.title, proposal.title) }))
-    .filter((x) => x.score >= 0.4)
-    .sort((a, b) => b.score - a.score || a.o.id.localeCompare(b.o.id))
-    .map((x) => x.o);
-  const related = [...sameSlot.filter((o) => o.id !== replaces?.id), ...scored].filter((o, i, a) => a.findIndex((x) => x.id === o.id) === i).slice(0, maxRelated);
+  const related = sameSlot.filter((o) => o.id !== replaces?.id && o.id !== sameTitle?.id).slice(0, maxRelated);
   return { ...(replaces ? { replaces } : {}), ...(sameTitle ? { sameTitle } : {}), related };
 }
