@@ -87,7 +87,6 @@ export function extractRejected(body: string): { body: string; rejected: Array<{
 }
 
 const SAME_THOUGHT = 0.6;
-const NEAR_THOUGHT = 0.3;
 const clipT = (s: string) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
 
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
@@ -251,7 +250,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
 
 /**
  * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
- * default; else the closest thought it could close (the request's thoughts first, then all of them) → offered, off by default.
+ * default; else the closest of the request's own thoughts it could close → offered, off by default (never another thought of the space).
  * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
  * her own «درست بود» (decisions.md §۵۸), so an answer that names one is set aside with that sentence.
  */
@@ -270,8 +269,9 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const pick = (list: typeof open, min: number) => list.filter(fits).map((t) => ({ t, sc: jaccard(words, titleTokens(t.text)) }))
     .filter((x) => x.sc >= min).sort((a, b) => b.sc - a.sc || a.t.id.localeCompare(b.t.id))[0]?.t;
   const fromList = open.filter((t) => fromIds.has(t.id));
-  // the request's own thoughts: the closest one, or the only one that fits; otherwise any open thought that is clearly about the same
-  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined) ?? pick(open, NEAR_THOUGHT);
+  // only the request's own thoughts (she sent THOSE to the other tool): the closest one, or the only one that fits. Any other open
+  // thought of the space is never offered on shared words (a 30% overlap brought up unrelated thoughts; she has «Ref:» and «فکر»)
+  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined);
   return near ? { ...m, thoughtId: near.id, closesThought: false } : m;
 }
 

@@ -58,7 +58,7 @@ export const InheritNoticeList: React.FC<Props> = ({ notices, onSeen, onOpenSect
                       <ul className="flex flex-col gap-stack-xs ps-inset-md">
                         {s.overlapping.map((o) => (
                           <li key={o.id} className="body-sm flex flex-wrap items-center justify-between gap-inline-sm text-text-subtle">
-                            <span>هم‌موضوع: «{o.title}»</span>
+                            <span>«{o.title}»؛ {o.words.map((w) => `«${w}»`).join(' و ')} در هر دو</span>
                             <Button size="sm" variant="ghost" onClick={() => onOpenObject(o.id)}>باز کردن</Button>
                           </li>
                         ))}

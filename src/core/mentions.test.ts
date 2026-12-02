@@ -72,20 +72,18 @@ test('applyMention writes @«title» and moves the caret after it; a » inside a
   assert.equal(extractMentions(mentionText(weird), [weird])[0].objectId, 'w', 'what is written can be read back');
 });
 
-test('suggestLinks by topic: shared title words with a reason; never a cycle, a linked one, or a Proposed one', async () => {
-  const { suggestLinks } = await import('./mentions.ts');
-  const ob = (id: string, title: string, status = 'Confirmed') => ({ id, title, status, type: 'Decision', nodeId: 'n', content: '', version: 1 }) as never;
-  const objs = [ob('a', 'قیمت اشتراک ماهانه'), ob('b', 'تخفیف قیمت اشتراک سالانه'), ob('c', 'لحن برند'), ob('d', 'قیمت اشتراک ویژه', 'Proposed')];
-  const r = suggestLinks({ text: '', title: 'قیمت اشتراک ماهانه', selfId: 'a', objects: objs, relationships: [] });
-  assert.deepEqual(r.map((x) => x.targetId), ['b']);
-  assert.ok(r[0].because && r[0].because.includes('قیمت'));
-  const dep = { id: 'r', type: 'depends_on', sourceId: 'b', targetId: 'a' } as never;
-  assert.equal(suggestLinks({ text: '', title: 'قیمت اشتراک ماهانه', selfId: 'a', objects: objs, relationships: [dep] }).length, 0, 'b already depends on a: the reverse would be a cycle');
-});
-
-test('suggestLinks by topic also while a NEW item is written (no id yet: nothing can depend on it, so no cycle)', async () => {
+test('suggestLinks never offers a link on shared title words: only what she named with «@» (gates 4–5)', async () => {
   const { suggestLinks } = await import('./mentions.ts');
   const ob = (id: string, title: string) => ({ id, title, status: 'Confirmed', type: 'Decision', nodeId: 'n', content: '', version: 1 }) as never;
-  const r = suggestLinks({ text: '', title: 'تخفیف قیمت اشتراک دانشجویی', objects: [ob('a', 'قیمت اشتراک دانشجویی'), ob('c', 'لحن برند')], relationships: [] });
-  assert.deepEqual(r.map((x) => x.targetId), ['a']);
+  const objs = [ob('a', 'قیمت اشتراک ماهانه'), ob('b', 'تخفیف قیمت اشتراک سالانه'), ob('c', 'قیمت اشتراک دانشجویی')];
+  assert.deepEqual(suggestLinks({ text: '', title: 'تخفیف قیمت اشتراک دانشجویی', objects: objs, relationships: [] }), []);
+  assert.deepEqual(suggestLinks({ text: 'بر اساس @«قیمت اشتراک ماهانه»', title: 'تخفیف', objects: objs, relationships: [] }).map((x) => x.targetId), ['a']);
+});
+
+test('sharedTopic (the shared words the inheritance news cites): only the whole of the shorter title; siblings that share two words are not one topic', async () => {
+  assert.deepEqual((await import('./mentions.ts')).sharedTopic('قیمت', 'قیمت بستهٔ هدیه'), ['قیمت']);
+  assert.equal((await import('./mentions.ts')).sharedTopic('قیمت اشتراک ماهانه', 'قیمت بستهٔ هدیه'), null);
+  assert.equal((await import('./mentions.ts')).sharedTopic('قیمت بستهٔ ویژه', 'قیمت بستهٔ هدیه'), null);
+  for (const [a, b] of [['قیمت اشتراک ماهانه', 'قیمت اشتراک سالانه'], ['کلاس زبان سارا', 'کلاس زبان علی'], ['زمان ارسال تهران', 'زمان ارسال شهرستان'], ['هدف پس‌انداز امسال', 'هدف پس‌انداز پارسال']]) assert.equal((await import('./mentions.ts')).sharedTopic(a, b), null, `${a} / ${b}`);
+  for (const [a, b] of [['ورزش', 'ورزش صبح'], ['ساعت کاری', 'ساعت کاری پنجشنبه'], ['سفر', 'سفر شمال']]) assert.ok((await import('./mentions.ts')).sharedTopic(a, b), `${a} / ${b}`);
 });
