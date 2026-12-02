@@ -1,3 +1,4 @@
+import { keepBuildFresh } from './services/freshBuild';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -32,5 +33,7 @@ createRoot(document.getElementById('root')!).render(
 
 // installable app (PWA, decisions.md §۵۳): production only, so development never serves an old cached build
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => { /* the app works without it */ }); });
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).catch(() => { /* the app works without it */ }); });
 }
+// every open copy moves to a new deploy by itself at a quiet moment (src/services/freshBuild.ts)
+if (import.meta.env.PROD) keepBuildFresh();
