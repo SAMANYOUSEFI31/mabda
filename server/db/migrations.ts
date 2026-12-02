@@ -892,6 +892,16 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 36,
+    name: 'a password replaces the invite link',
+    up(db) {
+      // A person who set a password kept a link that still let anyone with it in, without the password (and let them set a new one
+      // without the old). From now on setting a password ends the link (server/auth/accounts.ts); this ends the ones already set.
+      // The owner can make a fresh link for someone who forgot the password («افراد آزمون» → لینک تازه).
+      db.exec("UPDATE accounts SET invite_hash = NULL WHERE role = 'tester' AND password_hash IS NOT NULL");
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

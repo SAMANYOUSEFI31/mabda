@@ -54,7 +54,7 @@ if (restoreAfterOpen) {
 const backupDir = backupDirFor(DEFAULT_DB_PATH);
 const stopBackups = process.env.NODE_ENV === 'production' || process.env.MABDA_BACKUP_DIR ? scheduleDailyBackups(db, backupDir) : () => {};
 const publicOrigin = process.env.MABDA_PUBLIC_URL?.trim() || undefined;
-const { app, aiSessions } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
+const { app, aiSessions, errors } = createApp(db, { auth, backupDir, publicOrigin, proxyHops: proxyHopsFrom(process.env.MABDA_PROXY_HOPS), signIn: signInOptionsFromEnv(process.env, smsFromEnv(process.env)) });
 console.log(`[auth] ${auth.mode === 'invite' ? `sign-in on: invite links + phone and password (sign-up ${signInOptionsFromEnv(process.env).signup ? 'open' : 'closed'}, SMS ${smsFromEnv(process.env) ? 'on' : 'off'})` : 'local mode: one person on this computer'}`);
 
 /** At start-up, verify the configured model ids against the managed key's model list. Never guesses. */
@@ -75,6 +75,17 @@ async function verifyManagedModels() {
     console.warn('[ai] could not verify models:', (e as Error).message);
   }
 }
+
+// A fault outside any request (a timer, a promise nobody waited on) used to print a stack, or end the process, and reach nobody.
+// Now it is one line in the host's log and a report the owner sees in «افراد آزمون», like a fault inside a request. An uncaught
+// exception still ends the process (Node's own advice: its state is unknown) and the host starts it again.
+const reportFault = (kind: string, err: unknown) => {
+  const e = err as { name?: string; message?: string; stack?: string };
+  console.error(`[${kind}] ${e?.name ?? 'Error'}: ${e?.message ?? String(err)}`);
+  try { errors.record('server', 'server', { name: e?.name, message: e?.message, stack: e?.stack, path: `/${kind}` }); } catch { /* the database may be the fault */ }
+};
+process.on('unhandledRejection', (err) => reportFault('unhandled-rejection', err));
+process.on('uncaughtException', (err) => { reportFault('uncaught-exception', err); process.exit(1); });
 
 // Development mode with Vite middlewares OR Production static serving
 async function startServer() {

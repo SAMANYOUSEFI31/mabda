@@ -2,6 +2,7 @@
  * Who is signed in (server/auth/http.ts). In the local mode there is always one person; in the invite mode a person signs in by
  * opening their personal link (`/#join=<code>`): the code is exchanged for a cookie once, then removed from the address bar.
  */
+import { placeError } from '../core/formErrors';
 import { deadline } from './deadline';
 
 export type SessionRole = 'owner' | 'tester' | 'local';
@@ -19,6 +20,11 @@ export const SIGNED_OUT_EVENT = 'mabda:signed-out';
 
 export class SessionError extends Error {
   constructor(message: string, public readonly kind: 'invalid_link' | 'network' | 'server', public readonly code?: string, public readonly field?: string) { super(message); }
+}
+
+/** a refused request's message on the form: on its field if that field is showing, else under the form (src/core/formErrors.ts) */
+export function errorPlace<F extends string>(e: unknown, shown: readonly F[]): Partial<Record<F | 'form', string>> {
+  return placeError(e instanceof SessionError ? e.field : undefined, e instanceof Error ? e.message : String(e), shown);
 }
 
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {

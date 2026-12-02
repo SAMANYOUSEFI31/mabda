@@ -60,3 +60,18 @@ export const PHONE_MESSAGES: Record<Exclude<PhoneResult, { ok: true }>['reason']
   not_mobile: 'این شمارهٔ موبایل نیست.',
   invalid: 'این شماره درست نیست.',
 };
+
+/**
+ * Can an SMS code prove this number? Only with SMS on, and only for an Iranian mobile: server/auth/sms.ts sends nowhere else
+ * (an international SMS costs many times more and is the usual target of «SMS pumping»). Everywhere else the number is taken as
+ * typed, exactly as when SMS is off. ONE rule for the server and both forms, so a form never hides a code the server asks for.
+ */
+export const smsReaches = (sms: boolean, e164: string): boolean => sms && /^\+989\d{9}$/.test(e164);
+
+/**
+ * Does adding this number to an account need a code? Only a number new to the account, and only where SMS reaches. A number the
+ * account already has (even one typed before SMS was switched on) is not proven again to change the password: the code proves
+ * that a number belongs to the person, and a new password does not change whose number it is. (A forgotten password still goes
+ * through a code, «فراموشی رمز», which proves the number then.)
+ */
+export const numberNeedsCode = (o: { sms: boolean; e164: string; current?: string | null }): boolean => smsReaches(o.sms, o.e164) && o.e164 !== (o.current ?? undefined);

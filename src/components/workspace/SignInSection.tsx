@@ -8,9 +8,9 @@
  */
 import { useEffect, useState } from 'react';
 import { Button, PasswordField, TextField, toFaDigits } from '../../ui';
-import { SessionError, sessionApi } from '../../services/session';
+import { errorPlace, sessionApi } from '../../services/session';
 import type { SessionInfo } from '../../services/session';
-import { displayPhone, normalizePhone, PHONE_MESSAGES } from '../../core/phone';
+import { displayPhone, normalizePhone, numberNeedsCode, PHONE_MESSAGES } from '../../core/phone';
 import { passwordProblem } from '../../core/passwordRules';
 
 type Field = 'phone' | 'password' | 'currentPassword' | 'code';
@@ -32,13 +32,12 @@ export function SignInSection({ session, onSession }: { session: SessionInfo; on
   const [others, setOthers] = useState<'idle' | 'busy' | string>('idle');
   useEffect(() => { if (!open) { setCurrent(''); setPassword(''); setCode(''); setCodeSent(false); setErrors({}); } }, [open]);
 
-  const fail = (e: unknown) => {
-    const f = e instanceof SessionError ? e.field : undefined;
-    setErrors({ [f === 'phone' || f === 'password' || f === 'currentPassword' || f === 'code' ? f : 'form']: e instanceof Error ? e.message : String(e) });
-  };
   const p = normalizePhone(phone);
-  // a code proves a new number (SMS on, Iranian numbers): asked once the number is new or not proven yet
-  const needsCode = sms && p.ok && p.iran && (p.e164 !== user.phone || !user.hasPassword);
+  // a code proves a number new to this account (SMS on, Iranian numbers): the server's own rule, src/core/phone.ts
+  const needsCode = p.ok && numberNeedsCode({ sms, e164: p.e164, current: user.phone });
+  // a refusal goes on its field when that field is on the form now, otherwise under the form (never on a hidden field)
+  const shown: Field[] = ['phone', 'password', ...(needsCode ? ['code' as const] : []), ...(askCurrent ? ['currentPassword' as const] : [])];
+  const fail = (e: unknown) => setErrors(errorPlace(e, shown));
 
   const save = async () => {
     const missing: Partial<Record<Field, string>> = {};

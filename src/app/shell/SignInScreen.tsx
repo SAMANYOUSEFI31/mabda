@@ -13,20 +13,15 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, BrandMark, Button, PasswordField, TextField, toFaDigits } from '../../ui';
-import { SessionError, inviteCodeFrom, sessionApi } from '../../services/session';
+import { SessionError, errorPlace, inviteCodeFrom, sessionApi } from '../../services/session';
 import type { SessionInfo } from '../../services/session';
-import { displayPhone, normalizePhone, PHONE_MESSAGES } from '../../core/phone';
+import { displayPhone, normalizePhone, PHONE_MESSAGES, smsReaches } from '../../core/phone';
 import { passwordProblem } from '../../core/passwordRules';
 
 type Step = 'phone' | 'password' | 'signup' | 'reset' | 'link';
 type Field = 'phone' | 'password' | 'code' | 'name' | 'link';
 type Errors = Partial<Record<Field | 'form', string>>;
 
-const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const fieldOf = (e: unknown): Field | 'form' => {
-  const f = e instanceof SessionError ? e.field : undefined;
-  return f === 'phone' || f === 'password' || f === 'code' || f === 'name' || f === 'link' ? f : 'form';
-};
 
 export function SignInScreen({ reason, options, onIn }: {
   reason?: 'invalid_link' | 'signed_out';
@@ -64,9 +59,14 @@ export function SignInScreen({ reason, options, onIn }: {
   };
   useEffect(() => () => otpAbort.current?.abort(), []);
 
-  const run = async (fn: () => Promise<void>) => {
+  // a code where SMS reaches this number (src/core/phone.ts: Iranian mobiles); a number from abroad goes on as with SMS off
+  const withCode = smsReaches(options.sms, phone);
+  // the fields on screen at each step: a refusal goes on its field only if that field is showing, otherwise under the form
+  const shownOn = (st: Step): Field[] => st === 'phone' ? ['phone'] : st === 'link' ? ['link'] : st === 'password' ? ['password']
+    : [...(withCode ? ['code' as const] : []), ...(st === 'signup' ? ['name' as const] : []), 'password'];
+  const run = async (fn: () => Promise<void>, at: Step = step) => {
     setBusy(true); setErrors({});
-    try { await fn(); } catch (e) { setErrors({ [fieldOf(e)]: messageOf(e) }); } finally { setBusy(false); }
+    try { await fn(); } catch (e) { setErrors(errorPlace(e, shownOn(at))); } finally { setBusy(false); }
   };
 
   const sendCode = (purpose: 'signup' | 'reset', to = phone) => run(async () => {
@@ -84,9 +84,10 @@ export function SignInScreen({ reason, options, onIn }: {
       if (r.exists) { setStep('password'); return; }
       if (!options.signup) { setErrors({ phone: 'با این شماره حسابی نیست، و ثبت‌نام فعلاً بسته است.' }); return; }
       setStep('signup');
-      if (options.sms) {
+      if (smsReaches(options.sms, r.phone)) {
+        // the code field is on screen now: a failed send says so on it (anything else, under the form)
         try { const s = await sessionApi.sendCode(r.phone, 'signup'); setResendIn(s.resendSeconds); setCode(''); listenForCode(); }
-        catch (e) { setErrors({ [fieldOf(e) === 'form' ? 'code' : fieldOf(e)]: messageOf(e) }); }
+        catch (e) { const at = errorPlace(e, ['code']); setErrors(at.form ? { code: at.form } : at); }
       }
     });
   };
@@ -106,12 +107,12 @@ export function SignInScreen({ reason, options, onIn }: {
       return void run(async () => onIn(await sessionApi.login(phone, password)));
     }
     const missing: Errors = {};
-    if (options.sms && !code.trim()) missing.code = 'کدی را که پیامک شد بنویس.';
+    if (withCode && !code.trim()) missing.code = 'کدی را که پیامک شد بنویس.';
     if (step === 'signup' && !name.trim()) missing.name = 'نامت را بنویس.';
     const weak = passwordProblem(password, phone);
     if (weak) missing.password = weak;
     if (Object.keys(missing).length) { setErrors(missing); return; }
-    if (step === 'signup') return void run(async () => onIn(await sessionApi.signUp({ phone, name, password, ...(options.sms ? { code } : {}) })));
+    if (step === 'signup') return void run(async () => onIn(await sessionApi.signUp({ phone, name, password, ...(withCode ? { code } : {}) })));
     return void run(async () => onIn(await sessionApi.reset({ phone, code, password })));
   };
 
@@ -153,19 +154,19 @@ export function SignInScreen({ reason, options, onIn }: {
             />
           )}
 
-          {(step === 'signup' || step === 'reset') && options.sms && (
+          {(step === 'signup' || step === 'reset') && withCode && (
             <TextField
               label="کد پیامک‌شده" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={8} autoFocus
               value={code} error={errors.code} onChange={(e) => { setCode(e.target.value); if (errors.code) setErrors({}); }}
               hint={resendIn > 0 ? `کد تازه تا ${toFaDigits(resendIn)} ثانیهٔ دیگر` : undefined}
             />
           )}
-          {(step === 'signup' || step === 'reset') && options.sms && resendIn <= 0 && (
+          {(step === 'signup' || step === 'reset') && withCode && resendIn <= 0 && (
             <div><Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void sendCode(step === 'reset' ? 'reset' : 'signup')}>کد تازه</Button></div>
           )}
 
           {step === 'signup' && (
-            <TextField label="نام" name="name" autoComplete="name" personal maxLength={60} autoFocus={!options.sms} value={name} error={errors.name}
+            <TextField label="نام" name="name" autoComplete="name" personal maxLength={60} autoFocus={!withCode} value={name} error={errors.name}
               onChange={(e) => { setName(e.target.value); if (errors.name) setErrors({}); }} />
           )}
 
@@ -189,7 +190,7 @@ export function SignInScreen({ reason, options, onIn }: {
         <div className="flex flex-col items-start gap-stack-xs">
           {step === 'phone' && <Button size="sm" variant="ghost" iconStart="Link2" onClick={() => { setStep('link'); setErrors({}); }}>لینک دعوت دارم</Button>}
           {step === 'link' && <Button size="sm" variant="ghost" onClick={back}>ورود با شماره</Button>}
-          {step === 'password' && (options.sms
+          {step === 'password' && (withCode
             ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => { setStep('reset'); setPassword(''); void sendCode('reset'); }}>فراموشی رمز</Button>
             : forgot
               ? <p className="body-sm text-text-subtle">از کسی که مبدأ را برایت فرستاده لینک ورود بخواه. با آن وارد شو و در «حساب و داده‌ها» رمز تازه بگذار.</p>

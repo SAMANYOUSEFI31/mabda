@@ -19,7 +19,7 @@ export const CHUNKER_VERSION = 3;
 export interface Chunk { index: number; text: string; tokens: number }
 
 const HEADING = /^\s{0,3}(#{1,6})\s+\S/;
-const BULLET = /^\s*(?:[-*•·]|\d+[.)]|[۰-۹]+[.)])\s+\S/;
+const BULLET = /^\s*(?:[-*•·]|[\d۰-۹٠-٩]+[.)])\s+\S/;
 
 /**
  * پنجرهٔ نویسه که از ابتدا شروع می‌شود و در نیمهٔ دوم پنجره می‌بُرد، به ترتیب ترجیح: پایان خط یا جمله (. ؟ ? ! ؛ ;)،

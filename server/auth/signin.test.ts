@@ -126,12 +126,13 @@ test('a person who came with an invite link adds a phone and a password to the S
     assert.equal(added.json.user.id, id);
     assert.equal(added.json.user.hasPassword, true);
 
-    // a new device: phone + password reach the same account and the same spaces; the old link still works too
+    // a new device: phone + password reach the same account and the same spaces; the old link no longer does (a password replaces
+    // it: a link in a chat must not stay a way in without the password; the owner can make a fresh one)
     const phone = t.browser();
     const r = await phone.call('POST', '/auth/login', { phone: '09125551234', password: PW });
     assert.equal(r.json.user.id, id);
     assert.deepEqual((await phone.call('GET', '/workspaces')).json, spaces);
-    assert.equal((await t.browser().call('POST', '/join', { code: link.split('#join=')[1] })).json.user.id, id);
+    assert.equal((await t.browser().call('POST', '/join', { code: link.split('#join=')[1] })).status, 401);
 
     // the owner sees the number masked and nothing of the password
     const people = (await owner.call('GET', '/owner/people')).json.people;

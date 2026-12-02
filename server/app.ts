@@ -1,5 +1,5 @@
 import express from 'express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import type { SqlLike } from './db/sql/types.ts';
 import { adminEnabled, createAiRouter } from './ai/routes.ts';
 import type { AiService } from './ai/service.ts';
@@ -112,6 +112,17 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   /** Health check (does not call any model). */
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ status: 'ok', managedAi: ai.sessions.managedEnabled, timestamp: new Date().toISOString() });
+  });
+
+  // the last catch for every other route under /api (sign-in, owner tools, AI, health): a fault there was answered by Express's
+  // default page (HTML, a stack in development) and reached nobody. Now it is reported like a data-route fault and answered in
+  // the app's own shape. A malformed or too-large body is the sender's mistake (4xx), not a fault.
+  app.use('/api', (err: unknown, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
+    const status = Number((err as { status?: number; statusCode?: number })?.status ?? (err as { statusCode?: number })?.statusCode);
+    if (status >= 400 && status < 500) return void res.status(status).json({ error: { code: 'bad_request', message: 'درخواست درست نبود.' } });
+    onServerError(req, err);
+    res.status(500).json({ error: { code: 'internal', message: 'انجام نشد؛ مشکلی در سرور پیش آمد و گزارشش ثبت شد. دوباره امتحان کن.', retryable: true } });
   });
 
   return { app, repo, files, aiSessions: ai.sessions, accounts, errors, activity };

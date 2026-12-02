@@ -18,10 +18,18 @@ function currentBuild(): string | null {
   return s ? buildOf(s.getAttribute('src') ?? '') : null;
 }
 
+/** input types a person types text into (not buttons, boxes, colours, files, dates picked from a calendar or ranges) */
+const TEXT_INPUTS = new Set(['text', 'search', 'tel', 'url', 'email', 'number', 'password', '']);
+
 function pageState() {
   const a = document.activeElement as HTMLElement | null;
   const editing = Boolean(a && (a.isContentEditable || a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !['button', 'checkbox', 'radio'].includes((a as HTMLInputElement).type))));
-  const unsavedText = [...document.querySelectorAll<HTMLTextAreaElement>('textarea')].some((t) => t.value.trim() !== '')
+  // written text waiting = ANY editable field holding text, whatever its tag: a one-line field (a name, a title, a number, a search)
+  // loses its text on a reload as surely as a textarea does. Read-only and disabled fields hold nothing of hers. (Whether the text is
+  // already saved cannot be told from the page, so a field with text always waits: a reload that waits loses nothing.)
+  const fields = [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('textarea, input')]
+    .filter((f) => !f.readOnly && !f.disabled && (f.tagName === 'TEXTAREA' || TEXT_INPUTS.has((f as HTMLInputElement).type)));
+  const unsavedText = fields.some((f) => f.value.trim() !== '')
     || [...document.querySelectorAll<HTMLElement>('[contenteditable="true"]')].some((e) => (e.textContent ?? '').trim() !== '');
   return { dialogOpen: dialogOpen(), editing, unsavedText };
 }
