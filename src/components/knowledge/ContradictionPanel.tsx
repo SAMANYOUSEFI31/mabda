@@ -161,7 +161,7 @@ const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props[
   const everyone = g.pairs.length === (n * (n - 1)) / 2;
   const reasons = [...new Set(g.pairs.map((c) => c.reason))];
   const reason = g.pairs.every((c) => c.reason.startsWith(NUMBER_REASON_LEAD))
-    ? `${formatNumber(n)} مورد دربارهٔ یک موضوع عدد متفاوت دارند.`
+    ? `${formatNumber(n)} مورد یک چیز را با عددهای متفاوت گفته‌اند.`
     : reasons.length === 1 ? reasons[0] : `${formatNumber(n)} مورد با هم نمی‌خوانند.`;
   const keep = async (id: string) => { setBusy(id); try { await onKeep(pairsOf(g, id), id); } finally { setBusy(null); } };
   return (

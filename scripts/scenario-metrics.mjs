@@ -74,8 +74,8 @@ try {
     await page.keyboard.press('Control+k'); await page.keyboard.type('سفارش هفتگی'); await page.waitForTimeout(600); await page.keyboard.press('Enter');
     const md = page.getByTestId('monitor-panel');
     await md.waitFor();
-    assert.equal(await md.locator('svg[role=img]').count(), 1, 'one chart: the history of this truth\'s number');
-    assert.ok((await md.locator('svg[role=img] line[stroke-dasharray="3 3"]').count()) >= 1, 'the decision that expects something of this number is a strong vertical line');
+    assert.equal(await md.getByTestId('metric-chart').locator('svg').count(), 1, 'one chart: the history of this truth\'s number');
+    assert.ok((await md.getByTestId('metric-chart').locator('line[stroke-dasharray="3 3"]').count()) >= 1, 'the decision that expects something of this number is a strong vertical line');
     await md.getByText(/پس از «کانال اصلی تبلیغ»: از ۹۵ سفارش به ۱۱۲ سفارش/).waitFor();
     const text = await md.innerText();
     assert.doesNotMatch(text, CAUSAL, 'no sentence claims a cause');
