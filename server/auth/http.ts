@@ -94,7 +94,13 @@ export function rateLimit(opts: { windowMs: number; max: number; key: (req: Requ
     const k = opts.key(req);
     const h = hits.get(k);
     if (!h || t - h.start >= opts.windowMs) { hits.set(k, { start: t, n: 1 }); if (hits.size > 5000) hits.clear(); return next(); }
-    if (++h.n > opts.max) return void res.status(429).json({ error: { code: 'rate_limited', message: 'تعداد تلاش‌ها زیاد بود. چند دقیقهٔ دیگر دوباره امتحان کن.' } });
+    if (++h.n > opts.max) {
+      // one line in the host's log the first time a sender passes a limit in a window (not one per refused request): how often
+      // the number check (/api/auth/phone) or a sign-in route is hammered is visible in the logs. The sender is a short hash, not
+      // the address.
+      if (h.n === opts.max + 1) console.warn(`[rate-limit] ${req.method} ${req.baseUrl}${req.path} over ${opts.max}/${Math.round(opts.windowMs / 60_000)}min from ${sha256(k).slice(0, 8)}`);
+      return void res.status(429).json({ error: { code: 'rate_limited', message: 'تعداد تلاش‌ها زیاد بود. چند دقیقهٔ دیگر دوباره امتحان کن.' } });
+    }
     next();
   };
 }

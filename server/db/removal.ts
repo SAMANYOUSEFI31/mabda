@@ -220,6 +220,18 @@ export function restoreTarget(repo: Repo, s: Scope, nodeId: string): string {
 }
 
 /**
+ * The status archived knowledge comes back with, on EVERY way back («برگردان», the undo of a section removal): the one it had
+ * (default: confirmed), unless a newer truth now holds the same slot; then it comes back as a suggestion, since two truths for one
+ * slot is not a restore, it is a contradiction.
+ */
+function comeBackStatus(repo: Repo, s: Scope, o: ContextObject, had: string | undefined): { status: ContextObject['status']; slotTaken: boolean } {
+  let status = (['Confirmed', 'Proposed', 'Needs Review'].includes(had ?? '') ? had : 'Confirmed') as ContextObject['status'];
+  const slotTaken = !!o.slotKey && repo.listObjects(s).some((x) => x.id !== o.id && x.slotKey === o.slotKey && (x.status === 'Confirmed' || x.status === 'Needs Review'));
+  if (slotTaken && status !== 'Proposed') status = 'Proposed';
+  return { status, slotTaken };
+}
+
+/**
  * «برگردان»: the knowledge comes back with the status it had before it was archived (default: confirmed); into its section if that
  * still exists, else into the place she picked (or the nearest living section above it). If a newer truth now holds the same slot,
  * it comes back as a suggestion: two truths for one slot is not a restore, it is a contradiction.
@@ -230,9 +242,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   if (o.status !== 'Archived') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
   const nodes = repo.listNodes(s);
   const before = repo.listChanges(s, { objectId: id }).filter((c) => c.kind === 'archived' || c.kind === 'status_changed' || c.kind === 'proposal_rejected').map((c) => (c.before?.status as string | undefined)).filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded').pop();
-  let status = (['Confirmed', 'Proposed', 'Needs Review'].includes(before ?? '') ? before : 'Confirmed') as ContextObject['status'];
-  const slotTaken = !!o.slotKey && repo.listObjects(s).some((x) => x.id !== id && x.slotKey === o.slotKey && (x.status === 'Confirmed' || x.status === 'Needs Review'));
-  if (slotTaken && status !== 'Proposed') status = 'Proposed';
+  const { status, slotTaken } = comeBackStatus(repo, s, o, before);
   const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);
   return repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason: slotTaken ? 'از بایگانی برگشت؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'از بایگانی برگشت' });
 }
@@ -297,6 +307,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; repo.db.prepare('UPDATE thoughts SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
+      if (plan.target) repo.logThoughtMoves(s, Object.entries(batch.thoughts).map(([tid, from]) => ({ id: tid, from, to: plan.target! })));
       for (const x of files.filter((x) => x.nodeId && ownNodes.has(x.nodeId))) { batch.files[x.id] = x.nodeId!; repo.db.prepare('UPDATE files SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const smp of repo.listSampleObjects(s).filter((x) => ownNodes.has(x.nodeId))) { batch.samples.push(smp as unknown as Record<string, unknown>); }
       repo.deleteSamples(s, [...ownNodes]);
@@ -329,18 +340,29 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
     const exists = (id?: string) => !!id && (have.has(id) || b.nodes.some((n) => n.id === id));
     for (const n of b.nodes) ins.run(n.id, s.userId, s.workspaceId, exists(n.parentId) ? n.parentId : null, n.label, n.description, n.order);
     // only what is still where the removal put it comes back: a later move of hers is a newer decision than this undo
-    const back = (table: 'context_objects' | 'notes' | 'thoughts' | 'files', map: Record<string, string>) => {
-      if (!b.target) return;
-      for (const [id, nodeId] of Object.entries(map)) repo.db.prepare(`UPDATE ${table} SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ? AND node_id = ?`).run(nodeId, id, s.workspaceId, s.userId, b.target);
+    const back = (table: 'context_objects' | 'notes' | 'thoughts' | 'files', map: Record<string, string>): string[] => {
+      if (!b.target) return [];
+      const moved: string[] = [];
+      for (const [id, nodeId] of Object.entries(map)) if (repo.db.prepare(`UPDATE ${table} SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ? AND node_id = ?`).run(nodeId, id, s.workspaceId, s.userId, b.target).changes) moved.push(id);
+      return moved;
     };
-    back('context_objects', b.mode === 'move' ? b.objects : {});
+    // what moves back is written down like any other move: knowledge gets its Change, a thought its «moved» event
+    for (const id of back('context_objects', b.mode === 'move' ? b.objects : {})) {
+      const o = repo.getObjectAny(s, id);
+      if (o) repo.recordChange(s, { objectId: id, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { nodeId: b.target }, after: { nodeId: b.objects[id] } });
+    }
     back('notes', b.notes);
-    back('thoughts', b.thoughts ?? {});
+    repo.logThoughtMoves(s, back('thoughts', b.thoughts ?? {}).map((id) => ({ id, from: b.target!, to: b.thoughts[id] })));
     back('files', b.files);
-    for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id);
+    // a child section goes back under the removed one only if it is still where the removal put it (a later move of hers is newer)
+    for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ? AND parent_id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id, b.target ?? '');
     for (const [oid, status] of Object.entries(b.archived)) {
       const cur = repo.getObjectAny(s, oid);
-      if (cur && cur.status === 'Archived') repo.updateObject(s, oid, { status: status as ContextObject['status'] }, { actor: 'user', reason: 'حذف بخش برگردانده شد' });
+      // the same way back as «برگردان»: a newer truth on the same slot makes it a suggestion, never a second truth
+      if (cur && cur.status === 'Archived') {
+        const r = comeBackStatus(repo, s, cur, status);
+        repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
+      }
     }
     for (const smp of b.samples) repo.createSample(s, smp as never);
     repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` } });

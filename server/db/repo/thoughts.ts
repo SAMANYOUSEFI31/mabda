@@ -523,6 +523,12 @@ export const thoughtsMethods = {
     return { thought: this.getThought(s, id)!, note };
   },
 
+  /** thoughts that changed section by a step on something else (a section removed, or its removal undone): each gets its «moved» event */
+  logThoughtMoves(this: Repo, s: Scope, moves: Array<{ id: string; from: string; to: string }>, at: string = now()): void {
+    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
+    for (const m of moves) if (m.from !== m.to) ev.run(newId('th_ev'), m.id, s.userId, s.workspaceId, 'moved', m.from, m.to, 'user', at);
+  },
+
   /** one thought to another section (a contradiction «هر دو درست‌اند؛ بخش‌ها را جدا کن» on an assumption), with its «moved» event */
   moveThoughtToNode(this: Repo, s: Scope, id: string, nodeId: string): Thought {
     const cur = this.getThought(s, id);

@@ -12,7 +12,7 @@ import { aboutOf, stripAbout } from './thoughtAbout';
 
 export interface DecisionOption { /** 0-based line of the note */ line: number; /** the sentence, without its @-names */ title: string; /** the whole line text (with @-names) */ text: string; restsOn: string[] }
 
-const OPTION = /^[\s‌‏]*(?:[-*•–—]|گزینه\s*[\d۰-۹]*\s*[:：])\s*/;
+const OPTION = /^[\s‌‏]*(?:[-*•–—]|گزینه\s*[\d۰-۹٠-٩]*\s*[:：])\s*/;
 
 /** the option lines directly under line `line` (stops at a blank line or the next non-option line) */
 export function optionsOf(content: string, line: number, objects: ContextObject[], nodes: TreeNode[]): DecisionOption[] {

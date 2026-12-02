@@ -281,7 +281,7 @@ export const objectsMethods = {
       const t = now();
       const created: ContextObject = { id: newId('ctx'), workspaceId: s.workspaceId, type: input.type, status: input.status ?? 'Confirmed', provenance: input.provenance, title: input.title.trim(), content: input.content, nodeId: input.nodeId, version: old.version + 1, ...((input.slotKey ?? old.slotKey) ? { slotKey: (input.slotKey ?? old.slotKey)! } : {}), ...scopeFields({ reach: input.reach ?? old.reach, validUntil: input.validUntil ?? old.validUntil }), ...thinkingFields({ type: input.type, assumption: input.assumption ?? old.assumption, reviewBy: input.reviewBy ?? old.reviewBy, record: input.record ?? old.record }), ...(cleanFacets(input.facets ?? old.facets) ? { facets: cleanFacets(input.facets ?? old.facets) } : {}), ...(canHaveExamples({ type: input.type, reach: input.reach ?? old.reach }) && cleanExamples(input.examples ?? old.examples) ? { examples: cleanExamples(input.examples ?? old.examples) } : {}), createdAt: t, updatedAt: t };
       this.insertObject(s, created);
-      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(created.id, t, oldId, s.workspaceId, s.userId);
+      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, draft=NULL, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(created.id, t, oldId, s.workspaceId, s.userId);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)')
         .run(newId('rel'), s.userId, s.workspaceId, created.id, oldId, 'supersedes', t);
       this.carryDependencies(s, oldId, created.id);
@@ -334,7 +334,8 @@ export const objectsMethods = {
     if (loser.status === 'Archived' || winner.status === 'Archived') throw new RepoError('invalid', 'یکی از این دو بایگانی شده است؛ اول آن را برگردان.');
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
       const t = now();
-      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(winnerId, t, loserId, s.workspaceId, s.userId);
+      // a replaced item's waiting draft ends with it, on every way of replacing (as updateObject does for «Superseded»/«Archived»)
+      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, draft=NULL, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(winnerId, t, loserId, s.workspaceId, s.userId);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, winnerId, loserId, 'supersedes', t);
       this.carryDependencies(s, loserId, winnerId);
       this.carryMonitor(s, loserId, winnerId);

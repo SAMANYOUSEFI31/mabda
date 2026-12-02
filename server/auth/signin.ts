@@ -15,7 +15,7 @@
  */
 import express from 'express';
 import type { Request, RequestHandler, Response } from 'express';
-import { normalizePhone, PHONE_MESSAGES } from '../../src/core/phone.ts';
+import { normalizePhone, numberNeedsCode, PHONE_MESSAGES, smsReaches } from '../../src/core/phone.ts';
 import type { Accounts, CodePurpose, SessionVia } from './accounts.ts';
 import { AuthError } from './accounts.ts';
 import { hashPassword, passwordProblem, verifyPassword } from './password.ts';
@@ -84,9 +84,15 @@ export function installSignIn(app: express.Express, deps: {
     if (wait) return tooMany(wait);
     const issued = accounts.issueCode(e164, purpose);
     if ('waitSeconds' in issued) return { status: 429, code: 'code_wait', message: `کد را چند لحظه پیش فرستادیم. ${new Intl.NumberFormat('fa-IR').format(issued.waitSeconds)} ثانیهٔ دیگر می‌شود دوباره خواست.` };
-    codesPerNumber.fail(e164);
+    // the hourly allowance and the minute's wait count codes the provider took, not tries that failed on the way: «دوباره امتحان
+    // کن» must be possible right away (the code stays valid in case the message went out after all; a new one replaces it)
     try { await options.sms.sendCode(e164, issued.code); }
-    catch { return { status: 502, code: 'sms_failed', message: 'پیامک فرستاده نشد. چند لحظهٔ دیگر دوباره امتحان کن.' }; }
+    catch (e) {
+      accounts.allowResend(e164, purpose);
+      console.warn(`[sms] send failed (${purpose}): ${(e as Error).message}`);
+      return { status: 502, code: 'sms_failed', message: 'پیامک فرستاده نشد. چند لحظهٔ دیگر دوباره امتحان کن.' };
+    }
+    codesPerNumber.fail(e164);
     return { sent: true, resendSeconds: 60 };
   };
   const codeOk = (e164: string, purpose: CodePurpose, code: unknown): Fail | undefined => {
@@ -156,8 +162,10 @@ export function installSignIn(app: express.Express, deps: {
       const problem = passwordProblem(pw, p.e164);
       if (problem) return send(res, { status: 400, code: 'weak_password', message: problem, field: 'password' });
       if (accounts.byPhone(p.e164)) return send(res, { status: 409, code: 'taken', message: 'با این شماره حسابی هست. وارد شو.', field: 'phone' });
-      if (options.sms) { const bad = codeOk(p.e164, 'signup', req.body?.code); if (bad) return send(res, bad); }
-      const a = accounts.signUp({ name, phone: p.e164, passwordHash: await hashPassword(pw), verified: !!options.sms });
+      // a code where SMS reaches (src/core/phone.ts → smsReaches); a number from abroad is taken as typed, as with SMS off
+      const proves = smsReaches(!!options.sms, p.e164);
+      if (proves) { const bad = codeOk(p.e164, 'signup', req.body?.code); if (bad) return send(res, bad); }
+      const a = accounts.signUp({ name, phone: p.e164, passwordHash: await hashPassword(pw), verified: proves });
       deps.startSession(req, res, a.id, 'password');
     } catch (e) {
       if (e instanceof AuthError) return send(res, { status: e.code === 'taken' ? 409 : 400, code: e.code, message: e.message });
@@ -173,6 +181,7 @@ export function installSignIn(app: express.Express, deps: {
       if (isFail(p)) return send(res, p);
       const a = accounts.byPhone(p.e164);
       if (!a || a.disabledAt) return send(res, { status: 404, code: 'no_account', message: 'با این شماره حسابی نیست.', field: 'phone' });
+      if (!smsReaches(true, p.e164)) return send(res, { status: 400, code: 'sms_iran_only', message: 'کد فقط به شمارهٔ ایران فرستاده می‌شود.', field: 'phone' });
       const pw = str(req.body?.password, 1000);
       const problem = passwordProblem(pw, p.e164);
       if (problem) return send(res, { status: 400, code: 'weak_password', message: problem, field: 'password' });
@@ -230,14 +239,17 @@ export function installSignIn(app: express.Express, deps: {
           if (problem) return send(res, { status: 400, code: 'weak_password', message: problem, field: 'password' });
           const other = accounts.byPhone(p.e164);
           if (other && other.id !== id) return send(res, { status: 409, code: 'taken', message: 'این شماره برای حساب دیگری است.', field: 'phone' });
-          const newNumber = before.phone !== p.e164 || !before.phoneVerified;
+          // the same rule as the form (src/core/phone.ts → numberNeedsCode): a code for a number new to this account, where SMS reaches
           let verified = false;
-          if (options.sms && newNumber && p.iran) { const bad = codeOk(p.e164, 'attach', req.body?.code); if (bad) return send(res, bad); verified = true; }
+          if (numberNeedsCode({ sms: !!options.sms, e164: p.e164, current: before.phone })) { const bad = codeOk(p.e164, 'attach', req.body?.code); if (bad) return send(res, bad); verified = true; }
           accounts.setCredentials(id, { phone: p.e164, passwordHash: await hashPassword(pw), verified });
           // a new password ends every other sign-in of this person (whoever knew the old one is out)
           if (before.hasPassword) accounts.endOtherSessions(id, deps.sessionToken(req));
+          // with a password, this device is now a password sign-in: the next change asks for it (the link's «without the old one» was
+          // for getting back in once, not for good)
+          accounts.setSessionVia(deps.sessionToken(req), 'password');
           const a = accounts.get(id)!;
-          req.mabdaUser = { ...req.mabdaUser!, phone: a.phone, hasPassword: a.hasPassword };
+          req.mabdaUser = { ...req.mabdaUser!, phone: a.phone, hasPassword: a.hasPassword, signedInWith: 'password' };
           res.json(sessionBody(req));
         } catch (e) {
           if (e instanceof AuthError) return send(res, { status: e.code === 'taken' ? 409 : 400, code: e.code, message: e.message, field: 'phone' });

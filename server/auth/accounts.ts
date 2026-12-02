@@ -10,6 +10,7 @@
  * sessions expire.
  */
 import { tehranDay } from '../../src/core/tehranDate.ts';
+import { toLatinDigits } from '../../src/ui/format.ts';
 import crypto from 'node:crypto';
 import type { SqlLike } from '../db/sql/types.ts';
 
@@ -205,12 +206,15 @@ export class Accounts {
     const was = this.get(id);
     if (!was) throw new AuthError('not_found', 'این حساب پیدا نشد.');
     const verifiedAt = input.verified ? nowIso(this.clock()) : was.phone === input.phone && was.phoneVerified ? (this.db.prepare('SELECT phone_verified_at AS v FROM accounts WHERE id = ?').get(id) as { v: string }).v : null;
-    this.db.prepare('UPDATE accounts SET phone = ?, password_hash = ?, phone_verified_at = ? WHERE id = ?').run(input.phone, input.passwordHash, verifiedAt, id);
+    // a password replaces the invite link: the link was a key without a password, and it lives on in a chat. The owner can still
+    // make a fresh one (rotate) to let someone back in who forgot the password.
+    this.db.prepare('UPDATE accounts SET phone = ?, password_hash = ?, phone_verified_at = ?, invite_hash = NULL WHERE id = ?').run(input.phone, input.passwordHash, verifiedAt, id);
     return this.get(id)!;
   }
 
   setPassword(id: string, passwordHash: string, opts: { verifiedPhone?: boolean } = {}): void {
-    this.db.prepare('UPDATE accounts SET password_hash = ? WHERE id = ?').run(passwordHash, id);
+    // as in setCredentials: once there is a password, no standing link lets anyone in without it (the owner's key is not a password)
+    this.db.prepare("UPDATE accounts SET password_hash = ?, invite_hash = CASE WHEN role = 'tester' THEN NULL ELSE invite_hash END WHERE id = ?").run(passwordHash, id);
     if (opts.verifiedPhone) this.db.prepare('UPDATE accounts SET phone_verified_at = COALESCE(phone_verified_at, ?) WHERE id = ?').run(nowIso(this.clock()), id);
   }
 
@@ -229,11 +233,22 @@ export class Accounts {
     return { code };
   }
 
+  /** the provider did not take the code: a new one may be asked for at once (this one stays valid in case it arrived after all) */
+  allowResend(phone: string, purpose: CodePurpose): void {
+    this.db.prepare('UPDATE auth_codes SET created_at = ? WHERE phone = ? AND purpose = ?').run(nowIso(new Date(this.clock().getTime() - CODE_RESEND_MS)), phone, purpose);
+  }
+
+  /** how this device counts as signed in from now on (a link device that set a password is a password device) */
+  setSessionVia(token: string | undefined, via: SessionVia): void {
+    if (token) this.db.prepare('UPDATE auth_sessions SET via = ? WHERE token_hash = ?').run(via, sha256(token));
+  }
+
   /** is this the live code? A right code is used up; a wrong one counts, and the fifth wrong one ends the code */
   checkCode(phone: string, purpose: CodePurpose, code: string): 'ok' | 'wrong' | 'expired' {
     const r = this.db.prepare('SELECT code_hash, tries, expires_at FROM auth_codes WHERE phone = ? AND purpose = ?').get(phone, purpose) as { code_hash: string; tries: number; expires_at: string } | undefined;
     if (!r || Date.parse(r.expires_at) <= this.clock().getTime() || r.tries >= CODE_TRIES) return 'expired';
-    const clean = code.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\D/g, '');
+    // Persian AND Arabic-Indic digits (an Arabic keyboard, a pasted SMS): the one shared conversion, never a local copy
+    const clean = toLatinDigits(code).replace(/\D/g, '');
     if (sha256(`${phone}:${clean}`) === r.code_hash) {
       this.db.prepare('DELETE FROM auth_codes WHERE phone = ? AND purpose = ?').run(phone, purpose);
       return 'ok';
