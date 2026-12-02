@@ -778,8 +778,8 @@ function menuKeyStep(e: React.KeyboardEvent, list: HTMLElement[]) {
   const i = list.indexOf(document.activeElement as HTMLElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
   if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
-  // a row of choices (the colour circles, the theme) is a horizontal radio group: ← → move along it as the eye sees it (in a right-to-left
-  // page the first option is at the right edge, so → goes to the one before it), wrapping at the ends (WAI-ARIA radio group)
+  // a row of choices (the colour circles, the theme) is a horizontal radio group: ← → move along it as the eye sees it (in an RTL
+  // page the first option is at the start edge, so the arrow towards the start goes to the one before it), wrapping at the ends (WAI-ARIA radio group)
   const here = document.activeElement as HTMLElement | null;
   const group = here?.getAttribute('role') === 'menuitemradio' ? here.closest<HTMLElement>('.mb-menu__choice') : null;
   if (group && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {

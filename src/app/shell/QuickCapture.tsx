@@ -165,7 +165,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
             </ul>
           )}
           {/* «فایل دیگر» adds to the list (a second pick from another folder), never replaces what she already chose */}
-          <input ref={pick} type="file" multiple className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { const picked = Array.from(e.target.files ?? []); setFiles((l) => [...l, ...picked.filter((p) => !l.some((x) => x.name === p.name && x.size === p.size))]); e.target.value = ''; setErr(''); }} />
+          <input ref={pick} type="file" multiple accept=".txt,.md,.pdf,.docx" className="sr-only" tabIndex={-1} aria-labelledby="file-add-label" onChange={(e) => { const picked = Array.from(e.target.files ?? []); setFiles((l) => [...l, ...picked.filter((p) => !l.some((x) => x.name === p.name && x.size === p.size))]); e.target.value = ''; setErr(''); }} />
           {err && <span className="body-sm text-text-danger" role="alert">{err}</span>}
         </div>
         {/* the other door for the same file (decisions.md §۶): keeping it as a source here, or breaking its text into notes there.

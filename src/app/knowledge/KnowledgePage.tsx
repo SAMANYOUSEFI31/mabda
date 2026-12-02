@@ -71,7 +71,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   const moreItems: MenuItem[] = [
                   ...(contextViewMode === 'doc' && pastCount > 0 ? [{ label: showPast ? `پنهان کردن گذشته‌ها (${formatNumber(pastCount)})` : `نمایش گذشته‌ها (${formatNumber(pastCount)})`, icon: 'Replace' as const, onSelect: () => setShowPast((v) => !v) }, { divider: true }] : []),
                   ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }, { divider: true } as const] : []),
-                  { label: 'افزودن فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) },
+                  ...(managedEnabled ? [{ label: 'افزودن فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) }] : []),
                   // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the dialog is the document alone
                   { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: () => setIsMemoryOpen(true) },
                   ...(data.files.length ? [{ label: `فایل‌ها (${formatNumber(data.files.length)})`, icon: 'Paperclip' as const, onSelect: () => setFilesOpen(true) }] : []),

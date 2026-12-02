@@ -10,6 +10,7 @@ import { AppNavigation } from '../../components/shell/AppNavigation';
 import type { ReactNode } from 'react';
 import type { ReadyScope } from '../shared';
 import { Shortcuts } from '../../components/shell/Shortcuts';
+import { useOwnsSamples } from './SessionGate';
 import { WelcomeTour } from '../../components/shell/WelcomeTour';
 import { RenameSpaceDialog } from '../../components/workspace/RenameSpaceDialog';
 import { useEffect, useState } from 'react';
@@ -28,6 +29,7 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
   const [tourAgain, setTourAgain] = useState(0);
   const [renaming, setRenaming] = useState(false);
   // the pages' and views' code loads while the app is idle, so a view she opens for the first time is there at once (src/app/lazy.tsx)
+  const ownsSamples = useOwnsSamples();
   useEffect(() => { warmChunks(); }, []);
   return (
     // one frame for the bar and the page (layout.md «قاب برنامه»): on a wide screen they are centred together, the bar never alone at the window's edge
@@ -79,7 +81,8 @@ export function AppShell({ activeTab, focusNodeId, goFocus, nodes, contextViewMo
                 {/* the first-run screen offered the sample as a look before starting; with no space of her own yet, the way back to
                     starting is on this line, not only in the space switcher (a new user on a phone does not know the title opens it) */}
                 {onOwnSpace && <Button size="sm" variant="secondary" iconStart="Plus" onClick={onOwnSpace}>فضای خودم</Button>}
-                <Button size="sm" variant="ghost" iconStart="RotateCcw" onClick={() => setDemoConfirm(true)}>بازنشانی</Button>
+                {/* resetting is the owner's tool (the server refuses a tester): a leftover sample offers a tester no button that fails */}
+                {ownsSamples && <Button size="sm" variant="ghost" iconStart="RotateCcw" onClick={() => setDemoConfirm(true)}>بازنشانی</Button>}
               </span>
             </p>
           )}

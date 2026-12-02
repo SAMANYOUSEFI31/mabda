@@ -10,7 +10,7 @@ import { SPACE_COLORS, SPACE_COLOR_FA } from '../../core/spaceColor';
 import { PURPOSE_LABEL } from '../../core/specs';
 import type { IconName, MenuItem, ThemePref } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
-import { useSession } from '../../app/shell/SessionGate';
+import { useOwnsSamples, useSession } from '../../app/shell/SessionGate';
 import { PeopleDialog } from '../workspace/PeopleDialog';
 import { defaultAddKind, requestAdd } from '../../core/addRequest';
 import { prefersReducedMotion } from '../../ui/motion';
@@ -192,7 +192,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const online = session?.mode === 'invite';
   // the owner, or the one person of a local install (a tester is neither): the sample is theirs to build and rebuild
-  const ownerish = !online || session?.user?.role === 'owner';
+  const ownerish = useOwnsSamples();
   // the account line says whose it is (there is no plan to name: the subscription model was removed)
   const accountLine = online ? (session?.user?.name ?? '') : 'روی همین دستگاه';
   const [theme, setTheme] = useTheme();

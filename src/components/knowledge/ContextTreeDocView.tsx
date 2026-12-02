@@ -228,7 +228,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 ...(narrow ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
-                { label: 'فایل', icon: 'Upload', onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) },
+                ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
                 { label: 'زیربخش', icon: 'FolderPlus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
                 { divider: true, heading: 'مدیریت بخش' },
                 ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),

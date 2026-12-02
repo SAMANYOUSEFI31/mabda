@@ -18,6 +18,9 @@ type GateState = { status: 'checking' } | { status: 'in'; session: SessionInfo }
 const SessionContext = createContext<{ session: SessionInfo | null; signOut: () => Promise<void> }>({ session: null, signOut: async () => {} });
 /** the signed-in person and «خروج» (null outside the gate, e.g. in a preview) */
 export const useSession = () => useContext(SessionContext);
+/** may this person build and rebuild the sample space? The owner, or the one person of a local install; an invited tester never
+ *  (the server refuses too). One answer for every place that offers a sample action. */
+export const useOwnsSamples = (): boolean => { const { session } = useSession(); return session?.mode !== 'invite' || session.user?.role === 'owner'; };
 
 /**
  * Informed consent (principle): a tester learns, before their first use on a device, that this is a test copy and that the

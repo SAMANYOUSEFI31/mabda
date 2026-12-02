@@ -4,15 +4,22 @@
 import { logUi } from '../../services/activity';
 import React from 'react';
 import { SegmentedControl } from '../../ui';
+import { useAiStatus } from '../../services/aiStatus';
 import { ADD_KINDS, carryAddText, requestAdd } from '../../core/addRequest';
 import type { AddKind } from '../../core/addRequest';
 
-export const AddKindSwitch: React.FC<{ value: AddKind; text?: string; nodeId?: string; onLeave: (to: AddKind) => void }> = ({ value, text, nodeId, onLeave }) => (
-  <SegmentedControl
-    label="چه چیزی اضافه می‌کنی؟" fullWidth value={value} items={ADD_KINDS}
-    onChange={(id) => { if (id !== value) switchAdd(value, id as AddKind, text, nodeId, onLeave);     }}
-  />
-);
+export const AddKindSwitch: React.FC<{ value: AddKind; text?: string; nodeId?: string; onLeave: (to: AddKind) => void }> = ({ value, text, nodeId, onLeave }) => {
+  // «فایل» keeps a file only so the managed AI can read it, and that is frozen: until then a kept file shows nothing but its name, so the
+  // door is not offered (the text of a file comes in through «متن», which reads .txt .md .pdf .docx itself)
+  const { managedEnabled } = useAiStatus();
+  const items = managedEnabled || value === 'file' ? ADD_KINDS : ADD_KINDS.filter((k) => k.id !== 'file');
+  return (
+    <SegmentedControl
+      label="چه چیزی اضافه می‌کنی؟" fullWidth value={value} items={items}
+      onChange={(id) => { if (id !== value) switchAdd(value, id as AddKind, text, nodeId, onLeave); }}
+    />
+  );
+};
 
 /** leave this «افزودن» box for another kind, carrying the words (the switcher above, or «تصمیم: …» typed in the thought box) */
 export function switchAdd(from: AddKind, to: AddKind, text: string | undefined, nodeId: string | undefined, onLeave: (to: AddKind) => void) {

@@ -13,11 +13,15 @@ export function registerBootstrapRoutes(ctx: RouteContext): void {
     let imported: unknown = null;
     if (!repo.isImported(userOf(req))) {
       const legacy = body(req).legacy as LegacyPayload | undefined;
+      const fresh = req.mabdaUser?.role === 'tester';
+      // a tester's browser may still hold old local data: it is theirs and is kept, but a sample space in it is not (a tester starts with
+      // nothing written by anyone else, and cannot rebuild or reset a sample: the owner's tool). Every record of a left-out space
+      // is dropped with it (importLegacy reads only what belongs to the spaces it is given)
+      if (fresh && legacy?.workspaces) legacy.workspaces = legacy.workspaces.filter((w) => !w.isDemo);
       const hasLegacy = !!legacy?.workspaces?.length;
       // an invited tester (decisions.md §۳۷، §۴۸، decisions.md «فضاها و نمودار پایش») starts with nothing written by anyone else: no space at all, and the first-run
       // screen asks what their own space is for and which template it starts from (a sample beside it taught what a template now
       // shows). The local install and the owner keep the old seed, which the screenshots and the audits are written against
-      const fresh = req.mabdaUser?.role === 'tester';
       imported = importLegacy(repo, userOf(req), hasLegacy ? legacy! : fresh ? { workspaces: [] } : seedPayload(userOf(req)), hasLegacy ? 'localStorage' : fresh ? 'fresh' : 'seed');
     }
     // the owner's own full sample (docs/life-sample.md): once, only when the host switched samples on
