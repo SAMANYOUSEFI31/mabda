@@ -196,6 +196,16 @@ test('«متن عددی دارد که با آخرین عدد فرق دارد»: 
   // a unit the quantity engine does not know: as she wrote it on the monitor
   assert.equal(textNumberMismatch('هر هفته ۱۲۰ سفارش داریم', { unit: 'سفارش' }, { value: 112 })?.replaced, 'هر هفته ۱۱۲ سفارش داریم');
   assert.equal(textNumberMismatch('۸ کیلومتر در هفته', { unit: 'کیلومتر' }, { value: 8 }), null);
+  // a number written with «/» («۷۲/۵ کیلو») or with a dot before exactly three digits («۱۰.۰۰۰ سفارش») can be read two ways: never one of them
+  // by guess, so no mismatch and no rewrite (it read «۷۲/۵ کیلو» as 5 and offered «۷۲/۷۲٫۵»)
+  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلو است', { unit: 'کیلو' }, { value: 72.5 }), null);
+  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلو است', { unit: 'کیلو' }, { value: 70 }), null);
+  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلوگرم است', { unit: 'کیلوگرم' }, { value: 70 }), null);
+  assert.equal(textNumberMismatch('۱۰.۰۰۰ سفارش داریم', { unit: 'سفارش' }, { value: 10000 }), null);
+  assert.equal(textNumberMismatch('۱۰.۰۰۰ سفارش داریم', { unit: 'سفارش' }, { value: 5 }), null);
+  assert.equal(textNumberMismatch('تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۲ کیلو بود', { unit: 'کیلو' }, { value: 70 })?.replaced, 'تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۰ کیلو بود', 'a date elsewhere in the text does not silence it');
+  assert.equal(textNumberMismatch('وزنم ۷۲٫۵ کیلو است', { unit: 'کیلو' }, { value: 72.5 }), null);
+  assert.equal(textNumberMismatch('وزنم ۷۲٫۵ کیلو است', { unit: 'کیلو' }, { value: 70 })?.replaced, 'وزنم ۷۰ کیلو است');
   // a duration counts only in its own unit: «هر ۲ روز» is not a claim about hours of sleep
   assert.equal(textNumberMismatch('هر ۲ روز ورزش می‌کنم', { unit: 'ساعت' }, { value: 7.5 }), null);
   assert.equal(textNumberMismatch('حدود ۷ ساعت می‌خوابم', { unit: 'ساعت' }, { value: 7.5 })?.written, '۷ ساعت');

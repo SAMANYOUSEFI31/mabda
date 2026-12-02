@@ -778,6 +778,18 @@ function menuKeyStep(e: React.KeyboardEvent, list: HTMLElement[]) {
   const i = list.indexOf(document.activeElement as HTMLElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
   if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+  // a row of choices (the colour circles, the theme) is a horizontal radio group: ← → move along it as the eye sees it (in an RTL
+  // page the first option is at the start edge, so the arrow towards the start goes to the one before it), wrapping at the ends (WAI-ARIA radio group)
+  const here = document.activeElement as HTMLElement | null;
+  const group = here?.getAttribute('role') === 'menuitemradio' ? here.closest<HTMLElement>('.mb-menu__choice') : null;
+  if (group && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    const radios = Array.from(group.querySelectorAll<HTMLElement>('[role="menuitemradio"]'));
+    const rtl = getComputedStyle(group).direction === 'rtl';
+    const step = (e.key === 'ArrowRight') === rtl ? -1 : 1;
+    e.preventDefault();
+    radios[(radios.indexOf(here!) + step + radios.length) % radios.length]?.focus();
+    return;
+  }
   if (e.key === 'Home') { e.preventDefault(); list[0].focus(); }
   if (e.key === 'End') { e.preventDefault(); list[list.length - 1].focus(); }
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {

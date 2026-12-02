@@ -801,8 +801,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* beside the text from 54rem of host (600 text + 40 gap + a margin of at least 14rem): at 58.5rem a 1024 tablet with the rail
    (886px of frame) put the margin under a 680px column and left a fifth of the page empty beside the header (decisions.md §۴۹) */
 @container mb-margin (min-width: 54rem){
-  /* the margin hugs the frame's end edge, so it ends where the page header's actions end (one frame, both edges; §۴۴) */
-  .mb-margin__row{grid-template-columns:minmax(var(--container-measure-min),var(--container-prose)) minmax(14rem,var(--container-margin));column-gap:var(--space-10);justify-content:space-between}
+  /* the margin sits beside its text at a fixed gap (proximity): spreading the two to the frame's edges left a gap of 430–630px on a wide
+     monitor; the free width stays empty at the end edge, as beside any reading column */
+  .mb-margin__row{grid-template-columns:minmax(var(--container-measure-min),var(--container-prose)) minmax(14rem,var(--container-margin));column-gap:var(--space-10);justify-content:start}
   .mb-margin__note{padding-inline-start:0;padding-block-start:calc(var(--space-3) + var(--space-0\.5))}
   /* per-item engine notes in «ساختار» stay under their item at every width (§۴۴): a one-line truth leaves the side margin a
      screen-width away from it, outside the reading path (proximity; the F scan of an RTL page runs down its start edge) */

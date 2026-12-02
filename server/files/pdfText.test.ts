@@ -88,3 +88,17 @@ test('a Word file keeps its headings, list and table (fixtures/fa-pandoc.docx, m
   assert.match(md, /^- راه‌اندازی کمپین Instagram برای محصول جدید$/m);
   assert.match(md, /\| بخش \| هزینه \| مسئول \|\n\| --- \| --- \| --- \|\n\| تبلیغات \| ۴۵ میلیون \| سارا \|/);
 });
+
+test('readLine: numbers after Persian letters read in the line\'s direction, not as one left-to-right run (۸ - ۱۰, ۱، ۲، ۳)', () => {
+  const p = (str: string, x: number, w: number, dir = 'rtl'): PdfPiece => ({ str, x, y: 0, w, size: 10, dir });
+  // Chromium draws «ساعت ۸-۱۰» as ONE left-to-right piece in visual order: «۱۰-۸»
+  assert.equal(readLine([p('۱۰-۸', 0, 20, 'ltr'), p(' ', 20, 3, 'ltr'), p('ساعت', 24, 20)]), 'ساعت ۸-۱۰');
+  // the same three numbers drawn as separate pieces with spaces between: «۸ - ۱۰»
+  assert.equal(readLine([p('۱۰', 0, 10, 'ltr'), p(' ', 10, 3, 'ltr'), p('-', 13, 3, 'ltr'), p(' ', 16, 3, 'ltr'), p('۸', 19, 5, 'ltr'), p(' ', 24, 3, 'ltr'), p('ساعت', 27, 20)]), 'ساعت ۸ - ۱۰');
+  assert.equal(readLine([p('۳', 0, 5, 'ltr'), p(' ', 5, 3, 'ltr'), p('،', 8, 3), p('۲', 11, 5, 'ltr'), p(' ', 16, 3, 'ltr'), p('،', 19, 3), p('۱', 22, 5, 'ltr'), p(' ', 27, 3, 'ltr'), p('بخش', 30, 20)]), 'بخش ۱، ۲، ۳');
+  // a number with its own separators, and a number drawn glyph by glyph, stay whole
+  assert.equal(readLine([p('۷۲٫۵', 0, 20, 'ltr'), p(' ', 20, 3, 'ltr'), p('وزن', 24, 15)]), 'وزن ۷۲٫۵');
+  assert.equal(readLine([p('۱', 0, 5, 'ltr'), p('۰', 5, 5, 'ltr'), p(' ', 10, 3, 'ltr'), p('عدد', 14, 15)]), 'عدد ۱۰');
+  // digits after Latin text are that text's own run: left to right
+  assert.equal(readLine([p('Win 10 - 11', 0, 40, 'ltr'), p(' ', 40, 3, 'ltr'), p('نسخهٔ سیستم', 44, 50)]), 'نسخهٔ سیستم Win 10 - 11');
+});

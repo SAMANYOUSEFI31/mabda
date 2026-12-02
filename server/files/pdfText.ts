@@ -90,7 +90,9 @@ export function joinBreaks(s: string): string {
 }
 
 type Cls = 'R' | 'L' | 'D' | 'N';
-const clsOf = (s: string): Cls => (RTL.test(s) ? 'R' : LTR.test(s) ? 'L' : DIGIT.test(s) ? 'D' : 'N');
+/** Arabic-script digits and punctuation are numbers and neutrals for ordering, not letters («۱۰», «،») */
+const NOT_LETTER = /[\u0660-\u066D\u06F0-\u06F9\u060C\u061B\u061F]/g;
+const clsOf = (s: string): Cls => (RTL.test(s.replace(NOT_LETTER, '')) ? 'R' : LTR.test(s) ? 'L' : DIGIT.test(s) ? 'D' : 'N');
 
 /** the direction a line is read in: from its strong letters (more right-to-left letters → right-to-left) */
 export function lineDir(text: string): 'rtl' | 'ltr' {
@@ -106,7 +108,7 @@ export function readLine(visual: PdfPiece[]): string {
   const dir = lineDir(ps.map((p) => p.str).join(''));
   // the space between two pieces: one the PDF drew, or a gap wider than a fifth of the letter size. Never next to a piece that is
   // all marks or has no width (a mark drawn over a letter) — that gap is the letter it sits on, not a word boundary
-  const segs: Array<{ str: string; cls: Cls }> = [];
+  const segs: Array<{ str: string; cls: Cls; dir?: string }> = [];
   for (let i = 0; i < ps.length; i++) {
     const p = ps[i];
     if (i > 0) {
@@ -115,19 +117,35 @@ export function readLine(visual: PdfPiece[]): string {
       const glued = q.w <= 0.01 || p.w <= 0.01 || MARKS.test(p.str) || MARK.test(q.str.slice(-1)) || MARKS.test(q.str.trim());
       if (!glued && gap > 0.2 * Math.min(p.size, q.size) && !/\s$/.test(q.str) && !/^\s/.test(p.str)) segs.push({ str: ' ', cls: 'N' });
     }
-    segs.push({ str: p.dir === 'rtl' ? fixMarks(p.str) : p.str, cls: clsOf(p.str) });
+    segs.push({ str: p.dir === 'rtl' ? fixMarks(p.str) : p.str, cls: clsOf(p.str), dir: p.dir });
   }
   // a right-to-left line is read right → left; a run of the OTHER direction inside a line (an English word in Persian, a Persian
-  // phrase in English; numbers with the left-to-right run) keeps its own order: the inverse of the bidi reordering, per piece
-  const inner = (c: Cls) => (dir === 'rtl' ? c === 'L' || c === 'D' : c === 'R');
+  // phrase in English) keeps its own order: the inverse of the bidi reordering, per piece. Numbers are NOT that kind of run: digits
+  // that follow Persian letters are Arabic numbers (UBA rule W2) and two of them with a neutral between («۸ - ۱۰», «۱، ۲، ۳»)
+  // lay out right to left like words, so they are read in the line's own direction; only digits after Latin text join its run
   const base = dir === 'rtl' ? [...segs].reverse() : segs;
+  const an = new Set<number>();
+  if (dir === 'rtl') {
+    let strong: 'L' | 'R' = 'R';
+    base.forEach((sg, k) => { if (sg.cls === 'L') strong = 'L'; else if (sg.cls === 'R') strong = 'R'; else if (sg.cls === 'D' && strong === 'R') an.add(k); });
+  }
+  const inner = (c: Cls, k: number) => (dir === 'rtl' ? c === 'L' || (c === 'D' && !an.has(k)) : c === 'R');
+  /** a number piece drawn as one string keeps its digit groups left → right, but the groups themselves are in visual order */
+  const readNumbers = (str: string) => (str.match(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,:/\u066B\u066C][0-9\u0660-\u0669\u06F0-\u06F9]+)*|[^0-9\u0660-\u0669\u06F0-\u06F9]/g) ?? [str]).reverse().join('');
   const order: typeof segs = [];
   let i = 0;
   while (i < base.length) {
-    if (inner(base[i].cls)) {
+    if (an.has(i)) {
+      // digits that belong together: digit pieces side by side, or with ONE separator between two of them («۷۲» «٫» «۵»)
+      let j = i;
+      while (j + 1 < base.length && an.has(j + 1)) j++;
+      while (j + 2 < base.length && /^[.,:/\u066B\u066C\u060C]$/.test(base[j + 1].str) && an.has(j + 2) && base[j + 1].cls === 'N') { j += 2; while (j + 1 < base.length && an.has(j + 1)) j++; }
+      order.push(...base.slice(i, j + 1).reverse().map((sg) => (sg.dir === 'rtl' ? sg : { ...sg, str: readNumbers(sg.str) })));
+      i = j + 1;
+    } else if (inner(base[i].cls, i)) {
       let j = i, last = i;
       // neutrals (spaces, punctuation) inside the run belong to it; at its edges they stay with the line
-      while (j + 1 < base.length && (dir === 'rtl' ? base[j + 1].cls !== 'R' : base[j + 1].cls !== 'L')) { j++; if (inner(base[j].cls)) last = j; }
+      while (j + 1 < base.length && (dir === 'rtl' ? base[j + 1].cls !== 'R' : base[j + 1].cls !== 'L')) { j++; if (inner(base[j].cls, j)) last = j; }
       order.push(...base.slice(i, last + 1).reverse());
       i = last + 1;
     } else { order.push(base[i]); i++; }

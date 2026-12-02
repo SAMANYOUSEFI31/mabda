@@ -51,7 +51,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/thinking/AssumptionActions.tsx', expr: 'copy.field', why: 'copy = COPY[mode]: a literal table in the same file' },
   { file: 'src/components/home/HomeSections.tsx', expr: '{button}', why: 'HomeAction.button: every one is a literal in src/core/homeActions.ts, or the literal «افزودن»' },
   { file: 'src/components/outputs/SpecEditorModal.tsx', expr: '{addLabel}', why: 'every caller of Rows passes a literal addLabel' },
-  { file: 'src/components/shared/AddKindSwitch.tsx', expr: 'items={ADD_KINDS}', why: 'ADD_KINDS in src/core/addRequest.ts: literal labels' },
+  { file: 'src/components/shared/AddKindSwitch.tsx', expr: 'items={items}', why: 'ADD_KINDS in src/core/addRequest.ts (minus «فایل» while the managed AI is off): literal labels' },
   { file: 'src/components/shared/MentionTextarea.tsx', expr: 'label', why: 'checked at its call sites (CHECKED → MentionTextarea)' },
   { file: 'src/components/shared/PlacePicker.tsx', expr: 'label', why: 'checked at its call sites (CHECKED → PlacePicker)' },
   { file: 'src/components/shared/Removal.tsx', expr: 'title', why: 'checked at its call sites (CHECKED → DangerDialog)' },
