@@ -296,7 +296,7 @@ function checkMoved(db: SqlDatabase) {
 test('migration 34 on SQLite: every assumption of «حقیقت» becomes a thought of «فکر» with its id, text, section, date, state, history and lineage; nothing lost', () => {
   const db = SqliteDatabase.open(':memory:');
   seed33(db);
-  assert.deepEqual(migrate(db), [34]);
+  assert.deepEqual(migrate(db, 34), [34]);
   checkMoved(db);
 });
 
@@ -304,7 +304,7 @@ test('migration 34 on Postgres: the same move, the same result', pgOnly, () => {
   const db = new PostgresDatabase(PG!, { schema: `a_${crypto.randomBytes(5).toString('hex')}` });
   try {
     seed33(db);
-    assert.deepEqual(migrate(db), [34]);
+    assert.deepEqual(migrate(db, 34), [34]);
     checkMoved(db);
   } finally { db.close(); }
 });

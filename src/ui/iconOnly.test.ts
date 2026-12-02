@@ -9,7 +9,9 @@ import { join } from 'node:path';
 
 const UNIVERSAL = new Set(['Ellipsis', 'X', 'Search', 'Plus', 'Pencil', 'Trash2', 'ChevronUp', 'ChevronDown', 'ChevronLeft', 'ChevronRight',
   'ArrowRight', 'ZoomIn', 'ZoomOut', 'Fullscreen', 'Maximize', 'Minimize2', 'Undo2', 'Redo2', 'PanelLeft', 'PanelRight', 'PictureInPicture2',
-  'Filter', 'CalendarDays', 'Check', 'Info', 'User', 'Link2', 'TagIcon']);
+  'Filter', 'CalendarDays', 'Check', 'Info', 'User', 'Link2', 'TagIcon',
+  // show / hide a password: the eye is the platforms' own convention (iOS, Android, every browser's password field)
+  'Eye', 'EyeOff']);
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.tsx') && !/\.test\./.test(p) ? [p] : []; });
 
