@@ -52,7 +52,10 @@ try {
     assert.ok(requested.includes('AppView') && requested.includes('HomePage'), 'the shell and the home are there');
     await page.waitForLoadState('networkidle');
     // pages and views load ahead while idle (src/app/lazy.tsx warmChunks: a view opens with no «loading» placeholder); dialogs never do
-    for (const dialog of ['WeeklyReviewDialog', 'TruthCompareDialog', 'ContextDetailModal', 'ThoughtDialog']) assert.ok(!requested.includes(dialog), `${dialog} was loaded ahead`);
+    for (const dialog of ['WeeklyReviewDialog', 'TruthCompareDialog']) assert.ok(!requested.includes(dialog), `${dialog} was loaded ahead`);
+    // …except the four everyday ones: the first tap on «افزودن» or on a card must not wait on the network
+    await page.waitForFunction(() => true); await wait(1500);
+    for (const dialog of ['QuickCaptureDialog', 'ContextDetailModal', 'ImportAnswerDialog', 'ThoughtDialog']) assert.ok(requested.includes(dialog), `${dialog} was not loaded ahead`);
     assert.ok(!requested.includes('WorkstreamStudio'), 'the frozen studio is never loaded ahead');
 
     step(`[${width}] 2: a page that cannot load says so and offers «دوباره»`);
@@ -64,15 +67,14 @@ try {
     await page.screenshot({ path: `docs/screens/lazy-${width}-1-failed.png` });
     await page.unroute('**/components/thinking/ThinkingSpace.tsx*');
     await alert.getByRole('button', { name: 'دوباره' }).click();
-    await page.getByRole('radio', { name: /^منتظر تو/ }).waitFor({ timeout: 10000 }); // the thinking space itself
+    await page.locator('#thinking-filter-slot').waitFor({ state: 'attached', timeout: 10000 }); // the thinking space itself (its page head)
     assert.equal(await page.getByRole('alert').filter({ hasText: 'این بخش بار نشد' }).count(), 0, 'the message is gone after the retry');
     assert.ok(requested.includes('ThinkingSpace'));
 
-    step(`[${width}] 3: a dialog loads the first time it is opened`);
-    assert.ok(!requested.includes('ThoughtDialog'));
-    await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox', { name: 'جستجو' }).fill('فکر تازه'); await click(page.locator('[role=dialog] [role=option]').filter({ hasText: 'فکر تازه' }).first());
+    step(`[${width}] 3: an everyday dialog is already here when it is opened`);
+    await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox', { name: 'جستجو' }).fill('فکر تازه'); await click(page.locator('[role=dialog] [role=option]').filter({ hasText: 'افزودن فکر' }).first());
     await page.getByRole('dialog').waitFor({ timeout: 10000 });
-    assert.ok(requested.includes('ThoughtDialog'), 'ThoughtDialog was requested when opened');
+    assert.ok(requested.includes('ThoughtDialog'), 'ThoughtDialog is here');
     assert.deepEqual(errors, [], 'no page errors');
     step(`[${width}] ok`);
     await ctx.close();

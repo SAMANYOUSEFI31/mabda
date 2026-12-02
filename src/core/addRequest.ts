@@ -5,12 +5,12 @@
  *   its dialog is locked to that kind (no switch) and opens on that place (still changeable).
  * Pure rules + a window event, so every entry opens the same dialogs.
  */
-/** «متن» (was «پاسخ ابزار», decisions §۶۵): a text she brings from elsewhere — another tool's answer (often to a «درخواست برای
+/** «وارد کردن» (was «متن», before that «پاسخ ابزار»; decisions §۶۵ and §۶۷): a text she brings from elsewhere — another tool's answer (often to a «درخواست برای
  *  ابزار دیگر» she made here), a page, a message — is one more kind of the same «افزودن», not a door hidden in three «⋯» menus
  *  (the user, 2026-11-28). It opens the importer, which splits the text into items and says where each goes; nothing is saved
- *  without her. Named by what she has in hand (a text), like «فایل», not by one source of it */
+ *  without her. Named by the act, as the menus and the dialog title already are («وارد کردن پاسخ»، «وارد کردن متن») */
 export type AddKind = 'thought' | 'truth' | 'file' | 'answer';
-export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'متن' }];
+export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
 export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean }
 export const ADD_EVENT = 'mabda:add';
@@ -57,10 +57,10 @@ export const carryAddText = (from: AddKind, to: AddKind, text: string | undefine
   return out;
 };
 
-/** «افزودن ← فایل» → «تکه‌تکه به یادداشت‌ها»: the file she already picked waits here for «وارد کردن سند», so she does not pick it twice */
+/** «افزودن ← فایل» → «تکه‌تکه به یادداشت‌ها»: the file she already picked waits here for «سند به یادداشت‌ها», so she does not pick it twice */
 let pendingImport: File | null = null;
 export const setPendingImportFile = (f: File | null): void => { pendingImport = f; };
 /** read without clearing (a state initializer may run twice); clear with setPendingImportFile(null) once mounted */
 export const pendingImportFile = (): File | null => pendingImport;
-/** the files «وارد کردن سند» can read (DocumentImportDialog's picker) */
+/** the files «سند به یادداشت‌ها» can read (DocumentImportDialog's picker) */
 export const importableFile = (name: string): boolean => /\.(txt|md|pdf|docx)$/i.test(name);

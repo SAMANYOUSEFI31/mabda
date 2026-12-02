@@ -41,8 +41,13 @@ export function useAppCore() {
 
   const setWs = useCallback((list: Workspace[]) => { workspacesRef.current = list; setWorkspaces(list); }, []);
 
+  // the last space's state is asked for at the same time as the list of spaces (one round trip less before the first page);
+  // a failure here is silent: the ordinary load after the list answers decides what is shown
+  const early = useRef<{ id: string; p: Promise<WorkspaceState | null> } | null>(null);
   const startup = useCallback(async () => {
     setBoot({ status: 'loading' });
+    const last = readLastSpace();
+    if (last) early.current = { id: last, p: dataApi.state(last).catch(() => null) };
     try {
       const list = await dataApi.bootstrap();
       setWs(list);
@@ -60,7 +65,9 @@ export function useAppCore() {
     wanted.current = id;
     setLoadError(null);
     try {
-      const st = await dataApi.state(id);
+      const pre = early.current?.id === id ? early.current : null;
+      early.current = null;
+      const st = (pre && (await pre.p)) || (await dataApi.state(id));
       if (wanted.current !== id) return;
       setData(st);
       setWs(workspacesRef.current.map((w) => (w.id === id ? st.workspace : w)));

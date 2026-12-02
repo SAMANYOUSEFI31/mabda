@@ -94,7 +94,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
       open
       onClose={onClose}
       size="lg"
-      title="وارد کردن سند"
+      title="سند به یادداشت‌ها"
       description={done ? undefined : 'متن یا فایلت را بیاور تا به یادداشت‌های جدا تقسیم شود؛ پیش از ساخت، تکه‌ها را می‌بینی و درستشان می‌کنی.'}
       footer={footer}
     >

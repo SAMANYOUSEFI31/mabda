@@ -10,7 +10,7 @@ import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
-const ThoughtDialog = lazyNamed(() => import('../../components/thinking/ThoughtDialog'), 'ThoughtDialog');
+const ThoughtDialog = lazyNamed(() => import('../../components/thinking/ThoughtDialog'), 'ThoughtDialog', { warm: true });
 
 export type ThinkingDialogsProps = Pick<ReadyScope, 'data' | 'handleDeleteNote' | 'handleSaveThought' | 'handleSaveThoughts' | 'nodes' | 'noteDeleteAsk' | 'noteDeleteWithThoughts' | 'setNoteDeleteAsk' | 'setNoteDeleteWithThoughts' | 'setThoughtDialog' | 'thoughtDialog' | 'workspaceContexts'>;
 

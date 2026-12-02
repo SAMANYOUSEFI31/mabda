@@ -27,7 +27,7 @@ const warm: Array<() => Promise<unknown>> = [];
  * Once the module is here (loaded ahead by `warmChunks`, or by an earlier render) the component is rendered directly, not through
  * `lazy`: a lazy component that has not rendered yet suspends for a moment even when its code is already loaded, and React then
  * holds the «loading» placeholder for at least 300ms (its fallback throttle) — the blank flash seen on every first view (audit round 4).
- * `opts.warm`: a page or a view, loaded ahead while the app is idle.
+ * `opts.warm`: a page, a view or one of the four everyday dialogs (add, a fact, import, a thought), loaded ahead while the app is idle.
  */
 export function lazyNamed<M extends Record<string, unknown>, K extends keyof M>(load: () => Promise<M>, name: K, opts: { warm?: boolean } = {}): M[K] {
   let loaded: ComponentType<Record<string, unknown>> | undefined;

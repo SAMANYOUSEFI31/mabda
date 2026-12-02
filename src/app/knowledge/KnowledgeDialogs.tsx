@@ -13,7 +13,7 @@ import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ArchiveDialog = lazyNamed(() => import('../../components/knowledge/ArchiveDialog'), 'ArchiveDialog');
-const ContextDetailModal = lazyNamed(() => import('../../components/knowledge/ContextDetailModal'), 'ContextDetailModal');
+const ContextDetailModal = lazyNamed(() => import('../../components/knowledge/ContextDetailModal'), 'ContextDetailModal', { warm: true });
 const DecisionOptionsDialog = lazyNamed(() => import('../../components/knowledge/DecisionOptionsDialog'), 'DecisionOptionsDialog');
 const KnowledgeBatchDialog = lazyNamed(() => import('../../components/knowledge/KnowledgeBatchDialog'), 'KnowledgeBatchDialog');
 const MemoryImportDialog = lazyNamed(() => import('../../components/knowledge/MemoryImportDialog'), 'MemoryImportDialog');
