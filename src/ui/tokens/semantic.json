@@ -1265,9 +1265,6 @@
   "mabda": {
     "$type": "color",
     "$description": "domain colours: aliases of an intent, never new colours; always paired with a label and icon (src/ui/mabda.tsx)",
-    "type-constraint-icon": {
-      "$value": "{icon.warning}"
-    },
     "status-confirmed-bg": {
       "$value": "{bg.success-subtle}"
     },

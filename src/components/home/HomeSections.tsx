@@ -166,7 +166,9 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
           ) : (
             <>
               <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد یا دو حقیقت که با هم نمی‌خوانند." items={sections.waiting} render={(a) => (
-                <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
+                // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
+                // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
+                <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'stale' || a.kind === 'review' ? dot('stale') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
               <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} />

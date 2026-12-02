@@ -143,7 +143,6 @@
   --layer-skip-link: 900;
   --opacity-40: 0.4;
   --opacity-disabled: 0.4;
-  --mabda-type-constraint-icon: var(--icon-warning);
   --mabda-status-confirmed-bg: var(--bg-success-subtle);
   --mabda-status-confirmed-fg: var(--text-success);
   --mabda-status-confirmed-border: var(--border-success-subtle);

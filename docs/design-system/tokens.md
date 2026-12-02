@@ -39,7 +39,7 @@ primitive  ──►  semantic (+ یک فایل برای هر تم)  ──►  
 | `surface-bar` | ندارد | **اضافه شود** (`surface.bar`) |
 | `surface-inverse`، `text-on-inverse` | `bg.neutral-bold`، `text.on-neutral` | همان کلید |
 | `nuqta-*` | `knowledge.*` (سطح و خط و گوشه برای هر وضعیت) | **جایگزین شود:** پنج رنگ `nuqta.*`؛ کلیدهای `knowledge.*-surface/-border/-radius/-rule/-shadow` حذف |
-| | `mabda.type-*-bg/-fg/-border/-icon` | **حذف** (نوع دیگر رنگ ندارد)، جز یک `mabda.type-constraint-icon` |
+| | `mabda.type-*-bg/-fg/-border/-icon` | **حذف** (نوع رنگ ندارد؛ `mabda.type-constraint-icon` هم ۱۴۰۵/۰۹/۱۱ رفت: رنگ مال وضعیت است، نه نوع) |
 | | `shadow.brand-glow` | **حذف** |
 | `shadow-1/2/3` | `shadow.seated/raised/overlay` | همان کلید، مقدار تازه؛ `shadow.overflow` حذف |
 | `blur-bar`، `saturate-bar` | ندارد | **اضافه شود** (`effect.bar-blur`، `effect.bar-saturate`) |

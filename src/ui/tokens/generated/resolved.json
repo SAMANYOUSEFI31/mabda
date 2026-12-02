@@ -3544,16 +3544,6 @@
    "dark": 0.4
   },
   {
-   "token": "mabda.type-constraint-icon",
-   "css": "--mabda-type-constraint-icon",
-   "level": "semantic",
-   "type": "color",
-   "description": null,
-   "alias": "{icon.warning}",
-   "light": "#8c5f0f",
-   "dark": "#cb9647"
-  },
-  {
    "token": "mabda.status-confirmed-bg",
    "css": "--mabda-status-confirmed-bg",
    "level": "semantic",

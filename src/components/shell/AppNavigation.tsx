@@ -273,8 +273,10 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           label="حساب کاربری"
           side="top"
           className="w-full"
+          // the one exception to «تراز» (layout.md): a name and its caption that are ONE control; the avatar and ⇅ stand for the
+          // whole control, so they are centred on the block (account switchers in Slack, Linear, macOS), not on its first line
           trigger={(
-            <button type="button" aria-label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} className="flex min-h-touch w-full items-center gap-inline-md rounded-control p-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
+            <button type="button" data-align="block" aria-label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} className="flex min-h-touch w-full items-center gap-inline-md rounded-control p-inset-sm text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
               <span className="grid size-control-sm shrink-0 place-items-center rounded-control-sm bg-bg-neutral-subtle text-icon-subtle"><Icon name="User" size="lg" /></span>
               <span className="min-w-space-0 flex-1">
                 <span className="label block truncate text-text-default">حساب من</span>

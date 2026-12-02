@@ -237,7 +237,7 @@ const audit = () => {
   // line box's centre (the line's own text range; Vazirmatn's line centre is its letters' centre). A figure that stands for a whole
   // block (an avatar in a tile, a sign drawn bigger than the line) and text that is above or below the sign are not measured.
   for (const svg of document.querySelectorAll('main svg.mb-icon, main svg.mb-nuqta, aside svg.mb-icon, aside svg.mb-nuqta, [role=dialog] svg.mb-icon, [role=dialog] svg.mb-nuqta')) {
-    const r = svg.getBoundingClientRect(); if (!vis(svg) || r.width < 6 || r.width > 26 || svg.closest('[inert], .mb-knowledge__go')) continue;
+    const r = svg.getBoundingClientRect(); if (!vis(svg) || r.width < 6 || r.width > 26 || svg.closest('[inert], .mb-knowledge__go, [data-testid=canvas-stage], [data-align=block]')) continue;
     let host = svg.parentElement, hit = null;
     for (let i = 0; i < 3 && host && !hit; i++, host = host.parentElement) {
       const cs = getComputedStyle(host);
