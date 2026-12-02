@@ -162,7 +162,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   /** shown by EVERY view that is limited to the section we are inside (thinking list, both canvases): where we are, and a one-tap way out */
   const scopeChip = focusSection && (
     <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="focus-scope-chip">
-      <span className="body-sm flex min-w-space-0 items-center gap-inline-xs text-text-default"><Icon name="FolderTree" size="md" className="shrink-0 text-icon-subtle" /><span>داخل بخش «{pathTo(nodes, focusSection.id).map((c) => c.label).join(' › ')}»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
+      <span className="body-sm flex min-w-space-0 items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span><span>داخل بخش «{pathTo(nodes, focusSection.id).map((c) => c.label).join(' › ')}»؛ فقط همین بخش و زیربخش‌هایش دیده می‌شود.</span></span>
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>بیرون بیا</Button>
     </div>
   );

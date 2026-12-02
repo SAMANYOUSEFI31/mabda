@@ -97,9 +97,9 @@ const Related: React.FC<{ object: ContextObject; allObjects: ContextObject[]; co
         {state.items.map((s) => {
           const o = allObjects.find((x) => x.id === s.objectId);
           return (
-            <li key={s.objectId} className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <span className="flex items-center gap-inline-xs body text-text-default"><Icon name="Link2" size="md" className="text-icon-subtle" />{s.label}</span>
-              {o && onOpenObject && <Button size="sm" variant="ghost" onClick={() => onOpenObject(o)}>باز کردن</Button>}
+            <li key={s.objectId} className="body flex flex-wrap items-start justify-between gap-inline-sm">
+              <span className="flex items-start gap-inline-xs text-text-default"><span className="mb-lead text-icon-subtle"><Icon name="Link2" size="md" /></span><span>{s.label}</span></span>
+              {o && onOpenObject && <span className="mb-lead"><Button size="sm" variant="ghost" onClick={() => onOpenObject(o)}>باز کردن</Button></span>}
             </li>
           );
         })}

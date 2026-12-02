@@ -43,14 +43,15 @@ function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; tex
   return (
     // the action sits at the row's end edge at every width, top-aligned on a phone: one column of actions to scan, and no row of its own
     // under each item (it doubled every item's height at 390; research «محصولات پردکمه»: Divar, Digikala, GitHub keep a row one row)
-    <li className="flex items-start justify-between gap-inline-md py-stack-sm sm:items-center">
+    // one axis (layout.md «تراز»): the sign and the action are level with the text's FIRST line, one line or three
+    <li className="body flex items-start justify-between gap-inline-md py-stack-sm">
       <span className="flex min-w-space-0 flex-1 items-start gap-inline-sm">
-        <span className="mt-stack-xs flex shrink-0 text-icon-subtle">{lead}</span>
-        <span className="body text-text-default">{text}</span>
+        <span className="mb-lead text-icon-subtle">{lead}</span>
+        <span className="text-text-default">{text}</span>
       </span>
       {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
           so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
-      <Button size="sm" variant="ghost" iconStart={icon} className="shrink-0" onClick={onClick}>{button}</Button>
+      <span className="mb-lead"><Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button></span>
     </li>
   );
 }
@@ -165,7 +166,9 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
           ) : (
             <>
               <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد یا دو حقیقت که با هم نمی‌خوانند." items={sections.waiting} render={(a) => (
-                <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
+                // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
+                // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
+                <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'stale' || a.kind === 'review' ? dot('stale') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
               <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} />

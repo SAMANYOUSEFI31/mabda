@@ -132,7 +132,7 @@ const document: Components = {
     const hit = text ? DOC_STATES.find(([w]) => text.includes(w)) : undefined;
     if (!text || !hit) return <span className="body-sm text-text-subtle">{children}</span>;
     const rest = hit[1] === 'truth' ? text.replace(`، ${hit[0]}`, '') : text;
-    return <span className="body-sm inline-flex items-center gap-inline-sm text-text-subtle"><Nuqta state={hit[1]} size="sm" />{rest}</span>;
+    return <span className="body-sm inline-flex items-start gap-inline-sm text-text-subtle"><span className="mb-lead"><Nuqta state={hit[1]} size="sm" /></span>{rest}</span>;
   },
   blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
 };

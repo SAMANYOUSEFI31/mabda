@@ -107,7 +107,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
       {rows.map(({ item: it, entering }) => {
         const done = !!convertedTo(it, objects);
         return (
-          <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} className={cx(entering && 'mb-appear', 'mb-knowledge flex flex-col gap-stack-sm p-inset-md sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm')}>
+          <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx(entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               {/* a table or a list pasted from an answer reads as one; a plain thought stays plain text (no Markdown engine for it) */}
@@ -130,7 +130,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {it.sourceState === 'note_deleted' && <Badge intent="neutral" icon="Info">یادداشتش حذف شد؛ فکر می‌ماند</Badge>}
               {it.resolvedRemoved && <Badge intent="neutral" icon="FileX">منبع حذف‌شده</Badge>}
             </div>
-            <span className="flex flex-wrap items-center gap-inline-xs">
+            {/* beside the thought, level with its first line (layout.md «تراز»); under it on a phone */}
+            <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
               {/* §۵۴ ۱۵: a box on every open thought, no «انتخاب» mode first. Quiet on a desk until the row is pointed at or focused, or
                   something is ticked; always visible on touch (nothing is hover-only) */}
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}

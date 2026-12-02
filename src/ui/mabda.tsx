@@ -13,12 +13,13 @@ import { Nuqta, type NuqtaState } from './Nuqta.tsx';
  */
 interface Entry { label: string; icon: IconName; cls: string }
 
-/** a kind, not a state (plan 2.6): its name and its sign as plain text — no pill, no colour; only the red-line lock keeps its tint */
+/** a kind, not a state (plan 2.6): its name and its sign as plain text — no pill, no colour, for every kind. Colour belongs to a state
+ *  that asks for attention (conflict, stale, danger); «خط قرمز» is a kind, so its sign is ink like «واقعیت» and «تصمیم» (it was the one
+ *  tinted kind, and on a contradiction card it read as a second alarm beside the real one: the user, 2026-12-02) */
 const PLAIN = 'inline-flex items-center gap-inline-xs whitespace-nowrap label-sm text-text-subtle';
 function MabdaLabel({ entry, className, iconOnly = false }: { entry: Entry; className?: string; iconOnly?: boolean }) {
-  const tint = entry.cls.includes('type-constraint-icon') ? '[&_svg]:text-mabda-type-constraint-icon' : '';
   return (
-    <span className={cx(PLAIN, tint, className)} {...(iconOnly ? { role: 'img', 'aria-label': entry.label } : {})}>
+    <span className={cx(PLAIN, className)} {...(iconOnly ? { role: 'img', 'aria-label': entry.label } : {})}>
       <Icon name={entry.icon} size="xs" />
       {!iconOnly && entry.label}
     </span>
@@ -29,7 +30,7 @@ function MabdaLabel({ entry, className, iconOnly = false }: { entry: Entry; clas
 export const TYPE_META: Record<ContextType, Entry> = {
   Fact: { label: 'واقعیت', icon: 'FileText', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Decision: { label: 'تصمیم', icon: 'Target', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
-  Constraint: { label: 'خط قرمز', icon: 'Ban', cls: 'bg-bg-neutral-subtle text-text-default border-border-default [&_svg]:text-mabda-type-constraint-icon' },
+  Constraint: { label: 'خط قرمز', icon: 'Ban', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
 };
 export function TypeBadge({ value, className, iconOnly }: { value: ContextType; className?: string; iconOnly?: boolean }) {
   return <MabdaLabel entry={TYPE_META[value]} className={className} iconOnly={iconOnly} />;

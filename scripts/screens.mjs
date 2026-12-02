@@ -27,7 +27,7 @@ const TABS = [
 ];
 
 const audit = () => {
-  const out = { overflow: null, tiny: [], smallBody: [], touch: [], contrast: [], edges: [], canvas: [], overlap: [], clipped: [], primaries: 0, dimmedChecked: 0, wrapped: [] };
+  const out = { overflow: null, tiny: [], smallBody: [], touch: [], contrast: [], edges: [], canvas: [], overlap: [], clipped: [], primaries: 0, dimmedChecked: 0, wrapped: [], misaligned: [] };
   // contrast: composite ancestor backgrounds, compare with text color (WCAG relative luminance)
   const parse = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const [r, g, b, a = 1] = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r, g, b, a }; };
   const over = (top, bot) => ({ r: top.r * top.a + bot.r * (1 - top.a), g: top.g * top.a + bot.g * (1 - top.a), b: top.b * top.a + bot.b * (1 - top.a), a: 1 });
@@ -233,6 +233,31 @@ const audit = () => {
     if (!sh) out.edges.push('shell: side bar outside .mb-shell');
     else if (Math.abs((r.left - host.left) - (host.right - r.right)) > 1) out.edges.push(`shell: not centred (${Math.round(r.left - host.left)} vs ${Math.round(host.right - r.right)})`);
   }
+  // «تراز» (layout.md): a sign (icon or nuqta) beside text in a row is level with that text's FIRST line: its centre within 1px of the
+  // line box's centre (the line's own text range; Vazirmatn's line centre is its letters' centre). A figure that stands for a whole
+  // block (an avatar in a tile, a sign drawn bigger than the line) and text that is above or below the sign are not measured.
+  for (const svg of document.querySelectorAll('main svg.mb-icon, main svg.mb-nuqta, aside svg.mb-icon, aside svg.mb-nuqta, [role=dialog] svg.mb-icon, [role=dialog] svg.mb-nuqta')) {
+    const r = svg.getBoundingClientRect(); if (!vis(svg) || r.width < 6 || r.width > 26 || svg.closest('[inert], .mb-knowledge__go, [data-testid=canvas-stage], [data-align=block]')) continue;
+    let host = svg.parentElement, hit = null;
+    for (let i = 0; i < 3 && host && !hit; i++, host = host.parentElement) {
+      const cs = getComputedStyle(host);
+      if (/flex/.test(cs.display) && cs.flexDirection.startsWith('column')) break;
+      const w = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n;
+      while ((n = w.nextNode())) {
+        if (!n.textContent.trim() || n.parentElement.closest('.sr-only, .mb-sr, svg')) continue;
+        const rg = document.createRange(); rg.selectNodeContents(n); const q = rg.getClientRects()[0];
+        if (!q || !q.width) continue;
+        if (q.bottom <= r.top || q.top >= r.bottom) break; // above or below the sign, not beside it
+        hit = q; break;
+      }
+      if (hit) break;
+    }
+    if (!hit) continue;
+    const tile = svg.parentElement; const tr = tile.getBoundingClientRect();
+    if (tr.height > 1.5 * hit.height && getComputedStyle(tile).backgroundColor !== 'rgba(0, 0, 0, 0)') continue; // a figure for the block
+    const d = (r.top + r.bottom) / 2 - (hit.top + hit.bottom) / 2;
+    if (Math.abs(d) > 1) out.misaligned.push(`${(svg.getAttribute('class') || '').match(/lucide-([a-z0-9-]+)|mb-nuqta--\w+/)?.[0] ?? 'sign'} ${d > 0 ? '+' : ''}${d.toFixed(1)}px beside «${(host?.textContent ?? '').trim().slice(0, 20)}»`);
+  }
   return out;
 };
 
@@ -259,8 +284,8 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
     await page.screenshot({ path: `${OUT}/${name}-${size.name}.png`, fullPage: false });
     const r = await page.evaluate(audit);
     if (r.dimmedChecked) console.log(`  [${size.name}] ${name}: ${r.dimmedChecked} dimmed card titles measured`);
-    const bad = r.overflow || r.scrollX.length || r.tiny.length || r.smallBody.length || r.touch.length || r.contrast.length || r.edges.length || r.canvas.length || r.overlap.length || r.clipped.length || r.wrapped.length || r.primaries > 1;
-    if (bad) { problems++; console.log(`\n[${size.name}] ${name}`); if (r.overflow) console.log('  overflow-x:', r.overflow); if (r.primaries > 1) console.log('  primary buttons visible:', r.primaries); for (const k of ['scrollX', 'tiny', 'smallBody', 'touch', 'contrast', 'edges', 'canvas', 'overlap', 'clipped', 'wrapped']) if (r[k].length) console.log(`  ${k}:`, [...new Set(r[k])].slice(0, 8).join(' | ')); }
+    const bad = r.overflow || r.scrollX.length || r.tiny.length || r.smallBody.length || r.touch.length || r.contrast.length || r.edges.length || r.canvas.length || r.overlap.length || r.clipped.length || r.wrapped.length || r.misaligned.length || r.primaries > 1;
+    if (bad) { problems++; console.log(`\n[${size.name}] ${name}`); if (r.overflow) console.log('  overflow-x:', r.overflow); if (r.primaries > 1) console.log('  primary buttons visible:', r.primaries); for (const k of ['scrollX', 'tiny', 'smallBody', 'touch', 'contrast', 'edges', 'canvas', 'overlap', 'clipped', 'wrapped', 'misaligned']) if (r[k].length) console.log(`  ${k}:`, [...new Set(r[k])].slice(0, 8).join(' | ')); }
   };
   const goTab = async (t) => {
     const mobile = size.width < 768;

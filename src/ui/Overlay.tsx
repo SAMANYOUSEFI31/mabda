@@ -290,7 +290,8 @@ export function Dialog({ open, onClose, title, description, children, footer, in
           <span className="mb-dialog__grab" aria-hidden="true" />
           <div className="mb-dialog__head">
             <h2 id={`${id}-t`} className="title-2"><UiText personal={personal}>{title}</UiText></h2>
-            {requestClose && <IconButton icon="X" label="بستن" onClick={requestClose} />}
+            {/* level with the title's first line (layout.md «تراز»): a title that wraps on a phone kept «×» between its lines */}
+            {requestClose && <span className="mb-lead title-2"><IconButton icon="X" label="بستن" onClick={requestClose} /></span>}
           </div>
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
         </div>

@@ -25,6 +25,15 @@ html{-webkit-tap-highlight-color:transparent}
 button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],[role=treeitem],[role=tab]{touch-action:manipulation}
 ::selection{background:var(--bg-selection);color:var(--text-default)}
 .mb-icon{flex:none;display:block}
+/* «تراز نشانه کنار متن» (layout.md «تراز»): one rule for every sign (icon, nuqta) and every control that sits beside a line of text.
+   It sits in a box exactly ONE line of that text tall (1lh, so the text's own type sets it) and is centred in it; the row is
+   top-aligned (items-start). One line or five, the sign is level with the FIRST line, and the centre it is level with is the line
+   box's centre, which for Vazirmatn is the centre of the letters' extent (0.245em above the baseline against 0.20–0.33em measured on
+   Persian words). No sign is nudged by a hand-picked margin (alignment.test.ts). A box taller than the line (a 32px button beside a
+   26px line) overflows it evenly above and below: its centre still sits on the line's centre. */
+.mb-lead{flex:none;display:inline-flex;align-items:center;block-size:1lh}
+/* a row's actions beside its text (a list item's buttons): the same one-line box where they sit beside it; under it (a phone) they wrap */
+@media (min-width:40rem){ .mb-row-actions{flex:none;flex-wrap:nowrap;block-size:1lh} }
 .mb-icon--mirror:dir(rtl){scale:-1 1}
 /* «آیکن و نشان» (motion.md): an icon moves only when it says something, only once, only inside its own 24px box (no layout moves,
  * no CLS), never on its own. Amplitudes are multiplied by --motion-amp, which «کاهش حرکت» sets to 0: then nothing travels or is
@@ -46,38 +55,18 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a menu or picker that is open turns its ▾ over (state, not hover) */
 :is(button,[role=button]) [data-go=down]{transition:rotate var(--duration-base) var(--ease-standard)}
 [aria-expanded=true] > .mb-btn__content [data-go=down],[aria-expanded=true] > [data-go=down]{rotate:calc(var(--motion-amp) * 180deg)}
-/* POINTING ANSWER (motion.md «پاسخ آیکن به نشانگر»): the rule is set by the control's ROLE, so siblings always behave alike.
-   · a BUTTON (.mb-btn / .mb-iconbtn): its icon always answers while pointed at (pointer devices) or focused from the keyboard. An icon
-     whose drawing says where the action goes (.mb-icon--go, Icon.tsx GOES) shows it: an arrow or chevron leans 1.5–2px its own way, a
-     turning arrow starts its turn, a box opens. Every other icon rises 1px, the one shared answer, smaller than a meaningful one.
-   · a ROW, CARD or LINK: only its «go» icon (the trailing chevron or arrow) leans; the icon that names the thing is still.
-   · a MENU ROW or a LIST OPTION: nothing moves. The highlighted row is the answer; a column of choices must not ripple as the pointer
-     crosses it (platform menus never animate their icons).
-   A chevron in a control that opens something (aria-expanded / aria-haspopup) is a disclosure, not a direction: it says «opens», not
-   where to. It turns over when open (above) and never leans; in a button it rises with the other icons, in a row it is still. Translate here is screen space (it is applied outside an icon's own RTL mirror). */
-[data-go=turn-cw],[data-go=turn-ccw],[data-go=send],[data-go=back],[data-go=fwd],
-:is([data-go=left],[data-go=right],[data-go=up],[data-go=down]):not(.mb-select__chev){transition:rotate var(--duration-base) var(--ease-standard),translate var(--duration-fast) var(--ease-standard)}
-.mb-ip,:is(.mb-btn,.mb-iconbtn) .mb-icon:not(.mb-icon--go){transition:translate var(--duration-fast) var(--ease-standard)}
+/* POINTING ANSWER (motion.md «پاسخ به نشانگر»): pointing never moves a BUTTON's icon. A button answers as a whole, the same way for every
+   button: its surface takes the hover layer, and a press scales it (0.98). Its icon is a name (copy, edit, ⋯, +), and a name does not
+   move because a pointer is over it: a 1px rise on every icon said nothing the hover layer had not said, and it made a still toolbar
+   twitch (the user, 2026-12-02; macOS, Windows, Material 3, GitHub and Linear move no button icon on hover). The ONE icon that moves
+   is the «go» mark at the end of a ROW, CARD or LINK (a trailing chevron or arrow, left or right): it leans 2px the way the row goes,
+   because a row says nothing else about where it leads. Every row of a list has the same mark, so siblings still behave alike. A
+   chevron that opens something (aria-expanded / aria-haspopup) says «opens», not where: it never leans, and turns over when open (above).
+   Menu rows and options never move. Translate here is screen space (it is applied outside an icon's own RTL mirror). */
+:is([data-go=left],[data-go=right]):not(.mb-select__chev){transition:translate var(--duration-fast) var(--ease-standard)}
 @media (hover:hover){
-  :is(.mb-btn,.mb-iconbtn):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-icon:not(.mb-icon--go,.mb-spin),:is(.mb-btn,.mb-iconbtn):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]):is([aria-expanded],[aria-haspopup]) :is([data-go=down],[data-go=up],[data-go=left],[data-go=right]){translate:0 calc(var(--motion-amp) * -1px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--out{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--down{translate:0 calc(var(--motion-amp) * 1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--up{translate:0 calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--x{translate:calc(var(--motion-amp) * 1.5px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--lift-a{translate:calc(var(--motion-amp) * -0.75px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) .mb-ip--lift-b{translate:calc(var(--motion-amp) * 0.75px) calc(var(--motion-amp) * -1.5px)}
-  /* «دوباره» and «برگرداندن به حالت اول»: the arrows start their turn; «ارسال»: the plane leans the way it flies */
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=turn-cw]{rotate:calc(var(--motion-amp) * 60deg)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=turn-ccw]{rotate:calc(var(--motion-amp) * -60deg)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=send]{translate:calc(var(--motion-amp) * 1.5px) calc(var(--motion-amp) * -1.5px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=send].mb-icon--mirror:dir(rtl){translate:calc(var(--motion-amp) * -1.5px) calc(var(--motion-amp) * -1.5px)}
-  /* «واگرد» / «از نو» (mirrored in RTL: undo points to the right there) lean back / forward */
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=back]:dir(rtl),:is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=fwd]:dir(ltr){translate:calc(var(--motion-amp) * 1.5px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=back]:dir(ltr),:is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true]) [data-go=fwd]:dir(rtl){translate:calc(var(--motion-amp) * -1.5px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=left]:not(.mb-flip:dir(ltr)),:is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=right].mb-flip:dir(ltr){translate:calc(var(--motion-amp) * -2px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=right]:not(.mb-flip:dir(ltr)),:is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=left].mb-flip:dir(ltr){translate:calc(var(--motion-amp) * 2px) 0}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=up]{translate:0 calc(var(--motion-amp) * -2px)}
-  :is(a,button,.mb-li__row,.mb-card--interactive):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=down]{translate:0 calc(var(--motion-amp) * 2px)}
+  :is(a,.mb-li__row,.mb-card--interactive,button:not(.mb-btn,.mb-iconbtn)):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=left]:not(.mb-flip:dir(ltr)),:is(a,.mb-li__row,.mb-card--interactive,button:not(.mb-btn,.mb-iconbtn)):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=right].mb-flip:dir(ltr){translate:calc(var(--motion-amp) * -2px) 0}
+  :is(a,.mb-li__row,.mb-card--interactive,button:not(.mb-btn,.mb-iconbtn)):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=right]:not(.mb-flip:dir(ltr)),:is(a,.mb-li__row,.mb-card--interactive,button:not(.mb-btn,.mb-iconbtn)):not([role^=menuitem],[role=option]):is(:hover,:focus-visible):not(:disabled,[aria-disabled=true],[aria-expanded],[aria-haspopup]) [data-go=left].mb-flip:dir(ltr){translate:calc(var(--motion-amp) * 2px) 0}
 }
 /* direction-aware icons (arrows, chevrons that mean «next»): drawn for RTL, mirrored in LTR */
 .mb-flip:dir(ltr){transform:scaleX(-1)}
@@ -207,7 +196,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* ---------- Card: a sheet on the desk ---------- */
 .mb-card{display:block;inline-size:100%;text-align:start;color:var(--text-default);background:var(--card-surface);border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);box-shadow:var(--card-shadow);font:inherit;
   transition:border-color var(--duration-base) var(--ease-standard),box-shadow var(--duration-base) var(--ease-standard),scale var(--duration-instant) var(--ease-standard)}
-.mb-card--pad-md{padding:var(--inset-md)}.mb-card--pad-lg{padding:var(--inset-lg)}.mb-card--pad-xl{padding:var(--inset-xl)}
+.mb-card--pad-md{--card-pad:var(--inset-md);padding:var(--card-pad)}.mb-card--pad-lg{--card-pad:var(--inset-lg);padding:var(--card-pad)}.mb-card--pad-xl{--card-pad:var(--inset-xl);padding:var(--card-pad)}
 /* one container level at every width (round 3 on the iPhone, round 4 on a computer; iOS Settings, M3 lists): a section's card would put its items in a box
    inside a box, and each box's padding again between the text and the screen's edge (a 390 screen kept 290 for the words).
    The section's heading and its line sit on the page, like the page's other headings; only its items are boxes */
@@ -308,6 +297,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* ---------- Checkbox / Radio / Switch: «on» is ink, not brand (brand is only the primary action) ---------- */
 .mb-check-wrap{display:flex;flex-direction:column}
 .mb-check,.mb-radio,.mb-switch{position:relative;display:inline-flex;align-items:center;gap:var(--inline-sm);min-block-size:var(--touch-target-min);cursor:pointer;color:var(--text-default)}
+/* «تراز»: the box, dot or track is level with its label's FIRST line, so a label that wraps (or has a description under it) keeps
+   it on the line it names; one line still fills the touch height, centred, as before */
+.mb-check,.mb-radio,.mb-switch{align-items:flex-start;font-size:var(--type-body-size);line-height:var(--type-body-lh);padding-block:max(0px, (var(--touch-target-min) - 1lh) / 2)}
+.mb-check__box,.mb-radio__dot{margin-block:calc((1lh - var(--indicator-size)) / 2)}
+.mb-switch__track{margin-block:calc((1lh - var(--space-6)) / 2)}
 .mb-check__input,.mb-radio__input,.mb-switch__input{position:absolute;opacity:0;inline-size:100%;block-size:100%;inset:0;margin:0;cursor:inherit}
 .mb-check__box{display:grid;place-items:center;flex:none;inline-size:var(--indicator-size);block-size:var(--indicator-size);border-radius:var(--radius-indicator);border:var(--border-width-thick) solid var(--border-input);background:var(--bg-input);color:var(--check-mark);
   transition:background-color var(--duration-instant) var(--ease-standard),border-color var(--duration-instant) var(--ease-standard)}
@@ -329,8 +323,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-radiogroup{border:0;margin:0;padding:0;display:flex;flex-direction:column;min-inline-size:0}
 /* an option with a line of explanation under its name: the dot sits on the NAME's line (HIG, Material), and options are spaced so an
  * explanation reads with its own name, not the next one */
-.mb-radio:has(.mb-radio__desc){align-items:flex-start;padding-block:var(--stack-xs)}
-.mb-radio:has(.mb-radio__desc) .mb-radio__dot{margin-block-start:calc((1lh - var(--indicator-size)) / 2)}
 .mb-radio__desc{display:block}
 .mb-radiogroup.is-horizontal{flex-direction:row;flex-wrap:wrap;column-gap:var(--inline-xl)}
 .mb-radiogroup.is-horizontal legend{inline-size:100%}
@@ -507,10 +499,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-alert__content:not(:has(.mb-alert__title)):has(.mb-alert__action){flex-direction:row;align-items:center;justify-content:space-between;gap:var(--inline-md)}
   .mb-alert__content:not(:has(.mb-alert__title)) > .mb-alert__action{margin-block-start:0;flex:none}
   .mb-alert:has(.mb-alert__content:not(:has(.mb-alert__title)) > .mb-alert__action){align-items:center}
-  .mb-alert:has(.mb-alert__content:not(:has(.mb-alert__title)) > .mb-alert__action) .mb-alert__icon{margin-block-start:0}
 }
 .mb-alert__close{margin:calc(var(--space-2) * -1)}
-.mb-alert__icon{margin-block-start:var(--space-0\.5)}
 .mb-alert--info{background:var(--bg-info-subtle);border-color:var(--border-info-subtle)}.mb-alert--info .mb-alert__icon{color:var(--icon-info)}
 .mb-alert--success{background:var(--bg-success-subtle);border-color:var(--border-success-subtle)}.mb-alert--success .mb-alert__icon{color:var(--icon-success)}
 .mb-alert--warning{background:var(--bg-warning-subtle);border-color:var(--border-warning-subtle)}.mb-alert--warning .mb-alert__icon{color:var(--icon-warning)}
@@ -629,7 +619,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 }
 .mb-dialog__top.is-scrolled{border-block-end-color:var(--border-default)}
 .mb-dialog__grab{display:block;inline-size:var(--space-10);block-size:var(--space-1);margin:calc(var(--space-3) * -1) auto var(--stack-md);border-radius:var(--radius-pill);background:var(--border-bold)}
-.mb-dialog__head{display:flex;align-items:center;justify-content:space-between;gap:var(--inline-md)}
+.mb-dialog__head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--inline-md)}
 .mb-dialog__head h2{margin:0;min-inline-size:0}
 .mb-dialog__desc{margin:var(--stack-xs) 0 0;color:var(--text-subtle)}
 .mb-dialog__body{flex:1 1 auto;min-block-size:0;overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain;padding:var(--space-1) var(--dialog-padding) var(--dialog-padding)}
@@ -728,7 +718,12 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
  * the state in shape and in words for screen readers. Proposals and samples sit in a neutral block. */
 @layer components{
 .mb-knowledge{position:relative;background:transparent;border:0;box-shadow:none;border-radius:var(--radius-container);padding-inline-start:var(--space-8)!important}
-.mb-knowledge__nuqta{position:absolute;inset-inline-start:var(--space-3);inset-block-start:calc(var(--space-3) + 0.5rem)}
+/* the nuqta is the sign of the item's FIRST line (the «تراز» rule): its centre = the card's top padding + half that line. The first
+   line is the item's title (headline) unless the card says otherwise (data-lead: a thought's first line is its own text) */
+.mb-knowledge{--knowledge-line:calc(var(--type-headline-size) * var(--type-headline-lh));--knowledge-dot:calc(var(--card-pad, var(--space-3)) + var(--knowledge-line) / 2)}
+.mb-knowledge[data-lead=body]{--knowledge-line:calc(var(--type-body-size) * var(--type-body-lh))}
+.mb-knowledge[data-lead=reading]{--knowledge-line:calc(var(--type-body-reading-size) * var(--type-body-reading-lh))}
+.mb-knowledge__nuqta{position:absolute;inset-inline-start:var(--space-3);inset-block-start:calc(var(--knowledge-dot) - var(--nuqta-size-md) / 2)}
 .mb-knowledge[data-knowledge=proposed],.mb-knowledge[data-knowledge=sample]{background:var(--bg-neutral-subtle)}
 .mb-knowledge{transition:background-color var(--duration-base) var(--ease-standard)}
 .mb-knowledge[data-knowledge=sample]{padding-inline-start:var(--space-4)!important}
@@ -736,7 +731,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* «نقطه و قلم» (ui-audit.md, card study 1405/08/26): the passage's extent is the stroke the reed pen draws on from its dot, a
    hairline under the hanging nuqta down to the passage's last line. No box (identity.md: truth is text), yet each passage reads as
    one unit and the break in the stroke is the boundary. A border, not a background, so forced colours keep it. */
-.mb-knowledge:has(>.mb-knowledge__nuqta)::before{content:"";position:absolute;inset-inline-start:calc(var(--space-3) + var(--nuqta-size-md) / 2 - var(--border-width-thin) / 2);inset-block:calc(var(--space-3) + 0.5rem + var(--nuqta-size-md) + var(--space-1)) var(--space-3);border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
+.mb-knowledge:has(>.mb-knowledge__nuqta)::before{content:"";position:absolute;inset-inline-start:calc(var(--space-3) + var(--nuqta-size-md) / 2 - var(--border-width-thin) / 2);inset-block:calc(var(--knowledge-dot) + var(--nuqta-size-md) / 2 + var(--space-1)) var(--card-pad, var(--space-3));border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
 /* proximity: the space between two passages is clearly more than a line of their text, so the meta line belongs to its own passage */
 .mb-margin:has(>.mb-margin__row>.mb-margin__text>.mb-knowledge){gap:var(--space-5)}
 .mb-knowledge__go{display:none}
@@ -801,7 +796,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-margin__text{min-inline-size:0}
 .mb-margin__note{display:flex;flex-direction:column;gap:var(--space-2);padding-inline-start:var(--space-8)}
 .mb-margin__line{display:flex;align-items:flex-start;gap:var(--inline-sm);margin:0}
-.mb-margin__icon{flex:none;margin-block-start:var(--space-0\.5);color:var(--icon-subtle)}
+.mb-margin__icon{color:var(--icon-subtle)}
 }
 /* beside the text from 54rem of host (600 text + 40 gap + a margin of at least 14rem): at 58.5rem a 1024 tablet with the rail
    (886px of frame) put the margin under a 680px column and left a fifth of the page empty beside the header (decisions.md §۴۹) */
@@ -855,6 +850,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    with the title pulled to their middle */
 @layer components{
 .mb-page-head{display:flex;flex-direction:column;gap:var(--stack-sm)}
+/* one axis (layout.md «تراز»): every control in the head is level with the TITLE's first line. Each sits in a box one title line tall and
+   is centred in it, so a 32px filter, a 38px view switch and a 36px «⋯» share the title line's centre (they had 40, 43 and 43 against
+   the title's 41: the user saw the row step up and down, 2026-12-02); a two-line title keeps them on its first line */
+.mb-page-head{--head-line:calc(var(--type-title-1-size) * var(--type-title-1-lh))}
+.mb-page-head__tools,.mb-page-head__title > .mb-page-head__overflow--narrow{block-size:var(--head-line);align-items:center}
 .mb-page-head__title{min-inline-size:0}
 .mb-page-head__actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--inline-sm);inline-size:100%}
 }
@@ -864,7 +864,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    together, so «⋯» never sits alone on a line (it split in 7–10 of 34 sections at 640, 768 and 1024 with the sidebar open) */
 @layer components{
 .mb-section{container:mb-section / inline-size}
-.mb-section-head{display:flex;flex-direction:column;gap:var(--inline-sm)}
+.mb-section-head{display:flex;flex-direction:column;gap:var(--inline-sm);--head-line:calc(var(--type-title-3-size) * var(--type-title-3-lh))}
+/* beside the title its «⋯» and steps are level with the title's first line (layout.md «تراز»), not with the middle of a wrapped title */
+@media (max-width:767px){ .mb-section-head__actions{block-size:var(--head-line)} }
 .mb-section-head__title{min-inline-size:0}
 .mb-section-head__actions{display:flex;flex-wrap:wrap;align-items:center;gap:var(--inline-xs)}
 .mb-section-head__more{display:flex;flex-wrap:nowrap;align-items:center;gap:var(--inline-xs)}
@@ -872,16 +874,16 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 }
 /* a phone: the title and its «⋯» on one row; the section's steps are inside «⋯» (ContextTreeDocView, useMedia(PHONE)) */
 @media (max-width:767px){
-  .mb-section-head.mb-section-head{flex-direction:row;align-items:center;justify-content:space-between}
+  .mb-section-head.mb-section-head{flex-direction:row;align-items:flex-start;justify-content:space-between}
   .mb-section-head__wide{display:none}
 }
 @container mb-section (min-width: 34rem){
-  .mb-section-head{flex-direction:row;align-items:center;justify-content:space-between}
-  .mb-section-head__actions{flex-wrap:nowrap;flex-shrink:0}
+  .mb-section-head{flex-direction:row;align-items:flex-start;justify-content:space-between}
+  .mb-section-head__actions{flex-wrap:nowrap;flex-shrink:0;block-size:var(--head-line)}
 }
 @container mb-frame (min-width: 54rem){
   .mb-page-head{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:var(--inline-md)}
-  .mb-page-head__actions{flex-wrap:nowrap;flex-shrink:0;inline-size:auto}
+  .mb-page-head__actions{flex-wrap:nowrap;flex-shrink:0;inline-size:auto;block-size:var(--head-line)}
   .mb-page-head__title{flex:1}
 }
 /* one column (no margin beside it): the header, the list and what opens under it share the reading column's two edges, so the

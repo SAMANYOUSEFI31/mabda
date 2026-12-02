@@ -144,12 +144,12 @@ export const AttentionPanel: React.FC<Props> = ({ specTitle, gaps, contradiction
           {flips.length > 0 && (
             <ul className="flex flex-col gap-stack-xs" aria-label="تصمیم‌های پرتغییر">
               {flips.map((f) => (
-                <li key={f.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="body flex items-start gap-inline-xs text-text-default">
-                    <Icon name="TriangleAlert" size="md" className="shrink-0 text-icon-warning" />
+                <li key={f.id} className="body flex flex-wrap items-start justify-between gap-inline-sm">
+                  <span className="flex items-start gap-inline-xs text-text-default">
+                    <span className="mb-lead"><Icon name="TriangleAlert" size="md" className="text-icon-warning" /></span>
                     <span>«{titleOf(f.id)}» چند بار عوض شده ({formatNumber(f.times)} بار جایگزین شده)؛ شاید اطلاعات کم است.</span>
                   </span>
-                  <Button size="sm" variant="ghost" aria-label={`باز کردن «${titleOf(f.id)}»`} onClick={() => onOpenObject(f.id)}>باز کردن</Button>
+                  <span className="mb-lead"><Button size="sm" variant="ghost" aria-label={`باز کردن «${titleOf(f.id)}»`} onClick={() => onOpenObject(f.id)}>باز کردن</Button></span>
                 </li>
               ))}
             </ul>

@@ -98,7 +98,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought }) => {
         onMouseMove={() => setActive(i)} onClick={() => pick(rows[i])}
         className={`flex min-h-touch cursor-pointer items-start gap-inline-sm rounded-control-sm px-inset-sm py-inset-xs ${i === active ? 'bg-bg-neutral-subtle' : ''}`}
       >
-        <span className="mt-stack-xs text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={ICON[h.kind]} size="md" />}</span>
+        <span className="mb-lead body text-text-subtle">{h.state ? <Nuqta state={h.state} /> : <Icon name={ICON[h.kind]} size="md" />}</span>
         <span className="flex min-w-space-0 flex-1 flex-col">
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}

@@ -10,7 +10,6 @@
   --tracking-*: initial; --container-*: initial; --blur-*: initial; --ease-*: initial; --animate-*: initial;
 }
 @theme inline {
-  --color-mabda-type-constraint-icon: var(--mabda-type-constraint-icon);
   --color-mabda-status-confirmed-bg: var(--mabda-status-confirmed-bg);
   --color-mabda-status-confirmed-fg: var(--mabda-status-confirmed-fg);
   --color-mabda-status-confirmed-border: var(--mabda-status-confirmed-border);

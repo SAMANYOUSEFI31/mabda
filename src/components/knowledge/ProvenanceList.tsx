@@ -16,9 +16,9 @@ export const ProvenanceList: React.FC<{ provenance: Provenance; onOpen: (l: Prov
   return (
     <ul className="flex flex-col gap-stack-xs" aria-label="منشأ" data-testid="provenance">
       {provenance.links.map((l, i) => (
-        <li key={`${l.kind}-${i}`} className="body-sm flex flex-wrap items-center justify-between gap-inline-sm text-text-default">
-          <span className="flex min-w-space-0 items-center gap-inline-xs"><Icon name={ICON[l.kind]} size="md" className="shrink-0 text-icon-subtle" /><span>{l.text}</span></span>
-          {l.target && <Button size="sm" variant="ghost" onClick={() => onOpen(l)}>باز کردن</Button>}
+        <li key={`${l.kind}-${i}`} className="body-sm flex flex-wrap items-start justify-between gap-inline-sm text-text-default">
+          <span className="flex min-w-space-0 items-start gap-inline-xs"><span className="mb-lead text-icon-subtle"><Icon name={ICON[l.kind]} size="md" /></span><span>{l.text}</span></span>
+          {l.target && <span className="mb-lead"><Button size="sm" variant="ghost" onClick={() => onOpen(l)}>باز کردن</Button></span>}
         </li>
       ))}
     </ul>

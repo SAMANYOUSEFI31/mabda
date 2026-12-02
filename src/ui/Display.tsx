@@ -103,6 +103,8 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
   selected?: boolean;
   /** the knowledge state this card shows (edge, corner, surface change together; docs/ux/domain-patterns.md). Words still come from a badge. */
   knowledge?: KnowledgeState;
+  /** which line the nuqta is level with (layout.md «تراز»): the item's title (default), or its own text where it has no title line */
+  lead?: 'headline' | 'body' | 'reading';
   children: ReactNode;
 }
 
@@ -110,10 +112,11 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
 /** sample: an example Mabda wrote to show the shape of things; not the user's knowledge, not a thought of theirs */
 export type KnowledgeState = 'thought' | 'proposed' | 'truth' | 'stale' | 'conflict' | 'past' | 'gap' | 'sample';
 
-export function Card({ interactive = false, href, selected, knowledge, padding = 'lg', panel = false, className, children, onClick, ...rest }: CardProps) {
+export function Card({ interactive = false, href, selected, knowledge, lead, padding = 'lg', panel = false, className, children, onClick, ...rest }: CardProps) {
   const isInteractive = interactive || Boolean(href) || Boolean(onClick);
   const cls = cx('mb-card', knowledge && 'mb-knowledge', panel ? 'mb-card--panel' : padding !== 'none' && `mb-card--pad-${padding}`, isInteractive && 'mb-card--interactive', selected && 'is-selected', className);
   if (knowledge) (rest as Record<string, unknown>)['data-knowledge'] = knowledge;
+  if (knowledge && lead && lead !== 'headline') (rest as Record<string, unknown>)['data-lead'] = lead;
   // «مورد دانش»: one Nuqta component (shape + readable name) hangs at the inline start; samples are not knowledge, so none
   if (knowledge && knowledge !== 'sample') children = <><Nuqta state={knowledge} className="mb-knowledge__nuqta" />{children}</>;
   // VIS-03: a passage has no box, so on a touch screen (no hover) nothing says it opens; a quiet chevron at the inline end does,
@@ -222,13 +225,14 @@ export interface AlertProps { intent?: StatusIntent; title?: ReactNode; children
 export function Alert({ intent = 'info', title, children, action, onClose, className }: AlertProps) {
   return (
     <div role={intent === 'danger' || intent === 'warning' ? 'alert' : 'status'} className={cx('mb-alert', `mb-alert--${intent}`, className)}>
-      <Icon name={STATUS_ICON[intent]} size="lg" className="mb-alert__icon" />
+      {/* level with the first line, the title's or the text's (layout.md «تراز») */}
+      <span className={cx('mb-lead', title ? 'headline' : 'body-sm')}><Icon name={STATUS_ICON[intent]} size="lg" className="mb-alert__icon" /></span>
       <div className="mb-alert__content">
         {title && <p className="mb-alert__title headline">{title}</p>}
         {children && <div className="mb-alert__text body-sm">{children}</div>}
         {action && <div className="mb-alert__action">{action}</div>}
       </div>
-      {onClose && <IconButton icon="X" label="بستن" size="sm" onClick={onClose} className="mb-alert__close" />}
+      {onClose && <span className={cx('mb-lead', title ? 'headline' : 'body-sm')}><IconButton icon="X" label="بستن" size="sm" onClick={onClose} className="mb-alert__close" /></span>}
     </div>
   );
 }

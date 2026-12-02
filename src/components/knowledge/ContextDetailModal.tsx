@@ -492,7 +492,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {conflictWith?.length ? (
             // no margin column in a dialog: the contradiction is one short inline sentence beside its dot (meaning-map.md)
             <p className="inline-flex items-start gap-inline-xs body-sm text-text-default">
-              <Nuqta state="conflict" size="sm" className="mt-stack-xs" />
+              <span className="mb-lead"><Nuqta state="conflict" size="sm" /></span>
               <span>تناقض: {rivalsPhrase(conflictWith, object?.title)}{conflictWith.length === 1 && conflictWith[0].nodeId !== object?.nodeId ? ` در بخش «${labelOf(nodes, conflictWith[0].nodeId, '—')}»` : ''} نمی‌خواند؛ در «فکر» یکی را نگه دار.</span>
             </p>
           ) : null}
