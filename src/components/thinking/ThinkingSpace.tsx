@@ -73,7 +73,7 @@ interface Props {
   assumption?: AssumptionHandlers;
   /** «هنوز درست است»: a truth that was flagged for review stays as it is, recorded in its history */
   onAcceptReview?: (id: string) => void;
-  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the truths listed under «نیاز به بازبینی», and why each one */
+  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the truths listed under «قدیمی‌ها», and why each one */
   reviews?: Map<string, ReviewNeed>;
   onApproveDraft: (id: string) => Promise<unknown>;
   onRejectDraft: (id: string) => Promise<void>;
@@ -271,9 +271,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             </Card>
           ))}
           {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
-          {reviews.length > 0 && <h3 id="thinking-reviews" className="headline text-text-default">نیاز به بازبینی ({formatNumber(reviews.length)})</h3>}
+          {reviews.length > 0 && <h3 id="thinking-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>}
           {reviews.length > 0 && (
-            <ul className="flex flex-col gap-stack-xs" aria-label="نیاز به بازبینی">
+            <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">
               {reviews.map((o) => (
                 <li key={o.id}>
                   {/* a review waits for a DECISION, like a draft (decisions.md §۲۹): it says why and offers both ways out. A bare

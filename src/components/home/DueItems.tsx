@@ -40,9 +40,10 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
           <h3 className="label text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده</h3>
           {assumptions.map((t) => (
             <div key={t.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
-              <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+              {/* the sentence takes the line on a phone, its marks under it (side by side they squeezed it to two words a line) */}
+              <div className="flex flex-col gap-stack-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm">
                 <div className="min-w-space-0 flex-1"><TextBody text={t.text} /></div>
-                <span className="flex items-center gap-inline-xs"><WorkingAssumptionBadge thought={t} /><Caution>موعد {formatJalaliDate(t.reviewBy!)}</Caution></span>
+                <span className="flex flex-wrap items-center gap-inline-xs"><WorkingAssumptionBadge thought={t} /><Caution>موعد {formatJalaliDate(t.reviewBy!)}</Caution></span>
               </div>
               <p className="body-sm text-text-subtle">فرض در «فکر»، {titleOfNode(t.nodeId)}</p>
               <div className="flex flex-wrap gap-inline-xs"><AssumptionActions thought={t} handlers={assumption} inline /></div>
