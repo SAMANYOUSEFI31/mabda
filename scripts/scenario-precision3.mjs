@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The three guesses §۷۰ moved to provable ground, on a REAL server + temp SQLite, 1280/390, light/dark:
- *   1. «وارد کردن»: a look-alike is named by its evidence («عنوانش با «X» در «…» یکی است»), never a bare «شبیه»
+ *   1. «وارد کردن»: a look-alike is named by its evidence (its shared title words drawn in place), once, on ONE line; never a bare «شبیه»
+ *   4. the inbox: a proposal's provable contradiction is said on its card («تناقض با «X»: …»)
  *   2. a note line edited IN PLACE is the same thought (revised); a line moved AND edited is a new thought, the old one says «خط حذف شد»
  *   3. a template's gaps are named («بودجهٔ سفر», not «بودجه»)
  * Screenshots → $OUT (default docs/screens)/p3-*.png
@@ -55,6 +56,8 @@ try {
     const nodes = (await state()).nodes;
     const root = nodes.find((n) => !n.parentId);
     await call('POST', `/workspaces/${wid}/objects`, { provenance: 'User Input', status: 'Confirmed', type: 'Fact', nodeId: root.id, title: 'ساعت کاری دفتر تهران', content: 'دفتر تهران از ۹ تا ۵ باز است' });
+    await call('POST', `/workspaces/${wid}/objects`, { provenance: 'User Input', status: 'Confirmed', type: 'Fact', nodeId: root.id, title: 'ارسال', content: 'ارسال رایگان است.' });
+    await call('POST', `/workspaces/${wid}/objects`, { provenance: 'Imported', status: 'Proposed', type: 'Fact', nodeId: root.id, title: 'ارسال', content: 'ارسال رایگان نیست.' });
 
     // 2. note lines ↔ thoughts (server rule; the view shows the result)
     const note = (await call('POST', `/workspaces/${wid}/notes`, { nodeId: root.id, content: '[ایده] قیمت اشتراک ماهانه\n[سؤال] مشتری کیست؟\n[ایده] کارگاه آنلاین ماهانه' })).note;
@@ -77,6 +80,11 @@ try {
     await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
     if (!(await page.getByText(`خانه: ${wsName}`).count())) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: wsName }).first().click(); await page.getByText(`خانه: ${wsName}`).waitFor(); }
 
+    await tryStep('inbox conflict', async () => {
+      await nav('فکر');
+      const line = page.getByText(/^تناقض با «ارسال»:/).first();
+      await line.waitFor({ timeout: 5000 }); await line.scrollIntoViewIfNeeded(); await shot('inbox-conflict');
+    });
     await tryStep('thoughts', async () => {
       await nav('فکر');
       const deleted = page.getByText(/خط از یادداشت حذف شد/).first();
@@ -91,8 +99,13 @@ try {
       await tab.waitFor(); if ((await tab.getAttribute('aria-checked')) !== 'true') await tab.click();
       await dlg.getByLabel('متن', { exact: true }).fill('## واقعیت: ساعت کاری دفتر شیراز\nدفتر شیراز از ۹ تا ۵ باز است\n\n## ایده: ساعت کاری تابستان\nتابستان‌ها از ۸ تا ۲');
       await dlg.getByRole('button', { name: 'جدا کردن موردها' }).click();
-      const ev = dlg.getByText(/عنوانش با «ساعت کاری دفتر تهران» در «ساعت»، «کاری» و «دفتر» یکی است/).first();
+      const ev = dlg.getByText(/^واژه‌های مشترک با «ساعت کاری دفتر تهران»$/).first();
       await ev.waitFor({ timeout: 6000 }); await ev.scrollIntoViewIfNeeded(); await shot('import');
+      const box = await ev.evaluate((n) => ({ h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight), over: n.scrollWidth > n.clientWidth }));
+      assert.ok(box.h <= box.lh * 1.2, `one line (${box.h}px, line ${box.lh}px)`);
+      if (box.over) missed.push(`[${suffix}] import: the look-alike line is cut`);
+      const reason = await dlg.getByText(/^شباهت تازه است\./).first().innerText();
+      assert.doesNotMatch(reason, /ساعت کاری دفتر تهران|شبیه/, 'the look-alike is said once, on its own line');
       assert.equal(await dlg.getByText(/شبیه/).count(), 0, 'no bare «شبیه»');
       await page.keyboard.press('Escape'); await wait(300);
       const discard = page.getByRole('button', { name: /^(دور ریختن|بستن بدون ذخیره|بستن)$/ }).first();
