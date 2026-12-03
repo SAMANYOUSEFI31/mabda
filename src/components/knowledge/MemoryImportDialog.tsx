@@ -17,6 +17,8 @@ const EXPORT_PROMPT = 'هر چیزی که تا حالا دربارهٔ من یا
 
 interface Props {
   open: boolean;
+  /** which door opened it: raw document notes vs managed-AI memory import */
+  initialMode?: 'document' | 'memory';
   workspaceId: string;
   onClose: () => void;
   /** a document was saved as notes (the page reloads what it shows) */
@@ -32,7 +34,7 @@ export const MemoryImportDialog: React.FC<Props> = (props) => (props.open ? <Ent
 
 /** two ways in, one dialog: your own document (pasted or a file; preview, then notes) or the memory of another tool (suggestions). */
 const Entry: React.FC<Props> = (props) => {
-  const [mode, setMode] = useState<'document' | 'memory'>('document');
+  const [mode, setMode] = useState<'document' | 'memory'>(props.initialMode ?? 'document');
   return mode === 'document'
     ? <DocumentImportDialog workspaceId={props.workspaceId} onClose={props.onClose} onImported={() => props.onDocumentImported?.()} onShowNotes={props.onShowNotes} onSwitch={() => setMode('memory')} />
     : <Importer {...props} onSwitch={() => setMode('document')} />;

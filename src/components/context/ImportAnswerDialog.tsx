@@ -24,7 +24,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Te
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
-import { addSwitchable, clearPendingAddText, importableFile, markAddSwitchable, takePendingAddText } from '../../core/addRequest';
+import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile, markAddSwitchable, pendingImportFile, setPendingDocText, setPendingImportFile, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
@@ -61,10 +61,14 @@ interface Props {
   thoughts?: Thought[];
   /** a thought that continues the thoughts the request was made from: a NEW thought derived from them (they stay as they are) */
   onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
+  /** quiet path for a file or long document that the user only wants to keep as raw notes */
+  onSaveAsNotes?: () => void;
 }
 
 /** the picker's own value for an AI-named section that is not in the tree yet */
 const NEW_SECTION = '__new_section__';
+/** long document threshold for showing the quiet «ذخیره به‌عنوان یادداشت» option */
+const LONG_DOC_CHARS = 800;
 const THOUGHT_FA: Record<ThoughtKind, string> = { question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز' };
 const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
@@ -79,7 +83,7 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought }) => {
+const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes }) => {
   const toast = useToast();
   // opened as «افزودن › وارد کردن»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
@@ -111,6 +115,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   };
   const filePick = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const [pickedFile, setPickedFile] = useState<File | null>(null);
   const [fileTrouble, setFileTrouble] = useState<string | null>(null);
   const readFile = async (f: File) => {
     setFileTrouble(null); setParseError(null);
@@ -118,11 +123,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     setReading(true);
     try {
       const doc = await dataApi.previewDocument(workspaceId, { file: f });
-      setText(doc.text); setRes(null); setBlocks([]); setBeforeMerge(null); setRemoved([]); setEditingSource(false);
+      setPickedFile(f); setText(doc.text); setRes(null); setBlocks([]); setBeforeMerge(null); setRemoved([]); setEditingSource(false);
     } catch (e) { setFileTrouble(e instanceof DataApiError ? e.message : 'فایل خوانده نشد.'); } finally { setReading(false); }
   };
 
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); }).catch(() => setPacks([])); }, [workspaceId]);
+  useEffect(() => { const f = pendingImportFile(); if (!f) return; setPendingImportFile(null); void readFile(f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearBlockError = (id: string) => setBlockErrors((prev) => { if (!prev[id]) return prev; const next = { ...prev }; delete next[id]; return next; });
   const setBlockError = (id: string, msg: string) => setBlockErrors((prev) => ({ ...prev, [id]: msg }));
@@ -289,6 +295,13 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
 
   const showSource = !res || editingSource;
+  const canSaveAsNotes = Boolean(onSaveAsNotes) && !res && (Boolean(pickedFile) || text.trim().length >= LONG_DOC_CHARS);
+  const saveAsNotes = () => {
+    if (!onSaveAsNotes) return;
+    if (pickedFile) { setPendingImportFile(pickedFile); clearPendingDocText(); }
+    else { setPendingImportFile(null); setPendingDocText(text); }
+    onSaveAsNotes();
+  };
   const dirty = Boolean(text.trim()) && !allDone;
   const toggleDonePreview = (id: string) => setExpandedDone((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -309,7 +322,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
 
         {showSource && (
           <div className="flex flex-col gap-stack-md">
-            <Textarea label="متن" pasteShape="keep" rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="پاسخ ChatGPT، متن یک صفحه، یک پیام…" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
+            <Textarea label="متن" pasteShape="keep" rows={8} value={text} onChange={(e) => { setText(e.target.value); if (pickedFile) setPickedFile(null); }} placeholder="پاسخ ChatGPT، متن یک صفحه، یک پیام…" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
             <div className="flex flex-col gap-stack-xs">
               <input ref={filePick} type="file" accept=".txt,.md,.docx,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f); }} />
               <div className="flex flex-wrap items-center gap-inline-sm" data-testid="summary-prompt">
@@ -332,6 +345,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                 <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>{res ? 'جدا کردن دوباره' : 'جدا کردن موردها'}</Button>
               </div>
             </div>
+            {canSaveAsNotes && (
+              <div className="flex flex-wrap items-center gap-inline-xs border-t border-border-subtle pt-stack-sm">
+                <span className="body-sm text-text-subtle">می‌خواهی کل این سند فقط یادداشت بماند؟</span>
+                <Button size="sm" variant="ghost" iconStart="StickyNote" onClick={saveAsNotes}>ذخیره به‌عنوان یادداشت</Button>
+              </div>
+            )}
           </div>
         )}
 

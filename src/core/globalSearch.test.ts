@@ -74,6 +74,8 @@ test('commands: an empty query lists them; a few letters of a word of the title 
   assert.ok(searchIndex(idx(), 'درخو').command.some((c) => c.id === 'ai-request'));
   assert.ok(searchIndex(idx(), 'پرامپ').command.some((c) => c.id === 'ai-request'), 'a keyword');
   assert.ok(searchIndex(idx(), 'رفتن بوم').command.some((c) => c.id === 'go-canvas'));
+  assert.equal(searchIndex(idx(), 'pdf').command[0]?.id, 'import');
+  assert.equal(searchIndex(idx(), 'سند').command.some((c) => c.id === 'import'), true);
 });
 
 test('nothing matches → empty groups; a one-letter query does not flood the list', () => {

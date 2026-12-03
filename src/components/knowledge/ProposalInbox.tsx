@@ -8,7 +8,6 @@ import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
 import { useAiStatus } from '../../services/aiStatus';
-import { importLabel } from '../../core/importLabel';
 import { SOURCE_FA } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import type { ContextObject, Contradiction, ObjectSource, TreeNode } from '../../types';
@@ -70,7 +69,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       items={[
         { label: 'کپی کل دانش', icon: 'Copy', onSelect: onOpenPack },
         { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: onOpenImport },
-        { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: onOpenMemory },
+        ...(managedEnabled ? [{ label: 'حافظهٔ ابزار دیگر', icon: 'FolderInput' as const, onSelect: onOpenMemory }] : []),
       ]}
     />
   );
