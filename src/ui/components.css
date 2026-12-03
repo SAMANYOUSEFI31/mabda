@@ -883,6 +883,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @media (max-width:767px){
   .mb-section-head.mb-section-head{flex-direction:row;align-items:flex-start;justify-content:space-between}
   .mb-section-head__wide{display:none}
+  /* the section the page is about: its head is there once, so its main add stays visible (ContextTreeDocView, focused) */
+  .mb-section-head__wide.mb-section-head__wide--page{display:flex}
 }
 @container mb-section (min-width: 34rem){
   .mb-section-head{flex-direction:row;align-items:flex-start;justify-content:space-between}
