@@ -10,6 +10,7 @@ import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptio
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
 import { contradictionGroups } from '../../core/contradictionGroups';
+import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { spaceCounter } from '../../core/thinkingSpace';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
@@ -46,7 +47,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
     contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
     // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
-    reviews: [...reviewNeeds.entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
+    reviews: [...reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)).entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
     expired: workspaceContexts.filter((o) => o.status === 'Confirmed' && !o.sample && isExpired(o, new Date())).map((o) => ({ id: o.id, title: o.title })),
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),

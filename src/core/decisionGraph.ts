@@ -14,6 +14,7 @@ import type { ContextChange, ContextObject, ContextRelationship } from '../types
 import { isBaselineChange, isContentChange } from './changeLog';
 import { stronglyConnected } from './graphAlgo';
 import { isActiveContext } from './contextStatus';
+import { isExpired } from './validity';
 
 export interface DepEdge { from: string; to: string }
 
@@ -113,7 +114,9 @@ export interface ReviewNeed {
 }
 
 /** THE review state («قدیمی»). Superseded/Archived dependencies still count (their replacement is exactly what changed). */
-export function needsReview(objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[]): Map<string, ReviewNeed> {
+/*  An item whose «معتبر تا» has passed is not asked about: it is «گذشته» (displayState) and waits in Home's own «اعتبار گذشته» row;
+ *  counting it here too made one item «قدیمی» and «گذشته» at once. */
+export function needsReview(objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: Date | string | number = Date.now()): Map<string, ReviewNeed> {
   const deps = new Map<string, string[]>();
   // a suggestion (Proposed) is not truth: a relation to one — however it was drawn — neither flags nor is flagged
   const proposed = new Set(objects.filter((o) => o.status === 'Proposed').map((o) => o.id));
@@ -135,7 +138,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
   const acceptedAt = latest((c) => c.kind === 'review_accepted');
   const out = new Map<string, ReviewNeed>();
   for (const y of objects) {
-    if (y.status !== 'Confirmed' && y.status !== 'Needs Review') continue;
+    if ((y.status !== 'Confirmed' && y.status !== 'Needs Review') || isExpired(y, now)) continue;
     const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
     const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
     if (!deps.has(y.id)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }

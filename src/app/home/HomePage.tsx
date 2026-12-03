@@ -13,6 +13,7 @@ import { requestAdd } from '../../core/addRequest';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
+import { recentSince } from '../../core/changeDigest';
 import { spaceTally } from '../../core/spaceTally';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { conflictPartners } from '../../core/displayState';
@@ -55,14 +56,14 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
   // «جزئیات بیشتر» opens right under itself, at the page's width (proximity, decisions.md §۴۴); before the first step there is no to-do
   // «جزئیات بیشتر» exists only when it holds something no other place shows: the order of decisions, a decision's «نتیجه چه شد؟», or
   // the last week's changes. It opened onto an empty box («سؤال باز یا خروجیِ نیازمند نگاه نداری») whenever all was in order
-  const weekAgo = Date.now() - 7 * 86_400_000;
-  const hasRecentChanges = (data?.changes ?? []).some((c) => Date.parse(c.at) >= weekAgo);
+  const weekFrom = recentSince();
+  const hasRecentChanges = (data?.changes ?? []).some((c) => c.at >= weekFrom);
   const hasDetails = (vf.waitingDecisions && hasDecisionOrder(waiting, flips)) || dueDecisions.length > 0 || hasRecentChanges;
   const homeAll = homeAllOpen && hasDetails && (
             <div id="home-all" className="mb-appear flex flex-col gap-stack-lg">
           {/* the order of what waits (what rests on what): the one thing in the details no other place shows */}
           {vf.waitingDecisions && <AttentionPanel waiting={waiting} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} />}
-          {hasRecentChanges && <div><Button variant="ghost" size="sm" className="-ms-inset-md" iconStart="History" aria-expanded={changesOpen} onClick={() => { setChangesOpen(true); setTimeout(() => document.getElementById('changes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>تغییرهای ۷ روز اخیر</Button></div>}
+          {hasRecentChanges && <div><Button variant="ghost" size="sm" className="-ms-inset-md" iconStart="History" aria-expanded={changesOpen} onClick={() => { const opening = !changesOpen; setChangesOpen(opening); if (opening) setTimeout(() => document.getElementById('changes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>تغییرهای ۷ روز اخیر</Button></div>}
 
           {/* «انتظار در برابر نتیجه» is not counted on Home (owner decision, docs/ux/decisions.md §۴۲): a verdict that is due waits in
               «منتظر تو» (the due items below), and each expectation is read on its monitored truth */}

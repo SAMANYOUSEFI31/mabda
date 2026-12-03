@@ -2,6 +2,7 @@ import type { ContextObject, Contradiction } from '../types';
 import { detectContradictions } from './contextEngine';
 import { rivalsById } from './contradictionGroups';
 import { formatNumber } from '../ui/format';
+import { isExpired } from './validity';
 
 /**
  * The ONE knowledge state a person sees for an object, wherever it is shown (tree, table, search, versions): the stored
@@ -34,10 +35,21 @@ export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?:
 /** `reviews`: the ONE «قدیمی» (decisionGraph.needsReview: a changed dependency or a stored «Needs Review»). Without it (a sample view,
  *  a test) only the stored status is read; with it, a truth whose dependency changed wears «قدیمی» in the tree and the search too,
  *  as Home and «فکر» say (it used to be «قدیمی» on Home and a plain truth in the tree) */
-export function displayState(o: Pick<ContextObject, 'id' | 'status'>, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }): DisplayState {
+/*  A truth whose «معتبر تا» has passed is «گذشته» wherever it is shown (validity.ts: no engine uses it any more): it wore the black
+ *  «حقیقت» diamond in the tree while Home said «اعتبار گذشته», and with a changed dependency it was «قدیمی» too — one item, three words. */
+export function displayState(o: Pick<ContextObject, 'id' | 'status'> & { validUntil?: string }, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }, now: Date | string | number = Date.now()): DisplayState {
   if (o.status === 'Superseded' || o.status === 'Archived') return 'past';
+  if ((o.status === 'Confirmed' || o.status === 'Needs Review') && isExpired(o, now)) return 'past';
   if (partners?.has(o.id)) return 'conflict';
   if (reviews ? reviews.has(o.id) && (o.status === 'Confirmed' || o.status === 'Needs Review') : o.status === 'Needs Review') return 'stale';
   if (o.status === 'Proposed') return 'proposed';
   return 'truth';
+}
+
+/** «قدیمی» lists without the items that are «تناقض» now: one item is in ONE state (the one its nuqta shows, `displayState`), so it
+ *  waits once — under its contradiction, which is decided first — and comes back as «قدیمی» only when that is settled. The margin
+ *  «در این فضا» already counted it that way; Home's «منتظر تو» and «فکر › قدیمی‌ها» counted it twice. */
+export function reviewsOutsideConflict<T>(reviews: Map<string, T>, partners: Map<string, unknown>): Map<string, T> {
+  if (!partners.size) return reviews;
+  return new Map([...reviews].filter(([id]) => !partners.has(id)));
 }

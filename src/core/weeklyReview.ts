@@ -74,9 +74,10 @@ export function reviewDue(lastAt: string | null | undefined, data: Pick<WeeklyRe
 export interface WorkstreamReadiness { specId: string; title: string; score: number; status: 'ready' | 'needs_work' | 'blocked'; missing: number }
 
 /** «آمادگی برای هر جریان کار» — the deterministic readiness of every workstream (never a model's opinion) */
-export function readinessPerWorkstream(specs: WorkstreamSpec[], objects: ContextObject[], relationships: ContextRelationship[]): WorkstreamReadiness[] {
+export function readinessPerWorkstream(specs: WorkstreamSpec[], objects: ContextObject[], relationships: ContextRelationship[], changes?: ContextChange[]): WorkstreamReadiness[] {
+  const reviews = changes ? needsReview(objects, relationships, changes) : undefined; // the one «قدیمی»
   return specs.map((s) => {
-    const r = calculateReadinessAndGaps(s, objects, relationships);
+    const r = calculateReadinessAndGaps(s, objects, relationships, {}, Date.now(), reviews);
     return { specId: s.id, title: s.title, score: r.score, status: r.status, missing: r.gaps.filter((g) => g.importance === 'required').length };
   });
 }

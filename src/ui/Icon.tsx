@@ -5,16 +5,16 @@ import {
   User, Settings, Ellipsis, Copy, Inbox, Pencil, Share2,
   // Extra names the Mabda app needs (all from lucide).
   Menu, Building2, MessageSquare, Network, Palette, Tag as TagIcon, Shield,
-  CreditCard, TrendingUp, FileText, Target, Send, RefreshCw, Eye, Lock, Layers, Table2,
-  History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive, CircleDot,
+  CreditCard, TrendingUp, Target, Send, RefreshCw, Eye, Lock, Layers, Table2,
+  History, Wallet, Undo2, Clock, FolderTree, Link2, Archive, CircleDot,
   ZoomIn, ZoomOut, Maximize, Workflow,
-  CircleHelp, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
+  Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, RotateCcw, Compass, Gauge, ChevronsUpDown,
   // one icon, one meaning (docs/design-system/iconography.md «یک آیکن، یک معنا»)
-  CircleDashed, FlaskConical, MessageCircleQuestionMark, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
-  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
-  Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
+  CircleDashed, FlaskConical, Replace, Footprints, GitCompareArrows, Combine, Library,
+  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, Code, SearchCheck,
+  Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
+  Heading, Bold, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   createLucideIcon,
 } from 'lucide-react';
@@ -69,10 +69,59 @@ const ListRtl = createLucideIcon('list-rtl', [
   ['path', { d: 'M21 6h.01', key: 'd1' }], ['path', { d: 'M21 12h.01', key: 'd2' }], ['path', { d: 'M21 18h.01', key: 'd3' }],
   ['path', { d: 'M3 6h13', key: 'l1' }], ['path', { d: 'M3 12h13', key: 'l2' }], ['path', { d: 'M3 18h13', key: 'l3' }],
 ]);
+// the numbers are the ones she writes, «۱» and «۲» (Persian digits, src/ui/format.ts), drawn in the same 1.75 round stroke: «1 2» in a
+// Persian list's toolbar was the one Latin numeral left in the interface
 const ListOrderedRtl = createLucideIcon('list-ordered-rtl', [
-  ['path', { d: 'M3 6h11', key: 'l1' }], ['path', { d: 'M3 12h11', key: 'l2' }], ['path', { d: 'M3 18h11', key: 'l3' }],
-  ['path', { d: 'M18 6h1v4', key: 'n1' }], ['path', { d: 'M18 10h2', key: 'n1b' }],
-  ['path', { d: 'M20 18h-2c0-1 2-2 2-3s-1-1.5-2-1', key: 'n2' }],
+  ['path', { d: 'M3 6h10', key: 'l1' }], ['path', { d: 'M3 12h10', key: 'l2' }], ['path', { d: 'M3 18h10', key: 'l3' }],
+  ['path', { d: 'M17.6 3.6c.9 1.1 1.3 2.9 1.3 6.4', key: 'fa1' }],
+  ['path', { d: 'M18.8 20.6c0-2.3-.3-4.3-1.1-6.4M17.7 14.2c.8 1 1.7.9 2-.4.4 1.1 1.4 1.2 2.1 0', key: 'fa2' }],
+]);
+// a quotation in a Persian text has its bar on the RIGHT, where the lines start (lucide draws it on the left, for LTR); drawn
+// again rather than flipped, like the lists above
+const TextQuoteRtl = createLucideIcon('text-quote-rtl', [
+  ['path', { d: 'M7 5h14', key: 'q1' }], ['path', { d: 'M3 12h13', key: 'q2' }], ['path', { d: 'M3 19h13', key: 'q3' }], ['path', { d: 'M21 12v7', key: 'qb' }],
+]);
+// the rest of the drawings that hold WRITING, written the way Persian is (the basis: iconography.md «آیکنی که نوشته در خود دارد»):
+// a line of text starts at the right and its ragged end is on the left; a list's marker and a tree's root are on the right; a tick
+// keeps its shape (it is a sign, not writing) and only moves to the line's start. Same strokes as lucide, placed again.
+const ListChecksRtl = createLucideIcon('list-checks-rtl', [
+  ['path', { d: 'M3 5h8', key: 'l1' }], ['path', { d: 'M3 12h8', key: 'l2' }], ['path', { d: 'M3 19h8', key: 'l3' }],
+  ['path', { d: 'm15 7 2 2 4-4', key: 'c1' }], ['path', { d: 'm15 17 2 2 4-4', key: 'c2' }],
+]);
+const ListTreeRtl = createLucideIcon('list-tree-rtl', [
+  ['path', { d: 'M16 5H3', key: 'l1' }], ['path', { d: 'M11 12H3', key: 'l2' }], ['path', { d: 'M11 19H3', key: 'l3' }],
+  ['path', { d: 'M21 10a2 2 0 0 1-2 2h-3', key: 't1' }], ['path', { d: 'M21 5v12a2 2 0 0 1-2 2h-3', key: 't2' }],
+]);
+const ListPlusRtl = createLucideIcon('list-plus-rtl', [
+  ['path', { d: 'M8 5h13', key: 'l1' }], ['path', { d: 'M13 12h8', key: 'l2' }], ['path', { d: 'M8 19h13', key: 'l3' }],
+  ['path', { d: 'M6 9v6', key: 'p1' }], ['path', { d: 'M3 12h6', key: 'p2' }],
+]);
+const FileTextRtl = createLucideIcon('file-text-rtl', [
+  ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }], ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
+  ['path', { d: 'M16 9h-2', key: 'l1' }], ['path', { d: 'M16 13H8', key: 'l2' }], ['path', { d: 'M16 17H8', key: 'l3' }],
+]);
+const ScanTextRtl = createLucideIcon('scan-text-rtl', [
+  ['path', { d: 'M3 7V5a2 2 0 0 1 2-2h2', key: 'a' }], ['path', { d: 'M17 3h2a2 2 0 0 1 2 2v2', key: 'b' }],
+  ['path', { d: 'M21 17v2a2 2 0 0 1-2 2h-2', key: 'c' }], ['path', { d: 'M7 21H5a2 2 0 0 1-2-2v-2', key: 'd' }],
+  ['path', { d: 'M17 8H9', key: 'l1' }], ['path', { d: 'M17 12H7', key: 'l2' }], ['path', { d: 'M17 16h-6', key: 'l3' }],
+]);
+// «منبع»: Persian quotes with «», not with the Latin “ (every quotation in Mabda's own text is «…»): one pair, open and close
+const QuoteFa = createLucideIcon('quote-fa', [
+  ['path', { d: 'm5.5 8-3.5 4 3.5 4', key: 'o1' }], ['path', { d: 'm9.5 8-3.5 4 3.5 4', key: 'o2' }],
+  ['path', { d: 'm14.5 8 3.5 4-3.5 4', key: 'c1' }], ['path', { d: 'm18.5 8 3.5 4-3.5 4', key: 'c2' }],
+]);
+// «؟» as Persian writes it: the hook opens the other way (the Latin «?» mirrored, which is how the Persian mark is drawn), and its
+// dot is Mabda's own reed-pen dot, the diamond of «نقطه» (Nuqta.tsx), filled with the icon's ink (docs/design-system/iconography.md
+// «راهنما»; identity.md «نقطه»). The circle and the bubble are lucide's, unchanged.
+const FA_HOOK = 'M14.91 9a3 3 0 0 0-5.83 1c0 2 3 3 3 3';
+const FA_DOT = 'M12 15.75 13.4 17.15 12 18.55 10.6 17.15z';
+const dot = { d: FA_DOT, fill: 'currentColor', stroke: 'none' } as const;
+const CircleHelpFa = createLucideIcon('circle-help-fa', [
+  ['circle', { cx: '12', cy: '12', r: '10', key: 'c' }], ['path', { d: FA_HOOK, key: 'h' }], ['path', { ...dot, key: 'd' }],
+]);
+const MessageCircleQuestionFa = createLucideIcon('message-circle-question-fa', [
+  ['path', { d: 'M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719', key: 'b' }],
+  ['path', { d: FA_HOOK, key: 'h' }], ['path', { ...dot, key: 'd' }],
 ]);
 
 const ICONS = {
@@ -80,15 +129,15 @@ const ICONS = {
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
   Copy, Inbox, Pencil, Share2, LogOut, ExternalLink,
   ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
-  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText, Target, Package: InkPackage, Send, RefreshCw, Eye, Lock,
-  Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks, Link2, Archive,
+  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText: FileTextRtl, Target, Package: InkPackage, Send, RefreshCw, Eye, Lock,
+  Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
-  CircleHelp, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
+  CircleHelp: CircleHelpFa, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
-  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
-  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
-  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
+  CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
+  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, Code, SearchCheck,
+  Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus: ListPlusRtl,
+  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,
 } as const;
 
