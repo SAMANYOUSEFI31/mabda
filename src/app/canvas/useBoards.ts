@@ -11,7 +11,7 @@ import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
-import { outputsUsing } from '../../core/weeklyReview';
+import { outputsUsing } from '../../core/acceptance';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';

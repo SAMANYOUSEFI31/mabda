@@ -3,46 +3,27 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-/** The dialogs of home: the weekly review. Each lazy dialog loads the first time it is opened. */
+/** The dialogs of home: linking an old number to a truth, and the numbers whose cadence came. Each lazy dialog loads the first time it is opened. */
 
-import { contradictionGroups } from '../../core/contradictionGroups';
-import { readinessPerWorkstream } from '../../core/weeklyReview';
-import { dataApi } from '../../services/dataApi';
+import { useMemo } from 'react';
+import { monitorsDue } from '../../core/metrics';
+import { MX } from '../../core/metricsText';
+import { Button, Dialog } from '../../ui';
+import { MetricQuickEntry } from '../../components/metrics/MetricQuickEntry';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
-const WeeklyReviewDialog = lazyNamed(() => import('../../components/home/WeeklyReviewDialog'), 'WeeklyReviewDialog');
 const LinkMetricDialog = lazyNamed(() => import('../../components/metrics/LinkMetricDialog'), 'LinkMetricDialog');
 
-export type HomeDialogsProps = Pick<ReadyScope, 'attempt' | 'contradictions' | 'data' | 'deliverables' | 'dueProps' | 'enabledLibrary' | 'goFocus' | 'handleAcceptReview' | 'inheritNotices' | 'linkToTruth' | 'linkingMetricId' | 'markInheritSeen' | 'newLinkedTruth' | 'measurements' | 'metricHandlers' | 'metrics' | 'openContext' | 'openThinkingSpace' | 'patch' | 'setActiveTab' | 'setContextViewMode' | 'setLinkingMetricId' | 'setStatus' | 'setWeeklyOpen' | 'weekly' | 'weeklyOpen' | 'wid' | 'workspaceContexts'>;
+export type HomeDialogsProps = Pick<ReadyScope, 'linkToTruth' | 'linkingMetricId' | 'newLinkedTruth' | 'measurements' | 'metricHandlers' | 'metrics' | 'monitorsOpen' | 'setLinkingMetricId' | 'setMonitorsOpen' | 'workspaceContexts'>;
 
-export function HomeDialogs({ attempt, contradictions, data, deliverables, dueProps, enabledLibrary, goFocus, handleAcceptReview, inheritNotices, linkToTruth, linkingMetricId, markInheritSeen, newLinkedTruth, measurements, metricHandlers, metrics, openContext, openThinkingSpace, patch, setActiveTab, setContextViewMode, setLinkingMetricId, setStatus, setWeeklyOpen, weekly, weeklyOpen, wid, workspaceContexts }: HomeDialogsProps) {
+export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, measurements, metricHandlers, metrics, monitorsOpen, setLinkingMetricId, setMonitorsOpen, workspaceContexts }: HomeDialogsProps) {
+  // the numbers Home's row counted, fixed when it opens (a field must not vanish under her while she types the one before it)
+  const due = useMemo(() => (monitorsOpen ? monitorsDue(metrics, measurements, workspaceContexts, new Date()).map((d) => d.metric) : []), [monitorsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+  const close = () => setMonitorsOpen(false);
   return (
     <>
-    <Deferred when={weeklyOpen}><WeeklyReviewDialog
-      open={weeklyOpen}
-      onClose={() => setWeeklyOpen(false)}
-      data={weekly}
-      inheritNotices={inheritNotices}
-      onSeenInherit={markInheritSeen}
-      onOpenSection={(id) => { setWeeklyOpen(false); setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }}
-      readiness={readinessPerWorkstream([...(data?.specs ?? []), ...enabledLibrary.filter((s) => !(data?.specs ?? []).some((x) => x.id === s.id))], workspaceContexts, data?.relationships ?? [], data?.changes ?? [])}
-      objects={workspaceContexts}
-      deliverables={deliverables}
-      onAcceptReview={async (id) => { await handleAcceptReview(id, true); }}
-      onConfirm={async (id) => { await setStatus(id, 'Confirmed'); }}
-      onOpenObject={(o) => { setWeeklyOpen(false); openContext(o); }}
-      dueProps={dueProps}
-      // decided in «فکر», not here: the review only says they wait there, by the same counts Home shows (one decision, one place)
-      elsewhere={{
-        proposals: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
-        contradictions: contradictionGroups(contradictions).length,
-        onOpen: () => { setWeeklyOpen(false); openThinkingSpace(undefined, ['waiting']); },
-      }}
-      metricsEntry={{ metrics, measurements, objects: workspaceContexts, onSubmit: metricHandlers.onRecord, onCsv: metricHandlers.onCsv }}
-      onDone={async () => { const r = await attempt(() => dataApi.weeklyReviewDone(wid)); if (r) patch((d) => ({ ...d, weeklyReviewAt: r.weeklyReviewAt })); }}
-    /></Deferred>
     <Deferred when={!!linkingMetricId}><LinkMetricDialog
       metric={metrics.find((m) => m.id === linkingMetricId) ?? null}
       metrics={metrics}
@@ -51,6 +32,18 @@ export function HomeDialogs({ attempt, contradictions, data, deliverables, duePr
       onLink={linkToTruth}
       onNew={newLinkedTruth}
     /></Deferred>
+    {/* «ثبت عددها»: the row «عدد N حقیقت پایش‌شده هنوز ثبت نشده» opens exactly those fields (decisions.md §۷۴: the batch entry of the
+        removed weekly review, now where the need is said). Recorded, it closes; a pasted table with unread lines stays open */}
+    <Dialog open={monitorsOpen} onClose={close} size="md" title="ثبت عددها" description={MX.thisWeekHint} footer={<Button variant="ghost" data-cancel onClick={close}>بستن</Button>}>
+      {monitorsOpen && <MetricQuickEntry
+        heading={false}
+        metrics={due}
+        measurements={measurements}
+        objects={workspaceContexts}
+        onSubmit={async (entries) => { const ok = await metricHandlers.onRecord(entries); if (ok) close(); return ok; }}
+        onCsv={async (text) => { const r = await metricHandlers.onCsv(text); if (r && r.errors.length === 0) close(); return r; }}
+      />}
+    </Dialog>
     </>
   );
 }

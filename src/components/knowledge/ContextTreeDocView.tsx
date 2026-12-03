@@ -11,6 +11,7 @@ import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
+import { isExpired } from '../../core/validity';
 import { reviewReason } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
@@ -157,7 +158,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const card = (obj: ContextObject) => {
     const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
-    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : state === 'past' && obj.validUntil ? 'اعتبارش گذشته، ' : '';
+    // «گذشته» says WHY by what is stored, never by the field alone: a date still ahead on an archived or replaced item is not «اعتبارش گذشته»
+    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : state !== 'past' ? '' : obj.status === 'Archived' ? 'بایگانی‌شده، ' : obj.status === 'Superseded' ? 'جایگزین‌شده، ' : isExpired(obj, Date.now()) ? 'اعتبارش گذشته، ' : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} lead={restatesTitle(obj.title, obj.content) ? (hasMarkdown(obj.content) ? 'body' : 'reading') : 'headline'} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">

@@ -29,7 +29,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setHomeAllOpen, setSavedPackCount, setWeeklyOpen, stale, thinking, toast, waiting, weekly, weeklyDue, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setHomeAllOpen, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -49,9 +49,10 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
     reviews: [...reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)).entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
-    expired: workspaceContexts.filter((o) => o.status === 'Confirmed' && !o.sample && isExpired(o, new Date())).map((o) => ({ id: o.id, title: o.title })),
+    // every truth whose «معتبر تا» has passed, whatever mark it carried: one stored «Needs Review» is «گذشته» too (displayState) and
+    // `needsReview` skips it, so read as Confirmed only it vanished from Home with no word
+    expired: workspaceContexts.filter((o) => (o.status === 'Confirmed' || o.status === 'Needs Review') && !o.sample && isExpired(o, new Date())).map((o) => ({ id: o.id, title: o.title })),
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
-    weekly: { due: weeklyDue, changes: weekly.digest.total, fromStart: !data?.weeklyReviewAt },
     dueDecisions: dueDecisions.length,
     dueAssumptions: dueAssumptions.length,
     // the thinking space's own count, so the line says what «باز کردن» lists (it counted resolved ones too: `thinking` holds all)
@@ -60,11 +61,12 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: unlinkedMetrics(data?.metrics ?? []).map((m) => ({ id: m.id, name: m.name })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [stale, data?.deliverables, contradictions.length, reviewNeeds, waiting, weeklyDue, data?.weeklyReviewAt, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
+  }), [stale, data?.deliverables, contradictions.length, reviewNeeds, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
   // patterns.md §۸: «منتظر تو» › «چه چیزی کم است» › «قدیمی‌شده‌ها»
   const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
+  const [monitorsOpen, setMonitorsOpen] = useState(false);
   /** a NEW truth named after the number, carrying its history; she writes what is true and saves (Mabda never writes it for her) */
   const newLinkedTruth = (metricId: string) => {
     const m = (data?.metrics ?? []).find((x) => x.id === metricId);
@@ -93,7 +95,8 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     else if (t.type === 'object') { const o = workspaceContexts.find((x) => x.id === t.id); if (o) openContext(o); }
     // «وصل کردن»: a truth she already has first, or a new one with the number's name (LinkMetricDialog)
     else if (t.type === 'link-metric') setLinkingMetricId(t.id);
-    else if (t.type === 'weekly') setWeeklyOpen(true);
+    // several numbers whose cadence came: their fields together (MetricQuickEntry), not one truth after another
+    else if (t.type === 'monitors') setMonitorsOpen(true);
     // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     // a line about one group of «منتظر تو» lands on that group (the page holds the others too, above or below it)
@@ -128,5 +131,5 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     },
     expectations: expRows,
   };
-  return { vf, homePlan, homeView, handleHomeAct, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, newLinkedTruth, linkToTruth };
+  return { vf, homePlan, homeView, handleHomeAct, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, newLinkedTruth, linkToTruth };
 }

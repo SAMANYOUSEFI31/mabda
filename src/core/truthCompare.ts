@@ -17,7 +17,8 @@ import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } fro
 import { normalizeFa } from './contextEngine';
 import { reachOf } from './effectiveContext';
 import { isExpired } from './validity';
-import { addDays, jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
+import { jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
+import { recentSince } from './changeDigest';
 import { subtreeIds , labelOf } from './nodeTree';
 import { diffWords, isSame } from './textDiff';
 import type { DiffSegment } from './textDiff';
@@ -73,6 +74,23 @@ export function truthAt(input: { objects: ContextObject[]; changes: ContextChang
   return out;
 }
 
+/** why a piece of knowledge is NOT truth at a moment though it existed then: archived, or its «معتبر تا» had passed. A permanently
+ *  deleted item is absent from `objects` (nothing to rebuild), so «حذف» is never a reason this engine can prove (decisions.md §۷۴) */
+export type OutReason = 'archived' | 'expired';
+export function outReasons(input: { objects: ContextObject[]; changes: ContextChange[] }, at: Date | string | number): Map<string, OutReason> {
+  const atMs = ms(at);
+  const by = indexChanges(input.changes);
+  const out = new Map<string, OutReason>();
+  for (const o of input.objects) {
+    if (o.sample) continue;
+    const st = stateAt(o, by.get(o.id), atMs);
+    if (!st || inForce(st, atMs)) continue;
+    if (st.status === 'Archived') out.set(o.id, 'archived');
+    else if ((st.status === 'Confirmed' || st.status === 'Needs Review') && isExpired(st, atMs)) out.set(o.id, 'expired');
+  }
+  return out;
+}
+
 /** today's truth plus what is waiting: proposals and the pending rewrite of confirmed knowledge (a «قدیمی» truth is already truth:
  *  «هنوز درست است» changes no word of it) */
 export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now?: Date | string | number; only?: Set<string> } = {}): TruthSet {
@@ -93,7 +111,11 @@ export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now
   return out;
 }
 
-export type ChangeKind = 'added' | 'removed' | 'changed' | 'moved' | 'reach';
+/** `removed`: it left the truth for a reason the record does not prove (a status change); archived and expired say which */
+export type ChangeKind = 'added' | 'removed' | 'archived' | 'expired' | 'changed' | 'moved' | 'reach';
+/** the kinds that take an item OUT of the truth (counted, struck through, and what makes an output need a look) */
+export const OUT_KINDS: ChangeKind[] = ['removed', 'archived', 'expired'];
+const isOut = (d: { kinds: ChangeKind[] }) => d.kinds.some((k) => OUT_KINDS.includes(k));
 export interface TruthDelta {
   id: string;
   kinds: ChangeKind[];
@@ -118,7 +140,7 @@ export function successionOf(objects: Array<Pick<ContextObject, 'id' | 'supersed
   return new Map(objects.filter((o) => o.supersededById).map((o) => [o.id, o.supersededById!]));
 }
 
-export function compareTruth(a: TruthSet, b: TruthSet, opts: { nodes?: TreeNode[]; scopeNodeId?: string; succession?: Map<string, string> } = {}): TruthComparison {
+export function compareTruth(a: TruthSet, b: TruthSet, opts: { nodes?: TreeNode[]; scopeNodeId?: string; succession?: Map<string, string>; /** why an item is out at the second moment (outReasons) */ out?: Map<string, OutReason> } = {}): TruthComparison {
   const scope = opts.scopeNodeId && opts.nodes ? new Set(subtreeIds(opts.nodes, opts.scopeNodeId)) : null;
   const inScope = (i?: TruthItem) => !!i && (!scope || scope.has(i.nodeId));
   const deltas: TruthDelta[] = [];
@@ -138,7 +160,7 @@ export function compareTruth(a: TruthSet, b: TruthSet, opts: { nodes?: TreeNode[
     const x = a.get(id), y = b.get(heir.get(id) ?? id);
     if (!inScope(x) && !inScope(y)) continue;
     if (!x && y) { deltas.push({ id, kinds: ['added'], after: y, nodeId: y.nodeId }); continue; }
-    if (x && !y) { deltas.push({ id, kinds: ['removed'], before: x, nodeId: x.nodeId }); continue; }
+    if (x && !y) { deltas.push({ id, kinds: [opts.out?.get(id) ?? 'removed'], before: x, nodeId: x.nodeId }); continue; }
     const replaced = heir.has(id);
     if (!x || !y) continue;
     const kinds: ChangeKind[] = [];
@@ -148,7 +170,7 @@ export function compareTruth(a: TruthSet, b: TruthSet, opts: { nodes?: TreeNode[
     if (x.reach !== y.reach) kinds.push('reach');
     if (kinds.length) deltas.push({ id: replaced ? y.id : id, kinds, before: x, after: y, ...(diff ? { diff } : {}), nodeId: y.nodeId });
   }
-  const counts = { added: 0, removed: 0, changed: 0, moved: 0, reach: 0, total: deltas.length };
+  const counts = { added: 0, removed: 0, archived: 0, expired: 0, changed: 0, moved: 0, reach: 0, total: deltas.length };
   for (const d of deltas) for (const k of d.kinds) counts[k]++;
   return { deltas, counts };
 }
@@ -168,7 +190,7 @@ export function reasonFor(ids: string[], changes: ContextChange[], from: Date | 
 
 /** the most telling change: a guardrail or a global decision that changed or went away, else the first changed one */
 export function mostImportant(c: TruthComparison): TruthDelta | undefined {
-  const weight = (d: TruthDelta) => { const i = d.after ?? d.before!; return (i.type === 'Constraint' ? 0 : i.reach === 'global' ? 1 : i.type === 'Decision' ? 2 : 3) * 10 + (d.kinds.includes('removed') ? 0 : d.kinds.includes('changed') ? 1 : d.kinds.includes('added') ? 2 : 3); };
+  const weight = (d: TruthDelta) => { const i = d.after ?? d.before!; return (i.type === 'Constraint' ? 0 : i.reach === 'global' ? 1 : i.type === 'Decision' ? 2 : 3) * 10 + (isOut(d) ? 0 : d.kinds.includes('changed') ? 1 : d.kinds.includes('added') ? 2 : 3); };
   return [...c.deltas].sort((p, q) => weight(p) - weight(q) || (p.after ?? p.before!).title.localeCompare((q.after ?? q.before!).title))[0];
 }
 
@@ -187,7 +209,7 @@ export interface AffectedOutput { id: string; title: string; because: string[] }
 
 /** outputs built before `until` from knowledge that changed or went away in this comparison — they would need a look (Context Replay) */
 export function affectedOutputs(c: TruthComparison, deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'title' | 'usedContext' | 'createdAt'> & { archivedAt?: string }>, until?: Date | string | number): AffectedOutput[] {
-  const hit = new Map(c.deltas.filter((d) => d.kinds.includes('changed') || d.kinds.includes('removed')).map((d) => [d.id, (d.before ?? d.after!).title]));
+  const hit = new Map(c.deltas.filter((d) => d.kinds.includes('changed') || isOut(d)).map((d) => [d.id, (d.before ?? d.after!).title]));
   const out: AffectedOutput[] = [];
   for (const d of deliverables) {
     if (d.archivedAt) continue;
@@ -198,10 +220,10 @@ export function affectedOutputs(c: TruthComparison, deliverables: Array<Pick<Gen
   return out;
 }
 
-/** a short sentence: «۳ افزوده، ۲ تغییر، ۱ حذف» — an empty comparison says so calmly */
+/** a short sentence: «۳ افزوده، ۲ تغییر، ۱ بایگانی» — an empty comparison says so calmly */
 export function summarySentence(c: TruthComparison, fa: (n: number) => string = String): string {
   const parts = [
-    c.counts.added ? `${fa(c.counts.added)} افزوده` : '', c.counts.changed ? `${fa(c.counts.changed)} تغییر` : '', c.counts.removed ? `${fa(c.counts.removed)} حذف` : '',
+    c.counts.added ? `${fa(c.counts.added)} افزوده` : '', c.counts.changed ? `${fa(c.counts.changed)} تغییر` : '', c.counts.archived ? `${fa(c.counts.archived)} بایگانی` : '', c.counts.expired ? `${fa(c.counts.expired)} اعتبار گذشته` : '', c.counts.removed ? `${fa(c.counts.removed)} بیرون رفته` : '',
     c.counts.moved ? `${fa(c.counts.moved)} جابه‌جا` : '', c.counts.reach ? `${fa(c.counts.reach)} تغییر در جای اثر` : '',
   ].filter(Boolean);
   return parts.length ? parts.join('، ') : 'چیزی عوض نشده است.';
@@ -209,7 +231,7 @@ export function summarySentence(c: TruthComparison, fa: (n: number) => string = 
 
 /** Markdown for copying: the summary, then each section with its changes (a word diff reads as ~~old~~ **new**) */
 export function toMarkdown(c: TruthComparison, nodes: TreeNode[], title: string, fa: (n: number) => string = String, outputs: AffectedOutput[] = []): string {
-  const kindFa: Record<ChangeKind, string> = { added: 'افزوده', removed: 'حذف‌شده', changed: 'تغییر', moved: 'جابه‌جا', reach: 'جای اعمال' };
+  const kindFa: Record<ChangeKind, string> = { added: 'افزوده', removed: 'بیرون رفته', archived: 'بایگانی‌شده', expired: 'اعتبار گذشته', changed: 'تغییر', moved: 'جابه‌جا', reach: 'جای اعمال' };
   const lines = [`# ${title}`, '', summarySentence(c, fa), ''];
   for (const g of groupBySection(c, nodes)) {
     lines.push(`## ${g.label}`);
@@ -225,20 +247,18 @@ export function toMarkdown(c: TruthComparison, nodes: TreeNode[], title: string,
   return lines.join('\n').trim();
 }
 
-/** quick presets for the two moments; `milestones` are the moments an approval happened (newest first) */
-export function presetMoments(now: Date, milestones: string[]): { weekAgo: string; lastApproval?: string; startOfMonth: string } {
-  const weekAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
-  // the first moment of the Jalali month in Tehran (not the Gregorian month in UTC)
-  const lastApproval = milestones[0] ? new Date(new Date(milestones[0]).getTime() - 1).toISOString() : undefined;
-  const startOfMonth = tehranDayStart(jalaliMonthStart(now));
-  return { weekAgo, ...(lastApproval ? { lastApproval } : {}), startOfMonth };
+/** the two preset starts: «۷ روز اخیر» is the ONE seven-day window (today and the six Tehran calendar days before, `recentSince`) that
+ *  Home's «تغییرهای ۷ روز اخیر» reads and opens here (it was 7×24 h back from this minute); «این ماه» is the first moment of the Jalali
+ *  month in Tehran (not the Gregorian month in UTC) */
+export function presetMoments(now: Date): { weekAgo: string; startOfMonth: string } {
+  return { weekAgo: recentSince(now), startOfMonth: tehranDayStart(jalaliMonthStart(now)) };
 }
 
 /** «از روز X تا روز Y» as two moments: the START of X and the END of Y in Tehran, so both picked days are inside the range
  * (it used to be the end of X, so the changes of X itself were left out and the approval chips set X one day early to make up for it) */
 export const customRange = (fromDay: string, toDay: string): { a: string; b: string } => ({ a: tehranDayStart(fromDay), b: tehranDayEnd(toDay) });
 /** the days the date fields offer: today (the latest allowed) and the first day of this Jalali month */
-export const compareDays = (now: Date): { today: string; monthStart: string; weekAgo: string } => ({ today: tehranDay(now), monthStart: jalaliMonthStart(now), weekAgo: addDays(tehranDay(now), -7) });
+export const compareDays = (now: Date): { today: string; monthStart: string; weekAgo: string } => ({ today: tehranDay(now), monthStart: jalaliMonthStart(now), weekAgo: tehranDay(recentSince(now)) });
 
 /** when approvals happened (a proposal accepted, a status made Confirmed, a confirmed creation), newest first, one per burst */
 export function approvalMoments(changes: ContextChange[], limit = 8, objects: Array<Pick<ContextObject, 'id' | 'status'>> = []): string[] {

@@ -9,12 +9,12 @@ import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
-import { affectedOutputs, approvalMoments, compareDays, compareTruth, customRange, groupBySection, mostImportant, presetMoments, reasonFor, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from '../../core/truthCompare';
+import { OUT_KINDS, affectedOutputs, approvalMoments, compareDays, compareTruth, customRange, groupBySection, mostImportant, outReasons, presetMoments, reasonFor, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from '../../core/truthCompare';
 import type { ChangeKind, TruthDelta } from '../../core/truthCompare';
-import { DateField, Alert, Badge, Button, Checkbox, Dialog, SegmentedControl, TextField, TypeBadge, formatJalaliDate, formatJalaliDateTime, formatNumber, useToast } from '../../ui';
+import { DateField, Badge, Button, Checkbox, Dialog, SegmentedControl, TextField, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
 
-export type CompareMode = 'week' | 'approval' | 'pending' | 'custom';
+export type CompareMode = 'week' | 'month' | 'pending' | 'custom';
 
 interface Props {
   open: boolean;
@@ -29,8 +29,10 @@ interface Props {
   onOpenAssets?: () => void;
 }
 
-const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'حذف شد', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
-const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'danger', changed: 'info', moved: 'neutral', reach: 'warning' };
+// what the record proves, never more: an item that left the truth was archived, or its «معتبر تا» passed (it is «گذشته»), or its status
+// changed; a permanently deleted one cannot be rebuilt, so «حذف شد» was never true here (decisions.md §۷۴)
+const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'از حقیقت بیرون رفت', archived: 'بایگانی شد', expired: 'اعتبارش گذشت', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
+const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'neutral', archived: 'neutral', expired: 'neutral', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
 
 /**
@@ -52,10 +54,10 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
 
   const now = useMemo(() => new Date(), [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
   const moments = useMemo(() => approvalMoments(p.changes, 8, p.objects), [p.changes, p.objects]);
-  const preset = useMemo(() => presetMoments(now, moments), [now, moments]);
+  const preset = useMemo(() => presetMoments(now), [now]);
   const range = useMemo(() => {
-    if (mode === 'week') return { a: preset.weekAgo, b: now.toISOString(), label: 'هفتهٔ پیش ← امروز' };
-    if (mode === 'approval') return preset.lastApproval ? { a: preset.lastApproval, b: now.toISOString(), label: 'قبل از آخرین تأیید ← امروز' } : null;
+    if (mode === 'week') return { a: preset.weekAgo, b: now.toISOString(), label: '۷ روز اخیر' };
+    if (mode === 'month') return { a: preset.startOfMonth, b: now.toISOString(), label: 'این ماه' };
     if (mode === 'custom') return from && to ? { ...customRange(from, to), label: `${formatJalaliDate(from)} ← ${formatJalaliDate(to)}` } : null;
     return { a: now.toISOString(), b: now.toISOString(), label: 'امروز ← اگر همه را تأیید کنم' };
   }, [mode, preset, now, from, to]);
@@ -64,13 +66,13 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
     if (!p.open || !range) return null;
     const A = truthAt({ objects: p.objects, changes: p.changes }, range.a);
     const B = mode === 'pending' ? truthIfApproved({ objects: p.objects }, { now: range.b }) : truthAt({ objects: p.objects, changes: p.changes }, range.b);
-    return compareTruth(A, B, { nodes: p.nodes, scopeNodeId: scope || undefined, succession: successionOf(p.objects) });
+    return compareTruth(A, B, { nodes: p.nodes, scopeNodeId: scope || undefined, succession: successionOf(p.objects), out: outReasons({ objects: p.objects, changes: p.changes }, range.b) });
   }, [p.open, range, mode, p.objects, p.changes, p.nodes, scope]);
   // the what-if without the items she unticked: the same engine with `only`
   const counted = useMemo(() => {
     if (!result || mode !== 'pending' || skip.size === 0 || !range) return result;
     const only = new Set(result.deltas.map((d) => d.id).filter((id) => !skip.has(id)));
-    return compareTruth(truthAt({ objects: p.objects, changes: p.changes }, range.a), truthIfApproved({ objects: p.objects }, { now: range.b, only }), { nodes: p.nodes, scopeNodeId: scope || undefined, succession: successionOf(p.objects) });
+    return compareTruth(truthAt({ objects: p.objects, changes: p.changes }, range.a), truthIfApproved({ objects: p.objects }, { now: range.b, only }), { nodes: p.nodes, scopeNodeId: scope || undefined, succession: successionOf(p.objects), out: outReasons({ objects: p.objects, changes: p.changes }, range.b) });
   }, [result, mode, skip, range, p.objects, p.changes, p.nodes, scope]);
 
   const groups = useMemo(() => (result ? groupBySection(result, p.nodes) : []), [result, p.nodes]);
@@ -92,13 +94,13 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   /** «دلخواه» starts from the days of what she was looking at, so changing one end does not start from nothing */
   const choose = (m: CompareMode) => {
     if (m === 'custom' && !from && !to) {
-      setFrom(mode === 'approval' && preset.lastApproval ? tehranDay(preset.lastApproval) : days.weekAgo);
+      setFrom(mode === 'month' ? days.monthStart : days.weekAgo);
       setTo(days.today);
     }
     setMode(m);
   };
   const rangeSentence = mode === 'week' ? `از ${formatJalaliDate(preset.weekAgo)} تا امروز، ${formatJalaliDate(now)}`
-    : mode === 'approval' ? (preset.lastApproval ? `از پیش از آخرین تأیید (${formatJalaliDateTime(moments[0])}) تا امروز` : '')
+    : mode === 'month' ? `از آغاز ماه، ${formatJalaliDate(preset.startOfMonth)}، تا امروز، ${formatJalaliDate(now)}`
     : mode === 'pending' ? 'امروز، در برابر وقتی همهٔ منتظرها تأیید شوند'
     : from && to ? `از آغاز ${formatJalaliDate(from)} تا پایان ${formatJalaliDate(to)}` : '';
 
@@ -115,7 +117,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
           <div className="flex flex-col gap-stack-sm">
             {/* «اگر تأیید کنم» is another question (a what-if, not two moments in time): it opens from «فکر», where the waiting items
                 are, with no time choice (decisions.md §۲۵) */}
-            {!whatIf && <SegmentedControl label="کدام دو لحظه؟" value={mode} onChange={(v) => choose(v as CompareMode)} items={[{ id: 'week', label: 'هفتهٔ پیش' }, { id: 'approval', label: 'آخرین تأیید' }, { id: 'custom', label: 'دلخواه' }]} />}
+            {!whatIf && <SegmentedControl label="کدام دو لحظه؟" value={mode} onChange={(v) => choose(v as CompareMode)} items={[{ id: 'week', label: '۷ روز اخیر' }, { id: 'month', label: 'این ماه' }, { id: 'custom', label: 'دلخواه' }]} />}
             {!whatIf && <p className="caption text-text-subtle" data-testid="compare-range">{rangeSentence}</p>}
             {mode === 'custom' && (
               <div className="flex flex-col gap-stack-sm rounded-control border border-border-subtle p-inset-md" data-testid="custom-dates">
@@ -123,18 +125,16 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                   <DateField label="از روز" hint="خود این روز هم حساب است." value={from} max={to || days.today} onValueChange={setFrom} />
                   <DateField label="تا روز" value={to} max={days.today} min={from || undefined} onValueChange={setTo} />
                 </div>
-                <div className="flex flex-wrap items-center gap-inline-xs">
+                {momentDays.length > 0 && <div className="flex flex-wrap items-center gap-inline-xs">
                   <span className="caption text-text-subtle">زودتر:</span>
-                  <Button size="sm" variant="ghost" onClick={() => { setFrom(days.monthStart); setTo(days.today); }}>از اول ماه</Button>
                   {momentDays.map((m) => <Button personal key={m} size="sm" variant="ghost" aria-label={`از روز تأیید ${formatJalaliDate(m)} تا امروز`} onClick={() => { setFrom(tehranDay(m)); setTo(days.today); }}>از تأیید {formatJalaliDate(m)}</Button>)}
-                </div>
+                </div>}
               </div>
             )}
           </div>
           <NodePickerField label="کجا؟" nodes={p.nodes} value={scope} onChange={setScope} extra={[{ value: '', label: 'همهٔ بخش‌ها' }]} />
         </div>
 
-        {mode === 'approval' && !range && <Alert intent="info">هنوز چیزی تأیید نکرده‌ای که با آن مقایسه شود.</Alert>}
         {mode === 'custom' && !range && <p className="body-sm text-text-subtle">هر دو روز را انتخاب کن.</p>}
 
         {result && range && (
@@ -183,7 +183,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در همین بخش به کار می‌رود.'}</p>}
                                     {d.diff && d.before && d.after && <BeforeAfter before={d.before.title === d.after.title ? d.before.content : `${d.before.title}\n${d.before.content}`} after={d.before.title === d.after.title ? d.after.content : `${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}
-                                    {d.kinds.includes('removed') && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}
+                                    {d.kinds.some((k) => OUT_KINDS.includes(k)) && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}
                                   </li>
                                 );
                               })}

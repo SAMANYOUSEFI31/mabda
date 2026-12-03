@@ -49,10 +49,10 @@ test('the long-use sample shows every state through the product\'s own engines',
   assert.ok(st.notes.some((n) => !st.canvas.free.some((c) => c.itemRef === `note:${n.id}`)), 'notes not placed on the canvas');
   assert.ok(st.canvas.free.length >= 6);
 
-  // history spread over weeks: «هفتهٔ پیش» shows something, and so did the weeks before
+  // history spread over weeks: «۷ روز اخیر» shows something, and so did the weeks before
   const days = new Set(st.changes.map((c) => c.at.slice(0, 10)));
   assert.ok(days.size >= 20, `${days.size} distinct days`);
-  const week = presetMoments(NOW, []).weekAgo;
+  const week = presetMoments(NOW).weekAgo;
   const cmp = compareTruth(truthAt({ objects: objs, changes: st.changes }, week), truthAt({ objects: objs, changes: st.changes }, NOW));
   assert.ok(cmp.deltas.length >= 1, 'something changed since last week');
   assert.ok(st.changes.some((c) => Date.parse(c.at) < NOW.getTime() - 50 * 86_400_000));

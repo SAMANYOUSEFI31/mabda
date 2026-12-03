@@ -10,7 +10,7 @@ import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
-import { acceptanceSentence, outputsUsing } from '../../core/weeklyReview';
+import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { pathTo } from '../../core/nodeFocus';
 import { track } from '../../services/usage';

@@ -19,12 +19,14 @@ interface Props {
   /** the typed numbers, when a parent must keep them (a step-by-step dialog that unmounts this section between steps) */
   values?: Record<string, string>;
   onValuesChange?: (v: Record<string, string>) => void;
+  /** false inside a dialog that already says «عددها» in its own title and description */
+  heading?: boolean;
 }
 
 const REASON_FA: Record<string, string> = { unknown_metric: 'عددی با این نام پایش نمی‌شود', bad_value: 'عدد خوانده نشد', bad_date: 'تاریخ خوانده نشد', too_few: 'دست‌کم نام و عدد لازم است' };
 
 /** One number field per monitored truth (and per number not linked to one yet) (empty = nothing to say this week) and an optional CSV paste. Recording is never required. */
-export const MetricQuickEntry: React.FC<Props> = ({ metrics, measurements, objects = [], onSubmit, onCsv, values, onValuesChange }) => {
+export const MetricQuickEntry: React.FC<Props> = ({ metrics, measurements, objects = [], onSubmit, onCsv, values, onValuesChange, heading = true }) => {
   const active = metrics.filter((m) => !m.archived);
   const [own, setOwn] = useState<Record<string, string>>({});
   const vals = values ?? own;
@@ -50,10 +52,10 @@ export const MetricQuickEntry: React.FC<Props> = ({ metrics, measurements, objec
   };
   return (
     <section className="flex flex-col gap-stack-sm" aria-label={MX.thisWeek}>
-      <div className="flex flex-col gap-stack-xs">
+      {heading && <div className="flex flex-col gap-stack-xs">
         <h3 className="headline text-text-default">{MX.thisWeek}</h3>
         <p className="body-sm text-text-subtle">{MX.thisWeekHint}</p>
-      </div>
+      </div>}
       <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
         {active.map((m) => {
           const last = latestOf(m.id, measurements);

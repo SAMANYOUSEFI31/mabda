@@ -8,7 +8,6 @@ import { daysBetween, jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart 
 import { isExpired } from './validity';
 import { assumptionsDue } from './assumptions';
 import { customRange, presetMoments, truthAt } from './truthCompare';
-import { reviewDue, reviewWindowStart } from './weeklyReview';
 import type { ContextChange, ContextObject } from '../types';
 
 // 00:30 on 25 Aban 1405 (16 Nov 2026) in Tehran is still 15 Nov in UTC
@@ -52,15 +51,6 @@ test('CORE-03: «از اول ماه» is the first of the Jalali month in Tehran
   const now = new Date('2026-11-15T09:00:00Z'); // 24 Aban 1405
   assert.equal(jalaliMonthStart(now), '2026-10-23'); // 1 Aban 1405
   // used to be 1 November (the Gregorian month in UTC)
-  assert.equal(presetMoments(now, []).startOfMonth, tehranDayStart('2026-10-23'));
+  assert.equal(presetMoments(now).startOfMonth, tehranDayStart('2026-10-23'));
 });
 
-test('CORE-04: the weekly review is due by calendar days since the last review, and covers what came after it', () => {
-  const last = '2026-11-08T20:00:00Z'; // 23:30 on Saturday 8 Nov in Tehran
-  const now = new Date('2026-11-15T06:00:00Z'); // 09:30 on Saturday 15 Nov: a week later by the calendar (6 d 10 h by the clock)
-  assert.equal(reviewDue(last, { total: 3 }, now), true);
-  assert.equal(reviewDue(last, { total: 3 }, new Date('2026-11-14T19:00:00Z')), false, 'Friday 22:30: not yet');
-  // the review shows what changed since the last review, not a sliding 7×24 h window
-  assert.equal(reviewWindowStart(last, now), last);
-  assert.equal(reviewWindowStart(null, now), tehranDayStart('2026-11-08'));
-});

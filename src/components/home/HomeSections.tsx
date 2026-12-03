@@ -10,10 +10,9 @@ import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, State
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
 import { previewLine } from '../../core/knowledgeGuess';
 
-// one icon, one meaning (iconography.md): the weekly review is «CalendarCheck» wherever it is named (the ⋯ menu, the details); an output is
-// «Package» (an output is not knowledge, so it never wears a nuqta); a passed «معتبر تا» is «CalendarX». «contradiction» and «review» wear
+// one icon, one meaning (iconography.md): an output is «Package» (an output is not knowledge, so it never wears a nuqta); a passed «معتبر تا» is «CalendarX». «contradiction» and «review» wear
 // their nuqta instead (below), so their entries here are only the fallbacks a type needs
-const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', weekly: 'CalendarCheck', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
+const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
 const FIRST = 3;
 
@@ -180,7 +179,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
             </section>
           ) : (
             <>
-              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد، یا جمله‌ای که در دو جا با دو عدد، یا یک بار با «نه»، نوشته‌ای." items={sections.waiting} render={(a) => (
+              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد، یا جمله‌ای که یکی از خط‌های قرمزت را می‌شکند." items={sections.waiting} render={(a) => (
                 // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
                 // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
                 <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'review' ? dot('stale') : a.kind === 'proposals' || a.kind === 'drafts' ? dot('proposed') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />

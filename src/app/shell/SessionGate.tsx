@@ -35,6 +35,13 @@ export const useOwnsSamples = (): boolean => { const { session } = useSession();
 import { OWNER_ACCESS_NOTICE, OWNER_ACCESS_POINTS } from '../../core/ownerNotice';
 export { OWNER_ACCESS_NOTICE };
 
+/** «this device was signed in when it was last open»: the only thing that may draw the app's frame before the server answers. A
+ *  guest (or someone who signed out) saw the app's skeleton and then the sign-in page jump in over it. Device-local, a hint only:
+ *  the server's answer always decides */
+const WAS_IN = 'mabda.wasIn';
+const wasIn = () => { try { return localStorage.getItem(WAS_IN) === '1'; } catch { return false; } };
+const rememberIn = (on: boolean) => { try { if (on) localStorage.setItem(WAS_IN, '1'); else localStorage.removeItem(WAS_IN); } catch { /* optional */ } };
+
 const tabNow = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : 'home'; } catch { return 'home'; } };
 
 export function SessionGate({ children }: { children: React.ReactNode }) {
@@ -78,6 +85,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     try { await sessionApi.signOut(); } finally { setState((s) => ({ status: 'out', reason: 'signed_out', options: s.status === 'in' ? s.session.signIn : undefined })); }
   }, []);
 
+  useEffect(() => { if (state.status === 'in') rememberIn(true); else if (state.status === 'out') rememberIn(false); }, [state.status]);
   const user = state.status === 'in' ? state.session.user : null;
   const clarityId = state.status === 'in' ? state.session.clarityId : undefined;
   // session analytics: only a tester who has accepted the notice (it names Clarity), never the owner or the local person
@@ -115,7 +123,9 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   if (state.status === 'out') return <SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => setState({ status: 'in', session })} />;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait
-  if (state.status === 'checking') return <ShellSkeleton activeTab={tabNow()} />;
+  // a device that was never signed in (or signed out) waits on the plain page instead: no app frame that the sign-in page replaces.
+  // A personal link in the address signs in, so it gets the frame too
+  if (state.status === 'checking') return wasIn() || inviteCodeInAddress() ? <ShellSkeleton activeTab={tabNow()} /> : <div className="min-h-screen bg-surface-page" aria-busy="true" />;
   return (
     <div className="min-h-screen bg-surface-page text-text-default">
       <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
