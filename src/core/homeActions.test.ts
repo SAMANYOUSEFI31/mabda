@@ -4,7 +4,7 @@ import { HOME_TOP, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
-const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, weekly: { due: false, changes: 0 }, dueDecisions: 0, ...p });
+const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, dueDecisions: 0, ...p });
 const dl = (id: string, title: string, daysAgo: number) => ({ id, title, createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString() });
 
 test('nothing to do → no actions (the page says everything is in order)', () => {
@@ -17,21 +17,21 @@ test('at most three, one per kind, best first: a recent stale output › contrad
     stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» از نسخهٔ ۲ به ۳ تغییر کرد.' }] }, { deliverableId: 'a2', reasons: [{ message: 'x' }] }],
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }],
     reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه'] }],
-    proposedCount: 4, weekly: { due: true, changes: 6 }, dueDecisions: 2,
+    proposedCount: 4, dueDecisions: 2,
   }));
   assert.equal(r.top.length, HOME_TOP);
   assert.deepEqual(r.top.map((a) => a.kind), ['stale', 'contradiction', 'review']);
   assert.equal(r.top[0].id, 'stale:a1');
   assert.ok(r.rest.some((a) => a.id === 'stale:a2'), 'a second stale output waits in «همه»');
   assert.equal(r.total, r.top.length + r.rest.length);
-  assert.deepEqual(r.rest.map((a) => a.kind).sort(), ['due', 'proposals', 'stale', 'weekly']);
+  assert.deepEqual(r.rest.map((a) => a.kind).sort(), ['due', 'proposals', 'stale']);
 });
 
 test('every action is one sentence and one button, in plain words (no ids, no machinery)', () => {
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 1)], stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» تغییر کرد.' }] }],
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه', 'لحن'] }],
-    proposedCount: 2, weekly: { due: true, changes: 3 }, dueDecisions: 1,
+    proposedCount: 2, dueDecisions: 1,
   }));
   for (const a of [...r.top, ...r.rest]) {
     assert.ok(a.text.length > 8 && a.button.length > 1, a.id);
@@ -54,12 +54,11 @@ test('deterministic and stable: same input, same order; an unknown output is ski
 });
 
 test('targets: an output goes to the assets, a decision opens, the rest scroll to their section', () => {
-  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], proposedCount: 1, contradictions: [{ id: 'c', titles: ['الف', 'ب'] }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
+  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], proposedCount: 1, contradictions: [{ id: 'c', titles: ['الف', 'ب'] }], dueDecisions: 1 }));
   const t = Object.fromEntries([...r.top, ...r.rest].map((a) => [a.kind, a.target]));
   assert.deepEqual(t.stale, { type: 'asset', id: 'a1' });
   assert.deepEqual(t.contradiction, { type: 'contradictions' });
   assert.deepEqual(t.proposals, { type: 'proposals' });
-  assert.deepEqual(t.weekly, { type: 'weekly' });
   assert.deepEqual(t.due, { type: 'due' });
 });
 
@@ -68,8 +67,8 @@ test('open questions / decisions written in notes: one calm line, below every en
   const r = homeActions(base({ openThinking: 3 }));
   assert.deepEqual(r.top.map((a) => [a.kind, a.target]), [['thinking', { type: 'thinking' }]]);
   assert.match(r.top[0].text, /۳|3/);
-  const busy = homeActions(base({ openThinking: 1, proposedCount: 2, dueDecisions: 1, weekly: { due: true, changes: 1 } }));
-  assert.deepEqual(busy.top.map((a) => a.kind), ['proposals', 'weekly', 'due']);
+  const busy = homeActions(base({ openThinking: 1, proposedCount: 2, dueDecisions: 1, expired: [{ id: 'x', title: 'الف' }] }));
+  assert.deepEqual(busy.top.map((a) => a.kind), ['proposals', 'expired', 'due']);
   assert.deepEqual(busy.rest.map((a) => a.kind), ['thinking']);
 });
 
@@ -113,14 +112,26 @@ test('UX-01: both sides of home answer a gap the same way (before: the list unde
   assert.equal(a.content, 'فریلنسرها');
 });
 
-test('«پایش» in «منتظر تو»: a due monitor is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
-  const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, weekly: { due: false, changes: 0 }, dueDecisions: 0 };
-  const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }, { objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] }, []);
-  assert.deepEqual(r.waiting.map((a) => a.kind), ['proposals', 'monitor', 'monitor', 'unlinked']);
+test('«پایش» in «منتظر تو»: one due number is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
+  const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, dueDecisions: 0 };
+  const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] }, []);
+  assert.deepEqual(r.waiting.map((a) => a.kind), ['proposals', 'monitor', 'unlinked']);
   const w = r.waiting.find((a) => a.id === 'monitor:w')!;
   assert.deepEqual([w.text, w.button, w.target], ['عدد «وزن من» این هفته هنوز ثبت نشده.', 'ثبت عدد', { type: 'object', id: 'w' }]);
-  assert.equal(r.waiting.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
+  assert.equal(homeSections({ ...base, monitors: [{ objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }, []).waiting.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
   assert.deepEqual(r.waiting.at(-1)!.target, { type: 'link-metric', id: 'm1' });
+});
+
+test('§۷۴: several due numbers are ONE row that opens their fields together (one row per kind), not a row per truth', () => {
+  const two = homeActions(base({ monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }, { objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }));
+  assert.deepEqual(two.top.map((a) => [a.kind, a.text, a.button, a.target]), [['monitor', 'عدد ۲ حقیقت پایش‌شده هنوز ثبت نشده.', 'ثبت عددها', { type: 'monitors' }]]);
+  assert.equal(two.total, 1);
+});
+
+test('§۷۴: no weekly-review row: what it counted has its own rows (a due item alone never reads «۰ تغییر»)', () => {
+  const r = homeActions(base({ dueDecisions: 1 }));
+  assert.deepEqual(r.top.map((a) => a.kind), ['due']);
+  assert.ok(![...r.top, ...r.rest].some((a) => /بازبینی هفتگی|۰ تغییر/.test(a.text)));
 });
 
 test('a draft waiting on a truth reaches Home too (one line, one button, to Think)', () => {
@@ -181,9 +192,3 @@ test('a single review keeps its own sentence; one marked by hand gives its reaso
   assert.match(ex.waiting[0].text, /اعتبار «قیمت تابستان» گذشته است/);
 });
 
-test('the weekly line says the span it really covers (from the last review, or from the start), never «this week»', () => {
-  const a = homeActions(base({ weekly: { due: true, changes: 4 } }));
-  assert.match(a.top[0].text, /از آخرین بازبینی/);
-  assert.doesNotMatch(a.top[0].text, /این هفته/);
-  assert.match(homeActions(base({ weekly: { due: true, changes: 4, fromStart: true } })).top[0].text, /از ساخت این فضا/);
-});

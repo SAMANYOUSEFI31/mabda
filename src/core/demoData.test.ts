@@ -6,7 +6,6 @@ import { calculateReadinessAndGaps, detectContradictions } from './contextEngine
 import { candidatePairs, unresolvedContradictions } from './contradictionCandidates';
 import { flipFlops, needsReview, planDecisions, waitingDecisions } from './decisionGraph';
 import { computeStaleAssets } from './impactEngine';
-import { buildWeeklyReview } from './weeklyReview';
 import { buildChangeDigest } from './changeDigest';
 import { buildMapModel } from './mapModel';
 import { buildCanvasModel, CARD_H, CARD_W } from './canvasModel';
@@ -105,15 +104,15 @@ test('review states: the audience edit makes the channel / budget (and the value
   assert.ok(d.deliverables.every((x) => x.usedContext.every((u) => byId.has(u.id))));
 });
 
-test('last week: Changes by user and external import — with reasons — feed the weekly review and the digest', () => {
+test('last week: Changes by user and external import — with reasons — feed the digest, the reviews and the waiting decisions', () => {
   const digest = buildChangeDigest({ changes: d.changes, objects: d.objects, relationships: d.relationships, deliverables: d.deliverables, now: NOW });
   const actors = new Set(digest.groups.map((g) => g.actor));
   for (const a of ['user', 'import']) assert.ok(actors.has(a as never), a);
   for (const a of ['chat', 'coach']) assert.ok(!actors.has(a as never), `${a}: the showcase must not present Mabda's own AI as an author`);
   assert.ok(digest.groups.flatMap((g) => g.entries).filter((e) => e.change.actor === 'user' && e.change.reason).length >= 3);
   assert.ok(digest.assetsToReview >= 1);
-  const week = buildWeeklyReview({ objects: d.objects, relationships: d.relationships, changes: d.changes, deliverables: d.deliverables, now: NOW });
-  assert.ok(week.digest.total > 10 && week.reviews.length === 4 && week.waiting.ready.length === 3 && week.waiting.blocked.length === 1 && week.waiting.concurrent.length === 1);
+  const waits = waitingDecisions(planDecisions(d.objects, d.relationships));
+  assert.ok(digest.total > 10 && needsReview(d.objects, d.relationships, d.changes).size === 4 && waits.ready.length === 3 && waits.blocked.length === 1 && waits.concurrent.length === 1);
   // proposals are recorded as created by whoever proposed them; accepted/rejected ones by the user
   assert.ok(d.changes.some((c) => c.kind === 'proposal_rejected' && c.actor === 'user' && c.reason));
   assert.ok(d.changes.every((c) => byId.has(c.objectId)));
@@ -209,8 +208,6 @@ test('assumptions and a decision record: no assumption in «حقیقت»; two in
   assert.equal(isEstablished(msg), false, 'what the engines see: flagged, never knowledge');
   assert.deepEqual(rejectedOptions(d.objects).map((r) => [r.objectId, r.title]), [['dm_ws_group', 'تخفیف ۱۵ درصد روی قیمت کارگاه']]);
   assert.deepEqual(decisionsDue(d.objects, d.changes, NOW).map((o) => o.id).sort(), ['dm_price2', 'dm_ws_group'], 'the decision whose metric expectation date is today is due too');
-  const wk = buildWeeklyReview({ objects: d.objects, thoughts: demoThoughts, relationships: d.relationships, changes: d.changes, deliverables: d.deliverables, now: NOW });
-  assert.deepEqual([wk.due.assumptions.length, wk.due.decisions.length], [1, 2], 'they show up in «این هفته» too');
 });
 
 // ── packs, facets, samples, a template in the showcase ───────────────────────────────────────────

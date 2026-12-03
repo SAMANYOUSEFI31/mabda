@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Monitored numbers on a REAL server + temp SQLite (showcase workspace): in the weekly review the user records a number in a few clicks,
+ * Monitored numbers on a REAL server + temp SQLite (showcase workspace): on its truth the user records a number in a few clicks,
  * the monitored truth shows its number's history with the decisions as vertical lines, a due decision is judged «به انتظار رسید / نیمه / نرسید»,
  * the plain count on Home follows — and no sentence on the way claims a cause.
  * Screenshots → docs/screens/metrics-*.png (1280) and metrics-m-*.png (390).
@@ -55,20 +55,19 @@ try {
     assert.equal(await page.getByTestId('expectation-tally').count(), 0);
     await shot('1-home');
 
-    step(`[${width}] weekly review: a number in a few clicks (field → record)`);
-    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
-    const dlg = page.getByRole('dialog');
-    await dlg.getByText(/بخش ۱ از ۴/).waitFor();
-    for (let i = 0; i < 3; i++) await dlg.getByRole('button', { name: 'دیدم؛ بعدی' }).click();
-    await dlg.getByText(/بخش ۴ از ۴: عددها/).waitFor();
-    await dlg.getByLabel(/سفارش هفتگی/).fill('۱۱۸');
-    await shot('2-weekly-numbers');
-    await dlg.getByRole('button', { name: /ثبت عددها/ }).click();
+    step(`[${width}] a number in a few clicks on its own truth (field → record); several due numbers are one Home row (§۷۴)`);
+    await page.keyboard.press('Control+k'); await page.keyboard.type('سفارش هفتگی'); await page.waitForTimeout(600); await page.keyboard.press('Enter');
+    const panel = page.getByTestId('monitor-panel');
+    await panel.waitFor();
+    await panel.getByLabel('عدد امروز').fill('۱۱۸');
+    await shot('2-number');
+    await panel.getByRole('button', { name: 'ثبت', exact: true }).click();
     await page.waitForTimeout(500);
     let st = await api('/workspaces/ws_demo/state');
     const added = st.measurements.find((m) => m.value === 118);
     assert.ok(added && added.status === 'Confirmed' && added.source === 'manual' && added.metricId === 'met_demo_orders');
     await page.keyboard.press('Escape');
+    const dlg = page.getByRole('dialog');
 
     step(`[${width}] the chart on the monitored truth: its number as a line, decisions as vertical lines, «پس از» sentences`);
     // monitoring is an option on a truth (no metrics section): open «سفارش هفتگی» from the palette
@@ -84,13 +83,15 @@ try {
     await page.keyboard.press('Escape');
 
     step(`[${width}] a due decision: judged with one of three buttons`);
-    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
-    for (let i = 0; i < 2; i++) await dlg.getByRole('button', { name: 'دیدم؛ بعدی' }).click();
-    await dlg.getByText(/انتظار: «ماندگاری اشتراک» بالا برود/).waitFor();
-    assert.match(await dlg.innerText(), /پس از «قیمت اشتراک ماهانه»: از ۶۴ درصد به ۶۶ درصد/);
-    assert.doesNotMatch(await dlg.innerText(), CAUSAL);
+    // «N تصمیم موعد بازبینی دارد» → its list is on Home (DueItems under «جزئیات بیشتر»); the weekly review that also held it is gone (§۷۴)
+    const more = page.getByRole('button', { name: /مورد دیگر/ }).first(); if (await more.count()) await more.click();
+    await page.locator('li', { hasText: /تصمیم موعد بازبینی دارد/ }).getByRole('button', { name: 'باز کردن' }).first().click();
+    const due = page.locator('#due-items');
+    await due.getByText(/انتظار: «ماندگاری اشتراک» بالا برود/).waitFor();
+    assert.match(await due.innerText(), /پس از «قیمت اشتراک ماهانه»: از ۶۴ درصد به ۶۶ درصد/);
+    assert.doesNotMatch(await due.innerText(), CAUSAL);
     await shot('4-verdict');
-    await dlg.getByRole('button', { name: /^نیمه/ }).click();
+    await due.getByRole('button', { name: /^نیمه/ }).click();
     await page.waitForTimeout(500);
     st = await api('/workspaces/ws_demo/state');
     const j = st.changes.filter((c) => c.objectId === 'dm_price2' && c.kind === 'outcome_noted').at(-1);

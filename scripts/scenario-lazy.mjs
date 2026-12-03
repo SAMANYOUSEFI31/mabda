@@ -48,11 +48,11 @@ try {
     await page.goto(BASE, { waitUntil: 'domcontentloaded' });
     await page.getByText(/^خانه: /).waitFor({ timeout: 20000 });
     const atFirstScreen = [...requested];
-    for (const heavy of ['ContextCanvas', 'WeeklyReviewDialog', 'TruthCompareDialog', 'ContextDetailModal', 'WorkstreamStudio']) assert.ok(!atFirstScreen.includes(heavy), `${heavy} was requested before the first screen`);
+    for (const heavy of ['ContextCanvas', 'TruthCompareDialog', 'ContextDetailModal', 'WorkstreamStudio']) assert.ok(!atFirstScreen.includes(heavy), `${heavy} was requested before the first screen`);
     assert.ok(requested.includes('AppView') && requested.includes('HomePage'), 'the shell and the home are there');
     await page.waitForLoadState('networkidle');
     // pages and views load ahead while idle (src/app/lazy.tsx warmChunks: a view opens with no «loading» placeholder); dialogs never do
-    for (const dialog of ['WeeklyReviewDialog', 'TruthCompareDialog']) assert.ok(!requested.includes(dialog), `${dialog} was loaded ahead`);
+    for (const dialog of ['TruthCompareDialog']) assert.ok(!requested.includes(dialog), `${dialog} was loaded ahead`);
     // …except the four everyday ones: the first tap on «افزودن» or on a card must not wait on the network
     await page.waitForFunction(() => true); await wait(1500);
     for (const dialog of ['QuickCaptureDialog', 'ContextDetailModal', 'ImportAnswerDialog', 'ThoughtDialog']) assert.ok(requested.includes(dialog), `${dialog} was not loaded ahead`);

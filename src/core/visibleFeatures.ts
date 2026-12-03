@@ -4,8 +4,6 @@
  * Pure: the page asks, this decides; nothing is removed.
  */
 
-import { addDays, tehranDay, tehranDayStart } from './tehranDate';
-
 export interface FeatureState {
   now: Date;
   /** the change records of this workspace (only `objectId` and `at` are read) */
@@ -21,8 +19,6 @@ export interface FeatureState {
 }
 
 export interface VisibleFeatures {
-  /** a change in the last 7 days */
-  weeklyReview: boolean;
   /** a dependency exists, so an order of decisions exists */
   waitingDecisions: boolean;
   contradictions: boolean;
@@ -33,14 +29,8 @@ export interface VisibleFeatures {
   proposals: boolean;
 }
 
-export const RECENT_DAYS = 7;
-
 export function visibleFeatures(s: FeatureState): VisibleFeatures {
-  // the same window the weekly review reads (weeklyReview.reviewWindowStart): seven Tehran calendar days, not 7×24h
-  const since = Date.parse(tehranDayStart(addDays(tehranDay(s.now), -RECENT_DAYS)));
-  const recentChange = s.changes.some((c) => !c.objectId.startsWith('metric:') && !c.objectId.startsWith('node:') && new Date(c.at).getTime() >= since);
   return {
-    weeklyReview: recentChange,
     waitingDecisions: s.relationships.some((r) => r.type === 'depends_on'),
     contradictions: s.contradictions > 0,
     metrics: s.metrics > 0,

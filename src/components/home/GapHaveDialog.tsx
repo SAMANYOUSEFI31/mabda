@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { persianFold } from '../../core/persianFold';
 import { subtreeIds, labelOf } from '../../core/nodeTree';
+import { isExpired } from '../../core/validity';
 import type { ContextObject, TreeNode } from '../../types';
 import { Button, Dialog, TextField, formatNumber } from '../../ui';
 
@@ -25,10 +26,12 @@ export const GapHaveDialog: React.FC<{
   const [busy, setBusy] = useState<string | null>(null);
   const list = useMemo(() => {
     if (!gap) return [];
+    const now = new Date();
     const near = new Set(subtreeIds(nodes, gap.nodeId));
     const fq = persianFold(q.trim());
     return objects
-      .filter((o) => o.status === 'Confirmed' && !o.sample && !o.assumption && !o.slotKey)
+      // only what the gap engine counts as an answer: a truth whose «معتبر تا» has passed is «گذشته», and picked here it left the gap open
+      .filter((o) => o.status === 'Confirmed' && !o.sample && !o.assumption && !o.slotKey && !isExpired(o, now))
       .filter((o) => !fq || persianFold(`${o.title} ${o.content}`).includes(fq))
       .sort((a, b) => Number(near.has(b.nodeId)) - Number(near.has(a.nodeId)) || a.title.localeCompare(b.title, 'fa'));
   }, [gap, objects, nodes, q]);

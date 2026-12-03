@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reasonFor, affectedOutputs, approvalMoments, compareTruth, groupBySection, mostImportant, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from './truthCompare.ts';
+import { outReasons, reasonFor, affectedOutputs, approvalMoments, compareTruth, groupBySection, mostImportant, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from './truthCompare.ts';
 import type { ContextChange, ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
@@ -37,11 +37,11 @@ test('مقایسه: افزوده، حذف، تغییر با diff، جابه‌ج
   const A = truthAt({ objects: [ob('keep'), ob('gone'), ob('edit', { content: 'ارسال ۳ روزه' }), ob('mv'), ob('rc', { type: 'Fact' })], changes: [] }, T('02'));
   const B = truthAt({ objects: [ob('keep', { content: 'متن  keep' }), ob('new'), ob('edit', { content: 'ارسال ۵ روزه' }), ob('mv', { nodeId: 'ship' }), ob('rc', { type: 'Fact', reach: 'global' })], changes: [] }, T('02'));
   const c = compareTruth(A, B, { nodes });
-  assert.deepEqual(c.counts, { added: 1, removed: 1, changed: 1, moved: 1, reach: 1, total: 5 });
+  assert.deepEqual(c.counts, { added: 1, removed: 1, archived: 0, expired: 0, changed: 1, moved: 1, reach: 1, total: 5 });
   assert.ok(c.deltas.find((d) => d.id === 'edit')!.diff!.some((s) => s.kind === 'add' && s.text.includes('۵')));
   assert.equal(c.deltas.find((d) => d.id === 'keep'), undefined, 'only spacing differs');
-  assert.equal(summarySentence(c, String), '1 افزوده، 1 تغییر، 1 حذف، 1 جابه‌جا، 1 تغییر در جای اثر');
-  assert.equal(summarySentence({ deltas: [], counts: { added: 0, removed: 0, changed: 0, moved: 0, reach: 0, total: 0 } }), 'چیزی عوض نشده است.');
+  assert.equal(summarySentence(c, String), '1 افزوده، 1 تغییر، 1 بیرون رفته، 1 جابه‌جا، 1 تغییر در جای اثر');
+  assert.equal(summarySentence({ deltas: [], counts: { added: 0, removed: 0, archived: 0, expired: 0, changed: 0, moved: 0, reach: 0, total: 0 } }), 'چیزی عوض نشده است.');
 });
 
 test('بازنویسی تأییدشده (جایگزینی) یک مورد تغییرکرده است، نه یک حذف و یک افزوده', () => {
@@ -115,4 +115,18 @@ test('حقیقتی که «قدیمی» شد «حذف شد» نیست؛ «هنو�
   assert.equal(c.counts.total, 0);
   const back = [...toStale, ch('t', 'status_changed', T('08'), { before: { status: 'Needs Review' }, after: { status: 'Confirmed' } })];
   assert.equal(compareTruth(truthAt({ objects: [was], changes: back }, T('06')), truthAt({ objects: [was], changes: back }, T('10')), { nodes }).counts.total, 0);
+});
+
+test('§۷۴: what left the truth says why, by the record: archived or «اعتبارش گذشت»; «حذف» is never claimed', () => {
+  const objects = [ob('arc', { status: 'Archived' }), ob('exp', { validUntil: '2026-03-05' }), ob('stay')];
+  const changes = [ch('arc', 'created', T('01'), { after: { status: 'Confirmed' } }), ch('arc', 'archived', T('04'), { before: { status: 'Confirmed' }, after: { status: 'Archived' } })];
+  const input = { objects, changes };
+  const A = truthAt(input, T('02')), B = truthAt(input, T('10'));
+  const c = compareTruth(A, B, { out: outReasons(input, T('10')) });
+  assert.deepEqual(Object.fromEntries(c.deltas.map((d) => [d.id, d.kinds])), { arc: ['archived'], exp: ['expired'] });
+  assert.deepEqual([c.counts.archived, c.counts.expired, c.counts.removed], [1, 1, 0]);
+  assert.equal(summarySentence(c, String), '1 بایگانی، 1 اعتبار گذشته');
+  assert.equal(mostImportant(c)!.kinds[0] === 'archived' || mostImportant(c)!.kinds[0] === 'expired', true, 'an item that left the truth outranks nothing-changed');
+  const outs = affectedOutputs(c, [{ id: 'o', title: 'خروجی', usedContext: [{ id: 'exp', version: 1 }], createdAt: T('03') }] as never, T('10'));
+  assert.deepEqual(outs.map((o) => o.because), [['exp']], 'an output built on a truth that expired needs a look too');
 });

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * RES-01 (closed dialogs stay in the page?): opens and closes the add, search, account and weekly-review dialogs many times on a
+ * RES-01 (closed dialogs stay in the page?): opens and closes the add, search and account dialogs many times on a
  * REAL server and counts what is left in the page: open layers, DOM nodes, and the JS heap after a forced GC.
  *   node scripts/scenario-dialog-memory.mjs
  */

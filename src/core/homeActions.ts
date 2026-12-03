@@ -2,8 +2,8 @@
  * «الان چه کاری ارزش دارد؟» — the home page shows at most THREE things, each one sentence and one button; everything else waits
  * under «همه (N)». The ranking is a pure function of what the engines already computed (nothing new is detected here):
  *
- *   خروجی به‌روز نیست (اخیراً ساخته‌شده بالاتر) › تناقض › حقیقت قدیمی › پیشنهادهای منتظر › تغییر منتظر › بازبینی هفتگی ›
- *   اعتبار گذشته › مواردی که موعدشان رسیده
+ *   خروجی به‌روز نیست (اخیراً ساخته‌شده بالاتر) › تناقض › حقیقت قدیمی › پیشنهادهای منتظر › تغییر منتظر › اعتبار گذشته ›
+ *   مواردی که موعدشان رسیده › عددی که آهنگش رسیده
  *
  * One item per kind goes to the top (three different kinds beat three stale outputs); the rest are listed in «همه».
  */
@@ -11,8 +11,8 @@
 import type { ContextObject, GapItem } from '../types';
 import { formatNumber } from '../ui/format';
 
-export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'weekly' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
-export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'weekly' | 'due' | 'thinking' };
+export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
+export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
 export interface HomeInput {
@@ -31,8 +31,6 @@ export interface HomeInput {
   draftCount?: number;
   /** the waiting draft when there is exactly ONE: Home opens that truth directly instead of a list of one (decisions.md §۵۱) */
   draftOne?: { id: string; title: string };
-  /** `fromStart`: never reviewed yet, so the changes are counted from the day the space was made */
-  weekly: { due: boolean; changes: number; fromStart?: boolean };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
   /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
@@ -77,13 +75,15 @@ function allActions(input: HomeInput): HomeAction[] {
   // a waiting rewrite of a truth is a decision like a proposal; its only place to decide is «فکر» (that is where the before and after are)
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کردن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'thinking' }, score: 61 });
-  // the review reads from the last review (or from the space's start) to today, not «this week»: say the span it really covers
-  if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: ${fa(input.weekly.changes)} تغییر ${input.weekly.fromStart ? 'از ساخت این فضا' : 'از آخرین بازبینی'}.`, button: 'شروع', target: { type: 'weekly' }, score: 55 });
   if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
   if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 
   // a number is part of keeping a truth current: quiet, below the decisions that wait for her, one sentence and one button
-  for (const m of input.monitors ?? []) all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 });
+  // one row per kind (§۷۰): one number names its truth and opens it; several are ONE row that opens their fields together (the
+  // batch entry that lived in the weekly review, now where the need is said, at its own cadence; decisions.md §۷۴)
+  const mons = input.monitors ?? [];
+  if (mons.length === 1) { const m = mons[0]; all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 }); }
+  else if (mons.length > 1) all.push({ id: 'monitors', kind: 'monitor', text: `عدد ${fa(mons.length)} حقیقت پایش‌شده هنوز ثبت نشده.`, button: 'ثبت عددها', target: { type: 'monitors' }, score: 48 });
   for (const m of input.unlinked ?? []) all.push({ id: `unlinked:${m.id}`, kind: 'unlinked', text: `عددهای ${q(m.name)} هنوز به حقیقتی وصل نیستند.`, button: 'وصل کردن', target: { type: 'link-metric', id: m.id }, score: 40 });
   if ((input.openThinking ?? 0) > 0) all.push({ id: 'thinking', kind: 'thinking', text: `${fa(input.openThinking!)} سؤال یا تصمیم باز منتظر توست.`, button: 'باز کردن', target: { type: 'thinking' }, score: 45 });
 
@@ -112,7 +112,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 
 /**
  * The home page in the order of patterns.md §۸: «منتظر تو» (what waits for her decision: proposals, contradictions, reviews,
- * expired truths, due items, open questions, the weekly review), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
+ * expired truths, due items, open questions, numbers whose cadence came), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
  * that are no longer up to date). Each list is ranked best first; a section with nothing in it is not shown.
  */
 export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
