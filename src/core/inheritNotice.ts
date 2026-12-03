@@ -127,5 +127,7 @@ export function buildInheritNotices(input: {
 /** the one calm sentence */
 export function inheritSentence(n: Pick<InheritNotice, 'subNodes' | 'objects' | 'nodeLabel'>, fa: (n: number) => string): string {
   const what = n.objects.length === 1 ? `«${n.objects[0].title}»` : `${fa(n.objects.length)} مورد در «${n.nodeLabel}»`;
-  return `${what}: این تغییر در ${fa(n.subNodes.length)} زیربخش هم اثر دارد؛ اگر خواستی نگاهی بینداز.`;
+  // what is proven is that the changed knowledge governs there (inheritance), not that it changed anything there: «می‌رسد», the
+  // verb the truth view uses for the same fact («از بالا به اینجا می‌رسد»); «اثر دارد» claimed an effect (gate 7, audit 1405/09/13)
+  return `${what}: این تغییر به ${fa(n.subNodes.length)} زیربخش هم می‌رسد؛ اگر خواستی نگاهی بینداز.`;
 }

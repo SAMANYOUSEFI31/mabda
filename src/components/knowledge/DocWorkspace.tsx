@@ -19,6 +19,8 @@ interface Props {
   relationships: ContextRelationship[];
   /** the last approval of each object: «آخرین تأیید: نسخهٔ N» in its meta line when it is not the current version */
   approvals: Record<string, { version: number }>;
+  /** the one «قدیمی» (decisionGraph.needsReview): each meta line says it as the tree does */
+  reviews?: { has: (id: string) => boolean };
   fileName: string;
   empty?: React.ReactNode;
   /** suggestions wait in the thinking space: the reader says how many and opens them there */
@@ -36,19 +38,19 @@ interface Props {
  * the user: cognitive load), so the document follows that one control. The Markdown stays linear — «با ارجاع‌ها» only adds flat
  * «وابسته به» / «برگرفته از» lines.
  */
-export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, fileName, empty, onOpenSuggestions, focusNodeId, onShowAll }) => {
+export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, reviews, fileName, empty, onOpenSuggestions, focusNodeId, onShowAll }) => {
   const scoped = React.useRef(!!focusNodeId); scoped.current = !!focusNodeId;
   const showAll = React.useRef(onShowAll); showAll.current = onShowAll;
   const focus = focusNodeId ? nodes.find((n) => n.id === focusNodeId) : undefined;
   const tab: DocTab = focus ? { id: focus.id, nodeId: focus.id, label: focus.label } : { id: WHOLE_TAB_ID, nodeId: '', label: fileName, whole: true };
   const [refs, setRefs] = useState(readRefs);
   const doc = useMemo(
-    () => contextDoc({ nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals }),
+    () => contextDoc({ nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals, reviews }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tab.id, nodes, objects, refs, relationships, approvals, fileName],
+    [tab.id, nodes, objects, refs, relationships, approvals, reviews, fileName],
   );
   // the whole document, for «کپی/دانلود کل سند» while one section is shown (DATA-03): built only when asked
-  const whole = useMemo(() => (!tab.whole ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals }).markdown : undefined), [tab.whole, nodes, objects, fileName, refs, relationships, approvals]);
+  const whole = useMemo(() => (!tab.whole ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals, reviews }).markdown : undefined), [tab.whole, nodes, objects, fileName, refs, relationships, approvals, reviews]);
   // an address with #o-… / #n-… scrolls to it once the document is drawn (the reader renders after this; try a few frames). An
   // address outside the section being read opens the whole document, where every address is
   useEffect(() => {

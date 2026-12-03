@@ -89,7 +89,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
             moreLabel="بیشتر"
             actions={workspaceContexts.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
             more={workspaceContexts.length > 0 ? [
-              { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
+              { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
               { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },
               { divider: true },
               { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows', onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },

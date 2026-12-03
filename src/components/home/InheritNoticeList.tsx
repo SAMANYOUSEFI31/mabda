@@ -29,8 +29,8 @@ export const InheritNoticeList: React.FC<Props> = ({ notices, onSeen, onOpenSect
   if (!notices.length) return null;
   const shown = all ? notices : notices.slice(0, max);
   return (
-    <section className="flex flex-col gap-stack-sm" aria-label="اثر تغییرها در زیربخش‌ها" data-testid="inherit-notices">
-      <h3 className="label text-text-subtle">اثر در زیربخش‌ها</h3>
+    <section className="flex flex-col gap-stack-sm" aria-label="تغییرهایی که به زیربخش‌ها هم می‌رسند" data-testid="inherit-notices">
+      <h3 className="label text-text-subtle">پایین‌تر هم می‌رسد</h3>
       <ul className="flex flex-col gap-stack-sm">
         {shown.map((n) => (
           <li key={n.key} className="flex flex-col gap-stack-xs rounded-control-sm bg-surface-sunken p-inset-md">
@@ -39,7 +39,7 @@ export const InheritNoticeList: React.FC<Props> = ({ notices, onSeen, onOpenSect
             <div className="body-sm flex flex-wrap items-start justify-between gap-inline-sm">
               <span className="flex w-full items-start gap-inline-xs text-text-default sm:w-auto sm:min-w-space-0 sm:flex-1">
                 <span className="mb-lead text-icon-subtle"><Icon name="FolderTree" size="md" /></span>
-                <span>{inheritSentence(n, formatNumber)}{n.everywhere ? ' (خط قرمز است و جاهای دیگر هم اثر دارد.)' : ''}</span>
+                <span>{inheritSentence(n, formatNumber)}{n.everywhere ? ' (خط قرمز است و به جاهای دیگر هم می‌رسد.)' : ''}</span>
               </span>
               <span className="mb-lead gap-inline-xs">
                 <Button size="sm" variant="ghost" aria-expanded={open === n.key} onClick={() => setOpen(open === n.key ? null : n.key)}>{open === n.key ? 'بستن' : 'نشان دادن جاها'}</Button>

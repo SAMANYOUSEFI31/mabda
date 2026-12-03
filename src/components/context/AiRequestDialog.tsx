@@ -152,7 +152,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
-      toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن پاسخ» برگردان.' });
+      toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
   /** «همین‌جا جواب بده» uses Mabda's platform AI route; failures stay explicit and retryable. */
@@ -211,14 +211,14 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             items={[
               { label: 'ذخیره به‌عنوان درخواست', icon: 'PackageOpen', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
               // after the copy the way back is its own button beside it (the next step of the loop), not a second time in here
-              ...(copied ? [] : [{ label: 'وارد کردن پاسخ', icon: 'FolderInput' as const, onSelect: () => { onClose(); onOpenImport(); } }]),
+              ...(copied ? [] : [{ label: 'وارد کردن متن', icon: 'FolderInput' as const, onSelect: () => { onClose(); onOpenImport(); } }]),
             ]}
           />
           {/* internal AI is frozen (MABDA_MANAGED_AI): «همین‌جا جواب بده» exists only with the flag on; otherwise the copy is the only action */}
           {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>همین‌جا جواب بده</Button>}
           {/* once copied, the next step of the loop is bringing the answer back: it becomes the main button, the copy stays beside it */}
           <Button variant={copied || (ai.managedEnabled && ai.available) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
-          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن پاسخ</Button>}
+          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>}
         </>
       }
     >
