@@ -47,7 +47,7 @@ interface Props {
   hasMore?: boolean;
 }
 
-function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void; also?: { label: string; aria: string; onClick: () => void } }) {
+function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void; also?: { aria: string; onClick: () => void } }) {
   return (
     // the action sits at the row's end edge at every width, top-aligned on a phone: one column of actions to scan, and no row of its own
     // under each item (it doubled every item's height at 390; research «محصولات پردکمه»: Divar, Digikala, GitHub keep a row one row)
@@ -60,7 +60,7 @@ function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNod
       {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
           so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
       <span className="mb-lead flex items-center gap-inline-xs">
-        {also && <Button size="sm" variant="ghost" aria-label={also.aria} onClick={also.onClick}>{also.label}</Button>}
+        {also && <Button size="sm" variant="ghost" aria-label={also.aria} onClick={also.onClick}>دارمش</Button>}
         <Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button>
       </span>
     </li>
@@ -183,7 +183,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
               )} />
               <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
                 // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { label: 'دارمش', aria: `«${g.label}» را دارم؛ انتخاب از حقیقت‌ها`, onClick: () => onHaveGap(g) } : undefined} />
+                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از حقیقت‌ها`, onClick: () => onHaveGap(g) } : undefined} />
               )} />
               {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
                   uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}

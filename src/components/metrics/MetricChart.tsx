@@ -159,7 +159,7 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
             <div aria-hidden="true" className="pointer-events-none absolute flex max-w-full flex-col items-center rounded-control-sm border border-border-default bg-surface-overlay px-inset-sm py-inset-xs text-center"
               style={{ top: 2, transform: "translateX(50%)", insetInlineStart: width - place(xs[shown], Math.max(readW(shown), sameDay(shown) ? Math.min(width - 8, sameDay(shown)!.length * (CHAR - 0.4) + 20) : 0)) }}>
               <span className="caption whitespace-nowrap text-text-default">{reading(shown)}</span>
-              {sameDay(shown) && <span className="caption line-clamp-1 text-text-subtle">{sameDay(shown)}</span>}
+              {sameDay(shown) && <span className="caption max-w-full truncate whitespace-nowrap text-text-subtle">{sameDay(shown)}</span>}
             </div>
           )}
         </div>
