@@ -1559,13 +1559,21 @@
      {
       "id": "سهم من: سهم من ۲۵ میلیون تومان است ← ۲۰ میلیون تومان",
       "outcome": "right"
+     },
+     {
+      "id": "ساعت کلاس‌ها: عصرها، ۶ تا ۸ ← دو پاسخ در یک جای خالی",
+      "outcome": "right"
+     },
+     {
+      "id": "اجاره دفتر: ماهی ۲۲ ← دو پاسخ، یکی همان ادعا",
+      "outcome": "right"
      }
     ],
     "score": 100,
-    "right": 14,
+    "right": 16,
     "miss": 0,
     "false": 0,
-    "n": 14
+    "n": 16
    },
    {
     "name": "«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)",
@@ -1738,7 +1746,7 @@
     "n": 13
    }
   ],
-  "score": 95.65217391304348
+  "score": 95.72649572649573
  },
  {
   "code": "B5",
@@ -5156,32 +5164,32 @@
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:158 برداشتن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:159 برداشتن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:158 افزودن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:159 افزودن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:162 جایگزینی",
+      "id": "src/components/knowledge/ProposalInbox.tsx:163 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:163 تأیید",
+      "id": "src/components/knowledge/ProposalInbox.tsx:164 تأیید",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:164 ویرایش",
+      "id": "src/components/knowledge/ProposalInbox.tsx:165 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:165 رد",
+      "id": "src/components/knowledge/ProposalInbox.tsx:166 رد",
       "outcome": "right",
       "note": "1"
      },

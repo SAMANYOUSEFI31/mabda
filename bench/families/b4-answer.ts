@@ -109,6 +109,11 @@ export function runB4(): FamilyResult {
     const got = !!proposalContext(p, [x]).replaces;
     rep.add(`${p.title}: ${p.content} ← ${x.content}`, got === want ? 'right' : got ? 'false' : 'miss');
   }
+  // round 4 (1405/09/13, seen in the browser): a slot with two answers — it replaced the first one found («کلاس صبح»)
+  const slot2 = proposalContext(pf('p', 'ساعت کلاس‌ها', 'عصرها، ۶ تا ۸', { status: 'Proposed', slotKey: 's' } as Partial<ContextObject>), [pf('a', 'کلاس صبح', 'جمعه‌ها ۹ تا ۱۱', { slotKey: 's' }), pf('b', 'ساعت کلاس‌ها', 'عصرها، ۵ تا ۷', { slotKey: 's' })]).replaces;
+  rep.add('ساعت کلاس‌ها: عصرها، ۶ تا ۸ ← دو پاسخ در یک جای خالی', slot2 ? 'false' : 'right');
+  const slot2claim = proposalContext(pf('p', 'اجاره دفتر', 'ماهی ۲۲ میلیون تومان', { status: 'Proposed', slotKey: 's' } as Partial<ContextObject>), [pf('a', 'اجاره انبار', 'ماهی ۵ میلیون تومان', { slotKey: 's' }), pf('b', 'اجاره دفتر', 'ماهی ۱۸ میلیون تومان', { slotKey: 's' })]).replaces;
+  rep.add('اجاره دفتر: ماهی ۲۲ ← دو پاسخ، یکی همان ادعا', slot2claim?.id === 'b' ? 'right' : slot2claim ? 'false' : 'miss');
   // meaning audit 1405/09/11 (written to break the rules, before narrowing them): a default that ACTS must be provable
   const upd = aspect('«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)');
   const lifeNodes: TreeNode[] = [{ id: 'f', label: 'فروشگاه', description: '' }, { id: 'h', label: 'خانواده', description: '' }, { id: 's', label: 'سلامت', description: '' }, { id: 'w', label: 'کار', description: '' }];

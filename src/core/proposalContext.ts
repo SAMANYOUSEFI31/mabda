@@ -1,7 +1,7 @@
 /**
  * What to show next to an AI suggestion so the user can see an inconsistency herself (the inbox treats each suggestion as a
  * «proposed change»). Pure. Nothing here judges meaning: it only finds the existing objects the suggestion is about.
- *  • `replaces`: the live object it provably edits — same slot, or the same claim with another amount (valueClaim: «اجارهٔ دفتر ماهی
+ *  • `replaces`: the live object it provably edits — the one answer of its slot, or the same claim with another amount (valueClaim: «اجارهٔ دفتر ماهی
  *    ۱۸ میلیون» → «… ۲۲ میلیون»). The SAME rule as «به‌روزرسانی» of an outside answer (answerMapping.ts, PR ۱۷۸): one question, one rule.
  *  • `sameTitle`: a live object in the same node, of the same type, with the same title that is NOT provably the same thing («تخفیف»،
  *    «جلسه» name a kind of thing; bench B4: same title = same thing was 4 of 6 wrong). Said in a neutral line; replacing it stays her
@@ -28,7 +28,10 @@ export function proposalContext(proposal: ContextObject, objects: ContextObject[
   const titled = others.filter((o) => o.nodeId === proposal.nodeId && o.type === proposal.type && norm(o.title) === norm(proposal.title));
   const claim = valueClaim(proposal.title, proposal.content);
   const sameClaim = claim ? titled.filter((o) => valueClaim(o.title, o.content)?.key === claim.key) : [];
-  const replaces = sameSlot[0] ?? sameClaim[0];
+  // one live answer in the slot, or the one same claim: provably the thing it edits. Two answers in the slot and no same claim among
+  // them: which one it edits is not known, so it replaces none and both are shown (1405/09/13: it replaced the first one found)
+  const slotClaim = sameSlot.length > 1 && claim ? sameSlot.filter((o) => valueClaim(o.title, o.content)?.key === claim.key) : [];
+  const replaces = (sameSlot.length === 1 ? sameSlot[0] : slotClaim.length === 1 ? slotClaim[0] : undefined) ?? (sameSlot.length ? undefined : sameClaim[0]);
   const sameTitle = replaces ? undefined : titled[0];
   const related = sameSlot.filter((o) => o.id !== replaces?.id && o.id !== sameTitle?.id).slice(0, maxRelated);
   return { ...(replaces ? { replaces } : {}), ...(sameTitle ? { sameTitle } : {}), related };

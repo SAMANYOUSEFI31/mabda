@@ -127,7 +127,8 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   {ctx.sameTitle && (
                     <p className="body-sm text-text-subtle">با همین عنوان این را هم داری: <span className="text-text-default">{ctx.sameTitle.content.length > 140 ? `${ctx.sameTitle.content.slice(0, 140)}…` : ctx.sameTitle.content}</span></p>
                   )}
-                  {!ctx.replaces && ctx.related.length > 0 && (
+                  {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
+                  {ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
                       <span className="label-sm text-text-subtle">برای همین جای خالی این را هم داری</span>
                       <ul className="flex flex-col gap-stack-xs">

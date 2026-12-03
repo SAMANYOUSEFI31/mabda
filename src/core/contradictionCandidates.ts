@@ -18,6 +18,7 @@ import { isValidKnowledge } from './validity';
 import { blockedPairs, groupPairs } from './pairBlocking';
 import { detectContradictions, extractQuantities, jaccard, normalizeFa, titleTokens } from './contextEngine';
 import type { ContradictionContext } from './contextEngine';
+import { proposalContext } from './proposalContext';
 
 export type CandidateReason = 'same_slot' | 'same_node' | 'linked' | 'same_node_same_type' | 'inherits_conflict' | 'number_differs' | 'qualifier_differs';
 
@@ -160,6 +161,8 @@ export const REASON_FA: Record<CandidateReason, string> = {
   qualifier_differs: 'خط قرمزهای متفاوت',
 };
 
+const changes = (p: ContextObject, other: ContextObject, objects: ContextObject[]) => p.status === 'Proposed' && proposalContext(p, objects).replaces?.id === other.id;
+
 /**
  * What the user has to resolve: the rule-based contradictions (certain numeric / «no discount» conflicts) plus every
  * pair the decision layer called a conflict for the CURRENT versions. A pair the user already resolved never comes back.
@@ -172,6 +175,9 @@ export function unresolvedContradictions(objects: ContextObject[], judgments: Pa
   for (const c of detectContradictions(objects, { ...ctx, governs })) {
     const key = pairKey(c.itemA.id, c.itemB.id);
     if (byKey.get(key)?.resolution) continue;
+    // a proposal the inbox already shows as the change of the other («جای X را می‌گیرد»، before and after): one decision, said once,
+    // where it is made (1405/09/13: it was also a «تناقض» row with its own «نگه داشتن این», in «فکر» and on «خانه»)
+    if (changes(c.itemA, c.itemB, objects) || changes(c.itemB, c.itemA, objects)) continue;
     seen.add(key);
     out.push({ ...c, source: 'rule' });
   }
