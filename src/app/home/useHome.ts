@@ -9,7 +9,7 @@ import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
-import { contradictionGroups, decisionPairs } from '../../core/contradictionGroups';
+import { contradictionGroups } from '../../core/contradictionGroups';
 import { spaceCounter } from '../../core/thinkingSpace';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
@@ -36,7 +36,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => setSavedPackCount(0));
   }, [savedPacksWid, isPacksOpen, aiRequest]);
   const vf = visibleFeatures({
-    now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(decisionPairs(contradictions)).length,
+    now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,
     metrics: (data?.metrics ?? []).filter((m) => !m.archived).length, savedPacks: savedPackCount, proposed: workspaceContexts.filter((o) => o.status === 'Proposed').length,
     confirmed: workspaceContexts.filter((o) => o.status === 'Confirmed').length,
   });
@@ -44,7 +44,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     now: new Date(),
     stale: stale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
-    contradictions: contradictionGroups(decisionPairs(contradictions)).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
+    contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
     // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
     reviews: [...reviewNeeds.entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,

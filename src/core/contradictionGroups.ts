@@ -14,7 +14,6 @@
  */
 
 import type { ContextObject, Contradiction } from '../types';
-import { proposalContext } from './proposalContext';
 
 export interface ContradictionGroup {
   /** stable: the id of the group's first pair */
@@ -61,15 +60,4 @@ export function rivalsById(list: Contradiction[]): Map<string, ContextObject[]> 
   const push = (id: string, o: ContextObject) => { const l = m.get(id) ?? []; if (!l.some((x) => x.id === o.id)) l.push(o); m.set(id, l); };
   for (const c of list) { push(c.itemA.id, c.itemB); push(c.itemB.id, c.itemA); }
   return m;
-}
-
-/**
- * The pairs that are a decision of their own. A suggestion that provably replaces the claim it disagrees with (same slot, or the
- * same claim with another amount: proposalContext.replaces) is ONE decision, the suggestion's: «فکر» shows it as «جای X را می‌گیرد»
- * and counts it as a suggestion. Counting the pair again as a contradiction showed one decision twice (Home and «منتظر تو»).
- * Every other pair, a suggestion's included, stays: nothing here guesses.
- */
-export function decisionPairs(list: Contradiction[]): Contradiction[] {
-  const replaced = (p: ContextObject, other: ContextObject) => p.status === 'Proposed' && proposalContext(p, [other]).replaces?.id === other.id;
-  return list.filter((c) => !replaced(c.itemA, c.itemB) && !replaced(c.itemB, c.itemA));
 }

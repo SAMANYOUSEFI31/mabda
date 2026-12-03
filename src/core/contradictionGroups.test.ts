@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { contradictionGroups, decisionPairs, pairsOf, rivalsOf } from './contradictionGroups';
+import { contradictionGroups, pairsOf, rivalsOf } from './contradictionGroups';
 import { detectContradictions } from './contextEngine';
 import { spaceCounter } from './thinkingSpace';
 import type { ContextObject, Contradiction } from '../types';
@@ -39,17 +39,4 @@ test('two things that disagree separately stay two groups; the section counter c
   const count = spaceCounter({ objects: [], notes: [], thoughts: [], nodes, contradictions: list });
   assert.equal(count().waiting, 2);
   assert.equal(count('n').waiting, 1);
-});
-
-test('decisionPairs: a suggestion that provably replaces the claim it disagrees with is one decision (the suggestion), not two', () => {
-  const truth = obj('t', 'اجارهٔ ماهانه ۱۵ میلیون تومان است.');
-  const replacing = { ...obj('p', 'اجارهٔ ماهانه ۱۸ میلیون تومان است.'), status: 'Proposed' } as ContextObject;
-  const other = { ...obj('q', 'اجارهٔ دفتر دوم ۲۰ میلیون است.'), title: 'اجارهٔ دفتر دوم', status: 'Proposed' } as ContextObject;
-  const both = obj('u', 'اجارهٔ ماهانه ۲۰ میلیون تومان است.');
-  const list = [pair(truth, replacing), pair(other, truth), pair(truth, both)];
-  const kept = decisionPairs(list).map((c) => c.id);
-  assert.deepEqual(kept, ['contra_q_t', 'contra_t_u'], 'the replacing suggestion is decided in the inbox; a suggestion with another title and two truths stay');
-  // «منتظر تو» counts the same: the replacing pair is not a second thing to decide
-  const count = spaceCounter({ objects: [truth, replacing], notes: [], nodes: [], contradictions: [pair(truth, replacing)] })();
-  assert.equal(count.waiting, 1, 'one suggestion, nothing else');
 });

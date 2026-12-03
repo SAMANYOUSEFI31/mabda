@@ -77,7 +77,7 @@ try {
     await page.getByText(/^منبع: /).first().waitFor();
 
     step(`[${width}] weekly review: three sections, then the summary`);
-    await page.getByRole('button', { name: /بازبینی هفتگی/ }).first().click();
+    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
     await page.getByRole('dialog').getByText(/بخش ۱ از ۴/).waitFor();
     await shot('2-weekly-1');
     await page.getByRole('dialog').getByRole('button', { name: 'دیدم؛ بعدی' }).click();

@@ -17,7 +17,7 @@ import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
 import { subtreeIds } from './nodeTree';
 import { thoughtInScope } from './thoughtAbout';
-import { contradictionGroups, decisionPairs } from './contradictionGroups';
+import { contradictionGroups } from './contradictionGroups';
 import { tehranDay } from './tehranDate';
 import { convertedTo, thinkingOf } from './thinkingMarkers';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
@@ -77,7 +77,7 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects });
   const isDue = dueTest(input.now);
   // two truths or more that disagree on ONE thing are one thing to decide, not one per pair (contradictionGroups.ts)
-  const groups = contradictionGroups(decisionPairs(input.contradictions ?? []));
+  const groups = contradictionGroups(input.contradictions ?? []);
   return (nodeId, own) => {
     const ids = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
     const inNode = (id: string) => !ids || ids.has(id);
@@ -117,7 +117,7 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
     return r.items;
   };
   const pairInNode = (c: Contradiction) => inNode(c.itemA.nodeId) || inNode(c.itemB.nodeId);
-  const contradictionsScoped = decisionPairs(input.contradictions ?? []).filter(pairInNode);
+  const contradictionsScoped = (input.contradictions ?? []).filter(pairInNode);
   const waitingShown = has('waiting') ? waitingAll.filter((w) => inNode(w.object.nodeId)) : [];
   const newest = (w: WaitingItem) => w.object.source?.at ?? w.object.createdAt;
   const waitingOrdered = (['proposal', 'review', 'draft'] as const).flatMap((t) => orderWaiting(waitingShown.filter((w) => w.type === t).sort(t === 'proposal' ? (a, b) => newest(b).localeCompare(newest(a)) : () => 0)));

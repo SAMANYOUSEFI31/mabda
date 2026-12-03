@@ -5,7 +5,7 @@
 
 /** The dialogs of home: the weekly review. Each lazy dialog loads the first time it is opened. */
 
-import { contradictionGroups, decisionPairs } from '../../core/contradictionGroups';
+import { contradictionGroups } from '../../core/contradictionGroups';
 import { readinessPerWorkstream } from '../../core/weeklyReview';
 import { dataApi } from '../../services/dataApi';
 import { Deferred, lazyNamed } from '../lazy';
@@ -37,7 +37,7 @@ export function HomeDialogs({ attempt, contradictions, data, deliverables, duePr
       // decided in «فکر», not here: the review only says they wait there, by the same counts Home shows (one decision, one place)
       elsewhere={{
         proposals: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
-        contradictions: contradictionGroups(decisionPairs(contradictions)).length,
+        contradictions: contradictionGroups(contradictions).length,
         onOpen: () => { setWeeklyOpen(false); openThinkingSpace(undefined, ['waiting']); },
       }}
       metricsEntry={{ metrics, measurements, objects: workspaceContexts, onSubmit: metricHandlers.onRecord, onCsv: metricHandlers.onCsv }}
