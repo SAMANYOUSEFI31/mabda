@@ -8,7 +8,7 @@ import { persianFold } from '../../core/persianFold';
 import { subtreeIds, labelOf } from '../../core/nodeTree';
 import { isExpired } from '../../core/validity';
 import type { ContextObject, TreeNode } from '../../types';
-import { Button, Dialog, TextField, formatNumber } from '../../ui';
+import { Alert, Button, Dialog, TextField, formatNumber } from '../../ui';
 
 /**
  * «دارمش»: a slot «چه چیزی کم است» names that she already wrote under ANOTHER title. A title match is never guessed (decisions.md
@@ -20,10 +20,11 @@ export const GapHaveDialog: React.FC<{
   objects: ContextObject[];
   nodes: TreeNode[];
   onClose: () => void;
-  onPick: (o: ContextObject) => Promise<unknown>;
+  onPick: (o: ContextObject) => Promise<ContextObject | undefined>;
 }> = ({ gap, objects, nodes, onClose, onPick }) => {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState('');
   const list = useMemo(() => {
     if (!gap) return [];
     const now = new Date();
@@ -37,9 +38,10 @@ export const GapHaveDialog: React.FC<{
   }, [gap, objects, nodes, q]);
   const shown = list.slice(0, 30);
   return (
-    <Dialog open={!!gap} onClose={() => { setQ(''); onClose(); }} size="md" title={gap ? `«${gap.label}» را داری؟` : ''} description="حقیقتی را که همین را می‌گوید انتخاب کن؛ از این به بعد جای خالی را پر می‌کند."
-      footer={<Button variant="ghost" data-cancel onClick={() => { setQ(''); onClose(); }}>بستن</Button>}>
+    <Dialog open={!!gap} onClose={busy ? undefined : () => { setQ(''); setError(''); onClose(); }} activityKey="gap" personal size="md" title={gap ? `«${gap.label}» را داری؟` : ''} description="حقیقتی را که همین را می‌گوید انتخاب کن؛ از این به بعد جای خالی را پر می‌کند."
+      footer={<Button variant="ghost" disabled={!!busy} data-cancel onClick={() => { setQ(''); setError(''); onClose(); }}>بستن</Button>}>
       <div className="flex flex-col gap-stack-md">
+        {error && <Alert intent="danger">{error}</Alert>}
         <TextField label="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
         {shown.length === 0 ? <p className="body text-text-subtle">{q ? 'چیزی با این واژه‌ها نیست.' : 'هنوز حقیقتی نیست که این‌جا بنشیند.'}</p> : (
           <ul className="flex flex-col gap-stack-xs" aria-label="حقیقت‌ها">
@@ -49,7 +51,7 @@ export const GapHaveDialog: React.FC<{
                   <span className="body text-text-default">{o.title}</span>
                   <span className="body-sm line-clamp-2 text-text-subtle">{labelOf(nodes, o.nodeId, '')}، {o.content}</span>
                 </span>
-                <Button size="sm" variant="secondary" className="shrink-0 whitespace-nowrap" loading={busy === o.id} onClick={async () => { setBusy(o.id); try { await onPick(o); setQ(''); onClose(); } finally { setBusy(null); } }}>همین است</Button>
+                <Button size="sm" variant="secondary" className="shrink-0 whitespace-nowrap" disabled={!!busy} loading={busy === o.id} onClick={async () => { setBusy(o.id); setError(''); try { const result = await onPick(o); if (!result) { setError('ثبت نشد؛ انتخابت را نگه داشتیم. دوباره امتحان کن.'); return; } setQ(''); onClose(); } catch (e) { setError(e instanceof Error ? e.message : 'ثبت نشد؛ دوباره امتحان کن.'); } finally { setBusy(null); } }}>همین است</Button>
               </li>
             ))}
           </ul>

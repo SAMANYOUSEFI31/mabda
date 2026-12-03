@@ -15,7 +15,7 @@ import {
   Workspace,
   WorkstreamSpec,
 } from '../../types';
-import type { AiErrorInfo, StageName, Tier, UsageSummary } from '../../types';
+import type { AiErrorInfo, GapItem, StageName, Tier, UsageSummary } from '../../types';
 import { LIBRARY } from '../../core/specs';
 import { resolveNodeId } from '../../core/nodeTree';
 import { PlacePicker } from '../shared/PlacePicker';
@@ -56,6 +56,7 @@ interface WorkstreamStudioProps {
   changes?: ContextChange[];
   nodes: TreeNode[];
   onAddContextObject: (obj: ContextDraft) => void;
+  onBindGap?: (object: ContextObject, gap: GapItem) => Promise<ContextObject | undefined>;
   onSaveDeliverable: (del: GeneratedDeliverable, usage: UsageSummary, kind: 'new' | 'rebuild') => void;
   onOpenContextModal: (obj: ContextObject) => void;
   /** «کپی برای هوش مصنوعی»: a Context pack for this spec (and output) */
@@ -82,6 +83,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
   changes,
   nodes,
   onAddContextObject,
+  onBindGap,
   onSaveDeliverable,
   onOpenContextModal,
   onOpenPack,
@@ -490,6 +492,8 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
       {activeTab === 'gap_analysis' && (
         <div className="flex flex-col gap-stack-lg">
           <GapEnginePanel
+            objects={allContextObjects}
+            onBindGap={onBindGap}
             nodes={nodes}
             spec={currentSpec}
             readiness={readiness}

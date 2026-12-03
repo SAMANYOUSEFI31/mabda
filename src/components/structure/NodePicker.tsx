@@ -2,7 +2,7 @@ import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TreeNode } from '../../types';
 import { ancestorIds, flatten, parentChain, placeOf , labelOf } from '../../core/nodeTree';
 import { persianFold } from '../../core/persianFold';
-import { AnchoredPanel, Button, Dialog, FieldShell, Icon, TextField, cx, formatNumber, useMedia } from '../../ui';
+import { Alert, AnchoredPanel, Button, Dialog, FieldShell, Icon, Select, TextField, cx, formatNumber, useMedia } from '../../ui';
 import { reveal } from '../../ui/keyboard';
 
 /**
@@ -38,6 +38,7 @@ export interface NodePickerProps {
   marks?: Record<string, string>;
   /** the control that opened it: on a wide screen the panel is held against it */
   anchor?: React.RefObject<HTMLElement | null>;
+  onCreate?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
 const fold = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
@@ -47,7 +48,7 @@ interface Row { value: string; label: string; depth: number; path: string; disab
 /** a tree this short is shown whole: folding it would only add taps (every level fits on one screen) */
 const FOLD_FROM = 16;
 
-function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disabledReason, marks, description, inPanel }: Omit<NodePickerProps, 'open' | 'onClose' | 'anchor'> & { inPanel: boolean }) {
+function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disabledReason, marks, description, inPanel, onStartCreate }: Omit<NodePickerProps, 'open' | 'onClose' | 'anchor'> & { inPanel: boolean; onStartCreate?: (label: string) => void }) {
   const id = useId();
   const [q, setQ] = useState('');
   const list = useRef<HTMLDivElement>(null);
@@ -194,31 +195,60 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
         {needle && rows.length === 0 && <p className="body px-inset-sm py-stack-sm text-text-subtle">بخشی با «{q.trim()}» نیست.</p>}
       </div>
       {needle && <p className="body-sm text-text-subtle" aria-live="polite">{formatNumber(rows.length)} بخش</p>}
+      {onStartCreate && <Button variant="ghost" iconStart="FolderPlus" className="self-start" onClick={() => onStartCreate(q.trim())}>بخش یا زیربخش تازه…</Button>}
     </div>
   );
 }
 
-export function NodePicker({ open, onClose, anchor, title, description, ...body }: NodePickerProps) {
+export function NodePicker({ open, onClose, anchor, title, description, onCreate, ...body }: NodePickerProps) {
   // follows the window while open (a phone turned on its side, a window dragged narrower): the held panel and the sheet swap
   const wide = useMedia(WIDE);
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState('');
+  const [parent, setParent] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  useEffect(() => { if (!open) { setCreating(false); setError(''); } }, [open]);
   const pick = (v: string) => { body.onPick(v); onClose(); anchor?.current?.focus(); };
+  const start = onCreate ? (label: string) => { setCreating(true); setName(label); setParent(body.nodes.some((n) => n.id === body.value) ? body.value : ''); setError(''); } : undefined;
+  const create = async () => {
+    if (!onCreate || !name.trim() || busy) return;
+    setBusy(true); setError('');
+    try {
+      const id = await onCreate(name.trim(), parent || undefined);
+      if (!id) { setError('بخش ساخته نشد؛ نام را نگه داشتیم. دوباره امتحان کن.'); return; }
+      setCreating(false); setName(''); pick(id);
+    } catch (e) { setError(e instanceof Error ? e.message : 'بخش ساخته نشد؛ دوباره امتحان کن.'); }
+    finally { setBusy(false); }
+  };
+  const content = (inPanel: boolean) => creating ? (
+    <div className="flex flex-col gap-stack-sm" onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) { e.preventDefault(); e.stopPropagation(); void create(); } }}>
+      <TextField personal label="نام بخش تازه" value={name} disabled={busy} onChange={(e) => setName(e.target.value)} />
+      <Select personal label="زیر کدام بخش؟" value={parent} disabled={busy} onChange={(e) => setParent(e.target.value)} options={[{ value: '', label: 'بخش اصلی تازه' }, ...flatten(body.nodes).map(({ node, depth }) => ({ value: node.id, label: `${'— '.repeat(depth)}${node.label}` }))]} />
+      {error && <Alert intent="danger">{error}</Alert>}
+      <div className="flex flex-wrap gap-inline-sm">
+        <Button type="button" variant="secondary" iconStart="FolderPlus" loading={busy} disabled={!name.trim()} onClick={() => void create()}>ساخت و انتخاب</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setCreating(false)}>برگشت به بخش‌ها</Button>
+      </div>
+    </div>
+  ) : <PickerBody {...body} title={title} description={description} onPick={pick} inPanel={inPanel} onStartCreate={start} />;
   if (anchor && wide) {
     return (
-      <AnchoredPanel anchor={anchor} open={open} onClose={onClose} label={title} className="mb-nodepicker">
-        {open && <PickerBody {...body} title={title} description={description} onPick={pick} inPanel />}
+      <AnchoredPanel anchor={anchor} open={open} onClose={() => { if (!busy) onClose(); }} label={title} className="mb-nodepicker">
+        {open && content(true)}
       </AnchoredPanel>
     );
   }
   return (
-    <Dialog open={open} onClose={onClose} side size="md" personal title={title} description={description}>
-      {open && <PickerBody {...body} title={title} onPick={pick} inPanel={false} />}
+    <Dialog open={open} onClose={busy ? undefined : onClose} side size="md" personal activityKey="node" title={creating ? 'بخش یا زیربخش تازه' : title} description={description}>
+      {open && content(false)}
     </Dialog>
   );
 }
 
 /** the field that opens it: looks like a Select, and its name says both the question and the answer («کجا برود؟، کار») */
-export function NodePickerField({ label, hint, nodes, value, onChange, extra = [], disabledIds, disabledReason, placeholder = 'انتخاب بخش', className, marks, disabled }: {
-  label: string; hint?: string; nodes: TreeNode[]; value: string; onChange: (value: string) => void; extra?: NodePickerOption[]; disabledIds?: Set<string>; disabledReason?: string; placeholder?: string; className?: string; marks?: Record<string, string>; disabled?: boolean;
+export function NodePickerField({ label, hint, nodes, value, onChange, extra = [], disabledIds, disabledReason, placeholder = 'انتخاب بخش', className, marks, disabled, onCreate }: {
+  label: string; hint?: string; nodes: TreeNode[]; value: string; onChange: (value: string) => void; extra?: NodePickerOption[]; disabledIds?: Set<string>; disabledReason?: string; placeholder?: string; className?: string; marks?: Record<string, string>; disabled?: boolean; onCreate?: NodePickerProps['onCreate'];
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -234,7 +264,7 @@ export function NodePickerField({ label, hint, nodes, value, onChange, extra = [
         </button>
         <Icon name="ChevronDown" size="md" className="mb-select__chev" />
       </span>
-      <NodePicker open={open} onClose={() => setOpen(false)} anchor={btn} title={label} nodes={nodes} value={value} onPick={onChange} extra={extra} disabledIds={disabledIds} disabledReason={disabledReason} marks={marks} />
+      <NodePicker open={open} onClose={() => setOpen(false)} anchor={btn} title={label} nodes={nodes} value={value} onPick={onChange} extra={extra} disabledIds={disabledIds} disabledReason={disabledReason} marks={marks} onCreate={onCreate} />
     </FieldShell>
   );
 }

@@ -52,7 +52,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
     { title: 'اینجا اثر ندارند', list: items.filter((i) => i.origin === 'overridden' || i.origin === 'expired') },
   ];
   return (
-    <Dialog open onClose={onClose} size="lg" title={`آنچه در «${node?.label ?? nodeId}» اثر دارد`} description="هر خروجی که از این بخش بسازی همین‌ها را به کار می‌برد." footer={<Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>}>
+    <Dialog activityKey="effect" open onClose={onClose} size="lg" title={`آنچه در «${node?.label ?? nodeId}» اثر دارد`} description="هر خروجی که از این بخش بسازی همین‌ها را به کار می‌برد." footer={<Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>}>
       <div className="flex flex-col gap-stack-lg">
         {items.length === 0 && <EmptyState title="هیچ خط قرمز یا دانشی روی این بخش اثر ندارد" />}
         {sections.filter((s) => s.list.length > 0).map((sec) => (

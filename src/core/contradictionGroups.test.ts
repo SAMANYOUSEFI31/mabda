@@ -12,7 +12,7 @@ const obj = (id: string, content: string, nodeId = 'n'): ContextObject => ({
 const pair = (a: ContextObject, b: ContextObject): Contradiction => ({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason: 'r', suggestedResolution: '' });
 
 test('a red line broken in two places: the engine gives two pairs, and they are ONE group of three', () => {
-  const objs = [{ ...obj('a', 'تخفیف نمی‌دهیم'), type: 'Constraint' } as ContextObject, { ...obj('b', '۱۰٪ تخفیف می‌دهیم'), title: 'نوروز' }, { ...obj('c', 'تخفیف می‌دهیم'), title: 'یلدا' }];
+  const objs = [{ ...obj('a', 'تخفیف نمی‌دهیم'), title: 'تخفیف', type: 'Constraint' } as ContextObject, { ...obj('b', '۱۰٪ تخفیف می‌دهیم'), title: 'نوروز' }, { ...obj('c', 'تخفیف می‌دهیم'), title: 'یلدا' }];
   const pairs = detectContradictions(objs);
   assert.equal(pairs.length, 2);
   const groups = contradictionGroups(pairs);

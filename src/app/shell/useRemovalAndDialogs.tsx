@@ -12,6 +12,7 @@ import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
 import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
+import { forgetDeviceData } from '../../services/session';
 import { pathTo } from '../../core/nodeFocus';
 import { track } from '../../services/usage';
 import { useState } from 'react';
@@ -49,9 +50,13 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   const handleDeleteEverything = async () => {
     const r = await attempt(() => dataApi.deleteAccountData(WIPE_WORDS));
     if (!r) return;
-    try { Object.keys(localStorage).filter((k) => k.startsWith('mabda')).forEach((k) => localStorage.removeItem(k)); } catch { /* optional */ }
     setData(null); setWs(r.workspaces); setCurrentWorkspaceId('');
-    toast.show({ intent: 'success', message: 'همهٔ داده‌ها برای همیشه پاک شد. برنامه خالی است.' });
+    try {
+      forgetDeviceData(true);
+      toast.show({ intent: 'success', message: 'همهٔ داده‌ها برای همیشه پاک شد. برنامه خالی است.' });
+    } catch (e) {
+      toast.show({ intent: 'danger', message: `داده‌های سرور حذف شد، اما پاک‌سازی مرورگر انجام نشد. ${e instanceof Error ? e.message : 'دوباره تلاش کن.'}` });
+    }
   };
   /** an output: «بایگانی» comes back; «حذف» is for the throwaway — the page keeps a copy and offers «واگرد» */
   const handleArchiveDeliverable = async (d: GeneratedDeliverable) => {
@@ -120,7 +125,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const old = workspaceContexts.find((x) => x.id === replacesId);
     if (old && !(await askConfirm(replaceAsk(old.title, outputsUsing(replacesId, deliverables), o.title)))) return;
     const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
-    const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
+    const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));
     showImpact(r.impact);
@@ -197,11 +202,11 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onConnect={handleCanvasConnect}
               onOverride={async (byId, targetId, reason) => {
                 const r = await attempt(() => dataApi.setOverride(wid, byId, targetId, reason ?? ''));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes }));
+                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
               onRemoveOverride={async (byId, targetId) => {
                 const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
-                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes }));
+                if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
               onOpenNote={(_noteId, nodeId) => openThinkingSpace(nodeId)}
               onMoveNoteNode={async (noteId, nodeId) => {

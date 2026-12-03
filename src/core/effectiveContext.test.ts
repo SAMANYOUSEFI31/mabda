@@ -82,3 +82,15 @@ test('order: own, inherited, global, then the listed-but-not-in-force ones', () 
   const list = [obj('g', 'n3', { reach: 'global' }), obj('i', 'r', { type: 'Fact' }), obj('o', 'n22', { type: 'Fact' }), obj('e', 'n22', { type: 'Fact', validUntil: '2020-01-01' })];
   assert.deepEqual(effectiveFor('n22', list, nodes, [], NOW).map((i) => [i.object.id, i.origin]), [['o', 'own'], ['i', 'inherited'], ['g', 'global'], ['e', 'expired']]);
 });
+
+test('a sibling branch can explicitly except a global redline, only in the exception subtree', () => {
+  const rule = obj('rule', 'n3', { reach: 'global' });
+  const exception = obj('exception', 'n22', { type: 'Fact' });
+  const rels = [rel('overrides', exception.id, rule.id)];
+  assert.equal(overrideProblem(exception, rule, nodes), undefined);
+  assert.deepEqual(ids('n22', [rule, exception], rels), ['exception']);
+  assert.deepEqual(ids('n221', [rule, exception], rels), ['exception']);
+  for (const at of ['n21', 'n3', 'n1']) assert.deepEqual(ids(at, [rule, exception], rels), ['rule']);
+  assert.ok(overrideProblem(exception, { ...rule, reach: 'position' }, nodes));
+  assert.ok(overrideProblem(exception, { ...rule, nodeId: exception.nodeId }, nodes));
+});

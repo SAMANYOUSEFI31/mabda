@@ -105,7 +105,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
     : from && to ? `از آغاز ${formatJalaliDate(from)} تا پایان ${formatJalaliDate(to)}` : '';
 
   return (
-    <Dialog
+    <Dialog activityKey="compare"
       open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ حقیقت'}
       description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه آمد، چه رفت و چه عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
@@ -163,6 +163,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                     return (
                       <section key={g.nodeId} className="flex flex-col gap-stack-sm" aria-label={g.label}>
                         <Button personal size="sm" variant="ghost" className="self-start" iconStart={isClosed ? 'ChevronDown' : 'ChevronUp'} aria-expanded={!isClosed} onClick={() => setFold((f) => ({ ...f, [g.nodeId]: isClosed }))}>{g.label} ({formatNumber(g.deltas.length)})</Button>
+                        {!p.nodes.some((n) => n.id === g.nodeId) && <p className="body-sm text-text-subtle">بخشِ این نسخهٔ تاریخی در درخت فعلی نیست؛ متن حقیقت و تاریخچه‌اش حفظ شده است.</p>}
                         {!isClosed && (
                           <>
                             <ul className="flex flex-col gap-stack-sm">

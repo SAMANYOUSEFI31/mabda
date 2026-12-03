@@ -35,6 +35,85 @@ async function boot(script: (c: { kind: string; schema?: unknown; prompt: { user
 const isDecision = (c: { schema?: unknown }) => JSON.stringify(c.schema ?? '').includes('probability');
 const decide = { answers: [{ id: 'taskKind', choice: 'chat', probability: 0.9 }, { id: 'difficulty', choice: 'easy', probability: 0.9 }, { id: 'importance', choice: 'low', probability: 0.9 }] };
 
+test('replacement checks the proposal as well as the truth it replaces', async () => {
+  const t = await boot(() => ({}), { noKey: true });
+  try {
+    await t.call('POST', '/bootstrap', {});
+    const path = '/workspaces/ws_studio';
+    const make = async (status: string, content: string) => (await t.call('POST', `${path}/objects`, {
+      type: 'Fact', status, provenance: 'User Input', title: 'ساعت کار', content, nodeId: 'business',
+    })).json.object;
+    const truth = await make('Confirmed', 'از نه تا پنج');
+    const proposal = await make('Proposed', 'از نه تا چهار');
+    const edited = (await t.call('PATCH', `${path}/objects/${proposal.id}`, { content: 'از ده تا چهار' })).json.object;
+    const stale = await t.call('POST', `${path}/objects/${proposal.id}/replace`, {
+      replacesId: truth.id, expectedUpdatedAt: truth.updatedAt, expectedProposalUpdatedAt: proposal.updatedAt,
+    });
+    assert.equal(stale.status, 409);
+    const state = (await t.call('GET', `${path}/state`)).json;
+    assert.equal(state.objects.find((o: { id: string }) => o.id === truth.id).status, 'Confirmed');
+    assert.equal(state.objects.find((o: { id: string }) => o.id === proposal.id).status, 'Proposed');
+    const fresh = await t.call('POST', `${path}/objects/${proposal.id}/replace`, {
+      replacesId: truth.id, expectedUpdatedAt: truth.updatedAt, expectedProposalUpdatedAt: edited.updatedAt,
+    });
+    assert.equal(fresh.status, 200);
+    assert.equal(fresh.json.objects.find((o: { id: string }) => o.id === proposal.id).status, 'Confirmed');
+  } finally { t.close(); }
+});
+
+test('global redline separation records a local override, returns stale outputs, and can be undone', async () => {
+  const t = await boot(() => ({}), { noKey: true });
+  try {
+    await t.call('POST', '/bootstrap', {});
+    const path = '/workspaces/ws_studio';
+    const makeNode = async (label: string) => (await t.call('POST', `${path}/nodes`, { label })).json.node;
+    const ruleNode = await makeNode('قاعده');
+    const branch = await makeNode('این بخش');
+    const make = async (type: string, nodeId: string, content: string, status = 'Confirmed') => (await t.call('POST', `${path}/objects`, {
+      type, nodeId, status, provenance: 'User Input', title: 'تخفیف', content,
+    })).json.object;
+    const rule = await make('Constraint', ruleNode.id, 'تخفیف نداریم');
+    const fact = await make('Fact', branch.id, 'تخفیف داریم');
+    const proposed = await make('Fact', branch.id, 'تخفیف داریم', 'Proposed');
+    assert.equal((await t.call('POST', `${path}/contradictions/resolve`, {
+      aId: rule.id, bId: proposed.id, action: 'separate', moveId: proposed.id, nodeId: branch.id,
+    })).status, 400, 'a suggestion cannot silently change the effective truth');
+    await t.call('PUT', `${path}/deliverables/del_exception_test`, {
+      id: 'del_exception_test', workspaceId: 'ws_studio', workstreamId: 'main_positioning', deliverableId: 'x',
+      title: 'متن', content: 'متن', executionMode: 'auto', usedContext: [{ id: rule.id, version: rule.version }],
+      rebuildCount: 0, createdAt: '2026-01-01T00:00:00Z',
+    });
+    const invalid = await t.call('POST', `${path}/contradictions/resolve`, {
+      aId: rule.id, bId: fact.id, action: 'separate', moveId: fact.id, nodeId: ruleNode.id,
+    });
+    assert.equal(invalid.status, 400);
+    const unchanged = (await t.call('GET', `${path}/state`)).json;
+    assert.equal(unchanged.objects.find((o: { id: string }) => o.id === fact.id).nodeId, branch.id, 'failed override rolls back the move');
+    const separated = await t.call('POST', `${path}/contradictions/resolve`, {
+      aId: rule.id, bId: fact.id, action: 'separate', moveId: fact.id, nodeId: branch.id,
+    });
+    assert.equal(separated.status, 200);
+    assert.deepEqual(separated.json.exception, { byId: fact.id, targetId: rule.id, added: true });
+    assert.ok(separated.json.relationships.some((r: { type: string; sourceId: string; targetId: string }) => r.type === 'overrides' && r.sourceId === fact.id && r.targetId === rule.id));
+    assert.ok(separated.json.stale.some((s: { deliverableId: string }) => s.deliverableId === 'del_exception_test'));
+    const repeated = await t.call('POST', `${path}/contradictions/resolve`, {
+      aId: rule.id, bId: fact.id, action: 'separate', moveId: fact.id, nodeId: branch.id,
+    });
+    assert.equal(repeated.json.exception.added, false, 'an existing override must not be removed by the repeated action undo');
+    const undone = await t.call('POST', `${path}/contradictions/resolve`, {
+      aId: rule.id, bId: fact.id, action: 'unseparate', moveId: fact.id, nodeId: branch.id, removeException: true,
+    });
+    assert.equal(undone.status, 200);
+    assert.ok(!undone.json.relationships.some((r: { type: string; sourceId: string; targetId: string }) => r.type === 'overrides' && r.sourceId === fact.id && r.targetId === rule.id));
+    const added = await t.call('POST', `${path}/objects/${fact.id}/overrides`, { targetId: rule.id, reason: 'اینجا اعمال نشود' });
+    assert.equal(added.status, 200);
+    assert.ok(Array.isArray(added.json.stale));
+    const removed = await t.call('POST', `${path}/objects/${fact.id}/overrides/remove`, { targetId: rule.id });
+    assert.equal(removed.status, 200);
+    assert.ok(Array.isArray(removed.json.stale));
+  } finally { t.close(); }
+});
+
 test('scenario: change the audience → assets become stale with a reason → rebuild path (API level)', async () => {
   const t = await boot((c) => (c.kind === 'stream' ? { blocks: [block('b1', 'ok')] } : isCheckCall(c) ? answerChecks(c) : isDecision(c) ? decide : { blocks: [block('b1', 'متن تازه')] }));
   try {

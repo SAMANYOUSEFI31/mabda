@@ -7,13 +7,24 @@ let n = 0;
 const ev = (userId: string, at: string, name: string, extra: Partial<ActivityEvent> = {}): ActivityEvent => ({ id: `e${String(++n).padStart(4, '0')}`, userId, kind: name.includes('/') ? 'action' : 'ui', name, at, ...(name.includes('/') ? { status: 200 } : {}), ...extra });
 const persons = [{ id: 'a', name: 'الف', role: 'tester' }, { id: 'b', name: 'ب', role: 'tester' }, { id: 'c', name: 'ج', role: 'tester' }, { id: 'owner', name: 'صاحب', role: 'owner' }];
 
-test('props keep labels and numbers only; quoted parts of a dialog title are cut out', () => {
+test('props keep labels and numbers only; historical labels can still be displayed', () => {
   assert.deepEqual(cleanProps({ tab: 'home', n: 3.14159, ok: true, text: 'سلام دنیا', evil: 'a'.repeat(80), 'bad key': 'x' }), { tab: 'home', n: 3.14, ok: true });
   assert.equal(uiLabel('حذف «پروژهٔ مخفی»'), 'حذف …');
   assert.equal(uiLabel('انتقال و اتصال: عنوان شخصی'), 'انتقال و اتصال');
   assert.equal(uiLabel('گفتگوی متمرکز · نام بخش'), 'گفتگوی متمرکز');
   assert.deepEqual(actionProps({ type: 'Fact', status: 'Confirmed', title: 'abc', content: 'سلام', source: { kind: 'paste' }, items: [1, 2] }), { type: 'Fact', status: 'Confirmed', sourceKind: 'paste', chars: 7, items: 2 });
   assert.equal(actionProps({ status: 'خیلی شخصی' }), undefined);
+});
+
+test('dialog records accept only fixed activity keys, never personal titles or forged identities', () => {
+  assert.deepEqual(cleanProps({ title: 'حذف «نام» بقیهٔ متن شخصی', dialogKey: 'truth', ms: 25 }), { dialogKey: 'truth', ms: 25 });
+  assert.equal(cleanProps({ title: 'private-title', dialogKey: 'private-title' }), undefined);
+  assert.equal(cleanProps({ title: 12, dialogKey: true }), undefined);
+  const k = computeKpis([
+    ev('a', '2026-12-03T08:00:00Z', 'dialog_open', { props: { dialogKey: 'truth' }, sessionId: 's' }),
+    ev('a', '2026-12-03T08:00:10Z', 'dialog_close', { props: { dialogKey: 'truth' }, ms: 10_000, sessionId: 's' }),
+  ], persons);
+  assert.ok(k.dialogs.some((d) => d.title === 'افزودن یا ویرایش حقیقت'));
 });
 
 test('routes map to what they mean', () => {

@@ -258,7 +258,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
 
   return (
-    <Dialog
+    <Dialog activityKey="import"
       open
       onClose={onClose}
       // as «افزودن › پاسخ ابزار» it is one more tab of the same box: the same size and the same title as its neighbours, and no
@@ -349,24 +349,27 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       </div>
                       {ctx && m && c && (<>
                       {/* the mapping's sentence is about ITS choice: once she picks the truth herself it no longer applies */}
-                      {!c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>}
+                      <div className="flex flex-col gap-stack-xs">
+                      {!c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}
                       {/* the look-alike, once and on one line, by its evidence (gate 4): the shared words drawn inside its title, or how many
                           of the text's words it has too; «به‌روزرسانی» / «تکراری» of it are in «کجا می‌رود؟» above */}
                       {c.action === 'new' && m.targetId && m.alike && (
-                        <p className="body-sm truncate text-text-subtle" title={titleOf(m.targetId)}>
+                        <span className="block" title={titleOf(m.targetId)}>
                           {'words' in m.alike
                             ? <>واژه‌های مشترک با «{markWords(titleOf(m.targetId), m.alike.words).map((w, i) => (w.shared ? <span key={i} className="font-medium text-text-default">{w.text}</span> : w.text))}»</>
                             : <>{formatNumber(m.alike.shared)} از {formatNumber(m.alike.of)} واژهٔ متن مشترک با «<span className="text-text-default">{titleOf(m.targetId)}</span>»</>}
-                        </p>
+                        </span>
                       )}
+                      </p>}
                       {/* the sections the WORDS point at: one tap each, never picked for her (answerMapping.ts `hintNodeId`) */}
                       {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
                         <div className="flex flex-wrap gap-inline-xs">
-                          {[m.hintNodeId, m.altNodeId].filter((id): id is string => !!id && id !== c.nodeId).map((id) => (
-                            <Button key={id} size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>در «{labelOf(nodes, id, '')}»</Button>
+                          {[...new Set([m.hintNodeId, m.altNodeId])].filter((id): id is string => !!id && id !== c.nodeId).map((id) => (
+                            <Button key={id} personal size="sm" variant="ghost" iconStart="FolderTree" aria-label={`انتخاب بخش ${labelOf(nodes, id, '')}`} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>{m.altNodeId ? `انتخاب «${labelOf(nodes, id, '')}»` : 'انتخاب همین بخش'}</Button>
                           ))}
                         </div>
                       )}
+                      </div>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «فکر» تأیید کنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
                         <Checkbox

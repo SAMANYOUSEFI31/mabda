@@ -45,6 +45,7 @@ interface Props {
   thoughts?: NoteThinkingItem[];
   onClose: () => void;
   onOpenImport: () => void;
+  onCopied?: () => void;
   /** earlier answers (the old chat sessions): they stay reachable here, nothing is lost */
   sessions: ChatSession[];
   onSaveSession: (s: ChatSession) => void;
@@ -69,7 +70,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -152,6 +153,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
+      onCopied?.();
       toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
@@ -198,7 +200,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   }, [result]);
 
   return (
-    <Dialog
+    <Dialog activityKey="request"
       open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'حقیقت‌ها جدا می‌آیند؛ فکرهایی که انتخاب کنی با برچسب «تأییدنشده» می‌آیند.' : 'از حقیقت‌هایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
       footer={
         <>

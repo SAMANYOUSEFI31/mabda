@@ -40,13 +40,14 @@ interface Props {
   onSave: (nodeId: string, content: string) => Promise<unknown>;
   /** several thoughts at once: one note per section */
   onSaveMany?: (notes: NotePayload[], count: number) => Promise<unknown>;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
 /**
  * «فکر تازه»: one box, four chips (ایده by default; a text that ends with «؟» becomes a سؤال by itself, and she can change it).
  * No bracket to learn: the marker is written FOR her. A Thought is never Knowledge; it reaches AI only when explicitly selected for a request.
  */
-export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts = [], nodeId = '', initialKind, initialAbout, initialText, onSave, onSaveMany }) => {
+export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts = [], nodeId = '', initialKind, initialAbout, initialText, onSave, onSaveMany, onCreateSection }) => {
   const [text, setText] = useState('');
   const [kind, setKind] = useState<ThinkingKind>('idea');
   const [touched, setTouched] = useState(false);
@@ -104,7 +105,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog
-      open={open} onClose={onClose} size="md" title="افزودن فکر"
+      open={open} onClose={onClose} size="md" activityKey="capture" title="افزودن فکر"
       // × / Esc with words she wrote asks first, like every other «افزودن» (it closed and lost them)
       dirty={!!text.trim() && text !== (initialText ?? '')}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
@@ -122,7 +123,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
         {!batch && !touched && text.trim() && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
         {batch && <SegmentedControl label="نوع بقیه" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
-        <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} />
+        <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} onCreate={onCreateSection} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
         <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !batch} />
         {batch && <ThoughtBatchRows lines={parsed} edits={edits} onEdits={setEdits} sharedNode={node} nodes={nodes} extra={[{ value: '', label: 'بدون بخش مشخص' }]} mode={splitMode} text={text} onText={(t) => { setText(t); clearDropped(); }} />}

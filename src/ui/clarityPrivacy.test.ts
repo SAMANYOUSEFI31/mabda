@@ -60,6 +60,10 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/components/shell/AppNavigation.tsx', expr: '{p.addAction.label}', why: 'pageAction in src/app/shell/useRemovalAndDialogs.tsx: the literal «افزودن»' },
   { file: 'src/components/structure/QuickStartDialog.tsx', expr: 'q.label', why: 'q is an entry of QUESTIONS (the app\'s questions)' },
   { file: 'src/components/thinking/ThinkingSpace.tsx', expr: '{c.label} ({formatNumber(count(c.id))})', why: 'c is an entry of KINDS, a literal list in the same file' },
+  { file: 'src/ui/confirm.tsx', expr: "{p?.confirmLabel ?? ''}", why: 'caller passes a literal or button label' },
+  { file: 'src/ui/Overlay.tsx', expr: '{action.label}', why: 'dialog action labels are literals in callers' },
+  { file: 'src/ui/PageHead.tsx', expr: '{actions[0].label}', why: 'page header actions use app labels' },
+  { file: 'src/ui/PageHead.tsx', expr: '{a.label}', why: 'page header actions use app labels' },
 ];
 
 const walk = (p: string): string[] => (statSync(p).isDirectory() ? readdirSync(p).flatMap((f) => walk(join(p, f))) : /\.tsx$/.test(p) && !/\.test\./.test(p) ? [p] : []);
@@ -243,7 +247,7 @@ function itemLabels(expr: string): string[] | null {
 }
 
 interface Finding { at: string; what: string }
-const trusted = (file: string, expr: string) => TRUSTED.some((t) => t.file === file && t.expr === expr);
+const trusted = (file: string, expr: string) => { const f = file.replace(/\\/g, '/').replace(/^src\//, ''); return TRUSTED.some((t) => t.file.replace(/^src\//, '') === f && t.expr === expr); };
 
 export function check(files = walk('src').filter((f) => !f.startsWith('src/ui/'))): Finding[] {
   const out: Finding[] = [];

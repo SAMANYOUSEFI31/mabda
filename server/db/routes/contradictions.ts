@@ -8,6 +8,7 @@ import { AiError } from '../../ai/errors.ts';
 import { RepoError, newId } from '../repo.ts';
 import { keepOne, undoKeep } from '../removal.ts';
 import { ancestorIds, resolveNodeId } from '../../../src/core/nodeTree.ts';
+import { reachOf } from '../../../src/core/effectiveContext.ts';
 import { LIMITS } from '../../../src/core/limits.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { pairsToJudge } from '../../../src/core/contradictionCandidates.ts';
@@ -48,7 +49,23 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     let impact = { count: 0, assets: [] as Array<{ id: string; title: string; reasons: string[] }> };
     let undoId: string | undefined;
     const assumed = [a, o].find((x) => x.assumption);
-    if (assumed && b.action === 'keep') {
+    const globalRule = [a, o].find((x) => x.type === 'Constraint' && reachOf(x) === 'global');
+    let exception: { byId: string; targetId: string; added: boolean } | undefined;
+    if (globalRule && b.action === 'separate') {
+      const by = globalRule.id === a.id ? o : a;
+      if (by.assumption) throw new RepoError('invalid', 'ابتدا فرض را به حقیقت تبدیل کن.');
+      if (by.status === 'Proposed' || globalRule.status === 'Proposed') throw new RepoError('invalid', 'برای تغییر کاربرد خط قرمز، ابتدا پیشنهادها را تأیید کن.');
+      if (reachOf(by) === 'global') throw new RepoError('invalid', 'ابتدا کاربرد مورد دیگر را به همین بخش تغییر بده؛ دو مورد همه‌جا با جابه‌جایی جدا نمی‌شوند.');
+      if (String(b.moveId ?? '') !== by.id) throw new RepoError('invalid', 'خط قرمز همه‌جا با جابه‌جایی جدا نمی‌شود؛ مشخص کن در کدام بخش اعمال نشود.');
+      const nodeId = String(b.nodeId ?? '');
+      const added = !repo.overridesOf(s, by.id).includes(globalRule.id);
+      impact = repo.withImpact(s, () => repo.transaction(() => {
+        repo.updateObject(s, by.id, { nodeId }, metaOf(b, { reason: 'تناقض: بخش کاربرد مشخص شد' }));
+        repo.setOverride(s, by.id, globalRule.id, metaOf(b, { reason: 'هر دو درست‌اند؛ خط قرمز در این بخش اعمال نمی‌شود' }));
+        repo.savePairJudgment(s, a, o, { conflict: false, reason: 'خط قرمز در این بخش اعمال نمی‌شود', resolution: 'excepted' });
+      })).impact;
+      exception = { byId: by.id, targetId: globalRule.id, added };
+    } else if (assumed && b.action === 'keep') {
       // keep the truth → the assumption was wrong; keep the assumption → it was right: it becomes a fact, which replaces the other side
       const keepId = String(b.keepId ?? '');
       if (keepId !== aId && keepId !== bId) throw new RepoError('invalid', 'مورد نگه‌داشتنی مشخص نیست.');
@@ -90,16 +107,18 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
       if (moveId !== aId && moveId !== bId) throw new RepoError('invalid', 'مورد جابه‌جاشونده مشخص نیست.');
       const back = String(b.nodeId ?? '');
       if (!repo.listNodes(s).some((n) => n.id === back)) throw new RepoError('invalid', 'بخش قبلی پیدا نشد.');
-      impact = moveId === assumed?.id
-        ? repo.withImpact(s, () => repo.moveThoughtToNode(s, moveId, back)).impact
-        : repo.updateObject(s, moveId, { nodeId: back }, metaOf(b, { reason: 'واگرد جدا کردن بخش‌ها' })).impact;
+      impact = repo.withImpact(s, () => repo.transaction(() => {
+        if (b.removeException === true && globalRule) repo.removeOverride(s, moveId, globalRule.id, metaOf(b, { reason: 'واگرد کاربرد خط قرمز در این بخش' }));
+        if (moveId === assumed?.id) repo.moveThoughtToNode(s, moveId, back);
+        else repo.updateObject(s, moveId, { nodeId: back }, metaOf(b, { reason: 'واگرد جدا کردن بخش‌ها' }));
+      })).impact;
       const prev = b.previous as { conflict?: unknown; reason?: unknown } | undefined;
       const after = repo.engineObjects(s);
       const x = repo.getObject(s, aId) ?? after.find((z) => z.id === aId)!, y = repo.getObject(s, bId) ?? after.find((z) => z.id === bId)!;
       if (prev && typeof prev.reason === 'string') repo.savePairJudgment(s, x, y, { conflict: prev.conflict !== false, reason: prev.reason });
       else repo.deletePairJudgment(s, aId, bId);
     } else throw new RepoError('invalid', 'اقدام نامعتبر است.');
-    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact, ...(undoId ? { undoId } : {}) });
+    res.json({ objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), relationships: repo.listRelationships(s), changes: repo.listChanges(s), pairJudgments: repo.listPairJudgments(s), stale: stale(s), impact, ...(undoId ? { undoId } : {}), ...(exception ? { exception } : {}) });
   }));
 
   const coachQuota = (s: Scope) => {

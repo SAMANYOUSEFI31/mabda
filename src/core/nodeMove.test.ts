@@ -53,7 +53,7 @@ test('moveEffect: knowledge in the moved nodes goes with them; what reaches them
   assert.deepEqual(moveEffect(nodes, [o('p', 'a', { status: 'Proposed' })], [], 'w', '', NOW).lost, []);
 });
 
-test('moveEffect reports a confirmed global rule that becomes overridden after the subtree moves under its replacement', () => {
+test('moving an exception subtree does not claim a new override when its global target was already overridden', () => {
   const multipleRoots = [n('r', 'ریشهٔ یک'), n('r2', 'ریشهٔ دو'), n('a', 'الف', 'r'), n('w', 'کارگاه', 'a'), n('w1', 'جلسه‌ها', 'w')];
   const objects = [
     o('global', 'r2', { type: 'Fact', reach: 'global', title: 'قاعدهٔ عمومی' }),
@@ -61,9 +61,7 @@ test('moveEffect reports a confirmed global rule that becomes overridden after t
   ];
   const relationships = [{ id: 'override', sourceId: 'replacement', targetId: 'global', type: 'overrides' as const, createdAt: '' }];
   const effect = moveEffect(multipleRoots, objects, relationships, 'w', 'r2', NOW);
-  assert.deepEqual(effect.lost.map((x) => x.object.id), ['global']);
-  assert.equal(effect.overrideChanges.length, 1);
-  assert.equal(effect.overrideChanges[0].object.id, 'global');
-  assert.equal(effect.overrideChanges[0].afterBy?.id, 'replacement');
-  assert.match(effect.sentences.join(' '), /از این پس به‌خاطر «قاعدهٔ جایگزین» کنار گذاشته می‌شود/);
+  assert.deepEqual(effect.lost, []);
+  assert.deepEqual(effect.overrideChanges, []);
+  assert.doesNotMatch(effect.sentences.join(' '), /از این پس.*کنار گذاشته/);
 });

@@ -194,6 +194,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
+    const invite = established.length === 0 && kids.length === 0 && !notesOpen;
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
     const sources = [...nodeObjects.filter((o) => o.source).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
 
@@ -261,11 +262,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           </div>
         </div>
 
-        {nodeObjects.length === 0 && nodeNotes.length === 0 && kids.length === 0 && nodeSamples.length === 0 && !notesOpen ? (
-          // an empty branch inside the tree is a quiet dashed row (patterns.md «جای خالی درون محتوا»), not a page-sized empty
+        {invite && (
+          // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
-            <p className="body-sm text-text-subtle">هنوز چیزی در این شاخه نیست.</p>
+            <p className="body-sm text-text-subtle">هنوز حقیقتی در این شاخه نیست.</p>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}
@@ -273,13 +274,13 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
                   own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
               {!focused && <Button variant="ghost" size="sm" iconStart="FolderPlus" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
-              <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
+              {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>}
             </span>
           </div>
-        ) : (
+        )}
           <>
             {/* وضعیت فعلی: what is established here */}
-            {(established.length > 0 || nodeObjects.length > 0) && (
+            {(established.length > 0 || (nodeObjects.length > 0 && !invite)) && (
               <div role="group" className="flex flex-col gap-stack-sm" aria-label="الان درست است">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <h4 className="label text-text-default">الان درست است</h4>
@@ -349,7 +350,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               </section>
             )}
           </>
-        )}
 
         {focused
           ? (

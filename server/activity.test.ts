@@ -54,8 +54,8 @@ test('the test record: actions and screens are logged without text, only after c
     // screens from the browser; an unknown name and free text in props are dropped
     const r = await a.call('POST', '/activity', { events: [
       { name: 'view', space: own.id, props: { tab: 'home', section: false } },
-      { name: 'dialog_open', props: { title: `ویرایش «${SECRET}»` } },
-      { name: 'dialog_close', props: { title: `ویرایش «${SECRET}»`, note: SECRET }, ms: 4000 },
+      { name: 'dialog_open', props: { dialogKey: 'truth', title: `ویرایش «${SECRET}»` } },
+      { name: 'dialog_close', props: { dialogKey: 'truth', title: `ویرایش «${SECRET}»`, note: SECRET }, ms: 4000 },
       { name: 'keylogger', props: { text: SECRET } },
     ] });
     assert.equal(r.json.recorded, 3);
@@ -76,7 +76,8 @@ test('the test record: actions and screens are logged without text, only after c
     assert.ok(rows.some((x) => x.name === 'POST /workspaces/:wid/objects' && x.status === 400));
     assert.ok(rows.some((x) => x.name === 'POST /workspaces/:wid/notes' && JSON.parse(x.props as string).thoughts >= 1));
     const close = rows.find((x) => x.name === 'dialog_close')!;
-    assert.equal(JSON.parse(close.props as string).title, 'ویرایش …');
+    assert.equal(JSON.parse(close.props as string).title, undefined);
+    assert.equal(JSON.parse(close.props as string).dialogKey, 'truth');
 
     // a tester has no owner tools
     assert.equal((await a.call('GET', '/owner/activity/kpis')).status, 404);

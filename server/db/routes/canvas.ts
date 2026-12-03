@@ -119,6 +119,8 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     // the approved text it replaces must be the one she saw: changed in another tab since → 409, nothing replaced
     const seen = body(req).expectedUpdatedAt;
     if (typeof seen === 'string') { const cur = repo.getObjectAny(s, loserId); if (cur && cur.updatedAt !== seen) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
+    const proposalSeen = body(req).expectedProposalUpdatedAt;
+    if (typeof proposalSeen === 'string' && winner.updatedAt !== proposalSeen) throw new RepoError('conflict', CHANGED_ELSEWHERE);
     const r = repo.supersedeBy(s, loserId, winner.id, metaOf(body(req), { kind: 'superseded' }));
     res.json({ objects: repo.listObjects(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s), impact: r.impact });
   }));
@@ -136,12 +138,12 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/objects/:id/overrides', wrap((req, res) => {
     const s = scopeOf(req);
     const r = repo.setOverride(s, req.params.id, String(body(req).targetId ?? ''), metaOf(body(req)));
-    res.json({ relationships: r.relationships, changes: repo.listChanges(s) });
+    res.json({ relationships: r.relationships, changes: repo.listChanges(s), stale: stale(s) });
   }));
   router.post('/workspaces/:wid/objects/:id/overrides/remove', wrap((req, res) => {
     const s = scopeOf(req);
     const r = repo.removeOverride(s, req.params.id, String(body(req).targetId ?? ''), metaOf(body(req)));
-    res.json({ relationships: r.relationships, changes: repo.listChanges(s) });
+    res.json({ relationships: r.relationships, changes: repo.listChanges(s), stale: stale(s) });
   }));
   router.post('/workspaces/:wid/objects/:id/review-accept', wrap((req, res) => {
     const s = scopeOf(req);

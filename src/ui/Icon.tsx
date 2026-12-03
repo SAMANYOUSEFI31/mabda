@@ -51,13 +51,6 @@ const InkBookOpen = createLucideIcon('book-open', [
   ['path', { d: 'M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z', key: 'ruj8y' }],
   ['path', { d: 'M12 7a4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3', key: 'mb-leaf', className: 'mb-turn' }],
 ]);
-const InkPackage = createLucideIcon('package', [
-  ['path', { d: 'M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z', key: '1a0edw' }],
-  ['path', { d: 'M12 22V12', key: 'd0xqtd' }],
-  ['polyline', { points: '3.29 7 12 12 20.71 7', key: 'ousv84' }],
-  // «خروجی‌ها»: the tape is drawn across the lid: packed and ready to go
-  ['path', { d: 'm7.5 4.27 9 5.15', key: '1c824w', ...ink }],
-]);
 const InkCheck = createLucideIcon('check', [['path', { d: 'M20 6 9 17l-5-5', key: '1gmf2c', ...ink }]]);
 const InkCircleCheck = createLucideIcon('circle-check', [
   ['circle', { cx: '12', cy: '12', r: '10', key: '1mglay' }],
@@ -74,7 +67,7 @@ const ListRtl = createLucideIcon('list-rtl', [
 const ListOrderedRtl = createLucideIcon('list-ordered-rtl', [
   ['path', { d: 'M3 6h10', key: 'l1' }], ['path', { d: 'M3 12h10', key: 'l2' }], ['path', { d: 'M3 18h10', key: 'l3' }],
   ['path', { d: 'M17.6 3.6c.9 1.1 1.3 2.9 1.3 6.4', key: 'fa1' }],
-  ['path', { d: 'M18.8 20.6c0-2.3-.3-4.3-1.1-6.4M17.7 14.2c.8 1 1.7.9 2-.4.4 1.1 1.4 1.2 2.1 0', key: 'fa2' }],
+  ['path', { d: 'M18.8 20.6c0-2.3-.3-4.3-1.1-6.4M17.7 14.2c.8 1 1.7.9 2-.4', key: 'fa2' }],
 ]);
 // a quotation in a Persian text has its bar on the RIGHT, where the lines start (lucide draws it on the left, for LTR); drawn
 // again rather than flipped, like the lists above
@@ -99,6 +92,12 @@ const ListPlusRtl = createLucideIcon('list-plus-rtl', [
 const FileTextRtl = createLucideIcon('file-text-rtl', [
   ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }], ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
   ['path', { d: 'M16 9h-2', key: 'l1' }], ['path', { d: 'M16 13H8', key: 'l2' }], ['path', { d: 'M16 17H8', key: 'l3' }],
+]);
+const InkOutput = createLucideIcon('output', [
+  ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }],
+  ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
+  ['path', { d: 'M16 12H8', key: 'l1' }],
+  ['path', { d: 'M16 17H8', key: 'l2', ...ink }],
 ]);
 const ScanTextRtl = createLucideIcon('scan-text-rtl', [
   ['path', { d: 'M3 7V5a2 2 0 0 1 2-2h2', key: 'a' }], ['path', { d: 'M17 3h2a2 2 0 0 1 2 2v2', key: 'b' }],
@@ -129,7 +128,7 @@ const ICONS = {
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
   Copy, Inbox, Pencil, Share2, LogOut, ExternalLink,
   ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
-  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText: FileTextRtl, Target, Package: InkPackage, Send, RefreshCw, Eye, Lock,
+  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText: FileTextRtl, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
   CircleHelp: CircleHelpFa, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,

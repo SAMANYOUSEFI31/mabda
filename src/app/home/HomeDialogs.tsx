@@ -5,7 +5,7 @@
 
 /** The dialogs of home: linking an old number to a truth, and the numbers whose cadence came. Each lazy dialog loads the first time it is opened. */
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { monitorsDue } from '../../core/metrics';
 import { MX } from '../../core/metricsText';
 import { Button, Dialog } from '../../ui';
@@ -22,6 +22,9 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
   // the numbers Home's row counted, fixed when it opens (a field must not vanish under her while she types the one before it)
   const due = useMemo(() => (monitorsOpen ? monitorsDue(metrics, measurements, workspaceContexts, new Date()).map((d) => d.metric) : []), [monitorsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setMonitorsOpen(false);
+  const [dirty, setDirty] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (!monitorsOpen) { setDirty(false); setBusy(false); } }, [monitorsOpen]);
   return (
     <>
     <Deferred when={!!linkingMetricId}><LinkMetricDialog
@@ -34,12 +37,14 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
     /></Deferred>
     {/* «ثبت عددها»: the row «عدد N حقیقت پایش‌شده هنوز ثبت نشده» opens exactly those fields (decisions.md §۷۴: the batch entry of the
         removed weekly review, now where the need is said). Recorded, it closes; a pasted table with unread lines stays open */}
-    <Dialog open={monitorsOpen} onClose={close} size="md" title="ثبت عددها" description={MX.thisWeekHint} footer={<Button variant="ghost" data-cancel onClick={close}>بستن</Button>}>
+    <Dialog open={monitorsOpen} onClose={busy ? undefined : close} dirty={dirty} size="md" activityKey="numbers" title="ثبت عددها" description={MX.thisWeekHint} footer={<Button variant="ghost" disabled={busy} data-cancel onClick={close}>بستن</Button>}>
       {monitorsOpen && <MetricQuickEntry
         heading={false}
         metrics={due}
         measurements={measurements}
         objects={workspaceContexts}
+        onDirtyChange={setDirty}
+        onBusyChange={setBusy}
         onSubmit={async (entries) => { const ok = await metricHandlers.onRecord(entries); if (ok) close(); return ok; }}
         onCsv={async (text) => { const r = await metricHandlers.onCsv(text); if (r && r.errors.length === 0) close(); return r; }}
       />}

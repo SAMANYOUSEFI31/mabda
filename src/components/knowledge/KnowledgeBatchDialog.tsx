@@ -39,7 +39,7 @@ export type KnowledgeBatchState = ReturnType<typeof useKnowledgeBatch>;
  * The body of «چند دانش با هم»: one box, how it is cut, a section for all, and a row per item (kind, section, «برداشتن»). Used in
  * its own dialog and, in place, inside «افزودن ← حقیقت» (ContextDetailModal), where the text she already wrote stays in the box.
  */
-export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) => void; nodes: TreeNode[]; state: KnowledgeBatchState; truths?: boolean }> = ({ text, onText, nodes, state, truths }) => {
+export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) => void; nodes: TreeNode[]; state: KnowledgeBatchState; truths?: boolean; onCreateSection?: (label: string, parentId?: string) => Promise<string | null> }> = ({ text, onText, nodes, state, truths, onCreateSection }) => {
   const { node, setNode, kind, setKind, lineNode, setLineNode, setDropped, mode, setMode, lines } = state;
   const box = React.useRef<HTMLDivElement>(null);
   /** a new line INSIDE the same piece of knowledge (Shift+Enter; the button is for a phone) */
@@ -56,7 +56,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
         <Textarea label={truths ? 'حقیقت‌ها را بنویس یا بچسبان' : 'دانش‌ها را بنویس یا بچسبان'} rows={5} value={text} onChange={(e) => { onText(e.target.value); setDropped(new Set()); }} placeholder={'لحن ما گرم و محترمانه است\nخط قرمز: تخفیف بیش از ۲۰٪ مجاز نیست'} hint="نوع با «تصمیم: …»، «خط قرمز: …»" />
       </div>
       {hasSeveralLines(text) && <SplitChoice value={mode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="knowledge" withOne={false} />}
-      <NodePickerField label="کجا بروند؟" nodes={nodes} value={node} onChange={setNode} extra={NO_SECTION} />
+      <NodePickerField label="کجا بروند؟" nodes={nodes} value={node} onChange={setNode} extra={NO_SECTION} onCreate={onCreateSection} />
       {lines.length > 0 && (
         <div className="flex flex-col gap-stack-sm" data-testid="knowledge-batch-preview">
           <p className="sr-only" aria-live="polite">{formatNumber(lines.length)} پیشنهاد</p>

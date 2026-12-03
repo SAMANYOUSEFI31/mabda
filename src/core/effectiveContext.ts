@@ -5,8 +5,8 @@
  * Rules (docs/spine.md):
  *  • an object in node M applies to M and to M's sub-nodes — never to M's parent and never to a sibling;
  *  • a Constraint (or anything marked reach = 'global') applies everywhere;
- *  • an `overrides` relation (child-node object → ancestor-node object) switches the ancestor object off for the child's
- *    node and its sub-tree only, and only while the overriding object is live and not expired;
+ *  • an `overrides` relation switches an ancestor or a global object off for the source's node and its sub-tree only,
+ *    and only while the overriding object is live and not expired;
  *  • `validUntil` in the past → expired: kept in history, never in force.
  */
 
@@ -34,7 +34,7 @@ export const reachOf = (o: Pick<ContextObject, 'type' | 'reach'>): 'global' | 'p
 
 export { isExpired } from './validity';
 
-/** an `overrides` edge counts only when its source sits in a strict descendant node of its target and is live and not expired */
+/** A live exception can override an ancestor, or a global target in another branch. */
 function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number) {
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: Array<{ by: ContextObject; target: ContextObject }> = [];
@@ -42,7 +42,7 @@ function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: 
     if (r.type !== 'overrides') continue;
     const by = byId.get(r.sourceId), target = byId.get(r.targetId);
     if (!by || !target || !isActiveContext(by) || isExpired(by, now)) continue;
-    if (by.nodeId === target.nodeId || !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) continue;
+    if (overrideProblem(by, target, nodes)) continue;
     out.push({ by, target });
   }
   return out;
@@ -52,7 +52,8 @@ function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: 
 export function overrideProblem(by: ContextObject | undefined, target: ContextObject | undefined, nodes: TreeNode[]): string | undefined {
   if (!by || !target) return 'یکی از دو مورد پیدا نشد.';
   if (by.id === target.id) return 'یک مورد را نمی‌شود با خودش کنار گذاشت.';
-  if (by.nodeId === target.nodeId || !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) return 'چیزی را که کنار می‌گذاری باید در یکی از بخش‌های بالاتر باشد.';
+  if (by.nodeId === target.nodeId) return 'برای کنار گذاشتن، موردها باید در دو بخش متفاوت باشند.';
+  if (reachOf(target) !== 'global' && !ancestorIds(nodes, by.nodeId).includes(target.nodeId)) return 'چیزی را که کنار می‌گذاری باید در یکی از بخش‌های بالاتر باشد یا همه‌جا به کار برود.';
   return undefined;
 }
 

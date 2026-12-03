@@ -49,6 +49,10 @@ test('an exception switches the red line off in its sub-tree only (before: the e
   assert.deepEqual(keys(detectContradictions([redLine, vipRule, discount({ nodeId: 'shop' })], ctx(rel))), ['d|nd'], 'outside the exception it still governs');
   // an exception that has itself expired switches nothing off
   assert.deepEqual(keys(detectContradictions([redLine, { ...vipRule, validUntil: '2026-11-01' }, discount({ nodeId: 'shop_vip' })], ctx(rel))), ['d|nd']);
+  // a sibling branch can also except a «همه‌جا» red line in its own sub-tree
+  const sibRule = noDiscount({ type: 'Constraint', nodeId: 'home' });
+  assert.deepEqual(keys(detectContradictions([sibRule, vipRule, discount({ nodeId: 'shop_vip' })], ctx(rel))), []);
+  assert.deepEqual(keys(detectContradictions([sibRule, vipRule, discount({ nodeId: 'shop' })], ctx(rel))), ['d|nd']);
 });
 
 test('expired knowledge contradicts nothing (before: an expired «تخفیف نداریم» still flagged every discount)', () => {

@@ -7,7 +7,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Button, ErrorState } from '../../ui';
-import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeInAddress, sessionApi } from '../../services/session';
+import { SIGNED_OUT_EVENT, SessionError, forgetDeviceData, forgetInviteCode, inviteCodeInAddress, sessionApi } from '../../services/session';
 import { SignInScreen } from './SignInScreen';
 import { ShellSkeleton } from './BootScreen';
 import type { SessionInfo } from '../../services/session';
@@ -48,12 +48,18 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>({ status: 'checking' });
   const [consentError, setConsentError] = useState<string | null>(null);
   const [consenting, setConsenting] = useState(false);
+  const [deviceError, setDeviceError] = useState<string | null>(null);
+  const forget = useCallback(() => {
+    try { forgetDeviceData(); setDeviceError(null); return true; }
+    catch (e) { setDeviceError(e instanceof Error ? e.message : String(e)); return false; }
+  }, []);
 
   const check = useCallback(async () => {
     setState({ status: 'checking' });
     try {
       const code = inviteCodeInAddress();
       if (code) {
+        if (!forget()) { setState({ status: 'out', reason: 'signed_out' }); return; }
         forgetInviteCode();
         try { setState({ status: 'in', session: await sessionApi.join(code) }); return; } catch (e) {
           if (e instanceof SessionError && e.kind === 'invalid_link') {
@@ -68,24 +74,26 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     } catch (e) {
       setState({ status: 'error', message: e instanceof Error ? e.message : String(e) });
     }
-  }, []);
+  }, [forget]);
 
   useEffect(() => { void check(); }, [check]);
   useEffect(() => {
-    const out = () => setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out', options: s.session.signIn } : s));
+    const out = () => { forget(); setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out', options: s.session.signIn } : s)); };
+    const onStorage = (e: StorageEvent) => { if (e.key === WAS_IN && e.newValue === null) out(); };
     window.addEventListener(SIGNED_OUT_EVENT, out);
+    window.addEventListener('storage', onStorage);
     // a link opened while the app is already open (pasted into the same tab)
     const onHash = () => { if (inviteCodeInAddress()) void check(); };
     window.addEventListener('hashchange', onHash);
-    return () => { window.removeEventListener(SIGNED_OUT_EVENT, out); window.removeEventListener('hashchange', onHash); };
-  }, [check]);
+    return () => { window.removeEventListener(SIGNED_OUT_EVENT, out); window.removeEventListener('storage', onStorage); window.removeEventListener('hashchange', onHash); };
+  }, [check, forget]);
 
   const update = useCallback((session: SessionInfo) => setState((s) => (s.status === 'in' ? { status: 'in', session } : s)), []);
   const signOut = useCallback(async () => {
-    try { await sessionApi.signOut(); } finally { setState((s) => ({ status: 'out', reason: 'signed_out', options: s.status === 'in' ? s.session.signIn : undefined })); }
-  }, []);
+    try { await sessionApi.signOut(); } finally { forget(); setState((s) => ({ status: 'out', reason: 'signed_out', options: s.status === 'in' ? s.session.signIn : undefined })); }
+  }, [forget]);
 
-  useEffect(() => { if (state.status === 'in') rememberIn(true); else if (state.status === 'out') rememberIn(false); }, [state.status]);
+  useEffect(() => { if (state.status === 'in') rememberIn(true); else if (state.status === 'out') forget(); }, [state.status, forget]);
   const user = state.status === 'in' ? state.session.user : null;
   const clarityId = state.status === 'in' ? state.session.clarityId : undefined;
   // session analytics: only a tester who has accepted the notice (it names Clarity), never the owner or the local person
@@ -120,7 +128,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
-  if (state.status === 'out') return <SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => setState({ status: 'in', session })} />;
+  if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>تلاش دوباره برای پاک‌سازی</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => { if (forget()) setState({ status: 'in', session }); }} /></>;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait
   // a device that was never signed in (or signed out) waits on the plain page instead: no app frame that the sign-in page replaces.

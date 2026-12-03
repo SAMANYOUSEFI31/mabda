@@ -26,7 +26,6 @@ export const FEATURES: FeatureInfo[] = [
   { key: 'dialog.packs', label: 'بسته‌های دانش', level: 2 },
   { key: 'dialog.import', label: 'وارد کردن متن', level: 2 },
   { key: 'dialog.metrics', label: 'شاخص‌ها', level: 2 },
-  { key: 'dialog.weekly', label: 'بازبینی هفتگی', level: 2 },
   { key: 'dialog.memory', label: 'وارد کردن حافظه', level: 3 },
   { key: 'action.record', label: 'دانش ثبت شد', level: 1 },
   { key: 'action.ai-copy', label: 'درخواست کپی شد', level: 1 },

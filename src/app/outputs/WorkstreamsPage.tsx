@@ -12,9 +12,9 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const WorkstreamStudio = lazyNamed(() => import('../../components/outputs/WorkstreamStudio'), 'WorkstreamStudio');
 
-export type WorkstreamsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'handleJudge' | 'handleSaveContextObject' | 'handleSaveDeliverable' | 'nodes' | 'openContext' | 'openSpecEditor' | 'pendingRebuild' | 'reviewNeeds' | 'selectedSpecId' | 'setActiveTab' | 'setIsImportOpen' | 'setIsSpecLibraryOpen' | 'setPackTarget' | 'setPendingRebuild' | 'setSelectedSpecId' | 'setTemplateDraft' | 'specs' | 'stale' | 'workspaceContexts'>;
+export type WorkstreamsPageProps = Pick<ReadyScope, 'handlePatchObject' | 'currentWorkspace' | 'data' | 'deliverables' | 'handleJudge' | 'handleSaveContextObject' | 'handleSaveDeliverable' | 'nodes' | 'openContext' | 'openSpecEditor' | 'pendingRebuild' | 'reviewNeeds' | 'selectedSpecId' | 'setActiveTab' | 'setIsImportOpen' | 'setIsSpecLibraryOpen' | 'setPackTarget' | 'setPendingRebuild' | 'setSelectedSpecId' | 'setTemplateDraft' | 'specs' | 'stale' | 'workspaceContexts'>;
 
-export function WorkstreamsPage({ currentWorkspace, data, deliverables, handleJudge, handleSaveContextObject, handleSaveDeliverable, nodes, openContext, openSpecEditor, pendingRebuild, reviewNeeds, selectedSpecId, setActiveTab, setIsImportOpen, setIsSpecLibraryOpen, setPackTarget, setPendingRebuild, setSelectedSpecId, setTemplateDraft, specs, stale, workspaceContexts }: WorkstreamsPageProps) {
+export function WorkstreamsPage({ handlePatchObject, currentWorkspace, data, deliverables, handleJudge, handleSaveContextObject, handleSaveDeliverable, nodes, openContext, openSpecEditor, pendingRebuild, reviewNeeds, selectedSpecId, setActiveTab, setIsImportOpen, setIsSpecLibraryOpen, setPackTarget, setPendingRebuild, setSelectedSpecId, setTemplateDraft, specs, stale, workspaceContexts }: WorkstreamsPageProps) {
   return (
     <>
         {specs.length === 0 && (
@@ -44,6 +44,7 @@ export function WorkstreamsPage({ currentWorkspace, data, deliverables, handleJu
             onJudge={handleJudge}
             onSaveTemplate={(spec) => setTemplateDraft({ kind: 'workstream', sourceId: spec.id, name: spec.title })}
             onAddContextObject={handleSaveContextObject}
+            onBindGap={(object, gap) => handlePatchObject(object.id, { slotKey: gap.key, expectedUpdatedAt: object.updatedAt })}
             onSaveDeliverable={handleSaveDeliverable}
             pendingRebuild={pendingRebuild}
             onPendingRebuildHandled={() => setPendingRebuild(null)}

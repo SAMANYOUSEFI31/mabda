@@ -113,9 +113,13 @@ test('contradiction: a working assumption is weighed against the red lines and f
     const newFact = r2.json.objects.find((o: any) => o.id === made);
     assert.deepEqual([newFact.type, newFact.status, newFact.assumption, newFact.source.thoughtId], ['Fact', 'Confirmed', undefined, w3.id]);
     assert.deepEqual([r2.json.objects.find((o: any) => o.id === fact.id).status, r2.json.objects.find((o: any) => o.id === fact.id).supersededById], ['Superseded', made]);
-    // separate: the assumption moves to another section, as a thought
+    // separate: a working assumption cannot except a global red line before becoming truth,
+    // but moving it away from a section-scoped fact keeps it as a thought
     const w4 = working(t.repo, ts, 'پیام‌رسان بهتر است');
-    const r3 = await t.call('POST', '/workspaces/w1/contradictions/resolve', { aId: w4.id, bId: rule2.id, action: 'separate', moveId: w4.id, nodeId: 'content' });
+    const rGlobal = await t.call('POST', '/workspaces/w1/contradictions/resolve', { aId: w4.id, bId: rule2.id, action: 'separate', moveId: w4.id, nodeId: 'content' });
+    assert.equal(rGlobal.status, 400);
+    const fact2 = t.repo.createObject(ts, { type: 'Fact', provenance: 'User Input', title: 'ایمیل تیم', content: 'ایمیل بهتر است', nodeId: 'business' });
+    const r3 = await t.call('POST', '/workspaces/w1/contradictions/resolve', { aId: w4.id, bId: fact2.id, action: 'separate', moveId: w4.id, nodeId: 'content' });
     assert.equal(r3.status, 200);
     assert.equal(r3.json.thoughts.find((x: any) => x.id === w4.id).nodeId, 'content');
     assert.equal(t.repo.getObject(ts, w4.id), undefined, 'still not an object');

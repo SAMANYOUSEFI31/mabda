@@ -81,7 +81,7 @@ test('fillsItem: only the same words (or an explicit slot) fill an item; a title
   assert.equal(fillsItem(budget, o('بودجه', { content: '  ' })), false, 'an empty truth fills nothing');
 });
 
-test('detectContradictions identifies opposing decisions and price violations', () => {
+test('a redline contradiction requires both the same sentence and compatible title scope', () => {
   const conflictingObjects: ContextObject[] = [
     {
       id: 'c1',
@@ -113,7 +113,8 @@ test('detectContradictions identifies opposing decisions and price violations', 
 
   // different words around the same «تخفیف داریم» are not the same claim: silent (a model's question, not a rule's)
   assert.equal(detectContradictions(conflictingObjects).length, 0);
-  const same = [conflictingObjects[0], { ...conflictingObjects[1], content: 'ما ۵۰٪ تخفیف داریم.' }];
+  assert.equal(detectContradictions([conflictingObjects[0], { ...conflictingObjects[1], content: 'ما ۵۰٪ تخفیف داریم.' }]).length, 0, 'different title scopes are not proof');
+  const same = [conflictingObjects[0], { ...conflictingObjects[1], title: conflictingObjects[0].title, content: 'ما ۵۰٪ تخفیف داریم.' }];
   const contradictions = detectContradictions(same);
   assert.equal(contradictions.length, 1);
   assert.match(contradictions[0].reason, /^خط قرمز می‌گوید «ما تخفیف نداریم»/);
@@ -254,12 +255,21 @@ test('CORE-13: gaps follow their dependencies through any chain, stably; a cycle
 test('a red line holds wherever it governs when its verb names the person; in the third person only under the same title', () => {
   const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
   assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم', 'Constraint'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 1, '«I never» meets any «I do» it governs');
-  assert.equal(detectContradictions([o('a', 'مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'), o('b', 'کمپین', '۵۰٪ تخفیف داریم')]).length, 1, 'a red line\'s title is its name; «never» covers any amount');
+  assert.equal(detectContradictions([o('a', 'مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'), o('b', 'کمپین', '۵۰٪ تخفیف داریم')]).length, 0, 'an extra title may name a scope, even with a first-person verb');
   assert.equal(detectContradictions([o('a', 'سارا', 'قهوه نمی‌خورد', 'Constraint'), o('b', 'علی', 'قهوه می‌خورد')]).length, 0, 'the subject is in the title');
   assert.equal(detectContradictions([o('a', 'بچه‌ها', 'شیرینی نمی‌خورند', 'Constraint'), o('b', 'بچه‌ها', 'شیرینی می‌خورند')]).length, 1, 'the same subject');
   assert.equal(detectContradictions([o('a', 'تخفیف', 'تخفیف ۵۰٪ نمی‌دهیم', 'Constraint'), o('b', 'کمپین', 'تخفیف ۵۰٪ می‌دهیم')]).length, 1, 'a red line with an amount: that amount');
   assert.equal(detectContradictions([o('a', 'تخفیف', 'تخفیف ۵۰٪ نمی‌دهیم', 'Constraint'), o('b', 'کمپین', 'تخفیف ۱۰٪ می‌دهیم')]).length, 0, 'not another one');
   assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم'), o('b', 'قهوه', 'قهوه می‌خورم')]).length, 0, 'two facts: never (B10 round 5)');
+});
+
+test('first-person redlines preserve an explicit title scope and zero percent is not a discount', () => {
+  const rule = obj({ id: 'rule', type: 'Constraint', title: 'رمضان', content: 'قهوه نمی‌خورم' });
+  assert.equal(detectContradictions([rule, obj({ id: 'yes', title: 'صبحانه', content: 'قهوه می‌خورم' })]).length, 0);
+  assert.equal(detectContradictions([rule, obj({ id: 'yes', title: 'رمضان', content: 'قهوه می‌خورم' })]).length, 1);
+  const discount = obj({ id: 'no', type: 'Constraint', title: 'تخفیف', content: 'تخفیف نداریم' });
+  assert.equal(detectContradictions([discount, obj({ id: 'zero', title: 'کمپین', content: '۰٪ تخفیف داریم' })]).length, 0);
+  assert.equal(detectContradictions([discount, obj({ id: 'some', title: 'کمپین', content: '۱۰٪ تخفیف داریم' })]).length, 1);
 });
 
 test('«بعضی/گاهی» and a bound on the amount are never a point claim', () => {
