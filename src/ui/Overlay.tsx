@@ -10,12 +10,16 @@ import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import { Button, DialogFootContext, IconButton } from './Button.tsx';
 import type { StatusIntent } from './Display.tsx';
+import { isDialogActivityKey } from '../core/activity';
+import type { DialogActivityKey } from '../core/activity';
 
 /* ---------------- Dialog ---------------- */
 export interface DialogProps {
   open: boolean;
   onClose?: () => void;
   title: ReactNode;
+  /** A fixed analytics identity, never derived from the visible title or a person's text. */
+  activityKey?: DialogActivityKey;
   /** the title can be a person's words beyond a quoted «…» part: it stays masked in a session replay (privacy.tsx) */
   personal?: boolean;
   description?: ReactNode;
@@ -100,7 +104,7 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-export function Dialog({ open, onClose, title, description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false }: DialogProps) {
+export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
@@ -170,14 +174,14 @@ export function Dialog({ open, onClose, title, description, children, footer, in
     };
   }, [open, inline]);
 
-  // the user-test record (src/services/activity.ts) hears which dialog opened and for how long; only a plain-text title is sent
+  // No display title crosses this boundary, even when a future caller forgets to mark it personal.
   useEffect(() => {
-    if (!open || inline || typeof title !== 'string') return;
+    if (!open || inline || !isDialogActivityKey(activityKey)) return;
     const at = Date.now();
-    const say = (o: boolean) => { try { window.dispatchEvent(new CustomEvent('mabda:dialog', { detail: { open: o, title, ms: Date.now() - at } })); } catch { /* optional */ } };
+    const say = (o: boolean) => { window.dispatchEvent(new CustomEvent('mabda:dialog', { detail: { open: o, dialogKey: activityKey, ms: Date.now() - at } })); };
     say(true);
     return () => say(false);
-  }, [open, inline, title]);
+  }, [open, inline, activityKey]);
 
   // the footer's height, for a toast that has to sit just above it on a phone (components.css, «--dialog-foot»)
   useEffect(() => {
@@ -301,7 +305,7 @@ export function Dialog({ open, onClose, title, description, children, footer, in
     </div>
   );
   const discard = dirty && onClose ? (
-    <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
+    <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
       footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); onClose(); }}>دور بریز</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
   ) : null;
   return inline ? node : <>{createPortal(node, document.body)}{discard}</>;

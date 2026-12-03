@@ -12,6 +12,25 @@ test('fresh assets are not stale', () => {
   assert.deepEqual(computeStaleAssets([asset('a1', [['c1', 2]])], [obj({ id: 'c1', version: 2 })]), []);
 });
 
+test('override additions and removals stale consumed rules or exceptions without a version bump, but not rebuilt or unrelated outputs', () => {
+  const objects = [obj({ id: 'rule' }), obj({ id: 'exception' }), obj({ id: 'other' })];
+  const change = (before: string[], after: string[], at = '2026-12-03T10:00:00Z'): ContextChange => ({
+    id: `c-${at}`, workspaceId: 'w', objectId: 'exception', kind: 'edited', actor: 'user', fromVersion: 1, toVersion: 1, at,
+    before: { overrides: before }, after: { overrides: after },
+  });
+  const old = { ...asset('old', [['rule', 1]]), createdAt: '2026-12-03T09:00:00Z' };
+  const rebuilt = { ...asset('rebuilt', [['rule', 1]]), createdAt: '2026-12-03T11:00:00Z' };
+  const local = { ...asset('local', [['exception', 1]]), createdAt: old.createdAt };
+  const other = asset('other', [['other', 1]]);
+  for (const changes of [[change([], ['rule'])], [change(['rule'], [])]]) {
+    const stale = computeStaleAssets([old, rebuilt, local, other], objects, { relationships: [], changes });
+    assert.deepEqual(stale.map((x) => x.deliverableId), ['old', 'local']);
+    assert.equal(stale[0].reasons[0].kind, 'scope_changed');
+    assert.match(stale[0].reasons[0].message, /کاربرد/);
+  }
+  assert.deepEqual(computeStaleAssets([old], objects, { relationships: [], changes: [change(['rule'], ['rule'])] }), []);
+});
+
 test('edit bumps version → asset is stale with a Persian reason', () => {
   const stale = computeStaleAssets([asset('a1', [['c1', 2]])], [obj({ id: 'c1', version: 3 })]);
   assert.equal(stale.length, 1);

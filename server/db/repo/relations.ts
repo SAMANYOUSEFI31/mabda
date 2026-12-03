@@ -46,7 +46,7 @@ export const relationsMethods = {
     return this.listRelationships(s).filter((r) => r.type === 'overrides' && r.sourceId === objectId).map((r) => r.targetId);
   },
 
-  /** `byId` (in a descendant node) overrides `targetId` (in an ancestor node). The reason is required and lives in the Change. */
+  /** A branch can override an ancestor or a global target. The required reason lives in the Change. */
   setOverride(this: Repo, s: Scope, byId: string, targetId: string, meta?: ChangeMeta): { relationships: ContextRelationship[]; change?: ContextChange } {
     const by = this.getObject(s, byId), target = this.getObject(s, targetId);
     const problem = overrideProblem(by, target, this.listNodes(s));
@@ -92,7 +92,7 @@ export const relationsMethods = {
     }
     // CORE-09: exceptions («این‌جا به کار نرود») follow the new version too, so replacing a red line does not silently switch it
     // back on in the sub-section that was excepted. Only where the exception still makes sense (overrideProblem: the excepting
-    // item must sit below the one it excepts); an edge that no longer fits is not invented.
+    // item must sit below a position-reach target, or in another node for a global target); invalid edges are not invented.
     const nodes = this.listNodes(s);
     const exc = this.listRelationships(s).filter((r) => r.type === 'overrides');
     const hasExc = new Set(exc.map((r) => `${r.sourceId}>${r.targetId}`));

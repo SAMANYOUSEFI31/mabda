@@ -6,7 +6,7 @@
  * (src/core/activity.ts → cleanProps). Events wait in a small queue and go in one request every 15 seconds, when the page is
  * hidden, or when 20 are waiting. Best effort: a failure is silent, never retried in a loop, and never blocks anything.
  */
-import { categoryOf, cleanProps, isUiEvent, routeTemplate } from '../core/activity';
+import { categoryOf, cleanProps, isDialogActivityKey, isUiEvent, routeTemplate } from '../core/activity';
 import type { UiEventName } from '../core/activity';
 import { clarityEvent, clarityFlag, clarityTag } from './clarity';
 
@@ -41,6 +41,12 @@ export const visitHeader = (): Record<string, string> => ({ 'x-mabda-session': v
 
 /** the space the person is in now (the screens and dialogs that follow belong to it) */
 export function setActivitySpace(id: string | undefined) { space = id; }
+
+export function clearActivitySession() {
+  queue.length = 0;
+  space = undefined;
+  lastInput = 0;
+}
 
 export function logUi(name: UiEventName, props?: Record<string, unknown>, ms?: number) {
   if (!isUiEvent(name) || typeof window === 'undefined') return;
@@ -145,9 +151,9 @@ export function installActivity() {
     if (document.visibilityState === 'hidden') { logUi('hidden'); flush(); } else logUi('visible');
   });
   window.addEventListener('pagehide', flush);
-  // the design system's Dialog announces itself (src/ui/Overlay.tsx); only its title (the app's own words) is kept
+  // Dialog identities come from a fixed catalog; the title is never read.
   window.addEventListener('mabda:dialog', (e) => {
-    const d = (e as CustomEvent<{ open: boolean; title?: string; ms?: number }>).detail;
-    if (d?.title) logUi(d.open ? 'dialog_open' : 'dialog_close', { title: d.title }, d.open ? undefined : d.ms);
+    const d = (e as CustomEvent<{ open: boolean; dialogKey?: unknown; ms?: number }>).detail;
+    if (isDialogActivityKey(d?.dialogKey)) logUi(d.open ? 'dialog_open' : 'dialog_close', { dialogKey: d.dialogKey }, d.open ? undefined : d.ms);
   });
 }

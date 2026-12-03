@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
  * - an element marked «app's words» must hold only the app's words for its whole life (a text node that later changes to a
  *   person's words would be sent as it is): only text that is the app's own BY CONSTRUCTION is passed through `UiText`;
  * - a quoted part «…» and everything after «:», «—», «·» is a person's item by the app's own writing convention (the same rule
- *   as the activity record, src/core/activity.ts → uiLabel), so it gets its own masked span, keyed by its role: a part that
+ *   as historical activity labels, src/core/activity.ts → uiLabel), so it gets its own masked span, keyed by its role: a part that
  *   changes role is a NEW node, never a reused one (see uiParts for the exact, greedy rule);
  * - the primitives that use `UiText` (Button, Dialog title, NavItem, BottomNav, Tabs, SegmentedControl, field labels,
  *   EmptyState, ErrorState) take `personal` when what they show can be a person's words; `clarityPrivacy.test.ts` reads every

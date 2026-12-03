@@ -485,7 +485,8 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
       if (n.amounts.length ? y.key !== n.key || y.amounts.length !== n.amounts.length || y.amounts.some((q, i) => !sameQuantity(q, n.amounts[i])) : false) continue;
       // where it holds: a red line whose verb names the person («نمی‌دهیم»، «نمی‌خورم») holds everywhere it governs (`governs`, its
       // place in the tree); one in the third person («شیرینی نمی‌خورند») only where the title names the same subject
-      if (!n.personal && n.scope !== y.scope) continue;
+      if (n.scope ? n.scope !== y.scope : !n.personal && !!y.scope) continue;
+      if (!n.amounts.length && y.amounts.some((q) => q.cls === 'percent' && q.value === 0)) continue;
       push(n.o, y.o, `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».`, 'یا خط قرمز را درست کن یا آن مورد را.');
     }
   }

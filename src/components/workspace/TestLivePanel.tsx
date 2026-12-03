@@ -11,7 +11,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Dialog, ErrorState, List, ListItem, PageSkeleton, Select, Switch, Table, Tabs, formatJalaliDate, formatNumber } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import type { ActivityEvent, Kpis, PersonInput, PersonKpis } from '../../core/activity';
-import { KPI_DEFINITIONS, categoryOf, uiLabel } from '../../core/activity';
+import { DIALOG_ACTIVITY, KPI_DEFINITIONS, categoryOf, isDialogActivityKey, uiLabel } from '../../core/activity';
 
 const POLL_MS = 10_000;
 const KEEP = 300;
@@ -27,7 +27,7 @@ const value = (k: keyof Kpis['summary'], s: Kpis['summary']) => {
 };
 const pairsOf = <T,>(o: Record<string, T>): Array<[string, T]> => Object.entries(o);
 const shown = (v: unknown) => (typeof v === 'string' ? uiLabel(v) : String(v));
-const propsText = (e: ActivityEvent) => pairsOf(e.props ?? {}).map(([k, v]) => `${k}=${shown(v)}`).join('، ');
+const propsText = (e: ActivityEvent) => pairsOf(e.props ?? {}).map(([k, v]) => k === 'dialogKey' && isDialogActivityKey(v) ? `پنجره=${DIALOG_ACTIVITY[v]}` : `${k}=${shown(v)}`).join('، ');
 const kpiKeys = Object.keys(KPI_DEFINITIONS) as Array<keyof Kpis['summary']>;
 const csvOf = (rows: ActivityEvent[], name: (id: string) => string) => {
   const q = (v: unknown) => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };

@@ -463,7 +463,7 @@ test('reach / validUntil: migration 11 leaves old rows untouched (type default),
   assert.equal(repo.updateObject(s, c.id, { title: 'عنوان تازه' }).object.reach, 'global', 'an unrelated edit keeps the scope');
 });
 
-test('overrides: only child-node → ancestor-node, needs a reason (kept in the Change), live objects only; removing it is a Change too; nothing else reads it but the effective-context engine', () => {
+test('position overrides: child-node → ancestor-node, a recorded reason, live objects; removal is a Change too', () => {
   const { repo, s } = fresh();
   const parent = repo.createNode(s, { parentId: 'business', label: 'والد' });
   const child = repo.createNode(s, { parentId: parent.id, label: 'فرزند' });

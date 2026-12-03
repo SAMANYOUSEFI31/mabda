@@ -107,7 +107,25 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
 }
 
 export const staleSignature = (reasons: StaleReason[]): string =>
-  reasons.map((r) => `${r.objectId}>${r.currentId ?? r.objectId}@${r.currentVersion ?? 'x'}:${r.kind}${r.nodeId ? `^${r.nodeId}` : ''}${r.dependencyId ? `~${r.dependencyId}@${r.changedAt ?? ''}` : ''}${r.measurementId ? `#${r.measurementId}` : ''}`).sort().join('|');
+  reasons.map((r) => `${r.objectId}>${r.currentId ?? r.objectId}@${r.currentVersion ?? 'x'}:${r.kind}${r.nodeId ? `^${r.nodeId}` : ''}${r.kind === 'scope_changed' && r.changedAt ? `@${r.changedAt}` : ''}${r.dependencyId ? `~${r.dependencyId}@${r.changedAt ?? ''}` : ''}${r.measurementId ? `#${r.measurementId}` : ''}`).sort().join('|');
+
+function overrideReason(used: UsedContextRef, byId: Map<string, ContextObject>, changes: ContextChange[], builtAt?: string): StaleReason | null {
+  const obj = byId.get(used.id);
+  if (!obj) return null;
+  for (let i = changes.length - 1; i >= 0; i--) {
+    const c = changes[i];
+    if (builtAt && c.at <= builtAt) continue;
+    const before = c.before?.overrides, after = c.after?.overrides;
+    if (!Array.isArray(before) || !Array.isArray(after)) continue;
+    const changed = [...before, ...after].filter((id) => before.includes(id) !== after.includes(id));
+    if (!changed.length || (c.objectId !== used.id && !changed.includes(used.id))) continue;
+    return {
+      kind: 'scope_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, changedAt: c.at,
+      message: `کاربرد «${obj.title}» در بخش‌ها عوض شد؛ کاربردش در این خروجی را دوباره ببین.`,
+    };
+  }
+  return null;
+}
 
 /** an object the asset used rests on another object that changed since — and nobody has reviewed it (derived, see decisionGraph.needsReview) */
 function dependencyReason(used: UsedContextRef, byId: Map<string, ContextObject>, review: Map<string, ReviewNeed>, builtAt?: string): StaleReason | null {
@@ -151,14 +169,14 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
   };
 }
 
-export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { createdAt?: string }, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[]): StaleReason[] {
+export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { createdAt?: string }, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[]): StaleReason[] {
   const places = new Map<string, string>();
   const place = nodes ? (id: string) => places.get(id) ?? places.set(id, placeOf(nodes, id)).get(id)! : undefined;
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
   for (const used of d.usedContext ?? []) {
-    const r = reasonFor(used, byId, place) ?? (review ? dependencyReason(used, byId, review, d.createdAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
+    const r = reasonFor(used, byId, place) ?? (changes ? overrideReason(used, byId, changes, d.createdAt) : null) ?? (review ? dependencyReason(used, byId, review, d.createdAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;
@@ -178,7 +196,7 @@ export function computeStaleAssets(
   const review = graph ? needsReview(objects, graph.relationships, graph.changes) : undefined;
   const out: StaleAsset[] = [];
   for (const d of deliverables) {
-    const reasons = staleReasonsOf(d, objects, review, graph?.numbers, graph?.nodes);
+    const reasons = staleReasonsOf(d, objects, review, graph?.numbers, graph?.nodes, graph?.changes);
     if (reasons.length) out.push({ deliverableId: d.id, reasons, signature: staleSignature(reasons) });
   }
   return out;

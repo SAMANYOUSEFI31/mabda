@@ -24,15 +24,31 @@ export const UI_EVENTS = ['session_start', 'view', 'dialog_open', 'dialog_close'
 export type UiEventName = typeof UI_EVENTS[number];
 export const isUiEvent = (v: unknown): v is UiEventName => typeof v === 'string' && (UI_EVENTS as readonly string[]).includes(v);
 
+export const DIALOG_ACTIVITY = {
+  dialog: 'پنجره',
+  capture: 'افزودن فکر',
+  truth: 'افزودن یا ویرایش حقیقت',
+  request: 'درخواست برای ابزار دیگر',
+  import: 'وارد کردن متن',
+  numbers: 'ثبت عددها',
+  compare: 'مقایسهٔ حقیقت',
+  node: 'انتخاب بخش',
+  gap: 'وصل کردن حقیقت به جای خالی',
+  effect: 'آنچه اینجا اثر دارد',
+  assumption: 'بازبینی فرض',
+  discard: 'دور ریختن تغییرها',
+} as const;
+export type DialogActivityKey = keyof typeof DIALOG_ACTIVITY;
+export const isDialogActivityKey = (v: unknown): v is DialogActivityKey => typeof v === 'string' && Object.hasOwn(DIALOG_ACTIVITY, v);
+
 /** a value that is a label, not writing: Latin letters, digits and a few joiners, short */
 const LABEL = /^[A-Za-z][A-Za-z0-9_.:\- ]{0,39}$/;
 /** request-body fields whose values are labels chosen from a list (type, status, …), never something the person typed */
 export const ACTION_FIELDS = ['type', 'status', 'provenance', 'kind', 'assumption', 'archive', 'reach', 'disabled'] as const;
 
 /**
- * Keeps at most 12 props whose key is a label and whose value is a label, a finite number or a boolean. A UI string (Persian)
- * is allowed only under `title` / `tab`, the two keys that carry the app's own words (a dialog's title, a page name), with any
- * quoted part (and anything after «:», «—», «·») removed: a title like «حذف «نام بخش»» names a person's item inside the quotes.
+ * Keeps at most 12 label-like props. Dialog identities must be catalog keys, never visible titles.
+ * Historical title labels remain readable in reports, but no new title is accepted here.
  */
 export function cleanProps(raw: unknown): Props | undefined {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
@@ -40,9 +56,11 @@ export function cleanProps(raw: unknown): Props | undefined {
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (Object.keys(out).length >= 12) break;
     if (!/^[A-Za-z][A-Za-z0-9_]{0,23}$/.test(k)) continue;
-    if (typeof v === 'boolean') out[k] = v;
+    if (k === 'title') continue;
+    if (k === 'dialogKey') { if (isDialogActivityKey(v)) out[k] = v; }
+    else if (typeof v === 'boolean') out[k] = v;
     else if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.round(v * 100) / 100;
-    else if (typeof v === 'string' && (k === 'title' || k === 'tab')) { const t = uiLabel(v); if (t) out[k] = t; }
+    else if (typeof v === 'string' && k === 'tab') { const t = uiLabel(v); if (t) out[k] = t; }
     else if (typeof v === 'string' && LABEL.test(v)) out[k] = v;
   }
   return Object.keys(out).length ? out : undefined;
@@ -297,7 +315,7 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
     if (!testers.some((t) => t.id === uid)) continue;
     const open = new Map<string, { at: string; done: boolean }>();
     for (const e of evs) {
-      const title = typeof e.props?.title === 'string' ? e.props.title : undefined;
+      const title = isDialogActivityKey(e.props?.dialogKey) ? DIALOG_ACTIVITY[e.props.dialogKey] : typeof e.props?.title === 'string' ? e.props.title : undefined;
       if (e.kind === 'ui' && e.name === 'dialog_open' && title) {
         const d = dialogs.get(title) ?? { opens: 0, completed: 0, secs: [] }; d.opens++; dialogs.set(title, d);
         open.set(title, { at: e.at, done: false });

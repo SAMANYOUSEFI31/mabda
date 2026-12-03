@@ -4,6 +4,8 @@
  */
 import { placeError } from '../core/formErrors';
 import { deadline } from './deadline';
+import { clearDeviceData } from '../core/deviceData';
+import { clearActivitySession } from './activity';
 
 export type SessionRole = 'owner' | 'tester' | 'local';
 /** `consented`: the person has accepted the owner-access notice (kept on the server, for the person, not the device) */
@@ -17,6 +19,19 @@ export interface SessionInfo {
 
 /** the event every API call raises when the server says «not signed in» (the sign-in screen listens) */
 export const SIGNED_OUT_EVENT = 'mabda:signed-out';
+
+export function forgetDeviceData(preserveSessionHint = false): void {
+  clearActivitySession();
+  const errors: unknown[] = [];
+  for (const kind of ['localStorage', 'sessionStorage'] as const) {
+    try { clearDeviceData(window[kind], preserveSessionHint); }
+    catch (e) { errors.push(e); }
+  }
+  if (errors.length) {
+    console.error('[Mabda] Device data could not be cleared on sign-out.', ...errors);
+    throw new SessionError('پاک‌سازی داده‌های این مرورگر انجام نشد؛ روی دستگاه مشترک، این صفحه را در اختیار دیگری نگذار.', 'server');
+  }
+}
 
 export class SessionError extends Error {
   constructor(message: string, public readonly kind: 'invalid_link' | 'network' | 'server', public readonly code?: string, public readonly field?: string) { super(message); }
