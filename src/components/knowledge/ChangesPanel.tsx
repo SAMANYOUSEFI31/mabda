@@ -20,7 +20,7 @@ interface Props {
   deliverables: GeneratedDeliverable[];
   nodes: TreeNode[];
   onOpenAssets: () => void;
-  /** «مقایسهٔ دو لحظه»: opens the truth comparison (the same place, not a new menu) */
+  /** «مقایسهٔ حقیقت»: opens the truth comparison (the same place, not a new menu) */
   onCompare?: () => void;
 }
 
@@ -35,9 +35,9 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
       <div className="flex flex-wrap items-center justify-between gap-inline-md">
         <div className="flex flex-col gap-stack-xs">
           <h2 className="title-3 text-text-default">چه چیزی عوض شد؟</h2>
-          <p className="body-sm text-text-subtle">تغییرهای دانش در {formatNumber(DEFAULT_DAYS)} روز اخیر به تفکیک عامل، و خروجی‌هایی که با هر تغییر نیاز به بازبینی پیدا کرده‌اند.</p>
+          <p className="body-sm text-text-subtle">تغییرهای دانش در {formatNumber(DEFAULT_DAYS)} روز اخیر به تفکیک عامل، و خروجی‌هایی که با هر تغییر دیگر به‌روز نیستند.</p>
         </div>
-        {onCompare && <Button variant="secondary" size="sm" iconStart="GitCompareArrows" onClick={onCompare}>مقایسهٔ دو لحظه</Button>}
+        {onCompare && <Button variant="secondary" size="sm" iconStart="GitCompareArrows" onClick={onCompare}>مقایسهٔ حقیقت</Button>}
         <Button variant="secondary" size="sm" aria-expanded={open} iconEnd={open ? 'ChevronUp' : 'ChevronDown'} onClick={onToggle}>{open ? 'بستن' : 'نمایش'}</Button>
       </div>
 
@@ -45,7 +45,7 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
         <div className="flex flex-col gap-stack-lg">
           <div className="flex flex-wrap items-center gap-inline-sm">
             <Badge intent="neutral" icon={false}>{formatNumber(digest.total)} تغییر</Badge>
-            {digest.assetsToReview ? <Caution>{formatNumber(digest.assetsToReview)} خروجی نیاز به بازبینی</Caution> : <Badge icon={false}>خروجی‌ای نیاز به بازبینی ندارد</Badge>}
+            {digest.assetsToReview ? <Caution>{formatNumber(digest.assetsToReview)} خروجی به‌روز نیست</Caution> : <Badge icon={false}>همهٔ خروجی‌ها به‌روزند</Badge>}
           </div>
           {digest.groups.map((g) => (
             <section key={g.key} className="flex flex-col gap-stack-sm" aria-label={`تغییرهای ${ACTOR_FA[g.actor]}${g.label ? ` (${g.label})` : ''}`}>
@@ -56,7 +56,7 @@ export const ChangesPanel: React.FC<Props> = ({ open, onToggle, changes, objects
                     <ChangeEntry change={e.change} objectTitle={e.title} titleOf={titleOf} nodeLabel={nodeLabel} />
                     {e.reviewAssets.length > 0 && (
                       <li className="flex flex-wrap items-center gap-inline-sm ps-inset-lg">
-                        <span className="body-sm text-text-default">نیاز به بازبینی: {e.reviewAssets.map((a) => `«${a.title}»`).join('، ')}</span>
+                        <span className="body-sm text-text-default">به‌روز نیست: {e.reviewAssets.map((a) => `«${a.title}»`).join('، ')}</span>
                         <Button size="sm" variant="ghost" onClick={onOpenAssets}>باز کردن خروجی‌ها</Button>
                       </li>
                     )}

@@ -10,7 +10,10 @@ import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, State
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
 import { previewLine } from '../../core/knowledgeGuess';
 
-const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Clock', contradiction: 'TriangleAlert', review: 'Clock', ready: 'CircleCheck', proposals: 'Inbox', weekly: 'ListChecks', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil' };
+// one icon, one meaning (iconography.md): the weekly review is «CalendarCheck» wherever it is named (the ⋯ menu, the details); an output is
+// «Package» (an output is not knowledge, so it never wears a nuqta); a passed «معتبر تا» is «CalendarX». «contradiction» and «review» wear
+// their nuqta instead (below), so their entries here are only the fallbacks a type needs
+const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', weekly: 'CalendarCheck', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
 const FIRST = 3;
 
@@ -38,6 +41,8 @@ interface Props {
   more?: React.ReactNode;
   /** calm news (not a task, so not in the to-do): between the to-do and «جزئیات بیشتر» */
   notice?: React.ReactNode;
+  /** whether «جزئیات بیشتر» holds anything no other place shows; without it the toggle is not drawn (it opened an empty box) */
+  hasMore?: boolean;
 }
 
 function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void }) {
@@ -97,7 +102,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice }) => {
+export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -166,16 +171,18 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
             </section>
           ) : (
             <>
-              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد یا دو حقیقت که با هم نمی‌خوانند." items={sections.waiting} render={(a) => (
+              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد، یا جمله‌ای که در دو جا با دو عدد، یا یک بار با «نه»، نوشته‌ای." items={sections.waiting} render={(a) => (
                 // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
                 // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
-                <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'stale' || a.kind === 'review' ? dot('stale') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
+                <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'review' ? dot('stale') : a.kind === 'proposals' || a.kind === 'drafts' ? dot('proposed') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
               <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} />
               )} />
-              <Section id="home-stale" title="قدیمی‌شده‌ها" info="خروجی‌هایی که حقیقتِ پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
-                <Row key={a.id} lead={dot('stale')} text={a.text} button={a.button} onClick={() => onAct(a)} />
+              {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
+                  uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}
+              <Section id="home-stale" title="خروجی‌هایی که به‌روز نیستند" info="خروجی‌هایی که حقیقتِ پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
+                <Row key={a.id} lead={<Icon name="Package" size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
             </>
           )}
@@ -187,8 +194,8 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions.md §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
-    {toggle}
-    {more}
+    {hasMore && toggle}
+    {hasMore && more}
     </div>
   );
 };

@@ -62,8 +62,8 @@ try {
     { const all = page.locator('button[aria-controls="home-all"]'); if ((await all.getAttribute('aria-expanded')) !== 'true') await all.click(); } // everything beyond the top three waits under «همه»
     await page.getByText('تصمیم‌های منتظر').first().waitFor();
     await page.getByText('تصمیم همزمان').first().waitFor();
-    await page.getByText(/چند بار عوض شده/).first().waitFor();
-    await page.getByRole('heading', { name: 'نیاز به بازبینی' }).first().waitFor();
+    await page.getByText(/بار عوض شده؛ شاید اطلاعات کم است/).first().waitFor();
+    await page.getByText(/یک نگاه می‌خواه/).first().waitFor(); // «قدیمی» is one row of «منتظر تو» (one definition, decisionGraph.needsReview)
     await shot('1-home');
 
     step(`[${width}] contradictions panel`);
@@ -77,13 +77,13 @@ try {
     await page.getByText(/^منبع: /).first().waitFor();
 
     step(`[${width}] weekly review: three sections, then the summary`);
-    await page.getByRole('button', { name: /بازبینی هفتگی/ }).first().click();
+    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
     await page.getByRole('dialog').getByText(/بخش ۱ از ۴/).waitFor();
     await shot('2-weekly-1');
     await page.getByRole('dialog').getByRole('button', { name: 'دیدم؛ بعدی' }).click();
     await page.getByRole('dialog').getByText('بدون تغییر بپذیر').first().waitFor();
     await page.getByRole('dialog').getByRole('button', { name: 'دیدم؛ بعدی' }).click();
-    await page.getByRole('dialog').getByText('آمادهٔ تصمیم').first().waitFor();
+    await page.getByRole('dialog').getByText('آمادهٔ تأیید').first().waitFor();
     await shot('2-weekly-3');
     await page.keyboard.press('Escape');
 

@@ -7,6 +7,7 @@ import type { RouteContext } from './context.ts';
 import type { Scope } from '../repo.ts';
 import { KIND_LABEL, isRequestKind } from '../../../src/core/aiRequest.ts';
 import { PACK_MARKER_RE, buildContextPack } from '../../../src/core/contextPack.ts';
+import { needsReview } from '../../../src/core/decisionGraph.ts';
 import { RepoError, newId } from '../repo.ts';
 import { enabledBuiltInSpecs } from '../../../src/core/specs.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
@@ -28,7 +29,8 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     if (b.specId && !spec) throw new RepoError('not_found', 'spec پیدا نشد.');
     const deliverable = spec && typeof b.deliverableId === 'string' ? spec.deliverables.find((d) => d.id === b.deliverableId) : undefined;
     const id = newId('pack');
-    const pack = buildContextPack({ packId: id, workspaceName: ws.name, nodes: repo.listNodes(s), objects: repo.engineObjects(s), spec, deliverable, judgments: repo.listJudgments(s), targetNodeId: typeof b.nodeId === 'string' ? b.nodeId : undefined, relationships: repo.listRelationships(s), now: clock(), metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes: repo.listChanges(s) } });
+    const objects = repo.engineObjects(s), relationships = repo.listRelationships(s), changes = repo.listChanges(s);
+    const pack = buildContextPack({ packId: id, workspaceName: ws.name, nodes: repo.listNodes(s), objects, spec, deliverable, judgments: repo.listJudgments(s), targetNodeId: typeof b.nodeId === 'string' ? b.nodeId : undefined, relationships, now: clock(), reviews: new Set(needsReview(objects, relationships, changes).keys()), metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes } });
     const title = deliverable ? `${spec!.title} ‹ ${deliverable.title}` : spec ? spec.title : `کل ${ws.name}`;
     const saved = repo.savePack(s, { title, specId: spec?.id, deliverableId: deliverable?.id, refs: pack.refs, tokens: pack.tokens }, id);
     res.json({ id: saved.id, title, createdAt: saved.createdAt, markdown: pack.markdown, tokens: pack.tokens, chars: pack.chars, counts: pack.counts });

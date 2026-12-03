@@ -49,17 +49,18 @@ try {
     await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor();
 
     step(`[${width}] home: no count of expectation versus result (owner decision §۴۲); a verdict that is due waits in «منتظر تو»`);
-    await page.locator('button[aria-controls="home-all"]').click(); // the full list is under «همه»
-    await page.getByText(/موعد بازبینی/).first().waitFor();
+    // a due decision is a row of «منتظر تو» (under «N مورد دیگر» past the first three) and its list is under «جزئیات بیشتر»
+    await page.getByRole('button', { name: /مورد دیگر/ }).first().click();
+    await page.getByText(/تصمیم موعد بازبینی دارد/).first().waitFor();
     assert.equal(await page.getByTestId('expectation-tally').count(), 0);
     await shot('1-home');
 
     step(`[${width}] weekly review: a number in a few clicks (field → record)`);
-    await page.getByRole('button', { name: /بازبینی هفتگی/ }).first().click();
+    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
     const dlg = page.getByRole('dialog');
     await dlg.getByText(/بخش ۱ از ۴/).waitFor();
     for (let i = 0; i < 3; i++) await dlg.getByRole('button', { name: 'دیدم؛ بعدی' }).click();
-    await dlg.getByText(/بخش ۴ از ۴: عددهای این هفته/).waitFor();
+    await dlg.getByText(/بخش ۴ از ۴: عددها/).waitFor();
     await dlg.getByLabel(/سفارش هفتگی/).fill('۱۱۸');
     await shot('2-weekly-numbers');
     await dlg.getByRole('button', { name: /ثبت عددها/ }).click();
@@ -83,7 +84,7 @@ try {
     await page.keyboard.press('Escape');
 
     step(`[${width}] a due decision: judged with one of three buttons`);
-    await page.getByRole('button', { name: /بازبینی هفتگی/ }).first().click();
+    await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
     for (let i = 0; i < 2; i++) await dlg.getByRole('button', { name: 'دیدم؛ بعدی' }).click();
     await dlg.getByText(/انتظار: «ماندگاری اشتراک» بالا برود/).waitFor();
     assert.match(await dlg.innerText(), /پس از «قیمت اشتراک ماهانه»: از ۶۴ درصد به ۶۶ درصد/);

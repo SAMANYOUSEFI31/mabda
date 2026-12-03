@@ -13,7 +13,7 @@ import {
   // one icon, one meaning (docs/design-system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, MessageCircleQuestionMark, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
+  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
   Heading, Bold, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   createLucideIcon,
@@ -87,7 +87,7 @@ const ICONS = {
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionMark, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText, Paperclip, Hash, Printer, Code, SearchCheck,
-  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, Bookmark, ListPlus,
+  Shapes, EyeOff, Ban, Focus, Quote, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,
 } as const;
@@ -137,7 +137,7 @@ export const GOES: ReadonlySet<IconName> = new Set(Object.keys(GO) as IconName[]
 export function Icon({ name, size = 'md', className, draw, ...rest }: IconProps) {
   const Cmp = ICONS[name];
   if (!Cmp) return null;
-  return <Cmp size={SIZE_PX[size]} strokeWidth={2} aria-hidden="true" data-draw={draw || undefined} data-go={GO[name]} className={cx('mb-icon', GOES.has(name) && 'mb-icon--go', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
+  return <Cmp size={SIZE_PX[size]} strokeWidth={1.75} aria-hidden="true" data-draw={draw || undefined} data-go={GO[name]} className={cx('mb-icon', GOES.has(name) && 'mb-icon--go', MIRRORED.has(name) && 'mb-icon--mirror', className)} {...rest} />;
 }
 
 /** Status intent -> icon, mirrors the DS (icon + words, never color alone). */

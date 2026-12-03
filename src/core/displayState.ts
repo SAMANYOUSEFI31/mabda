@@ -31,10 +31,13 @@ export function rivalsPhrase(rivals: Pick<ContextObject, 'title'>[], selfTitle?:
   return `با «${first.title}»${rest.length ? ` و ${formatNumber(rest.length)} مورد دیگر` : ''}`;
 }
 
-export function displayState(o: Pick<ContextObject, 'id' | 'status'>, partners?: Map<string, unknown>): DisplayState {
+/** `reviews`: the ONE «قدیمی» (decisionGraph.needsReview: a changed dependency or a stored «Needs Review»). Without it (a sample view,
+ *  a test) only the stored status is read; with it, a truth whose dependency changed wears «قدیمی» in the tree and the search too,
+ *  as Home and «فکر» say (it used to be «قدیمی» on Home and a plain truth in the tree) */
+export function displayState(o: Pick<ContextObject, 'id' | 'status'>, partners?: Map<string, unknown>, reviews?: { has: (id: string) => boolean }): DisplayState {
   if (o.status === 'Superseded' || o.status === 'Archived') return 'past';
   if (partners?.has(o.id)) return 'conflict';
-  if (o.status === 'Needs Review') return 'stale';
+  if (reviews ? reviews.has(o.id) && (o.status === 'Confirmed' || o.status === 'Needs Review') : o.status === 'Needs Review') return 'stale';
   if (o.status === 'Proposed') return 'proposed';
   return 'truth';
 }

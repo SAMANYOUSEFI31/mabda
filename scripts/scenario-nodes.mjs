@@ -80,7 +80,7 @@ try {
     await page.getByRole('button', { name: /به چند سؤال کوتاه جواب می‌دهم/ }).click();
     await page.getByLabel('روی چه کاری کار می‌کنی؟').fill('طراحی کمپین محتوا');
     await page.getByLabel('مخاطب اصلی تو کیست؟').fill('کسب‌وکارهای کوچک');
-    await page.getByRole('button', { name: 'آماده‌سازی بسته' }).click();
+    await page.getByRole('button', { name: 'ثبت جواب‌ها' }).click();
     await page.getByText('بستهٔ دانش تو آماده است').waitFor();
     await page.getByRole('button', { name: 'تمام شد' }).click();
     const st = await api(`/workspaces/${wid}/state`);

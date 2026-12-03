@@ -1,6 +1,7 @@
 import type { ContextPack } from '../../src/core/contextPack.ts';
 import { buildContextPack } from '../../src/core/contextPack.ts';
 import { explainOfRequest } from '../../src/core/aiRequest.ts';
+import { needsReview } from '../../src/core/decisionGraph.ts';
 import type { SavedPack } from '../../src/types/index.ts';
 import type { Repo, Scope } from './repo.ts';
 import { renderAiRequest } from './aiRequests.ts';
@@ -18,10 +19,12 @@ export function renderSavedPack(repo: Repo, s: Scope, pack: SavedPack, now: Date
     return { explain: explainOfRequest(r), markdown: r.markdown, tokens: r.tokens, chars: r.chars, refs: r.refs, counts: { confirmed: r.counts.facts + r.counts.constraints + r.counts.decisions, proposed: 0, assumptions: r.counts.assumptions, rejected: r.counts.rejected, gaps: r.counts.gaps, guardrails: r.counts.constraints, metrics: r.counts.metrics } };
   }
   const ws = repo.getWorkspace(s.userId, s.workspaceId);
+  const objects = repo.engineObjects(s), relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildContextPack({
-    packId: pack.id, workspaceName: ws?.name ?? '', nodes: repo.listNodes(s), objects: repo.engineObjects(s), relationships: repo.listRelationships(s), now,
+    packId: pack.id, workspaceName: ws?.name ?? '', nodes: repo.listNodes(s), objects, relationships, now,
+    reviews: new Set(needsReview(objects, relationships, changes).keys()), // «قدیمی» by the one definition (decisionGraph.ts)
     targetNodeIds: pack.selection.nodeIds, withChildren: pack.selection.withChildren === true, facets: pack.selection.facets, statuses: pack.selection.statuses, includeAssumptions: pack.selection.includeAssumptions, instruction: pack.instruction,
     judgments: repo.listJudgments(s),
-    metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes: repo.listChanges(s) },
+    metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes },
   });
 }

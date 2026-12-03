@@ -21,18 +21,18 @@ function Marks({ item }: { item: SceneItem }) {
   return (
     <>
       {item.review && <Caution>بازبینی</Caution>}
-      {item.expired && <span className={small} title="اعتبارش گذشته" role="img" aria-label="اعتبارش گذشته"><Icon name="Clock" size="xs" /></span>}
+      {item.expired && <span className={small} title="اعتبارش گذشته" role="img" aria-label="اعتبارش گذشته"><Icon name="CalendarX" size="xs" /></span>}
       {item.global && <span className={small} title="برای کل درخت" role="img" aria-label="دامنهٔ کل"><Icon name="Globe" size="xs" /></span>}
     </>
   );
 }
 
 const aria = (item: SceneItem) => {
-  if (item.kind === 'object') return `${item.label}${item.review ? '، نیاز به بازبینی' : ''}${item.expired ? '، اعتبارش گذشته' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
+  if (item.kind === 'object') return `${item.label}${item.review ? '، قدیمی' : ''}${item.expired ? '، اعتبارش گذشته' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
   if (item.kind === 'node') return `بخش ${item.label}، ${formatNumber(item.count ?? 0)} مورد`;
   if (item.kind === 'assets') return `${formatNumber(item.count ?? 0)} خروجی`;
   if (item.kind === 'note') return `یادداشت آزاد: ${item.label}`;
-  return `خروجی ${item.label}${item.review ? '، نیاز به بازبینی' : ''}`;
+  return `خروجی ${item.label}${item.review ? '، به‌روز نیست' : ''}`;
 };
 
 interface CardProps {
@@ -122,7 +122,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
           </span>
         )}
         {marks && (item.kind === 'asset' || item.kind === 'assets') && (
-          <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>قدیمی</Caution>}</span>
+          <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>به‌روز نیست</Caution>}</span>
         )}
         {marks && item.kind === 'note' && <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>یادداشت</Badge></span>}
         <span data-card-title="" className={`body-sm ${mid ? '' : 'line-clamp-2'} ${p.dimmed ? 'text-text-subtle' : 'text-text-default'} ${item.kind === 'node' ? 'label' : ''}`} style={m ? clampLines(m.lines) : undefined}>{item.label}</span>

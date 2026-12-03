@@ -122,3 +122,15 @@ test('CORE-08: a red line in the pack text is also in its trace, even when a fac
   // before: refs held only the facet-filtered knowledge, so editing the red line never marked the output stale
   assert.deepEqual(pack.refs.map((r) => r.id).sort(), ['f', 'rl']);
 });
+
+test('«قدیمی» is the one definition: a stale truth leaves «واقعیت‌های تأییدشده» and comes only with the «قدیمی‌ها» switch, marked', () => {
+  const objs = [o('a', { nodeId: 'business' }), o('b', { nodeId: 'business' }), o('m', { nodeId: 'business', status: 'Needs Review' })];
+  const reviews = new Set(['b']);
+  const without = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects: objs, reviews, statuses: ['Proposed'] });
+  assert.ok(without.markdown.includes('`a@v2`') && without.markdown.includes('`m@v2`'), 'a truth, and a mark that was accepted');
+  assert.ok(!without.markdown.includes('`b@v2`'), 'the stale one is not sent as fact');
+  const withStale = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects: objs, reviews, statuses: ['Proposed', 'Needs Review'] });
+  const confirmedPart = withStale.markdown.slice(withStale.markdown.indexOf('## واقعیت‌های تأییدشده'), withStale.markdown.indexOf('## پیشنهادی'));
+  assert.ok(!confirmedPart.includes('`b@v2`') && withStale.markdown.includes('`b@v2`'), 'it comes in the unconfirmed part');
+  assert.equal(withStale.explain.items.find((i) => i.id === 'b')?.note, 'قدیمی');
+});

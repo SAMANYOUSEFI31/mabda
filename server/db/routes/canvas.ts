@@ -146,7 +146,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/objects/:id/review-accept', wrap((req, res) => {
     const s = scopeOf(req);
     const change = repo.acceptReview(s, req.params.id, metaOf(body(req)));
-    res.json({ change, changes: repo.listChanges(s), stale: stale(s) });
+    res.json({ change, changes: repo.listChanges(s), stale: stale(s), object: repo.getObject(s, req.params.id) });
   }));
   router.get('/workspaces/:wid/objects/:id/versions', wrap((req, res) => { res.json({ versions: repo.listVersions(scopeOf(req), req.params.id) }); }));
 }
