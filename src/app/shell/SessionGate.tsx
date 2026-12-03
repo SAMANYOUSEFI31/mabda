@@ -6,9 +6,10 @@
  * Any later «not signed in» from the server (the link was replaced, the person turned off, the sign-in expired) comes back here.
  */
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { Button, ErrorState, PageSkeleton } from '../../ui';
+import { Button, ErrorState } from '../../ui';
 import { SIGNED_OUT_EVENT, SessionError, forgetInviteCode, inviteCodeInAddress, sessionApi } from '../../services/session';
 import { SignInScreen } from './SignInScreen';
+import { ShellSkeleton } from './BootScreen';
 import type { SessionInfo } from '../../services/session';
 import { startClarity } from '../../services/clarity';
 import { visitId } from '../../services/activity';
@@ -33,6 +34,8 @@ export const useOwnsSamples = (): boolean => { const { session } = useSession();
  */
 import { OWNER_ACCESS_NOTICE, OWNER_ACCESS_POINTS } from '../../core/ownerNotice';
 export { OWNER_ACCESS_NOTICE };
+
+const tabNow = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : 'home'; } catch { return 'home'; } };
 
 export function SessionGate({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<GateState>({ status: 'checking' });
@@ -110,11 +113,13 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   }
   if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
   if (state.status === 'out') return <SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => setState({ status: 'in', session })} />;
+  // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
+  // jumped to the shell skeleton a moment later, two different shapes for one wait
+  if (state.status === 'checking') return <ShellSkeleton activeTab={tabNow()} />;
   return (
     <div className="min-h-screen bg-surface-page text-text-default">
       <main className="max-w-wide mx-auto w-full px-inset-lg sm:px-inset-2xl py-inset-xl">
-        {state.status === 'checking' && <PageSkeleton label="در حال باز کردن مبدأ" />}
-        {state.status === 'error' && <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />}
+        <ErrorState title="مبدأ باز نشد" description={state.message} onRetry={() => void check()} />
       </main>
     </div>
   );

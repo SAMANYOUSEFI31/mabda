@@ -6,9 +6,13 @@
 import type { ContextChange, ContextChangeActor, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
 import { isContentChange } from './changeLog';
 import { computeStaleAssets } from './impactEngine';
+import { addDays, tehranDay, tehranDayStart } from './tehranDate';
 
 export const DEFAULT_DAYS = 7;
-const DAY_MS = 86_400_000;
+/** «۷ روز اخیر»: today and the six Tehran calendar days before it, from the start of the first one — the ONE window Home's button
+ *  and the panel it opens both read (Home measured 7×24 hours back from this minute, the panel the same; a calendar week is what
+ *  the words say, tehranDate.ts) */
+export const recentSince = (now: Date | number = Date.now(), days = DEFAULT_DAYS): string => tehranDayStart(addDays(tehranDay(now), -(days - 1)));
 
 export interface DigestEntry {
   change: ContextChange;
@@ -36,7 +40,7 @@ export function buildChangeDigest(input: {
   /** where the window starts (an ISO moment); wins over `days` */
   since?: string;
 }): Digest {
-  const since = input.since ?? new Date((input.now ?? new Date()).getTime() - (input.days ?? DEFAULT_DAYS) * DAY_MS).toISOString();
+  const since = input.since ?? recentSince(input.now ?? new Date(), input.days ?? DEFAULT_DAYS);
   const titleOf = new Map(input.objects.map((o) => [o.id, o.title]));
   const stale = computeStaleAssets(input.deliverables, input.objects, { relationships: input.relationships, changes: input.changes, nodes: input.nodes });
   const dTitle = new Map(input.deliverables.map((d) => [d.id, d.title]));

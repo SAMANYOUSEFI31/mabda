@@ -16,7 +16,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const dir = mkdtempSync(join(tmpdir(), 'mabda-case-'));
 const PORT = 3109;
 const BASE = `http://127.0.0.1:${PORT}`;
-const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
+const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development', MABDA_ALLOW_SAMPLES: '1' }, stdio: 'ignore', detached: true });
 const api = async (path) => (await fetch(`${BASE}/api${path}`)).json();
 const step = (m) => console.log('•', m);
 
@@ -36,14 +36,16 @@ try {
       const inSpace = !/حساب و داده|پلن و ارتقا|مصرف|امکانات|بایگانی|راهنما|شروع سریع|ظاهر/.test(String(name));
       const label = name === 'فضا تازه' ? 'فضای تازه…' : name;
       if (inSpace) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: label }).first().click(); return; }
+      // the account menu (there is no plan button any more, #63): the button names the account; on a phone it opens a sheet
       if (page.viewportSize().width < 768) { await page.getByRole('button', { name: 'حساب کاربری' }).first().click(); await page.getByRole('dialog').getByRole('button', { name: label }).first().click(); }
-      else { await page.getByRole('button', { name: /پلن (Starter|Pro|Max)/ }).click(); await page.getByRole('menuitem', { name: label }).first().click(); }
+      else { await page.getByRole('button', { name: /^حساب کاربری/ }).first().click(); await page.getByRole('menuitem', { name: label }).first().click(); }
     };
     const radio = (name) => page.locator('[role=radio]').filter({ hasText: new RegExp(`^${name}$`) }).first().click();
     const nav = async (d, m) => { if (mobile) await page.locator(`nav[aria-label="منوی پایینی موبایل"] button:has-text("${m}")`).click(); else await page.locator(`nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("${d}")`).first().click(); };
 
     await page.goto(BASE, { waitUntil: 'networkidle' });
-    await page.getByText('خانه: استودیو').waitFor();
+    // the first space is the person's own (the old «استودیو» sample is owner-only now, MABDA_ALLOW_SAMPLES): wait for the app itself
+    await page.getByRole('button', { name: /^فضا: / }).first().waitFor();
 
     step(`[${width}] one click builds the showcase workspace`);
     const listBefore = (await api('/workspaces')).workspaces;
@@ -67,6 +69,8 @@ try {
     await shot('1-home');
 
     step(`[${width}] contradictions panel`);
+    // contradictions and proposals wait in «فکر» (one thing, one place; decisions.md §۷۰), not on Home
+    await nav('فکر', 'فکر');
     await page.getByRole('heading', { name: /تناقض/ }).first().waitFor();
     assert.ok((await page.getByText(/قیمت اشتراک ماهانه/).count()) >= 2);
 
@@ -77,6 +81,7 @@ try {
     await page.getByText(/^منبع: /).first().waitFor();
 
     step(`[${width}] weekly review: three sections, then the summary`);
+    await nav('خانه', 'خانه');
     await page.getByRole('button', { name: 'بیشتر' }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); // one entry that is always there (the row shows only when it is due)
     await page.getByRole('dialog').getByText(/بخش ۱ از ۴/).waitFor();
     await shot('2-weekly-1');

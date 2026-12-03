@@ -157,7 +157,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const card = (obj: ContextObject) => {
     const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
-    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
+    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : state === 'past' && obj.validUntil ? 'اعتبارش گذشته، ' : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} lead={restatesTitle(obj.title, obj.content) ? (hasMarkdown(obj.content) ? 'body' : 'reading') : 'headline'} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
@@ -200,8 +200,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
-            {/* the title opens its section, at every width: on a phone «رفتن به بخش» folds into «⋯», and the section's own page is where
-                «افزودن زیربخش» is a visible step (audit 1405/09/13: testers do not open «⋯»). A real button in the heading, so the
+            {/* the title opens its section, at every width, and is the ONLY way there: a «رفتن به بخش» button beside it (and a «⋯» row
+                on a phone) said the same thing twice on one line, to the eye and to a screen reader (decisions.md §۷۲). The section's
+                own page, and an empty branch, are where «افزودن زیربخش» is a visible step. A real button in the heading, so the
                 heading stays the section's name and the jump target */}
             <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">
               {!focused && props.onFocus
@@ -219,7 +220,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 repeated per section (the reason it folds into «⋯» in the long tree) — one rule: a role's main action is visible once */}
             <span className={cx('mb-section-head__wide', focused && 'mb-section-head__wide--page')}>
             <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>
-            {!focused && props.onFocus && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>رفتن به بخش</Button>}
             </span>
             <span className="mb-section-head__more">
             <Menu
@@ -232,7 +232,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
                 // can be one or two words; the last, «حذف», is alone after its own line
                 { divider: true, heading: 'این بخش' },
-                ...(narrow && !focused && props.onFocus ? [{ label: 'رفتن به بخش', icon: 'ChevronLeft' as const, onSelect: () => props.onFocus!(node.id) }] : []),
                 { label: 'فکر کردن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
                 { label: 'خواندن', icon: 'BookOpenText', onSelect: () => props.onReadNode(node.id) },
@@ -269,6 +268,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}
               {!focused && <Button variant="ghost" size="sm" iconStart="Plus" className="md:hidden" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>}
+              {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
+                  own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
+              {!focused && <Button variant="ghost" size="sm" iconStart="FolderPlus" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
               <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
             </span>
           </div>

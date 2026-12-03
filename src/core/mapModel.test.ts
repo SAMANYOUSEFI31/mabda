@@ -143,7 +143,7 @@ test('groupBy: dependency = no boxes, columns from depends_on alone; facet = one
   assert.equal(v(fac, 'o:a2').facet, 'فصل پاییز', 'the vertex carries its first facet for colouring');
 
   const st = buildMapModel(input, { groupBy: 'status' });
-  assert.deepEqual(st.groups.map((g) => g.label), ['تأییدشده', 'پیشنهادی']);
+  assert.deepEqual(st.groups.map((g) => g.label), ['حقیقت', 'پیشنهاد']);
   assert.ok(st.vertices.every((x) => x.kind !== 'object' || x.x >= 0));
   assert.deepEqual(st.edges.map((e) => e.kind).sort(), dom.edges.map((e) => e.kind).sort(), 'edges are the same whatever the grouping');
 });

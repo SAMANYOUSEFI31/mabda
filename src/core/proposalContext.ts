@@ -5,7 +5,7 @@
  *    i.e. it ACTS (algorithm gate 3), so nothing guessed may set it. Until 1405/09/13 «the same claim with another amount» set it too
  *    (valueClaim: «اجارهٔ دفتر ماهی ۱۸ میلیون» → «… ۲۲ میلیون»); B10 round 5 showed that the same sentence with a new number is not
  *    the same thing renewed («کرایه ۲ میلیون شد / ۳ میلیون شد»: two events; «شاید ۱۰٪ / شاید ۲۰٪»: two options), and the word lists
- *    that held it were exceptions (decisions.md §۷۲). Such a proposal is now `sameTitle`: replacing stays one explicit tap.
+ *    that held it were exceptions (decisions.md §۷۳). Such a proposal is now `sameTitle`: replacing stays one explicit tap.
  *  • `sameTitle`: a live object in the same node, of the same type, with the same title that is NOT provably the same thing («تخفیف»،
  *    «جلسه» name a kind of thing; bench B4: same title = same thing was 4 of 6 wrong). Said in a neutral line; replacing it stays her
  *    explicit choice, never the default (algorithm gates 3 and 5, 2026-12-02)

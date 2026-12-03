@@ -18,7 +18,7 @@ const NODES: TreeNode[] = [
 ];
 const NOW = new Date('2026-11-15T09:00:00Z');
 const o = (id: string, p: Partial<ContextObject>): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'تخفیف', content: '', nodeId: 'shop', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...p });
-// a red line: since 1405/09/13 only a red line is set against another item (decisions.md §۷۲)
+// a red line: since 1405/09/13 only a red line is set against another item (decisions.md §۷۳)
 const noDiscount = (p: Partial<ContextObject> = {}) => o('nd', { type: 'Constraint', content: 'تخفیف نداریم', ...p });
 const discount = (p: Partial<ContextObject> = {}) => o('d', { content: '۲۰٪ تخفیف داریم', ...p });
 const keys = (cs: Array<{ itemA: ContextObject; itemB: ContextObject }>) => cs.map((c) => pairKey(c.itemA.id, c.itemB.id));
@@ -95,7 +95,7 @@ test('UX-04: the «تناقض» marker and the counter read the same list (befor
   assert.equal(conflictPartners([a, b], sem).size, 2);
 });
 
-test('two facts are never set against each other: a proposal with another number is the inbox\'s «جای … را می‌گیرد», not a «تناقض» (1405/09/13, §۷۲)', () => {
+test('two facts are never set against each other: a proposal with another number is the inbox\'s «جای … را می‌گیرد», not a «تناقض» (1405/09/13, §۷۳)', () => {
   const truth = o('t', { title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' });
   const change = o('p', { title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان', status: 'Proposed' });
   const other = o('q', { title: 'اجارهٔ دفتر', content: 'ماهی ۲۰ میلیون تومان' });

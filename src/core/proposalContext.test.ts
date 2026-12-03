@@ -21,7 +21,7 @@ test('same title is not yet the same thing: said as `sameTitle`, never `replaces
   assert.deepEqual(r.related.map((x) => x.id), []);
 });
 
-test('the same sentence with another amount is NOT a default «جایگزینی»: it is named, replacing stays one tap (1405/09/13, §۷۲)', () => {
+test('the same sentence with another amount is NOT a default «جایگزینی»: it is named, replacing stays one tap (1405/09/13, §۷۳)', () => {
   const p = o('p', { status: 'Proposed', type: 'Fact', title: 'اجارهٔ دفتر', content: 'ماهی ۲۲ میلیون' });
   const c = proposalContext(p, [o('a', { type: 'Fact', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون' })]);
   assert.deepEqual([c.replaces, c.sameTitle?.id], [undefined, 'a']);

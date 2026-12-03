@@ -346,7 +346,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   // the same title is not yet the same thing («تخفیف»، «قیمت»، «جلسه»، «نکته» name a kind of thing, and two of them are two things:
   // bench B4, 4 of 6 wrong). «به‌روزرسانی» is the default only where it is provable: the target is a single-valued slot of the space
   // (`slotKey`: a template's «قیمت اشتراک»). Until 1405/09/13 also «the same claim with another number» (valueClaim): not provable
-  // («۲ میلیون شد / ۳ میلیون شد» are two events), so not a default (decisions.md §۷۲). Otherwise the same title only names the
+  // («۲ میلیون شد / ۳ میلیون شد» are two events), so not a default (decisions.md §۷۳). Otherwise the same title only names the
   // look-alike, below, and «به‌روزرسانی» stays one choice away
   if (best && sameStatement(block.title, best.o.title) && best.o.slotKey) {
     if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}عنوانش همان «${best.o.title}» است و متنش فرق دارد؛ برای همین به‌روزرسانی آن پیشنهاد شد.` };

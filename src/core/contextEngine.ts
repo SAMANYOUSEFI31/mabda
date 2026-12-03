@@ -124,7 +124,10 @@ export function calculateReadinessAndGaps(
   objects: ContextObject[],
   _relationships: ContextRelationship[] = [],
   ambiguity: AmbiguityMap = {},
-  now: Date | string | number = Date.now()
+  now: Date | string | number = Date.now(),
+  /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed is not settled, and one marked and accepted again is.
+   *  Without it (a test, a sample) only the stored status is read */
+  reviews?: { has: (id: string) => boolean },
 ): ReadinessResult {
   const activeObjects = activeOf(objects, now);
 
@@ -133,6 +136,9 @@ export function calculateReadinessAndGaps(
   /** required items that are really settled: Confirmed, not an assumption, not ambiguous. The weighted score above counts a
    *  Proposed or assumption (0.3) or confirmed-but-ambiguous (0.5) item partly, so a high score alone never says «all confirmed» (no false certainty) */
   let settledRequired = 0;
+
+  // a stored «Needs Review» she accepted again (review_accepted) is truth: with `reviews`, the stored mark alone no longer counts
+  const confirmedNow = (o: ContextObject) => o.status === 'Confirmed' || (!!reviews && o.status === 'Needs Review' && !reviews.has(o.id));
 
   // 1. Check Required Contexts
   for (const req of spec.requiredContext) {
@@ -152,22 +158,24 @@ export function calculateReadinessAndGaps(
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
-    } else if (found.status === 'Needs Review' || judged?.ambiguous) {
+    } else if ((reviews ? reviews.has(found.id) && (found.status === 'Confirmed' || found.status === 'Needs Review') : found.status === 'Needs Review') || judged?.ambiguous) {
+      const stale = !judged?.ambiguous;
       gaps.push({
         key: req.key,
         label: req.label,
         importance: 'required',
         nodeId: req.nodeId,
         status: 'ambiguous',
-        question: `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : ' و نیاز به بازبینی دارد.'} می‌خواهی دقیق‌ترش کنی؟`,
+        // «قدیمی» is not «مبهم»: something it rests on changed (or she marked it), so the question is whether it still holds
+        question: stale ? `«${found.title}» قدیمی است: چیزی که به آن تکیه دارد عوض شده. هنوز درست است؟` : `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : '.'} می‌خواهی دقیق‌ترش کنی؟`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
       // a ladder that never inverts: what she confirmed (even if unclear) weighs more than what nobody confirmed yet
-      if (found.status === 'Confirmed') {
+      if (confirmedNow(found) && !stale) {
         confirmedRequiredCount += found.assumption ? READINESS_WEIGHT.unconfirmed : READINESS_WEIGHT.ambiguous;
       }
-    } else if (found.status === 'Confirmed' && !found.assumption) {
+    } else if (confirmedNow(found) && !found.assumption) {
       confirmedRequiredCount += READINESS_WEIGHT.settled;
       settledRequired += 1;
     } else {
@@ -334,7 +342,7 @@ export function extractQuantities(text: string): Quantity[] {
 }
 
 /**
- * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions.md §۷۲, docs/engines.md).
+ * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions.md §۷۳, docs/engines.md).
  * A RED LINE («what you never do», type Constraint: universal by what it IS, not by how it is worded) and a sentence, in a place it
  * governs, that says the same thing without the «نه»: the same words in the same order (the sameStatement rule, nothing dropped but
  * the copula's spelling), the verb or the copula said instead of denied. A red line that names no amount is broken by the sentence
@@ -359,7 +367,7 @@ export interface ContradictionContext extends Omit<GovernanceInput, 'objects'> {
 }
 
 /** the start of a «same topic, different number» reason: a group of such pairs is said as one line (ContradictionPanel). The rule
- *  engine no longer says it (§۷۲); kept for reasons stored before 1405/09/13 */
+ *  engine no longer says it (§۷۳); kept for reasons stored before 1405/09/13 */
 export const NUMBER_REASON_LEAD = 'دو مورد یک چیز را با دو عدد گفته‌اند';
 
 // the words that carry no part of a claim's SUBJECT, for the evidence two texts share (claimTokens: a section hint's «‹واژه› در هر
@@ -444,7 +452,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
     contradictions.push({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason, suggestedResolution });
   };
 
-  // ONE rule (1405/09/13, decisions.md §۷۲): a RED LINE (by what it is, «what you never do»: universal by its type, not by its
+  // ONE rule (1405/09/13, decisions.md §۷۳): a RED LINE (by what it is, «what you never do»: universal by its type, not by its
   // wording) and a sentence in a place it governs that says the same thing without the «نه». Two facts are never set against each
   // other here: whether two facts disagree is a fact about their MEANING (when each was true, who says it, under which condition),
   // and B10 round 5 found 15 wrong of 33 on that question with the form alone (tense «بود/شد»، a person the verb hides, reported

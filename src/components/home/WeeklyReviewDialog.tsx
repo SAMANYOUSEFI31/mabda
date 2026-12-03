@@ -54,6 +54,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
   const LAST = STEPS.length; // the summary
   const [step, setStep] = useState(0);
   const [busy, setBusy] = useState<string | null>(null);
+  const [allIn, setAllIn] = useState<Set<string>>(new Set()); // change groups shown in full
   const [handled, setHandled] = useState<string[]>([]); // objects the user accepted / confirmed during this review
   // the due items she answered and the numbers she recorded in this review: changes too, so the summary counts them
   const [dueDone, setDueDone] = useState(0);
@@ -74,7 +75,11 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
   };
   // proposals and things that disagree wait in «فکر», not in this review: step 3 says how many and takes her there, so «بازبینی
   // تمام شد» is never pressed over nine unanswered proposals without a word (they were absent from every step)
-  const others = elsewhere ? [elsewhere.proposals ? `${formatNumber(elsewhere.proposals)} پیشنهاد` : '', elsewhere.contradictions ? `${formatNumber(elsewhere.contradictions)} تناقض` : ''].filter(Boolean) : [];
+  // the proposals THIS step lists (a decision with what it rests on: «آمادهٔ تأیید» and the rest below) are not counted again in the
+  // pointer to «فکر»: the same suggestion was in the alert and in the list under it
+  const listedHere = new Set([...data.waiting.ready, ...data.waiting.blocked, ...data.waiting.concurrent].flatMap((u) => u.ids).filter((id) => objects.find((o) => o.id === id)?.status === 'Proposed'));
+  const proposalsElsewhere = Math.max(0, (elsewhere?.proposals ?? 0) - listedHere.size);
+  const others = elsewhere ? [proposalsElsewhere ? `${formatNumber(proposalsElsewhere)} پیشنهاد${listedHere.size ? ' دیگر' : ''}` : '', elsewhere.contradictions ? `${formatNumber(elsewhere.contradictions)} تناقض` : ''].filter(Boolean) : [];
   const elsewhereLine = elsewhere && others.length ? (
     <Alert intent="info" title={`${others.join(' و ')} هم در «فکر» منتظر توست`} action={<Button size="sm" variant="secondary" onClick={elsewhere.onOpen}>رفتن به فکر</Button>}>این‌ها را همان‌جا تأیید یا حل می‌کنی.</Alert>
   ) : null;
@@ -114,14 +119,16 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
               <section key={g.key} aria-label={`تغییرهای ${ACTOR_FA[g.actor]}`} className="flex flex-col gap-stack-xs">
                 <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} ({formatNumber(g.entries.length)})</h3>
                 <ul className="flex flex-col gap-stack-xs">
-                  {g.entries.slice(0, 6).map((e) => (
+                  {(allIn.has(g.key) ? g.entries : g.entries.slice(0, 6)).map((e) => (
                     <li key={e.change.id} className="body-sm flex flex-wrap items-center justify-between gap-inline-sm text-text-default">
                       <span>{CHANGE_KIND_FA[e.change.kind]}: «{e.title}»{e.change.reason ? ` — ${e.change.reason}` : ''}</span>
                       <span className="flex items-center gap-inline-xs text-text-subtle">{formatJalaliDate(e.change.at)}<Button size="sm" variant="ghost" onClick={() => open(e.change.objectId)}>باز کردن</Button></span>
                     </li>
                   ))}
                 </ul>
-                {g.entries.length > 6 && <p className="body-sm text-text-subtle">{formatNumber(g.entries.length - 6)} تغییر دیگر هم هست؛ در «چه چیزی عوض شد» دیده می‌شود.</p>}
+                {/* the rest opens HERE: «چه چیزی عوض شد» holds only the last seven days, and this review reads from the last one (or the
+                    space's start), so pointing there lost every change in between */}
+                {g.entries.length > 6 && <div><Button size="sm" variant="ghost" iconStart={allIn.has(g.key) ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allIn.has(g.key)} onClick={() => setAllIn((s) => { const n = new Set(s); if (n.has(g.key)) n.delete(g.key); else n.add(g.key); return n; })}>{allIn.has(g.key) ? 'فقط چند مورد' : `همهٔ ${formatNumber(g.entries.length)} تغییر`}</Button></div>}
               </section>
             ))}
             {onSeenInherit && onOpenSection && <InheritNoticeList notices={inheritNotices} onSeen={onSeenInherit} onOpenSection={onOpenSection} onOpenObject={(id) => open(id)} />}

@@ -89,7 +89,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   // guardrails: Constraints in force at the target (spec / picked sections); for the whole-tree pack only the ones that hold from the top
   const guardScope = scope.whole ? scopeSeeds(nodes, nodes.filter((n) => !n.parentId).map((n) => n.id), false) : scope;
   const guardStanding = scope.whole ? standingOver(guardScope, input.objects, nodes, rels, now) : standing;
-  const guardObjects = input.objects.filter((o) => { const st = guardStanding.get(o.id); return !!st && IN_FORCE.has(st.origin) && o.type === 'Constraint' && o.status === 'Confirmed'; });
+  const guardObjects = input.objects.filter((o) => { const st = guardStanding.get(o.id); return !!st && IN_FORCE.has(st.origin) && o.type === 'Constraint' && stateOf(o) === 'Confirmed'; }); // a «قدیمی» red line is not a fact either (the same stateOf as the truths above)
   const guardIds = new Set(guardObjects.map((o) => o.id));
 
   // an assumption is neither knowledge nor merely «proposed»: it has its own section and rule
@@ -105,7 +105,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   };
 
   const guardrails = [...(spec?.guardrails ?? []), ...input.objects.filter((o) => guardIds.has(o.id)).map(guardrailText)].filter(Boolean);
-  const gaps = spec ? calculateReadinessAndGaps(spec, input.objects, rels, input.judgments, now).gaps.filter((g) => g.importance === 'required' || g.status !== 'confirmed') : [];
+  const gaps = spec ? calculateReadinessAndGaps(spec, input.objects, rels, input.judgments, now, input.reviews).gaps.filter((g) => g.importance === 'required' || g.status !== 'confirmed') : [];
   const depTitles = (deliverable?.dependsOn ?? []).map((id) => spec?.deliverables.find((d) => d.id === id)?.title).filter(Boolean);
 
   const parts: string[] = [

@@ -80,7 +80,7 @@ test('depends_on: a chain, a blocked decision, and the price ↔ package ↔ shi
   assert.deepEqual(flipFlops(d.objects, d.changes), [{ id: 'dm_day4', times: 3 }]);
 });
 
-test('contradictions: two prices of one subscription are two DECISIONS, never set against each other (§۷۲); «no discount» against «let us give 20% in month one» is silent (other verb, other words); free vs paid shipping is only a CANDIDATE (other words: meaning, not a rule; no AI verdict is stored)', () => {
+test('contradictions: two prices of one subscription are two DECISIONS, never set against each other (§۷۳); «no discount» against «let us give 20% in month one» is silent (other verb, other words); free vs paid shipping is only a CANDIDATE (other words: meaning, not a rule; no AI verdict is stored)', () => {
   const rule = detectContradictions(d.objects).map((c) => [c.itemA.id, c.itemB.id].sort().join('|'));
   assert.ok(!rule.includes('dm_price|dm_price2'), 'whether two facts disagree is meaning, not form (B10 round 5)');
   assert.ok(!rule.includes('dm_discount|dm_nodiscount'), 'different verbs and words: the rule engine stays silent');

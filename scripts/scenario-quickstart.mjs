@@ -31,7 +31,7 @@ const api = async (path) => (await fetch(`${BASE}/api${path}`)).json();
 let browser;
 try {
   start('bun', ['run', 'server/ai/testing/fakeGemini.ts'], { FAKE_GEMINI_PORT: String(FAKE) });
-  start('bun', ['run', 'server.ts'], { PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), MABDA_GEMINI_BASE_URL: `http://127.0.0.1:${FAKE}`, GEMINI_API_KEY: KEY, MABDA_MANAGED_AI: '1', NODE_ENV: 'development' });
+  start('bun', ['run', 'server.ts'], { PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), MABDA_GEMINI_BASE_URL: `http://127.0.0.1:${FAKE}`, GEMINI_API_KEY: KEY, MABDA_MANAGED_AI: '1', NODE_ENV: 'development', MABDA_ALLOW_SAMPLES: '1' });
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], });
   for (const width of [1280, 390]) {
@@ -45,11 +45,13 @@ try {
       const inSpace = !/حساب و داده|پلن و ارتقا|مصرف|امکانات|بایگانی|راهنما|شروع سریع|ظاهر/.test(String(name));
       const label = name === 'فضا تازه' ? 'فضای تازه…' : name;
       if (inSpace) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: label }).first().click(); return; }
+      // the account menu (there is no plan button any more, #63): the button names the account; on a phone it opens a sheet
       if (page.viewportSize().width < 768) { await page.getByRole('button', { name: 'حساب کاربری' }).first().click(); await page.getByRole('dialog').getByRole('button', { name: label }).first().click(); }
-      else { await page.getByRole('button', { name: /پلن (Starter|Pro|Max)/ }).click(); await page.getByRole('menuitem', { name: label }).first().click(); }
+      else { await page.getByRole('button', { name: /^حساب کاربری/ }).first().click(); await page.getByRole('menuitem', { name: label }).first().click(); }
     };
     await page.goto(BASE, { waitUntil: 'networkidle' });
-    await page.getByText('خانه: استودیو').waitFor();
+    // the first space is the person's own (the old «استودیو» sample is owner-only now, MABDA_ALLOW_SAMPLES): wait for the app itself
+    await page.getByRole('button', { name: /^فضا: / }).first().waitFor();
     step(`[${width}] start → paste text → what Mabda understood`);
     await account('شروع سریع');
     await page.screenshot({ path: `docs/screens/quickstart-1-${width}.png` });

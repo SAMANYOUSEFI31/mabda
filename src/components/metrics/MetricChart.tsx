@@ -9,6 +9,7 @@ import type { DecisionMoment } from '../../core/metrics';
 import { MX } from '../../core/metricsText';
 import { chartDomain, nearestIndex, niceTicks } from '../../core/chartScale';
 import { formatJalaliDate, formatNumber } from '../../ui';
+import { tehranDay } from '../../core/tehranDate';
 
 const DAY = 86_400_000;
 const t = (d: string) => Date.parse(`${d}T00:00:00Z`);
@@ -100,6 +101,12 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
     else if (e.key === 'End') { e.preventDefault(); setPick(last); }
     else if (e.key === 'Escape' && pick !== null) { e.preventDefault(); e.stopPropagation(); setPick(null); }
   };
+  // the decisions written on the same Tehran day as a number: named in its reading (one, or the first and how many more)
+  const sameDay = (i: number): string | null => {
+    const day = tehranDay(series[i].at);
+    const hits = inRange.filter((d) => tehranDay(d.at) === day);
+    return hits.length ? `«${hits[0].title}»${hits.length > 1 ? ` و ${formatNumber(hits.length - 1)} تصمیم دیگر` : ''}` : null;
+  };
   const readW = (i: number) => reading(i).length * (CHAR - 0.4) + 20;
   const lastLabel = label(series[last].value);
   const lastW = lastLabel.length * CHAR + 4;
@@ -110,7 +117,7 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
       <div ref={box} className="w-full" data-testid="metric-chart">
         <div tabIndex={0} role="group" onKeyDown={key} onBlur={() => setPick(null)}
           aria-label={`${metric.name}: ${formatNumber(series.length)} عدد؛ آخرین ${reading(last)}. با پیکان‌ها بین عددها برو.`}
-          className="rounded-control">
+          className="relative rounded-control">
           <svg width={width} height={H} viewBox={`0 0 ${width} ${H}`} className="block select-none" style={{ direction: 'ltr', touchAction: 'pan-y' }} aria-hidden="true"
             onPointerDown={pointAt} onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) pointAt(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setPick(null); }}>
             {/* the ruler: faint lines at round values, their numbers in the axis column on the start side */}
@@ -143,11 +150,18 @@ export const MetricChart: React.FC<Props> = ({ metric, series, decisions, focusI
               <g>
                 <line x1={xs[shown]} x2={xs[shown]} y1={plotTop} y2={plotBottom} className="stroke-border-default" strokeWidth={1} />
                 <circle cx={xs[shown]} cy={y(series[shown].value)} r={5.5} className="fill-text-default stroke-surface-raised" strokeWidth={2} />
-                <rect x={place(xs[shown], readW(shown)) - readW(shown) / 2} y={2} width={readW(shown)} height={22} rx={6} className="fill-surface-overlay stroke-border-default" strokeWidth={1} />
-                <text x={place(xs[shown], readW(shown))} y={13} textAnchor="middle" dominantBaseline="middle" style={{ direction: 'rtl' }} className="caption fill-text-default">{reading(shown)}</text>
               </g>
             )}
           </svg>
+          {/* the reading is HTML, not SVG text: Persian shapes and orders its number, unit and date itself (an SVG <text> mixed them),
+              and a decision taken that same day is named under it — on a phone the date ticks are too close to touch one by one */}
+          {shown !== null && (
+            <div aria-hidden="true" className="pointer-events-none absolute flex max-w-full flex-col items-center rounded-control-sm border border-border-default bg-surface-overlay px-inset-sm py-inset-xs text-center"
+              style={{ top: 2, transform: "translateX(50%)", insetInlineStart: width - place(xs[shown], Math.max(readW(shown), sameDay(shown) ? Math.min(width - 8, sameDay(shown)!.length * (CHAR - 0.4) + 20) : 0)) }}>
+              <span className="caption whitespace-nowrap text-text-default">{reading(shown)}</span>
+              {sameDay(shown) && <span className="caption max-w-full truncate whitespace-nowrap text-text-subtle">{sameDay(shown)}</span>}
+            </div>
+          )}
         </div>
       </div>
       <span className="sr-only" role="status" aria-live="polite">{shown !== null ? reading(shown) : ''}</span>

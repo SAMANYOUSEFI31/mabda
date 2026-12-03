@@ -151,7 +151,7 @@ test('extractQuantities reads Persian digits, multipliers and units', () => {
   assert.deepEqual(q.map((x) => [x.cls, x.value]), [['money', 4_000_000], ['percent', 10], ['duration', 30 * 24]]); // time is one class, in hours
 });
 
-test('two facts are never set against each other, even the same sentence with two prices (1405/09/13, §۷۲: meaning, not form)', () => {
+test('two facts are never set against each other, even the same sentence with two prices (1405/09/13, §۷۳: meaning, not form)', () => {
   const a = obj({ id: 'a', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۴ میلیون تومان است.' });
   const b = obj({ id: 'b', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۲ میلیون تومان است.' });
   assert.equal(detectContradictions([a, b]).length, 0);

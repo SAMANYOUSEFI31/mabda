@@ -85,7 +85,7 @@ export interface MapOptions {
 export type MapGroupBy = 'domain' | 'dependency' | 'facet' | 'status';
 export const NO_FACET = 'بدون بُعد';
 const STATUS_ORDER: ContextObject['status'][] = ['Confirmed', 'Needs Review', 'Proposed', 'Superseded', 'Archived'];
-const STATUS_FA: Record<string, string> = { Confirmed: 'تأییدشده', 'Needs Review': 'نیازمند بررسی', Proposed: 'پیشنهادی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی‌شده' };
+const STATUS_FA: Record<string, string> = { Confirmed: 'حقیقت', 'Needs Review': 'قدیمی', Proposed: 'پیشنهاد', Superseded: 'گذشته', Archived: 'بایگانی‌شده' } // the knowledge states' own words (DISPLAY_LABEL), not a second vocabulary;
 
 /** swimlanes as synthetic root nodes + the objects re-homed into them (originals untouched) */
 function lanesFor(groupBy: Exclude<MapGroupBy, 'domain'>, nodes: TreeNode[], objects: ContextObject[]): { nodes: TreeNode[]; objects: ContextObject[] } {

@@ -43,7 +43,7 @@ const noop = () => {};
  * The app's own frame while the first space comes, at the same sizes and places as AppShell (sidebar or rail, top bar; on a phone
  * the top bar and the bottom bar), so nothing moves when the space arrives: only the page area fills in.
  */
-function ShellSkeleton({ activeTab }: { activeTab: string }) {
+export function ShellSkeleton({ activeTab }: { activeTab: string }) {
   const here = activeTab === 'workstreams' ? 'assets' : activeTab;
   const docked = (() => {
     const wide = window.matchMedia('(min-width: 1280px)').matches, roomy = window.matchMedia('(min-width: 1024px)').matches;
