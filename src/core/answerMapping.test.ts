@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractMeta, mapAnswer, mapBlock, nodeByPath } from './answerMapping.ts';
+import { extractMeta, mapAnswer, mapBlock, markWords, nodeByPath } from './answerMapping.ts';
 import { parseByHeadings } from './answerParser.ts';
 import type { ParsedBlock } from './answerParser.ts';
 import type { ContextObject, TreeNode } from '../types';
@@ -197,8 +197,9 @@ test('a default that acts needs certainty: a look-alike is named, never skipped 
   const offices = [ob('teh', { title: 'ساعت کاری دفتر تهران', content: 'دفتر تهران از ۹ تا ۵ باز است', type: 'Fact' }), ob('bud', { title: 'بودجهٔ کمپین', content: 'بودجهٔ کمپین بازاریابی پاییز ۲۰ میلیون تومان است', type: 'Fact' })];
   const shiraz = mapBlock(blk('دفتر شیراز از ۹ تا ۵ باز است', 'ساعت کاری دفتر شیراز'), { objects: offices, nodes });
   assert.deepEqual([shiraz.action, shiraz.targetId], ['new', 'teh'], 'another office is new knowledge; the look-alike is one choice away');
-  assert.match(shiraz.reason, /عنوانش با «ساعت کاری دفتر تهران» در «ساعت»، «کاری» و «دفتر» یکی است/, 'the likeness is said by its evidence');
-  assert.doesNotMatch(shiraz.reason, /شبیه/);
+  assert.deepEqual(shiraz.alike, { words: ['ساعت', 'کاری', 'دفتر'] }, 'the likeness is said by its evidence: the shared title words');
+  assert.doesNotMatch(shiraz.reason, /شبیه|ساعت کاری دفتر تهران/, 'once, on its own line, not inside the reason');
+  assert.deepEqual(markWords('ساعت کاری دفتر تهران', shiraz.alike && 'words' in shiraz.alike ? shiraz.alike.words : []).filter((w) => w.shared).map((w) => w.text), ['ساعت', 'کاری', 'دفتر']);
   const more = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز ۳۰ میلیون تومان است', 'بودجه'), { objects: offices, nodes });
   assert.equal(more.action, 'new', 'another number is not a copy');
   const same = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز، ۲۰ میلیون تومان است.', 'بودجه'), { objects: offices, nodes });
