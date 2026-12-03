@@ -46,7 +46,7 @@ export const GapHaveDialog: React.FC<{
                   <span className="body text-text-default">{o.title}</span>
                   <span className="body-sm line-clamp-2 text-text-subtle">{labelOf(nodes, o.nodeId, '')}، {o.content}</span>
                 </span>
-                <Button size="sm" variant="secondary" loading={busy === o.id} onClick={async () => { setBusy(o.id); try { await onPick(o); setQ(''); onClose(); } finally { setBusy(null); } }}>همین است</Button>
+                <Button size="sm" variant="secondary" className="shrink-0 whitespace-nowrap" loading={busy === o.id} onClick={async () => { setBusy(o.id); try { await onPick(o); setQ(''); onClose(); } finally { setBusy(null); } }}>همین است</Button>
               </li>
             ))}
           </ul>

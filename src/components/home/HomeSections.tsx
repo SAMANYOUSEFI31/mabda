@@ -55,14 +55,18 @@ function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNod
     <li className="body flex items-start justify-between gap-inline-md py-stack-sm">
       <span className="flex min-w-space-0 flex-1 items-start gap-inline-sm">
         <span className="mb-lead text-icon-subtle">{lead}</span>
-        <span className="text-text-default">{text}</span>
+        {/* «دارمش» is the row's SECOND way, so it sits under the text, not beside the action: two buttons at the end left a phone
+            row a three-word column of text (390) */}
+        {also ? (
+          <span className="flex min-w-space-0 flex-col items-start">
+            <span className="text-text-default">{text}</span>
+            <Button size="sm" variant="ghost" className="-ms-inset-md" aria-label={also.aria} onClick={also.onClick}>دارمش</Button>
+          </span>
+        ) : <span className="text-text-default">{text}</span>}
       </span>
       {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
           so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
-      <span className="mb-lead flex items-center gap-inline-xs">
-        {also && <Button size="sm" variant="ghost" aria-label={also.aria} onClick={also.onClick}>دارمش</Button>}
-        <Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button>
-      </span>
+      <span className="mb-lead"><Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button></span>
     </li>
   );
 }
