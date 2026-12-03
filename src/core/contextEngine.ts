@@ -414,6 +414,12 @@ const deictic = (text: string) => DEICTIC_TIME.test(normalizeFa(text).replace(/[
 const PARTICULAR = new Set(foldList(['بعضی', 'برخی', 'بعضا', 'بعضاً', 'گاهی', 'گاه', 'گهگاه', 'گاهگاهی', 'گه', 'چند', 'چندتا', 'چندین', 'تعدادی', 'بخشی']));
 const particular = (w: string[]) => w.some((x, i) => PARTICULAR.has(x) || (x === 'یکی' && w[i + 1] === 'از'));
 /**
+ * A question with no question mark («چرا تخفیف نمی‌دهیم»، «آیا جمعه‌ها باز هستیم»): asks, says nothing, like one with «؟». A sentence
+ * that OPENS with a Persian question word (a closed class; «کی/چه» are left out: they open statements too, «چه خوب که …»)
+ */
+const ASKS = new Set(foldList(['آیا', 'چرا', 'چطور', 'چطوری', 'چگونه', 'کجا', 'کدام']));
+const asks = (w: string[]) => ASKS.has(w[0] ?? '');
+/**
  * An amount under a bound or an estimate is not a point value: «حداقل ۲۰ نفر» and «حداقل ۳۰ نفر», «تا ۲ روز» and «تا ۴ روز», «حدود
  * ۲۰» and «حدود ۳۰» can all hold at once. The bound words of Persian, right before or after the amount (a closed class).
  */
@@ -476,7 +482,7 @@ export function valueClaim(title: string, content: string): { key: string; amoun
   const { words, amounts } = claimSeq(whole);
   if (!amounts.length || amounts.some((q) => q.cls !== amounts[0].cls || q.value !== amounts[0].value)) return null; // one amount
   if (words.every((w) => w === AMT) || words.some((w) => w === 'نمی' || NEG_HAVE.test(w))) return null; // a denial is the other rule's
-  if (particular(words) || words.some((w, i) => w === AMT && bounded(words, i))) return null;
+  if (particular(words) || asks(words) || words.some((w, i) => w === AMT && bounded(words, i))) return null;
   const q = amounts[0];
   return { key: words.join(' '), amount: q, text: whole.slice(q.index, q.index + q.length) };
 }
@@ -522,7 +528,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
     for (const { raw, question } of sentences) {
       if (question || deictic(raw)) continue;
       const { words, amounts } = claimSeq(raw, true);
-      if (particular(words)) continue;
+      if (particular(words) || asks(words)) continue;
       const p = polarOf(words) ?? (words.some((w) => w === 'می' || w === 'نمی' || HAVE.test(w) || NEG_HAVE.test(w)) ? null : copulaPolar(claimSeq(raw, true, true).words));
       if (!p || (p.neg && amounts.length)) continue;
       const scope = titleAdds(title, words) ? title.join(' ') : '';
