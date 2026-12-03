@@ -51,9 +51,9 @@ test('شناسهٔ ناموجود: گفته می‌شود و به شباهت م�
   assert.equal(r.basis, 'similar');
 });
 
-test('شباهت بدون نشانه: «به‌روزرسانی» فقط وقتی اثبات‌شدنی است (همان ادعا با عدد دیگر، یا جای تک‌مقداری)؛ عنوان یکسان به‌تنهایی فقط «شبیه»', () => {
+test('شباهت بدون نشانه: «به‌روزرسانی» فقط وقتی اثبات‌شدنی است (جای تک‌مقداری؛ همان جمله با عدد دیگر نه، §۷۲)؛ عنوان یکسان به‌تنهایی فقط «شبیه»', () => {
   const priced = [ob('p4', { title: 'قیمت اشتراک ماهانه', content: 'ماهی ۴ میلیون تومان' })];
-  assert.deepEqual(['update', 'p4'], ((m) => [m.action, m.targetId])(mapBlock(blk('ماهی ۷ میلیون تومان', 'قیمت اشتراک ماهانه'), { objects: priced, nodes })));
+  assert.deepEqual(['new', 'p4'], ((m) => [m.action, m.targetId])(mapBlock(blk('ماهی ۷ میلیون تومان', 'قیمت اشتراک ماهانه'), { objects: priced, nodes })), 'named, «به‌روزرسانی» one choice away');
   const slot = [ob('aud', { title: 'مخاطب اصلی', content: 'فریلنسرها', slotKey: 'audience' })];
   assert.equal(mapBlock(blk('مدیران کسب‌وکارهای کوچک', 'مخاطب اصلی'), { objects: slot, nodes }).action, 'update', 'a template slot holds one value');
   // the same generic title over two different things (bench B4 / meaning audit: 4 of 6 were wrong): named, never the default
@@ -70,7 +70,7 @@ test('شباهت بدون نشانه: «به‌روزرسانی» فقط وقت�
   const p = mapBlock(blk('ارسال رایگان برای همه', 'ارسال رایگان'), { objects, nodes });
   assert.deepEqual([p.action, p.targetId], ['new', 'pend']);
   const pend2 = [ob('pp', { title: 'هزینهٔ ارسال', status: 'Proposed', content: '۵۰ هزار تومان' })];
-  assert.deepEqual(((m) => [m.action, m.targetId])(mapBlock(blk('۸۰ هزار تومان', 'هزینهٔ ارسال'), { objects: pend2, nodes })), ['duplicate', 'pp'], 'the same claim waits for her answer on the pending one');
+  assert.deepEqual(((m) => [m.action, m.targetId])(mapBlock(blk('۸۰ هزار تومان', 'هزینهٔ ارسال'), { objects: pend2, nodes })), ['new', 'pp'], 'another number is not a copy of the pending one: named, never skipped');
 });
 
 test('دامنه: با بسته فقط داخل دانش همان بسته می‌گردد', () => {

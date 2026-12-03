@@ -21,9 +21,13 @@ test('same title is not yet the same thing: said as `sameTitle`, never `replaces
   assert.deepEqual(r.related.map((x) => x.id), []);
 });
 
-test('the same claim with another amount → replaces (the rule of «به‌روزرسانی» in answerMapping, PR ۱۷۸)', () => {
+test('the same sentence with another amount is NOT a default «جایگزینی»: it is named, replacing stays one tap (1405/09/13, §۷۲)', () => {
   const p = o('p', { status: 'Proposed', type: 'Fact', title: 'اجارهٔ دفتر', content: 'ماهی ۲۲ میلیون' });
-  assert.equal(proposalContext(p, [o('a', { type: 'Fact', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون' })]).replaces?.id, 'a');
+  const c = proposalContext(p, [o('a', { type: 'Fact', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون' })]);
+  assert.deepEqual([c.replaces, c.sameTitle?.id], [undefined, 'a']);
+  // two events, not one value renewed (B10 round 5)
+  const e = proposalContext(o('e', { status: 'Proposed', type: 'Fact', title: 'کرایه', content: 'کرایه ۳ میلیون تومان شد' }), [o('f', { type: 'Fact', title: 'کرایه', content: 'کرایه ۲ میلیون تومان شد' })]);
+  assert.deepEqual([e.replaces, e.sameTitle?.id], [undefined, 'f']);
   const q = o('q', { status: 'Proposed', type: 'Fact', title: 'تخفیف', content: '۲۰٪ برای خرید عمده' });
   const r = proposalContext(q, [o('b', { type: 'Fact', title: 'تخفیف', content: '۱۰٪ برای دانشجوها' })]);
   assert.deepEqual([r.replaces, r.sameTitle?.id], [undefined, 'b']);
@@ -36,13 +40,13 @@ test('shared title words are never «related» (1405/09/12: «نزدیک به ا
   assert.deepEqual([r.replaces, r.sameTitle, r.related], [undefined, undefined, []]);
 });
 
-test('a slot with two answers: no replace unless exactly one is the same claim; the others are listed as related', () => {
+test('a slot with two answers: no replace, both are listed as related; with one answer, that one', () => {
   const r = proposalContext(o('p', { status: 'Proposed', slotKey: 's' }), [o('a', { slotKey: 's' }), o('b', { slotKey: 's' })]);
   assert.deepEqual([r.replaces?.id, r.related.map((x) => x.id)], [undefined, ['a', 'b']], 'which of two answers it edits is not known (1405/09/13: it replaced the first)');
   const one = proposalContext(o('p', { status: 'Proposed', slotKey: 's' }), [o('a', { slotKey: 's' })]);
   assert.equal(one.replaces?.id, 'a', 'the one answer of the slot');
   const claim = proposalContext(o('p', { status: 'Proposed', slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان' }), [o('a', { slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' }), o('b', { slotKey: 's', title: 'اجاره انبار', content: 'ماهی ۵ میلیون تومان' })]);
-  assert.deepEqual([claim.replaces?.id, claim.related.map((x) => x.id)], ['a', ['b']]);
+  assert.deepEqual([claim.replaces?.id, claim.sameTitle?.id, claim.related.map((x) => x.id)], [undefined, 'a', ['b']], 'the same sentence with a new number proves no edit: named, one tap away');
 });
 
 test('a proposal says its PROVABLE contradictions on its card; a model verdict and a pair it replaces are not said there', async () => {

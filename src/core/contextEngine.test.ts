@@ -6,7 +6,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  valueClaim,
   sameQuantity,
   getAncestorNodeIds,
   calculateReadinessAndGaps,
@@ -156,8 +155,6 @@ test('two facts are never set against each other, even the same sentence with tw
   const a = obj({ id: 'a', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۴ میلیون تومان است.' });
   const b = obj({ id: 'b', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۲ میلیون تومان است.' });
   assert.equal(detectContradictions([a, b]).length, 0);
-  // the same claim with another number is still known as such: the inbox's «جای … را می‌گیرد» and an answer's «به‌روزرسانی» read it
-  assert.equal(valueClaim(a.title, a.content)?.key, valueClaim(b.title, b.content)?.key);
 });
 
 test('slot binding: an explicit slotKey fills exactly its item; title matching is for legacy objects only', () => {
@@ -196,7 +193,7 @@ test('readiness judges validity at the given `now`, not the wall clock (CORE-05)
 });
 
 test('durations in different units are one class: «۲۴ ساعت» = «۱ روز», «۲۴ ساعت» ≠ «۳ روز»; «۴ هفته» ≈ «یک ماه» (algorithm review #3)', () => {
-  const q = (content: string) => valueClaim('زمان پاسخ به پیام', content)!.amount;
+  const q = (content: string) => extractQuantities(content)[0];
   assert.equal(sameQuantity(q('پاسخ ظرف ۲۴ ساعت'), q('پاسخ ظرف ۳ روز')), false);
   assert.equal(sameQuantity(q('پاسخ ظرف ۲۴ ساعت'), q('پاسخ ظرف ۱ روز')), true);
   assert.equal(sameQuantity(q('تحویل ۴ هفته'), q('تحویل ۱ ماه')), true, 'a month is not exactly four weeks; the same claim');
@@ -254,15 +251,6 @@ test('CORE-13: gaps follow their dependencies through any chain, stably; a cycle
 });
 
 // 1405/09/12: «the same claim» is the same words in the same order (the sameStatement rule); role words, the title, «بعضی» and bounds count
-test('the claim key keeps who, to whom and which: «من/ما»، «از/به»، «این/آن» are part of it, nothing is sorted', () => {
-  const key = (title: string, content: string) => valueClaim(title, content)?.key;
-  const differ = (a: [string, string], b: [string, string]) => assert.notEqual(key(...a), key(...b), `${a[1]} | ${b[1]}`);
-  differ(['سهم من', '۲۰ میلیون تومان'], ['سهم ما', '۱۰۰ میلیون تومان']);
-  differ(['هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان'], ['هزینه ارسال', 'به تهران ۸۰ هزار تومان']);
-  differ(['قیمت', 'قیمت این مدل ۲ میلیون تومان'], ['قیمت', 'قیمت آن مدل ۳ میلیون تومان']);
-  assert.equal(key('سهم من', 'سهم من ۲۰ میلیون تومان است'), key('سهم من', '۲۵ میلیون تومان'), 'the title said again in the text');
-});
-
 test('a red line holds wherever it governs when its verb names the person; in the third person only under the same title', () => {
   const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
   assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم', 'Constraint'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 1, '«I never» meets any «I do» it governs');
@@ -279,7 +267,6 @@ test('«بعضی/گاهی» and a bound on the amount are never a point claim', 
   for (const [a, b] of [['بعضی مشتری‌ها تخفیف می‌گیرند', 'بعضی مشتری‌ها تخفیف نمی‌گیرند'], ['گاهی قهوه می‌خورم', 'گاهی قهوه نمی‌خورم'], ['بعضی کلاس‌ها ۲ ساعت است', 'بعضی کلاس‌ها ۳ ساعت است'], ['حداقل ۲۰ نفر', 'حداقل ۳۰ نفر'], ['بیش از ۵۰ نفر می‌آیند', 'بیش از ۸۰ نفر می‌آیند'], ['تا ۲ روز', 'تا ۴ روز'], ['حدود ۲۰ میلیون تومان', 'حدود ۳۰ میلیون تومان'], ['۵۰۰ هزار تومان به بالا رایگان', '۱ میلیون تومان به بالا رایگان']]) {
     assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
   }
-  assert.equal(valueClaim('حداقل سفارش', '۲ میلیون تومان')?.text, '۲ میلیون تومان', 'a bound in the NAME of the thing is not a bound on the amount');
 });
 
 test('«است / نیست»: a red line\'s copula denied, said in the same place with every other word the same', () => {

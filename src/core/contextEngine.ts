@@ -398,43 +398,6 @@ function claimWords(text: string): string[] {
 }
 /** does the title add a word the text does not already say? Then it is part of the claim (its subject or its scope) */
 const titleAdds = (title: string[], text: string[]) => { const have = new Set(text); return title.some((w) => w !== AMT && !have.has(w)); };
-/**
- * A time that only means something from the day it was written («امروز»، «این هفته»، «ماه پیش»): two items that both say «امروز»
- * were written on two days, so their two numbers (or a yes and a no) are two days, not a conflict. Such a claim is never compared.
- */
-const DEICTIC_TIME = new RegExp(`(^| )(${foldList(['امروز', 'دیروز', 'فردا', 'پریروز', 'پس فردا', 'امشب', 'دیشب', 'فردا شب', 'امسال', 'پارسال', 'اکنون']).join('|')})( |$)|(^| )(این|همین) (روز|هفته|ماه|سال|فصل|ترم|روزها|هفته ها|ماه ها)( |$)|(^| )(روز|هفته|ماه|سال|فصل) (پیش|گذشته|قبل|بعد|آینده|دیگر)( |$)`);
-const deictic = (text: string) => DEICTIC_TIME.test(normalizeFa(text).replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' '));
-/**
- * A sentence about only SOME («بعضی مشتری‌ها»، «گاهی»، «چند جلسه»، «یکی از»): logic's particular statement. «Some do» and «some do
- * not» are both true, and so are «some take 2 hours» and «some take 3»; such a sentence is never set against another. A closed class
- * of Persian words, not a list of exceptions.
- */
-const PARTICULAR = new Set(foldList(['بعضی', 'برخی', 'بعضا', 'بعضاً', 'گاهی', 'گاه', 'گهگاه', 'گاهگاهی', 'گه', 'چند', 'چندتا', 'چندین', 'تعدادی', 'بخشی']));
-const particular = (w: string[]) => w.some((x, i) => PARTICULAR.has(x) || (x === 'یکی' && w[i + 1] === 'از'));
-/**
- * A question with no question mark («چرا تخفیف نمی‌دهیم»، «آیا جمعه‌ها باز هستیم»): asks, says nothing, like one with «؟». A sentence
- * that OPENS with a Persian question word (a closed class; «کی/چه» are left out: they open statements too, «چه خوب که …»)
- */
-const ASKS = new Set(foldList(['آیا', 'چرا', 'چطور', 'چطوری', 'چگونه', 'کجا', 'کدام']));
-const asks = (w: string[]) => ASKS.has(w[0] ?? '');
-/**
- * An amount under a bound or an estimate is not a point value: «حداقل ۲۰ نفر» and «حداقل ۳۰ نفر», «تا ۲ روز» and «تا ۴ روز», «حدود
- * ۲۰» and «حدود ۳۰» can all hold at once. The bound words of Persian, right before or after the amount (a closed class).
- */
-const BOUND_BEFORE = new Set(foldList(['حداقل', 'حداکثر', 'دستکم', 'کمینه', 'بیشینه', 'بالای', 'زیر', 'تا', 'حدود', 'حدودا', 'تقریبا', 'نزدیک', 'قریب', 'اقلا', 'لااقل', 'فوقش', 'بیشتر', 'کمتر', 'بیش', 'کم']));
-const BOUND_BEFORE_OF = new Set(foldList(['بیش', 'بیشتر', 'کمتر', 'تر', 'بالاتر', 'فراتر', 'پایین', 'کم']));
-const BOUND_AFTER = new Set(foldList(['بیشتر', 'کمتر', 'بیش', 'کم']));
-const BOUND_AFTER_2 = new Set(foldList(['بالا', 'بالاتر', 'پایین', 'پایینتر', 'بیشتر', 'کمتر', 'بعد', 'قبل']));
-function bounded(w: string[], at: number): boolean {
-  const b1 = w[at - 1], b2 = w[at - 2], a1 = w[at + 1], a2 = w[at + 2];
-  if (b1 && BOUND_BEFORE.has(b1)) return true;
-  if (b1 === 'کم' && b2 === 'دست') return true;
-  if (b1 === 'از' && b2 && BOUND_BEFORE_OF.has(b2)) return true; // «بیش از»، «کمتر از»، «بالاتر از»
-  if (b1 === 'به' && (b2 === 'نزدیک' || b2 === 'قریب')) return true;
-  if (a1 && BOUND_AFTER.has(a1)) return true;
-  if ((a1 === 'به' || a1 === 'یا' || a1 === 'و') && a2 && BOUND_AFTER_2.has(a2)) return true; // «۲۰ به بالا»، «۲۰ یا بیشتر»
-  return false;
-}
 const NEG_HAVE = /^ندار(م|یم|ی|ید|د|ند)$/;
 const HAVE = /^دار(م|یم|ی|ید|د|ند)$/;
 /** the verb itself says who (first or second person: «-م»، «-یم»، «-ی»; «دارید»). «-ید» after «می» may be a third person («می‌گوید») */
@@ -463,27 +426,6 @@ function copulaPolar(words: string[]): { key: string; neg: boolean; personal: bo
   const at = words.findIndex((w) => COPULA.has(w) || w === 'نیست');
   if (at < 0 || words.length === 1 || words.some((w, i) => i !== at && (COPULA.has(w) || w === 'نیست'))) return null; // two copulas: which one is denied is not known
   return { key: [...words.slice(0, at), '<است>', ...words.slice(at + 1)].join(' '), neg: words[at] === 'نیست', personal: false };
-}
-
-/**
- * «One amount of one thing»: the item's words (its title too, unless the text already says every word of it), in their order with the
- * amount's place kept, and it says exactly one amount, a point value. Two items with the same key say the same thing; their amounts
- * are the same claim or a conflict. Null when the item is not such a claim: no amount or two, a bound or an estimate on it, a sentence
- * about only some, a question, a time that depends on the day it was written, a denial. No longer used by the contradiction rule
- * (§۷۲: two facts are never set against each other there); used by
- * «جایگزینی» in the inbox (proposalContext.ts) and by «به‌روزرسانی» of an outside answer (answerMapping.ts): the same claim with a
- * new number IS an update of it.
- */
-export function valueClaim(title: string, content: string): { key: string; amount: Scanned; text: string } | null {
-  const t = claimSeq(title).words, c = claimSeq(content).words;
-  const whole = content.trim() && !titleAdds(t, c) ? content : `${title}\n${content}`;
-  if (/[?؟]/.test(whole) || deictic(whole)) return null;
-  const { words, amounts } = claimSeq(whole);
-  if (!amounts.length || amounts.some((q) => q.cls !== amounts[0].cls || q.value !== amounts[0].value)) return null; // one amount
-  if (words.every((w) => w === AMT) || words.some((w) => w === 'نمی' || NEG_HAVE.test(w))) return null; // a denial is the other rule's
-  if (particular(words) || asks(words) || words.some((w, i) => w === AMT && bounded(words, i))) return null;
-  const q = amounts[0];
-  return { key: words.join(' '), amount: q, text: whole.slice(q.index, q.index + q.length) };
 }
 
 /** the words that carry a claim's subject (amounts, prepositions and the copula out): the evidence two texts share, and nothing weaker */
