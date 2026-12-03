@@ -9,7 +9,7 @@ test('an error never leaves by itself, whatever the caller asks', () => {
 
 test('a short note gets the floor; a long one the time to read it', () => {
   assert.equal(toastDuration({ intent: 'success', message: 'کپی شد.' }), TOAST_MIN_MS);
-  const long = 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن پاسخ» در «خروجی‌ها» برگردان تا پیشنهادها ساخته شوند.';
+  const long = 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» در «خروجی‌ها» برگردان تا پیشنهادها ساخته شوند.';
   const ms = toastDuration({ intent: 'success', message: long });
   assert.ok(ms > TOAST_MIN_MS && ms === 1500 + long.length * 70, `${ms}`);
 });

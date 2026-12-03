@@ -67,7 +67,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       trigger={<Button variant="ghost" size="sm" iconEnd="ChevronDown">آوردن یا بردن دانش</Button>}
       items={[
         { label: 'کپی کل دانش', icon: 'Copy', onSelect: onOpenPack },
-        { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: onOpenImport },
+        { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: onOpenImport },
         { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: onOpenMemory },
       ]}
     />

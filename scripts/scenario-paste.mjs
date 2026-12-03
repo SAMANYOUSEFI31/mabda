@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copy/paste scenario on a REAL server + temp SQLite (AI parsing is not needed: the pasted answer uses the headings):
- *   «کپی دانش» (size shown) → an outside AI's answer (scripted here) → «وارد کردن پاسخ» → blocks →
+ *   «کپی دانش» (size shown) → an outside AI's answer (scripted here) → «وارد کردن متن» → blocks →
  *   Context (Proposed) + asset with the pack's lineage → the proposals inbox → confirm.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-paste.mjs   → docs/screens/paste-*.png
  */
@@ -72,7 +72,7 @@ try {
     '## Asset: جملهٔ موقعیت‌یابی',
     'برای طراحان فریلنسر که از توضیح دوبارهٔ کسب‌وکارشان خسته‌اند، مبدأ منبع حقیقتی است که هر AI از آن کار می‌کند.',
   ].join('\n');
-  await page.getByRole('button', { name: 'آوردن یا بردن دانش' }).first().click(); await page.getByRole('menuitem', { name: 'وارد کردن پاسخ' }).click();
+  await page.getByRole('button', { name: 'آوردن یا بردن دانش' }).first().click(); await page.getByRole('menuitem', { name: 'وارد کردن متن' }).click();
   await page.getByRole('textbox', { name: 'پاسخ AI' }).fill(answer);
   await page.getByRole('button', { name: 'جدا کردن موردها' }).click();
   await page.getByText('بر اساس سرتیترها').waitFor();

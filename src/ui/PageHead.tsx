@@ -5,7 +5,7 @@ import { Button, IconButton } from './Button.tsx';
 import { InfoTip } from './InfoTip.tsx';
 import type { IconName } from './Icon.tsx';
 
-/** A page's own step (Outputs' «درخواست برای ابزار دیگر» and «وارد کردن پاسخ»). It is visible, with its words, at EVERY width: whether a
+/** A page's own step (Outputs' «درخواست برای ابزار دیگر» and «وارد کردن متن»). It is visible, with its words, at EVERY width: whether a
  *  step is shown or kept in «⋯» is decided by how often it is part of the page's work, never by the room the screen has (buttons.md
  *  «پیدا یا زیر ⋯»). A domain icon alone (a box, a folder with an arrow) names nothing a person has learned, so the words stay too
  *  (buttons.md «آیکن تنها»; NN/g «Icon Usability»: a label is what makes an icon usable). */

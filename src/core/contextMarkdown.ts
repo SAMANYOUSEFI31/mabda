@@ -11,8 +11,11 @@ import { isExpired } from './validity';
 
 const TYPE_FA: Record<ContextType, string> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
 const STATUS_FA: Record<ContextStatus, string> = {
-  Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'نیازمند بازبینی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
+  Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
 };
+/** the state word of an object's meta line, by the one «قدیمی» when it is given (a marked truth accepted since is «تأییدشده») */
+const statusWord = (o: Pick<ContextObject, 'id' | 'status'>, reviews?: { has: (id: string) => boolean }) =>
+  reviews && (o.status === 'Confirmed' || o.status === 'Needs Review') ? (reviews.has(o.id) ? STATUS_FA['Needs Review'] : STATUS_FA.Confirmed) : STATUS_FA[o.status];
 const FA = '۰۱۲۳۴۵۶۷۸۹';
 const fa = (n: number) => String(n).replace(/\d/g, (d) => FA[Number(d)]);
 const heading = (level: number, text: string) => `${'#'.repeat(Math.min(6, Math.max(1, level)))} ${text}`;
@@ -45,6 +48,8 @@ export interface DocOptions {
   approvals?: Record<string, { version: number }>;
   /** when validity is judged (default: now) */
   now?: Date | string | number;
+  /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed says «قدیمی» here as in the tree. Absent = the stored status */
+  reviews?: { has: (id: string) => boolean };
 }
 
 /** the document is the truth: approved knowledge and approved knowledge that needs a look, still valid. A suggestion or an
@@ -83,7 +88,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
     const ap = ctx.approvals?.[o.id];
-    out.push(`_${TYPE_FA[o.type]}، ${STATUS_FA[o.status]}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
+    out.push(`_${TYPE_FA[o.type]}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }
@@ -96,7 +101,7 @@ export interface ContextDoc { markdown: string; outline: OutlineItem[] }
 export function contextDoc(input: { nodes: TreeNode[]; objects: ContextObject[]; nodeId?: string; title?: string; ownOnly?: boolean } & DocOptions): ContextDoc {
   const { nodes, objects, nodeId, title } = input;
   const out: string[] = [];
-  const ctx: Ctx = { outline: [], all: objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now };
+  const ctx: Ctx = { outline: [], all: objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now, reviews: input.reviews };
   if (nodeId) {
     const node = nodes.find((n) => n.id === nodeId);
     if (!node) return { markdown: '', outline: [] };

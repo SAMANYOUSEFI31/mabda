@@ -200,7 +200,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
-            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">{node.label}</h3>
+            {/* the title opens its section, at every width: on a phone «رفتن به بخش» folds into «⋯», and the section's own page is where
+                «افزودن زیربخش» is a visible step (audit 1405/09/13: testers do not open «⋯»). A real button in the heading, so the
+                heading stays the section's name and the jump target */}
+            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">
+              {!focused && props.onFocus
+                ? <button type="button" className="mb-section-head__go" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>{node.label}<Icon name="ChevronLeft" size="sm" className="mb-section-head__go-icon" /></button>
+                : node.label}
+            </h3>
             {node.description && <span className="body-sm hidden text-text-subtle sm:inline">({node.description})</span>}
           </div>
           <div className="mb-section-head__actions">

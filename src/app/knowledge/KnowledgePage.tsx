@@ -119,6 +119,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                 objects={workspaceContexts}
                 relationships={data.relationships}
                 approvals={approvals}
+                reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
                 empty={<EmptyState title="هنوز حقیقتی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
                 onOpenSuggestions={() => openThinkingSpace()}

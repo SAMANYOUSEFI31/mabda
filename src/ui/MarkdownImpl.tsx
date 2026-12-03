@@ -129,14 +129,16 @@ const document: Components = {
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
   em: ({ children }) => {
     const text = typeof children === 'string' ? children : Array.isArray(children) && children.every((c) => typeof c === 'string') ? children.join('') : null;
-    const hit = text ? DOC_STATES.find(([w]) => text.includes(w)) : undefined;
+    // the state is one part of the meta line («واقعیت، قدیمی، نسخهٔ ۲»): a whole part, never a word inside her own italics
+    const parts = text ? text.split('، ').map((x) => x.trim()) : [];
+    const hit = DOC_STATES.find(([w]) => parts.some((x) => x === w || x.startsWith(`${w} `)));
     if (!text || !hit) return <span className="body-sm text-text-subtle">{children}</span>;
     const rest = hit[1] === 'truth' ? text.replace(`، ${hit[0]}`, '') : text;
     return <span className="body-sm inline-flex items-start gap-inline-sm text-text-subtle"><span className="mb-lead"><Nuqta state={hit[1]} size="sm" /></span>{rest}</span>;
   },
   blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
 };
-const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
+const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['قدیمی', 'stale'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
 
 export function MarkdownImpl({ children, className, variant = 'compact', anchors }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[] }) {
   return (
