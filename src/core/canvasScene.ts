@@ -30,7 +30,7 @@ export const LAYOUT_ABOUT: Record<CanvasLayout, { question: string; what: string
 };
 export const EDGE_ABOUT: Record<MapEdgeKind, string> = {
   dependency: 'ته پیکان عوض شود، سرِ آن بازبینی می‌خواهد.',
-  lineage: 'دانش عوض شود، خروجی «قدیمی» می‌شود.',
+  lineage: 'دانش عوض شود، خروجی دیگر به‌روز نیست.',
   supersedes: 'ته پیکان جای سرش را گرفته؛ قبلی در تاریخچه می‌ماند.',
 };
 

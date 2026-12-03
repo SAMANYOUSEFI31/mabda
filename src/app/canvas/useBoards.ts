@@ -116,11 +116,12 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
   };
-  /** «بدون تغییر بپذیر» — writes a review_accepted Change; the derived «needs review» state disappears */
+  /** «بدون تغییر بپذیر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
+   *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
   const handleAcceptReview = async (objectId: string, quiet = false) => {
     const r = await attempt(() => dataApi.acceptReview(wid, objectId));
     if (!r) return;
-    patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
+    patch((d) => ({ ...d, changes: r.changes, stale: r.stale, ...(r.object ? { objects: d.objects.map((o) => (o.id === r.object!.id ? r.object! : o)) } : {}) }));
     if (!quiet) toast.show({ intent: 'success', message: 'بی‌تغییر تأیید شد.' });
   };
 

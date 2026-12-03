@@ -146,7 +146,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
           <>
             <Button variant="ghost" onClick={() => { setStep('choose'); setError(null); }}>بازگشت</Button>
             {path === 'questions'
-              ? <Button variant="primary" loading={busy} onClick={() => { if (answered.length < 2) { setNeed('answers'); return; } setNeed(null); void saveAnswers(); }}>آماده‌سازی بسته</Button>
+              ? <Button variant="primary" loading={busy} onClick={() => { if (answered.length < 2) { setNeed('answers'); return; } setNeed(null); void saveAnswers(); }}>ثبت جواب‌ها</Button>
               : <Button variant="primary" iconStart="ScanText" loading={busy} disabled={!text.trim()} onClick={() => { if (text.trim().length < 20) { setNeed('text'); return; } setNeed(null); void extract(); }}>استخراج دانش</Button>}
           </>
         )
@@ -231,7 +231,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               <section className="flex flex-col gap-stack-sm" aria-label="بستهٔ دانش">
                 <h3 className="headline text-text-default">بستهٔ دانش تو آماده است</h3>
                 <div className="flex flex-wrap items-center gap-inline-sm">
-                  <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
+                  <Badge icon={false}>{formatNumber(pack.counts.confirmed)} حقیقت</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(wordCount(pack.markdown))} واژه</Badge>
                 </div>
                 <ol className="body flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
@@ -249,7 +249,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               {sample ? (
                 <div className="flex flex-col gap-stack-sm">
                   <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{sample.content}</Markdown></div>
-                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} حقیقت ساخته شد؛ اگر یکی را عوض کنی، خروجی «نیاز به بازبینی» می‌گیرد.</p>
+                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} حقیقت ساخته شد؛ اگر یکی را عوض کنی، خروجی دیگر به‌روز نیست.</p>
                 </div>
               ) : (
                 <div><Button variant="secondary" iconStart="Shapes" loading={sampling} disabled={!ai.available || !pack} onClick={makeSample}>ساخت جملهٔ موقعیت‌یابی</Button></div>

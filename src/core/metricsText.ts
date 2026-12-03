@@ -24,7 +24,8 @@ export const MX = {
   stop: 'قطع پایش',
   stopHint: 'عددهای ثبت‌شده و انتظار تصمیم‌ها می‌مانند.',
   last: 'آخرین عدد',
-  thisWeek: 'عددهای این هفته',
+  // a monthly number is in it too, so the step is «عددها», not «عددهای این هفته»
+  thisWeek: 'عددها',
   thisWeekHint: 'هر کدام را که داری بنویس؛ خالی بماند مشکلی نیست.',
   recordAll: 'ثبت عددها',
   pasteCsv: 'چسباندن CSV',

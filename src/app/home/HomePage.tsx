@@ -5,7 +5,7 @@
 
 /** Home: where to start — what needs you, this week, waiting decisions, the inbox, recent changes. */
 
-import { AttentionPanel } from '../../components/home/AttentionPanel';
+import { AttentionPanel, hasDecisionOrder } from '../../components/home/AttentionPanel';
 import { DueItems } from '../../components/home/DueItems';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
@@ -15,6 +15,7 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
 import { contradictionGroups } from '../../core/contradictionGroups';
+import { conflictPartners } from '../../core/displayState';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
@@ -34,12 +35,16 @@ export const homeHasStarted = (p: { knowledge: number; actions: number; openThou
 export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale, thinking,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
-  const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes })());
-  const count = spaceTally(workspaceContexts, thoughtCount);
-  // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are
+  const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
+  // the census by the rule that draws each item's nuqta (spaceTally.ts): «قدیمی» is THE one (needsReview), «تناقض» is counted the
+  // way «فکر» and «منتظر تو» count it (one per thing to decide), and a truth is counted once, under the state the tree shows it in
+  const count = spaceTally(workspaceContexts, thoughtCount, { reviews: reviewNeeds, partners: conflictPartners(workspaceContexts, contradictions), conflictGroups: contradictionGroups(contradictions).length });
+  // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are; a row other
+  // than «حقیقت» shows only when there is one (no «۰ تناقض»: silence is not a promise that there is none, gate 2)
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
     // a state that is one group of «منتظر تو» lands on that group
+    { state: 'conflict' as const, count: count.conflict, label: 'تناقض', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
     { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); } },
     { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); } },
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace(undefined, ['idea', 'question', 'assumption', 'open_decision']) },
@@ -48,30 +53,16 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => { setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
   // «جزئیات بیشتر» opens right under itself, at the page's width (proximity, decisions.md §۴۴); before the first step there is no to-do
-  const homeAll = homeAllOpen && (workspaceContexts.length > 0 || homePlan.total > 0) && (
+  // «جزئیات بیشتر» exists only when it holds something no other place shows: the order of decisions, a decision's «نتیجه چه شد؟», or
+  // the last week's changes. It opened onto an empty box («سؤال باز یا خروجیِ نیازمند نگاه نداری») whenever all was in order
+  const weekAgo = Date.now() - 7 * 86_400_000;
+  const hasRecentChanges = (data?.changes ?? []).some((c) => Date.parse(c.at) >= weekAgo);
+  const hasDetails = (vf.waitingDecisions && hasDecisionOrder(waiting, flips)) || dueDecisions.length > 0 || hasRecentChanges;
+  const homeAll = homeAllOpen && hasDetails && (
             <div id="home-all" className="mb-appear flex flex-col gap-stack-lg">
-          <AttentionPanel
-            nodes={nodes}
-            specTitle={attentionSpec?.title ?? ''}
-            gaps={attentionGaps}
-            contradictionCount={contradictionGroups(contradictions).length}
-            staleCount={stale.length}
-            reviews={[...reviewNeeds.entries()].map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, dependencyTitles: need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id) }))}
-            waiting={waiting}
-            structure={waitingOrdered.structure}
-            flips={flips}
-            titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id}
-            weeklyDue={weeklyDue}
-            showWeekly={vf.weeklyReview}
-            showWaiting={vf.waitingDecisions}
-            onOpenWeekly={() => setWeeklyOpen(true)}
-            onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }}
-            onAcceptReview={handleAcceptReview}
-            proposedCount={workspaceContexts.filter((o) => o.status === 'Proposed').length}
-            onAnswerGap={(gap, answer) => { void handleSaveContextObject(gapAnswer({ ...gap, nodeId: resolveNodeId(nodes, gap.nodeId) }, answer, wid)); }}
-            onOpenAssets={() => setActiveTab('assets')}
-            onOpenChanges={() => { setChangesOpen(true); setTimeout(() => document.getElementById('changes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}
-          />
+          {/* the order of what waits (what rests on what): the one thing in the details no other place shows */}
+          {vf.waitingDecisions && <AttentionPanel waiting={waiting} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} />}
+          {hasRecentChanges && <div><Button variant="ghost" size="sm" className="-ms-inset-md" iconStart="History" aria-expanded={changesOpen} onClick={() => { setChangesOpen(true); setTimeout(() => document.getElementById('changes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>تغییرهای ۷ روز اخیر</Button></div>}
 
           {/* «انتظار در برابر نتیجه» is not counted on Home (owner decision, docs/ux/decisions.md §۴۲): a verdict that is due waits in
               «منتظر تو» (the due items below), and each expectation is read on its monitored truth */}
@@ -98,10 +89,10 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
             moreLabel="بیشتر"
             actions={workspaceContexts.length > 0 ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
             more={workspaceContexts.length > 0 ? [
-              { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
+              { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
               { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },
               { divider: true },
-              { label: 'مقایسه در دو لحظه', icon: 'GitCompareArrows', onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
+              { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows', onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
               { label: 'بازبینی هفتگی', icon: 'CalendarCheck', onSelect: () => setWeeklyOpen(true) },
             ] : []}
           />
@@ -162,6 +153,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
               // view so opening never looks like nothing happened (§۴۴). Reduced motion: an instant jump
               onToggleAll={() => setHomeAllOpen((v) => { if (!v) setTimeout(() => document.getElementById('home-all')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 60); return !v; })}
               more={homeAll || undefined}
+              hasMore={hasDetails}
               notice={inheritNotice}
             />
           )}

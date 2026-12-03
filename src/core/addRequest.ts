@@ -8,7 +8,7 @@
 /** «وارد کردن» (was «متن», before that «پاسخ ابزار»; decisions §۶۵ and §۶۷): a text she brings from elsewhere — another tool's answer (often to a «درخواست برای
  *  ابزار دیگر» she made here), a page, a message — is one more kind of the same «افزودن», not a door hidden in three «⋯» menus
  *  (the user, 2026-11-28). It opens the importer, which splits the text into items and says where each goes; nothing is saved
- *  without her. Named by the act, as the menus and the dialog title already are («وارد کردن پاسخ»، «وارد کردن متن») */
+ *  without her. Named by the act, as the menus and the dialog title already are («وارد کردن متن»; the menus and the dialog title use one name since the 1405/09/13 audit) */
 export type AddKind = 'thought' | 'truth' | 'file' | 'answer';
 export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'حقیقت' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */

@@ -62,11 +62,12 @@ test('دامنه: فقط یک بخش و زیربخش‌هایش', () => {
   assert.deepEqual(compareTruth(A, B, { nodes, scopeNodeId: 'ship' }).deltas.map((d) => d.id).sort(), ['s1', 's2']);
 });
 
-test('اگر تأیید کنم: پیشنهاد، در انتظار بازبینی و پیش‌نویس؛ انتخاب‌شده‌ها', () => {
+test('اگر تأیید کنم: پیشنهاد و پیش‌نویس؛ انتخاب‌شده‌ها (قدیمی خودش حقیقت است)', () => {
   const objects = [ob('c'), ob('p', { status: 'Proposed' }), ob('r', { status: 'Needs Review' }), ob('d', { draft: { title: 'd', content: 'نسخهٔ تازه', at: T('09') } }), ob('arch', { status: 'Archived' })];
   const now = truthAt({ objects, changes: [] }, T('10'));
   const all = compareTruth(now, truthIfApproved({ objects }, { now: T('10') }), { nodes });
-  assert.deepEqual(all.deltas.map((d) => d.id).sort(), ['d', 'p', 'r']);
+  assert.deepEqual(all.deltas.map((d) => d.id).sort(), ['d', 'p']);
+  assert.ok(now.has('r'), 'a truth that needs a look is still truth');
   const only = compareTruth(now, truthIfApproved({ objects }, { now: T('10'), only: new Set(['p']) }), { nodes });
   assert.deepEqual(only.deltas.map((d) => d.id), ['p']);
 });
@@ -84,6 +85,9 @@ test('مهم‌ترین، گروه‌بندی بخش، خروجی‌های اث�
   assert.deepEqual(ap, [T('05')]);
   const withEdit = approvalMoments([...[ch('a', 'edited', T('09'), { fromVersion: 1, toVersion: 2 }), ch('z', 'edited', T('11'), { fromVersion: 1, toVersion: 2 })]], 8, [ob('a'), ob('z', { status: 'Proposed' })]);
   assert.deepEqual(withEdit, [T('09')], 'an edit of confirmed knowledge counts; a draft does not');
+  // «تأیید همه»: three approvals 20 seconds apart are one moment, named by the FIRST, so «آخرین تأیید» compares the whole burst
+  const burst = approvalMoments([ch('p', 'proposal_accepted', '2026-11-05T10:00:00.000Z'), ch('q', 'proposal_accepted', '2026-11-05T10:00:20.000Z'), ch('r', 'proposal_accepted', '2026-11-05T10:00:40.000Z'), ch('s', 'proposal_accepted', '2026-11-04T09:00:00.000Z')]);
+  assert.deepEqual(burst, ['2026-11-05T10:00:00.000Z', '2026-11-04T09:00:00.000Z']);
 });
 
 test('کارایی: ۵۰۰۰ مورد و ۲۰۰۰۰ تغییر زیر یک ثانیه', () => {
@@ -101,4 +105,14 @@ test('دلیل تغییر: آخرین دلیل نوشته‌شده داخل با
   const cs = [ch('old', 'superseded', T('05'), { reason: 'قیمت عوض شد' }), ch('old', 'edited', T('03'), { reason: 'قدیمی‌تر' }), ch('x', 'edited', T('06'), { reason: 'بیرون از بازه' })];
   assert.equal(reasonFor(['new', 'old'], cs, T('02'), T('10')), 'قیمت عوض شد');
   assert.equal(reasonFor(['old'], cs, T('06'), T('10')), undefined);
+});
+
+test('حقیقتی که «قدیمی» شد «حذف شد» نیست؛ «هنوز درست است» هم «افزوده» نیست', () => {
+  const was = ob('t');
+  const flagged = ob('t', { status: 'Needs Review' });
+  const toStale = [ch('t', 'status_changed', T('05'), { before: { status: 'Confirmed' }, after: { status: 'Needs Review' } })];
+  const c = compareTruth(truthAt({ objects: [flagged], changes: toStale }, T('02')), truthAt({ objects: [flagged], changes: toStale }, T('10')), { nodes });
+  assert.equal(c.counts.total, 0);
+  const back = [...toStale, ch('t', 'status_changed', T('08'), { before: { status: 'Needs Review' }, after: { status: 'Confirmed' } })];
+  assert.equal(compareTruth(truthAt({ objects: [was], changes: back }, T('06')), truthAt({ objects: [was], changes: back }, T('10')), { nodes }).counts.total, 0);
 });

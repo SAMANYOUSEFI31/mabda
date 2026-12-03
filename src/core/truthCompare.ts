@@ -30,8 +30,12 @@ const REVERTIBLE = ['title', 'content', 'type', 'nodeId', 'status', 'reach', 'va
 type State = Pick<ContextObject, 'title' | 'content' | 'type' | 'nodeId' | 'status' | 'reach' | 'validUntil' | 'assumption' | 'version'>;
 
 const toItem = (o: ContextObject, s: State): TruthItem => ({ id: o.id, title: s.title, content: s.content, type: s.type, nodeId: s.nodeId, reach: reachOf({ type: s.type, reach: s.reach }), version: s.version, assumption: !!s.assumption });
-// one definition of «expired» (validity.ts): a day-only `validUntil` holds through the end of that day in Tehran
-const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => s.status === 'Confirmed' && !isExpired(s, atMs);
+// one definition of «expired» (validity.ts): a day-only `validUntil` holds through the end of that day in Tehran. A truth that needs
+// a look («قدیمی», stored «Needs Review») is still truth here, as it is in the tree and the Markdown copy (contextMarkdown.ts): a
+// comparison of truth tells what its words say, and the mark changes no word. Read as out of force, a truth that went «قدیمی»
+// showed as «حذف شد» — and as «مهم‌ترین» — while Home and «فکر» listed it as there (1405/09/13 audit); «هنوز درست است» then
+// showed it as «افزوده». The mark lives in Home, «فکر» and the tree, by the one definition (decisionGraph.needsReview)
+const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => (s.status === 'Confirmed' || s.status === 'Needs Review') && !isExpired(s, atMs);
 
 /** changes per object, oldest first, built once (the cost is the number of changes, not objects × changes) */
 function indexChanges(changes: ContextChange[]): Map<string, ContextChange[]> {
@@ -69,7 +73,8 @@ export function truthAt(input: { objects: ContextObject[]; changes: ContextChang
   return out;
 }
 
-/** today's truth plus what is waiting: proposals, items that need a look, and the pending rewrite of confirmed knowledge */
+/** today's truth plus what is waiting: proposals and the pending rewrite of confirmed knowledge (a «قدیمی» truth is already truth:
+ *  «هنوز درست است» changes no word of it) */
 export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now?: Date | string | number; only?: Set<string> } = {}): TruthSet {
   const nowMs = ms(opts.now ?? Date.now());
   const chosen = (id: string) => !opts.only || opts.only.has(id);
@@ -77,10 +82,10 @@ export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     let s: State | null = null;
-    if (o.status === 'Confirmed') {
+    if (o.status === 'Confirmed' || o.status === 'Needs Review') {
       const take = !!o.draft && chosen(o.id);
       s = { title: take ? o.draft!.title : o.title, content: take ? o.draft!.content : o.content, type: o.type, nodeId: o.nodeId, status: 'Confirmed', reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, version: o.version + (take ? 1 : 0) };
-    } else if ((o.status === 'Proposed' || o.status === 'Needs Review') && chosen(o.id)) {
+    } else if (o.status === 'Proposed' && chosen(o.id)) {
       s = { title: o.title, content: o.content, type: o.type, nodeId: o.nodeId, status: 'Confirmed', reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, version: o.version };
     }
     if (s && inForce(s, nowMs)) out.set(o.id, toItem(o, s));
@@ -235,15 +240,20 @@ export const customRange = (fromDay: string, toDay: string): { a: string; b: str
 /** the days the date fields offer: today (the latest allowed) and the first day of this Jalali month */
 export const compareDays = (now: Date): { today: string; monthStart: string; weekAgo: string } => ({ today: tehranDay(now), monthStart: jalaliMonthStart(now), weekAgo: addDays(tehranDay(now), -7) });
 
-/** when approvals happened (a proposal accepted, a status made Confirmed, a confirmed creation), newest first, one per minute */
+/** when approvals happened (a proposal accepted, a status made Confirmed, a confirmed creation), newest first, one per burst */
 export function approvalMoments(changes: ContextChange[], limit = 8, objects: Array<Pick<ContextObject, 'id' | 'status'>> = []): string[] {
   // an edit of knowledge that is confirmed now is an approval too (a «ویرایش تأییدشده»); a draft of something not confirmed is not
   const confirmed = new Set(objects.filter((o) => o.status === 'Confirmed').map((o) => o.id));
   const at = changes
     .filter((c) => !c.objectId.startsWith('node:') && !c.objectId.startsWith('metric:') && (c.kind === 'proposal_accepted' || ((c.kind === 'status_changed' || c.kind === 'created') && (c.after as { status?: string } | undefined)?.status === 'Confirmed') || (c.kind === 'edited' && c.toVersion > c.fromVersion && confirmed.has(c.objectId))))
     .map((c) => c.at).sort().reverse();
+  // a burst (several approvals less than a minute apart, «تأیید همه») is ONE moment, named by its FIRST approval: «آخرین تأیید»
+  // compares from just before it, so the whole burst is in the comparison (named by its last one, it showed only the last approval)
   const out: string[] = [];
-  for (const t of at) if (!out.length || Math.abs(new Date(out[out.length - 1]).getTime() - new Date(t).getTime()) > 60_000) out.push(t);
+  for (const t of at) {
+    if (out.length && new Date(out[out.length - 1]).getTime() - new Date(t).getTime() <= 60_000) out[out.length - 1] = t;
+    else out.push(t);
+  }
   return out.slice(0, limit);
 }
 

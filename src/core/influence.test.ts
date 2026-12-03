@@ -74,6 +74,6 @@ test('aboutSentence: one plain sentence — kind, place, reach, and only when it
   assert.equal(aboutSentence({ type: 'Decision', status: 'Confirmed', reach: 'global' }, 'قیمت'), 'تصمیمی در «قیمت»؛ همه‌جا به کار می‌رود.');
   assert.equal(aboutSentence({ type: 'Fact', status: 'Proposed' }, 'مخاطب'), 'واقعیتی در «مخاطب» که هنوز تأیید نشده.');
   assert.equal(aboutSentence({ type: 'Fact', status: 'Confirmed', assumption: true }, 'مخاطب'), 'فرضی در «مخاطب» که هنوز واقعیت نیست.');
-  assert.equal(aboutSentence({ type: 'Fact', status: 'Confirmed' }, 'مخاطب', { review: true }), 'واقعیتی در «مخاطب» که نیاز به بازبینی دارد.');
+  assert.equal(aboutSentence({ type: 'Fact', status: 'Confirmed' }, 'مخاطب', { review: true }), 'واقعیتی در «مخاطب» که قدیمی است.');
   assert.equal(aboutSentence({ type: 'Fact', status: 'Confirmed' }, ''), 'واقعیتی.');
 });

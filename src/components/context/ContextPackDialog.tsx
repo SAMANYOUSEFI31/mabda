@@ -54,7 +54,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
-          <Button variant="secondary" iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن پاسخ</Button>
+          <Button variant="secondary" iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>
           <Button variant="primary" iconStart={copied ? 'Check' : 'Copy'} disabled={!pack} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
         </>
       }
@@ -66,7 +66,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
           <div className="flex flex-wrap items-center gap-inline-sm">
             <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(pack.markdown))} واژه</Badge>
             <Badge intent="neutral" icon={false}>{formatNumber(pack.chars)} نویسه</Badge>
-            <Badge icon={false}>{formatNumber(pack.counts.confirmed)} واقعیت تأییدشده</Badge>
+            <Badge icon={false}>{formatNumber(pack.counts.confirmed)} حقیقت</Badge>
             {pack.counts.proposed > 0 && <Caution>{formatNumber(pack.counts.proposed)} پیشنهادی (تأییدنشده)</Caution>}
             {pack.counts.gaps > 0 && <Caution>{formatNumber(pack.counts.gaps)} جای خالی</Caution>}
             {pack.counts.guardrails > 0 && <Badge intent="neutral" icon={false}>{formatNumber(pack.counts.guardrails)} خط قرمز</Badge>}

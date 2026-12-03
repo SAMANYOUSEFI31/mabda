@@ -37,7 +37,12 @@ test('an expired item is not written into the document; a stale one (Needs Revie
     objects: [o({ id: 'x', title: 'منقضی', validUntil: '2026-12-01' }), o({ id: 'y', title: 'نیازمند بازبینی', status: 'Needs Review' })],
   });
   assert.doesNotMatch(md, /منقضی/);
-  assert.match(md, /نیازمند بازبینی/);
+  assert.match(md, /_تصمیم، قدیمی، /);
+  // with the one «قدیمی» (decisionGraph.needsReview): a confirmed truth whose base changed says it; a marked one accepted since does not
+  const both = [o({ id: 'a', title: 'الف' }), o({ id: 'b', title: 'ب', status: 'Needs Review' })];
+  const md2 = contextToMarkdown({ nodes: DEFAULT_TREE_NODES, nodeId: 'business', objects: both, reviews: new Set(['a']) });
+  assert.match(md2, /## الف\n\n_[^_]*، قدیمی، /);
+  assert.match(md2, /## ب\n\n_[^_]*، تأییدشده، /);
 });
 
 test('empty leaf says so instead of leaving a bare heading', () => {

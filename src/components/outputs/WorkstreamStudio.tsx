@@ -365,7 +365,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                   trigger={<IconButton icon="Ellipsis" label="بیشتر دربارهٔ این خروجی" size="sm" />}
                   items={[
                     { label: 'کپی دانش', icon: 'Copy', onSelect: () => onOpenPack({ specId: currentSpec.id, deliverableId: currentDeliverableSpec.id, title: currentDeliverableSpec.title }) },
-                    { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: onOpenImport },
+                    { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: onOpenImport },
                     { label: moreOpen ? 'بستن جزئیات اجرا' : 'جزئیات اجرا (حالت، معیارها)', icon: 'Settings', onSelect: () => setMoreOpen((v) => !v) },
                   ]}
                 />
@@ -436,7 +436,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                 <div className="flex flex-col justify-between gap-inline-md border-t border-border-subtle pt-inset-lg sm:flex-row sm:items-center">
                   <p className="body-sm text-text-subtle">دانش این خروجی را کپی کن و در هر ابزاری بچسبان؛ جوابش را برگردان تا کنار بقیه بماند.</p>
                   <div className="flex flex-wrap items-center gap-inline-sm">
-                    <Button variant="secondary" size="lg" iconStart="FolderInput" onClick={onOpenImport}>وارد کردن پاسخ</Button>
+                    <Button variant="secondary" size="lg" iconStart="FolderInput" onClick={onOpenImport}>وارد کردن متن</Button>
                     <Button variant="primary" size="lg" iconStart="Copy" disabled={lock.locked} onClick={() => onOpenPack({ specId: currentSpec.id, deliverableId: currentDeliverableSpec.id, title: currentDeliverableSpec.title })}>کپی دانش</Button>
                   </div>
                 </div>

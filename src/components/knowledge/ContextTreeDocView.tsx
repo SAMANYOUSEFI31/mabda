@@ -11,6 +11,8 @@ import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
+import { reviewReason } from '../../core/decisionGraph';
+import type { ReviewNeed } from '../../core/decisionGraph';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
 import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
@@ -41,6 +43,8 @@ interface ContextTreeDocViewProps {
   relationships?: ContextRelationship[];
   /** objects whose dependency changed (the «قدیمی» counter of a sub-section) */
   staleIds?: Set<string>;
+  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the marker and the margin say what Home and «فکر» say */
+  reviews?: Map<string, ReviewNeed>;
   nodes: TreeNode[];
   /** the section we are «inside» (null = the whole tree); the parent keeps it in history so the back button works */
   focusId?: string | null;
@@ -125,7 +129,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const marginFor = (obj: ContextObject) => {
     const reach = obj.reach ?? (obj.type === 'Constraint' ? 'global' : 'position');
     const notes: React.ReactNode[] = [];
-    if (obj.status === 'Needs Review') notes.push(<MarginNote key="s" icon="Clock">چیزی که این به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.</MarginNote>);
+    const need = props.reviews?.get(obj.id);
+    // the reason is the one every place gives (decisionGraph.reviewReason): what changed under it, or why it was marked by hand
+    if (need && (obj.status === 'Confirmed' || obj.status === 'Needs Review')) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
+    else if (!props.reviews && obj.status === 'Needs Review') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
@@ -141,14 +148,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
     const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
-    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها قدیمی است.</MarginNote>);
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   const card = (obj: ContextObject) => {
-    const state = displayState(obj, conflictWith);
+    const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
     const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
     return (
@@ -193,7 +200,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         <div className="mb-section-head border-b border-border-subtle pb-inset-sm">
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
-            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">{node.label}</h3>
+            {/* the title opens its section, at every width: on a phone «رفتن به بخش» folds into «⋯», and the section's own page is where
+                «افزودن زیربخش» is a visible step (audit 1405/09/13: testers do not open «⋯»). A real button in the heading, so the
+                heading stays the section's name and the jump target */}
+            <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">
+              {!focused && props.onFocus
+                ? <button type="button" className="mb-section-head__go" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>{node.label}<Icon name="ChevronLeft" size="sm" className="mb-section-head__go-icon" /></button>
+                : node.label}
+            </h3>
             {node.description && <span className="body-sm hidden text-text-subtle sm:inline">({node.description})</span>}
           </div>
           <div className="mb-section-head__actions">
@@ -201,7 +215,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 under every section (34 times in the full sample), two rows of the same buttons per section (root-cause audit, blind
                 spot 4: a step that is the same on every item and used now and then belongs once, in the item's «⋯») */}
             {/* a scoped add: it says WHAT it adds (this list is truth) and opens locked to it, on this section (docs/ux/decisions.md §۲) */}
-            <span className="mb-section-head__wide">
+            {/* the section the page is about (focused) shows its main add on a phone too: its head is there ONCE, so the action is not
+                repeated per section (the reason it folds into «⋯» in the long tree) — one rule: a role's main action is visible once */}
+            <span className={cx('mb-section-head__wide', focused && 'mb-section-head__wide--page')}>
             <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>
             {!focused && props.onFocus && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" aria-label={`رفتن به بخش ${node.label}`} onClick={() => props.onFocus!(node.id)}>رفتن به بخش</Button>}
             </span>
@@ -225,7 +241,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word, and the
                 // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
                 { divider: true, heading: 'افزودن' },
-                ...(narrow ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
+                ...(narrow && !focused ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
@@ -249,7 +265,12 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
             <p className="body-sm text-text-subtle">هنوز چیزی در این شاخه نیست.</p>
-            <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
+            <span className="flex flex-wrap items-center gap-inline-xs">
+              {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
+                  from 768 the head shows it) */}
+              {!focused && <Button variant="ghost" size="sm" iconStart="Plus" className="md:hidden" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>}
+              <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>
+            </span>
           </div>
         ) : (
           <>
@@ -327,7 +348,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
         )}
 
         {focused
-          ? (kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, (id) => props.openCounts?.get(id)?.thoughts ?? 0, props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />)
+          ? (
+            // the section the page is about is where its structure is built: «زیربخش» is a visible step under its sub-sections, at
+            // every width (it was the 10th row of «⋯», unreachable without knowing it is there). The long tree keeps it in «⋯» only
+            <div className="flex flex-col gap-stack-sm">
+              {kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, (id) => props.openCounts?.get(id)?.thoughts ?? 0, props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />}
+              <div><Button variant="ghost" size="sm" iconStart="FolderPlus" onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button></div>
+            </div>
+          )
           : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
       </section>
     );

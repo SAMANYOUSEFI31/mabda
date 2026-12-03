@@ -91,6 +91,15 @@ test('samples, Proposed and Needs Review never come as fact — each is left out
   assert.ok(!forced.markdown.includes('s_1@') && !forced.markdown.includes('p_1@'));
 });
 
+test('«قدیمی» is the one definition (decisionGraph.needsReview): a truth whose base changed is not fact; one marked and accepted is', () => {
+  const objects = [...base().objects, o('n_1', { status: 'Needs Review', title: 'علامت‌خورده و پذیرفته' })];
+  // f_price rests on something that changed; n_1 was marked and then «هنوز درست است»: the review map is the one truth
+  const r = buildAiRequest(base({ objects, reviews: new Set(['f_price']) }));
+  assert.ok(!r.markdown.includes('f_price@'), 'a stale truth never comes as fact');
+  assert.match(r.excluded.find((e) => e.id === 'f_price')!.why, /^قدیمی؛/);
+  assert.ok(r.markdown.includes('n_1@'), 'an accepted mark is truth again');
+});
+
 test('scope: an object outside it is left out as «scope»; constraints and global decisions always come', () => {
   const r = buildAiRequest(base({ scopeNodeId: 'audience' }));
   assert.ok(r.included.some((i) => i.id === 'f_aud'));

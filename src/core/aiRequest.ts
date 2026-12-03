@@ -8,7 +8,8 @@
  * What goes into the data (docs/spine.md):
  *  • always: Constraints in force and Decisions that reach everywhere (`reach: global`)
  *  • the rest: ranked with BM25 (retrieval.ts) over the request, the scope node and the facets, until the budget is full
- *  • never: samples, Proposed / Needs Review as fact, expired or overridden objects, objects outside the scope
+ *  • never: samples, Proposed / «قدیمی» as fact (the one definition, decisionGraph.needsReview, via `reviews`), expired or
+ *    overridden objects, objects outside the scope
  *  • assumptions travel apart, in their own section with the rule; rejected options are listed so they are not proposed again
  * Every object that was left out comes back with its reason, and the user can add it by hand.
  */
@@ -162,6 +163,9 @@ export interface AiRequestInput {
   gaps?: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>>;
   /** objects the user added by hand from the «left out» list */
   extraIds?: string[];
+  /** the truths that need a look («قدیمی»: decisionGraph.needsReview, the one definition the tree, Home and «فکر» use). Absent =
+   *  the stored status alone (old callers). A truth marked and then accepted is truth again; one whose base changed is not fact here */
+  reviews?: { has: (id: string) => boolean };
   /** explicitly selected, open Thoughts; separate from Truth documents */
   thoughts?: Array<{ id: string; kind: ThoughtKind | null; text: string; nodeId: string }>;
   /** change_review: only this object's changes */
@@ -245,9 +249,11 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const excluded: ExcludedItem[] = [];
   const itemTokens = (o: ContextObject) => estimateTokens(renderDoc(o, path(o.nodeId)));
   const inPickedSub = (o: ContextObject) => scope.picked.some((p) => p !== o.nodeId && subtreeIds(nodes, p).includes(o.nodeId));
+  const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   const whyOf = (o: ContextObject, reason: ExcludeReason): string => {
     if (reason === 'scope' || reason === 'child' || reason === 'expired' || reason === 'overridden') return leftWhy(reason, o, nodes, { overriddenByTitle: input.objects.find((x) => x.id === standing.get(o.id)?.overriddenBy)?.title });
-    return reason === 'unconfirmed' ? 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست' : EXCLUDE_REASON_FA[reason];
+    if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ چیزی که به آن تکیه دارد عوض شده. اول در «فکر» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
+    return EXCLUDE_REASON_FA[reason];
   };
   const leave = (o: ContextObject, reason: ExcludeReason) => excluded.push({ id: o.id, type: o.type, title: o.title, nodeLabel: path(o.nodeId), reason, tokens: itemTokens(o), canAdd: ADDABLE.has(reason), why: whyOf(o, reason) });
 
@@ -259,7 +265,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (st.origin === 'expired') leave(o, 'expired');
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');
-    else if (o.status !== 'Confirmed') leave(o, 'unconfirmed');
+    else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
     else if (facetSet.size && o.type !== 'Constraint' && !isAssumption(o) && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
     else candidates.push(o);

@@ -345,7 +345,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const facetsFinal = () => { const f = facetDraft.replace(/\s+/g, ' ').trim().slice(0, 40); return f && !facets.includes(f) && facets.length < 8 ? [...facets, f] : facets; };
   const partners = useMemo(() => conflictPartners(allObjects, conflicts), [allObjects, conflicts]);
   const conflictWith = object ? partners.get(object.id) : undefined;
-  const shownState = object ? displayState(object, partners) : 'truth';
+  const shownState = object ? displayState(object, partners, { has: (id) => !!reviewNeed && id === object.id }) : 'truth';
   const knownFacets = useMemo(() => [...new Set(allObjects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [allObjects]);
 
   // editing the TEXT of confirmed knowledge: the user chooses — keep it as a draft (nothing downstream sees it) or replace the text now.

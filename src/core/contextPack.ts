@@ -34,6 +34,9 @@ export interface PackInput {
   targetNodeIds?: string[];
   facets?: string[];
   statuses?: Array<'Proposed' | 'Needs Review'>;
+  /** the truths that need a look («قدیمی»: decisionGraph.needsReview, the ONE definition the tree, Home and «فکر» use). Absent = the
+   *  stored status alone. «Needs Review» in `statuses` means exactly these: never presented as confirmed fact */
+  reviews?: { has: (id: string) => boolean };
   includeAssumptions?: boolean;
   /** a saved pack: the sub-sections of the picked sections are read too (src/core/packScope.ts) */
   withChildren?: boolean;
@@ -77,7 +80,10 @@ export function buildContextPack(input: PackInput): ContextPack {
   // a working assumption is a thought of «فکر» (decisions.md §۵۸) and has no dimensions: it comes by its section and its own switch,
   // so a pack that picked dimensions still carries the assumptions of its sections when the switch is on
   const facetOk = (o: ContextObject) => !facetSet.size || !!o.assumption || (o.facets ?? []).some((f) => facetSet.has(f));
-  const statusOk = (o: ContextObject) => o.status === 'Confirmed' || extra.has(o.status) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
+  const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
+  // the state the tree shows: a truth whose base changed is «قدیمی» (with the Needs Review switch), one marked and accepted is truth
+  const stateOf = (o: ContextObject): string => stale(o) ? 'Needs Review' : o.status === 'Needs Review' ? 'Confirmed' : o.status;
+  const statusOk = (o: ContextObject) => stateOf(o) === 'Confirmed' || extra.has(stateOf(o)) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
   const assumptionOk = (o: ContextObject) => input.includeAssumptions !== false || !o.assumption;
   const relevant = input.objects.filter((o) => inForce(o) && facetOk(o) && statusOk(o) && assumptionOk(o));
   // guardrails: Constraints in force at the target (spec / picked sections); for the whole-tree pack only the ones that hold from the top
@@ -88,8 +94,8 @@ export function buildContextPack(input: PackInput): ContextPack {
 
   // an assumption is neither knowledge nor merely «proposed»: it has its own section and rule
   const assumptions = relevant.filter((o) => isAssumption(o));
-  const confirmed = relevant.filter((o) => o.status === 'Confirmed' && !o.assumption);
-  const proposed = relevant.filter((o) => o.status !== 'Confirmed' && !o.assumption);
+  const confirmed = relevant.filter((o) => stateOf(o) === 'Confirmed' && !o.assumption);
+  const proposed = relevant.filter((o) => stateOf(o) !== 'Confirmed' && !o.assumption);
   const rejected = rejectedOptions(relevant);
   const path = (id: string) => ancestorIds(nodes, id).reverse().map((n) => nodes.find((x) => x.id === n)?.label ?? n).join(' ‹ ');
   const group = (list: ContextObject[]) => {
@@ -126,7 +132,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   if (proposed.length) parts.push(`## پیشنهادی — تأییدنشده (واقعیت نیست)\n${group(proposed)}`);
   if (assumptions.length) parts.push([`## فرض‌های فعال، تأییدنشده (واقعیت نیست)`, ASSUMPTION_RULE, '', group(assumptions)].join('\n'));
   if (rejected.length) parts.push([`## گزینه‌های بررسی‌شده و ردشده`, REJECTED_RULE, '', ...rejected.map((r) => `- «${r.title}» (در تصمیم «${r.objectTitle}»): ${r.reason}`)].join('\n'));
-  const metricsSection = input.metrics ? metricsPackSection(input.metrics.metrics, input.metrics.measurements, relevant.filter((o) => o.status === 'Confirmed'), input.metrics.changes, now, relevant) : null;
+  const metricsSection = input.metrics ? metricsPackSection(input.metrics.metrics, input.metrics.measurements, relevant.filter((o) => stateOf(o) === 'Confirmed'), input.metrics.changes, now, relevant) : null;
   if (metricsSection) parts.push(metricsSection);
   if (gaps.length) {
     parts.push(['## جاهای خالی (Gap)', 'پیش از ساخت خروجی، این‌ها را از کاربر بپرس یا در خروجی صریح بگو که فرض‌اند:', ...gaps.map((g) => `- ${g.status === 'missing' ? 'ثبت‌نشده' : 'مبهم'}: **${g.label}** — ${g.question}`)].join('\n'));
@@ -140,8 +146,8 @@ export function buildContextPack(input: PackInput): ContextPack {
     ...guardObjects.map((o): ExplainItem => ({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), group: 'guardrail', from: fromText(o, scope, nodes), editable: true, ...(o.validUntil ? { note: `معتبر تا ${o.validUntil}` } : {}) })),
     ...relevant.filter((o) => !guardIds.has(o.id)).map((o): ExplainItem => ({
       id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId),
-      group: isAssumption(o) ? 'assumption' : o.status !== 'Confirmed' ? 'unconfirmed' : o.type === 'Decision' ? 'decision' : 'fact',
-      from: fromText(o, scope, nodes), ...(o.status !== 'Confirmed' && !isAssumption(o) ? { note: o.status === 'Proposed' ? 'پیشنهادی' : 'نیازمند بررسی' } : {}),
+      group: isAssumption(o) ? 'assumption' : stateOf(o) !== 'Confirmed' ? 'unconfirmed' : o.type === 'Decision' ? 'decision' : 'fact',
+      from: fromText(o, scope, nodes), ...(stateOf(o) !== 'Confirmed' && !isAssumption(o) ? { note: o.status === 'Proposed' ? 'پیشنهادی' : 'قدیمی' } : {}),
     })),
   ];
   const included = new Set([...relevant.map((o) => o.id), ...guardObjects.map((o) => o.id)]);

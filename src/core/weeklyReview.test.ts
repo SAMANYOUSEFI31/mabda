@@ -47,7 +47,7 @@ test('readiness per workstream is the deterministic engine result; outputsUsing 
 });
 
 test('1B-3.1: the summary counts every kind of work in the review: due items answered and numbers recorded too', () => {
-  assert.equal(weeklySummaryText({ accepted: 0, due: 0, numbers: 0, outputs: 0 }), 'این هفته چیزی را عوض نکردی؛ همه‌چیز همان‌طور ماند.');
+  assert.equal(weeklySummaryText({ accepted: 0, due: 0, numbers: 0, outputs: 0 }), 'در این بازبینی چیزی را عوض نکردی؛ همه‌چیز همان‌طور ماند.');
   const due = weeklySummaryText({ accepted: 0, due: 2, numbers: 0, outputs: 0 });
   assert.ok(!due.includes('عوض نکردی'), 'before: answering due items alone said «nothing changed»');
   assert.match(due, /۲ سررسید/);

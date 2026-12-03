@@ -3599,17 +3599,22 @@
     "name": "برچسب دکمه ≤ ۳ واژه (بازشونده ≤ ۶)",
     "cases": [
      {
-      "id": "src/app/home/HomePage.tsx:119 نوشتن اولین فکر",
+      "id": "src/app/home/HomePage.tsx:65 تغییرهای ۷ روز اخیر",
+      "outcome": "right",
+      "note": "4"
+     },
+     {
+      "id": "src/app/home/HomePage.tsx:110 نوشتن اولین فکر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/app/home/HomePage.tsx:123 سند به یادداشت‌ها",
+      "id": "src/app/home/HomePage.tsx:114 سند به یادداشت‌ها",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/app/home/HomePage.tsx:126 چند سؤال",
+      "id": "src/app/home/HomePage.tsx:117 چند سؤال",
       "outcome": "right",
       "note": "2"
      },
@@ -4119,7 +4124,7 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:221 وارد کردن پاسخ",
+      "id": "src/components/context/AiRequestDialog.tsx:221 وارد کردن متن",
       "outcome": "right",
       "note": "2"
      },
@@ -4169,7 +4174,7 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/ContextPackDialog.tsx:57 وارد کردن پاسخ",
+      "id": "src/components/context/ContextPackDialog.tsx:57 وارد کردن متن",
       "outcome": "right",
       "note": "2"
      },
@@ -4274,7 +4279,7 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:357 در « »",
+      "id": "src/components/context/ImportAnswerDialog.tsx:366 در « »",
       "outcome": "right",
       "note": "1"
      },
@@ -4349,92 +4354,67 @@
       "note": "1"
      },
      {
-      "id": "src/components/home/AttentionPanel.tsx:77 تغییرهای ۷ روز اخیر",
-      "outcome": "miss",
-      "note": "4"
-     },
-     {
-      "id": "src/components/home/AttentionPanel.tsx:78 بازبینی هفتگی",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/home/AttentionPanel.tsx:90 باز کردن",
+      "id": "src/components/home/AttentionPanel.tsx:48 باز کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/AttentionPanel.tsx:91 بدون تغییر بپذیر",
+      "id": "src/components/home/AttentionPanel.tsx:62 باز کردن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/AttentionPanel.tsx:76 باز کردن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/AttentionPanel.tsx:91 باز کردن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/DueItems.tsx:84 هنوز زود است",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/AttentionPanel.tsx:110 باز کردن",
+      "id": "src/components/home/DueItems.tsx:89 افزودن نتیجه",
       "outcome": "right",
-      "note": "1"
+      "note": "2"
      },
      {
-      "id": "src/components/home/AttentionPanel.tsx:124 باز کردن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/AttentionPanel.tsx:138 باز کردن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/AttentionPanel.tsx:152 باز کردن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/AttentionPanel.tsx:177 افزودن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/DueItems.tsx:83 هنوز زود است",
+      "id": "src/components/home/DueItems.tsx:90 هنوز زود است",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/DueItems.tsx:88 افزودن نتیجه",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/home/DueItems.tsx:89 هنوز زود است",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/home/HomeSections.tsx:72 کمتر",
+      "id": "src/components/home/HomeSections.tsx:77 کمتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:72 ${formatNumber(items.length - FIRST)} مورد دیگر",
+      "id": "src/components/home/HomeSections.tsx:77 ${formatNumber(items.length - FIRST)} مورد دیگر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:115 همهٔ فکرها",
+      "id": "src/components/home/HomeSections.tsx:120 همهٔ فکرها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:129 جزئیات بیشتر",
+      "id": "src/components/home/HomeSections.tsx:134 جزئیات بیشتر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:140 دیدن یادداشت‌ها",
+      "id": "src/components/home/HomeSections.tsx:145 دیدن یادداشت‌ها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:148 رفتن به فکرها",
+      "id": "src/components/home/HomeSections.tsx:153 رفتن به فکرها",
       "outcome": "right",
       "note": "3"
      },
@@ -4474,67 +4454,72 @@
       "note": "3"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:85 قبلی",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:86 جمع‌بندی",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:86 دیدم؛ بعدی",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:89 از اول",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:89 بازبینی تمام شد",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:79 رفتن به فکر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:108 باز کردن",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:97 قبلی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:123 پذیرفتن همه ( )",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:98 جمع‌بندی",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:98 دیدم؛ بعدی",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:129 باز کردن",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:101 از اول",
       "outcome": "right",
-      "note": "1"
+      "note": "2"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:130 بدون تغییر بپذیر",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:101 بازبینی تمام شد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:151 باز کردن",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:120 باز کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:152 تأیید",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:167 تأیید همه",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:135 پذیرفتن همه ( )",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/WeeklyReviewDialog.tsx:192 برگشت به عددها",
+      "id": "src/components/home/WeeklyReviewDialog.tsx:141 باز کردن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:142 بدون تغییر بپذیر",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:166 باز کردن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:167 تأیید",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:182 تأیید همه",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/home/WeeklyReviewDialog.tsx:207 برگشت به عددها",
       "outcome": "right",
       "note": "3"
      },
@@ -4604,9 +4589,9 @@
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ChangesPanel.tsx:40 مقایسهٔ دو لحظه",
+      "id": "src/components/knowledge/ChangesPanel.tsx:40 مقایسهٔ حقیقت",
       "outcome": "right",
-      "note": "3"
+      "note": "2"
      },
      {
       "id": "src/components/knowledge/ChangesPanel.tsx:41 بستن",
@@ -4764,107 +4749,117 @@
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:96 فیلترها (${formatNumber(activeFilters)})",
+      "id": "src/components/knowledge/ContextTableView.tsx:99 فیلترها (${formatNumber(activeFilters)})",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:96 فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:99 فیلترها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:102 نمایش ${formatNumber(filteredObjects.length)} مورد",
+      "id": "src/components/knowledge/ContextTableView.tsx:105 نمایش ${formatNumber(filteredObjects.length)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:103 پاک‌کردن فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:106 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:163 پاک‌کردن فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:166 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:200 ویرایش",
+      "id": "src/components/knowledge/ContextTableView.tsx:203 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:205 افزودن حقیقت",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:221 افزودن حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:206 رفتن به بخش",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:222 رفتن به بخش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:252 یادداشت‌ها",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:271 افزودن حقیقت",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:272 یادداشت‌ها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:263 چیز این‌جا به کار می‌رود",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:284 چیز این‌جا به کار می‌رود",
       "outcome": "miss",
       "note": "5"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:271 فقط چند مورد",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:292 فقط چند مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:271 همهٔ ${formatNumber(established.length)} مورد",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:292 همهٔ ${formatNumber(established.length)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:285 فکر باز",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:306 فکر باز",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:286 منتظر تو",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:307 منتظر تو",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:287 یادداشت‌ها ( )",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:308 یادداشت‌ها ( )",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:310 حذف نمونه‌ها",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:331 حذف نمونه‌ها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:341 بستن",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:356 افزودن زیربخش",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:369 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:341 تاریخچهٔ کامل",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:369 تاریخچهٔ کامل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:359 از بالا به اینجا می‌رسد ( )",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:387 از بالا به اینجا می‌رسد ( )",
       "outcome": "right",
       "note": "5"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:380 بخش اصلی تازه",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:408 بخش اصلی تازه",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:423 فهرست",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:451 فهرست",
       "outcome": "right",
       "note": "1"
      },
@@ -4964,7 +4959,7 @@
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/DocWorkspace.tsx:71 باز کردن پیشنهادها",
+      "id": "src/components/knowledge/DocWorkspace.tsx:73 باز کردن پیشنهادها",
       "outcome": "right",
       "note": "2"
      },
@@ -5159,37 +5154,37 @@
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:67 آوردن یا بردن دانش",
+      "id": "src/components/knowledge/ProposalInbox.tsx:69 آوردن یا بردن دانش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:159 برداشتن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:165 برداشتن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:159 افزودن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:165 افزودن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:163 جایگزینی",
+      "id": "src/components/knowledge/ProposalInbox.tsx:169 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:164 تأیید",
+      "id": "src/components/knowledge/ProposalInbox.tsx:170 تأیید",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:165 ویرایش",
+      "id": "src/components/knowledge/ProposalInbox.tsx:171 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:166 رد",
+      "id": "src/components/knowledge/ProposalInbox.tsx:172 رد",
       "outcome": "right",
       "note": "1"
      },
@@ -5369,7 +5364,7 @@
       "note": "3"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:439 وارد کردن پاسخ",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:439 وارد کردن متن",
       "outcome": "right",
       "note": "2"
      },
@@ -5589,7 +5584,7 @@
       "note": "1"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:149 آماده‌سازی بسته",
+      "id": "src/components/structure/QuickStartDialog.tsx:149 ثبت جواب‌ها",
       "outcome": "right",
       "note": "2"
      },
@@ -5789,97 +5784,97 @@
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:201 پاک‌کردن فیلترها",
+      "id": "src/components/thinking/ThinkingSpace.tsx:205 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:206 نمایش ${formatNumber(shownCount)} مورد",
+      "id": "src/components/thinking/ThinkingSpace.tsx:210 نمایش ${formatNumber(shownCount)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:206 پاک‌کردن فیلترها",
+      "id": "src/components/thinking/ThinkingSpace.tsx:210 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:222 پاک‌کردن فیلترها",
+      "id": "src/components/thinking/ThinkingSpace.tsx:226 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:227 افزودن فکر",
+      "id": "src/components/thinking/ThinkingSpace.tsx:231 افزودن فکر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:228 پاک‌کردن فیلترها",
+      "id": "src/components/thinking/ThinkingSpace.tsx:232 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:234 پیش‌نمایش تأیید",
+      "id": "src/components/thinking/ThinkingSpace.tsx:238 پیش‌نمایش تأیید",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:262 جایگزینی",
+      "id": "src/components/thinking/ThinkingSpace.tsx:266 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:264 ویرایش",
+      "id": "src/components/thinking/ThinkingSpace.tsx:268 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:265 رد",
+      "id": "src/components/thinking/ThinkingSpace.tsx:269 رد",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:282 هنوز درست است",
+      "id": "src/components/thinking/ThinkingSpace.tsx:287 هنوز درست است",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:283 ویرایش",
+      "id": "src/components/thinking/ThinkingSpace.tsx:288 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:301 ترکیب",
+      "id": "src/components/thinking/ThinkingSpace.tsx:306 ترکیب",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:301 ساخت فکر ترکیبی",
+      "id": "src/components/thinking/ThinkingSpace.tsx:306 ساخت فکر ترکیبی",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:302 ابزار دیگر",
+      "id": "src/components/thinking/ThinkingSpace.tsx:307 ابزار دیگر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:302 درخواست برای ابزار دیگر",
+      "id": "src/components/thinking/ThinkingSpace.tsx:307 درخواست برای ابزار دیگر",
       "outcome": "miss",
       "note": "4"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:333 حقیقتِ این بخش، برای مرجع ( )",
+      "id": "src/components/thinking/ThinkingSpace.tsx:338 حقیقتِ این بخش، برای مرجع ( )",
       "outcome": "right",
       "note": "5"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:362 انصراف",
+      "id": "src/components/thinking/ThinkingSpace.tsx:367 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:362 ساخت فکر تازه",
+      "id": "src/components/thinking/ThinkingSpace.tsx:367 ساخت فکر تازه",
       "outcome": "right",
       "note": "3"
      },
@@ -6104,11 +6099,11 @@
       "note": "1"
      }
     ],
-    "score": 99.30139720558883,
+    "score": 99.4,
     "right": 494,
-    "miss": 7,
+    "miss": 6,
     "false": 0,
-    "n": 501
+    "n": 500
    },
    {
     "name": "نگهبان توکن‌ها (check:design)",
@@ -6125,7 +6120,7 @@
     "n": 1
    }
   ],
-  "score": 99.31640625
+  "score": 99.41291585127202
  },
  {
   "code": "B9",
@@ -13185,6 +13180,23 @@
     "name": "دور چهارم: رقم و واحد، است و نیست",
     "cases": [
      {
+      "id": "چرا تخفیف نمی‌دهیم | چرا تخفیف می‌دهیم (دو پرسش بی علامت (چرا))",
+      "outcome": "right"
+     },
+     {
+      "id": "آیا جمعه‌ها باز نیستیم | آیا جمعه‌ها باز هستیم (دو پرسش بی علامت (آیا))",
+      "outcome": "right"
+     },
+     {
+      "id": "چطور اجاره ۱۸ میلیون شد | چطور اجاره ۲۲ میلیون شد (پرسش بی علامت با عدد)",
+      "outcome": "right"
+     },
+     {
+      "id": "هنوز تخفیف نمی‌دهیم | هنوز تخفیف می‌دهیم (همان جمله، گفته و انکار)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «هنوز تخفیف نمی‌دهیم» و دیگری «هنوز تخفیف می‌دهیم»."
+     },
+     {
       "id": "۱۸ میلیون تومان | 22 میلیون تومان (رقم فارسی و لاتین)",
       "outcome": "right",
       "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون تومان» در برابر «۲۲ میلیون تومان»."
@@ -13289,14 +13301,14 @@
       "outcome": "miss"
      }
     ],
-    "score": 91.66666666666667,
-    "right": 20,
+    "score": 92.85714285714286,
+    "right": 24,
     "miss": 4,
     "false": 0,
-    "n": 24
+    "n": 28
    }
   ],
-  "score": 95.25316455696202
+  "score": 95.37037037037037
  },
  {
   "code": "B11",

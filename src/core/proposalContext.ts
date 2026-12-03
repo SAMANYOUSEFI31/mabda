@@ -40,7 +40,7 @@ export function proposalContext(proposal: ContextObject, objects: ContextObject[
 /**
  * The PROVABLE contradictions a proposal brings: the rule engine's pairs (one number said two ways, a sentence said and denied, a
  * red line), from the same list «تناقض‌ها» shows. A model's verdict is not proof, so it is not said here. Shown on the card, where
- * the proposal is approved (decisions.md §۷۰); having none is never said as «no contradiction» (gate 2).
+ * the proposal is approved (decisions.md §۷۱); having none is never said as «no contradiction» (gate 2).
  */
 export function proposalConflicts(proposal: Pick<ContextObject, 'id'>, contradictions: readonly Contradiction[]): Array<{ other: ContextObject; reason: string }> {
   return contradictions

@@ -27,18 +27,24 @@ export interface WeeklyReviewData {
   due: { assumptions: Thought[]; decisions: ContextObject[] };
   /** how many items the three sections hold in total (what the review is about) */
   total: number;
+  /** where «what changed» starts (reviewWindowStart): the review says this day, never «this week», since it is rarely exactly a week */
+  from: string;
+  /** never reviewed yet: `from` is the day the space was made */
+  fromStart: boolean;
 }
 
 /**
  * where «what changed» starts: the last review itself (nothing seen in it comes back, nothing after it is missed), or, before
- * the first review, the start of the Tehran day a week ago (calendar days, not a sliding 7×24 h window)
+ * the first review, the day the space was made (`since`): a first review ten days in showed only the last seven and said «nothing
+ * changed» about the first days' work. Without either, the start of the Tehran day a week ago (calendar days, not 7×24 h)
  */
-export function reviewWindowStart(lastAt: string | null | undefined, now: Date = new Date()): string {
-  return lastAt ?? tehranDayStart(addDays(tehranDay(now), -DEFAULT_DAYS));
+export function reviewWindowStart(lastAt: string | null | undefined, now: Date = new Date(), since?: string | null): string {
+  return lastAt ?? (since ? tehranDayStart(tehranDay(since)) : tehranDayStart(addDays(tehranDay(now), -DEFAULT_DAYS)));
 }
 
-export function buildWeeklyReview(input: { objects: ContextObject[]; thoughts?: Thought[]; relationships: ContextRelationship[]; changes: ContextChange[]; deliverables: GeneratedDeliverable[]; now?: Date; nodes?: TreeNode[]; lastReviewAt?: string | null }): WeeklyReviewData {
-  const digest = buildChangeDigest({ changes: input.changes, objects: input.objects, relationships: input.relationships, deliverables: input.deliverables, nodes: input.nodes, now: input.now, days: DEFAULT_DAYS, since: reviewWindowStart(input.lastReviewAt, input.now ?? new Date()) });
+export function buildWeeklyReview(input: { objects: ContextObject[]; thoughts?: Thought[]; relationships: ContextRelationship[]; changes: ContextChange[]; deliverables: GeneratedDeliverable[]; now?: Date; nodes?: TreeNode[]; lastReviewAt?: string | null; /** when the space was made */ since?: string | null }): WeeklyReviewData {
+  const from = reviewWindowStart(input.lastReviewAt, input.now ?? new Date(), input.since);
+  const digest = buildChangeDigest({ changes: input.changes, objects: input.objects, relationships: input.relationships, deliverables: input.deliverables, nodes: input.nodes, now: input.now, days: DEFAULT_DAYS, since: from });
   const byId = new Map(input.objects.map((o) => [o.id, o]));
   const reviews = [...needsReview(input.objects, input.relationships, input.changes)]
     .filter(([id]) => byId.has(id))
@@ -50,7 +56,7 @@ export function buildWeeklyReview(input: { objects: ContextObject[]; thoughts?: 
   const structure = Object.fromEntries([...(ordered?.below ?? [])].map(([id, b]) => [id, b.length]));
   const now = input.now ?? new Date();
   const due = { assumptions: assumptionsDue(input.thoughts ?? [], now), decisions: decisionsDue(input.objects, input.changes, now) };
-  return { digest, reviews, waiting, structure, due, total: digest.total + reviews.length + waiting.ready.length + waiting.blocked.length + waiting.concurrent.length + due.assumptions.length + due.decisions.length };
+  return { from, fromStart: !input.lastReviewAt && !!input.since, digest, reviews, waiting, structure, due, total: digest.total + reviews.length + waiting.ready.length + waiting.blocked.length + waiting.concurrent.length + due.assumptions.length + due.decisions.length };
 }
 
 /**
@@ -95,7 +101,7 @@ export function weeklySummaryText(done: { accepted: number; due: number; numbers
     done.due ? `به ${formatNumber(done.due)} سررسید جواب دادی` : '',
     done.numbers ? `${formatNumber(done.numbers)} عدد ثبت کردی` : '',
   ].filter(Boolean);
-  if (!parts.length) return 'این هفته چیزی را عوض نکردی؛ همه‌چیز همان‌طور ماند.';
+  if (!parts.length) return 'در این بازبینی چیزی را عوض نکردی؛ همه‌چیز همان‌طور ماند.';
   const list = parts.length > 1 ? `${parts.slice(0, -1).join('، ')} و ${parts[parts.length - 1]}` : parts[0];
   return `در این بازبینی ${list}.${done.accepted && done.outputs ? ` چون این موارد را تأیید کردی، ${formatNumber(done.outputs)} خروجی تو از آن‌ها استفاده می‌کنند.` : ''}`;
 }

@@ -48,7 +48,7 @@ export type SearchGroups = Record<SearchKind, SearchHit[]>;
 export interface SearchCommand { id: string; title: string; keywords?: string[]; /** a command registered from outside (`registerPaletteCommand`) carries its own action */ run?: () => void }
 /** the shortcuts of the palette; the UI binds each id to an action */
 export const COMMANDS: SearchCommand[] = [
-  { id: 'compare', title: 'مقایسهٔ حقیقت در دو لحظه', keywords: ['چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
+  { id: 'compare', title: 'مقایسهٔ حقیقت', keywords: ['دو لحظه', 'چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
   { id: 'thought', title: 'افزودن فکر', keywords: ['فکر تازه', 'ایده', 'سؤال', 'فرض', 'تصمیم باز', 'یادداشت', 'فکر خام', 'فوری', 'Ctrl+J'] },
   { id: 'go-thinking', title: 'رفتن به فکر', keywords: ['فضای فکر', 'فکرها', 'پیشنهاد', 'منتظر', 'ایده', 'سؤال'] },
   { id: 'go-thinking-canvas', title: 'رفتن به بوم فکر', keywords: ['فکر', 'بوم', 'آزاد', 'تابلو', 'چیدن'] },
@@ -98,6 +98,8 @@ export function buildSearchIndex(input: {
   files?: Array<Pick<StoredFile, 'id' | 'name' | 'nodeId' | 'summary'>>;
   /** the app's unresolved contradictions (displayState.conflictPartners) */
   conflicts?: Contradiction[];
+  /** the one «قدیمی» (decisionGraph.needsReview), so a result says what the tree says */
+  reviews?: { has: (id: string) => boolean };
 }): SearchIndex {
   const labels = new Map(input.nodes.map((n) => [n.id, n.label]));
   const label = (id: string) => labels.get(id) ?? id;
@@ -109,7 +111,7 @@ export function buildSearchIndex(input: {
   const partners = conflictPartners(input.objects, input.conflicts);
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
-    const state = displayState(o, partners);
+    const state = displayState(o, partners, input.reviews);
     const sub = [TYPE_FA[o.type], state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
     raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state });
   }

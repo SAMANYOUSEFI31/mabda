@@ -30,9 +30,9 @@ const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingNoteId' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'focusNotes' | 'goFocus' | 'handleAddNote' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleExtractNote' | 'handleProcessFile' | 'handleSplitNote' | 'handleUpdateNote' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'setIsMemoryOpen' | 'setIsPacksOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'askDeleteNote' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingNoteId' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'focusNotes' | 'goFocus' | 'handleAddNote' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleExtractNote' | 'handleProcessFile' | 'handleSplitNote' | 'handleUpdateNote' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'setIsMemoryOpen' | 'setIsPacksOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, deliverables, extractingNoteId, filesOpen, setFilesOpen, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, quota, renderCanvas, reviewIdSet, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsMemoryOpen, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contradictions, currentWorkspace, data, deliverables, extractingNoteId, filesOpen, setFilesOpen, focusNodeId, focusNotes, goFocus, handleAddNote, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleExtractNote, handleProcessFile, handleSplitNote, handleUpdateNote, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, quota, renderCanvas, reviewIdSet, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, setIsMemoryOpen, setIsPacksOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -42,10 +42,10 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
   //     counts the section alone;
   //   - a closed «زیربخش‌ها» card (its insides are hidden): the whole sub-tree
   const [ownCounts, treeCounts] = useMemo(() => {
-    const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined });
+    const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: reviewIdSet });
     const of = (own: boolean) => new Map<string, SectionCounts>(nodes.map((n) => { const c = count(n.id, own); return [n.id, { thoughts: thoughtTotal(c), waiting: c.waiting }]; }));
     return [of(true), of(false)];
-  }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions]);
+  }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions, reviewIdSet]);
   // the files are an occasional task (§۵۴ ۱۴): a side panel from «⋯ › فایل‌ها», not a tail under every section
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
   const axis = useViewAxis(contextViewMode, VIEW_ORDER);
@@ -119,6 +119,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                 objects={workspaceContexts}
                 relationships={data.relationships}
                 approvals={approvals}
+                reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
                 empty={<EmptyState title="هنوز حقیقتی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
                 onOpenSuggestions={() => openThinkingSpace()}
@@ -135,6 +136,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onOpenAssets={() => setActiveTab('assets')}
               relationships={data.relationships ?? []}
               staleIds={reviewIdSet}
+              reviews={reviewNeeds}
               openCounts={treeCounts}
               focusId={focusNodeId}
               onFocus={goFocus}
@@ -171,6 +173,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
             <PageSuspense><ContextTableView
                 objects={workspaceContexts}
                 conflicts={contradictions}
+                reviews={reviewIdSet}
                 nodes={nodes}
                 onSelectObject={(obj) => openContext(obj)}
                 samples={data.samples ?? []}

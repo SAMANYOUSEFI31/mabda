@@ -69,7 +69,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       trigger={<Button variant="ghost" size="sm" iconEnd="ChevronDown">آوردن یا بردن دانش</Button>}
       items={[
         { label: 'کپی کل دانش', icon: 'Copy', onSelect: onOpenPack },
-        { label: 'وارد کردن پاسخ', icon: 'FolderInput', onSelect: onOpenImport },
+        { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: onOpenImport },
         { label: importLabel(managedEnabled), icon: 'FolderInput', onSelect: onOpenMemory },
       ]}
     />
@@ -129,7 +129,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   {ctx.sameTitle && (
                     <p className="body-sm text-text-subtle">با همین عنوان این را هم داری: <span className="text-text-default">{ctx.sameTitle.content.length > 140 ? `${ctx.sameTitle.content.slice(0, 140)}…` : ctx.sameTitle.content}</span></p>
                   )}
-                  {/* what approving it would contradict, by the rule's own evidence, where she decides (decisions.md §۷۰) */}
+                  {/* what approving it would contradict, by the rule's own evidence, where she decides (decisions.md §۷۱) */}
                   {proposalConflicts(o, conflicts ?? []).map(({ other, reason }) => (
                     <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
                   ))}
