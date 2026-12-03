@@ -95,9 +95,11 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
             actions={started ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
             more={[
               { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
-              { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },
-              { divider: true },
-              { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows', onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
+              ...(workspaceContexts.length > 0 ? [
+                { label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) },
+                { divider: true as const },
+                { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows' as const, onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
+              ] : []),
             ]}
           />
           {pendingExternalWorkspace === wid && <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default p-inset-md">

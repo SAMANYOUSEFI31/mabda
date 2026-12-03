@@ -11,7 +11,7 @@
  */
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
-import { reachOf } from './effectiveContext';
+import { overrideProblem, reachOf } from './effectiveContext';
 import { isValidKnowledge } from './validity';
 
 export interface GovernanceInput { objects: ContextObject[]; nodes?: TreeNode[]; relationships?: ContextRelationship[]; now?: Date | string | number }
@@ -29,7 +29,7 @@ export function governanceOf(input: GovernanceInput): (a: ContextObject, b: Cont
   for (const r of input.relationships ?? []) {
     if (r.type !== 'overrides') continue;
     const by = byId.get(r.sourceId), target = byId.get(r.targetId);
-    if (!by || !target || !isValidKnowledge(by, now) || by.nodeId === target.nodeId || !chain(by.nodeId).has(target.nodeId)) continue;
+    if (!by || !target || !isValidKnowledge(by, now) || overrideProblem(by, target, nodes)) continue;
     offIn.set(target.id, [...(offIn.get(target.id) ?? []), by.nodeId]);
   }
   /** is `o` in force at section `nodeId`? */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Repo } from './repo.ts';
 import { openDatabase } from './database.ts';
 import { purgeImpact, purgeObject } from './removal.ts';
-import { cleanProps } from '../../src/core/activity.ts';
+import { cleanProps, uiLabel } from '../../src/core/activity.ts';
 import type { Workspace } from '../../src/types/index.ts';
 
 const U = 'u1';
@@ -30,8 +30,10 @@ test('erased for good: a card number written in a truth, its edit, a note line a
   assert.ok(all.includes('خط بی‌خطر'), 'the rest of the note stays');
 });
 
-test('the activity record keeps a dialog title without the person\'s words: quoted parts and what follows «:», «—», «·» or «،»', () => {
-  assert.deepEqual(cleanProps({ title: 'حذف دائمی «شمارهٔ کارت ۶۰۳۷»' }), { title: 'حذف دائمی …' });
-  assert.deepEqual(cleanProps({ title: 'سند: برنامهٔ مالی' }), { title: 'سند' });
-  assert.deepEqual(cleanProps({ title: 'گفتگوی متمرکز، برنامهٔ مالی' }), { title: 'گفتگوی متمرکز' });
+test('the activity record rejects personal dialog titles and only keeps fixed dialog keys; historical labels stay scrubbed', () => {
+  assert.equal(cleanProps({ title: 'حذف دائمی «شمارهٔ کارت ۶۰۳۷»' }), undefined);
+  assert.deepEqual(cleanProps({ dialogKey: 'truth', title: 'حذف دائمی «شمارهٔ کارت ۶۰۳۷»' }), { dialogKey: 'truth' });
+  assert.equal(uiLabel('حذف دائمی «شمارهٔ کارت ۶۰۳۷»'), 'حذف دائمی …');
+  assert.equal(uiLabel('سند: برنامهٔ مالی'), 'سند');
+  assert.equal(uiLabel('گفتگوی متمرکز، برنامهٔ مالی'), 'گفتگوی متمرکز');
 });

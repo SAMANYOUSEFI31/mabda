@@ -208,6 +208,7 @@ export function NodePicker({ open, onClose, anchor, title, description, onCreate
   const [parent, setParent] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => { if (!open) { setCreating(false); setError(''); } }, [open]);
   const pick = (v: string) => { body.onPick(v); onClose(); anchor?.current?.focus(); };
   const start = onCreate ? (label: string) => { setCreating(true); setName(label); setParent(body.nodes.some((n) => n.id === body.value) ? body.value : ''); setError(''); } : undefined;
   const create = async () => {

@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { monitorsDue } from '../../core/metrics';
 import { MX } from '../../core/metricsText';
-import { Dialog } from '../../ui';
+import { Button, Dialog } from '../../ui';
 import { MetricQuickEntry } from '../../components/metrics/MetricQuickEntry';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -37,7 +37,7 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
     /></Deferred>
     {/* «ثبت عددها»: the row «عدد N حقیقت پایش‌شده هنوز ثبت نشده» opens exactly those fields (decisions.md §۷۴: the batch entry of the
         removed weekly review, now where the need is said). Recorded, it closes; a pasted table with unread lines stays open */}
-    <Dialog open={monitorsOpen} onClose={busy ? undefined : close} dirty={dirty} size="md" activityKey="numbers" title="ثبت عددها" description={MX.thisWeekHint}>
+    <Dialog open={monitorsOpen} onClose={busy ? undefined : close} dirty={dirty} size="md" activityKey="numbers" title="ثبت عددها" description={MX.thisWeekHint} footer={<Button variant="ghost" disabled={busy} data-cancel onClick={close}>بستن</Button>}>
       {monitorsOpen && <MetricQuickEntry
         heading={false}
         metrics={due}
