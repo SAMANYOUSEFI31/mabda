@@ -45,6 +45,8 @@ interface WorkstreamStudioProps {
   onOpenSpecEditor: (spec?: WorkstreamSpec) => void;
   /** Gap ambiguity verdicts from the decision layer, per object version */
   judgments: AmbiguityMap;
+  /** the ONE «قدیمی» (decisionGraph.needsReview): readiness reads it, as Home and the packs do */
+  reviews?: { has: (id: string) => boolean };
   onJudge: (objectIds: string[]) => Promise<void>;
   /** «ذخیره به‌عنوان قالب» for the user's own workstream */
   onSaveTemplate?: (spec: WorkstreamSpec) => void;
@@ -73,6 +75,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
   onSelectSpecId: externalOnSelectSpecId,
   onOpenSpecEditor,
   judgments,
+  reviews,
   onJudge,
   onSaveTemplate,
   stale,
@@ -128,7 +131,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
     orderedDeliverables[0];
   const isCustomSpec = !LIBRARY.some((s) => s.id === currentSpec.id);
 
-  const readiness = calculateReadinessAndGaps(currentSpec, allContextObjects, [], judgments);
+  const readiness = calculateReadinessAndGaps(currentSpec, allContextObjects, [], judgments, Date.now(), reviews);
 
   // Gap ambiguity: ask the decision layer once per object version (cached on the server)
   const judgeRequested = useRef<Set<string>>(new Set());
