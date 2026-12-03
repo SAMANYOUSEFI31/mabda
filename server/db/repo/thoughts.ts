@@ -10,7 +10,8 @@ import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-import { jaccard, normalizeFa, titleTokens } from '../../../src/core/contextEngine.ts';
+import { normalizeFa } from '../../../src/core/contextEngine.ts';
+import { lineOrigins } from '../../../src/core/noteEdits.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
 
@@ -99,15 +100,15 @@ export const thoughtsMethods = {
   /**
    * Note lines ↔ Thoughts (docs/spine.md → «یادداشت ماده است، فکر هویت دارد»). A note line is matched to a Thought in this order:
    *   1. the same line with the same text (or the same text moved to another line) — nothing changes except where it sits;
-   *   2. an EDITED line: an open, unconverted Thought of this note whose anchor (its line, its original words) is close to the new
-   *      line — the same line and ≥ 25% shared words (≥ 15% when the line keeps its kind and the note its number of thoughts),
-   *      or ≥ 50% shared words anywhere — is REVISED (same id; a purely cosmetic
-   *      change records no revision), never duplicated;
+   *   2. an EDITED line: a line the save changed IN PLACE (the line diff of the note before and after: a hunk replacing as many
+   *      lines as it adds, between unchanged neighbours; src/core/noteEdits.ts) — its open Thought is REVISED (same id; a purely
+   *      cosmetic change records no revision; its history shows before and after), never duplicated. No shared-word threshold:
+   *      until 1405/09/13 a 15/25/50% word overlap re-pointed a Thought to another line's text (likeness acting on identity);
    *   3. a resolved (converted) Thought that matches the same way is left alone: editing the note neither changes it nor makes a twin;
    *   4. only a line that matches nothing makes a new Thought.
    * A Thought whose line is gone stays OPEN (it is the user's) with `sourceState = 'line_deleted'`; it is never closed or erased in silence.
    */
-  syncNoteThoughts(this: Repo, s: Scope, note: Note, deterministicIds = false): void {
+  syncNoteThoughts(this: Repo, s: Scope, note: Note, deterministicIds = false, before?: string): void {
     const current = this.db.prepare('SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ? AND source_note_id = ? ORDER BY source_line,id').all(s.workspaceId, s.userId, note.id) as Array<Record<string, unknown>>;
     const anchored = current.filter((t) => t.source_line !== null).map((r) => rowToThought(r));
     const used = new Set<string>();
@@ -117,23 +118,15 @@ export const thoughtsMethods = {
         ?? anchored.find((t) => !used.has(t.id) && t.sourceLineKey === p.item.hash);
       if (hit) { used.add(hit.id); p.thought = hit; }
     }
-    const words = (x: string) => titleTokens(x);
-    const sameCount = pairs.length === anchored.filter((t) => t.status !== 'resolved').length;
-    for (const p of pairs) { // 2 & 3. an edited line
+    // the note as it was: without it (a new, imported or restored note) only the exact match above pairs a line
+    const edits = before === undefined ? new Map<number, number>() : lineOrigins(before, note.content);
+    for (const p of pairs) { // 2 & 3. a thought whose first line was kept or edited in place (its text changed)
       if (p.thought) continue;
-      let best: { t: Thought; sim: number; gap: number } | undefined;
-      for (const t of anchored) {
-        if (used.has(t.id)) continue;
-        const sim = Math.max(jaccard(words(p.item.text), words(t.sourceQuote ?? t.text)), jaccard(words(p.item.text), words(t.text)));
-        const near = t.sourceLine === p.item.line;
-        // a short line edited in place: when the note keeps its number of thoughts, the same line with the same kind and ~one shared
-        // word in a few («قیمت اشتراک ماهانه» → «قیمت پلن سالانه») is still that thought; the threshold drops to 15%
-        const inPlace = near && sameCount && t.kind === p.item.kind;
-        if (!((inPlace && sim >= 0.15) || (near && sim >= 0.25) || sim >= 0.5)) continue;
-        const gap = Math.abs((t.sourceLine ?? 0) - p.item.line);
-        if (!best || sim > best.sim || (sim === best.sim && gap < best.gap)) best = { t, sim, gap };
-      }
-      if (best) { used.add(best.t.id); p.thought = best.t; p.edited = true; }
+      const was = edits.get(p.item.line);
+      if (was === undefined) continue;
+      const t = anchored.find((x) => !used.has(x.id) && x.sourceLine === was && x.sourceState !== 'line_deleted');
+      if (!t) continue;
+      used.add(t.id); p.thought = t; p.edited = true;
     }
     const at = now();
     for (const p of pairs) {

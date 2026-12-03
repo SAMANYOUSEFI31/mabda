@@ -890,17 +890,21 @@ test('walkthrough الف: an idea, a spelling fix, then a changed meaning — on
   assert.equal(repo.listThoughts(s).length, 1);
 });
 
-test('an edited line moves with its Thought; a line that matches nothing is a new Thought; two identical lines stay two', () => {
+test('a moved line keeps its Thought; a line moved AND edited is a new Thought (the old one stays, «خط حذف شد»); two identical lines stay two', () => {
   const { repo, s } = fresh();
   const note = repo.createNote(s, 'offer', '[ایده] قیمت اشتراک\n[سؤال] ارسال چطور باشد؟');
   const a = repo.listThoughts(s).find((t) => t.kind === 'idea')!;
   const b = repo.listThoughts(s).find((t) => t.kind === 'question')!;
-  repo.updateNote(s, note.id, '[سؤال] ارسال چطور باشد؟\nیک خط بی‌نشان\n[ایده] قیمت اشتراک ماهانه'); // lines moved AND one edited
+  repo.updateNote(s, note.id, '[سؤال] ارسال چطور باشد؟\nیک خط بی‌نشان\n[ایده] قیمت اشتراک'); // moved only
+  assert.deepEqual(repo.listThoughts(s).map((t) => t.id).sort(), [a.id, b.id].sort());
+  // moved AND edited: which line it was is not provable from the edit (1405/09/13: a 50% word overlap used to re-point it)
+  repo.updateNote(s, note.id, '[ایده] قیمت اشتراک ماهانه\n[سؤال] ارسال چطور باشد؟\nیک خط بی‌نشان');
   const all = repo.listThoughts(s);
-  assert.deepEqual(all.map((t) => t.id).sort(), [a.id, b.id].sort());
-  assert.equal(all.find((t) => t.id === a.id)!.text, 'قیمت اشتراک ماهانه');
-  repo.updateNote(s, note.id, '[سؤال] ارسال چطور باشد؟\n[ایده] قیمت اشتراک ماهانه\n[ایده] کاملاً چیز دیگری دربارهٔ ویدیو');
-  assert.equal(repo.listThoughts(s).length, 3, 'unrelated words = a new Thought');
+  assert.equal(all.length, 3);
+  assert.equal(repo.getThought(s, a.id)!.text, 'قیمت اشتراک', 'never changed in silence');
+  assert.equal(repo.getThought(s, a.id)!.sourceState, 'line_deleted');
+  repo.updateNote(s, note.id, '[ایده] قیمت اشتراک ماهانه\n[سؤال] ارسال چطور باشد؟\n[ایده] کاملاً چیز دیگری دربارهٔ ویدیو');
+  assert.equal(repo.listThoughts(s).length, 4, 'a plain line turned into an idea = a new Thought');
   const twin = repo.createNote(s, 'offer', '[ایده] تکراری\n[ایده] تکراری');
   assert.equal(repo.listThoughts(s).filter((t) => t.sourceNoteId === twin.id).length, 2);
 });
