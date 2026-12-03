@@ -52,8 +52,8 @@ test('pairsToJudge skips pairs with a fresh answer or a user resolution; a chang
 });
 
 test('unresolvedContradictions: rule conflicts + semantic conflicts for the current versions; resolved or edited pairs are not shown', () => {
-  const a = o('a', { title: 'قیمت اشتراک', content: 'قیمت ۴ میلیون تومان', nodeId: 'offer' });
-  const b = o('b', { title: 'قیمت اشتراک', content: 'قیمت ۶ میلیون تومان', nodeId: 'offer' });
+  const a = o('a', { type: 'Constraint', title: 'تخفیف', content: 'تخفیف نداریم', nodeId: 'offer' });
+  const b = o('b', { title: 'جشنواره', content: '۲۰٪ تخفیف داریم', nodeId: 'offer' });
   const rule = unresolvedContradictions([a, b], []);
   assert.deepEqual(rule.map((c) => c.source), ['rule']);
   assert.equal(unresolvedContradictions([a, b], [{ key: pairKey('a', 'b'), aVersion: 1, bVersion: 1, conflict: true, reason: 'x', resolution: 'kept:a' }]).length, 0, 'resolved');

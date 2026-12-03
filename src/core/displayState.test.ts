@@ -9,7 +9,7 @@ const obj = (id: string, content: string, extra: Partial<ContextObject> = {}): C
 } as ContextObject);
 
 test('the contradiction engine overrides the stored status, everywhere the same', () => {
-  const a = obj('a', 'اجارهٔ ماهانه ۲۲ میلیون تومان است.'), b = obj('b', 'اجارهٔ ماهانه ۱۸ میلیون تومان است.');
+  const a = obj('a', 'تخفیف می‌دهیم.', { title: 'نوروز' }), b = obj('b', 'تخفیف نمی‌دهیم.', { type: 'Constraint', title: 'تخفیف' });
   const p = conflictPartners([a, b]);
   assert.equal(displayState(a, p), 'conflict');
   assert.equal(p.get('b')?.[0]?.id, 'a');
@@ -24,10 +24,11 @@ test('stored statuses map to the dot names; past wins over a conflict', () => {
 });
 
 test('three claims that differ: each one names BOTH others, not only the first found', () => {
-  const a = obj('a', 'اجارهٔ ماهانه ۱۵ میلیون تومان است.'), b = obj('b', 'اجارهٔ ماهانه ۱۸ میلیون تومان است.'), c = obj('c', 'اجارهٔ ماهانه ۲۰ میلیون تومان است.');
+  // a red line broken twice: the red line names both; each break names the red line
+  const a = obj('a', 'شب‌ها کار نمی‌کنم.', { type: 'Constraint' }), b = obj('b', 'شب‌ها کار می‌کنم.'), c = obj('c', 'شب‌ها کار می‌کنم.');
   const p = conflictPartners([a, b, c]);
   assert.deepEqual(p.get('a')?.map((o) => o.id).sort(), ['b', 'c']);
-  assert.deepEqual(p.get('c')?.map((o) => o.id).sort(), ['a', 'b']);
+  assert.deepEqual(p.get('c')?.map((o) => o.id).sort(), ['a']);
   assert.equal(rivalsPhrase(p.get('a')!), 'با «اجارهٔ ماهانه» و ۱ مورد دیگر');
   assert.equal(rivalsPhrase(p.get('a')!, 'اجارهٔ ماهانه'), 'با ۲ «اجارهٔ ماهانه» دیگر', 'the same title: not a name that points at itself');
   assert.equal(rivalsPhrase([b], 'اجارهٔ ماهانه'), 'با یک «اجارهٔ ماهانه» دیگر');

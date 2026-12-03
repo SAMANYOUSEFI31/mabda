@@ -11,14 +11,14 @@ const obj = (id: string, content: string, nodeId = 'n'): ContextObject => ({
 } as ContextObject);
 const pair = (a: ContextObject, b: ContextObject): Contradiction => ({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason: 'r', suggestedResolution: '' });
 
-test('three rents that differ: the engine gives three pairs, and they are ONE group of three', () => {
-  const objs = [obj('a', 'اجارهٔ ماهانه ۱۵ میلیون تومان است.'), obj('b', 'اجارهٔ ماهانه ۱۸ میلیون تومان است.'), obj('c', 'اجارهٔ ماهانه ۲۰ میلیون تومان است.')];
+test('a red line broken in two places: the engine gives two pairs, and they are ONE group of three', () => {
+  const objs = [{ ...obj('a', 'تخفیف نمی‌دهیم'), type: 'Constraint' } as ContextObject, { ...obj('b', '۱۰٪ تخفیف می‌دهیم'), title: 'نوروز' }, { ...obj('c', 'تخفیف می‌دهیم'), title: 'یلدا' }];
   const pairs = detectContradictions(objs);
-  assert.equal(pairs.length, 3);
+  assert.equal(pairs.length, 2);
   const groups = contradictionGroups(pairs);
   assert.equal(groups.length, 1);
   assert.deepEqual(groups[0].members.map((o) => o.id).sort(), ['a', 'b', 'c']);
-  // keeping one settles exactly its two pairs; the third (b against c) goes with them because both step aside
+  // keeping the red line settles both of its pairs
   assert.equal(pairsOf(groups[0], 'a').length, 2);
 });
 

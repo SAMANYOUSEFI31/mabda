@@ -7,6 +7,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   valueClaim,
+  sameQuantity,
   getAncestorNodeIds,
   calculateReadinessAndGaps,
   detectContradictions,
@@ -151,14 +152,12 @@ test('extractQuantities reads Persian digits, multipliers and units', () => {
   assert.deepEqual(q.map((x) => [x.cls, x.value]), [['money', 4_000_000], ['percent', 10], ['duration', 30 * 24]]); // time is one class, in hours
 });
 
-test('detectContradictions finds a real price conflict on the same topic, but not on different topics', () => {
+test('two facts are never set against each other, even the same sentence with two prices (1405/09/13, §۷۲: meaning, not form)', () => {
   const a = obj({ id: 'a', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۴ میلیون تومان است.' });
   const b = obj({ id: 'b', title: 'قیمت بسته پایه', content: 'قیمت بسته پایه ۲ میلیون تومان است.' });
-  assert.equal(detectContradictions([a, b]).length, 1);
-  const c = obj({ id: 'c', title: 'مدت دوره', content: 'دوره ۳۰ روز است و قیمت ۲ میلیون تومان.' });
-  assert.equal(detectContradictions([a, c]).length, 0);
-  const same = obj({ id: 'd', title: 'قیمت بسته پایه', content: '۴ میلیون تومان' });
-  assert.equal(detectContradictions([a, same]).length, 0);
+  assert.equal(detectContradictions([a, b]).length, 0);
+  // the same claim with another number is still known as such: the inbox's «جای … را می‌گیرد» and an answer's «به‌روزرسانی» read it
+  assert.equal(valueClaim(a.title, a.content)?.key, valueClaim(b.title, b.content)?.key);
 });
 
 test('slot binding: an explicit slotKey fills exactly its item; title matching is for legacy objects only', () => {
@@ -197,11 +196,11 @@ test('readiness judges validity at the given `now`, not the wall clock (CORE-05)
 });
 
 test('durations in different units are one class: «۲۴ ساعت» = «۱ روز», «۲۴ ساعت» ≠ «۳ روز»; «۴ هفته» ≈ «یک ماه» (algorithm review #3)', () => {
-  const t = (id: string, content: string) => obj({ id, title: 'زمان پاسخ به پیام', content });
-  assert.equal(detectContradictions([t('a', 'پاسخ ظرف ۲۴ ساعت'), t('b', 'پاسخ ظرف ۳ روز')]).length, 1);
-  assert.equal(detectContradictions([t('a', 'پاسخ ظرف ۲۴ ساعت'), t('b', 'پاسخ ظرف ۱ روز')]).length, 0);
-  assert.equal(detectContradictions([t('a', 'تحویل ۴ هفته'), t('b', 'تحویل ۱ ماه')]).length, 0, 'a month is not exactly four weeks; the same claim');
-  assert.equal(detectContradictions([t('a', 'تحویل ۳۰ روز'), t('b', 'تحویل ۴۵ روز')]).length, 1);
+  const q = (content: string) => valueClaim('زمان پاسخ به پیام', content)!.amount;
+  assert.equal(sameQuantity(q('پاسخ ظرف ۲۴ ساعت'), q('پاسخ ظرف ۳ روز')), false);
+  assert.equal(sameQuantity(q('پاسخ ظرف ۲۴ ساعت'), q('پاسخ ظرف ۱ روز')), true);
+  assert.equal(sameQuantity(q('تحویل ۴ هفته'), q('تحویل ۱ ماه')), true, 'a month is not exactly four weeks; the same claim');
+  assert.equal(sameQuantity(q('تحویل ۳۰ روز'), q('تحویل ۴۵ روز')), false);
 });
 
 test('a sentence that refuses the discount does not «define» one: «حتی تخفیف ۱۰٪ هم نمی‌دهیم» agrees with «تخفیف نداریم» (algorithm review #3)', () => {
@@ -256,23 +255,23 @@ test('CORE-13: gaps follow their dependencies through any chain, stably; a cycle
 
 // 1405/09/12: «the same claim» is the same words in the same order (the sameStatement rule); role words, the title, «بعضی» and bounds count
 test('the claim key keeps who, to whom and which: «من/ما»، «از/به»، «این/آن» are part of it, nothing is sorted', () => {
-  const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
-  const none = (a: ContextObject, b: ContextObject) => assert.equal(detectContradictions([a, b]).length, 0, `${a.content} | ${b.content}`);
-  const one = (a: ContextObject, b: ContextObject) => assert.equal(detectContradictions([a, b]).length, 1, `${a.content} | ${b.content}`);
-  none(o('a', 'سهم من', '۲۰ میلیون تومان'), o('b', 'سهم ما', '۱۰۰ میلیون تومان'));
-  none(o('a', 'هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان'), o('b', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان'));
-  none(o('a', 'طلب', 'علی از سارا طلب دارد'), o('b', 'طلب', 'سارا از علی طلب ندارد'));
-  none(o('a', 'قیمت', 'قیمت این مدل ۲ میلیون تومان'), o('b', 'قیمت', 'قیمت آن مدل ۳ میلیون تومان'));
-  one(o('a', 'سهم من', 'سهم من ۲۰ میلیون تومان است'), o('b', 'سهم من', '۲۵ میلیون تومان'));
-  one(o('a', 'وام', 'وام نمی‌گیرم'), o('b', 'وام', 'وام می‌گیرم'));
+  const key = (title: string, content: string) => valueClaim(title, content)?.key;
+  const differ = (a: [string, string], b: [string, string]) => assert.notEqual(key(...a), key(...b), `${a[1]} | ${b[1]}`);
+  differ(['سهم من', '۲۰ میلیون تومان'], ['سهم ما', '۱۰۰ میلیون تومان']);
+  differ(['هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان'], ['هزینه ارسال', 'به تهران ۸۰ هزار تومان']);
+  differ(['قیمت', 'قیمت این مدل ۲ میلیون تومان'], ['قیمت', 'قیمت آن مدل ۳ میلیون تومان']);
+  assert.equal(key('سهم من', 'سهم من ۲۰ میلیون تومان است'), key('سهم من', '۲۵ میلیون تومان'), 'the title said again in the text');
 });
 
-test('the title is part of a claim when it adds a word; a red line holds wherever it governs', () => {
+test('a red line holds wherever it governs when its verb names the person; in the third person only under the same title', () => {
   const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
-  assert.equal(detectContradictions([o('a', 'سارا', 'قهوه نمی‌خورد'), o('b', 'علی', 'قهوه می‌خورد')]).length, 0, 'the subject is in the title');
-  assert.equal(detectContradictions([o('a', 'سفر', 'قهوه نمی‌خورم'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 0, 'two scopes');
-  assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 1, 'an unscoped «I never» meets any «I do»');
-  assert.equal(detectContradictions([o('a', 'مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'), o('b', 'کمپین', '۵۰٪ تخفیف داریم')]).length, 1, 'a red line\'s title is its name');
+  assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم', 'Constraint'), o('b', 'صبحانه', 'قهوه می‌خورم')]).length, 1, '«I never» meets any «I do» it governs');
+  assert.equal(detectContradictions([o('a', 'مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'), o('b', 'کمپین', '۵۰٪ تخفیف داریم')]).length, 1, 'a red line\'s title is its name; «never» covers any amount');
+  assert.equal(detectContradictions([o('a', 'سارا', 'قهوه نمی‌خورد', 'Constraint'), o('b', 'علی', 'قهوه می‌خورد')]).length, 0, 'the subject is in the title');
+  assert.equal(detectContradictions([o('a', 'بچه‌ها', 'شیرینی نمی‌خورند', 'Constraint'), o('b', 'بچه‌ها', 'شیرینی می‌خورند')]).length, 1, 'the same subject');
+  assert.equal(detectContradictions([o('a', 'تخفیف', 'تخفیف ۵۰٪ نمی‌دهیم', 'Constraint'), o('b', 'کمپین', 'تخفیف ۵۰٪ می‌دهیم')]).length, 1, 'a red line with an amount: that amount');
+  assert.equal(detectContradictions([o('a', 'تخفیف', 'تخفیف ۵۰٪ نمی‌دهیم', 'Constraint'), o('b', 'کمپین', 'تخفیف ۱۰٪ می‌دهیم')]).length, 0, 'not another one');
+  assert.equal(detectContradictions([o('a', 'قهوه', 'قهوه نمی‌خورم'), o('b', 'قهوه', 'قهوه می‌خورم')]).length, 0, 'two facts: never (B10 round 5)');
 });
 
 test('«بعضی/گاهی» and a bound on the amount are never a point claim', () => {
@@ -283,13 +282,13 @@ test('«بعضی/گاهی» and a bound on the amount are never a point claim', 
   assert.equal(valueClaim('حداقل سفارش', '۲ میلیون تومان')?.text, '۲ میلیون تومان', 'a bound in the NAME of the thing is not a bound on the amount');
 });
 
-test('«است / نیست»: the copula said and denied is a conflict only with every other word the same, in the same place', () => {
-  const o = (id: string, title: string, content: string) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
-  for (const [a, b] of [['ارسال رایگان است', 'ارسال رایگان نیست'], ['ارسال رایگان هست', 'ارسال رایگان نیست'], ['پرداخت قسطی ممکن است.', 'پرداخت قسطی ممکن نمی‌باشد.']]) {
-    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 1, `${a} | ${b}`);
+test('«است / نیست»: a red line\'s copula denied, said in the same place with every other word the same', () => {
+  const o = (id: string, title: string, content: string, type = 'Fact') => ({ id, workspaceId: 'w', nodeId: 'n', type, status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
+  for (const [a, b] of [['ارسال رایگان نیست', 'ارسال رایگان است'], ['ارسال رایگان نیست', 'ارسال رایگان هست'], ['پرداخت قسطی ممکن نمی‌باشد.', 'پرداخت قسطی ممکن است.']]) {
+    assert.equal(detectContradictions([o('a', 'x', a, 'Constraint'), o('b', 'x', b)]).length, 1, `${a} | ${b}`);
+    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 0, `two facts: ${a} | ${b}`);
   }
-  for (const [a, b] of [['ارسال رایگان برای تهران است', 'ارسال رایگان برای شیراز نیست'], ['ارسال رایگان است', 'ارسال رایگان همیشه نیست'], ['گران است ولی بد نیست', 'گران نیست'], ['ارسال رایگان است', 'ارسال رایگان نیست مگر بالای ۵۰۰ هزار تومان'], ['ارسال رایگان است و ما تخفیف می‌دهیم', 'ارسال رایگان نیست']]) {
-    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
+  for (const [a, b] of [['ارسال رایگان برای شیراز نیست', 'ارسال رایگان برای تهران است'], ['ارسال رایگان همیشه نیست', 'ارسال رایگان است'], ['گران نیست', 'گران است ولی بد نیست'], ['ارسال رایگان نیست مگر بالای ۵۰۰ هزار تومان', 'ارسال رایگان است'], ['ارسال رایگان نیست', 'ارسال رایگان است و ما تخفیف می‌دهیم']]) {
+    assert.equal(detectContradictions([o('a', 'x', a, 'Constraint'), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
   }
-  assert.equal(detectContradictions([o('a', 'سارا', 'قهوه‌خور است'), o('b', 'علی', 'قهوه‌خور نیست')]).length, 0, 'the copula is third person: only the same scope meets');
 });

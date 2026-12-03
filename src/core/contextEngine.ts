@@ -254,7 +254,7 @@ const UNIT_CLASS: Record<string, { cls: string; scale: number }> = {
 };
 
 /** the same amount: equal, or (a duration written in two different units) within 10% — «۴ هفته» and «۱ ماه» say the same */
-const sameQuantity = (x: Pick<Quantity, 'cls' | 'value' | 'unit'>, y: Pick<Quantity, 'cls' | 'value' | 'unit'>): boolean =>
+export const sameQuantity = (x: Pick<Quantity, 'cls' | 'value' | 'unit'>, y: Pick<Quantity, 'cls' | 'value' | 'unit'>): boolean =>
   x.value === y.value || (x.cls === 'duration' && x.unit !== y.unit && Math.abs(x.value - y.value) <= 0.1 * Math.max(x.value, y.value));
 
 /** the same quantities as `extractQuantities`, with where each one is written in the text (digits mapped one to one, so the
@@ -334,25 +334,22 @@ export function extractQuantities(text: string): Quantity[] {
 }
 
 /**
- * Certain contradictions, without a model. «Certain» is measured, not assumed: bench B10 (adversarial Persian pairs, written before
- * anyone else's examples). The engine says only what it can prove from the words, by ONE rule of «the same claim» — the rule of
- * «همین را نوشته‌ای» (quickCapture.sameStatement): the same words in the same order, once the writing is folded to one spelling.
- * Nothing is dropped but the copula («است/هست/می‌باشد»), nothing is sorted. Until 1405/09/12 the claim key dropped «من/ما/از/به/با/
- * را/این/آن/برای» and sorted the words: «سهم من ۲۰ میلیون» met «سهم ما ۱۰۰ میلیون», «علی از سارا طلب دارد» met «سارا از علی طلب
- * ندارد» (B10 round 3: 23 false of 23 on main). Those words carry who, to whom and which; a fact about the text cannot drop them.
- *   1. the SAME claim with another number: the two items (title and text, the amount's place kept) are the same words in the same
- *      order, each says one amount, and the amounts differ («اجارهٔ دفتر: ماهی ۱۸ میلیون» / «اجاره دفتر: ماهی ۲۲ میلیون»). Not a
- *      point value, never compared: an amount under a bound («حداقل ۲۰»، «تا ۳ روز»، «بیش از ۵۰»، «حدود ۲۰») — two bounds can both
- *      hold — or a sentence about only some («بعضی کلاس‌ها ۲ ساعت»).
- *   2. the SAME sentence, once said and once denied («نمی‌/ندار‌»): the same words in the same order. The denying side has no number
- *      (a ban of «۵۰٪» is not a ban of every discount). «بعضی/گاهی …» is never compared: «some do» and «some do not» are both true.
- *      The item's TITLE is part of the claim whenever it adds a word the sentence does not say («سارا: قهوه نمی‌خورد» is about
- *      Sara); a denial in the first or second person («تخفیف نمی‌دهیم») that has no such title, or is a red line (whose title is
- *      a name: where it holds is its place in the tree), is denied by the same sentence said anywhere it governs («نمایشگاه: تخفیف
- *      می‌دهیم»); otherwise the two titles must be the same.
- * Not covered, by design: the same thing in other words («حضوری / آنلاین»، «گوشت قرمز / استیک»), numbers in words, a scoped
- * statement against a general one. Those need meaning (a model; contradictionCandidates.ts is that layer's input) — silence here
- * is not «no conflict», and no screen may say it is.
+ * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions.md §۷۲, docs/engines.md).
+ * A RED LINE («what you never do», type Constraint: universal by what it IS, not by how it is worded) and a sentence, in a place it
+ * governs, that says the same thing without the «نه»: the same words in the same order (the sameStatement rule, nothing dropped but
+ * the copula's spelling), the verb or the copula said instead of denied. A red line that names no amount is broken by the sentence
+ * with any amount («تخفیف نداریم» ← «۲۰٪ تخفیف داریم»), since «never» covers every one; one that names an amount, only by that amount.
+ * Its verb names the person («نمی‌دهیم»، «نمی‌خورم»): it holds everywhere it governs; third person: only under the same title.
+ *
+ * Two FACTS are never set against each other. Until 1405/09/13 the engine also said «the same claim, two numbers» and «the same
+ * sentence, said and denied» between any two items, and kept them precise with seven word lists (bounds, «بعضی/گاهی»، question words,
+ * «امروز/این هفته»، …). Each new round of adversarial fixtures broke it again (round 3: 23 false; round 5: 15 false of 33 — «۱۸
+ * میلیون بود / ۲۲ میلیون بود»، «کرایه ۲ میلیون شد / ۳ میلیون شد»، «قهوه نمی‌خورد / می‌خورد» with the subject unsaid, «علی گفت …»،
+ * «شاید ۱۰٪ / شاید ۲۰٪»، «اگر سفارش ۵۰۰ هزار … / ۸۰۰ هزار …»، «کلاس ۲ ساعته آنلاین است / کلاس آنلاین نیست»). Whether two facts
+ * disagree depends on WHEN each was true, WHO says it and UNDER WHICH condition: meaning, which the form does not hold. A red line
+ * closes exactly that: «never» has no when, no some, no maybe.
+ * Not covered, by design: the same thing in other words («حضوری / آنلاین»، «گوشت قرمز / استیک»), facts against facts. Those need
+ * meaning (a model; contradictionCandidates.ts is that layer's input) — silence here is not «no conflict», and no screen may say it is.
  * A pair counts only where both govern the same place now (coGoverning.ts: valid, same section or ancestor, «همه‌جا», exceptions).
  * Without the tree every valid pair may meet.
  */
@@ -361,7 +358,8 @@ export interface ContradictionContext extends Omit<GovernanceInput, 'objects'> {
   governs?: (a: ContextObject, b: ContextObject) => boolean;
 }
 
-/** the start of a «same topic, different number» reason: a group of such pairs is said as one line (ContradictionPanel) */
+/** the start of a «same topic, different number» reason: a group of such pairs is said as one line (ContradictionPanel). The rule
+ *  engine no longer says it (§۷۲); kept for reasons stored before 1405/09/13 */
 export const NUMBER_REASON_LEAD = 'دو مورد یک چیز را با دو عدد گفته‌اند';
 
 // the words that carry no part of a claim's SUBJECT, for the evidence two texts share (claimTokens: a section hint's «‹واژه› در هر
@@ -471,7 +469,8 @@ function copulaPolar(words: string[]): { key: string; neg: boolean; personal: bo
  * «One amount of one thing»: the item's words (its title too, unless the text already says every word of it), in their order with the
  * amount's place kept, and it says exactly one amount, a point value. Two items with the same key say the same thing; their amounts
  * are the same claim or a conflict. Null when the item is not such a claim: no amount or two, a bound or an estimate on it, a sentence
- * about only some, a question, a time that depends on the day it was written, a denial. Used by the contradiction rule, by
+ * about only some, a question, a time that depends on the day it was written, a denial. No longer used by the contradiction rule
+ * (§۷۲: two facts are never set against each other there); used by
  * «جایگزینی» in the inbox (proposalContext.ts) and by «به‌روزرسانی» of an outside answer (answerMapping.ts): the same claim with a
  * new number IS an update of it.
  */
@@ -503,52 +502,41 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
     contradictions.push({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason, suggestedResolution });
   };
 
-  // 1) the same claim, another number: grouped by its words, so only items that say exactly the same thing are ever compared
-  const byClaim = new Map<string, Array<{ o: ContextObject; q: Scanned; text: string }>>();
-  for (const o of active) {
-    const c = valueClaim(o.title, o.content);
-    if (c) (byClaim.get(c.key) ?? byClaim.set(c.key, []).get(c.key)!).push({ o, q: c.amount, text: c.text });
-  }
-  for (const group of byClaim.values()) {
-    for (let i = 0; i < group.length; i++) for (let j = i + 1; j < group.length; j++) {
-      const x = group[i], y = group[j];
-      if (x.q.cls !== y.q.cls || sameQuantity(x.q, y.q)) continue;
-      push(x.o, y.o, `${NUMBER_REASON_LEAD}: «${toFa(x.text)}» در برابر «${toFa(y.text)}».`, 'کدام عدد درست است؟ یکی را تأیید کن و دیگری را «جایگزین‌شده» کن.');
-    }
-  }
-
-  // 2) the same sentence, said and denied
-  type Said = { o: ContextObject; s: string; scope: string; personal: boolean };
-  const byPolar = new Map<string, { yes: Said[]; no: Said[] }>();
-  for (const o of active) {
+  // ONE rule (1405/09/13, decisions.md §۷۲): a RED LINE (by what it is, «what you never do»: universal by its type, not by its
+  // wording) and a sentence in a place it governs that says the same thing without the «نه». Two facts are never set against each
+  // other here: whether two facts disagree is a fact about their MEANING (when each was true, who says it, under which condition),
+  // and B10 round 5 found 15 wrong of 33 on that question with the form alone (tense «بود/شد»، a person the verb hides, reported
+  // speech, «شاید»، «اگر»، a number that names the subject). A red line closes it: «never X» is broken by any «X» said as so.
+  type Said = { o: ContextObject; s: string; key: string; bare: string; amounts: Scanned[]; neg: boolean; scope: string; personal: boolean };
+  const lines = (o: ContextObject): Said[] => {
     // a sentence under a lead-in («در سفر:»، «## رمضان») or in a table row means something only with that line: not read
-    if (/:\s*$|^\s*#|^\s*\|/m.test(o.content)) continue;
+    if (/:\s*$|^\s*#|^\s*\|/m.test(o.content)) return [];
     const title = claimSeq(o.title, true).words;
-    const sentences = sentencesOf(o.content.trim() ? o.content : o.title);
-    for (const { raw, question } of sentences) {
-      if (question || deictic(raw)) continue;
-      const { words, amounts } = claimSeq(raw, true);
-      if (particular(words) || asks(words)) continue;
-      const p = polarOf(words) ?? (words.some((w) => w === 'می' || w === 'نمی' || HAVE.test(w) || NEG_HAVE.test(w)) ? null : copulaPolar(claimSeq(raw, true, true).words));
-      if (!p || (p.neg && amounts.length)) continue;
-      const scope = titleAdds(title, words) ? title.join(' ') : '';
-      const slot = byPolar.get(p.key) ?? byPolar.set(p.key, { yes: [], no: [] }).get(p.key)!;
-      (p.neg ? slot.no : slot.yes).push({ o, s: raw, scope, personal: p.personal });
+    const out: Said[] = [];
+    for (const { raw, question } of sentencesOf(o.content.trim() ? o.content : o.title)) {
+      if (question) continue; // a question says nothing
+      const { words, amounts } = claimSeq(raw, false, true);
+      const p = polarOf(words) ?? (words.some((w) => w === 'می' || w === 'نمی' || HAVE.test(w) || NEG_HAVE.test(w)) ? null : copulaPolar(words));
+      if (!p) continue;
+      const bare = p.key.split(' ').filter((w) => w !== AMT).join(' ');
+      out.push({ o, s: raw, key: p.key, bare, amounts, neg: p.neg, scope: titleAdds(title, words.filter((w) => w !== AMT)) ? title.join(' ') : '', personal: p.personal });
     }
+    return out;
+  };
+  const denials: Said[] = [], affirmations = new Map<string, Said[]>();
+  for (const o of active) for (const x of lines(o)) {
+    if (x.neg) { if (o.type === 'Constraint') denials.push(x); }
+    else (affirmations.get(x.bare) ?? affirmations.set(x.bare, []).get(x.bare)!).push(x);
   }
-  for (const { yes, no } of byPolar.values()) {
-    for (const n of no) for (const y of yes) {
-      // the same title (or none that adds a word), or a denial that holds everywhere and says who in its verb: «تخفیف نمی‌دهیم»
-      // is denied by «نمایشگاه: تخفیف می‌دهیم»; «سارا: قهوه نمی‌خورد» is not by «علی: قهوه می‌خورد». A RED LINE holds everywhere it
-      // reaches by what it is («چه کاری را هرگز نمی‌کنی»): its title is its name, and where it holds is its place in the tree
-      // (`governs`), so «مرز قیمت‌گذاری: تخفیف نداریم» is denied by «۲۰٪ تخفیف داریم» in that place. A fact's title may be its scope
-      // («سفر: قهوه نمی‌خورم»), so a fact must be unscoped
-      const everywhere = n.personal && (n.scope === '' || n.o.type === 'Constraint');
-      if (n.scope !== y.scope && !everywhere) continue;
-      const redLine = n.o.type === 'Constraint';
-      push(n.o, y.o,
-        redLine ? `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».` : `یکی می‌گوید «${toFa(n.s)}» و دیگری «${toFa(y.s)}».`,
-        redLine ? 'یا خط قرمز را درست کن یا آن مورد را.' : 'کدام درست است؟ یکی را نگه دار.');
+  for (const n of denials) {
+    for (const y of affirmations.get(n.bare) ?? []) {
+      // the red line names an amount («تخفیف ۵۰٪ نمی‌دهیم»): only that amount, at that place, breaks it. It names none («تخفیف
+      // نمی‌دهیم»): any amount does («۲۰٪ تخفیف می‌دهیم»), since «never» covers every one
+      if (n.amounts.length ? y.key !== n.key || y.amounts.length !== n.amounts.length || y.amounts.some((q, i) => !sameQuantity(q, n.amounts[i])) : false) continue;
+      // where it holds: a red line whose verb names the person («نمی‌دهیم»، «نمی‌خورم») holds everywhere it governs (`governs`, its
+      // place in the tree); one in the third person («شیرینی نمی‌خورند») only where the title names the same subject
+      if (!n.personal && n.scope !== y.scope) continue;
+      push(n.o, y.o, `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».`, 'یا خط قرمز را درست کن یا آن مورد را.');
     }
   }
 

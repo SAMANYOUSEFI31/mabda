@@ -48,8 +48,8 @@ test('a slot with two answers: no replace unless exactly one is the same claim; 
 test('a proposal says its PROVABLE contradictions on its card; a model verdict and a pair it replaces are not said there', async () => {
   const { unresolvedContradictions } = await import('./contradictionCandidates');
   const { proposalConflicts } = await import('./proposalContext');
-  const yes = o('yes', { title: 'ارسال', content: 'ارسال رایگان است.' });
-  const no = o('no', { status: 'Proposed', title: 'ارسال', content: 'ارسال رایگان نیست.' });
+  const yes = o('yes', { type: 'Constraint', title: 'ارسال', content: 'ارسال رایگان نیست.' });
+  const no = o('no', { status: 'Proposed', title: 'ارسال', content: 'ارسال رایگان است.' });
   const other = o('other', { title: 'قهوه', content: 'قهوه نمی‌فروشیم.' });
   const list = unresolvedContradictions([yes, no, other], []);
   const got = proposalConflicts(no, list);

@@ -108,8 +108,8 @@ test('the group with the best hit comes first, so the thing you named is the fir
 
 test('a rule contradiction reads «تناقض» in search, not a solid truth dot', () => {
   const nodes: TreeNode[] = [{ id: 'r', label: 'ریشه', description: '', order: 0 } as TreeNode];
-  const mk = (id: string, content: string) => ({ id, nodeId: 'r', type: 'Fact', status: 'Confirmed', title: 'اجارهٔ ماهانه', content, provenance: 'User Input', version: 1 }) as unknown as ContextObject;
-  const hits = searchIndex(buildSearchIndex({ nodes, objects: [mk('a', 'اجاره ۲۲ میلیون است'), mk('b', 'اجاره ۱۸ میلیون است')] }), 'اجاره').object;
+  const mk = (id: string, content: string, type = 'Fact') => ({ id, nodeId: 'r', type, status: 'Confirmed', title: 'اجارهٔ ماهانه', content, provenance: 'User Input', version: 1 }) as unknown as ContextObject;
+  const hits = searchIndex(buildSearchIndex({ nodes, objects: [mk('a', 'اجاره را قسطی می‌دهیم'), mk('b', 'اجاره را قسطی نمی‌دهیم', 'Constraint')] }), 'اجاره').object;
   assert.ok(hits.length === 2 && hits.every((h) => h.state === 'conflict' && /تناقض/.test(h.subtitle ?? '')));
 });
 
