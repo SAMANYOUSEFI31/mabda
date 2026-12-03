@@ -14,8 +14,8 @@ bun run typecheck && bun run test && bun run build
 
 AI داخلی Mabda فقط با پیکربندی پلتفرم اجرا می‌شود: اپراتور `GEMINI_API_KEY` را تنظیم می‌کند و `MABDA_MANAGED_AI=on` قابلیت‌های مدیریت‌شده را فعال می‌کند. کاربر کلید، provider یا مدل اضافه نمی‌کند.
 
-برای هر AI بیرونی، کاربر می‌تواند بستهٔ Context را کپی و پاسخ را با «وارد کردن پاسخ AI» وارد کند. محتوای واردشده پیشنهاد می‌ماند تا کاربر آن را تأیید کند؛ بستهٔ ذخیره‌شده برای حفظ منشأ و نسخه‌های استفاده‌شده باقی است. اتصال مستقیم، MCP، کلید شخصی و افزودن provider/model در MVP ارائه نمی‌شوند.
+برای هر ابزار بیرونی، کاربر می‌تواند بستهٔ Context را کپی و پاسخ را با «وارد کردن متن» وارد کند. محتوای واردشده پیشنهاد می‌ماند تا کاربر آن را تأیید کند؛ بستهٔ ذخیره‌شده برای حفظ منشأ و نسخه‌های استفاده‌شده باقی است. اتصال مستقیم، MCP، کلید شخصی و افزودن provider/model در MVP ارائه نمی‌شوند. AI مدیریت‌شده فعلاً فریز و پیش‌فرض خاموش است.
 
 ## ساختار
 
-`CLAUDE.md` قوانین ثابت، `docs/ux/identity.md` هویت، `docs/ux/audience.md` مخاطب، `docs/design-system/` سیستم طراحی، `docs/ai-architecture.md` معماری AI و ذخیره‌سازی، `docs/decisions-v3.1.md` تصمیم‌ها، `docs/pricing-entitlements.md` پلن‌ها.
+`CLAUDE.md` قوانین ثابت، `docs/ux/identity.md` هویت، `docs/ux/audience.md` مخاطب، `docs/design-system/` سیستم طراحی، `docs/ai-architecture.md` معماری AI و ذخیره‌سازی، `docs/decisions-v3.1.md` تصمیم‌ها، `docs/product-scope.md` دامنهٔ محصول و `docs/later.md` تصمیم‌های باز.
