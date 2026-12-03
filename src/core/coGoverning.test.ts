@@ -92,3 +92,12 @@ test('UX-04: the «تناقض» marker and the counter read the same list (befor
   const sem = unresolvedContradictions([a, b], [{ key: pairKey('a', 'b'), aVersion: 1, bVersion: 1, conflict: true, reason: 'x' }], ctx());
   assert.equal(conflictPartners([a, b], sem).size, 2);
 });
+
+test('a proposal the inbox shows as the change of a truth is not also a «تناقض» to resolve (one decision, said once, 1405/09/13)', () => {
+  const truth = o('t', { title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' });
+  const change = o('p', { title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان', status: 'Proposed' });
+  assert.equal(detectContradictions([truth, change], ctx()).length, 1, 'the engine still sees it');
+  assert.equal(unresolvedContradictions([truth, change], [], ctx()).length, 0, 'the inbox shows it as «جای … را می‌گیرد»');
+  const other = o('q', { title: 'اجارهٔ دفتر', content: 'ماهی ۲۰ میلیون تومان' });
+  assert.deepEqual(keys(unresolvedContradictions([truth, change, other], [], ctx())).sort(), [pairKey('p', 'q'), pairKey('t', 'q')].sort(), 'two truths still disagree, and the proposal with the truth it does not replace');
+});

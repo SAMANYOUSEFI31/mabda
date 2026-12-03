@@ -12,13 +12,13 @@ test('same slot → the proposal replaces that live object', () => {
   assert.equal(r.replaces?.id, 'a');
 });
 
-test('same title is not yet the same thing: said as `sameTitle`, never `replaces` (bench B4: 4 of 6 wrong); a different type is only «related»', () => {
+test('same title is not yet the same thing: said as `sameTitle`, never `replaces` (bench B4: 4 of 6 wrong); a different type is not even that', () => {
   const p = o('p', { status: 'Proposed', title: 'قیمت  پایه' });
   const r0 = proposalContext(p, [o('a', { title: 'قیمت پایه' })]);
   assert.deepEqual([r0.replaces, r0.sameTitle?.id], [undefined, 'a']);
   const r = proposalContext(p, [o('c', { type: 'Fact', title: 'قیمت پایه' })]);
   assert.deepEqual([r.replaces, r.sameTitle], [undefined, undefined]);
-  assert.deepEqual(r.related.map((x) => x.id), ['c']);
+  assert.deepEqual(r.related.map((x) => x.id), []);
 });
 
 test('the same claim with another amount → replaces (the rule of «به‌روزرسانی» in answerMapping, PR ۱۷۸)', () => {
@@ -29,19 +29,18 @@ test('the same claim with another amount → replaces (the rule of «به‌رو
   assert.deepEqual([r.replaces, r.sameTitle?.id], [undefined, 'b']);
 });
 
-test('no match → related = same-node objects with a close title, best first, max 3; other nodes, proposals and superseded ones are ignored', () => {
+test('shared title words are never «related» (1405/09/12: «نزدیک به این…؛ با هم می‌خوانند؟» removed, gates 2, 7, 10)', () => {
   const p = o('p', { status: 'Proposed', title: 'قیمت پایه ماهانه محصول' });
-  const objs = [
-    o('near1', { title: 'قیمت پایه محصول' }), o('near2', { title: 'قیمت ماهانه' }), o('far', { title: 'لحن برند' }),
-    o('other', { title: 'قیمت پایه ماهانه محصول', nodeId: 'brand' }), o('prop', { title: 'قیمت پایه محصول', status: 'Proposed' }), o('old', { title: 'قیمت پایه محصول', status: 'Superseded' }),
-  ];
+  const objs = [o('near1', { title: 'قیمت پایه محصول' }), o('near2', { title: 'قیمت ماهانه' }), o('far', { title: 'لحن برند' })];
   const r = proposalContext(p, objs);
-  assert.equal(r.replaces, undefined);
-  assert.deepEqual(r.related.map((x) => x.id), ['near1', 'near2']);
-  assert.ok(proposalContext(p, [1, 2, 3, 4, 5].map((i) => o(`n${i}`, { title: 'قیمت پایه ماهانه' }))).related.length <= 3);
+  assert.deepEqual([r.replaces, r.sameTitle, r.related], [undefined, undefined, []]);
 });
 
-test('same-slot objects other than the replaced one are listed as related', () => {
+test('a slot with two answers: no replace unless exactly one is the same claim; the others are listed as related', () => {
   const r = proposalContext(o('p', { status: 'Proposed', slotKey: 's' }), [o('a', { slotKey: 's' }), o('b', { slotKey: 's' })]);
-  assert.deepEqual([r.replaces?.id, r.related.map((x) => x.id)], ['a', ['b']]);
+  assert.deepEqual([r.replaces?.id, r.related.map((x) => x.id)], [undefined, ['a', 'b']], 'which of two answers it edits is not known (1405/09/13: it replaced the first)');
+  const one = proposalContext(o('p', { status: 'Proposed', slotKey: 's' }), [o('a', { slotKey: 's' })]);
+  assert.equal(one.replaces?.id, 'a', 'the one answer of the slot');
+  const claim = proposalContext(o('p', { status: 'Proposed', slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان' }), [o('a', { slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' }), o('b', { slotKey: 's', title: 'اجاره انبار', content: 'ماهی ۵ میلیون تومان' })]);
+  assert.deepEqual([claim.replaces?.id, claim.related.map((x) => x.id)], ['a', ['b']]);
 });

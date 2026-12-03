@@ -74,7 +74,8 @@ export function runB4(): FamilyResult {
     ['اجارهٔ ماهانه', 'اجاره ماهانه', 'sameTitle'],
     ['برنامه‌ریزی فصل ۲', 'برنامه ریزی فصل 2', 'sameTitle'],
     ['تأمین‌کنندهٔ اصلی', 'تامین کننده اصلی', 'sameTitle'],
-    ['قیمت بستهٔ پایه', 'قیمت بستهٔ پایهٔ ماهانه', 'related'],
+    // shared title words are no longer «related» (1405/09/12): only the same slot is (the structure), so «none» is right here
+    ['قیمت بستهٔ پایه', 'قیمت بستهٔ پایهٔ ماهانه', 'none'],
     ['تصمیم در مورد ارسال برای مشتری', 'تصمیم در مورد قیمت برای فروشنده', 'none'],
     ['ساعت کاری دفتر تهران', 'لحن برند در اینستاگرام', 'none'],
   ];
@@ -98,11 +99,21 @@ export function runB4(): FamilyResult {
     [pf('p', 'ساعت کاری', 'شنبه تا چهارشنبه ۹ تا ۵', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'ساعت کاری', 'پنجشنبه ۹ تا ۱'), false],
     [pf('p', 'هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان'), false],
     [pf('p', 'هدف', 'کاهش وزن تا ۷۰ کیلو', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هدف', 'پس‌انداز ۵۰ میلیون'), false],
+    // round 3 (1405/09/12): the claim key kept role words and order — «من/ما»، «از/به» are not glue (Gemini audit)
+    [pf('p', 'سهم', 'سهم ما ۱۰۰ میلیون تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'سهم', 'سهم من ۲۰ میلیون تومان'), false],
+    [pf('p', 'هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان'), false],
+    [pf('p', 'بدهی', 'سارا به علی ۸ میلیون تومان بدهکار است', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'بدهی', 'علی به سارا ۵ میلیون تومان بدهکار است'), false],
+    [pf('p', 'سهم من', 'سهم من ۲۵ میلیون تومان است', { status: 'Proposed' } as Partial<ContextObject>), pf('x', 'سهم من', '۲۰ میلیون تومان'), true],
   ];
   for (const [p, x, want] of REP) {
     const got = !!proposalContext(p, [x]).replaces;
     rep.add(`${p.title}: ${p.content} ← ${x.content}`, got === want ? 'right' : got ? 'false' : 'miss');
   }
+  // round 4 (1405/09/13, seen in the browser): a slot with two answers — it replaced the first one found («کلاس صبح»)
+  const slot2 = proposalContext(pf('p', 'ساعت کلاس‌ها', 'عصرها، ۶ تا ۸', { status: 'Proposed', slotKey: 's' } as Partial<ContextObject>), [pf('a', 'کلاس صبح', 'جمعه‌ها ۹ تا ۱۱', { slotKey: 's' }), pf('b', 'ساعت کلاس‌ها', 'عصرها، ۵ تا ۷', { slotKey: 's' })]).replaces;
+  rep.add('ساعت کلاس‌ها: عصرها، ۶ تا ۸ ← دو پاسخ در یک جای خالی', slot2 ? 'false' : 'right');
+  const slot2claim = proposalContext(pf('p', 'اجاره دفتر', 'ماهی ۲۲ میلیون تومان', { status: 'Proposed', slotKey: 's' } as Partial<ContextObject>), [pf('a', 'اجاره انبار', 'ماهی ۵ میلیون تومان', { slotKey: 's' }), pf('b', 'اجاره دفتر', 'ماهی ۱۸ میلیون تومان', { slotKey: 's' })]).replaces;
+  rep.add('اجاره دفتر: ماهی ۲۲ ← دو پاسخ، یکی همان ادعا', slot2claim?.id === 'b' ? 'right' : slot2claim ? 'false' : 'miss');
   // meaning audit 1405/09/11 (written to break the rules, before narrowing them): a default that ACTS must be provable
   const upd = aspect('«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)');
   const lifeNodes: TreeNode[] = [{ id: 'f', label: 'فروشگاه', description: '' }, { id: 'h', label: 'خانواده', description: '' }, { id: 's', label: 'سلامت', description: '' }, { id: 'w', label: 'کار', description: '' }];
@@ -116,6 +127,9 @@ export function runB4(): FamilyResult {
     ['اجارهٔ دفتر', 'ماهی ۲۲ میلیون', at('o', 'اجاره دفتر', 'ماهی ۱۸ میلیون', 'w'), true],
     ['مخاطب اصلی', 'مدیران کسب‌وکارهای کوچک', at('o', 'مخاطب اصلی', 'فریلنسرها', 'w', { slotKey: 'audience' }), true],
     ['هزینهٔ ماهانه', 'قبض‌ها ۲ میلیون تومان', at('o', 'هزینه ماهانه', 'اجاره ۱۵ میلیون تومان', 'h'), false],
+    ['سهم', 'سهم ما ۱۰۰ میلیون تومان', at('o', 'سهم', 'سهم من ۲۰ میلیون تومان', 'h'), false],
+    ['هزینهٔ ارسال', 'از تهران ۵۰ هزار تومان', at('o', 'هزینه ارسال', 'به تهران ۸۰ هزار تومان', 'f'), false],
+    ['ظرفیت سالن', 'حداقل ۳۰ نفر', at('o', 'ظرفیت سالن', 'حداقل ۲۰ نفر', 'w'), false],
   ];
   for (const [title, body, o, want] of UPD) {
     const got = mapBlock(blk('fact', title, body), { objects: [o], nodes: lifeNodes }).action === 'update';
