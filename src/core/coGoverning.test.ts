@@ -18,24 +18,26 @@ const NODES: TreeNode[] = [
 ];
 const NOW = new Date('2026-11-15T09:00:00Z');
 const o = (id: string, p: Partial<ContextObject>): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'تخفیف', content: '', nodeId: 'shop', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...p });
-const noDiscount = (p: Partial<ContextObject> = {}) => o('nd', { type: 'Decision', content: 'تخفیف نداریم', ...p });
+// a red line: since 1405/09/13 only a red line is set against another item (decisions.md §۷۳)
+const noDiscount = (p: Partial<ContextObject> = {}) => o('nd', { type: 'Constraint', content: 'تخفیف نداریم', ...p });
 const discount = (p: Partial<ContextObject> = {}) => o('d', { content: '۲۰٪ تخفیف داریم', ...p });
 const keys = (cs: Array<{ itemA: ContextObject; itemB: ContextObject }>) => cs.map((c) => pairKey(c.itemA.id, c.itemB.id));
 const ctx = (relationships: ContextRelationship[] = []) => ({ nodes: NODES, relationships, now: NOW });
 const overrides = (sourceId: string, targetId: string): ContextRelationship => ({ id: `r_${sourceId}`, workspaceId: 'w', sourceId, targetId, type: 'overrides', createdAt: '' } as ContextRelationship);
 
 test('two sibling sections never contradict (before: «تخفیف نداریم» in one project flagged a discount in another)', () => {
-  assert.deepEqual(keys(detectContradictions([noDiscount({ nodeId: 'home' }), discount({ nodeId: 'shop' })], ctx())), []);
+  // a red line set to hold only where it is (reach = position)
+  assert.deepEqual(keys(detectContradictions([noDiscount({ nodeId: 'home', reach: 'position' }), discount({ nodeId: 'shop' })], ctx())), []);
 });
 
 test('inherited from a parent section: the parent governs the child, so they contradict', () => {
-  assert.deepEqual(keys(detectContradictions([noDiscount({ nodeId: 'shop' }), discount({ nodeId: 'shop_vip' })], ctx())), ['d|nd']);
+  assert.deepEqual(keys(detectContradictions([noDiscount({ nodeId: 'shop', reach: 'position' }), discount({ nodeId: 'shop_vip' })], ctx())), ['d|nd']);
 });
 
 test('a «همه‌جا» red line governs every section, also a sibling one', () => {
   const redLine = noDiscount({ type: 'Constraint', nodeId: 'home' });
   assert.deepEqual(keys(detectContradictions([redLine, discount({ nodeId: 'shop_vip' })], ctx())), ['d|nd']);
-  // reach = global on any type is the same
+  // reach = global is the same
   assert.deepEqual(keys(detectContradictions([noDiscount({ nodeId: 'home', reach: 'global' }), discount()], ctx())), ['d|nd']);
 });
 
@@ -61,8 +63,8 @@ test('expired knowledge contradicts nothing (before: an expired «تخفیف ن�
 });
 
 test('the engine has no domain list: «نداریم / داریم» is found in any subject, not only discounts', () => {
-  assert.equal(detectContradictions([o('x', { title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'جمعه‌ها ارسال داریم' })], ctx()).length, 1);
-  assert.equal(detectContradictions([o('x', { title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'ارسال جمعه با هزینهٔ بیشتر' })], ctx()).length, 0, 'other words: a judgement, not a rule');
+  assert.equal(detectContradictions([o('x', { type: 'Constraint', title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'جمعه‌ها ارسال داریم' })], ctx()).length, 1);
+  assert.equal(detectContradictions([o('x', { type: 'Constraint', title: 'ارسال', content: 'جمعه‌ها ارسال نداریم' }), o('y', { title: 'ارسال', content: 'ارسال جمعه با هزینهٔ بیشتر' })], ctx()).length, 0, 'other words: a judgement, not a rule');
 });
 
 test('CORE-05: an expired item does not fill a gap', () => {
@@ -93,11 +95,10 @@ test('UX-04: the «تناقض» marker and the counter read the same list (befor
   assert.equal(conflictPartners([a, b], sem).size, 2);
 });
 
-test('a proposal the inbox shows as the change of a truth is not also a «تناقض» to resolve (one decision, said once, 1405/09/13)', () => {
+test('two facts are never set against each other: a proposal with another number is the inbox\'s «جای … را می‌گیرد», not a «تناقض» (1405/09/13, §۷۳)', () => {
   const truth = o('t', { title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' });
   const change = o('p', { title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان', status: 'Proposed' });
-  assert.equal(detectContradictions([truth, change], ctx()).length, 1, 'the engine still sees it');
-  assert.equal(unresolvedContradictions([truth, change], [], ctx()).length, 0, 'the inbox shows it as «جای … را می‌گیرد»');
   const other = o('q', { title: 'اجارهٔ دفتر', content: 'ماهی ۲۰ میلیون تومان' });
-  assert.deepEqual(keys(unresolvedContradictions([truth, change, other], [], ctx())).sort(), [pairKey('p', 'q'), pairKey('t', 'q')].sort(), 'two truths still disagree, and the proposal with the truth it does not replace');
+  assert.equal(detectContradictions([truth, change, other], ctx()).length, 0, 'whether two facts disagree is meaning (B10 round 5)');
+  assert.equal(unresolvedContradictions([truth, change, other], [], ctx()).length, 0);
 });

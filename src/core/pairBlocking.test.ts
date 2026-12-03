@@ -42,7 +42,8 @@ test('8000 objects: contradictions and candidate pairs stay fast (they were N²:
   // real titles are far more varied than this worst case; a pair of near-identical titles with different numbers is still found
   const real = [...objs.slice(0, 500), obj(9001, 'قیمت پایه ماهانه محصول', '5 میلیون تومان'), obj(9002, 'قیمت پایه ماهانه محصول', '7 میلیون تومان')];
   assert.ok(candidatePairs(real, 100000).some((p) => p.key === 'o09001|o09002'));
-  assert.ok(unresolvedContradictions(real, []).some((c) => c.itemA.id === 'o09001' && c.itemB.id === 'o09002'));
+  // …as a CANDIDATE for a meaning layer; the rule engine sets two facts against each other never (§۷۳)
+  assert.ok(!unresolvedContradictions(real, []).some((c) => c.itemA.id === 'o09001' && c.itemB.id === 'o09002'));
 });
 
 test('8000 objects spread over a 4-level tree: parent/child pairing (inherits_conflict) stays bounded and fast', () => {

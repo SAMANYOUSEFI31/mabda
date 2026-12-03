@@ -14,6 +14,7 @@
 import { detectContradictions } from '../../src/core/contextEngine';
 import type { ContextObject } from '../../src/types';
 import { aspect, type FamilyResult } from '../lib';
+import { ROUND5 } from './b10-round5';
 
 type Item = [title: string, content: string, type?: string];
 export type ConflictCase = [a: Item, b: Item, conflict: boolean, why: string];
@@ -232,7 +233,7 @@ export const ROUND4: ConflictCase[] = [
   [['جلسه', 'جلسه‌ها حضوری است'], ['جلسه', 'جلسه‌ها آنلاین است'], true, 'دو واژه، بی‌شکل مشترک (نادیده)'],
 ];
 
-export const ALL_CASES: ConflictCase[] = [...NUMBER_TRUE, ...NUMBER_FALSE, ...WORDS_TRUE, ...WORDS_FALSE, ...AGAINST_RULES, ...ROUND3, ...ROUND4];
+export const ALL_CASES: ConflictCase[] = [...NUMBER_TRUE, ...NUMBER_FALSE, ...WORDS_TRUE, ...WORDS_FALSE, ...AGAINST_RULES, ...ROUND3, ...ROUND4, ...ROUND5];
 
 export function runB10(): FamilyResult {
   const out = [
@@ -243,6 +244,7 @@ export function runB10(): FamilyResult {
     ['نوشته‌شده علیه قاعده‌ها', AGAINST_RULES],
     ['دور سوم: نقش واژه‌ها، عنوان، بعضی، کران', ROUND3],
     ['دور چهارم: رقم و واحد، است و نیست', ROUND4],
+    ['دور پنجم: زمان فعل، فاعل پنهان، نقل‌قول، شرط، صفت عددی، خط قرمز', ROUND5],
   ] as const;
   return {
     code: 'B10', name: 'تناقض (خصمانه)',
