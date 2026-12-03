@@ -379,15 +379,18 @@ const sentencesOf = (text: string): Array<{ raw: string; question: boolean }> =>
   return out;
 };
 /** the folded words of a text, in order (the sameStatement rule), its amounts as `AMT` (or out, `drop`), the copula out */
-function claimSeq(text: string, drop = false): { words: string[]; amounts: Scanned[] } {
+function claimSeq(text: string, drop = false, keepCopula = false): { words: string[]; amounts: Scanned[] } {
   const amounts = scanQuantities(text);
   let t = fold1(text);
   for (const q of [...amounts].reverse()) t = `${t.slice(0, q.index)} ${drop ? '' : AMT} ${t.slice(q.index + q.length)}`;
   const raw = normalizeFa(t).replace(/[^\p{L}\p{N} ]/gu, ' ').split(' ').filter(Boolean);
   const words: string[] = [];
   for (let i = 0; i < raw.length; i++) {
-    if (raw[i] === 'می' && raw[i + 1] === 'باشد') { i++; continue; } // «می‌باشد» is the copula too
-    if (!COPULA.has(raw[i])) words.push(raw[i]);
+    if ((raw[i] === 'می' || raw[i] === 'نمی') && raw[i + 1] === 'باشد') { // «می‌باشد» is the copula too
+      if (keepCopula) words.push(raw[i] === 'می' ? 'است' : 'نیست');
+      i++; continue;
+    }
+    if (keepCopula || !COPULA.has(raw[i])) words.push(raw[i]);
   }
   return { words, amounts };
 }
@@ -448,6 +451,14 @@ function polarOf(words: string[]): { key: string; neg: boolean; personal: boolea
   }
   if (!verb || words.length === len) return null;
   return { key: [...words.slice(0, at), `<${verb}>`, ...words.slice(at + len)].join(' '), neg, personal: personal(verb) };
+}
+/** «X است» and «X نیست» (or «هست»، «می‌باشد»، «نمی‌باشد»): a sentence whose only verb is the copula, said or denied. The same
+ *  lossless key as `polarOf` — every other word the same, in the same place — read only when the sentence has no other verb, so a
+ *  sentence `polarOf` already reads is never read twice. The copula is third person: never `personal`, so only the same scope meets */
+function copulaPolar(words: string[]): { key: string; neg: boolean; personal: boolean } | null {
+  const at = words.findIndex((w) => COPULA.has(w) || w === 'نیست');
+  if (at < 0 || words.length === 1 || words.some((w, i) => i !== at && (COPULA.has(w) || w === 'نیست'))) return null; // two copulas: which one is denied is not known
+  return { key: [...words.slice(0, at), '<است>', ...words.slice(at + 1)].join(' '), neg: words[at] === 'نیست', personal: false };
 }
 
 /**
@@ -512,7 +523,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
       if (question || deictic(raw)) continue;
       const { words, amounts } = claimSeq(raw, true);
       if (particular(words)) continue;
-      const p = polarOf(words);
+      const p = polarOf(words) ?? (words.some((w) => w === 'می' || w === 'نمی' || HAVE.test(w) || NEG_HAVE.test(w)) ? null : copulaPolar(claimSeq(raw, true, true).words));
       if (!p || (p.neg && amounts.length)) continue;
       const scope = titleAdds(title, words) ? title.join(' ') : '';
       const slot = byPolar.get(p.key) ?? byPolar.set(p.key, { yes: [], no: [] }).get(p.key)!;

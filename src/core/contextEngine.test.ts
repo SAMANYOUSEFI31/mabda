@@ -282,3 +282,14 @@ test('«بعضی/گاهی» and a bound on the amount are never a point claim', 
   }
   assert.equal(valueClaim('حداقل سفارش', '۲ میلیون تومان')?.text, '۲ میلیون تومان', 'a bound in the NAME of the thing is not a bound on the amount');
 });
+
+test('«است / نیست»: the copula said and denied is a conflict only with every other word the same, in the same place', () => {
+  const o = (id: string, title: string, content: string) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, version: 1, createdAt: '', updatedAt: '' }) as ContextObject;
+  for (const [a, b] of [['ارسال رایگان است', 'ارسال رایگان نیست'], ['ارسال رایگان هست', 'ارسال رایگان نیست'], ['پرداخت قسطی ممکن است.', 'پرداخت قسطی ممکن نمی‌باشد.']]) {
+    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 1, `${a} | ${b}`);
+  }
+  for (const [a, b] of [['ارسال رایگان برای تهران است', 'ارسال رایگان برای شیراز نیست'], ['ارسال رایگان است', 'ارسال رایگان همیشه نیست'], ['گران است ولی بد نیست', 'گران نیست'], ['ارسال رایگان است', 'ارسال رایگان نیست مگر بالای ۵۰۰ هزار تومان'], ['ارسال رایگان است و ما تخفیف می‌دهیم', 'ارسال رایگان نیست']]) {
+    assert.equal(detectContradictions([o('a', 'x', a), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
+  }
+  assert.equal(detectContradictions([o('a', 'سارا', 'قهوه‌خور است'), o('b', 'علی', 'قهوه‌خور نیست')]).length, 0, 'the copula is third person: only the same scope meets');
+});
