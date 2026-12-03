@@ -122,7 +122,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   };
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
-  const weekly = useMemo(() => buildWeeklyReview({ objects: data?.objects ?? [], thoughts: data?.thoughts ?? [], relationships: data?.relationships ?? [], changes: data?.changes ?? [], deliverables: data?.deliverables ?? [], nodes, lastReviewAt: data?.weeklyReviewAt }), [data?.objects, data?.thoughts, data?.relationships, data?.changes, data?.deliverables, nodes, data?.weeklyReviewAt]);
+  const weekly = useMemo(() => buildWeeklyReview({ objects: data?.objects ?? [], thoughts: data?.thoughts ?? [], relationships: data?.relationships ?? [], changes: data?.changes ?? [], deliverables: data?.deliverables ?? [], nodes, lastReviewAt: data?.weeklyReviewAt, since: data?.workspace.createdAt }), [data?.objects, data?.thoughts, data?.relationships, data?.changes, data?.deliverables, nodes, data?.weeklyReviewAt, data?.workspace.createdAt]);
   const weeklyDue = reviewDue(data?.weeklyReviewAt, weekly, new Date(), data?.workspace.createdAt);
   const [weeklyOpen, setWeeklyOpen] = useState(false);
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string } | null>(null);

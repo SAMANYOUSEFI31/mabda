@@ -11,6 +11,7 @@ import React, { useMemo, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, Measurement, Metric } from '../../types';
 import { MetricQuickEntry } from '../metrics/MetricQuickEntry';
 import { weeklySummaryText } from '../../core/weeklyReview';
+import { reviewReason } from '../../core/decisionGraph';
 import { MX } from '../../core/metricsText';
 import type { WeeklyReviewData, WorkstreamReadiness } from '../../core/weeklyReview';
 import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
@@ -34,15 +35,20 @@ interface Props {
   /** what has come due (assumptions to look at again, decisions asking «نتیجه چه شد؟») */
   dueProps: React.ComponentProps<typeof DueItems>;
   /** the numbers of this week: shown as a step only when there is an active metric; recording stays optional */
+  /** what else waits for her in «فکر» (proposals, things that disagree): step 3 says so, so «بازبینی تمام شد» is never said over them */
+  elsewhere?: { proposals: number; contradictions: number; onOpen: () => void };
   metricsEntry?: { metrics: Metric[]; measurements: Measurement[]; objects?: Array<{ id: string; title: string }>; onSubmit: React.ComponentProps<typeof MetricQuickEntry>['onSubmit']; onCsv: React.ComponentProps<typeof MetricQuickEntry>['onCsv'] };
 }
 
 const BASE_STEPS = ['تغییرها', 'نیاز به بازبینی', 'تصمیم‌های منتظر'] as const;
 
-/** «این هفته» — five minutes, three sections one after another, every item with a one-click action. No timers, no pressure. */
+/** «بازبینی هفتگی» — five minutes, three sections one after another, every item with a one-click action. No timers, no pressure.
+ *  One name: the button, the menu, Home's row and this title all say «بازبینی هفتگی» (the title said «این هفته»). It reads from the last
+ *  review (or the space's start) to today, and says that day: «this week» was untrue whenever she came back after more than a week */
 export const WeeklyReviewDialog: React.FC<Props> = (props) => (props.open ? <Review {...props} /> : null);
 
-const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInherit, onOpenSection, readiness, objects, deliverables, onAcceptReview, onConfirm, onOpenObject, onDone, dueProps, metricsEntry }) => {
+const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInherit, onOpenSection, readiness, objects, deliverables, onAcceptReview, onConfirm, onOpenObject, onDone, dueProps, metricsEntry, elsewhere }) => {
+  const span = data.fromStart ? `از ساخت این فضا (${formatJalaliDate(data.from)})` : `از آخرین بازبینی (${formatJalaliDate(data.from)})`;
   const hasMetrics = !!metricsEntry && metricsEntry.metrics.some((m) => !m.archived);
   const STEPS = hasMetrics ? [...BASE_STEPS, MX.thisWeek] : [...BASE_STEPS];
   const LAST = STEPS.length; // the summary
@@ -66,6 +72,12 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
     setBusy(key);
     try { for (const id of ids) { await fn(id); setHandled((h) => [...h, id]); } } finally { setBusy(null); }
   };
+  // proposals and things that disagree wait in «فکر», not in this review: step 3 says how many and takes her there, so «بازبینی
+  // تمام شد» is never pressed over nine unanswered proposals without a word (they were absent from every step)
+  const others = elsewhere ? [elsewhere.proposals ? `${formatNumber(elsewhere.proposals)} پیشنهاد` : '', elsewhere.contradictions ? `${formatNumber(elsewhere.contradictions)} تناقض` : ''].filter(Boolean) : [];
+  const elsewhereLine = elsewhere && others.length ? (
+    <Alert intent="info" title={`${others.join(' و ')} هم در «فکر» منتظر توست`} action={<Button size="sm" variant="secondary" onClick={elsewhere.onOpen}>رفتن به فکر</Button>}>این‌ها را همان‌جا تأیید یا حل می‌کنی.</Alert>
+  ) : null;
   const reviewsLeft = data.reviews.filter((r) => !handled.includes(r.object.id));
   const notDone = (ids: string[]) => ids.filter((id) => objects.find((o) => o.id === id)?.status !== 'Confirmed' && !handled.includes(id));
   const outputs = useMemo(() => new Set(deliverables.filter((d) => handled.some((id) => (d.usedContext ?? []).some((u) => u.id === id))).map((d) => d.id)).size, [handled, deliverables]);
@@ -77,7 +89,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       dirty={unsaved > 0}
       onDiscard={() => setTyped({})}
       size="xl"
-      title={step < LAST ? `این هفته — بخش ${formatNumber(step + 1)} از ${formatNumber(LAST)}: ${STEPS[step]}` : 'این هفته — جمع‌بندی'}
+      title={step < LAST ? `بازبینی هفتگی — بخش ${formatNumber(step + 1)} از ${formatNumber(LAST)}: ${STEPS[step]}` : 'بازبینی هفتگی — جمع‌بندی'}
       description="پنج دقیقه کافی است: چند قدم پشت‌سرهم و برای هر مورد یک کار."
       footer={
         step < LAST ? (
@@ -95,9 +107,9 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       </ol>
 
       {step === 0 && (
-        data.digest.total === 0 ? <p className="body text-text-subtle">در این هفته چیزی عوض نشده است.</p> : (
+        data.digest.total === 0 ? <p className="body text-text-subtle">{span} چیزی عوض نشده است.</p> : (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر در هفتهٔ اخیر{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
+            <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر {span}{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
             {data.digest.groups.map((g) => (
               <section key={g.key} aria-label={`تغییرهای ${ACTOR_FA[g.actor]}`} className="flex flex-col gap-stack-xs">
                 <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} ({formatNumber(g.entries.length)})</h3>
@@ -124,7 +136,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             <ul className="flex flex-col gap-stack-sm">
               {reviewsLeft.map((r) => (
                 <li key={r.object.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md sm:flex-row sm:items-center sm:justify-between">
-                  <span className="body text-text-default">«{r.object.title}» به {r.dependencyTitles.map((t) => `«${t}»`).join('، ')} وابسته است و آن تغییر کرده.</span>
+                  <span className="flex flex-col gap-stack-xs"><span className="body text-text-default">«{r.object.title}»</span><span className="body-sm text-text-subtle">{reviewReason(r.need, title)}</span></span>
                   <span className="flex gap-inline-xs">
                     <Button size="sm" variant="ghost" onClick={() => open(r.object.id)}>باز کردن</Button>
                     <Button size="sm" variant="secondary" loading={busy === r.object.id} onClick={() => run(r.object.id, [r.object.id], onAcceptReview)}>بدون تغییر بپذیر</Button>
@@ -137,12 +149,15 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       )}
 
       {step === 2 && (
-        data.waiting.ready.length + data.waiting.blocked.length + data.waiting.concurrent.length === 0 && dueProps.assumptions.length + dueProps.decisions.length === 0 ? <p className="body text-text-subtle">تصمیم منتظری نیست.</p> : (
+        data.waiting.ready.length + data.waiting.blocked.length + data.waiting.concurrent.length === 0 && dueProps.assumptions.length + dueProps.decisions.length === 0 ? (
+          elsewhereLine ?? <p className="body text-text-subtle">تصمیم منتظری نیست.</p>
+        ) : (
           <div className="flex flex-col gap-stack-lg">
+            {elsewhereLine}
             <DueItems {...due} />
             {data.waiting.ready.length > 0 && (
               <section className="flex flex-col gap-stack-xs" aria-label="آمادهٔ تصمیم">
-                <h3 className="headline text-text-default">آمادهٔ تصمیم</h3>
+                <h3 className="headline text-text-default">آمادهٔ تأیید</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {data.waiting.ready.map((u) => (
                     <li key={u.ids[0]} className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -197,7 +212,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             {weeklySummaryText({ accepted: handled.length, due: dueDone, numbers, outputs })}
           </p>
           {/* «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است» — the one part of the output workshop that helps the loop (product-scope.md) */}
-          <section aria-label="آنچه خروجی‌هایت لازم دارند" className="flex flex-col gap-stack-sm">
+          {readiness.length > 0 && <section aria-label="آنچه خروجی‌هایت لازم دارند" className="flex flex-col gap-stack-sm">
             <h3 className="headline text-text-default">آنچه خروجی‌هایت لازم دارند</h3>
             <ul className="flex flex-col gap-stack-sm">
               {readiness.map((r) => (
@@ -207,7 +222,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
                 </li>
               ))}
             </ul>
-          </section>
+          </section>}
         </div>
       )}
     </Dialog>

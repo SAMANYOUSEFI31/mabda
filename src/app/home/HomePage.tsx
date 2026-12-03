@@ -14,7 +14,7 @@ import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { spaceTally } from '../../core/spaceTally';
-import { contradictionGroups } from '../../core/contradictionGroups';
+import { contradictionGroups, decisionPairs } from '../../core/contradictionGroups';
 import { conflictPartners } from '../../core/displayState';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
@@ -38,7 +38,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
   // the census by the rule that draws each item's nuqta (spaceTally.ts): «قدیمی» is THE one (needsReview), «تناقض» is counted the
   // way «فکر» and «منتظر تو» count it (one per thing to decide), and a truth is counted once, under the state the tree shows it in
-  const count = spaceTally(workspaceContexts, thoughtCount, { reviews: reviewNeeds, partners: conflictPartners(workspaceContexts, contradictions), conflictGroups: contradictionGroups(contradictions).length });
+  const count = spaceTally(workspaceContexts, thoughtCount, { reviews: reviewNeeds, partners: conflictPartners(workspaceContexts, contradictions), conflictGroups: contradictionGroups(decisionPairs(contradictions)).length });
   // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are; a row other
   // than «حقیقت» shows only when there is one (no «۰ تناقض»: silence is not a promise that there is none, gate 2)
   const stateRows = [
