@@ -23,6 +23,8 @@ interface Props {
   sections: Sections;
   onAct: (a: HomeAction) => void;
   onAnswerGap: (gap: Gap) => void;
+  /** «دارمش»: pick an existing truth for this slot */
+  onHaveGap?: (gap: Gap) => void;
   /** confirmed truths in this space (UX-05: none yet → «settle one thought») */
   truthCount: number;
   /** «در این فضا»: the space counted by state (src/core/spaceTally.ts), each row a way to where they are */
@@ -45,7 +47,7 @@ interface Props {
   hasMore?: boolean;
 }
 
-function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void }) {
+function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void; also?: { label: string; aria: string; onClick: () => void } }) {
   return (
     // the action sits at the row's end edge at every width, top-aligned on a phone: one column of actions to scan, and no row of its own
     // under each item (it doubled every item's height at 390; research «محصولات پردکمه»: Divar, Digikala, GitHub keep a row one row)
@@ -57,7 +59,10 @@ function Row({ lead, text, button, icon, onClick }: { lead: React.ReactNode; tex
       </span>
       {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
           so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
-      <span className="mb-lead"><Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button></span>
+      <span className="mb-lead flex items-center gap-inline-xs">
+        {also && <Button size="sm" variant="ghost" aria-label={also.aria} onClick={also.onClick}>{also.label}</Button>}
+        <Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button>
+      </span>
     </li>
   );
 }
@@ -102,7 +107,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true }) => {
+export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -177,7 +182,8 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, tr
                 <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'review' ? dot('stale') : a.kind === 'proposals' || a.kind === 'drafts' ? dot('proposed') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
               <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
-                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} />
+                // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
+                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { label: 'دارمش', aria: `«${g.label}» را دارم؛ انتخاب از حقیقت‌ها`, onClick: () => onHaveGap(g) } : undefined} />
               )} />
               {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
                   uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}

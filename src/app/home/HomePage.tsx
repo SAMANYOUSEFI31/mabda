@@ -14,6 +14,8 @@ import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { recentSince } from '../../core/changeDigest';
+import { GapHaveDialog } from '../../components/home/GapHaveDialog';
+import { useState } from 'react';
 import { spaceTally } from '../../core/spaceTally';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { conflictPartners } from '../../core/displayState';
@@ -28,12 +30,12 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ChangesPanel = lazyNamed(() => import('../../components/knowledge/ChangesPanel'), 'ChangesPanel');
 
-export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setWeeklyOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
+export type HomePageProps = Pick<ReadyScope, 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'setWeeklyOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'weekly' | 'weeklyDue' | 'wid' | 'workspaceContexts'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale, thinking,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
+export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setIsMemoryOpen, setIsOnboardingOpen, setIsPacksOpen, setWeeklyOpen, stale, thinking,  vf, waiting, waitingOrdered, weekly, weeklyDue, wid, workspaceContexts }: HomePageProps) {
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
@@ -56,6 +58,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
   // «جزئیات بیشتر» opens right under itself, at the page's width (proximity, decisions.md §۴۴); before the first step there is no to-do
   // «جزئیات بیشتر» exists only when it holds something no other place shows: the order of decisions, a decision's «نتیجه چه شد؟», or
   // the last week's changes. It opened onto an empty box («سؤال باز یا خروجیِ نیازمند نگاه نداری») whenever all was in order
+  const [haveGap, setHaveGap] = useState<{ key: string; label: string; nodeId: string } | null>(null);
   const weekFrom = recentSince();
   const hasRecentChanges = (data?.changes ?? []).some((c) => c.at >= weekFrom);
   const hasDetails = (vf.waitingDecisions && hasDecisionOrder(waiting, flips)) || dueDecisions.length > 0 || hasRecentChanges;
@@ -82,6 +85,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
           );
   return (
         <div className="mb-page-frame space-y-stack-lg">
+          <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
           {/* «خانه» answers «what needs me now» (patterns.md §۸): no main button of its own; «افزودن» is the top bar's (and the phone
               bar's). The one outward step of the loop (truth → another tool) is visible where there is room; the rest are occasional
               (decisions.md §۴, §۲۶: grouped by job). PageHead puts all of it in the title's «⋯» on a phone */}
@@ -134,6 +138,7 @@ export function HomePage({ attentionGaps, attentionSpec, changesOpen, contradict
             <HomeSections
               sections={homeView}
               onAct={handleHomeAct}
+              onHaveGap={(g) => setHaveGap({ ...g, nodeId: resolveNodeId(nodes, g.nodeId) })}
               onAnswerGap={(g) => { const at = { ...g, nodeId: resolveNodeId(nodes, g.nodeId) }; openContext(gapDraft(at, wid), at.nodeId); }}
               truthCount={count.truth}
               tally={stateRows}

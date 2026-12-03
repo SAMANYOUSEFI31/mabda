@@ -115,13 +115,13 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
  * expired truths, due items, open questions, the weekly review), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
  * that are no longer up to date). Each list is ranked best first; a section with nothing in it is not shown.
  */
-export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance'>>; stale: HomeAction[]; empty: boolean }
+export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
 
 export function homeSections(input: HomeInput, gaps: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>): HomeSections {
   const all = allActions(input);
   const waiting = all.filter((a) => a.kind !== 'stale');
   const stale = all.filter((a) => a.kind === 'stale');
-  const missing = gaps.filter((g) => g.status !== 'confirmed').map(({ key, label, question, nodeId, importance }) => ({ key, label, question, nodeId, importance }));
+  const missing = gaps.filter((g) => g.status !== 'confirmed').map(({ key, label, question, nodeId, importance, status }) => ({ key, label, question, nodeId, importance, status }));
   return { waiting, missing, stale, empty: waiting.length + missing.length + stale.length === 0 };
 }
 
