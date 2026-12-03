@@ -339,7 +339,7 @@ export function extractQuantities(text: string): Quantity[] {
  * «همین را نوشته‌ای» (quickCapture.sameStatement): the same words in the same order, once the writing is folded to one spelling.
  * Nothing is dropped but the copula («است/هست/می‌باشد»), nothing is sorted. Until 1405/09/12 the claim key dropped «من/ما/از/به/با/
  * را/این/آن/برای» and sorted the words: «سهم من ۲۰ میلیون» met «سهم ما ۱۰۰ میلیون», «علی از سارا طلب دارد» met «سارا از علی طلب
- * ندارد» (B10 round 3: 20 false of 20 on main). Those words carry who, to whom and which; a fact about the text cannot drop them.
+ * ندارد» (B10 round 3: 23 false of 23 on main). Those words carry who, to whom and which; a fact about the text cannot drop them.
  *   1. the SAME claim with another number: the two items (title and text, the amount's place kept) are the same words in the same
  *      order, each says one amount, and the amounts differ («اجارهٔ دفتر: ماهی ۱۸ میلیون» / «اجاره دفتر: ماهی ۲۲ میلیون»). Not a
  *      point value, never compared: an amount under a bound («حداقل ۲۰»، «تا ۳ روز»، «بیش از ۵۰»، «حدود ۲۰») — two bounds can both
