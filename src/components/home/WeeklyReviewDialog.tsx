@@ -40,7 +40,7 @@ interface Props {
   metricsEntry?: { metrics: Metric[]; measurements: Measurement[]; objects?: Array<{ id: string; title: string }>; onSubmit: React.ComponentProps<typeof MetricQuickEntry>['onSubmit']; onCsv: React.ComponentProps<typeof MetricQuickEntry>['onCsv'] };
 }
 
-const BASE_STEPS = ['تغییرها', 'نیاز به بازبینی', 'تصمیم‌های منتظر'] as const;
+const BASE_STEPS = ['تغییرها', 'قدیمی‌ها', 'تصمیم‌های منتظر'] as const;
 
 /** «بازبینی هفتگی» — five minutes, three sections one after another, every item with a one-click action. No timers, no pressure.
  *  One name: the button, the menu, Home's row and this title all say «بازبینی هفتگی» (the title said «این هفته»). It reads from the last
@@ -109,7 +109,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       {step === 0 && (
         data.digest.total === 0 ? <p className="body text-text-subtle">{span} چیزی عوض نشده است.</p> : (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر {span}{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی نیاز به بازبینی دارد` : ''}.</p>
+            <p className="body text-text-default">{formatNumber(data.digest.total)} تغییر {span}{data.digest.assetsToReview ? `؛ ${formatNumber(data.digest.assetsToReview)} خروجی به‌روز نیست` : ''}.</p>
             {data.digest.groups.map((g) => (
               <section key={g.key} aria-label={`تغییرهای ${ACTOR_FA[g.actor]}`} className="flex flex-col gap-stack-xs">
                 <h3 className="headline text-text-default">{ACTOR_FA[g.actor]}{g.label ? ` (${g.label})` : ''} ({formatNumber(g.entries.length)})</h3>
@@ -130,7 +130,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
       )}
 
       {step === 1 && (
-        reviewsLeft.length === 0 ? <p className="body text-text-subtle">چیزی نیاز به بازبینی ندارد.</p> : (
+        reviewsLeft.length === 0 ? <p className="body text-text-subtle">هیچ حقیقتی قدیمی نیست.</p> : (
           <div className="flex flex-col gap-stack-md">
             <div><Button size="sm" variant="secondary" loading={busy === 'all-reviews'} onClick={() => run('all-reviews', reviewsLeft.map((r) => r.object.id), onAcceptReview)}>پذیرفتن همه ({formatNumber(reviewsLeft.length)})</Button></div>
             <ul className="flex flex-col gap-stack-sm">
@@ -156,7 +156,7 @@ const Review: React.FC<Props> = ({ onClose, data, inheritNotices = [], onSeenInh
             {elsewhereLine}
             <DueItems {...due} />
             {data.waiting.ready.length > 0 && (
-              <section className="flex flex-col gap-stack-xs" aria-label="آمادهٔ تصمیم">
+              <section className="flex flex-col gap-stack-xs" aria-label="آمادهٔ تأیید">
                 <h3 className="headline text-text-default">آمادهٔ تأیید</h3>
                 <ul className="flex flex-col gap-stack-xs">
                   {data.waiting.ready.map((u) => (

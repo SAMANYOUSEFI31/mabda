@@ -104,7 +104,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
 
   return (
     <Dialog
-      open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'حقیقت چه عوض شد؟'}
+      open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ حقیقت'}
       description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو روز، بخش‌به‌بخش، چه اضافه، حذف یا عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
@@ -177,11 +177,11 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                       </span>
                                       {byId.has(d.id) && <Button size="sm" variant="ghost" onClick={() => open(d)}>جزئیات و تاریخچه</Button>}
                                     </div>
-                                    {mode === 'pending' && <Checkbox label="در این فرض بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
+                                    {mode === 'pending' && <Checkbox label="در این پیش‌نمایش بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
                                     {range && (() => { const why = reasonFor([d.id, d.before?.id ?? d.id, d.after?.id ?? d.id], p.changes, range.a, range.b); return why ? <p className="body-sm text-text-subtle" data-testid="change-reason">دلیل: {why}</p> : null; })()}
                                     {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{labelOf(p.nodes, d.before!.nodeId, '؟')}» به «{labelOf(p.nodes, d.after!.nodeId, '؟')}»</p>}
                                     {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در همین بخش به کار می‌رود.'}</p>}
-                                    {d.diff && d.before && d.after && <BeforeAfter before={`${d.before.title}\n${d.before.content}`} after={`${d.after.title}\n${d.after.content}`} />}
+                                    {d.diff && d.before && d.after && <BeforeAfter before={d.before.title === d.after.title ? d.before.content : `${d.before.title}\n${d.before.content}`} after={d.before.title === d.after.title ? d.after.content : `${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}
                                     {d.kinds.includes('removed') && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}
                                   </li>

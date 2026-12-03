@@ -82,7 +82,7 @@ try {
     await page.getByLabel('مخاطب اصلی تو کیست؟').fill('کارمندان نزدیک محل');
     await noMachineWords('quick start');
     await shot('2-quickstart');
-    await page.getByRole('button', { name: 'آماده‌سازی بسته' }).click();
+    await page.getByRole('button', { name: 'ثبت جواب‌ها' }).click();
     await page.getByText('بستهٔ دانش تو آماده است').waitFor();
     await page.getByRole('button', { name: 'تمام شد' }).click();
 

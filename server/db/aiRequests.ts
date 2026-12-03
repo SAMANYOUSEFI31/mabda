@@ -1,4 +1,5 @@
 import { buildAiRequest, gapsInScope } from '../../src/core/aiRequest.ts';
+import { needsReview } from '../../src/core/decisionGraph.ts';
 import type { AiRequestResult, RequestKind } from '../../src/core/aiRequest.ts';
 import { enabledBuiltInSpecs } from '../../src/core/specs.ts';
 import { RepoError } from './repo.ts';
@@ -35,12 +36,14 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   if (availableThoughts.length !== thoughtIds.length) throw new RepoError('invalid', 'یکی از فکرهای انتخاب‌شده دیگر باز نیست یا پیدا نشد؛ فهرست را تازه کن.');
   const scopeNodeIds = [...new Set([...(o.scopeNodeIds ?? []), ...(o.scopeNodeId ? [o.scopeNodeId] : [])])].filter((id) => nodes.some((n) => n.id === id));
   const specs = [...repo.listSpecs(s), ...enabledBuiltInSpecs(ws)];
+  const relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildAiRequest({
     kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
-    relationships: repo.listRelationships(s), now, extraIds: o.extraIds, focusObjectId: o.focusObjectId, packId: o.packId,
+    relationships, now, extraIds: o.extraIds, focusObjectId: o.focusObjectId, packId: o.packId,
+    reviews: new Set(needsReview(objects, relationships, changes).keys()), // «قدیمی» by the one definition (decisionGraph.ts): never sent as fact
     thoughts: availableThoughts.map(({ id, kind, text, nodeId }) => ({ id, kind, text, nodeId })),
-    changes: o.kind === 'change_review' ? repo.listChanges(s) : undefined,
-    metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes: repo.listChanges(s) },
+    changes: o.kind === 'change_review' ? changes : undefined,
+    metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes },
     gaps: o.kind === 'audit' ? gapsInScope(specs, objects, nodes, scopeNodeIds, repo.listJudgments(s)) : undefined,
   });
 }

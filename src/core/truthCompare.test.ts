@@ -84,6 +84,9 @@ test('مهم‌ترین، گروه‌بندی بخش، خروجی‌های اث�
   assert.deepEqual(ap, [T('05')]);
   const withEdit = approvalMoments([...[ch('a', 'edited', T('09'), { fromVersion: 1, toVersion: 2 }), ch('z', 'edited', T('11'), { fromVersion: 1, toVersion: 2 })]], 8, [ob('a'), ob('z', { status: 'Proposed' })]);
   assert.deepEqual(withEdit, [T('09')], 'an edit of confirmed knowledge counts; a draft does not');
+  // «تأیید همه»: three approvals 20 seconds apart are one moment, named by the FIRST, so «آخرین تأیید» compares the whole burst
+  const burst = approvalMoments([ch('p', 'proposal_accepted', '2026-11-05T10:00:00.000Z'), ch('q', 'proposal_accepted', '2026-11-05T10:00:20.000Z'), ch('r', 'proposal_accepted', '2026-11-05T10:00:40.000Z'), ch('s', 'proposal_accepted', '2026-11-04T09:00:00.000Z')]);
+  assert.deepEqual(burst, ['2026-11-05T10:00:00.000Z', '2026-11-04T09:00:00.000Z']);
 });
 
 test('کارایی: ۵۰۰۰ مورد و ۲۰۰۰۰ تغییر زیر یک ثانیه', () => {

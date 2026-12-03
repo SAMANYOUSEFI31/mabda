@@ -59,7 +59,7 @@ try {
     const dlg = page.getByRole('dialog');
     await dlg.getByText(/بخش ۱ از ۴/).waitFor();
     for (let i = 0; i < 3; i++) await dlg.getByRole('button', { name: 'دیدم؛ بعدی' }).click();
-    await dlg.getByText(/بخش ۴ از ۴: عددهای این هفته/).waitFor();
+    await dlg.getByText(/بخش ۴ از ۴: عددها/).waitFor();
     await dlg.getByLabel(/سفارش هفتگی/).fill('۱۱۸');
     await shot('2-weekly-numbers');
     await dlg.getByRole('button', { name: /ثبت عددها/ }).click();

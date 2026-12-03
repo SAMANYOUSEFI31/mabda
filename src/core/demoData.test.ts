@@ -93,7 +93,8 @@ test('contradictions: a numeric price clash (rule); «no discount» against «le
 
 test('review states: the audience edit makes the channel / budget (and the value proposition behind the problem edit) «needs review»; assets: direct effect, dependency, fresh', () => {
   const review = needsReview(d.objects, d.relationships, d.changes);
-  assert.deepEqual([...review.keys()].sort(), ['dm_budget', 'dm_channel', 'dm_valueprop']);
+  // «تقویم محتوا» is stored as marked (Needs Review) and never accepted: «قدیمی» by the one definition, as the margin and the tree show it
+  assert.deepEqual([...review.keys()].sort(), ['dm_budget', 'dm_calendar', 'dm_channel', 'dm_valueprop']);
   assert.ok(!review.has('dm_pack'), 'dm_pack was reviewed after the price changed');
   const stale = computeStaleAssets(d.deliverables, d.objects, { relationships: d.relationships, changes: d.changes });
   const kinds = Object.fromEntries(stale.map((s) => [s.deliverableId, s.reasons.map((r) => r.kind)]));
@@ -112,7 +113,7 @@ test('last week: Changes by user and external import — with reasons — feed t
   assert.ok(digest.groups.flatMap((g) => g.entries).filter((e) => e.change.actor === 'user' && e.change.reason).length >= 3);
   assert.ok(digest.assetsToReview >= 1);
   const week = buildWeeklyReview({ objects: d.objects, relationships: d.relationships, changes: d.changes, deliverables: d.deliverables, now: NOW });
-  assert.ok(week.digest.total > 10 && week.reviews.length === 3 && week.waiting.ready.length === 3 && week.waiting.blocked.length === 1 && week.waiting.concurrent.length === 1);
+  assert.ok(week.digest.total > 10 && week.reviews.length === 4 && week.waiting.ready.length === 3 && week.waiting.blocked.length === 1 && week.waiting.concurrent.length === 1);
   // proposals are recorded as created by whoever proposed them; accepted/rejected ones by the user
   assert.ok(d.changes.some((c) => c.kind === 'proposal_rejected' && c.actor === 'user' && c.reason));
   assert.ok(d.changes.every((c) => byId.has(c.objectId)));

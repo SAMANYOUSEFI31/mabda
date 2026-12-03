@@ -28,11 +28,11 @@ function Marks({ item }: { item: SceneItem }) {
 }
 
 const aria = (item: SceneItem) => {
-  if (item.kind === 'object') return `${item.label}${item.review ? '، نیاز به بازبینی' : ''}${item.expired ? '، اعتبارش گذشته' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
+  if (item.kind === 'object') return `${item.label}${item.review ? '، قدیمی' : ''}${item.expired ? '، اعتبارش گذشته' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
   if (item.kind === 'node') return `بخش ${item.label}، ${formatNumber(item.count ?? 0)} مورد`;
   if (item.kind === 'assets') return `${formatNumber(item.count ?? 0)} خروجی`;
   if (item.kind === 'note') return `یادداشت آزاد: ${item.label}`;
-  return `خروجی ${item.label}${item.review ? '، نیاز به بازبینی' : ''}`;
+  return `خروجی ${item.label}${item.review ? '، به‌روز نیست' : ''}`;
 };
 
 interface CardProps {

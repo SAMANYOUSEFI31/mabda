@@ -235,15 +235,20 @@ export const customRange = (fromDay: string, toDay: string): { a: string; b: str
 /** the days the date fields offer: today (the latest allowed) and the first day of this Jalali month */
 export const compareDays = (now: Date): { today: string; monthStart: string; weekAgo: string } => ({ today: tehranDay(now), monthStart: jalaliMonthStart(now), weekAgo: addDays(tehranDay(now), -7) });
 
-/** when approvals happened (a proposal accepted, a status made Confirmed, a confirmed creation), newest first, one per minute */
+/** when approvals happened (a proposal accepted, a status made Confirmed, a confirmed creation), newest first, one per burst */
 export function approvalMoments(changes: ContextChange[], limit = 8, objects: Array<Pick<ContextObject, 'id' | 'status'>> = []): string[] {
   // an edit of knowledge that is confirmed now is an approval too (a «ویرایش تأییدشده»); a draft of something not confirmed is not
   const confirmed = new Set(objects.filter((o) => o.status === 'Confirmed').map((o) => o.id));
   const at = changes
     .filter((c) => !c.objectId.startsWith('node:') && !c.objectId.startsWith('metric:') && (c.kind === 'proposal_accepted' || ((c.kind === 'status_changed' || c.kind === 'created') && (c.after as { status?: string } | undefined)?.status === 'Confirmed') || (c.kind === 'edited' && c.toVersion > c.fromVersion && confirmed.has(c.objectId))))
     .map((c) => c.at).sort().reverse();
+  // a burst (several approvals less than a minute apart, «تأیید همه») is ONE moment, named by its FIRST approval: «آخرین تأیید»
+  // compares from just before it, so the whole burst is in the comparison (named by its last one, it showed only the last approval)
   const out: string[] = [];
-  for (const t of at) if (!out.length || Math.abs(new Date(out[out.length - 1]).getTime() - new Date(t).getTime()) > 60_000) out.push(t);
+  for (const t of at) {
+    if (out.length && new Date(out[out.length - 1]).getTime() - new Date(t).getTime() <= 60_000) out[out.length - 1] = t;
+    else out.push(t);
+  }
   return out.slice(0, limit);
 }
 
