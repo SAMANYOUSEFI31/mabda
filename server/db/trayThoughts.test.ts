@@ -113,9 +113,11 @@ test('a short line edited in place stays the same thought when the note keeps it
   const after = repo.listThoughts(s, { includeResolved: true });
   assert.equal(after.length, 2, 'no twin');
   assert.equal(after.find((t) => t.id === before.id)?.text, 'قیمت پلن سالانه');
-  // a line replaced by something unrelated is a new thought (the old one stays, its line gone)
+  // a line rewritten IN PLACE is that thought revised, whatever the words (1405/09/13: a Thought is its line; no word threshold).
+  // Its history keeps the old text, so the change is checkable
   repo.updateNote(s, note.id, '[ایده] کارگاه حضوری در اصفهان\n[سؤال] مشتری کیست؟');
-  assert.equal(repo.listThoughts(s, { includeResolved: true }).length, 3);
+  assert.equal(repo.listThoughts(s, { includeResolved: true }).length, 2);
+  assert.ok(repo.listThoughtRevisions(s, before.id).some((r) => /قیمت پلن سالانه/.test(JSON.stringify(r))), 'the old text is in its history');
 });
 
 test('1B-4.7: deleting a section and moving its thoughts records the move in each thought\'s history (like moving its note)', () => {

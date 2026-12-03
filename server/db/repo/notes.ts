@@ -46,7 +46,7 @@ export const notesMethods = {
     const updated = { ...cur, content, updatedAt: t };
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET content = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, t, id, s.workspaceId, s.userId);
-      this.syncNoteThoughts(s, updated);
+      this.syncNoteThoughts(s, updated, false, cur.content);
     })();
     return updated;
   },

@@ -13,7 +13,7 @@
  *    number, not a rule. What two items provably disagree on is the contradiction engine's (contextEngine.ts), said by its evidence.
  */
 
-import type { ContextObject } from '../types';
+import type { ContextObject, Contradiction } from '../types';
 import { normalizeFa, valueClaim } from './contextEngine';
 
 const live = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Needs Review';
@@ -36,3 +36,15 @@ export function proposalContext(proposal: ContextObject, objects: ContextObject[
   const related = sameSlot.filter((o) => o.id !== replaces?.id && o.id !== sameTitle?.id).slice(0, maxRelated);
   return { ...(replaces ? { replaces } : {}), ...(sameTitle ? { sameTitle } : {}), related };
 }
+
+/**
+ * The PROVABLE contradictions a proposal brings: the rule engine's pairs (one number said two ways, a sentence said and denied, a
+ * red line), from the same list «تناقض‌ها» shows. A model's verdict is not proof, so it is not said here. Shown on the card, where
+ * the proposal is approved (decisions.md §۷۱); having none is never said as «no contradiction» (gate 2).
+ */
+export function proposalConflicts(proposal: Pick<ContextObject, 'id'>, contradictions: readonly Contradiction[]): Array<{ other: ContextObject; reason: string }> {
+  return contradictions
+    .filter((c) => c.source === 'rule' && (c.itemA.id === proposal.id || c.itemB.id === proposal.id))
+    .map((c) => ({ other: c.itemA.id === proposal.id ? c.itemB : c.itemA, reason: c.reason }));
+}
+

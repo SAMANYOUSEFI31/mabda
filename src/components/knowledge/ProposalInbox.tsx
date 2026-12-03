@@ -6,12 +6,12 @@
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
-import { proposalContext } from '../../core/proposalContext';
+import { proposalConflicts, proposalContext } from '../../core/proposalContext';
 import { useAiStatus } from '../../services/aiStatus';
 import { importLabel } from '../../core/importLabel';
 import { SOURCE_FA } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import type { ContextObject, ObjectSource, TreeNode } from '../../types';
+import type { ContextObject, Contradiction, ObjectSource, TreeNode } from '../../types';
 import { TextBody, Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, TYPE_META, useLeaving, useMedia, PHONE } from '../../ui';
 
 const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
@@ -37,10 +37,12 @@ interface Props {
    *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after and «جایگزینی»
    *  never appeared there */
   context?: ContextObject[];
+  /** the space's unresolved contradictions (one list for the app): a proposal's provable ones are said on its card */
+  conflicts?: Contradiction[];
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested, context }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested, context, conflicts }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -127,6 +129,10 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   {ctx.sameTitle && (
                     <p className="body-sm text-text-subtle">با همین عنوان این را هم داری: <span className="text-text-default">{ctx.sameTitle.content.length > 140 ? `${ctx.sameTitle.content.slice(0, 140)}…` : ctx.sameTitle.content}</span></p>
                   )}
+                  {/* what approving it would contradict, by the rule's own evidence, where she decides (decisions.md §۷۱) */}
+                  {proposalConflicts(o, conflicts ?? []).map(({ other, reason }) => (
+                    <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
+                  ))}
                   {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
                   {ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">

@@ -44,3 +44,17 @@ test('a slot with two answers: no replace unless exactly one is the same claim; 
   const claim = proposalContext(o('p', { status: 'Proposed', slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۲۲ میلیون تومان' }), [o('a', { slotKey: 's', title: 'اجاره دفتر', content: 'ماهی ۱۸ میلیون تومان' }), o('b', { slotKey: 's', title: 'اجاره انبار', content: 'ماهی ۵ میلیون تومان' })]);
   assert.deepEqual([claim.replaces?.id, claim.related.map((x) => x.id)], ['a', ['b']]);
 });
+
+test('a proposal says its PROVABLE contradictions on its card; a model verdict and a pair it replaces are not said there', async () => {
+  const { unresolvedContradictions } = await import('./contradictionCandidates');
+  const { proposalConflicts } = await import('./proposalContext');
+  const yes = o('yes', { title: 'ارسال', content: 'ارسال رایگان است.' });
+  const no = o('no', { status: 'Proposed', title: 'ارسال', content: 'ارسال رایگان نیست.' });
+  const other = o('other', { title: 'قهوه', content: 'قهوه نمی‌فروشیم.' });
+  const list = unresolvedContradictions([yes, no, other], []);
+  const got = proposalConflicts(no, list);
+  assert.deepEqual(got.map((c) => c.other.id), ['yes']);
+  assert.match(got[0].reason, /رایگان/, 'the evidence is the rule\'s own words');
+  assert.deepEqual(proposalConflicts(no, list.map((c) => ({ ...c, source: 'semantic' as const }))), [], 'a model verdict is not proof');
+  assert.deepEqual(proposalConflicts(other, list), [], 'none is just nothing said');
+});

@@ -12,7 +12,7 @@ import { contextTypeOf, isContextKind, isThoughtKind } from '../../core/answerPa
 import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
-import { ACTION_FA, mapAnswer } from '../../core/answerMapping';
+import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
@@ -350,6 +350,15 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       {ctx && m && c && (<>
                       {/* the mapping's sentence is about ITS choice: once she picks the truth herself it no longer applies */}
                       {!c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>}
+                      {/* the look-alike, once and on one line, by its evidence (gate 4): the shared words drawn inside its title, or how many
+                          of the text's words it has too; «به‌روزرسانی» / «تکراری» of it are in «کجا می‌رود؟» above */}
+                      {c.action === 'new' && m.targetId && m.alike && (
+                        <p className="body-sm truncate text-text-subtle" title={titleOf(m.targetId)}>
+                          {'words' in m.alike
+                            ? <>واژه‌های مشترک با «{markWords(titleOf(m.targetId), m.alike.words).map((w, i) => (w.shared ? <span key={i} className="font-medium text-text-default">{w.text}</span> : w.text))}»</>
+                            : <>{formatNumber(m.alike.shared)} از {formatNumber(m.alike.of)} واژهٔ متن مشترک با «<span className="text-text-default">{titleOf(m.targetId)}</span>»</>}
+                        </p>
+                      )}
                       {/* the sections the WORDS point at: one tap each, never picked for her (answerMapping.ts `hintNodeId`) */}
                       {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
                         <div className="flex flex-wrap gap-inline-xs">

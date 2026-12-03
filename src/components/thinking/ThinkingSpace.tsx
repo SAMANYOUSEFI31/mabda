@@ -270,7 +270,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               </div>
             </Card>
           ))}
-          {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
+          {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
           {reviews.length > 0 && <h3 id="thinking-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>}
           {reviews.length > 0 && (
             <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">

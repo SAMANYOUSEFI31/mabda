@@ -88,3 +88,11 @@ test('a new space starts only with the workstreams its own tree can answer', () 
   assert.deepEqual(starterSpecIds('project', keys('project')), ['lib_project_brief']);
   assert.deepEqual(starterSpecIds('work', keys('services')), []);
 });
+
+test('every gap a workstream asks for is NAMED, not a kind of thing: two words at least (a title match is proof only then)', async () => {
+  // fillsItem matches an unbound truth to a gap by the same title. «بودجه» or «قیمت» names a kind of thing, and a space holds
+  // several («بودجهٔ خانه» titled «بودجه» filled a trip's «بودجه»); «بودجهٔ سفر» names one (1405/09/13, docs/engines.md row 20)
+  const { LIBRARY_SPECS } = await import('./specLibrary');
+  const one = [...WORKSTREAM_SPECS, ...LIBRARY_SPECS].flatMap((s) => [...s.requiredContext, ...s.suggestedContext].filter((r) => r.label.trim().split(/\s+/).length < 2).map((r) => `${s.id}:${r.key} «${r.label}»`));
+  assert.deepEqual(one, []);
+});

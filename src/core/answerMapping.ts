@@ -35,6 +35,9 @@ export interface BlockMapping {
   reason: string;
   /** the AI named an older version than the current one */
   staleRef?: boolean;
+  /** the look-alike (`targetId`) of a NEW item, by its evidence (gate 4): the title words the two share, or how many of the text's
+   *  words it has too. Said once, on its own line; never a bare «شبیه» */
+  alike?: { words: string[] } | { shared: number; of: number };
   /** the item's text without the «Ref:» / «Section:» lines */
   body: string;
   /** the answer named a section that is not in the tree: a NEW section to make for it (her choice), under the named parent if that one exists */
@@ -350,17 +353,18 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با همین عنوان از قبل در انتظار تأیید است.` };
   }
   const lookAlike = best && (best.c >= DUP_CONTENT || best.t >= SIMILAR_TITLE) ? best.o : undefined;
-  const alike = lookAlike ? ` شبیه «${lookAlike.title}» است؛ اگر همان است، «${ACTION_FA.update}» یا «${ACTION_FA.duplicate}» را انتخاب کن.` : '';
-  const like = lookAlike ? { targetId: lookAlike.id } : {};
+  // a likeness is said by its evidence, never as «شبیه» alone (gate 4: checkable at a glance): the shared title words (drawn inside
+  // the other title), or how many of the text's words the other one has too; once, on its own line, not in `reason` (1405/09/13)
+  const like = lookAlike ? { targetId: lookAlike.id, alike: likeEvidence(best!, tt, ct) } : {};
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
   const pre = unknownRef ? `${unknownRef} ` : '';
-  if (placed) return { ...base, ...like, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».${alike}` };
+  if (placed) return { ...base, ...like, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-  if (fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.${alike}` };
+  if (fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.` };
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
-  if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.${alike}` };
-  if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.${alike}` };
+  if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
+  if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
   const blockWords = titleTokens(`${block.title} ${body}`);
   const votes = profileVotes(blockWords, ctx.nodes);
   const byKnowledge = new Set<string>();
@@ -369,8 +373,21 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const claim = claimTokens(`${block.title}\n${body}`);
   for (const x of scored.slice(0, 3)) { if (!sharesTwo(claim, x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}تازه است. ${say}${placeNote}${alike}` }; }
-  return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
+  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}تازه است. ${say}${placeNote}` }; }
+  return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
+}
+
+/** what the look-alike shares, so she can check it: the same title words, or n of the text's m words */
+function likeEvidence(best: { o: ContextObject; t: number; c: number }, tt: Set<string>, ct: Set<string>): NonNullable<BlockMapping['alike']> {
+  if (best.t >= SIMILAR_TITLE) { const other = titleTokens(best.o.title); return { words: [...tt].filter((w) => other.has(w)) }; }
+  const other = titleTokens(best.o.content);
+  return { shared: [...ct].filter((w) => other.has(w)).length, of: ct.size };
+}
+
+/** a title cut into its words, each marked when it is one of `words` (the look-alike's shared title words, drawn in place) */
+export function markWords(title: string, words: readonly string[]): Array<{ text: string; shared: boolean }> {
+  const set = new Set(words);
+  return title.split(/(\s+)/).filter(Boolean).map((text) => ({ text, shared: /\S/.test(text) && [...titleTokens(text)].some((w) => set.has(w)) }));
 }
 
 /** how many items sit under each heading path of the answer (`a`, `a › b`, …) */
