@@ -5,6 +5,7 @@
 
 /** Thinking: notes and thoughts. */
 
+import { useMemo } from 'react';
 import { optionsOf } from '../../core/decisionOptions';
 import { requestAdd } from '../../core/addRequest';
 import { Button, PageHead, SegmentedControl } from '../../ui';
@@ -12,6 +13,7 @@ import { PageSuspense, lazyNamed } from '../lazy';
 import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
+import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { LIMITS } from '../../core/limits';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
@@ -23,6 +25,7 @@ export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' |
 
 export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, nodes, openContext, previewTruth, renderCanvas, setCompare, setIsImportOpen, setIsMemoryOpen, openDecisionOptions, setPackTarget, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
+  const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
   return (
         <div className="space-y-stack-lg">
           {/* the page frame every page shares (decisions.md §۵۳ ۹): the header spans the frame like Home's; the list keeps the 680px
@@ -79,7 +82,7 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         onOpenObject={(o) => openContext(o)}
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
         onAcceptReview={(id) => void handleAcceptReview(id)}
-        reviews={reviewNeeds}
+        reviews={reviewsOnly}
         onApproveDraft={handleApproveDraft}
         onRejectDraft={handleRejectDraft}
         proposals={{

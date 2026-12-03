@@ -46,7 +46,7 @@ export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
   const contradictions: Contradiction[] = p.contradictions; // computed once (useSearchAndFocus): the same list everywhere
   const attentionSpec = specs.find((s) => s.id === selectedSpecId) ?? specs[0];
   const attentionGaps = attentionSpec
-    ? calculateReadinessAndGaps(attentionSpec, workspaceContexts, data?.relationships ?? []).gaps.filter((g) => g.importance === 'required')
+    ? calculateReadinessAndGaps(attentionSpec, workspaceContexts, data?.relationships ?? [], {}, Date.now(), p.reviewNeeds).gaps.filter((g) => g.importance === 'required')
     : [];
 
   const showImpact = (impact: ImpactInfo) => {

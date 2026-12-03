@@ -27,7 +27,7 @@ export function HomeDialogs({ attempt, contradictions, data, deliverables, duePr
       inheritNotices={inheritNotices}
       onSeenInherit={markInheritSeen}
       onOpenSection={(id) => { setWeeklyOpen(false); setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }}
-      readiness={readinessPerWorkstream([...(data?.specs ?? []), ...enabledLibrary.filter((s) => !(data?.specs ?? []).some((x) => x.id === s.id))], workspaceContexts, data?.relationships ?? [])}
+      readiness={readinessPerWorkstream([...(data?.specs ?? []), ...enabledLibrary.filter((s) => !(data?.specs ?? []).some((x) => x.id === s.id))], workspaceContexts, data?.relationships ?? [], data?.changes ?? [])}
       objects={workspaceContexts}
       deliverables={deliverables}
       onAcceptReview={async (id) => { await handleAcceptReview(id, true); }}

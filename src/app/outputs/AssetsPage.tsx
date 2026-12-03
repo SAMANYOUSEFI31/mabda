@@ -12,6 +12,7 @@
 
 import { useMemo } from 'react';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
+import { needsReview } from '../../core/decisionGraph';
 import { withAssumptions } from '../../core/assumptions';
 import { thoughtSeedFromOutput } from '../../core/outputsOfTruth';
 import { REQUEST_KINDS } from '../../core/aiRequest';
@@ -45,14 +46,15 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
   // «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required gaps of the recipe it was made from (deterministic)
+  const reviews = useMemo(() => needsReview(workspaceContexts, data.relationships ?? [], data.changes ?? []), [workspaceContexts, data.relationships, data.changes]); // the one «قدیمی»
   const missing = useMemo(() => {
     const out = new Map<string, string[]>();
     for (const sp of specs) {
-      const gaps = calculateReadinessAndGaps(sp, workspaceContexts, data.relationships ?? []).gaps.filter((g) => g.importance === 'required' && g.status !== 'confirmed');
+      const gaps = calculateReadinessAndGaps(sp, workspaceContexts, data.relationships ?? [], {}, Date.now(), reviews).gaps.filter((g) => g.importance === 'required' && g.status !== 'confirmed');
       out.set(sp.id, gaps.map((g) => g.label));
     }
     return out;
-  }, [specs, workspaceContexts, data.relationships]);
+  }, [specs, workspaceContexts, data.relationships, reviews]);
   // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
   // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹)
   const request = async (d?: GeneratedDeliverable) => {

@@ -31,8 +31,8 @@ export function spaceTally(
   opts: { reviews?: { has: (id: string) => boolean }; partners?: Map<string, unknown>; conflictGroups?: number; now?: Date | string | number } = {},
 ): SpaceTally {
   const mine = objects.filter(live);
-  const state = (o: (typeof mine)[number]) => displayState(o, opts.partners, opts.reviews);
   const now = opts.now ?? new Date();
+  const state = (o: (typeof mine)[number]) => displayState(o, opts.partners, opts.reviews, now);
   return {
     truth: mine.filter((o) => state(o) === 'truth' && o.status !== 'Proposed' && !isExpired(o, now)).length,
     conflict: Math.max(0, opts.conflictGroups ?? 0),

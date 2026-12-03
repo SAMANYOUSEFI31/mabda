@@ -84,7 +84,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
   const copies = impact?.copies;
   return (
     <Dialog
-      alert size="md" open onClose={onClose} title={step === 1 ? `حذف دائمی «${object.title}»` : 'آخرین تأیید'}
+      alert size="md" open onClose={onClose} title={step === 1 ? `حذف دائمی «${object.title}»` : `«${object.title}» برای همیشه پاک شود؟`}
       description={step === 1 ? 'متنش از همه‌جا پاک می‌شود و برنمی‌گردد. اول ببین به چه چیزهایی دست می‌زند.' : 'از متنش چیزی نمی‌ماند؛ فقط یک خط بی‌محتوا در تاریخچه: «یک مورد حذف دائمی شد».'}
       footer={step === 1
         ? <><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="secondary" disabled={!impact} onClick={() => setStep(2)}>ادامه</Button></>
