@@ -4,8 +4,10 @@
  *
  *  • planDecisions   — layers of an order (what is ready, what is blocked) and «concurrent decisions» (cycles are not errors)
  *  • dependentsOf    — transitive dependents of an object
- *  • needsReview     — DERIVED, never stored: a dependent whose (transitive) dependency changed after the dependent
- *                      was last written or reviewed («بدون تغییر بپذیر» writes a `review_accepted` Change)
+ *  • needsReview     — THE one definition of «قدیمی» (a truth that needs a look), read by every count and list (Home, the
+ *                      margin, «فکر», the tree, the weekly review): a dependent whose (transitive) dependency changed after it
+ *                      was last written or reviewed, OR one whose stored status is «Needs Review» (older data, samples, an
+ *                      import). «هنوز درست است» / «بدون تغییر بپذیر» writes a `review_accepted` Change, which clears both
  */
 
 import type { ContextChange, ContextObject, ContextRelationship } from '../types';
@@ -106,9 +108,11 @@ export interface ReviewNeed {
   changedDependencies: Array<{ id: string; at: string }>;
   /** when the newest of those changes happened */
   since: string;
+  /** its stored status says «Needs Review» (not derived from a dependency): when that was set, and the reason given then */
+  marked?: { at: string; reason?: string };
 }
 
-/** DERIVED review state. Superseded/Archived dependencies still count (their replacement is exactly what changed). */
+/** THE review state («قدیمی»). Superseded/Archived dependencies still count (their replacement is exactly what changed). */
 export function needsReview(objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[]): Map<string, ReviewNeed> {
   const deps = new Map<string, string[]>();
   // a suggestion (Proposed) is not truth: a relation to one — however it was drawn — neither flags nor is flagged
@@ -121,10 +125,20 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
   };
   const contentAt = latest(isContentChange);
   const baselineAt = latest(isBaselineChange);
+  // the stored «Needs Review»: when it was set (and why). A `review_accepted` after it clears it, even where the stored status was
+  // never put back (before the server did that, «هنوز درست است» left the card in «فکر» for ever)
+  const markedAt = new Map<string, { at: string; reason?: string }>();
+  for (const c of changes) {
+    if ((c.after as { status?: string } | undefined)?.status !== 'Needs Review') continue;
+    if ((markedAt.get(c.objectId)?.at ?? '') < c.at) markedAt.set(c.objectId, { at: c.at, ...(c.reason?.trim() ? { reason: c.reason.trim() } : {}) });
+  }
+  const acceptedAt = latest((c) => c.kind === 'review_accepted');
   const out = new Map<string, ReviewNeed>();
   for (const y of objects) {
     if (y.status !== 'Confirmed' && y.status !== 'Needs Review') continue;
-    if (!deps.has(y.id)) continue;
+    const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
+    const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
+    if (!deps.has(y.id)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }
     const base = baselineAt.get(y.id) ?? y.createdAt ?? '';
     const seen = new Set<string>([y.id]);
     const stack = [...(deps.get(y.id) ?? [])];
@@ -137,9 +151,10 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
       if (at && at > base) hit.push({ id: p, at });
       stack.push(...(deps.get(p) ?? []));
     }
-    if (hit.length) {
+    if (hit.length || marked) {
       hit.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
-      out.set(y.id, { changedDependencies: hit, since: hit[hit.length - 1].at });
+      const last = hit.length ? hit[hit.length - 1].at : '';
+      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, ...(marked ? { marked } : {}) });
     }
   }
   return out;
@@ -190,4 +205,14 @@ export function flipFlops(objects: ContextObject[], changes: ContextChange[], mi
     .map((o) => ({ id: o.id, times: depth(o.id, new Set()) + (o.type === 'Decision' ? reasonedEdits.get(o.id) ?? 0 : 0) }))
     .filter((x) => x.times >= min)
     .sort((a, b) => b.times - a.times || a.id.localeCompare(b.id));
+}
+
+/**
+ * why a truth needs a look, in one clause, for every place that says it (Home, «فکر», the weekly review, the truth itself):
+ * ««الف» عوض شده است» / ««الف» و «ب» عوض شده‌اند» for a changed dependency, or the reason given when it was marked by hand.
+ */
+export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string): string {
+  const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))].map((t) => `«${t}»`);
+  if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
+  return need.marked?.reason ? need.marked.reason : 'برای نگاه دوباره علامت خورده است.';
 }

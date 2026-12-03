@@ -1,15 +1,21 @@
 /**
- * «در این فضا»: one count of the space, in the words of the knowledge states (content.md واژه‌نامه; meaning-map.md):
- * دانش is any piece of the source in any state; حقیقت is دانش that is confirmed. Home and «منبع حقیقت» both read their numbers
- * from here, so the same thing is never called by two words or counted two ways. Pure.
+ * «در این فضا»: one count of the space, in the words of the knowledge states (content.md واژه‌نامه; meaning-map.md), by the SAME
+ * rule that draws each item's nuqta (displayState.ts): an item is counted once, under the state the tree shows it in. So a truth
+ * that two of her sentences disagree on is «تناقض» here as it is in the tree, one whose base changed is «قدیمی» (the one
+ * definition: decisionGraph.needsReview), and one whose «معتبر تا» has passed is no longer «حقیقت» (validity.ts: no engine uses it).
+ * Home and «منبع حقیقت» both read their numbers from here, so the same thing is never called by two words or counted two ways. Pure.
  */
 
 import type { ContextObject } from '../types';
+import { displayState } from './displayState';
+import { isExpired } from './validity';
 
 export interface SpaceTally {
-  /** confirmed knowledge (a confirmed assumption is truth too: it is used, in its own «فرض» part) */
+  /** valid confirmed knowledge that nothing is wrong with (a confirmed assumption is truth too: it is used, in its own «فرض» part) */
   truth: number;
-  /** confirmed knowledge that something it rests on changed under («قدیمی») */
+  /** things that disagree, counted as «فکر» and Home count them: one per thing to decide (contradictionGroups.ts), not one per item */
+  conflict: number;
+  /** confirmed knowledge that needs a look («قدیمی»): something it rests on changed, or it was marked */
   stale: number;
   /** suggestions waiting for a yes */
   proposed: number;
@@ -19,12 +25,19 @@ export interface SpaceTally {
 
 const live = (o: Pick<ContextObject, 'status' | 'sample'>) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample;
 
-export function spaceTally(objects: Array<Pick<ContextObject, 'status' | 'sample'>>, openThoughts: number): SpaceTally {
+export function spaceTally(
+  objects: Array<Pick<ContextObject, 'id' | 'status' | 'sample' | 'validUntil'>>,
+  openThoughts: number,
+  opts: { reviews?: { has: (id: string) => boolean }; partners?: Map<string, unknown>; conflictGroups?: number; now?: Date | string | number } = {},
+): SpaceTally {
   const mine = objects.filter(live);
+  const state = (o: (typeof mine)[number]) => displayState(o, opts.partners, opts.reviews);
+  const now = opts.now ?? new Date();
   return {
-    truth: mine.filter((o) => o.status === 'Confirmed').length,
-    stale: mine.filter((o) => o.status === 'Needs Review').length,
-    proposed: mine.filter((o) => o.status === 'Proposed').length,
+    truth: mine.filter((o) => state(o) === 'truth' && o.status !== 'Proposed' && !isExpired(o, now)).length,
+    conflict: Math.max(0, opts.conflictGroups ?? 0),
+    stale: mine.filter((o) => state(o) === 'stale').length,
+    proposed: mine.filter((o) => state(o) === 'proposed').length,
     thoughts: Math.max(0, openThoughts),
   };
 }

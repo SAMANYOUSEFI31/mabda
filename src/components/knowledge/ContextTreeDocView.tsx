@@ -11,6 +11,8 @@ import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
+import { reviewReason } from '../../core/decisionGraph';
+import type { ReviewNeed } from '../../core/decisionGraph';
 import { ContextObject, ContextRelationship, Note, StoredFile, TreeNode } from '../../types';
 import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFocus';
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
@@ -41,6 +43,8 @@ interface ContextTreeDocViewProps {
   relationships?: ContextRelationship[];
   /** objects whose dependency changed (the «قدیمی» counter of a sub-section) */
   staleIds?: Set<string>;
+  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the marker and the margin say what Home and «فکر» say */
+  reviews?: Map<string, ReviewNeed>;
   nodes: TreeNode[];
   /** the section we are «inside» (null = the whole tree); the parent keeps it in history so the back button works */
   focusId?: string | null;
@@ -125,7 +129,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const marginFor = (obj: ContextObject) => {
     const reach = obj.reach ?? (obj.type === 'Constraint' ? 'global' : 'position');
     const notes: React.ReactNode[] = [];
-    if (obj.status === 'Needs Review') notes.push(<MarginNote key="s" icon="Clock">چیزی که این به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.</MarginNote>);
+    const need = props.reviews?.get(obj.id);
+    // the reason is the one every place gives (decisionGraph.reviewReason): what changed under it, or why it was marked by hand
+    if (need && (obj.status === 'Confirmed' || obj.status === 'Needs Review')) notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>{reviewReason(need, (id) => objects.find((o) => o.id === id)?.title ?? id)} پیش از استفاده نگاهش کن.</MarginNote>);
+    else if (!props.reviews && obj.status === 'Needs Review') notes.push(<MarginNote key="s" lead={<Nuqta state="stale" size="sm" />}>پیش از استفاده نگاهش کن.</MarginNote>);
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
@@ -141,14 +148,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
     const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
-    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها قدیمی است.</MarginNote>);
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   const card = (obj: ContextObject) => {
-    const state = displayState(obj, conflictWith);
+    const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
     const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : '';
     return (

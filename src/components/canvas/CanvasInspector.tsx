@@ -156,6 +156,6 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">فقط روی بوم؛ در خروجی‌ها نمی‌آید.</p></div>
   );
   return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>نیاز به بازبینی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'دانش عوض شود، «قدیمی» می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>به‌روز نیست</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'دانش عوض شود، دیگر به‌روز نیست.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
   );
 };

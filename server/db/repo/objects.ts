@@ -297,6 +297,10 @@ export const objectsMethods = {
   acceptReview(this: Repo, s: Scope, objectId: string, meta?: ChangeMeta): ContextChange {
     const o = this.getObject(s, objectId);
     if (!o) throw new RepoError('not_found', 'Context پیدا نشد.');
+    // «هنوز درست است» on a truth whose STORED status says «Needs Review» puts it back to Confirmed: it only wrote the Change before,
+    // so the card stayed in «فکر» and the margin kept counting it after the green «بی‌تغییر تأیید شد» (one state, one definition:
+    // src/core/decisionGraph.ts needsReview). The Change below is the record of it; no second status record is written
+    if (o.status === 'Needs Review') this.db.prepare('UPDATE context_objects SET status=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?').run('Confirmed', new Date().toISOString(), objectId, s.workspaceId, s.userId);
     this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'review_accepted', meta: { actor: 'user', ...meta } });
     const all = this.listChanges(s, { objectId });
     return all[all.length - 1];

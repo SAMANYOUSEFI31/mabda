@@ -4,6 +4,7 @@
  */
 
 import { tehranDayPlus } from '../../core/tehranDate';
+import { isExpired } from '../../core/validity';
 import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
@@ -44,20 +45,21 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     stale: stale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
     contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
-    reviews: [...reviewNeeds.entries()].map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id) })),
-    ready: waiting.ready.map((u) => ({ id: u.ids[0], title: workspaceContexts.find((o) => o.id === u.ids[0])?.title ?? u.ids[0] })),
-    proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed').length,
+    // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
+    reviews: [...reviewNeeds.entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
+    proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
+    expired: workspaceContexts.filter((o) => o.status === 'Confirmed' && !o.sample && isExpired(o, new Date())).map((o) => ({ id: o.id, title: o.title })),
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
-    weekly: { due: weeklyDue, changes: weekly.digest.total },
+    weekly: { due: weeklyDue, changes: weekly.digest.total, fromStart: !data?.weeklyReviewAt },
     dueDecisions: dueDecisions.length,
     dueAssumptions: dueAssumptions.length,
     // the thinking space's own count, so the line says what «باز کردن» lists (it counted resolved ones too: `thinking` holds all)
-    openThinking: (() => { const c = spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes })(); return c.question + c.open_decision; })(),
+    openThinking: (() => { const c = spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })(); return c.question + c.open_decision; })(),
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: unlinkedMetrics(data?.metrics ?? []).map((m) => ({ id: m.id, name: m.name })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [stale, data?.deliverables, contradictions.length, reviewNeeds, waiting, weeklyDue, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
+  }), [stale, data?.deliverables, contradictions.length, reviewNeeds, waiting, weeklyDue, data?.weeklyReviewAt, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
   // patterns.md §۸: «منتظر تو» › «چه چیزی کم است» › «قدیمی‌شده‌ها»
   const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);
@@ -95,6 +97,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     // a line about one group of «منتظر تو» lands on that group (the page holds the others too, above or below it)
     else if (t.type === 'contradictions') openThinkingSpace(undefined, ['waiting']);
+    else if (t.type === 'reviews') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); }
     else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); }
     // the list she lands on holds what the line counted: «N سؤال یا تصمیم باز» opens those two kinds; «N تغییر» and «N فرض
     // موعد بازبینی دارد» what waits for her (a due assumption is reviewed in «منتظر تو»)

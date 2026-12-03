@@ -33,7 +33,10 @@ export function useSearchAndFocus(p: AppCoreScope) {
   // UX-04: one list of unresolved contradictions for the whole app (home counter, panel, tree, table, detail, search)
   // a working assumption of «فکر» is checked against the red lines and facts too (decisions.md §۵۸): the engines see it flagged
   const contradictions = useMemo(() => unresolvedContradictions(withAssumptions(workspaceContexts, data?.thoughts), data?.pairJudgments ?? [], { nodes, relationships: data?.relationships ?? [] }), [workspaceContexts, data?.thoughts, data?.pairJudgments, nodes, data?.relationships]);
-  const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
+  // THE «قدیمی» (decisionGraph.needsReview): a changed dependency or a stored «Needs Review»; every count, list and marker reads this
+  const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
+  const reviewIdSet = useMemo(() => new Set(reviewNeeds.keys()), [reviewNeeds]);
+  const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, reviews: reviewIdSet, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, reviewIdSet, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); setPaletteOpen((o) => !o); return; }
@@ -100,9 +103,6 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const deliverables = (data?.deliverables ?? []).filter((d) => !d.archivedAt); // archived outputs are out of every list and count (the archive shows them)
   const ledgerEntries = data?.ledger ?? [];
   const stale = data?.stale ?? [];
-  // derived, never stored: dependents whose dependency changed after they were last written or reviewed
-  const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
-  const reviewIdSet = useMemo(() => new Set(reviewNeeds.keys()), [reviewNeeds]);
   const staleIdSet = useMemo(() => new Set((data?.stale ?? []).map((s) => s.deliverableId)), [data?.stale]);
   // the order of waiting decisions: dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
   const waitingOrdered = useMemo(() => {

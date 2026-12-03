@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dependencyEdges, dependentsOf, needsReview, planDecisions } from './decisionGraph';
+import { dependencyEdges, dependentsOf, needsReview, planDecisions, reviewReason } from './decisionGraph';
 import type { ContextChange, ContextObject, ContextRelationship } from '../types';
 
 const obj = (id: string, o: Partial<ContextObject> = {}): ContextObject => ({
@@ -118,4 +118,15 @@ test('flipFlops: a decision changed again and again by direct edits WITH a reaso
   const changes = [edit('d', '2026-01-01T00:00:00Z', 'تغییر نظر'), edit('d', '2026-02-01T00:00:00Z', 'دوباره'), edit('d', '2026-03-01T00:00:00Z', 'باز هم'), edit('f', '2026-01-01T00:00:00Z'), edit('f', '2026-02-01T00:00:00Z'), edit('f', '2026-03-01T00:00:00Z')];
   assert.deepEqual(flipFlops([obj('d'), obj('f')], changes), [{ id: 'd', times: 3 }]);
   assert.deepEqual(flipFlops([obj('x', { type: 'Fact' })], [edit('x', '2026-01-01T00:00:00Z', 'a'), edit('x', '2026-02-01T00:00:00Z', 'b'), edit('x', '2026-03-01T00:00:00Z', 'c')]), [], 'a fact that is updated is not «changing a decision»');
+});
+
+test('needsReview is the ONE «قدیمی»: a stored «Needs Review» is in it with its reason, until «هنوز درست است» (review_accepted) clears it', () => {
+  const o = (id: string, status: ContextObject['status']) => ({ id, workspaceId: 'w', type: 'Decision', status, provenance: 'User Input', title: id, content: '', nodeId: 'n', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-02T00:00:00Z' }) as ContextObject;
+  const marked = { id: 'm1', workspaceId: 'w', objectId: 'X', fromVersion: 1, toVersion: 1, kind: 'status_changed', actor: 'user', at: '2026-01-05T00:00:00Z', reason: 'ظرفیت تیم عوض شد.', after: { status: 'Needs Review' } } as unknown as ContextChange;
+  const r = needsReview([o('X', 'Needs Review')], [], [marked]);
+  assert.deepEqual(r.get('X'), { changedDependencies: [], since: '2026-01-05T00:00:00Z', marked: { at: '2026-01-05T00:00:00Z', reason: 'ظرفیت تیم عوض شد.' } });
+  assert.equal(reviewReason(r.get('X')!, (id) => id), 'ظرفیت تیم عوض شد.');
+  const accepted = { ...marked, id: 'm2', kind: 'review_accepted', at: '2026-01-06T00:00:00Z', after: undefined, reason: undefined } as unknown as ContextChange;
+  assert.equal(needsReview([o('X', 'Needs Review')], [], [marked, accepted]).size, 0, 'accepted after it was marked: no longer «قدیمی», even if the stored status was never put back');
+  assert.equal(needsReview([o('X', 'Confirmed')], [], [marked]).size, 0, 'a mark in the history of a truth that is Confirmed now does not count');
 });

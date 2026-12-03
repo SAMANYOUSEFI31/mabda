@@ -2,8 +2,8 @@
  * «الان چه کاری ارزش دارد؟» — the home page shows at most THREE things, each one sentence and one button; everything else waits
  * under «همه (N)». The ranking is a pure function of what the engines already computed (nothing new is detected here):
  *
- *   خروجی به‌روز نیست (اخیراً ساخته‌شده بالاتر) › تناقض › دانشی که به‌خاطر تغییر نیاز به نگاه دارد › تصمیم آماده ›
- *   پیشنهادهای منتظر › بازبینی هفتگی سررسید › مواردی که موعدشان رسیده
+ *   خروجی به‌روز نیست (اخیراً ساخته‌شده بالاتر) › تناقض › حقیقت قدیمی › پیشنهادهای منتظر › تغییر منتظر › بازبینی هفتگی ›
+ *   اعتبار گذشته › مواردی که موعدشان رسیده
  *
  * One item per kind goes to the top (three different kinds beat three stale outputs); the rest are listed in «همه».
  */
@@ -11,8 +11,8 @@
 import type { ContextObject, GapItem } from '../types';
 import { formatNumber } from '../ui/format';
 
-export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'ready' | 'proposals' | 'weekly' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts';
-export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'proposals' | 'weekly' | 'due' | 'thinking' };
+export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'weekly' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
+export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'weekly' | 'due' | 'thinking' };
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
 export interface HomeInput {
@@ -22,15 +22,17 @@ export interface HomeInput {
   deliverables: Array<{ id: string; title: string; createdAt: string }>;
   /** one per thing that disagrees (contradictionGroups.ts): the titles of every claim in it */
   contradictions: Array<{ id: string; titles: string[] }>;
-  reviews: Array<{ id: string; title: string; because: string[] }>;
-  /** decisions that can be decided now (everything they rest on is confirmed) */
-  ready: Array<{ id: string; title: string }>;
+  /** THE «قدیمی» (decisionGraph.needsReview): `because` = the changed things it rests on; `reason` = why it was marked by hand */
+  reviews: Array<{ id: string; title: string; because: string[]; reason?: string }>;
   proposedCount: number;
+  /** confirmed truths whose «معتبر تا» has passed: every engine leaves them out from that day on, so Home says so (else they vanish) */
+  expired?: Array<{ id: string; title: string }>;
   /** rewrites of confirmed truths that wait for approval (a draft on the truth): decided in «فکر», named here (decisions.md §۴۹) */
   draftCount?: number;
   /** the waiting draft when there is exactly ONE: Home opens that truth directly instead of a list of one (decisions.md §۵۱) */
   draftOne?: { id: string; title: string };
-  weekly: { due: boolean; changes: number };
+  /** `fromStart`: never reviewed yet, so the changes are counted from the day the space was made */
+  weekly: { due: boolean; changes: number; fromStart?: boolean };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
   /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
@@ -59,14 +61,24 @@ function allActions(input: HomeInput): HomeAction[] {
   }
   // two items often share a title («اجارهٔ ماهانه» written twice with different amounts): then the sentence names it once
   // three rents that differ are ONE row («۳ مورد «اجارهٔ ماهانه»»), not three rows of two
-  for (const c of input.contradictions) all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: `${claimsPhrase(c.titles)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
-  for (const r of input.reviews) all.push({ id: `review:${r.id}`, kind: 'review', text: `${q(r.title)} به‌خاطر تغییر ${r.because.map(q).join('، ')} یک نگاه می‌خواهد.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 });
-  for (const d of input.ready) all.push({ id: `ready:${d.id}`, kind: 'ready', text: `تصمیم ${q(d.title)} آماده است؛ هرچه به آن تکیه دارد تأیید شده.`, button: 'تصمیم بگیر', target: { type: 'object', id: d.id }, score: 70 });
-  if (input.proposedCount > 0) all.push({ id: 'proposals', kind: 'proposals', text: `${fa(input.proposedCount)} پیشنهاد منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'proposals' }, score: 60 });
+  // ONE row per kind of thing to decide, each opening exactly the list it counted (a row per contradiction and per review pushed
+  // «N پیشنهاد» under «N مورد دیگر»: nine proposals were hidden behind three rows of the same kind). One of a kind keeps its own
+  // sentence and opens that one thing
+  if (input.contradictions.length === 1) { const c = input.contradictions[0]; all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: `${claimsPhrase(c.titles)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 }); }
+  else if (input.contradictions.length > 1) all.push({ id: 'contradictions', kind: 'contradiction', text: `${fa(input.contradictions.length)} تناقض منتظر توست.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
+  if (input.reviews.length === 1) { const r = input.reviews[0]; all.push({ id: `review:${r.id}`, kind: 'review', text: r.because.length ? `${q(r.title)} به‌خاطر تغییر ${r.because.map(q).join('، ')} یک نگاه می‌خواهد.` : `${q(r.title)} یک نگاه می‌خواهد${r.reason ? `: ${r.reason.replace(/[.。]$/, '')}` : ''}.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 }); }
+  else if (input.reviews.length > 1) all.push({ id: 'reviews', kind: 'review', text: `${fa(input.reviews.length)} حقیقت یک نگاه می‌خواهند.`, button: 'مرور کن', target: { type: 'reviews' }, score: 80 });
+  // a proposal whose prerequisites are all confirmed is still ONE proposal: «تصمیم X آماده است» was a second row for an item this
+  // line already counts (and opened the editor instead of the inbox). «فکر» lists the ready ones first (decisionOrder.ts)
+  if (input.proposedCount > 0) all.push({ id: 'proposals', kind: 'proposals', text: `${fa(input.proposedCount)} پیشنهاد منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'proposals' }, score: 62 });
+  // its «معتبر تا» has passed: the engines dropped it (isValidKnowledge), so the outputs no longer use it. Each opens itself (the date
+  // is changed or it is archived there); nothing else lists them
+  for (const e of input.expired ?? []) all.push({ id: `expired:${e.id}`, kind: 'expired', text: `اعتبار ${q(e.title)} گذشته است؛ دیگر در خروجی‌ها به کار نمی‌رود.`, button: 'باز کردن', target: { type: 'object', id: e.id }, score: 52 });
   // a waiting rewrite of a truth is a decision like a proposal; its only place to decide is «فکر» (that is where the before and after are)
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'thinking' }, score: 61 });
-  if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: این هفته ${fa(input.weekly.changes)} تغییر داشتی.`, button: 'شروع', target: { type: 'weekly' }, score: 55 });
+  // the review reads from the last review (or from the space's start) to today, not «this week»: say the span it really covers
+  if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: ${fa(input.weekly.changes)} تغییر ${input.weekly.fromStart ? 'از ساخت این فضا' : 'از آخرین بازبینی'}.`, button: 'شروع', target: { type: 'weekly' }, score: 55 });
   if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
   if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 
@@ -100,7 +112,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 
 /**
  * The home page in the order of patterns.md §۸: «منتظر تو» (what waits for her decision: proposals, contradictions, reviews,
- * ready decisions, due items, open questions, the weekly review), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
+ * expired truths, due items, open questions, the weekly review), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
  * that are no longer up to date). Each list is ranked best first; a section with nothing in it is not shown.
  */
 export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance'>>; stale: HomeAction[]; empty: boolean }

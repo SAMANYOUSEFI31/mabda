@@ -8,6 +8,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
+import { reviewReason } from '../../core/decisionGraph';
+import type { ReviewNeed } from '../../core/decisionGraph';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
@@ -71,6 +73,8 @@ interface Props {
   assumption?: AssumptionHandlers;
   /** «هنوز درست است»: a truth that was flagged for review stays as it is, recorded in its history */
   onAcceptReview?: (id: string) => void;
+  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the truths listed under «نیاز به بازبینی», and why each one */
+  reviews?: Map<string, ReviewNeed>;
   onApproveDraft: (id: string) => Promise<unknown>;
   onRejectDraft: (id: string) => Promise<void>;
   proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;
@@ -101,7 +105,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const selectMode = selectedIds.length > 0;
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions }, { kinds, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, kinds, p.nodeId, p.own]);
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions, reviews: p.reviews }, { kinds, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, p.reviews, kinds, p.nodeId, p.own]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
@@ -276,7 +280,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                       clickable card opened the truth and left it waiting, so acting on it seemed to change nothing */}
                   <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
-                    <span className="body-sm text-text-default">{reasonOf(o.id) || 'چیزی که این حقیقت به آن تکیه دارد عوض شده است.'}</span>
+                    <span className="body-sm text-text-default">{p.reviews?.get(o.id) ? reviewReason(p.reviews.get(o.id)!, (id) => p.objects.find((x) => x.id === id)?.title ?? id) : 'برای نگاه دوباره علامت خورده است.'}</span>
+                    {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
                     <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                     <div className="flex flex-wrap gap-inline-sm">
                       {p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}

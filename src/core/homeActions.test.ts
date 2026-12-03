@@ -4,7 +4,7 @@ import { HOME_TOP, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
-const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 0, weekly: { due: false, changes: 0 }, dueDecisions: 0, ...p });
+const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, weekly: { due: false, changes: 0 }, dueDecisions: 0, ...p });
 const dl = (id: string, title: string, daysAgo: number) => ({ id, title, createdAt: new Date(NOW.getTime() - daysAgo * 86_400_000).toISOString() });
 
 test('nothing to do → no actions (the page says everything is in order)', () => {
@@ -17,21 +17,21 @@ test('at most three, one per kind, best first: a recent stale output › contrad
     stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» از نسخهٔ ۲ به ۳ تغییر کرد.' }] }, { deliverableId: 'a2', reasons: [{ message: 'x' }] }],
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }],
     reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه'] }],
-    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 4, weekly: { due: true, changes: 6 }, dueDecisions: 2,
+    proposedCount: 4, weekly: { due: true, changes: 6 }, dueDecisions: 2,
   }));
   assert.equal(r.top.length, HOME_TOP);
   assert.deepEqual(r.top.map((a) => a.kind), ['stale', 'contradiction', 'review']);
   assert.equal(r.top[0].id, 'stale:a1');
   assert.ok(r.rest.some((a) => a.id === 'stale:a2'), 'a second stale output waits in «همه»');
   assert.equal(r.total, r.top.length + r.rest.length);
-  assert.deepEqual(r.rest.map((a) => a.kind).sort(), ['due', 'proposals', 'ready', 'stale', 'weekly']);
+  assert.deepEqual(r.rest.map((a) => a.kind).sort(), ['due', 'proposals', 'stale', 'weekly']);
 });
 
 test('every action is one sentence and one button, in plain words (no ids, no machinery)', () => {
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 1)], stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» تغییر کرد.' }] }],
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'o2', title: 'قیمت اشتراک', because: ['قیمت پایه', 'لحن'] }],
-    ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 2, weekly: { due: true, changes: 3 }, dueDecisions: 1,
+    proposedCount: 2, weekly: { due: true, changes: 3 }, dueDecisions: 1,
   }));
   for (const a of [...r.top, ...r.rest]) {
     assert.ok(a.text.length > 8 && a.button.length > 1, a.id);
@@ -54,10 +54,9 @@ test('deterministic and stable: same input, same order; an unknown output is ski
 });
 
 test('targets: an output goes to the assets, a decision opens, the rest scroll to their section', () => {
-  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], ready: [{ id: 'o3', title: 'کانال' }], proposedCount: 1, contradictions: [{ id: 'c', titles: ['الف', 'ب'] }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
+  const r = homeActions(base({ deliverables: [dl('a1', 'الف', 1)], stale: [{ deliverableId: 'a1', reasons: [] }], proposedCount: 1, contradictions: [{ id: 'c', titles: ['الف', 'ب'] }], weekly: { due: true, changes: 1 }, dueDecisions: 1 }));
   const t = Object.fromEntries([...r.top, ...r.rest].map((a) => [a.kind, a.target]));
   assert.deepEqual(t.stale, { type: 'asset', id: 'a1' });
-  assert.deepEqual(t.ready, { type: 'object', id: 'o3' });
   assert.deepEqual(t.contradiction, { type: 'contradictions' });
   assert.deepEqual(t.proposals, { type: 'proposals' });
   assert.deepEqual(t.weekly, { type: 'weekly' });
@@ -158,4 +157,33 @@ test('three claims that disagree on one thing are ONE row, not three rows of two
   assert.equal(r.top[0].text, '۳ مورد «اجارهٔ ماهانه» با هم نمی‌خوانند.');
   const s = homeActions(base({ contradictions: [{ id: 'c1', titles: ['الف', 'ب', 'ج'] }] }));
   assert.equal(s.top[0].text, '«الف»، «ب» و «ج» با هم نمی‌خوانند.');
+});
+
+test('one row per kind of decision, each opening what it counted: many contradictions and reviews never bury the proposals', () => {
+  const r = homeSections(base({
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }, { id: 'c2', titles: ['ج', 'د'] }, { id: 'c3', titles: ['ه', 'و'] }],
+    reviews: [{ id: 'o1', title: 'الف', because: ['ب'] }, { id: 'o2', title: 'ج', because: ['ب'] }, { id: 'o3', title: 'د', because: [], reason: 'ظرفیت تیم عوض شد.' }],
+    proposedCount: 9, draftCount: 1, draftOne: { id: 'o9', title: 'قیمت' },
+  }), []);
+  assert.deepEqual(r.waiting.slice(0, 3).map((a) => a.kind), ['contradiction', 'review', 'proposals'], 'the first three rows are three different decisions');
+  assert.deepEqual(r.waiting[0].target, { type: 'contradictions' });
+  assert.match(r.waiting[0].text, /۳ تناقض/);
+  assert.deepEqual(r.waiting[1].target, { type: 'reviews' });
+  assert.match(r.waiting[1].text, /۳ حقیقت یک نگاه می‌خواهند/);
+});
+
+test('a single review keeps its own sentence; one marked by hand gives its reason; an expired truth is said, never dropped silently', () => {
+  const one = homeSections(base({ reviews: [{ id: 'o3', title: 'تقویم محتوا', because: [], reason: 'ظرفیت تیم عوض شد؛ دوباره بررسی شود.' }] }), []);
+  assert.equal(one.waiting[0].text, '«تقویم محتوا» یک نگاه می‌خواهد: ظرفیت تیم عوض شد؛ دوباره بررسی شود.');
+  assert.deepEqual(one.waiting[0].target, { type: 'object', id: 'o3' });
+  const ex = homeSections(base({ expired: [{ id: 'x', title: 'قیمت تابستان' }] }), []);
+  assert.deepEqual(ex.waiting.map((a) => [a.kind, a.target]), [['expired', { type: 'object', id: 'x' }]]);
+  assert.match(ex.waiting[0].text, /اعتبار «قیمت تابستان» گذشته است/);
+});
+
+test('the weekly line says the span it really covers (from the last review, or from the start), never «this week»', () => {
+  const a = homeActions(base({ weekly: { due: true, changes: 4 } }));
+  assert.match(a.top[0].text, /از آخرین بازبینی/);
+  assert.doesNotMatch(a.top[0].text, /این هفته/);
+  assert.match(homeActions(base({ weekly: { due: true, changes: 4, fromStart: true } })).top[0].text, /از ساخت این فضا/);
 });

@@ -52,11 +52,14 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
   return (input.thoughts ?? thinkingOf(input.notes)).filter((i) => i.status !== 'resolved' && !convertedTo(i, input.objects));
 }
 
-type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number };
+/** `reviews`: THE «قدیمی» (decisionGraph.needsReview: a changed dependency or a stored «Needs Review»). Without it (old callers, the
+ *  pure tests) the stored status alone is read; the app always passes it, so «فکر» lists what Home, the margin and the tree count */
+type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean } };
 
-const waitingOf = (objects: ContextObject[]): WaitingItem[] => [
+const needsLook = (o: ContextObject, reviews?: { has: (id: string) => boolean }) => (reviews ? reviews.has(o.id) && (o.status === 'Confirmed' || o.status === 'Needs Review') : o.status === 'Needs Review');
+const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => boolean }): WaitingItem[] => [
   ...objects.filter((o) => live(o) && o.status === 'Proposed').map((o) => ({ type: 'proposal' as const, object: o })),
-  ...objects.filter((o) => live(o) && o.status === 'Needs Review').map((o) => ({ type: 'review' as const, object: o })),
+  ...objects.filter((o) => live(o) && needsLook(o, reviews)).map((o) => ({ type: 'review' as const, object: o })),
   ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
 ];
 const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today; };
@@ -70,7 +73,7 @@ const dueTest = (now?: Date | string | number) => { const today = tehranDay(now 
  */
 export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => Record<SpaceKind, number> {
   const { objects, nodes } = input;
-  const waitingAll = waitingOf(objects);
+  const waitingAll = waitingOf(objects, input.reviews);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects });
   const isDue = dueTest(input.now);
   // two truths or more that disagree on ONE thing are one thing to decide, not one per pair (contradictionGroups.ts)
@@ -93,9 +96,9 @@ export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption
 export const thoughtTotal = (c: Record<SpaceKind, number>): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], 0);
 
 /** the three lists, filtered by kind and by node (a node's whole sub-tree) */
-export function thinkingSpace(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number }, filter: SpaceFilter = {}): SpaceView {
+export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): SpaceView {
   const { objects, notes, nodes } = input;
-  const waitingAll = waitingOf(objects);
+  const waitingAll = waitingOf(objects, input.reviews);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes, objects });
   const isDue = dueTest(input.now);
   const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(nodes, filter.nodeId)) : null;

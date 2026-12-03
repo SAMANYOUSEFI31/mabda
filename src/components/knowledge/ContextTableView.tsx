@@ -24,6 +24,8 @@ interface ContextTableViewProps {
   samples?: ContextObject[];
   /** the section she was in («رفتن به بخش»): the table opens filtered to it — a view changes how, not where */
   focusNodeId?: string | null;
+  /** the one «قدیمی» (decisionGraph.needsReview): its status column, filter and card say what the tree and Home say */
+  reviews?: { has: (id: string) => boolean };
 }
 
 export const ContextTableView: React.FC<ContextTableViewProps> = ({
@@ -33,6 +35,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
   samples = [],
   conflicts,
   focusNodeId,
+  reviews,
 }) => {
   const [search, setSearch] = useState('');
   const [selectedType, setSelectedType] = useState<string>('all');
@@ -52,7 +55,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
   const filteredObjects = [...objects, ...samples].filter((o) => {
     if (selectedFacet !== 'all' && !(o.facets ?? []).includes(selectedFacet)) return false;
     if (selectedType !== 'all' && o.type !== selectedType) return false;
-    if (selectedStatus !== 'all' && o.status !== selectedStatus) return false;
+    if (selectedStatus !== 'all' && (o.status === 'Confirmed' && reviews?.has(o.id) ? 'Needs Review' : o.status) !== selectedStatus) return false;
     // a section holds its sub-sections (as a folder holds its folders)
     if (selectedNode !== 'all' && !inSelected.has(o.nodeId)) return false;
     if (search.trim()) {
@@ -167,13 +170,13 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
       {filteredObjects.length > 0 && (
         <div className="flex flex-col gap-stack-sm md:hidden">
           {filteredObjects.map((obj) => (
-            <Card key={obj.id} padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners)} onClick={() => onSelectObject(obj)} className="flex flex-col gap-stack-xs">
+            <Card key={obj.id} padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners, reviews)} onClick={() => onSelectObject(obj)} className="flex flex-col gap-stack-xs">
               <div className="flex items-start justify-between gap-inline-sm">
                 <span className="headline text-text-default">{obj.title}</span>
                 <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
               {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
-              <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners)]}، `}{getNodeLabel(obj.nodeId)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+              <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners, reviews)]}، `}{getNodeLabel(obj.nodeId)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
             </Card>
           ))}
         </div>
@@ -189,7 +192,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
             columns={[
               { key: 'title', label: 'عنوان', render: (r) => <span className="label text-text-default">{r.title}</span> },
               { key: 'type', label: 'نوع', render: (r) => <span className="flex items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
-              { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={r.status} conflict={!r.sample && partners.has(r.id)} /> },
+              { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={!r.sample && reviews?.has(r.id) ? 'Needs Review' : r.status} conflict={!r.sample && partners.has(r.id)} /> },
               { key: 'nodeId', label: 'شاخه', render: (r) => getNodeLabel(r.nodeId) },
               { key: 'provenance', label: 'منبع', render: (r) => PROVENANCE_LABEL[r.provenance] },
               { key: 'content', label: 'محتوا', render: (r) => <span className="line-clamp-1 max-w-overlay-xs text-text-subtle">{markdownPlain(r.content)}</span> },

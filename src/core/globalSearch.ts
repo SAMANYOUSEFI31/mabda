@@ -98,6 +98,8 @@ export function buildSearchIndex(input: {
   files?: Array<Pick<StoredFile, 'id' | 'name' | 'nodeId' | 'summary'>>;
   /** the app's unresolved contradictions (displayState.conflictPartners) */
   conflicts?: Contradiction[];
+  /** the one «قدیمی» (decisionGraph.needsReview), so a result says what the tree says */
+  reviews?: { has: (id: string) => boolean };
 }): SearchIndex {
   const labels = new Map(input.nodes.map((n) => [n.id, n.label]));
   const label = (id: string) => labels.get(id) ?? id;
@@ -109,7 +111,7 @@ export function buildSearchIndex(input: {
   const partners = conflictPartners(input.objects, input.conflicts);
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
-    const state = displayState(o, partners);
+    const state = displayState(o, partners, input.reviews);
     const sub = [TYPE_FA[o.type], state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
     raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state });
   }
