@@ -884,7 +884,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   padding-block:var(--space-2);margin-block:calc(var(--space-2) * -1);border-radius:var(--radius-indicator)}
 .mb-section-head__go:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset)}
 @media (hover:hover){.mb-section-head__go:hover{text-decoration:underline;text-decoration-color:var(--border-bold);text-underline-offset:0.35em;text-decoration-thickness:var(--border-width-thin)}}
-.mb-section-head__go-icon{display:inline-block;vertical-align:-0.1em;margin-inline-start:var(--space-1);color:var(--text-subtlest)}
+.mb-section-head__go-icon{display:inline-block;vertical-align:-0.17em;margin-inline-start:var(--space-1);color:var(--text-subtlest)}
 }
 /* a phone: the title and its «⋯» on one row; the section's steps are inside «⋯» (ContextTreeDocView, useMedia(PHONE)) */
 @media (max-width:767px){
