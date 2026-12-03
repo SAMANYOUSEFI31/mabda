@@ -30,8 +30,12 @@ const REVERTIBLE = ['title', 'content', 'type', 'nodeId', 'status', 'reach', 'va
 type State = Pick<ContextObject, 'title' | 'content' | 'type' | 'nodeId' | 'status' | 'reach' | 'validUntil' | 'assumption' | 'version'>;
 
 const toItem = (o: ContextObject, s: State): TruthItem => ({ id: o.id, title: s.title, content: s.content, type: s.type, nodeId: s.nodeId, reach: reachOf({ type: s.type, reach: s.reach }), version: s.version, assumption: !!s.assumption });
-// one definition of «expired» (validity.ts): a day-only `validUntil` holds through the end of that day in Tehran
-const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => s.status === 'Confirmed' && !isExpired(s, atMs);
+// one definition of «expired» (validity.ts): a day-only `validUntil` holds through the end of that day in Tehran. A truth that needs
+// a look («قدیمی», stored «Needs Review») is still truth here, as it is in the tree and the Markdown copy (contextMarkdown.ts): a
+// comparison of truth tells what its words say, and the mark changes no word. Read as out of force, a truth that went «قدیمی»
+// showed as «حذف شد» — and as «مهم‌ترین» — while Home and «فکر» listed it as there (1405/09/13 audit); «هنوز درست است» then
+// showed it as «افزوده». The mark lives in Home, «فکر» and the tree, by the one definition (decisionGraph.needsReview)
+const inForce = (s: Pick<State, 'status' | 'validUntil'>, atMs: number) => (s.status === 'Confirmed' || s.status === 'Needs Review') && !isExpired(s, atMs);
 
 /** changes per object, oldest first, built once (the cost is the number of changes, not objects × changes) */
 function indexChanges(changes: ContextChange[]): Map<string, ContextChange[]> {
@@ -69,7 +73,8 @@ export function truthAt(input: { objects: ContextObject[]; changes: ContextChang
   return out;
 }
 
-/** today's truth plus what is waiting: proposals, items that need a look, and the pending rewrite of confirmed knowledge */
+/** today's truth plus what is waiting: proposals and the pending rewrite of confirmed knowledge (a «قدیمی» truth is already truth:
+ *  «هنوز درست است» changes no word of it) */
 export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now?: Date | string | number; only?: Set<string> } = {}): TruthSet {
   const nowMs = ms(opts.now ?? Date.now());
   const chosen = (id: string) => !opts.only || opts.only.has(id);
@@ -77,10 +82,10 @@ export function truthIfApproved(input: { objects: ContextObject[] }, opts: { now
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     let s: State | null = null;
-    if (o.status === 'Confirmed') {
+    if (o.status === 'Confirmed' || o.status === 'Needs Review') {
       const take = !!o.draft && chosen(o.id);
       s = { title: take ? o.draft!.title : o.title, content: take ? o.draft!.content : o.content, type: o.type, nodeId: o.nodeId, status: 'Confirmed', reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, version: o.version + (take ? 1 : 0) };
-    } else if ((o.status === 'Proposed' || o.status === 'Needs Review') && chosen(o.id)) {
+    } else if (o.status === 'Proposed' && chosen(o.id)) {
       s = { title: o.title, content: o.content, type: o.type, nodeId: o.nodeId, status: 'Confirmed', reach: o.reach, validUntil: o.validUntil, assumption: o.assumption, version: o.version };
     }
     if (s && inForce(s, nowMs)) out.set(o.id, toItem(o, s));
