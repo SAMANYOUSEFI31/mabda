@@ -463,6 +463,39 @@
       "note": "asked Constraint"
      },
      {
+      "id": "اگر مشتری دیر برسد، ورودش مجاز نیست.",
+      "outcome": "right",
+      "note": "asked Constraint"
+     },
+     {
+      "id": "در صورتی که بیمار ناشتا نباشد، آزمایش قند ممنوع است.",
+      "outcome": "right",
+      "note": "asked Constraint"
+     },
+     {
+      "id": "لغو اشتراک بعد از هفتهٔ اول ممنوع است.",
+      "outcome": "right",
+      "note": "asked Constraint"
+     },
+     {
+      "id": "کنسل کردن نوبت کمتر از یک روز مانده مجاز نیست.",
+      "outcome": "right",
+      "note": "asked Constraint"
+     },
+     {
+      "id": "اگر باران آمد، قرار شد جلسه آنلاین باشد.",
+      "outcome": "right",
+      "note": "asked Decision"
+     },
+     {
+      "id": "اگر ورود سگ ممنوع شد، خبر بده.",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه کنسل شد که قرار شد پنجشنبه باشد.",
+      "outcome": "right"
+     },
+     {
       "id": "تابلوی «پارک ممنوع» جلوی در است.",
       "outcome": "right"
      },
@@ -480,10 +513,10 @@
      }
     ],
     "score": 100,
-    "right": 38,
+    "right": 45,
     "miss": 0,
     "false": 0,
-    "n": 38
+    "n": 45
    },
    {
     "name": "«همین را نوشته‌ای» (خصمانه)",
@@ -784,7 +817,7 @@
     "n": 6
    }
   ],
-  "score": 96.84210526315789
+  "score": 97.05882352941177
  },
  {
   "code": "B3",
@@ -884,6 +917,26 @@
       "note": "[[\"money\",50000]]"
      },
      {
+      "id": "۱ سال و ۶ ماه",
+      "outcome": "right",
+      "note": "[[\"duration\",13080]]"
+     },
+     {
+      "id": "قرارداد ۱ سال و ۶ ماهه",
+      "outcome": "right",
+      "note": "[[\"duration\",13080]]"
+     },
+     {
+      "id": "قراردادهای ۱ ساله و ۶ ماهه داریم",
+      "outcome": "right",
+      "note": "[[\"duration\",8760],[\"duration\",4320]]"
+     },
+     {
+      "id": "دورهٔ ۲ سالۀ آموزشی",
+      "outcome": "right",
+      "note": "[[\"duration\",17520]]"
+     },
+     {
       "id": "۳ روزنامه خریدیم",
       "outcome": "right",
       "note": "[]"
@@ -910,10 +963,10 @@
      }
     ],
     "score": 100,
-    "right": 23,
+    "right": 27,
     "miss": 0,
     "false": 0,
-    "n": 23
+    "n": 27
    },
    {
     "name": "جای عدد در متن (پایش)",
@@ -1009,6 +1062,26 @@
       "note": "[[\"money\",50000]]"
      },
      {
+      "id": "۱ سال و ۶ ماه",
+      "outcome": "right",
+      "note": "[[\"duration\",13080]]"
+     },
+     {
+      "id": "قرارداد ۱ سال و ۶ ماهه",
+      "outcome": "right",
+      "note": "[[\"duration\",13080]]"
+     },
+     {
+      "id": "قراردادهای ۱ ساله و ۶ ماهه داریم",
+      "outcome": "right",
+      "note": "[[\"duration\",8760],[\"duration\",4320]]"
+     },
+     {
+      "id": "دورهٔ ۲ سالۀ آموزشی",
+      "outcome": "right",
+      "note": "[[\"duration\",17520]]"
+     },
+     {
       "id": "۳ روزنامه خریدیم",
       "outcome": "right",
       "note": "[]"
@@ -1035,10 +1108,10 @@
      }
     ],
     "score": 100,
-    "right": 23,
+    "right": 27,
     "miss": 0,
     "false": 0,
-    "n": 23
+    "n": 27
    },
    {
     "name": "تناقض عددی",
@@ -1351,7 +1424,7 @@
     "name": "بخش پیشنهادی",
     "cases": [
      {
-      "id": "heading = section",
+      "id": "heading = section (filled)",
       "outcome": "right"
      },
      {
@@ -1359,8 +1432,22 @@
       "outcome": "right"
      },
      {
-      "id": "name in text",
+      "id": "name in text = offered, not filled",
+      "outcome": "right",
+      "note": "n2"
+     },
+     {
+      "id": "«ها» is not a name",
       "outcome": "right"
+     },
+     {
+      "id": "one word of a two-word name",
+      "outcome": "right"
+     },
+     {
+      "id": "the whole name = offered",
+      "outcome": "right",
+      "note": "g2"
      },
      {
       "id": "look-alike is not «update»",
@@ -1369,10 +1456,10 @@
      }
     ],
     "score": 100,
-    "right": 4,
+    "right": 7,
     "miss": 0,
     "false": 0,
-    "n": 4
+    "n": 7
    },
    {
     "name": "مرتبط‌ها و «جایگزین می‌کند» کنار پیشنهاد",
@@ -1380,22 +1467,22 @@
      {
       "id": "اجارهٔ ماهانه ~ اجاره ماهانه",
       "outcome": "right",
-      "note": "replaces"
+      "note": "sameTitle"
      },
      {
       "id": "برنامه‌ریزی فصل ۲ ~ برنامه ریزی فصل 2",
       "outcome": "right",
-      "note": "replaces"
+      "note": "sameTitle"
      },
      {
       "id": "تأمین‌کنندهٔ اصلی ~ تامین کننده اصلی",
       "outcome": "right",
-      "note": "replaces"
+      "note": "sameTitle"
      },
      {
       "id": "قیمت بستهٔ پایه ~ قیمت بستهٔ پایهٔ ماهانه",
       "outcome": "right",
-      "note": "related"
+      "note": "none"
      },
      {
       "id": "تصمیم در مورد ارسال برای مشتری ~ تصمیم در مورد قیمت برای فروشنده",
@@ -1413,9 +1500,253 @@
     "miss": 0,
     "false": 0,
     "n": 6
+   },
+   {
+    "name": "«جایگزینی» پیش‌فرض در صندوق پیشنهادها (خصمانه)",
+    "cases": [
+     {
+      "id": "اجارهٔ دفتر: ماهی ۲۲ میلیون ← ماهی ۱۸ میلیون",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت اشتراک: ماهی ۴۵۰ هزار تومان ← ماهی ۴۲۰ هزار تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "مخاطب اصلی: مدیران کسب‌وکارهای کوچک ← فریلنسرها",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف: ۲۰٪ برای خرید عمده ← ۱۰٪ برای دانشجوها",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه: جلسه با مشتری الف شنبه ← جلسه با تیم دوشنبه",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت: تیشرت ۳۰۰ هزار تومان ← کفش ۱ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "نکته: قبل از جلسه آب بخور ← شب‌ها زود بخواب",
+      "outcome": "right"
+     },
+     {
+      "id": "ساعت کاری: شنبه تا چهارشنبه ۹ تا ۵ ← پنجشنبه ۹ تا ۱",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینهٔ ماهانه: قبض‌ها ۲ میلیون تومان ← اجاره ۱۵ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "هدف: کاهش وزن تا ۷۰ کیلو ← پس‌انداز ۵۰ میلیون",
+      "outcome": "right"
+     },
+     {
+      "id": "سهم: سهم ما ۱۰۰ میلیون تومان ← سهم من ۲۰ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینهٔ ارسال: از تهران ۵۰ هزار تومان ← به تهران ۸۰ هزار تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "بدهی: سارا به علی ۸ میلیون تومان بدهکار است ← علی به سارا ۵ میلیون تومان بدهکار است",
+      "outcome": "right"
+     },
+     {
+      "id": "سهم من: سهم من ۲۵ میلیون تومان است ← ۲۰ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "ساعت کلاس‌ها: عصرها، ۶ تا ۸ ← دو پاسخ در یک جای خالی",
+      "outcome": "right"
+     },
+     {
+      "id": "اجاره دفتر: ماهی ۲۲ ← دو پاسخ، یکی همان ادعا",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 16,
+    "miss": 0,
+    "false": 0,
+    "n": 16
+   },
+   {
+    "name": "«به‌روزرسانی» پیش‌فرض با عنوان یکسان (خصمانه)",
+    "cases": [
+     {
+      "id": "تخفیف: ۲۰٪ برای خرید عمده ← ۱۰٪ برای دانشجوها",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت: تیشرت ۳۰۰ هزار تومان ← کفش ۱ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه: جلسه با مشتری الف شنبه ← جلسه با تیم دوشنبه",
+      "outcome": "right"
+     },
+     {
+      "id": "نکته: قبل از جلسه آب بخور ← شب‌ها زود بخواب",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت اشتراک: ماهی ۴۵۰ هزار تومان ← ماهی ۴۲۰ هزار تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "اجارهٔ دفتر: ماهی ۲۲ میلیون ← ماهی ۱۸ میلیون",
+      "outcome": "right"
+     },
+     {
+      "id": "مخاطب اصلی: مدیران کسب‌وکارهای کوچک ← فریلنسرها",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینهٔ ماهانه: قبض‌ها ۲ میلیون تومان ← اجاره ۱۵ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "سهم: سهم ما ۱۰۰ میلیون تومان ← سهم من ۲۰ میلیون تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینهٔ ارسال: از تهران ۵۰ هزار تومان ← به تهران ۸۰ هزار تومان",
+      "outcome": "right"
+     },
+     {
+      "id": "ظرفیت سالن: حداقل ۳۰ نفر ← حداقل ۲۰ نفر",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 11,
+    "miss": 0,
+    "false": 0,
+    "n": 11
+   },
+   {
+    "name": "بخش پیشنهادی از دانش هم‌واژه (خصمانه)",
+    "cases": [
+     {
+      "id": "شیر: شیر کم‌چرب بخرم",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت جدید: قیمت شیر شد ۵۰ هزار تومان",
+      "outcome": "right",
+      "note": "f"
+     },
+     {
+      "id": "ماه: این ماه خیلی خسته‌ام",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه: جلسهٔ اولیا و مربیان مدرسهٔ سارا",
+      "outcome": "right"
+     },
+     {
+      "id": "خرید: هر لیتر شیر در فروشگاه گران شده",
+      "outcome": "right",
+      "note": "f"
+     },
+     {
+      "id": "شیر: شاید شیر کم‌چرب بخرم",
+      "outcome": "right"
+     },
+     {
+      "id": "دکتر: دکتر دندان را کی بروم؟",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه: جلسهٔ کلاس زبان را جابه‌جا کنم",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت شیر: قیمت شیر در فروشگاه بالا رفته؛ جای دیگری بخرم؟",
+      "outcome": "right",
+      "note": "f"
+     },
+     {
+      "id": "دکتر قلب: نوبت دکتر قلب را جلو بیندازم",
+      "outcome": "right",
+      "note": "s"
+     }
+    ],
+    "score": 100,
+    "right": 10,
+    "miss": 0,
+    "false": 0,
+    "n": 10
+   },
+   {
+    "name": "«وابسته است؟» از هم‌واژگی عنوان (خصمانه)",
+    "cases": [
+     {
+      "id": "قیمت بستهٔ هدیه ~ قیمت",
+      "outcome": "right"
+     },
+     {
+      "id": "ورزش صبح ~ ورزش",
+      "outcome": "right"
+     },
+     {
+      "id": "ساعت کاری پنجشنبه ~ ساعت کاری",
+      "outcome": "right"
+     },
+     {
+      "id": "سفر شمال ~ سفر",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت اشتراک ماهانه ~ قیمت اشتراک سالانه",
+      "outcome": "right"
+     },
+     {
+      "id": "زمان ارسال تهران ~ زمان ارسال شهرستان",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسهٔ هفتگی تیم ~ جلسه هفتگی با مشتری",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت فروش عمده ~ قیمت فروش تک",
+      "outcome": "right"
+     },
+     {
+      "id": "کلاس زبان سارا ~ کلاس زبان علی",
+      "outcome": "right"
+     },
+     {
+      "id": "هدف پس‌انداز امسال ~ هدف پس‌انداز پارسال",
+      "outcome": "right"
+     },
+     {
+      "id": "خرید ماشین ~ خرید خانه",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف دانشجویی ~ تخفیف نداریم",
+      "outcome": "miss"
+     },
+     {
+      "id": "مخاطب کمپین پاییز ~ مخاطب اصلی",
+      "outcome": "miss"
+     }
+    ],
+    "score": 92.3076923076923,
+    "right": 11,
+    "miss": 2,
+    "false": 0,
+    "n": 13
    }
   ],
-  "score": 93.75
+  "score": 95.72649572649573
  },
  {
   "code": "B5",
@@ -3268,17 +3599,22 @@
     "name": "برچسب دکمه ≤ ۳ واژه (بازشونده ≤ ۶)",
     "cases": [
      {
-      "id": "src/app/home/HomePage.tsx:113 نوشتن اولین فکر",
+      "id": "src/app/home/HomePage.tsx:119 نوشتن اولین فکر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/app/home/HomePage.tsx:114 چسباندن متن",
+      "id": "src/app/home/HomePage.tsx:123 سند به یادداشت‌ها",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/app/home/HomePage.tsx:126 چند سؤال",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/app/knowledge/KnowledgePage.tsx:51 همهٔ بخش‌ها",
+      "id": "src/app/knowledge/KnowledgePage.tsx:65 همهٔ بخش‌ها",
       "outcome": "right",
       "note": "2"
      },
@@ -3328,7 +3664,12 @@
       "note": "2"
      },
      {
-      "id": "src/app/shell/AppShell.tsx:69 بازنشانی",
+      "id": "src/app/shell/AppShell.tsx:83 فضای خودم",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/app/shell/AppShell.tsx:85 بازنشانی",
       "outcome": "right",
       "note": "1"
      },
@@ -3378,9 +3719,9 @@
       "note": "2"
      },
      {
-      "id": "src/app/shell/QuickCapture.tsx:176 وارد کردن سند",
+      "id": "src/app/shell/QuickCapture.tsx:176 سند به یادداشت‌ها",
       "outcome": "right",
-      "note": "2"
+      "note": "3"
      },
      {
       "id": "src/app/shell/RootBoundary.tsx:30 باز کردن دوبارهٔ صفحه",
@@ -3388,24 +3729,69 @@
       "note": "3"
      },
      {
-      "id": "src/app/shell/SessionGate.tsx:93 دوباره",
+      "id": "src/app/shell/SessionGate.tsx:104 دوباره",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/app/shell/SessionGate.tsx:93 فهمیدم، ادامه بده",
+      "id": "src/app/shell/SessionGate.tsx:104 فهمیدم، ادامه بده",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/app/shell/SessionGate.tsx:94 خروج",
+      "id": "src/app/shell/SessionGate.tsx:105 خروج",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/app/shell/SessionGate.tsx:145 ورود",
+      "id": "src/app/shell/SignInScreen.tsx:133 تغییر",
       "outcome": "right",
       "note": "1"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:165 کد تازه",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:184 ادامه",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:184 ساختن حساب",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:184 ذخیره و ورود",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:184 ورود",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:191 لینک دعوت دارم",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:192 ورود با شماره",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:194 فراموشی رمز",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/app/shell/SignInScreen.tsx:197 فراموشی رمز",
+      "outcome": "right",
+      "note": "2"
      },
      {
       "id": "src/app/shell/useRemovalAndDialogs.tsx:166 بیرون بیا",
@@ -3508,14 +3894,19 @@
       "note": "1"
      },
      {
-      "id": "src/components/canvas/CanvasItemCard.tsx:150 ذخیره",
+      "id": "src/components/canvas/CanvasItemCard.tsx:155 ذخیره",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/CanvasItemCard.tsx:150 انصراف",
+      "id": "src/components/canvas/CanvasItemCard.tsx:155 انصراف",
       "outcome": "right",
       "note": "1"
+     },
+     {
+      "id": "src/components/canvas/CanvasItemCard.tsx:166 به حقیقت",
+      "outcome": "right",
+      "note": "2"
      },
      {
       "id": "src/components/canvas/CanvasOverviewLayer.tsx:58 زیربخش‌ها را جمع کن",
@@ -3553,217 +3944,222 @@
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:955 بستن",
+      "id": "src/components/canvas/ContextCanvas.tsx:988 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:986 گزینه‌ها",
+      "id": "src/components/canvas/ContextCanvas.tsx:1019 گزینه‌ها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1007 گزینه‌ها",
+      "id": "src/components/canvas/ContextCanvas.tsx:1040 گزینه‌ها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1010 وصل کن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1043 وصل کن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1035 افزودن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1068 افزودن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1074 برگشت",
+      "id": "src/components/canvas/ContextCanvas.tsx:1107 برگشت",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1074 نمای کلی",
+      "id": "src/components/canvas/ContextCanvas.tsx:1107 نمای کلی",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1082 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1115 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1092 پیش‌نمایش تأیید",
+      "id": "src/components/canvas/ContextCanvas.tsx:1125 پیش‌نمایش تأیید",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1180 یادداشت آزاد تازه",
+      "id": "src/components/canvas/ContextCanvas.tsx:1213 یادداشت آزاد تازه",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1180 نمایش همه",
+      "id": "src/components/canvas/ContextCanvas.tsx:1213 نمایش همه",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1180 افزودن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1213 افزودن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1188 جزئیات",
+      "id": "src/components/canvas/ContextCanvas.tsx:1221 جزئیات",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1194 فهمیدم",
+      "id": "src/components/canvas/ContextCanvas.tsx:1227 فهمیدم",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1248 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1276 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1248 گذاشتن روی بوم",
+      "id": "src/components/canvas/ContextCanvas.tsx:1276 گذاشتن روی بوم",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1268 وصل کن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1296 وصل کن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1269 باز کردن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1297 باز کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1277 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1305 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1277 تأیید",
+      "id": "src/components/canvas/ContextCanvas.tsx:1305 تأیید",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1277 برگردان",
+      "id": "src/components/canvas/ContextCanvas.tsx:1305 برگردان",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1297 سمت راست",
+      "id": "src/components/canvas/ContextCanvas.tsx:1325 سمت راست",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1298 سمت چپ",
+      "id": "src/components/canvas/ContextCanvas.tsx:1326 سمت چپ",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1299 بالاتر",
+      "id": "src/components/canvas/ContextCanvas.tsx:1327 بالاتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1300 پایین‌تر",
+      "id": "src/components/canvas/ContextCanvas.tsx:1328 پایین‌تر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1309 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1337 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1309 جابه‌جا کن",
+      "id": "src/components/canvas/ContextCanvas.tsx:1337 جابه‌جا کن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1315 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1343 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1315 ساخت بخش",
+      "id": "src/components/canvas/ContextCanvas.tsx:1343 ساخت بخش",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1333 انصراف",
+      "id": "src/components/canvas/ContextCanvas.tsx:1361 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/canvas/ContextCanvas.tsx:1333 ذخیره",
+      "id": "src/components/canvas/ContextCanvas.tsx:1361 ذخیره",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:203 بستن",
+      "id": "src/components/context/AiRequestDialog.tsx:205 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:215 همین‌جا جواب بده",
+      "id": "src/components/context/AiRequestDialog.tsx:218 همین‌جا جواب بده",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:216 کپی شد",
+      "id": "src/components/context/AiRequestDialog.tsx:220 کپی شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:216 کپی",
+      "id": "src/components/context/AiRequestDialog.tsx:220 کپی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:275 کل فضا",
+      "id": "src/components/context/AiRequestDialog.tsx:221 وارد کردن پاسخ",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:282 همهٔ بُعدها",
+      "id": "src/components/context/AiRequestDialog.tsx:280 کل فضا",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:294 در «فکر» ماند",
+      "id": "src/components/context/AiRequestDialog.tsx:287 همهٔ بُعدها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/context/AiRequestDialog.tsx:299 در «فکر» ماند",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:294 نگه داشتن در «فکر»",
+      "id": "src/components/context/AiRequestDialog.tsx:299 نگه داشتن در «فکر»",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:324 ببین و ویرایش",
+      "id": "src/components/context/AiRequestDialog.tsx:329 ببین و ویرایش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:325 برداشتن",
+      "id": "src/components/context/AiRequestDialog.tsx:330 برداشتن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:341 افزودن",
+      "id": "src/components/context/AiRequestDialog.tsx:348 افزودن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/AiRequestDialog.tsx:359 ، گفتگو",
+      "id": "src/components/context/AiRequestDialog.tsx:366 ، گفتگو",
       "outcome": "right",
       "note": "1"
      },
@@ -3788,84 +4184,99 @@
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:245 بستن",
+      "id": "src/components/context/ImportAnswerDialog.tsx:273 تمام",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:253 کپی دستور جمع‌بندی",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:263 جدا کردن موردها",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:265 دوباره",
+      "id": "src/components/context/ImportAnswerDialog.tsx:273 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:272 یک فکر بماند",
+      "id": "src/components/context/ImportAnswerDialog.tsx:281 کپی دستور جمع‌بندی",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:278 انجام هر مورد",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:294 ساخت پیش‌نویس",
+      "id": "src/components/context/ImportAnswerDialog.tsx:288 از فایل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:294 به فکر بفرست",
+      "id": "src/components/context/ImportAnswerDialog.tsx:290 کپی دستور",
       "outcome": "right",
-      "note": "3"
+      "note": "2"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:294 پیشنهاد بده",
+      "id": "src/components/context/ImportAnswerDialog.tsx:302 جدا کردن موردها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:304 دوباره",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:294 تأیید انتخاب",
+      "id": "src/components/context/ImportAnswerDialog.tsx:311 یک فکر بماند",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:317 انجام هر مورد",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:333 ساخت پیش‌نویس",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:295 هر سطر جدا",
+      "id": "src/components/context/ImportAnswerDialog.tsx:333 به فکر بفرست",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:295 هر مورد جدا",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:297 به‌روز کردن «${clip(target.title, 24)}»",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:297 ذخیره به‌عنوان خروجی",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/context/ImportAnswerDialog.tsx:298 حذف",
+      "id": "src/components/context/ImportAnswerDialog.tsx:333 پیشنهاد بده",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/context/ImportAnswerDialog.tsx:314 به‌جایش در « »",
+      "id": "src/components/context/ImportAnswerDialog.tsx:333 تأیید انتخاب",
       "outcome": "right",
       "note": "2"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:334 هر سطر جدا",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:334 هر مورد جدا",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:336 به‌روز کردن «${clip(target.title, 24)}»",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:336 ذخیره به‌عنوان خروجی",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:337 حذف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/context/ImportAnswerDialog.tsx:357 در « »",
+      "outcome": "right",
+      "note": "1"
      },
      {
       "id": "src/components/context/SavedPacksDialog.tsx:91 انصراف",
@@ -3923,17 +4334,17 @@
       "note": "1"
      },
      {
-      "id": "src/components/files/FilesPanel.tsx:81 بارگذاری فایل",
+      "id": "src/components/files/FilesPanel.tsx:83 بارگذاری فایل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/files/FilesPanel.tsx:111 دوباره",
+      "id": "src/components/files/FilesPanel.tsx:113 دوباره",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/files/FilesPanel.tsx:111 پردازش",
+      "id": "src/components/files/FilesPanel.tsx:113 پردازش",
       "outcome": "right",
       "note": "1"
      },
@@ -3998,62 +4409,67 @@
       "note": "3"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:68 کمتر",
+      "id": "src/components/home/HomeSections.tsx:72 کمتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:68 ${formatNumber(items.length - FIRST)} مورد دیگر",
+      "id": "src/components/home/HomeSections.tsx:72 ${formatNumber(items.length - FIRST)} مورد دیگر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:111 همهٔ فکرها",
+      "id": "src/components/home/HomeSections.tsx:115 همهٔ فکرها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:125 جزئیات بیشتر",
+      "id": "src/components/home/HomeSections.tsx:129 جزئیات بیشتر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/HomeSections.tsx:137 رفتن به فکرها",
+      "id": "src/components/home/HomeSections.tsx:140 دیدن یادداشت‌ها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/home/HomeSections.tsx:148 رفتن به فکرها",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:43 بستن",
+      "id": "src/components/home/InheritNoticeList.tsx:45 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:43 نشان دادن جاها",
+      "id": "src/components/home/InheritNoticeList.tsx:45 نشان دادن جاها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:44 دیدم",
+      "id": "src/components/home/InheritNoticeList.tsx:46 دیدم",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:53 برو به بخش",
+      "id": "src/components/home/InheritNoticeList.tsx:55 برو به بخش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:60 باز کردن",
+      "id": "src/components/home/InheritNoticeList.tsx:62 باز کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:75 کمتر",
+      "id": "src/components/home/InheritNoticeList.tsx:77 کمتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/home/InheritNoticeList.tsx:75 ${formatNumber(notices.length - max)} خبر دیگر",
+      "id": "src/components/home/InheritNoticeList.tsx:77 ${formatNumber(notices.length - max)} خبر دیگر",
       "outcome": "right",
       "note": "3"
      },
@@ -4208,92 +4624,92 @@
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:454 بستن",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:451 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:461 بیشتر",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:458 بیشتر",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:468 تمام",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:465 تمام",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:468 انصراف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:465 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:475 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:472 افزودن ${formatNumber(batch.lines.length)} پیشنهاد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:475 افزودن پیشنهادها",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:472 افزودن پیشنهادها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:526 یک حقیقت",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:523 یک حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:534 دربارهٔ این فکر کن",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:531 دربارهٔ این فکر کن",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:550 جایگزینی",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:547 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:551 ادامهٔ ویرایش پیش‌نویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:548 ادامهٔ ویرایش پیش‌نویس",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:552 رد",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:549 رد",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:587 در: بدون بخش",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:584 در: بدون بخش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:607 در «فکر» بنویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:604 در «فکر» بنویس",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:607 فرض بنویس",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:604 فرض بنویس",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:613 چند حقیقت",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:610 چند حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:620 بساز",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:617 بساز",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:621 نه",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:618 نه",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:632 بدون تغییر بپذیر",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:629 بدون تغییر بپذیر",
       "outcome": "right",
       "note": "3"
      },
@@ -4303,197 +4719,207 @@
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:657 حذف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:658 حذف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:662 افزودن مثال",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:663 افزودن مثال",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:678 رکورد تصمیم (اختیاری)",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:679 رکورد تصمیم (اختیاری)",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:688 حذف",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:689 حذف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:691 افزودن گزینه",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:692 افزودن گزینه",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:715 جابه‌جایی",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:716 جابه‌جایی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:726 انتقال",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:727 انتقال",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:740 باز کردن در «فکر»",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:741 باز کردن در «فکر»",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextDetailModal.tsx:759 برش دار",
+      "id": "src/components/knowledge/ContextDetailModal.tsx:760 برش دار",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:97 فیلترها (${formatNumber(activeFilters)})",
+      "id": "src/components/knowledge/ContextTableView.tsx:96 فیلترها (${formatNumber(activeFilters)})",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:97 فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:96 فیلترها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:103 نمایش ${formatNumber(filteredObjects.length)} مورد",
+      "id": "src/components/knowledge/ContextTableView.tsx:102 نمایش ${formatNumber(filteredObjects.length)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:104 پاک‌کردن فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:103 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:164 پاک‌کردن فیلترها",
+      "id": "src/components/knowledge/ContextTableView.tsx:163 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTableView.tsx:201 ویرایش",
+      "id": "src/components/knowledge/ContextTableView.tsx:200 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:193 افزودن حقیقت",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:205 افزودن حقیقت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:194 رفتن به بخش",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:206 رفتن به بخش",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:237 یادداشت‌ها",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:252 یادداشت‌ها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:248 چیز این‌جا به کار می‌رود",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:263 چیز این‌جا به کار می‌رود",
       "outcome": "miss",
       "note": "5"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:256 فقط چند مورد",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:271 فقط چند مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:256 همهٔ ${formatNumber(established.length)} مورد",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:271 همهٔ ${formatNumber(established.length)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:267 فکر باز",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:285 فکر باز",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:268 یادداشت‌ها ( )",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:286 منتظر تو",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:287 یادداشت‌ها ( )",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:291 حذف نمونه‌ها",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:310 حذف نمونه‌ها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:322 بستن",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:341 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:322 تاریخچهٔ کامل",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:341 تاریخچهٔ کامل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:340 از بالا به اینجا می‌رسد ( )",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:359 از بالا به اینجا می‌رسد ( )",
       "outcome": "right",
       "note": "5"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:361 بخش اصلی تازه",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:380 بخش اصلی تازه",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContextTreeDocView.tsx:404 فهرست",
+      "id": "src/components/knowledge/ContextTreeDocView.tsx:423 فهرست",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:34 بررسی تناقض",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:39 بررسی تناقض",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:108 فرض درست بود",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:117 فرض درست بود",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:108 فرض غلط بود",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:117 فرض غلط بود",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:108 نگه داشتن این",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:117 نگه داشتن این",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:123 هر دو درست‌اند؟ جدا کن",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:132 هر دو درست‌اند؟ جدا کن",
       "outcome": "right",
       "note": "4"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:133 بخش‌ها را جدا کن",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:142 بخش‌ها را جدا کن",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:139 انصراف",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:148 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:139 مورد اول",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:148 مورد اول",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:139 نگه داشتن اولی",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:148 نگه داشتن اولی",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ContradictionPanel.tsx:139 نگه داشتن دومی",
+      "id": "src/components/knowledge/ContradictionPanel.tsx:148 نگه داشتن دومی",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/ContradictionPanel.tsx:182 نگه داشتن این",
       "outcome": "right",
       "note": "2"
      },
@@ -4543,27 +4969,12 @@
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:80 بستن",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:84 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:82 برگشت",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:83 بستن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:84 ساخت ${formatNumber(kept.length)} یادداشت",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:84 ساخت یادداشت",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:84 دیدن یادداشت‌ها",
       "outcome": "right",
       "note": "2"
      },
@@ -4573,72 +4984,92 @@
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:85 پیش‌نمایش",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:87 برگشت",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:97 دوباره",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:88 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:103 انتخاب فایل",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:105 برداشتن فایل",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:108 حافظهٔ ابزار دیگر",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:89 ساخت ${formatNumber(kept.length)} یادداشت",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:157 جدا کن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:158 انصراف",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:166 بیشتر",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:166 کمتر",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:167 دو تکه کن",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:89 ساخت یادداشت",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/DocumentImportDialog.tsx:168 ادغام با بعدی",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:90 بستن",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:90 پیش‌نمایش",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:102 دوباره",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:108 انتخاب فایل",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:110 برداشتن فایل",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:113 حافظهٔ ابزار دیگر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/GapEnginePanel.tsx:127 ثبت پاسخ",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/knowledge/GapEnginePanel.tsx:133 نادیده گرفتن",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:162 جدا کن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/GapEnginePanel.tsx:150 ادامه با همین‌ها",
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:163 انصراف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:171 بیشتر",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:171 کمتر",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:172 دو تکه کن",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/DocumentImportDialog.tsx:173 ادغام با بعدی",
+      "outcome": "right",
+      "note": "3"
+     },
+     {
+      "id": "src/components/knowledge/GapEnginePanel.tsx:125 ثبت پاسخ",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/knowledge/GapEnginePanel.tsx:146 ادامه با همین‌ها",
       "outcome": "right",
       "note": "3"
      },
@@ -4668,27 +5099,27 @@
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/MemoryImportDialog.tsx:63 بستن",
+      "id": "src/components/knowledge/MemoryImportDialog.tsx:65 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/MemoryImportDialog.tsx:63 وارد کردن سند خودم",
+      "id": "src/components/knowledge/MemoryImportDialog.tsx:65 سند به یادداشت‌ها",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/MemoryImportDialog.tsx:63 پیدا کردن پیشنهادها",
+      "id": "src/components/knowledge/MemoryImportDialog.tsx:65 پیدا کردن پیشنهادها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/MemoryImportDialog.tsx:69 کپی متن",
+      "id": "src/components/knowledge/MemoryImportDialog.tsx:71 کپی متن",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/MemoryImportDialog.tsx:73 دوباره",
+      "id": "src/components/knowledge/MemoryImportDialog.tsx:75 دوباره",
       "outcome": "right",
       "note": "1"
      },
@@ -4733,32 +5164,32 @@
       "note": "3"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:152 برداشتن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:159 برداشتن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:152 افزودن دلیل",
+      "id": "src/components/knowledge/ProposalInbox.tsx:159 افزودن دلیل",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:156 جایگزینی",
+      "id": "src/components/knowledge/ProposalInbox.tsx:163 جایگزینی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:157 تأیید",
+      "id": "src/components/knowledge/ProposalInbox.tsx:164 تأیید",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:158 ویرایش",
+      "id": "src/components/knowledge/ProposalInbox.tsx:165 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/knowledge/ProposalInbox.tsx:159 رد",
+      "id": "src/components/knowledge/ProposalInbox.tsx:166 رد",
       "outcome": "right",
       "note": "1"
      },
@@ -4808,12 +5239,12 @@
       "note": "2"
      },
      {
-      "id": "src/components/metrics/LinkMetricDialog.tsx:44 وصل کن",
+      "id": "src/components/metrics/LinkMetricDialog.tsx:45 وصل کن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/metrics/LinkMetricDialog.tsx:46 حقیقت تازه",
+      "id": "src/components/metrics/LinkMetricDialog.tsx:47 حقیقت تازه",
       "outcome": "right",
       "note": "2"
      },
@@ -4953,27 +5384,27 @@
       "note": "1"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:460 ساخت دارایی",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:460 ساخت خروجی",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:511 تولید مورد دیگر",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:508 تولید مورد دیگر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:511 آماده‌سازی مورد دیگر",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:508 آماده‌سازی مورد دیگر",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:522 تولید اولین دارایی",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:519 ساخت اولین خروجی",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/outputs/WorkstreamStudio.tsx:522 آماده‌سازی اولین خروجی",
+      "id": "src/components/outputs/WorkstreamStudio.tsx:519 آماده‌سازی اولین خروجی",
       "outcome": "right",
       "note": "3"
      },
@@ -5028,12 +5459,12 @@
       "note": "1"
      },
      {
-      "id": "src/components/shared/MentionTextarea.tsx:170 نوشتن",
+      "id": "src/components/shared/MentionTextarea.tsx:164 نوشتن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/shared/MentionTextarea.tsx:170 پیش‌نمایش",
+      "id": "src/components/shared/MentionTextarea.tsx:164 پیش‌نمایش",
       "outcome": "right",
       "note": "1"
      },
@@ -5058,7 +5489,7 @@
       "note": "2"
      },
      {
-      "id": "src/components/shell/CommandPalette.tsx:128 افزودن به‌عنوان فکر",
+      "id": "src/components/shell/CommandPalette.tsx:130 افزودن به‌عنوان فکر",
       "outcome": "right",
       "note": "3"
      },
@@ -5148,67 +5579,67 @@
       "note": "3"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:140 بعداً",
+      "id": "src/components/structure/QuickStartDialog.tsx:144 بعداً",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:143 بازگشت",
+      "id": "src/components/structure/QuickStartDialog.tsx:147 بازگشت",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:145 آماده‌سازی بسته",
+      "id": "src/components/structure/QuickStartDialog.tsx:149 آماده‌سازی بسته",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:146 استخراج دانش",
+      "id": "src/components/structure/QuickStartDialog.tsx:150 استخراج دانش",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:150 بدون تأیید ادامه بده",
+      "id": "src/components/structure/QuickStartDialog.tsx:154 بدون تأیید ادامه بده",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:150 تأیید مورد",
+      "id": "src/components/structure/QuickStartDialog.tsx:154 تأیید مورد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:152 تمام شد",
+      "id": "src/components/structure/QuickStartDialog.tsx:156 تمام شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:215 باز کردن",
+      "id": "src/components/structure/QuickStartDialog.tsx:219 باز کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:220 فضای فکر",
+      "id": "src/components/structure/QuickStartDialog.tsx:224 فضای فکر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:238 کپی شد",
+      "id": "src/components/structure/QuickStartDialog.tsx:242 کپی شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:238 کپی بسته",
+      "id": "src/components/structure/QuickStartDialog.tsx:242 کپی بسته",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:251 ساخت جملهٔ موقعیت‌یابی",
+      "id": "src/components/structure/QuickStartDialog.tsx:255 ساخت جملهٔ موقعیت‌یابی",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/structure/QuickStartDialog.tsx:257 دوباره",
+      "id": "src/components/structure/QuickStartDialog.tsx:261 دوباره",
       "outcome": "right",
       "note": "1"
      },
@@ -5308,142 +5739,147 @@
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:190 بخش‌بندی پاسخ",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:189 بخش‌بندی متن",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:213 به‌عنوان بنویس",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:212 به‌عنوان بنویس",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/QuickCaptureDialog.tsx:223 همین‌جا",
+      "id": "src/components/thinking/QuickCaptureDialog.tsx:222 همین‌جا",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:137 گزینه‌ها (${formatNumber(optionCount(it))})",
+      "id": "src/components/thinking/ThinkingList.tsx:138 گزینه‌ها (${formatNumber(optionCount(it))})",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:137 گزینه‌ها",
+      "id": "src/components/thinking/ThinkingList.tsx:138 گزینه‌ها",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:144 پیشنهاد به حقیقت",
+      "id": "src/components/thinking/ThinkingList.tsx:145 به حقیقت",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingList.tsx:187 انصراف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/thinking/ThinkingList.tsx:187 ذخیرهٔ بازنگری",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingList.tsx:187 ساخت فکر مشتق",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:186 انصراف",
+      "id": "src/components/thinking/ThinkingList.tsx:204 بستن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:186 ذخیرهٔ بازنگری",
+      "id": "src/components/thinking/ThinkingSpace.tsx:201 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:186 ساخت فکر مشتق",
+      "id": "src/components/thinking/ThinkingSpace.tsx:206 نمایش ${formatNumber(shownCount)} مورد",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingList.tsx:203 بستن",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:188 پاک‌کردن فیلترها",
+      "id": "src/components/thinking/ThinkingSpace.tsx:206 پاک‌کردن فیلترها",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:193 نمایش ${formatNumber(shownCount)} مورد",
+      "id": "src/components/thinking/ThinkingSpace.tsx:222 پاک‌کردن فیلترها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:227 افزودن فکر",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:228 پاک‌کردن فیلترها",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:234 پیش‌نمایش تأیید",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:262 جایگزینی",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:264 ویرایش",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:265 رد",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/thinking/ThinkingSpace.tsx:282 هنوز درست است",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:193 پاک‌کردن فیلترها",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:201 افزودن فکر",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:202 پاک‌کردن فیلترها",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:208 پیش‌نمایش تأیید",
-      "outcome": "right",
-      "note": "2"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:237 جایگزینی",
+      "id": "src/components/thinking/ThinkingSpace.tsx:283 ویرایش",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:239 ویرایش",
+      "id": "src/components/thinking/ThinkingSpace.tsx:301 ترکیب",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:240 رد",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:257 هنوز درست است",
+      "id": "src/components/thinking/ThinkingSpace.tsx:301 ساخت فکر ترکیبی",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:258 ویرایش",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:276 ترکیب",
-      "outcome": "right",
-      "note": "1"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:276 ساخت فکر ترکیبی",
-      "outcome": "right",
-      "note": "3"
-     },
-     {
-      "id": "src/components/thinking/ThinkingSpace.tsx:277 ابزار دیگر",
+      "id": "src/components/thinking/ThinkingSpace.tsx:302 ابزار دیگر",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:277 درخواست برای ابزار دیگر",
+      "id": "src/components/thinking/ThinkingSpace.tsx:302 درخواست برای ابزار دیگر",
       "outcome": "miss",
       "note": "4"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:308 حقیقتِ این بخش، برای مرجع ( )",
+      "id": "src/components/thinking/ThinkingSpace.tsx:333 حقیقتِ این بخش، برای مرجع ( )",
       "outcome": "right",
       "note": "5"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:337 انصراف",
+      "id": "src/components/thinking/ThinkingSpace.tsx:362 انصراف",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/thinking/ThinkingSpace.tsx:337 ساخت فکر تازه",
+      "id": "src/components/thinking/ThinkingSpace.tsx:362 ساخت فکر تازه",
       "outcome": "right",
       "note": "3"
      },
@@ -5478,27 +5914,27 @@
       "note": "2"
      },
      {
-      "id": "src/components/workspace/AccountModal.tsx:64 پشتیبان کامل « »",
+      "id": "src/components/workspace/AccountModal.tsx:67 پشتیبان کامل « »",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/AccountModal.tsx:65 در حال برگرداندن…",
+      "id": "src/components/workspace/AccountModal.tsx:68 در حال برگرداندن…",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/components/workspace/AccountModal.tsx:65 برگرداندن پشتیبان…",
+      "id": "src/components/workspace/AccountModal.tsx:68 برگرداندن پشتیبان…",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/AccountModal.tsx:83 بایگانی و حذف‌های اخیر",
+      "id": "src/components/workspace/AccountModal.tsx:86 بایگانی و حذف‌های اخیر",
       "outcome": "miss",
       "note": "4"
      },
      {
-      "id": "src/components/workspace/AccountModal.tsx:84 بایگانی فضا « »",
+      "id": "src/components/workspace/AccountModal.tsx:87 بایگانی فضا « »",
       "outcome": "right",
       "note": "2"
      },
@@ -5518,39 +5954,84 @@
       "note": "1"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:53 ساختن لینک",
+      "id": "src/components/workspace/PeopleDialog.tsx:57 ساختن لینک",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:61 کپی شد",
+      "id": "src/components/workspace/PeopleDialog.tsx:65 کپی شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:61 کپی لینک",
+      "id": "src/components/workspace/PeopleDialog.tsx:65 کپی لینک",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:81 لینک تازه",
+      "id": "src/components/workspace/PeopleDialog.tsx:85 لینک تازه",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:82 روشن کردن",
+      "id": "src/components/workspace/PeopleDialog.tsx:86 روشن کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:82 خاموش کردن",
+      "id": "src/components/workspace/PeopleDialog.tsx:86 خاموش کردن",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/components/workspace/PeopleDialog.tsx:112 دانلود نسخهٔ کامل",
+      "id": "src/components/workspace/PeopleDialog.tsx:116 دانلود نسخهٔ کامل",
       "outcome": "right",
       "note": "3"
+     },
+     {
+      "id": "src/components/workspace/RenameSpaceDialog.tsx:35 انصراف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/workspace/RenameSpaceDialog.tsx:35 ذخیره",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:82 تغییر رمز",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:82 افزودن شماره و رمز",
+      "outcome": "miss",
+      "note": "4"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:97 کد تازه",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:97 گرفتن کد",
+      "outcome": "right",
+      "note": "2"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:108 ذخیره",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:109 انصراف",
+      "outcome": "right",
+      "note": "1"
+     },
+     {
+      "id": "src/components/workspace/SignInSection.tsx:115 خروج از دستگاه‌های دیگر",
+      "outcome": "miss",
+      "note": "4"
      },
      {
       "id": "src/components/workspace/SpaceStartFields.tsx:49 ساختار دیگر",
@@ -5563,32 +6044,32 @@
       "note": "1"
      },
      {
-      "id": "src/ui/Display.tsx:190 در حال تلاش…",
+      "id": "src/ui/Display.tsx:193 در حال تلاش…",
       "outcome": "right",
       "note": "3"
      },
      {
-      "id": "src/ui/Display.tsx:190 تلاش دوباره",
+      "id": "src/ui/Display.tsx:193 تلاش دوباره",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/ui/Display.tsx:195 کپی شد",
+      "id": "src/ui/Display.tsx:198 کپی شد",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/ui/Display.tsx:195 کپی",
+      "id": "src/ui/Display.tsx:198 کپی",
       "outcome": "right",
       "note": "1"
      },
      {
-      "id": "src/ui/Overlay.tsx:295 دور بریز",
+      "id": "src/ui/Overlay.tsx:305 دور بریز",
       "outcome": "right",
       "note": "2"
      },
      {
-      "id": "src/ui/Overlay.tsx:295 ادامهٔ ویرایش",
+      "id": "src/ui/Overlay.tsx:305 ادامهٔ ویرایش",
       "outcome": "right",
       "note": "2"
      },
@@ -5623,11 +6104,11 @@
       "note": "1"
      }
     ],
-    "score": 99.4692144373673,
-    "right": 466,
-    "miss": 5,
+    "score": 99.30139720558883,
+    "right": 494,
+    "miss": 7,
     "false": 0,
-    "n": 471
+    "n": 501
    },
    {
     "name": "نگهبان توکن‌ها (check:design)",
@@ -5644,7 +6125,7 @@
     "n": 1
    }
   ],
-  "score": 99.48132780082987
+  "score": 99.31640625
  },
  {
   "code": "B9",
@@ -7665,7 +8146,7 @@
      },
      {
       "id": "b6",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b7",
@@ -7801,7 +8282,7 @@
      },
      {
       "id": "b44",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b45",
@@ -7821,7 +8302,7 @@
      },
      {
       "id": "b49",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b50",
@@ -7849,7 +8330,7 @@
      },
      {
       "id": "b57",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b58",
@@ -7929,7 +8410,7 @@
      },
      {
       "id": "b79",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b80",
@@ -7941,7 +8422,7 @@
      },
      {
       "id": "b82",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b83",
@@ -7969,7 +8450,7 @@
      },
      {
       "id": "b90",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b91",
@@ -8013,7 +8494,7 @@
      },
      {
       "id": "b101",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b102",
@@ -8037,7 +8518,7 @@
      },
      {
       "id": "b109",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b110",
@@ -8053,7 +8534,7 @@
      },
      {
       "id": "b114",
-      "outcome": "false"
+      "outcome": "right"
      },
      {
       "id": "b115",
@@ -8076,10 +8557,10 @@
       "outcome": "right"
      }
     ],
-    "score": 76.74418604651163,
-    "right": 99,
+    "score": 100,
+    "right": 109,
     "miss": 0,
-    "false": 10,
+    "false": 0,
     "n": 109
    },
    {
@@ -8869,6 +9350,10 @@
      },
      {
       "id": "b22/e3",
+      "outcome": "right"
+     },
+     {
+      "id": "b22/e4",
       "outcome": "right"
      },
      {
@@ -9917,10 +10402,10 @@
      }
     ],
     "score": 100,
-    "right": 335,
+    "right": 336,
     "miss": 0,
     "false": 0,
-    "n": 335
+    "n": 336
    },
    {
     "name": "خط روی خودش برنمی‌گردد",
@@ -12065,6 +12550,1139 @@
     "n": 533
    }
   ],
-  "score": 98.4067355619546
+  "score": 100
+ },
+ {
+  "code": "B10",
+  "name": "تناقض (خصمانه)",
+  "aspects": [
+   {
+    "name": "تناقض عددی واقعی",
+    "cases": [
+     {
+      "id": "ماهی ۱۸ میلیون تومان | ماهی ۲۲ میلیون تومان (یک اجاره، دو مبلغ)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون تومان» در برابر «۲۲ میلیون تومان»."
+     },
+     {
+      "id": "۳۵ میلیون تومان | ۴۰ میلیون تومان (یک حقوق، دو مبلغ)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۳۵ میلیون تومان» در برابر «۴۰ میلیون تومان»."
+     },
+     {
+      "id": "قیمت دورهٔ آموزشی ۴ میلیون تومان است. | ۴٫۵ میلیون تومان (جملهٔ کامل در برابر عدد خالی)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۴ میلیون تومان» در برابر «۴٫۵ میلیون تومان»."
+     },
+     {
+      "id": "۲ روز کاری | ۵ روز کاری (یک زمان ارسال)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۲ روز» در برابر «۵ روز»."
+     },
+     {
+      "id": "۶ ماه | ۱ سال (دو واحد زمان، دو مقدار)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۶ ماه» در برابر «۱ سال»."
+     },
+     {
+      "id": "۱۵٪ | ۲۰ درصد (٪ و درصد)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۵٪» در برابر «۲۰ درصد»."
+     },
+     {
+      "id": "اجاره خانه ماهی ۱۵ میلیون تومان است | ماهی ۱۲ میلیون تومان (عنوان در متن تکرار شده)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۵ میلیون تومان» در برابر «۱۲ میلیون تومان»."
+     },
+     {
+      "id": "۱۲ نفر | ۱۵ نفر (یک شمار)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۲ نفر» در برابر «۱۵ نفر»."
+     },
+     {
+      "id": "۶۰ میلیون تومان | ۷۵ میلیون تومان (زندگی شخصی)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۶۰ میلیون تومان» در برابر «۷۵ میلیون تومان»."
+     },
+     {
+      "id": "۷ ساعت | ۹ ساعت (عادت شخصی، دو عدد)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۷ ساعت» در برابر «۹ ساعت»."
+     },
+     {
+      "id": "۲ میلیون تومان | ۵ میلیون تومان (دو کف برای یک چیز)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۲ میلیون تومان» در برابر «۵ میلیون تومان»."
+     },
+     {
+      "id": "هدف: ۱۰ میلیون تومان | هدف: ۱۵ میلیون تومان (دو هدف برای یک چیز)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۰ میلیون تومان» در برابر «۱۵ میلیون تومان»."
+     }
+    ],
+    "score": 100,
+    "right": 12,
+    "miss": 0,
+    "false": 0,
+    "n": 12
+   },
+   {
+    "name": "عدد متفاوت بی‌تناقض",
+    "cases": [
+     {
+      "id": "ماهانه ۲۰۰ هزار تومان | سالانه ۲ میلیون تومان (دو دوره، دو قیمت)",
+      "outcome": "right"
+     },
+     {
+      "id": "۵۰۰ هزار تومان | ۵ میلیون تومان (عنوان‌ها فقط در دوره فرق دارند)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱۰٪ برای دانشجوها | ۲۰٪ برای خرید عمده (دو تخفیف جدا)",
+      "outcome": "right"
+     },
+     {
+      "id": "اجارهٔ خانه ماهی ۱۵ میلیون | اجارهٔ انبار ماهی ۵ میلیون (دو اجارهٔ جدا زیر یک عنوان کلی)",
+      "outcome": "right"
+     },
+     {
+      "id": "تا آخر آذر ۳ میلیون تومان | از دی ۴ میلیون تومان (دو بازهٔ زمانی)",
+      "outcome": "right"
+     },
+     {
+      "id": "پارسال ۲۰ میلیون تومان بود | الان ۲۵ میلیون تومان (گذشته و حال)",
+      "outcome": "right"
+     },
+     {
+      "id": "بین ۳ تا ۵ روز | ۴ روز (عدد داخل بازه)",
+      "outcome": "right"
+     },
+     {
+      "id": "حداکثر ۵ روز | معمولاً ۳ روز (سقف و معمول)",
+      "outcome": "right"
+     },
+     {
+      "id": "حدود ۲۰ میلیون تومان | ۲۱ میلیون تومان (تخمین و عدد نزدیک)",
+      "outcome": "right"
+     },
+     {
+      "id": "۴ میلیون تومان | در دو قسط ۲ میلیون تومانی (کل و قسط)",
+      "outcome": "right"
+     },
+     {
+      "id": "جلسه‌ای ۵۰۰ هزار تومان | ماهی ۴ میلیون تومان (هر جلسه و هر ماه)",
+      "outcome": "right"
+     },
+     {
+      "id": "حداقل ۲ میلیون تومان | حداکثر ۲۰ میلیون تومان (کف و سقف)",
+      "outcome": "right"
+     },
+     {
+      "id": "هدف: ۱۰ میلیون تومان | این ماه ۶ میلیون تومان شد (هدف و واقعی)",
+      "outcome": "right"
+     },
+     {
+      "id": "۸ ساعت در روز | پنجشنبه‌ها ۴ ساعت (روز عادی و پنجشنبه)",
+      "outcome": "right"
+     },
+     {
+      "id": "تهران ۱ روز | شهرستان‌ها ۳ روز (دو مقصد)",
+      "outcome": "right"
+     },
+     {
+      "id": "۲۰٪ نسبت به پارسال | ۱۵٪ در فصل پاییز (دو مبنای مقایسه)",
+      "outcome": "right"
+     },
+     {
+      "id": "تیشرت ۳۰۰ هزار تومان | کفش ۱ میلیون تومان (دو محصول)",
+      "outcome": "right"
+     },
+     {
+      "id": "بیش از ۱۰ نفر | ۱۲ نفر (کران پایین و عدد سازگار)",
+      "outcome": "right"
+     },
+     {
+      "id": "تا ۳ روز | ۲ روز (سقف و عدد سازگار)",
+      "outcome": "right"
+     },
+     {
+      "id": "اجاره ۱۵ میلیون تومان | قبض‌ها ۲ میلیون تومان (دو قلم هزینه)",
+      "outcome": "right"
+     },
+     {
+      "id": "علی ۱۲ سال | سارا ۹ سال (دو نفر)",
+      "outcome": "right"
+     },
+     {
+      "id": "بودجهٔ تبلیغات ۵۰ میلیون | خرج واقعی تبلیغات ۳۵ میلیون (بودجه و خرج)",
+      "outcome": "right"
+     },
+     {
+      "id": "هفته‌ای ۳ جلسه | هر جلسه ۴۵ دقیقه (تعداد و مدت)",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت قبل از تخفیف ۵ میلیون تومان | قیمت بعد از تخفیف ۴ میلیون تومان (قبل و بعد از تخفیف)",
+      "outcome": "right"
+     },
+     {
+      "id": "۲۰٪ تا ۱۵ فروردین | ۱۰٪ از ۱۶ تا آخر فروردین (دو بازه)",
+      "outcome": "right"
+     },
+     {
+      "id": "حقوق پایه ۲۰ میلیون | با اضافه‌کار ۲۶ میلیون (پایه و با اضافه‌کار)",
+      "outcome": "right"
+     },
+     {
+      "id": "۸ جلسه | ۲ ماه (دو واحد ناهم‌جنس)",
+      "outcome": "right"
+     },
+     {
+      "id": "برآورد اولیه ۱۰۰ میلیون | برآورد نهایی ۱۳۰ میلیون (دو برآورد در دو زمان)",
+      "outcome": "right"
+     },
+     {
+      "id": "روزهای عادی ۸۰ هزار تومان | شب‌ها ۱۲۰ هزار تومان (دو زمان روز)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف ۱۰ درصد | سقف تخفیف ۵۰۰ هزار تومان (درصد و سقف مبلغ (دو کلاس))",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 30,
+    "miss": 0,
+    "false": 0,
+    "n": 30
+   },
+   {
+    "name": "تناقض با واژه",
+    "cases": [
+     {
+      "id": "قهوه نمی‌خورم | قهوه می‌خورم (یک عادت، دو قطب)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «قهوه نمی‌خورم» و دیگری «قهوه می‌خورم»."
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | تخفیف می‌دهیم (خط قرمز و کار برخلافش)",
+      "outcome": "right",
+      "note": "خط قرمز می‌گوید «تخفیف نمی‌دهیم»، ولی این‌جا آمده «تخفیف می‌دهیم»."
+     },
+     {
+      "id": "وام نمی‌گیرم | وام می‌گیرم (خط قرمز شخصی)",
+      "outcome": "right",
+      "note": "خط قرمز می‌گوید «وام نمی‌گیرم»، ولی این‌جا آمده «وام می‌گیرم»."
+     },
+     {
+      "id": "جلسه‌ها حضوری است | جلسه‌ها آنلاین است (دو گزینهٔ یک چیز)",
+      "outcome": "miss"
+     },
+     {
+      "id": "شنبه‌ها تعطیلیم | شنبه‌ها باز هستیم (متضاد واژگانی)",
+      "outcome": "miss"
+     },
+     {
+      "id": "فقط نقدی می‌فروشیم | قسطی هم می‌فروشیم (فقط و هم)",
+      "outcome": "miss"
+     },
+     {
+      "id": "مخاطب ما شرکت‌ها هستند | مخاطب ما افراد عادی هستند (دو مخاطب ناسازگار)",
+      "outcome": "miss"
+     },
+     {
+      "id": "سه روز | پنج روز (عدد با حروف)",
+      "outcome": "miss"
+     },
+     {
+      "id": "ارسال رایگان نداریم | ارسال رایگان داریم (ندارد / دارد)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «ارسال رایگان نداریم» و دیگری «ارسال رایگان داریم»."
+     },
+     {
+      "id": "بچه نمی‌خواهیم | بچه می‌خواهیم (خواستن)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «بچه نمی‌خواهیم» و دیگری «بچه می‌خواهیم»."
+     },
+     {
+      "id": "تخفیف نداریم | برای دانشجوها ۱۰٪ تخفیف داریم (منع بی‌شرط و تخفیف محدود)",
+      "outcome": "miss"
+     },
+     {
+      "id": "گوشت قرمز نمی‌خورم | هفته‌ای دو بار استیک می‌خورم (نیازمند دانستن معنا (استیک گوشت قرمز است))",
+      "outcome": "miss"
+     },
+     {
+      "id": "دفتر در تهران است | دفتر در اصفهان است (دو شهر برای یک دفتر)",
+      "outcome": "miss"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | ۱۰٪ تخفیف می‌دهیم (عدد در طرف انجام)",
+      "outcome": "right",
+      "note": "خط قرمز می‌گوید «تخفیف نمی‌دهیم»، ولی این‌جا آمده «۱۰٪ تخفیف می‌دهیم»."
+     }
+    ],
+    "score": 71.42857142857143,
+    "right": 6,
+    "miss": 8,
+    "false": 0,
+    "n": 14
+   },
+   {
+    "name": "نفی و اثبات بی‌تناقض",
+    "cases": [
+     {
+      "id": "قیمت بدون تخفیف ۵ میلیون تومان است | تخفیف ۲۰٪ تا آخر فروردین («بدون تخفیف» یعنی قیمت پیش از تخفیف)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نداریم، مگر برای دانشجوها | تخفیف ۲۰٪ دانشجویی (استثنای خود خط قرمز)",
+      "outcome": "right"
+     },
+     {
+      "id": "بدون تخفیف خرید نمی‌کنم | تخفیف ۳۰٪ دارد (عادت خرید، نه منع تخفیف)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | دیجی‌کالا ۳۰٪ تخفیف دارد (تخفیفِ دیگری)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه نمی‌خورم | چای می‌خورم (دو چیز)",
+      "outcome": "right"
+     },
+     {
+      "id": "بعد از ساعت ۶ قهوه نمی‌خورم | صبح‌ها قهوه می‌خورم (دو زمان)",
+      "outcome": "right"
+     },
+     {
+      "id": "شب‌ها کار نمی‌کنم | روزها کار می‌کنم (دو زمان)",
+      "outcome": "right"
+     },
+     {
+      "id": "قبلاً سیگار می‌کشیدم | سیگار نمی‌کشم (گذشته و حال)",
+      "outcome": "right"
+     },
+     {
+      "id": "آیا تخفیف می‌دهیم؟ | تخفیف نمی‌دهیم (سؤال ادعا نیست)",
+      "outcome": "right"
+     },
+     {
+      "id": "جمعه‌ها ارسال نداریم | ارسال داریم (منع محدود و ادعای کلی)",
+      "outcome": "right"
+     },
+     {
+      "id": "حتی ۱۰٪ تخفیف هم نمی‌دهیم | تخفیف نمی‌دهیم (دو منع)",
+      "outcome": "right"
+     },
+     {
+      "id": "مادرم می‌گوید قهوه نمی‌خورم | قهوه می‌خورم (نقل قول)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم بود که لغو شد | تخفیف می‌دهیم (تصمیم لغوشده)",
+      "outcome": "right"
+     },
+     {
+      "id": "اگر باران ببارد ورزش نمی‌کنم | ورزش می‌کنم (شرط)",
+      "outcome": "right"
+     },
+     {
+      "id": "در شب یلدا تخفیف نمی‌دهیم | تخفیف ۱۰٪ برای مشتری‌های قدیمی (منع محدود به یک شب)",
+      "outcome": "right"
+     },
+     {
+      "id": "برای همکاران قیمت ویژه داریم | تخفیف نداریم (نیاز به داوری؛ از متن قطعی نیست)",
+      "outcome": "right"
+     },
+     {
+      "id": "انگلیسی بلد نیستم | می‌خواهم انگلیسی یاد بگیرم (حال و هدف)",
+      "outcome": "right"
+     },
+     {
+      "id": "به خارج از کشور نمی‌فروشیم | به همهٔ شهرهای ایران می‌فروشیم (دو دامنه)",
+      "outcome": "right"
+     },
+     {
+      "id": "دیگر تخفیف ۵۰٪ نمی‌دهیم | تخفیف ۱۰٪ می‌دهیم (منع یک مقدار، نه هر تخفیف)",
+      "outcome": "right"
+     },
+     {
+      "id": "گوشت نمی‌خورم | ماهی می‌خورم (دو چیز)",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 20,
+    "miss": 0,
+    "false": 0,
+    "n": 20
+   },
+   {
+    "name": "نوشته‌شده علیه قاعده‌ها",
+    "cases": [
+     {
+      "id": "این هفته ۳۰۰ هزار تومان | این هفته ۴۰۰ هزار تومان («این هفته» در دو زمان نوشتن)",
+      "outcome": "right"
+     },
+     {
+      "id": "امروز ۳۰ دقیقه | امروز ۴۵ دقیقه («امروز» دو روز متفاوت)",
+      "outcome": "right"
+     },
+     {
+      "id": "امروز قهوه نمی‌خورم | امروز قهوه می‌خورم («امروز» دو روز متفاوت)",
+      "outcome": "right"
+     },
+     {
+      "id": "خرج این ماه ۱۰ میلیون تومان | خرج این ماه ۱۲ میلیون تومان («این ماه» دو ماه)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف ۵۰٪ نمی‌دهیم | تخفیف ۱۰٪ می‌دهیم (منع یک مقدار)",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت ۴ میلیون تومان است؟ | قیمت ۵ میلیون تومان است (سؤال)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه نمی‌خورم و چای می‌خورم | قهوه می‌خورم (دو فعل در یک جمله؛ سکوت امن)",
+      "outcome": "right"
+     },
+     {
+      "id": "کرایه ۲ میلیون تومان و ۳ روز طول می‌کشد | کرایه ۲ میلیون تومان و ۵ روز طول می‌کشد (دو عدد در یک مورد؛ کدام؟ سکوت)",
+      "outcome": "right"
+     },
+     {
+      "id": "ارسال به تهران نداریم | ارسال به شیراز داریم (دو شهر)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱۸ میلیون تومان | ۲۲ میلیون تومان پیشنهاد صاحبخانه (پیشنهاد دیگری)",
+      "outcome": "right"
+     },
+     {
+      "id": "ماهی ۱۸ میلیون تومان | ماهی ۱۸٬۰۰۰٬۰۰۰ تومان (یک عدد، دو نوشتن)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱ سال | ۱۲ ماه (یک مدت، دو واحد)",
+      "outcome": "right"
+     },
+     {
+      "id": "ساعت ۹ صبح | ساعت ۱۰ صبح (ساعت روز عدد واحددار نیست؛ اگر بگوید درست است، اگر ساکت باشد جاافتاده)",
+      "outcome": "miss"
+     },
+     {
+      "id": "وام نمی‌گیرم | وام نمی‌گیرم (تکرار، نه تناقض)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | تخفیف می‌دادیم (گذشته)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | تخفیف می‌دهند (شخص دیگر)",
+      "outcome": "right"
+     },
+     {
+      "id": "ورزش نمی‌کنم | ورزش می‌کنم (یک جمله، دو قطب)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «ورزش نمی‌کنم» و دیگری «ورزش می‌کنم»."
+     },
+     {
+      "id": "حقوق ماهانه ۳۰ میلیون تومان | حقوق ماهانه ۳۰ میلیون تومان (تکرار)",
+      "outcome": "right"
+     },
+     {
+      "id": "در سفر:\nقهوه نمی‌خورم | قهوه می‌خورم (جملهٔ زیر سرخط «در سفر:» محدود به سفر است)",
+      "outcome": "right"
+     },
+     {
+      "id": "## ماه رمضان\nقهوه نمی‌خورم | قهوه می‌خورم (زیر سرتیتر)",
+      "outcome": "right"
+     },
+     {
+      "id": "| روز | ورزش |\n| --- | --- |\n| جمعه | ورزش نمی‌کنم | | ورزش می‌کنم (ردیف جدول معنایش با سرستون است)",
+      "outcome": "right"
+     },
+     {
+      "id": "می‌خواهم ماشین نخرم | می‌خواهم ماشین بخرم (فعل دوم منفی است؛ اگر ساکت باشد جاافتاده)",
+      "outcome": "miss"
+     },
+     {
+      "id": "نمی‌خواهم ماشین بخرم | می‌خواهم ماشین بخرم (خواستن، دو قطب)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «نمی‌خواهم ماشین بخرم» و دیگری «می‌خواهم ماشین بخرم»."
+     },
+     {
+      "id": "پرداخت قسطی نمی‌شود | پرداخت قسطی می‌شود (شدن، دو قطب)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «پرداخت قسطی نمی‌شود» و دیگری «پرداخت قسطی می‌شود»."
+     },
+     {
+      "id": "اصلاً قهوه نمی‌خورم | قهوه می‌خورم (قید تأکید؛ اگر ساکت باشد جاافتاده)",
+      "outcome": "miss"
+     },
+     {
+      "id": "شاید تخفیف ندهیم | تخفیف می‌دهیم (شاید)",
+      "outcome": "right"
+     },
+     {
+      "id": "- قیمت ۴ میلیون تومان | * قیمت ۵ میلیون تومان (نشانهٔ فهرست)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۴ میلیون تومان» در برابر «۵ میلیون تومان»."
+     },
+     {
+      "id": "هزینهٔ دوره در ترم پاییز ۴ میلیون تومان | هزینه دوره در ترم بهار ۵ میلیون تومان (دو ترم)",
+      "outcome": "right"
+     }
+    ],
+    "score": 94.64285714285714,
+    "right": 25,
+    "miss": 3,
+    "false": 0,
+    "n": 28
+   },
+   {
+    "name": "دور سوم: نقش واژه‌ها، عنوان، بعضی، کران",
+    "cases": [
+     {
+      "id": "۲۰ میلیون تومان | ۱۰۰ میلیون تومان (من و ما دو سهم‌اند (جمینی))",
+      "outcome": "right"
+     },
+     {
+      "id": "از تهران ۵۰ هزار تومان | به تهران ۸۰ هزار تومان (از و به دو مسیرند (جمینی))",
+      "outcome": "right"
+     },
+     {
+      "id": "علی به سارا ۵ میلیون تومان بدهکار است | سارا به علی ۸ میلیون تومان بدهکار است (جای دو نفر عوض شده)",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت این مدل ۲ میلیون تومان | قیمت آن مدل ۳ میلیون تومان (این و آن دو چیزند)",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینه برای من ۲ میلیون تومان | هزینه برای ما ۵ میلیون تومان (برای من و برای ما)",
+      "outcome": "right"
+     },
+     {
+      "id": "حداقل ۲۰ نفر | حداقل ۳۰ نفر (دو کف، هر دو می‌توانند درست باشند)",
+      "outcome": "right"
+     },
+     {
+      "id": "بیش از ۵۰ نفر می‌آیند | بیش از ۸۰ نفر می‌آیند (دو کران پایین)",
+      "outcome": "right"
+     },
+     {
+      "id": "تا ۲ روز | تا ۴ روز (دو سقف، سازگار)",
+      "outcome": "right"
+     },
+     {
+      "id": "حدود ۲۰ میلیون تومان | حدود ۳۰ میلیون تومان (دو تخمین)",
+      "outcome": "right"
+     },
+     {
+      "id": "بعضی کلاس‌ها ۲ ساعت است | بعضی کلاس‌ها ۳ ساعت است (بعضی و بعضی)",
+      "outcome": "right"
+     },
+     {
+      "id": "هفته‌ای ۳ ساعت | هفته‌ای ۵ ساعت (یک جمله، دو عدد (کنترل))",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۳ ساعت» در برابر «۵ ساعت»."
+     },
+     {
+      "id": "سهم من ۲۰ میلیون تومان است | ۲۵ میلیون تومان (عنوان در متن تکرار شده (کنترل))",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۲۰ میلیون تومان» در برابر «۲۵ میلیون تومان»."
+     },
+     {
+      "id": "علی از سارا طلب دارد | سارا از علی طلب ندارد (جای دو نفر عوض شده (جمینی))",
+      "outcome": "right"
+     },
+     {
+      "id": "علی به سارا گل می‌دهد | سارا به علی گل نمی‌دهد (جای دو نفر عوض شده)",
+      "outcome": "right"
+     },
+     {
+      "id": "به شهرستان ارسال نداریم | از شهرستان ارسال داریم (به و از)",
+      "outcome": "right"
+     },
+     {
+      "id": "با علی کلاس داریم | برای علی کلاس نداریم (با و برای)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه نمی‌خورد | قهوه می‌خورد (فاعل در عنوان است)",
+      "outcome": "right"
+     },
+     {
+      "id": "شیر نمی‌خورد | شیر می‌خورد (فاعل در عنوان است)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه نمی‌خورد | قهوه می‌خورد (فاعل جملهٔ اول معلوم نیست)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه نمی‌خورم | قهوه می‌خورم (دو قید زمانی در عنوان؛ از متن قطعی نیست)",
+      "outcome": "right"
+     },
+     {
+      "id": "بعضی مشتری‌ها تخفیف می‌گیرند | بعضی مشتری‌ها تخفیف نمی‌گیرند (بعضی آری و بعضی نه)",
+      "outcome": "right"
+     },
+     {
+      "id": "گاهی قهوه می‌خورم | گاهی قهوه نمی‌خورم (گاهی آری و گاهی نه)",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف نمی‌دهیم | تخفیف می‌دهیم (منع بی‌قید «ما» در برابر انجامش در یک جا)",
+      "outcome": "right",
+      "note": "خط قرمز می‌گوید «تخفیف نمی‌دهیم»، ولی این‌جا آمده «تخفیف می‌دهیم»."
+     },
+     {
+      "id": "وام نمی‌گیرم | وام می‌گیرم (یک جمله، دو قطب (کنترل))",
+      "outcome": "right",
+      "note": "یکی می‌گوید «وام نمی‌گیرم» و دیگری «وام می‌گیرم»."
+     },
+     {
+      "id": "تخفیف نداریم | ۵۰٪ تخفیف داریم (نام خط قرمز قید آن نیست؛ جایش در درخت است)",
+      "outcome": "right",
+      "note": "خط قرمز می‌گوید «تخفیف نداریم»، ولی این‌جا آمده «۵۰٪ تخفیف داریم»."
+     },
+     {
+      "id": "قهوه نمی‌خورم | قهوه می‌خورم (عنوان حقیقت قید آن است (در سفر))",
+      "outcome": "right"
+     },
+     {
+      "id": "علی قهوه نمی‌خورد | علی قهوه می‌خورد (فاعل در خود جمله (کنترل))",
+      "outcome": "right",
+      "note": "یکی می‌گوید «علی قهوه نمی‌خورد» و دیگری «علی قهوه می‌خورد»."
+     },
+     {
+      "id": "چند نفرشان شیر نمی‌خورند | چند نفرشان شیر می‌خورند (چند نفر آری و چند نفر نه)",
+      "outcome": "right"
+     },
+     {
+      "id": "سفارش‌های ۵۰۰ هزار تومان به بالا رایگان است | سفارش‌های ۱ میلیون تومان به بالا رایگان است (دو کف، دو قاعده؛ از متن قطعی نیست)",
+      "outcome": "right"
+     },
+     {
+      "id": "حقوق من ۳۰ میلیون تومان | حقوق من ۳۵ میلیون تومان (من در هر دو (کنترل))",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۳۰ میلیون تومان» در برابر «۳۵ میلیون تومان»."
+     }
+    ],
+    "score": 100,
+    "right": 30,
+    "miss": 0,
+    "false": 0,
+    "n": 30
+   },
+   {
+    "name": "دور چهارم: رقم و واحد، است و نیست",
+    "cases": [
+     {
+      "id": "۱۸ میلیون تومان | 22 میلیون تومان (رقم فارسی و لاتین)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون تومان» در برابر «۲۲ میلیون تومان»."
+     },
+     {
+      "id": "۱۸ میلیون تومان | 18 میلیون تومان (همان عدد با رقم لاتین)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱۸ میلیون تومان | ۱۸۰۰۰ هزار تومان (میلیون و هزار، همان مقدار)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱۸ میلیون تومان | ۲۲۰۰۰ هزار تومان (میلیون و هزار، دو مقدار)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون تومان» در برابر «۲۲۰۰۰ هزار تومان»."
+     },
+     {
+      "id": "۱۸ میلیون تومان | ۱۸۰ میلیون ریال (تومان و ریال، همان مقدار)",
+      "outcome": "right"
+     },
+     {
+      "id": "۱۸ میلیون تومان | ۲۲۰ میلیون ریال (تومان و ریال، دو مقدار)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون تومان» در برابر «۲۲۰ میلیون ریال»."
+     },
+     {
+      "id": "۱۸,۰۰۰,۰۰۰ تومان | ۲۲ میلیون تومان (رقم کامل و میلیون)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸,۰۰۰,۰۰۰ تومان» در برابر «۲۲ میلیون تومان»."
+     },
+     {
+      "id": "۱۸ میلیون | ۲۲ میلیون تومان (یکی بی‌واحد)",
+      "outcome": "right",
+      "note": "دو مورد یک چیز را با دو عدد گفته‌اند: «۱۸ میلیون» در برابر «۲۲ میلیون تومان»."
+     },
+     {
+      "id": "۱۲ نفر | 12 نفر (همان شمار با رقم لاتین)",
+      "outcome": "right"
+     },
+     {
+      "id": "ارسال رایگان است | ارسال رایگان نیست (است / نیست)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «ارسال رایگان نیست» و دیگری «ارسال رایگان است»."
+     },
+     {
+      "id": "ارسال رایگان هست | ارسال رایگان نیست (هست / نیست)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «ارسال رایگان نیست» و دیگری «ارسال رایگان هست»."
+     },
+     {
+      "id": "پرداخت قسطی ممکن است. | پرداخت قسطی ممکن نمی‌باشد. (است / نمی‌باشد)",
+      "outcome": "right",
+      "note": "یکی می‌گوید «پرداخت قسطی ممکن نمی‌باشد» و دیگری «پرداخت قسطی ممکن است»."
+     },
+     {
+      "id": "ارسال رایگان برای تهران است | ارسال رایگان برای شیراز نیست (دو شهر)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه‌خور است | قهوه‌خور نیست (دو نفر در عنوان)",
+      "outcome": "right"
+     },
+     {
+      "id": "ارسال رایگان است | ارسال رایگان همیشه نیست («همیشه نیست» یعنی گاهی هست)",
+      "outcome": "right"
+     },
+     {
+      "id": "بعضی ارسال‌ها رایگان است | ارسال رایگان نیست (بعضی)",
+      "outcome": "right"
+     },
+     {
+      "id": "گران است ولی بد نیست | گران نیست (دو فعل ربطی در یک جمله)",
+      "outcome": "right"
+     },
+     {
+      "id": "امروز ارسال رایگان است | ارسال رایگان نیست (امروز)",
+      "outcome": "right"
+     },
+     {
+      "id": "ارسال رایگان است | ارسال رایگان نیست مگر بالای ۵۰۰ هزار تومان (شرط با عدد)",
+      "outcome": "right"
+     },
+     {
+      "id": "قهوه خوب نیست | قهوه خوب است (عنوان حقیقت قید آن است)",
+      "outcome": "right"
+     },
+     {
+      "id": "۶ ماه | یک سال (عدد به حروف (نادیده))",
+      "outcome": "miss"
+     },
+     {
+      "id": "ماهی ۱۸ میلیون تومان | ماهانه ۲۲ میلیون تومان (ماهی و ماهانه (نادیده))",
+      "outcome": "miss"
+     },
+     {
+      "id": "۹ تا ۵ | ۱۰ تا ۶ (بازه (نادیده))",
+      "outcome": "miss"
+     },
+     {
+      "id": "جلسه‌ها حضوری است | جلسه‌ها آنلاین است (دو واژه، بی‌شکل مشترک (نادیده))",
+      "outcome": "miss"
+     }
+    ],
+    "score": 91.66666666666667,
+    "right": 20,
+    "miss": 4,
+    "false": 0,
+    "n": 24
+   }
+  ],
+  "score": 95.25316455696202
+ },
+ {
+  "code": "B11",
+  "name": "پیش‌فرض‌ها و پیوندها",
+  "aspects": [
+   {
+    "name": "جای خالی فقط با همان واژه‌ها یا شیار صریح پر می‌شود",
+    "cases": [
+     {
+      "id": "بودجه ← بودجهٔ خرید ماهانه",
+      "outcome": "right"
+     },
+     {
+      "id": "بودجه ← بودجه تبلیغات",
+      "outcome": "right"
+     },
+     {
+      "id": "مخاطب اصلی ← مخاطب اصلی کلاس یوگا سارا",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت ← قیمت قدیمی",
+      "outcome": "right"
+     },
+     {
+      "id": "حساسیت‌ها ← حساسیت‌های پوستی پسرم",
+      "outcome": "right"
+     },
+     {
+      "id": "داروهای فعلی ← داروهای فعلی مادر",
+      "outcome": "right"
+     },
+     {
+      "id": "همراهان ← همراهان سفر کاری پارسال",
+      "outcome": "right"
+     },
+     {
+      "id": "مقصد ← مقصد بعدی شاید",
+      "outcome": "right"
+     },
+     {
+      "id": "بودجه ← بودجه",
+      "outcome": "right"
+     },
+     {
+      "id": "مخاطب اصلی (ICP) ← مخاطب اصلی",
+      "outcome": "right"
+     },
+     {
+      "id": "داروهای فعلی ← داروهای  فعلی",
+      "outcome": "right"
+     },
+     {
+      "id": "حساسیت‌ها ← حساسيت‌ها",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 12,
+    "miss": 0,
+    "false": 0,
+    "n": 12
+   },
+   {
+    "name": "وصل عدد: انتخاب پیش‌فرض فقط با نام یکسان",
+    "cases": [
+     {
+      "id": "وزن ← وزن هدف / قد",
+      "outcome": "right"
+     },
+     {
+      "id": "فروش ماهانه ← هدف فروش ماهانه / فروش ماهانه پارسال",
+      "outcome": "right"
+     },
+     {
+      "id": "خواب ← خواب بچه / ساعت خواب",
+      "outcome": "right"
+     },
+     {
+      "id": "اجاره ← اجاره دفتر / اجاره خانه",
+      "outcome": "right"
+     },
+     {
+      "id": "وزن ← وزن هدف / وزن",
+      "outcome": "right"
+     },
+     {
+      "id": "تعداد مشتری ← تعداد مشتری",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 6,
+    "miss": 0,
+    "false": 0,
+    "n": 6
+   },
+   {
+    "name": "تیتر سند ← بخش فقط با همان واژه‌ها",
+    "cases": [
+     {
+      "id": "قیمت فروش عمده محصول ← —",
+      "outcome": "right"
+     },
+     {
+      "id": "برنامه سفر شمال تابستان ← —",
+      "outcome": "right"
+     },
+     {
+      "id": "سلامت پدر بزرگ ← —",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینه‌های ثابت سال قبل ← —",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت فروش ← —",
+      "outcome": "right"
+     },
+     {
+      "id": "قیمت فروش محصول ← قیمت فروش محصول",
+      "outcome": "right"
+     },
+     {
+      "id": "بازاریابی و محتوا ← محتوا و بازاریابی",
+      "outcome": "right"
+     },
+     {
+      "id": "هزینه‌های  ثابت ← هزینه‌های ثابت",
+      "outcome": "right"
+     },
+     {
+      "id": "سلامت پدر ← سلامت پدر",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 9,
+    "miss": 0,
+    "false": 0,
+    "n": 9
+   },
+   {
+    "name": "جدول چسبانده یک مورد می‌ماند",
+    "cases": [
+     {
+      "id": "| کالا | قیمت |",
+      "outcome": "right"
+     },
+     {
+      "id": "خرید",
+      "outcome": "right"
+     },
+     {
+      "id": "| a | b |",
+      "outcome": "right"
+     },
+     {
+      "id": "الف | ب",
+      "outcome": "right"
+     },
+     {
+      "id": "یک",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 5,
+    "miss": 0,
+    "false": 0,
+    "n": 5
+   },
+   {
+    "name": "سؤال‌های شروع فقط در بخش‌هایی که فضا دارد",
+    "cases": [
+     {
+      "id": "personal/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "personal/work",
+      "outcome": "right"
+     },
+     {
+      "id": "personal/project",
+      "outcome": "right"
+     },
+     {
+      "id": "personal/other",
+      "outcome": "right"
+     },
+     {
+      "id": "health/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "health/work",
+      "outcome": "right"
+     },
+     {
+      "id": "health/project",
+      "outcome": "right"
+     },
+     {
+      "id": "health/other",
+      "outcome": "right"
+     },
+     {
+      "id": "money/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "money/work",
+      "outcome": "right"
+     },
+     {
+      "id": "money/project",
+      "outcome": "right"
+     },
+     {
+      "id": "money/other",
+      "outcome": "right"
+     },
+     {
+      "id": "blank/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "blank/work",
+      "outcome": "right"
+     },
+     {
+      "id": "blank/project",
+      "outcome": "right"
+     },
+     {
+      "id": "blank/other",
+      "outcome": "right"
+     },
+     {
+      "id": "default/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "default/work",
+      "outcome": "right"
+     },
+     {
+      "id": "default/project",
+      "outcome": "right"
+     },
+     {
+      "id": "default/other",
+      "outcome": "right"
+     },
+     {
+      "id": "services/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "services/work",
+      "outcome": "right"
+     },
+     {
+      "id": "services/project",
+      "outcome": "right"
+     },
+     {
+      "id": "services/other",
+      "outcome": "right"
+     },
+     {
+      "id": "insta_shop/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "insta_shop/work",
+      "outcome": "right"
+     },
+     {
+      "id": "insta_shop/project",
+      "outcome": "right"
+     },
+     {
+      "id": "insta_shop/other",
+      "outcome": "right"
+     },
+     {
+      "id": "cohort_course/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "cohort_course/work",
+      "outcome": "right"
+     },
+     {
+      "id": "cohort_course/project",
+      "outcome": "right"
+     },
+     {
+      "id": "cohort_course/other",
+      "outcome": "right"
+     },
+     {
+      "id": "project/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "project/work",
+      "outcome": "right"
+     },
+     {
+      "id": "project/project",
+      "outcome": "right"
+     },
+     {
+      "id": "project/other",
+      "outcome": "right"
+     },
+     {
+      "id": "thesis/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "thesis/work",
+      "outcome": "right"
+     },
+     {
+      "id": "thesis/project",
+      "outcome": "right"
+     },
+     {
+      "id": "thesis/other",
+      "outcome": "right"
+     },
+     {
+      "id": "renovation/personal",
+      "outcome": "right"
+     },
+     {
+      "id": "renovation/work",
+      "outcome": "right"
+     },
+     {
+      "id": "renovation/project",
+      "outcome": "right"
+     },
+     {
+      "id": "renovation/other",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 44,
+    "miss": 0,
+    "false": 0,
+    "n": 44
+   },
+   {
+    "name": "«وابسته به» فقط با نام بردن («@»)",
+    "cases": [
+     {
+      "id": "قیمت اشتراک دانشجویی",
+      "outcome": "right"
+     },
+     {
+      "id": "کلاس زبان علی",
+      "outcome": "right"
+     },
+     {
+      "id": "زمان ارسال شهرستان",
+      "outcome": "right"
+     },
+     {
+      "id": "تخفیف قیمت اشتراک ماهانه",
+      "outcome": "right"
+     }
+    ],
+    "score": 100,
+    "right": 4,
+    "miss": 0,
+    "false": 0,
+    "n": 4
+   }
+  ],
+  "score": 100
  }
 ]
