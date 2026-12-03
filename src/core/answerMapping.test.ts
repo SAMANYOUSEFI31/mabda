@@ -197,7 +197,8 @@ test('a default that acts needs certainty: a look-alike is named, never skipped 
   const offices = [ob('teh', { title: 'ساعت کاری دفتر تهران', content: 'دفتر تهران از ۹ تا ۵ باز است', type: 'Fact' }), ob('bud', { title: 'بودجهٔ کمپین', content: 'بودجهٔ کمپین بازاریابی پاییز ۲۰ میلیون تومان است', type: 'Fact' })];
   const shiraz = mapBlock(blk('دفتر شیراز از ۹ تا ۵ باز است', 'ساعت کاری دفتر شیراز'), { objects: offices, nodes });
   assert.deepEqual([shiraz.action, shiraz.targetId], ['new', 'teh'], 'another office is new knowledge; the look-alike is one choice away');
-  assert.match(shiraz.reason, /شبیه «ساعت کاری دفتر تهران»/);
+  assert.match(shiraz.reason, /عنوانش با «ساعت کاری دفتر تهران» در «ساعت»، «کاری» و «دفتر» یکی است/, 'the likeness is said by its evidence');
+  assert.doesNotMatch(shiraz.reason, /شبیه/);
   const more = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز ۳۰ میلیون تومان است', 'بودجه'), { objects: offices, nodes });
   assert.equal(more.action, 'new', 'another number is not a copy');
   const same = mapBlock(blk('بودجهٔ کمپین بازاریابی پاییز، ۲۰ میلیون تومان است.', 'بودجه'), { objects: offices, nodes });

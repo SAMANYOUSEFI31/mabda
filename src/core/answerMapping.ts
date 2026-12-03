@@ -350,7 +350,9 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
     return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `«${best.o.title}» با همین عنوان از قبل در انتظار تأیید است.` };
   }
   const lookAlike = best && (best.c >= DUP_CONTENT || best.t >= SIMILAR_TITLE) ? best.o : undefined;
-  const alike = lookAlike ? ` شبیه «${lookAlike.title}» است؛ اگر همان است، «${ACTION_FA.update}» یا «${ACTION_FA.duplicate}» را انتخاب کن.` : '';
+  // a likeness is said by its evidence, never as «شبیه» alone (gate 4: checkable at a glance): the shared title words, in the
+  // order she wrote them, or how many of the text's words the other one has too (1405/09/13)
+  const alike = lookAlike ? ` ${likeEvidence(best!, tt, ct, block.title)}؛ اگر همان است، «${ACTION_FA.update}» یا «${ACTION_FA.duplicate}» را انتخاب کن.` : '';
   const like = lookAlike ? { targetId: lookAlike.id } : {};
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
@@ -371,6 +373,20 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const { top, alt } = bestOf(votes);
   if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}تازه است. ${say}${placeNote}${alike}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}${alike}` };
+}
+
+const faDigits = (x: string) => x.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
+const faList = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join('، ')} و ${w[w.length - 1]}`);
+/** what the look-alike shares, said so she can check it: the same title words, or n of the text's m words */
+function likeEvidence(best: { o: ContextObject; t: number; c: number }, tt: Set<string>, ct: Set<string>, title: string): string {
+  if (best.t >= SIMILAR_TITLE) {
+    const other = titleTokens(best.o.title);
+    const shared = [...titleTokens(title)].filter((w) => other.has(w)).map((w) => `«${faDigits(w)}»`);
+    return `عنوانش با «${best.o.title}» در ${faList(shared)} یکی است`;
+  }
+  const other = titleTokens(best.o.content);
+  const n = [...ct].filter((w) => other.has(w)).length;
+  return `${faDigits(String(n))} واژه از ${faDigits(String(ct.size))} واژهٔ متنش در «${best.o.title}» هم هست`;
 }
 
 /** how many items sit under each heading path of the answer (`a`, `a › b`, …) */
