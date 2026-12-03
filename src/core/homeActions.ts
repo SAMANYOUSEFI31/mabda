@@ -75,7 +75,7 @@ function allActions(input: HomeInput): HomeAction[] {
   // is changed or it is archived there); nothing else lists them
   for (const e of input.expired ?? []) all.push({ id: `expired:${e.id}`, kind: 'expired', text: `اعتبار ${q(e.title)} گذشته است؛ دیگر در خروجی‌ها به کار نمی‌رود.`, button: 'باز کردن', target: { type: 'object', id: e.id }, score: 52 });
   // a waiting rewrite of a truth is a decision like a proposal; its only place to decide is «فکر» (that is where the before and after are)
-  if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
+  if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کردن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور کن', target: { type: 'thinking' }, score: 61 });
   // the review reads from the last review (or from the space's start) to today, not «this week»: say the span it really covers
   if (input.weekly.due) all.push({ id: 'weekly', kind: 'weekly', text: `بازبینی هفتگی: ${fa(input.weekly.changes)} تغییر ${input.weekly.fromStart ? 'از ساخت این فضا' : 'از آخرین بازبینی'}.`, button: 'شروع', target: { type: 'weekly' }, score: 55 });
