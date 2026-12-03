@@ -13,6 +13,7 @@ import type { Contradiction, ContextObject, TreeNode } from '../../types';
 import { NodePickerField } from '../structure/NodePicker';
 import { TextBody, Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 import { rivalsPhrase } from '../../core/displayState';
+import { reachOf } from '../../core/effectiveContext';
 
 interface Props {
   contradictions: Contradiction[];
@@ -84,8 +85,17 @@ const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; o
       : `«${other.title}» (${otherOrdinal}) جایش را به این می‌دهد؛ پاک نمی‌شود و در تاریخچه می‌ماند.`;
 
 const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
-  const [moveId, setMoveId] = useState(c.itemB.id);
-  const [target, setTarget] = useState('');
+  const globalRule = [c.itemA, c.itemB].find((o) => o.type === 'Constraint' && reachOf(o) === 'global');
+  const excepting = globalRule ? (globalRule.id === c.itemA.id ? c.itemB : c.itemA) : null;
+  const separationNote = excepting?.assumption
+    ? 'برای کنار گذاشتن خط قرمز در این بخش، ابتدا فرض را به حقیقت تبدیل کن.'
+    : globalRule && (globalRule.status === 'Proposed' || excepting?.status === 'Proposed')
+      ? 'برای تغییر کاربرد خط قرمز، ابتدا پیشنهادها را تأیید کن.'
+      : excepting && reachOf(excepting) === 'global'
+        ? 'ابتدا کاربرد مورد دیگر را به همین بخش تغییر بده؛ دو مورد همه‌جا با جابه‌جایی جدا نمی‌شوند.'
+        : null;
+  const [moveId, setMoveId] = useState(excepting?.id ?? c.itemB.id);
+  const [target, setTarget] = useState(excepting && excepting.nodeId !== globalRule?.nodeId ? excepting.nodeId : '');
   // the rarer answer («both are true») is one quiet button until chosen: its two fields were always open, under every pair, and
   // took more height than the claims themselves (progressive disclosure; the frequent answer, «keep this one», stays one tap)
   const [both, setBoth] = useState(false);
@@ -129,17 +139,18 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
       </div>
       {/* a disclosure, not a one-way door (round 4): the same button opens and closes the fields, its chevron says which */}
       <div>
-        <Button variant="ghost" size="sm" iconStart={both ? 'ChevronUp' : 'ChevronDown'} aria-expanded={both} aria-controls={`both-${c.id}`} onClick={() => setBoth((v) => !v)}>هر دو درست‌اند؟ جدا کن</Button>
+        {separationNote ? <p className="body-sm text-text-subtle">{separationNote}</p> : <Button variant="ghost" size="sm" iconStart={both ? 'ChevronUp' : 'ChevronDown'} aria-expanded={both} aria-controls={`both-${c.id}`} onClick={() => setBoth((v) => !v)}>{globalRule ? 'هر دو درست‌اند؟ اینجا اعمال نشود' : 'هر دو درست‌اند؟ جدا کن'}</Button>}
       </div>
       {both && <div id={`both-${c.id}`} className="flex flex-col gap-inline-sm lg:flex-row lg:items-end" data-testid="contradiction-both" ref={bothRef}>
-        <div className="lg:flex-1">
+        {!globalRule && <div className="lg:flex-1">
           {/* the two claims of a contradiction often share a title («بودجهٔ سفر نوروز» twice): the choice names them as the columns above do */}
           <Select label="کدام را جابه‌جا کنیم" value={moveId} onChange={(e) => setMoveId(e.target.value)} options={[{ value: c.itemA.id, label: `مورد اول: ${c.itemA.title}` }, { value: c.itemB.id, label: `مورد دوم: ${c.itemB.title}` }]} />
-        </div>
+        </div>}
         <div className="lg:flex-1">
-          <NodePickerField label="به این بخش" nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" disabledIds={new Set([moving.nodeId])} disabledReason="همین‌جاست" />{/* its own section stays in the list, disabled: dropped, its sub-sections looked like children of the one above (§۴۸) */}
+          <NodePickerField label={globalRule ? 'خط قرمز در کدام بخش اعمال نشود؟' : 'به این بخش'} nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" disabledIds={new Set([globalRule?.nodeId ?? moving.nodeId])} disabledReason={globalRule ? 'جای خود خط قرمز' : 'همین‌جاست'} />
+          {globalRule && <p className="body-sm text-text-subtle">«{excepting?.title}» در این بخش می‌ماند یا به آن می‌رود؛ خط قرمز فقط برای این بخش و زیربخش‌هایش کنار گذاشته می‌شود.</p>}
         </div>
-        <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>بخش‌ها را جدا کن</Button>
+        <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>{globalRule ? 'اینجا اعمال نشود' : 'بخش‌ها را جدا کن'}</Button>
       </div>}
       <Dialog
         open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal

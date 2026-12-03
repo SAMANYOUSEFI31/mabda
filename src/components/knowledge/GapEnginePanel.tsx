@@ -7,7 +7,8 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { PlacePicker } from '../shared/PlacePicker';
 import React, { useState } from 'react';
 import { GapItem, ReadinessResult, WorkstreamSpec } from '../../types';
-import type { TreeNode } from '../../types';
+import type { ContextObject, TreeNode } from '../../types';
+import { GapHaveDialog } from '../home/GapHaveDialog';
 import { Badge, Button, Card, GapBadge, Icon, Progress, ReadinessBadge, TextField, formatNumber, Caution } from '../../ui';
 
 interface GapEnginePanelProps {
@@ -16,6 +17,8 @@ interface GapEnginePanelProps {
   onAnswerGap: (gap: GapItem, answer: string) => void;
   onProceedAnyway: () => void;
   nodes?: TreeNode[];
+  objects?: ContextObject[];
+  onBindGap?: (object: ContextObject, gap: GapItem) => Promise<ContextObject | undefined>;
 }
 
 export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
@@ -24,7 +27,10 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
   onAnswerGap,
   onProceedAnyway,
   nodes,
+  objects = [],
+  onBindGap,
 }) => {
+  const [haveGap, setHaveGap] = useState<GapItem | null>(null);
   const [customAnswers, setCustomAnswers] = useState<Record<string, string>>({});
   const [expandedGapKey, setExpandedGapKey] = useState<string | null>(
     readiness.gaps.length > 0 ? readiness.gaps[0].key : null
@@ -42,6 +48,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
 
   return (
     <Card panel className="flex flex-col gap-stack-md">
+      {onBindGap && <GapHaveDialog gap={haveGap} objects={objects} nodes={nodes ?? []} onClose={() => setHaveGap(null)} onPick={(object) => onBindGap(object, haveGap!)} />}
       {/* Header & readiness */}
       <div className="flex flex-col justify-between gap-inline-lg border-b border-border-default pb-inset-lg md:flex-row md:items-center">
         <div className="flex flex-col gap-stack-xs">
@@ -104,6 +111,7 @@ export const GapEnginePanel: React.FC<GapEnginePanelProps> = ({
                     <div className="flex flex-col gap-stack-md border-t border-border-default bg-surface-raised p-inset-lg">
                       {/* where the answer goes comes first: it is decided before «ثبت پاسخ» or a suggested answer is tapped */}
                       <PlacePicker nodes={nodes ?? []} label="پاسخ در این بخش ثبت می‌شود" value={placeFor(gap)} onChange={(v) => setPlaceOf((m) => ({ ...m, [gap.key]: v }))} />
+                      {onBindGap && <Button variant="ghost" className="self-start" iconStart="Link2" onClick={() => setHaveGap({ ...gap, nodeId: placeFor(gap) })}>دارمش</Button>}
                       {gap.suggestedAnswers.length > 0 && (
                         <div className="flex flex-wrap gap-inline-sm">
                           {gap.suggestedAnswers.map((ans, aIdx) => (

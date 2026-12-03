@@ -196,11 +196,11 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const had = (data?.pairJudgments ?? []).find((j) => j.key === key && !j.resolution);
     const r = await attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'separate', moveId, nodeId }));
     if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, pairJudgments: r.pairJudgments, stale: r.stale }));
+    patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, changes: r.changes, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
-    toast.show({ intent: 'success', message: 'حالا هرکدام فقط در بخش خودش به کار می‌رود.', duration: 10000, action: { label: 'واگرد', onClick: () => {
-      void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
-        if (u) patch((d) => ({ ...d, objects: u.objects, pairJudgments: u.pairJudgments, stale: u.stale }));
+    toast.show({ intent: 'success', message: r.exception ? 'خط قرمز در این بخش و زیربخش‌هایش اعمال نمی‌شود؛ در بخش‌های دیگر می‌ماند.' : 'بخش‌ها جدا شد؛ دامنهٔ هر مورد از جای تازه‌اش پیروی می‌کند.', duration: 10000, action: { label: 'واگرد', onClick: () => {
+      void attempt(() => dataApi.resolveContradiction(wid, { aId: c.itemA.id, bId: c.itemB.id, action: 'unseparate', moveId, nodeId: from, ...(r.exception?.added ? { removeException: true } : {}), ...(had ? { previous: { conflict: had.conflict, reason: had.reason } } : {}) })).then((u) => {
+        if (u) patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts ?? d.thoughts, relationships: u.relationships, changes: u.changes, pairJudgments: u.pairJudgments, stale: u.stale }));
       });
     } } });
   };

@@ -102,7 +102,7 @@ export const AssumptionActions: React.FC<{
           footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setMode(null)}>انصراف</Button><Button variant="primary" loading={busy === mode} disabled={mode === 'date' && !date} onClick={submit}>{copy.action}</Button></>}
         >
           {mode === 'work' || mode === 'date'
-            ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» و بازبینی هفتگی می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
+            ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
             : <Textarea label={copy.field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
         </Dialog>
       )}

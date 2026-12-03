@@ -38,6 +38,7 @@ interface Props {
   /** the section she is in right now ('' = none): the default place */
   node: string;
   onNodeChange: (id: string) => void;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   continuous: boolean;
   onContinuousChange: (on: boolean) => void;
   /** the SAME save path as «فکر تازه» (useNotes); both return false when saving failed, so the draft is kept */
@@ -69,7 +70,7 @@ function useSlot(slot: 'place' | 'duplicate', text: string, node: string, enable
  * It saves through the same path as «فکر تازه» (a note with a marker → a Thought); there is no second way to store anything.
  * Enter: new line · Shift+Enter: a line inside the same thought (matters when «هر خط یک فکر») · Ctrl/⌘+Enter: save.
  */
-export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
+export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts, text, onTextChange, node, onNodeChange, onCreateSection, continuous, onContinuousChange, onSave, onSaveMany, switcher, onWriteAsTruth, onUseAnswer }) => {
   // how several lines become thoughts: a visible choice (typedKind.ts), preset from explicit signs only; null = follow that preset
   const [mode, setMode] = useState<SplitMode | null>(null);
   // several thoughts: her changes per row (kind, place, removed), the same rows as a section's «افزودن فکر» (ThoughtBatchRows)
@@ -152,7 +153,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
 
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
-    <Dialog
+    <Dialog activityKey="capture"
       open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
       description={switcher ? 'هر چه هنوز قطعی نیست: ایده، سؤال، فرض.' : undefined}
@@ -191,7 +192,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         )}
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); setEdits((e) => ({ ...e, dropped: new Set() })); }} text={text} unit="thought" />}
         {/* the shared place first, then the rows: each row goes there until she changes that one row */}
-        {split && lines.length > 0 && <NodePickerField label="کجا بروند؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
+        {split && lines.length > 0 && <NodePickerField label="کجا بروند؟" nodes={nodes} value={shownNode} onChange={onNodeChange} onCreate={onCreateSection} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
         {split && lines.length > 0 && <ThoughtBatchRows lines={lines} edits={edits} onEdits={setEdits} sharedNode={shownNode} nodes={nodes} mode={splitMode} text={text} onText={write} />}
         {!split && (
                     <div className="flex flex-col gap-stack-xs">
@@ -215,7 +216,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
           </div>
         )}
         {/* the field already shows where it goes (the default is marked in the list): no sentence repeating it under the field */}
-        {!split && <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
+        {!split && <NodePickerField label="کجا برود؟" nodes={nodes} value={shownNode} onChange={onNodeChange} onCreate={onCreateSection} marks={fallback ? { [fallback]: 'پیش‌فرض' } : undefined} />}
         {placeNode && (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="quick-capture-place">
             <span className="body-sm text-text-subtle">جای پیشنهادی: {placeNode.label}</span>

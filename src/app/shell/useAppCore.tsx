@@ -100,6 +100,8 @@ export function useAppCore() {
   useEffect(() => { if (boot.status === 'ready' && currentWorkspaceId && !liveWorkspaces.some((w) => w.id === currentWorkspaceId)) { setData(null); setCurrentWorkspaceId(openingSpace(liveWorkspaces)); } }, [workspaces, currentWorkspaceId, boot.status]); // eslint-disable-line react-hooks/exhaustive-deps
   const patch = (fn: (d: WorkspaceState) => WorkspaceState) => setData((d) => (d ? fn(d) : d));
   const wid = currentWorkspaceId;
+  const selectedWorkspaceRef = useRef(wid);
+  selectedWorkspaceRef.current = wid;
 
   /** run an API call; failures are shown (never swallowed, never replaced by fake data) */
   const attempt = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
@@ -110,6 +112,20 @@ export function useAppCore() {
       return undefined;
     }
   };
+
+  const createSection = async (label: string, parentId?: string): Promise<string | null> => {
+    const id = wid;
+    const r = await attempt(() => dataApi.createNode(id, { label, ...(parentId ? { parentId } : {}) }));
+    if (!r) return null;
+    patch((d) => d.workspace.id === id ? { ...d, nodes: r.nodes } : d);
+    if (selectedWorkspaceRef.current !== id) {
+      toast.show({ intent: 'warning', message: 'بخش در فضای قبلی ساخته شد؛ در این فضا انتخابش نکردیم.' });
+      return null;
+    }
+    return r.node.id;
+  };
+
+  const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<string | null>(null);
 
   const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid) => {
     const cur = workspacesRef.current.find((w) => w.id === id);
@@ -204,6 +220,7 @@ export function useAppCore() {
   const [chatScope, setChatScope] = useState<string | undefined>(undefined);
   const [packTarget, setPackTarget] = useState<PackTarget | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
+  useEffect(() => { if (isImportOpen) setPendingExternalWorkspace(null); }, [isImportOpen]);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   /** «فایل‌ها» of «حقیقت» (its ⋯ and the palette open the same list) */
   const [filesOpen, setFilesOpen] = useState(false);
@@ -243,5 +260,5 @@ export function useAppCore() {
     setModalDefaultNodeId(nodeId);
     setIsContextModalOpen(true);
   };
-  return { toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
+  return { pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, openContext };
 }

@@ -108,6 +108,7 @@ interface ContextDetailModalProps {
   onOpenRelated?: (o: ContextObject) => void;
   /** one targeted edit with a reason (a Change) — «ببر بالاتر» */
   onPatchObject?: (id: string, patch: { nodeId?: string; reach?: 'global' | 'position'; reason: string }) => Promise<unknown>;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
 /**
@@ -202,6 +203,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onOpenAssets,
   onOpenRelated,
   onPatchObject,
+  onCreateSection,
   again,
   onAgain,
 }) => {
@@ -434,7 +436,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const saveLabel = confirmedEdit ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
 
   return (
-    <Dialog
+    <Dialog activityKey="truth"
       open
       onClose={onClose}
       onDiscard={dropUnsent}
@@ -521,7 +523,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-md" data-testid="truth-many">
             {/* no note that these are proposals: the button that adds them already says «افزودن N پیشنهاد» */}
             <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک حقیقت</Button></div>
-            <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths />
+            <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths onCreateSection={onCreateSection} />
           </div>
         )}
         {/* the one-truth form stays mounted while «چند حقیقت» is shown: back, everything she chose is as it was */}
@@ -594,7 +596,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </p>
         )}
         {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
-        {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} />}
+        {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
         {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
             or when she typed a thought's word («فرض: …») */}
@@ -692,7 +694,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   <div><Button type="button" size="sm" variant="secondary" iconStart="Plus" onClick={() => setOptions((l) => [...l, { title: '', rejectedReason: '' }])}>افزودن گزینه</Button></div>
                 </div>
                 <TextField label="چه انتظاری داری؟" value={expectation} onChange={(e) => setExpectation(e.target.value)} />
-                <DateField label="تاریخ بازبینی" value={reviewOn} onValueChange={(v) => setReviewOn(v)} hint="آن روز در بازبینی هفتگی می‌آید تا ببینی نتیجه چه شد." />
+                <DateField label="تاریخ بازبینی" value={reviewOn} onValueChange={(v) => setReviewOn(v)} hint="آن روز در «منتظر تو» می‌آید تا ببینی نتیجه چه شد." />
                 {metrics.length === 0 && <p className="body-sm text-text-subtle">{MX.expectationEmpty}</p>}
                 {metrics.length > 0 && (
                   <div className="flex flex-col gap-stack-sm" role="group" aria-label={MX.expectationField}>
