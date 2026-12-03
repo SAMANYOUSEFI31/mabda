@@ -107,7 +107,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   return (
     <Dialog
       open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ حقیقت'}
-      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه اضافه، حذف یا عوض شد.'}
+      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه آمد، چه رفت و چه عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">

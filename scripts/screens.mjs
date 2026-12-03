@@ -296,9 +296,9 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   const closeDialog = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(350); };
 
   await goTab(TABS[0]); await shoot('home');
-  // weekly review: three sections one after another, then the summary
-  await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بازبینی هفتگی' }).click(); await page.waitForTimeout(200); await shoot('weekly-1');
-  for (const n of [2, 3, 4]) { await page.getByRole('dialog').getByRole('button', { name: /دیدم؛ بعدی|جمع‌بندی/ }).click(); await page.waitForTimeout(150); await shoot(`weekly-${n}`); }
+  // truth compare (the weekly review was removed, decisions.md §۷۴): «۷ روز اخیر», then «این ماه»
+  await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'مقایسهٔ حقیقت' }).click(); await page.waitForTimeout(300); await shoot('compare-week');
+  await page.getByRole('dialog').getByRole('radio', { name: 'این ماه' }).click(); await page.waitForTimeout(200); await shoot('compare-month');
   await closeDialog();
   await goTab(TABS[1]); await shoot('context-doc');
   // table view

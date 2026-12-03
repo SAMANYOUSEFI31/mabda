@@ -61,7 +61,7 @@
 | ساخت Context | بسته و درخواست برای AI: دامنه + «چه آمد / چه نیامد» | `contextPack.ts`، `packScope.ts`، `scopeExplain.ts`، `server/db/packs.ts`، `aiContext.ts` |
 | نگاشت ورودی | پاسخ بیرونی ← مقصد درست، فقط با نشانهٔ صریح و قاعده | `answerParser.ts`، `answerMapping.ts`، `knowledgeBatch.ts`، `thoughtBatch.ts`، `batchLines.ts` |
 | گسترهٔ تضاد و کمبود | Gap، Readiness، تناقض | `contextEngine.ts`، `contradictionCandidates.ts`، `pairBlocking.ts`، `judgePolicy.ts` |
-| مقایسه و بازبینی | حقیقت در دو لحظه، «اگر تأیید کنم»، بازبینی هفتگی | `truthCompare.ts`، `weeklyReview.ts`، `changeDigest.ts` |
+| مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions.md` §۷۴) | `truthCompare.ts`، `changeDigest.ts` |
 
 ## ۵. قابلیت‌ها (به اسم کار)
 
@@ -74,7 +74,7 @@
 | **اتصال** | تکیه دارد، دربارهٔ، جایگزین، اعمال نشود؛ «وصل کن» | `ConnectDialog`، `RelationPicker`، `AboutPicker`، `connectRules.ts` |
 | **Context** | بسته و درخواست برای AI، «چه آمد / چه نیامد» | `ContextPackDialog`، `AiRequestDialog`، `ScopeExplain`؛ `contextPack.ts` |
 | **فهم و تصمیم** | ببین چه به چه تکیه دارد، اگر عوض کنم چه می‌شود، حقیقت در دو لحظه | `ContextCanvas`، `TruthCompareDialog`، `DecisionOptionsDialog`؛ `lineage.ts`، `truthCompare.ts`، `decisionGraph.ts` |
-| **نگهداری و بازبینی** | بایگانی، حذف، بازبینی هفتگی، خبر ارث‌بری | `ArchiveDialog`، `Removal.tsx`، `WeeklyReviewDialog`، `AttentionPanel`؛ `removal.ts`، `weeklyReview.ts`، `inheritNotice.ts` |
+| **نگهداری و بازبینی** | بایگانی، حذف، خبر ارث‌بری، آنچه یک تأیید به آن می‌رسد | `ArchiveDialog`، `Removal.tsx`، `AttentionPanel`؛ `removal.ts`، `acceptance.ts`، `inheritNotice.ts` |
 
 > `docs/product-inspiration.md` **پنج محصول** (Loop، Heptabase، Obsidian Canvas، Tana، Notion) را بررسی می‌کند، نه «پنج خانواده». نام‌های بالا از همین نقشه‌اند (تفاوت ۶).
 
@@ -229,7 +229,7 @@
 | --- | --- |
 | `src/app/` | `AppView.tsx` انتخاب صفحه · `shared.ts` (`AppScope`، `ReadyScope`، `errText`) · `lazy.tsx` بار شدن تکه‌تکه |
 | `shell/` | `useAppCore` بوت و state اصلی · `useSearchAndFocus` جست‌وجو و فوکوس · `useUsageCounters` شمارنده‌ها · `useRemovalAndDialogs` حذف، باز/بسته شدن دیالوگ‌ها و `renderCanvas` · `AppShell` قاب (ناوبری، نوار بالا، main) · `AppDialogs` همهٔ دیالوگ‌ها · `ShellDialogs` پالت فرمان · `FirstRunScreen`، `BootScreen` |
-| `home/` | `useHome` · `HomePage` · `HomeDialogs` (بازبینی هفتگی) |
+| `home/` | `useHome` · `HomePage` · `HomeDialogs` (وصل کردن عدد، «ثبت عددها») |
 | `knowledge/` | `useKnowledge` · `KnowledgePage` (منبع) · `KnowledgeDialogs` |
 | `thinking/` | `useNotes`، `useThinkingItems` · `ThinkingPage` · `ThinkingDialogs` |
 | `structure/` | `useNodeActions`، `useStarters` · `StructureDialogs` |
@@ -270,7 +270,7 @@
 | بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `mapModel`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
 | ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `knowledgeBatch`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |
 | ساختار و کاربرد | `nodeTree`، `specs`، `specLibrary`، `starters`، `startTemplate`، `templates`، `quickStartSummary`، `seedData`، `demoData`، `removal`، `globalSearch` | درخت، شروع‌های آماده، حذف و برگرداندن |
-| تاریخچه و بازبینی | `changeLog`، `changeDigest`، `weeklyReview`، `inheritNotice` | Change log، بازبینی هفتگی |
+| تاریخچه | `changeLog`، `changeDigest`، `inheritNotice` | Change log |
 | پایش (معنا روی حقیقت) | `metrics`، `metricsText` | عدد یک واقعیت، با تاریخچه و یادآوری آرام |
 | سقف منصفانه، سهمیه، هزینه | `limits`، `usage`، `ledger`، `costReport`، `judgePolicy`، `visibleFeatures` | سقف‌ها برای همه یکسان؛ فقط `limits.ts` عددها را دارد؛ پلن و اعتبار نیست |
 
