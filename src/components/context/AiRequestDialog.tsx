@@ -270,22 +270,27 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
+          <legend className="sr-only">دربارهٔ کجا؟</legend>
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-xs">
             <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
-              <span className="label text-text-default">??????? ????</span>
+              <span className="label text-text-default">دربارهٔ کجا؟</span>
               <span id="ai-scope-hint" className="body-sm text-text-subtle">
-                {scopes.length === 0 ? '?? ???' : `${formatNumber(scopes.length)} ??? ??????????`}
+                {scopes.length === 0
+                  ? 'کل فضا'
+                  : scopes.length === 1
+                    ? labelOf(nodes, scopes[0], 'یک بخش')
+                    : `${formatNumber(scopes.length)} بخش انتخاب‌شده`}
               </span>
             </span>
             <span className="flex flex-wrap items-center gap-inline-xs">
-              {scopes.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>?? ???</Button>}
-              <Button size="sm" variant="ghost" aria-expanded={scopesExpanded} onClick={() => setScopesExpanded((v) => !v)}>{scopesExpanded ? '???? ??????' : '????? ??????'}</Button>
+              {scopes.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>کل فضا</Button>}
+              <Button size="sm" variant="ghost" iconEnd={scopesExpanded ? 'ChevronUp' : 'ChevronDown'} aria-expanded={scopesExpanded} onClick={() => setScopesExpanded((v) => !v)}>{scopesExpanded ? 'بستن بخش‌ها' : 'تغییر بخش‌ها'}</Button>
             </span>
           </div>
           {scopesExpanded && (
-            <div className="flex max-h-overlay-xs flex-col gap-stack-xxs overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
+            <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
               {tree.map(({ node: n, depth }) => (
-                // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, ???)
+                // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, §۳۵)
                 <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-6) * ${depth})` } : undefined}>
                   <Checkbox label={n.label} checked={scopes.includes(n.id)} onChange={(e) => toggleScope(n.id, e.target.checked)} />
                 </div>
