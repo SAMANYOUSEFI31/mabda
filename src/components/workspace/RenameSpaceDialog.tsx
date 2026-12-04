@@ -29,7 +29,8 @@ export function RenameSpaceDialog({ open, name, onClose, onRename }: { open: boo
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
+      dirty={Boolean(value.trim()) && value.trim() !== name.trim()}
       size="sm"
       title="تغییر نام فضا"
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" type="submit" form="rename-space-form" loading={busy}>ذخیره</Button></>}

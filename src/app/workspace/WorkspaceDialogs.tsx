@@ -50,7 +50,9 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
     {/* New workspace dialog */}
     <Dialog
       open={isNewWorkspaceModalOpen}
-      onClose={() => { setIsNewWorkspaceModalOpen(false); setNameError(''); }}
+      onClose={creatingWorkspace ? undefined : () => { setIsNewWorkspaceModalOpen(false); setNameError(''); }}
+      dirty={Boolean(newWsName.trim())}
+      onDiscard={() => { setNewWsName(''); setNameError(''); }}
       size="lg"
       title="فضای تازه"
       description="هر فضا برای یک موضوع است و همه‌چیزش جداست."

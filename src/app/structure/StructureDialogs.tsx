@@ -6,6 +6,7 @@
 /** The dialogs of structure: section dialogs, quick start, starters, save-as-template. Each lazy dialog loads the first time it is opened. */
 
 import { ledgerEntryFromUsage } from '../../core/ledger';
+import { labelOf } from '../../core/nodeTree';
 import { dataApi } from '../../services/dataApi';
 import { Button, Dialog, TextField } from '../../ui';
 import { Deferred, lazyNamed } from '../lazy';
@@ -81,6 +82,7 @@ export function StructureDialogs({ attempt, data, ensureLibrarySpec, handleApply
     <Dialog
       open={!!templateDraft}
       onClose={() => setTemplateDraft(null)}
+      dirty={Boolean(templateDraft && templateDraft.name.trim() && templateDraft.name.trim() !== (templateDraft.kind === 'node' ? labelOf(nodes, templateDraft.sourceId, '') : (data.specs ?? []).find((s) => s.id === templateDraft.sourceId)?.title ?? '').trim())}
       size="sm"
       title="ذخیره به‌عنوان قالب"
       footer={<><Button variant="ghost" data-cancel onClick={() => setTemplateDraft(null)}>انصراف</Button><Button variant="primary" disabled={!templateDraft?.name.trim()} onClick={handleSaveTemplate}>ذخیرهٔ قالب</Button></>}
