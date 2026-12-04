@@ -31,7 +31,7 @@ import { copyText } from '../../services/clipboard';
 const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
 /** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, an output goes to outputs) */
 const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
-  { value: 'fact', label: 'واقعیت (پیشنهاد حقیقت)' }, { value: 'decision', label: 'تصمیم (پیشنهاد حقیقت)' }, { value: 'constraint', label: 'خط قرمز (پیشنهاد حقیقت)' },
+  { value: 'fact', label: 'واقعیت (پیشنهاد)' }, { value: 'decision', label: 'تصمیم (پیشنهاد)' }, { value: 'constraint', label: 'خط قرمز (پیشنهاد)' },
   { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
   { value: 'asset', label: 'خروجی' },
 ];
@@ -73,7 +73,6 @@ interface Props {
 const NEW_SECTION = '__new_section__';
 /** long document threshold for showing the quiet «ذخیره به‌عنوان یادداشت» option */
 const LONG_DOC_CHARS = 800;
-const THOUGHT_FA: Record<ThoughtKind, string> = { question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز' };
 const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
 type ReviewBlock = ParsedBlock & { done?: string; asOutput?: boolean };
@@ -286,13 +285,13 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
 
   const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
   const actionOptions = (m: BlockMapping, b: ParsedBlock) => isThoughtKind(b.kind) ? [
-    { value: 'new', label: `فکر تازه (${THOUGHT_FA[b.kind]})` },
-    ...(m.thoughtId && m.action === 'duplicate' ? [{ value: 'duplicate', label: `${ACTION_FA.duplicate} «${thoughtText(m.thoughtId)}»` }] : []),
+    { value: 'new', label: 'فکر تازه' },
+    ...(m.thoughtId && m.action === 'duplicate' ? [{ value: 'duplicate', label: `${ACTION_FA.duplicate} با «${thoughtText(m.thoughtId)}» (ثبت نشود)` }] : []),
     ...(choice[b.id]?.action === 'ignore' ? [{ value: 'ignore', label: ACTION_FA.ignore }] : []),
   ] : [
-    { value: 'new', label: ACTION_FA.new },
-    ...(m.targetId ? [{ value: 'update', label: `${ACTION_FA.update} «${titleOf(m.targetId)}»` }, { value: 'duplicate', label: `${ACTION_FA.duplicate} «${titleOf(m.targetId)}»` }] : []),
-    ...(onUpdateDraft && truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? `${ACTION_FA.update} حقیقتی دیگر…` : `${ACTION_FA.update} حقیقتی…` }] : []),
+    { value: 'new', label: 'پیشنهاد تازه' },
+    ...(m.targetId ? [{ value: 'update', label: `${ACTION_FA.update} «${titleOf(m.targetId)}»` }, { value: 'duplicate', label: `${ACTION_FA.duplicate} با «${titleOf(m.targetId)}» (ثبت نشود)` }] : []),
+    ...(onUpdateDraft && truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? `${ACTION_FA.update} حقیقتی دیگر…` : `${ACTION_FA.update} یک حقیقت…` }] : []),
     ...(m.action === 'ignore' || choice[b.id]?.action === 'ignore' ? [{ value: 'ignore', label: ACTION_FA.ignore }] : []),
   ];
   /** the truths an item can update, by section then title (a draft goes on a CONFIRMED one only) */
@@ -408,6 +407,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               const cardErr = blockErrors[b.id];
               const canRun = isBlockActionable(b, m, c, actionableOpts);
               const skipped = !b.done && !isAsset && (c?.action === 'duplicate' || c?.action === 'ignore');
+              const actOpts = ctx && m && c ? actionOptions(m, b) : [];
 
               if (b.done) {
                 return (
@@ -456,7 +456,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                   <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                     <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                       <Select label="چیست؟" value={b.kind === 'paragraph' ? 'idea' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
-                      {ctx && m && c && <Select label="کجا می‌رود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { clearBlockError(b.id); const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actionOptions(m, b)} />}
+                      {ctx && m && c && actOpts.length > 1 && <Select label="چه شود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { clearBlockError(b.id); const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actOpts} />}
                       {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker options={truths} nodes={nodes} value={c.targetId} onChange={(id) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } })); }} /></div>}
                       {ctx && m && c && c.action === 'new' && (
                         <NodePickerField
