@@ -69,3 +69,23 @@ test('a derived open decision gets a line of its own for its options, and adding
   assert.deepEqual(optionsOf(content, open[0].sourceLine!, [], []).map((o) => o.title), ['ونک', 'تجریش']);
   assert.equal(repo.anchorDecisionNote(s, d.id).note, undefined, 'a second call keeps the line it has');
 });
+
+test('reviseThought can move a thought to another section atomically, recording a moved event without a fake text revision', () => {
+  const { repo, s, nodeId } = fresh();
+  const target = repo.createNode(s, { label: 'بخش مقصد' });
+  const t = repo.insertThought(s, { kind: 'idea', text: 'فکر جابه‌جاشونده', nodeId });
+
+  const movedOnly = repo.reviseThought(s, t.id, t.text, { nodeId: target.id });
+  assert.equal(movedOnly.thought.nodeId, target.id);
+  assert.equal(movedOnly.thought.version ?? 1, 1, 'moving without changing words keeps the same version');
+  assert.equal(movedOnly.revisions.length, 0, 'no spurious text revision');
+
+  const hist = repo.getThoughtHistory(s, t.id).entries;
+  const moveEv = hist.find((e) => e.kind === 'moved');
+  assert.ok(moveEv, 'moved event recorded in history');
+  assert.equal(moveEv?.details.beforeNodeId, nodeId);
+  assert.equal(moveEv?.details.afterNodeId, target.id);
+
+  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: 'missing_node' }), /بخش مقصد وجود ندارد/);
+  assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: '' }), /بخش مقصد وجود ندارد/);
+});

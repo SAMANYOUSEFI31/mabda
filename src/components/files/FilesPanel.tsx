@@ -70,7 +70,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
         <div className="flex flex-col gap-stack-xs">
           <h2 className="title-3 text-text-default">فایل‌ها</h2>
           <p className="body-sm text-text-subtle">
-            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'فایل‌هایی که پیش‌تر گذاشته‌ای. متن یک فایل را از «افزودن › متن» بیاور.'}
+            {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'فایل‌هایی که پیش‌تر گذاشته‌ای. متن یک فایل را از «افزودن › وارد کردن» بیاور.'}
           </p>
         </div>
         {/* keeping a file is offered only while Mabda's own AI can read it (frozen, MABDA_MANAGED_AI): until then a kept file shows

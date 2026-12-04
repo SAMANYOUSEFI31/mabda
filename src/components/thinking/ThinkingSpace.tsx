@@ -63,7 +63,8 @@ interface Props {
   /** a thought becomes a SECTION of the tree */
   onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]) => Promise<boolean>;
+  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
@@ -243,7 +244,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {view.due.length > 0 && (
             <div className="flex flex-col gap-stack-xs" id="thinking-due">
               <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
-              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} assumption={p.assumption} inlineReview />
+              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview />
             </div>
           )}
           {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
@@ -315,6 +316,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId}
             onConvert={p.onToKnowledge}
             onRevise={p.onReviseThought}
+            onCreateSection={p.onCreateSection}
             onDerive={p.onDeriveThought}
             onSetAside={p.onSetAside}
             onToSection={p.onToSection}

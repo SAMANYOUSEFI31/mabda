@@ -13,6 +13,7 @@ import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import { AboutPicker } from './AboutPicker';
+import { NodePickerField } from '../structure/NodePicker';
 import { AssumptionActions } from './AssumptionActions';
 import type { AssumptionHandlers } from './AssumptionActions';
 import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, THINKING_LABEL, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
@@ -34,7 +35,8 @@ interface Props {
   /** «ساخت بخش»: the thought becomes a section of the tree (she picks the name and the parent) */
   onToSection?: (item: NoteThinkingItem) => void;
   /** `about`: what the thought is about, when she changed it (§۵۳ ۱۱: it was set only when the thought was made) */
-  onRevise?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]) => Promise<boolean>;
+  onRevise?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
   /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
   onSetAside?: (item: NoteThinkingItem) => void;
@@ -56,12 +58,13 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
   const [draftKind, setDraftKind] = useState<ThoughtKind>('idea');
   const [draftAbout, setDraftAbout] = useState<AboutTarget[]>([]);
+  const [draftNodeId, setDraftNodeId] = useState('');
   const [historyItem, setHistoryItem] = useState<NoteThinkingItem | null>(null);
   const [historyReport, setHistoryReport] = useState<ThoughtHistoryReport | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -75,7 +78,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
     setBusy(manage.item.key);
     try {
       const saved = manage.mode === 'revise'
-        ? await onRevise?.(manage.item, draftText, draftKind, aboutChanged(manage.item) ? draftAbout : undefined)
+        ? await onRevise?.(manage.item, draftText, draftKind, aboutChanged(manage.item) ? draftAbout : undefined, draftNodeId)
         : await onDerive?.(manage.item, draftText, draftKind);
       if (saved) setManage(null);
     } finally { setBusy(null); }
@@ -159,7 +162,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   items={[
                     // a short menu: two groups told apart by a line only, then the quiet way out (overlays.md «منو»); the words are what it does,
                     // the thought is the menu's own context. First what changes the thought or makes something from it
-                    ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
+                    ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
                     ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
@@ -183,12 +186,13 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           onClose={() => setManage(null)}
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
-          description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متنش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
+          description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متن یا بخشش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
           footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
             <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
             <SegmentedControl label="نوع فکر" value={draftKind} onChange={(value) => setDraftKind(value as ThoughtKind)} items={THOUGHT_KINDS.map((kind) => ({ id: kind, label: THINKING_FA[kind] }))} />
+            {manage.mode === 'revise' && nodes && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={onCreateSection} />}
             {manage.mode === 'revise' && manage.item.id && nodes && <AboutPicker objects={objects} nodes={nodes} value={draftAbout} onChange={setDraftAbout} />}
           </div>
         </Dialog>

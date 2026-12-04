@@ -13,6 +13,7 @@ import { enabledBuiltInSpecs } from '../../../src/core/specs.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { parseByHeadings } from '../../../src/core/answerParser.ts';
 import { parseByStructure } from '../../../src/core/answerStructure.ts';
+import { rawImportTitle } from '../../../src/core/importFlow.ts';
 import { renderAiRequest } from '../aiRequests.ts';
 import { toAiError } from '../../ai/errors.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
@@ -98,7 +99,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
         if (r.truncated) warning = 'متن بلند بود؛ فقط اولش تقسیم شد.';
       } catch (e) {
         // no headings and no AI: keep the text as ONE block — never invent a structure
-        blocks = [{ id: 'r1', kind: 'paragraph', title: 'پاسخ چسبانده‌شده', markdown: text, method: 'raw' }];
+        blocks = [{ id: 'r1', kind: 'paragraph', title: rawImportTitle(text), markdown: text, method: 'raw' }];
         method = 'raw';
         const err = toAiError(e);
         // no model in this copy (the decision layer is off or has no key) is not a failure to report: the text simply had no parts

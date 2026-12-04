@@ -25,7 +25,8 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const b = body(req); const s = scopeOf(req);
     // the text she rewrote must be the one she saw: a thought changed in another tab since → 409, never overwritten in silence
     if (typeof b.expectedUpdatedAt === 'string') { const cur = repo.getThought(s, req.params.id); if (cur && cur.updatedAt !== b.expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
-    const r = repo.reviseThought(s, req.params.id, String(b.text ?? ''));
+    const opts = typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : undefined;
+    const r = repo.reviseThought(s, req.params.id, String(b.text ?? ''), opts);
     res.json(r);
   }));
   router.post('/workspaces/:wid/thoughts/:id/reclassify', wrap((req, res) => {

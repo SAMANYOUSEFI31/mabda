@@ -186,43 +186,53 @@ export const thoughtsMethods = {
     return n;
   },
 
-  reviseThought(this: Repo, s: Scope, id: string, text: string): { thought: Thought; revisions: ThoughtRevision[] } {
+  reviseThought(this: Repo, s: Scope, id: string, text: string, opts?: { nodeId?: string }): { thought: Thought; revisions: ThoughtRevision[] } {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (!text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
+    const nextNodeId = opts?.nodeId !== undefined ? opts.nodeId : cur.nodeId;
+    const moved = opts?.nodeId !== undefined && nextNodeId !== cur.nodeId;
+    if (moved) this.requireNode(s, nextNodeId);
     const at = now();
-    if (lineHash(cur.text) !== lineHash(text)) {
-      const nextRevision = (this.db.prepare('SELECT COALESCE(MAX(revision),0)+1 AS n FROM thought_revisions WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { n: number }).n;
-      this.db.prepare('INSERT INTO thought_revisions (thought_id,revision,user_id,workspace_id,before_text,after_text,at) VALUES (?,?,?,?,?,?,?)')
-        .run(id, nextRevision, s.userId, s.workspaceId, cur.text, text, at);
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), id, s.userId, s.workspaceId, 'revised', cur.text, text, 'user', at);
-    }
-    if (text.includes('@«')) {
-      const TOKEN = /@«([^»\n]+)»/g;
-      const matches = [...text.matchAll(TOKEN)];
-      if (matches.length > 0) {
-        const objects = this.listObjects(s);
-        const nodes = this.listNodes(s);
-        const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
-        for (const m of matches) {
-          const k = normalizeFa(m[1].replace(/\s+/g, ' ').trim());
-          const wsObjs = objects.filter((o) => normalizeFa(o.title.replace(/\s+/g, ' ').trim()) === k);
-          if (wsObjs.length === 1) {
-            insAbout.run(id, 'object', wsObjs[0].id, s.userId, s.workspaceId, at);
-            continue;
-          }
-          if (wsObjs.length > 1) continue;
-          const wsNodes = nodes.filter((n) => normalizeFa(n.label.replace(/\s+/g, ' ').trim()) === k);
-          if (wsNodes.length === 1) {
-            insAbout.run(id, 'node', wsNodes[0].id, s.userId, s.workspaceId, at);
+    const textChanged = lineHash(cur.text) !== lineHash(text);
+    this.db.transaction(() => {
+      if (textChanged) {
+        const nextRevision = (this.db.prepare('SELECT COALESCE(MAX(revision),0)+1 AS n FROM thought_revisions WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { n: number }).n;
+        this.db.prepare('INSERT INTO thought_revisions (thought_id,revision,user_id,workspace_id,before_text,after_text,at) VALUES (?,?,?,?,?,?,?)')
+          .run(id, nextRevision, s.userId, s.workspaceId, cur.text, text, at);
+        this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+          .run(newId('th_ev'), id, s.userId, s.workspaceId, 'revised', cur.text, text, 'user', at);
+      }
+      if (moved) {
+        this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+          .run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', cur.nodeId, nextNodeId, 'user', at);
+      }
+      if (text.includes('@«')) {
+        const TOKEN = /@«([^»\n]+)»/g;
+        const matches = [...text.matchAll(TOKEN)];
+        if (matches.length > 0) {
+          const objects = this.listObjects(s);
+          const nodes = this.listNodes(s);
+          const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
+          for (const m of matches) {
+            const k = normalizeFa(m[1].replace(/\s+/g, ' ').trim());
+            const wsObjs = objects.filter((o) => normalizeFa(o.title.replace(/\s+/g, ' ').trim()) === k);
+            if (wsObjs.length === 1) {
+              insAbout.run(id, 'object', wsObjs[0].id, s.userId, s.workspaceId, at);
+              continue;
+            }
+            if (wsObjs.length > 1) continue;
+            const wsNodes = nodes.filter((n) => normalizeFa(n.label.replace(/\s+/g, ' ').trim()) === k);
+            if (wsNodes.length === 1) {
+              insAbout.run(id, 'node', wsNodes[0].id, s.userId, s.workspaceId, at);
+            }
           }
         }
       }
-    }
-    // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
-    const bump = lineHash(cur.text) !== lineHash(text) ? 1 : 0;
-    this.db.prepare('UPDATE thoughts SET text = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, at, bump, id, s.workspaceId, s.userId);
+      // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
+      const bump = textChanged ? 1 : 0;
+      this.db.prepare('UPDATE thoughts SET text = ?, node_id = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, nextNodeId, at, bump, id, s.workspaceId, s.userId);
+    })();
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
 

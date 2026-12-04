@@ -30,10 +30,10 @@ const draftKey = (wid: string) => `mabda.quickDraft.${wid}`;
 const readDraft = (wid: string): string => { try { return sessionStorage.getItem(draftKey(wid)) ?? ''; } catch { return ''; } };
 const writeDraft = (wid: string, text: string) => { try { if (text) sessionStorage.setItem(draftKey(wid), text); else sessionStorage.removeItem(draftKey(wid)); } catch { /* optional */ } };
 
-export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'setIsMemoryOpen' | 'workspaceContexts'>;
+export type QuickCaptureProps = Pick<ReadyScope, 'createSection' | 'activeTab' | 'data' | 'focusNodeId' | 'handleSaveThought' | 'handleSaveThoughts' | 'handleUploadFile' | 'nodes' | 'openContext' | 'setActiveTab' | 'setIsImportOpen' | 'workspaceContexts'>;
 
 
-export function QuickCapture({ createSection, activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, setIsMemoryOpen, workspaceContexts }: QuickCaptureProps) {
+export function QuickCapture({ createSection, activeTab, data, focusNodeId, handleSaveThought, handleSaveThoughts, handleUploadFile, nodes, openContext, setActiveTab, setIsImportOpen, workspaceContexts }: QuickCaptureProps) {
   const [open, setOpen] = useState(false);
   // the unsent text survives a refresh (sessionStorage: it goes with the tab, so it never lingers on a shared device), and belongs
   // to the space it was typed in: switching spaces shows that space's own draft (or none)
@@ -112,7 +112,7 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
           switcher={scoped ? undefined : <AddKindSwitch value="thought" text={text} nodeId={node} onLeave={() => { setOpen(false); setText(''); /* the words travel with the switch (carryAddText), also across «فایل» */ }} />}
         />
       </Deferred>
-      {fileOpen && <FileAdd nodeId={fileOpen.nodeId} scoped={fileOpen.scoped} nodes={nodes} onClose={() => setFileOpen(null)} onUpload={handleUploadFile} onImportInstead={(f) => { setFileOpen(null); setPendingImportFile(f); setActiveTab('context'); setIsMemoryOpen(true); }} />}
+      {fileOpen && <FileAdd nodeId={fileOpen.nodeId} scoped={fileOpen.scoped} nodes={nodes} onClose={() => setFileOpen(null)} onUpload={handleUploadFile} onImportInstead={(f) => { setFileOpen(null); setPendingImportFile(f); setIsImportOpen(true); }} />}
     </>
   );
 }
@@ -172,8 +172,8 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
             Said only for ONE readable file, so the plain «keep these files» path stays one step */}
         {one && importableFile(one.name) && (
           <div className="flex flex-wrap items-center gap-inline-xs">
-            <span className="body-sm text-text-subtle">متنش تکه‌تکه به یادداشت‌ها برود؟</span>
-            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>سند به یادداشت‌ها</Button>
+            <span className="body-sm text-text-subtle">متنش جدا شود و به فکر یا پیشنهاد برود؟</span>
+            <Button size="sm" variant="ghost" iconStart="FolderInput" onClick={() => onImportInstead(one)}>وارد کردن متن</Button>
           </div>
         )}
         <NodePickerField label={files.length > 1 ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} />

@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { pendingImportFile, setPendingImportFile } from '../../core/addRequest';
+import { clearPendingDocText, pendingDocText, pendingImportFile, setPendingImportFile } from '../../core/addRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import type { DocumentImportResult, DocumentPreviewInfo } from '../../services/dataApi';
 import { mergeWithNext, splitAt } from '../../core/docImportEdit';
@@ -37,9 +37,9 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
   const { managedEnabled } = useAiStatus(); // reading another tool's memory needs the managed AI; the document import itself does not
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(pendingDocText);
   const [file, setFile] = useState<File | null>(pendingImportFile);
-  useEffect(() => { setPendingImportFile(null); }, []);
+  useEffect(() => { setPendingImportFile(null); clearPendingDocText(); }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // patterns.md §6: the primary stays live; a press with something missing says what, where it is missing
