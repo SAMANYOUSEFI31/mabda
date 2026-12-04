@@ -46,3 +46,11 @@ test('a table from a spreadsheet: pipes escaped, empty rows dropped, one cell is
   assert.equal(rowsToTable([['تنها']]), null);
   assert.equal(htmlToMarkdown(parseHtml('<style>td{}</style><table><tr><td>نام</td><td>قیمت</td></tr><tr><td>چای</td><td>۲۰</td></tr></table>')), '| نام | قیمت |\n| --- | --- |\n| چای | ۲۰ |');
 });
+
+test('parseHtml: skips multi-megabyte data-URI images and malformed attributes in linear time', () => {
+  const t0 = Date.now();
+  const bigImg = `<img src="data:image/png;base64,${'A'.repeat(4_000_000)}" alt="logo" broken=unclosed>`;
+  const out = htmlToMarkdown(parseHtml(`<h1>عنوان</h1>${bigImg}<p>متن اصلی سند.</p>`), { headings: 'keep' });
+  assert.equal(out, '# عنوان\n\nمتن اصلی سند.');
+  assert.ok(Date.now() - t0 < 500);
+});

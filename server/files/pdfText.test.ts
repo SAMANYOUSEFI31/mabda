@@ -104,3 +104,11 @@ test('readLine: numbers after Persian letters read in the line\'s direction, not
   // digits after Latin text are that text's own run: left to right
   assert.equal(readLine([p('Win 10 - 11', 0, 40, 'ltr'), p(' ', 40, 3, 'ltr'), p('نسخهٔ سیستم', 44, 50)]), 'نسخهٔ سیستم Win 10 - 11');
 });
+
+test('unifies two-eyed Heh (ھ/ہ) and Arabic Yeh/Kaf, avoids false ZWNJ before right-joined glyphs, and keeps RTL order with long English', () => {
+  const p = (str: string, x: number, w: number, dir = 'rtl'): PdfPiece => ({ str, x, y: 0, w, size: 10, dir });
+  assert.equal(joinBreaks('ﮪﺎ ﻭ ﺑﮫ ﺍﯾﻦ ﮔﺰﯾﻨﮫ'), 'ها و به این گزینه');
+  assert.equal(joinBreaks('ﺑﺮﻧﺎﻣﻪﻫﺎ'), 'برنامه‌ها');
+  assert.equal(pagesToMarkdown([[p('است', 0, 12), p('PostgreSQLConnectionPool', 14, 95, 'ltr'), p('سرویس', 111, 22)]]), 'سرویس PostgreSQLConnectionPool است');
+  assert.equal(readLine([p('این', 0, 14), p('به', 15.5, 10)], true), 'به این');
+});

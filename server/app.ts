@@ -1,4 +1,9 @@
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const PDFJS_ROOT = path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
+const PDFJS_WORKER = [path.join(PDFJS_ROOT, 'legacy/build/pdf.worker.min.mjs'), path.join(PDFJS_ROOT, 'legacy/build/pdf.worker.mjs'), path.join(PDFJS_ROOT, 'build/pdf.worker.min.mjs'), path.join(PDFJS_ROOT, 'build/pdf.worker.mjs')].find((p) => fs.existsSync(p));
 import type { NextFunction, Request, Response } from 'express';
 import type { SqlLike } from './db/sql/types.ts';
 import { adminEnabled, createAiRouter } from './ai/routes.ts';
@@ -45,6 +50,9 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   app.use(securityHeaders);
   // the host's health check: no data, no sign-in
   app.get('/healthz', (_req, res) => { res.type('text/plain').send('ok'); });
+  if (PDFJS_WORKER) app.get('/vendor/pdfjs/pdf.worker.mjs', (_req, res) => { res.setHeader('Cache-Control', 'public, max-age=31536000, immutable'); res.type('text/javascript').sendFile(PDFJS_WORKER); });
+  app.use('/vendor/pdfjs/cmaps', express.static(path.join(PDFJS_ROOT, 'cmaps'), { maxAge: '365d', immutable: true }));
+  app.use('/vendor/pdfjs/standard_fonts', express.static(path.join(PDFJS_ROOT, 'standard_fonts'), { maxAge: '365d', immutable: true }));
   // 10 MB for every request; a workspace restore brings its own, larger limit (server/db/routes/backup.ts)
   const json = express.json({ limit: '10mb' });
   app.use((req, res, next) => (req.path === '/api/backup/restore' ? next() : json(req, res, next)));

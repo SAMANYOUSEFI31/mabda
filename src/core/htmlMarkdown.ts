@@ -182,37 +182,62 @@ class El implements HtmlNode {
 }
 const text = (s: string): HtmlNode => ({ nodeType: 3, nodeName: '#text', childNodes: [], textContent: decodeEntities(s) });
 
+function readAttrMap(raw: string): Record<string, string> {
+  const attrs: Record<string, string> = {}; let i = 0; const n = raw.length;
+  while (i < n) {
+    while (i < n && /\s/.test(raw[i])) i++;
+    if (i >= n || raw[i] === '/') break;
+    const ns = i; while (i < n && !/[\s=/>'"`]/.test(raw[i])) i++;
+    if (i === ns) { i++; continue; }
+    const key = raw.slice(ns, i).toLowerCase();
+    while (i < n && /\s/.test(raw[i])) i++;
+    let val = '';
+    if (i < n && raw[i] === '=') {
+      i++; while (i < n && /\s/.test(raw[i])) i++;
+      if (i < n && (raw[i] === '"' || raw[i] === "'")) {
+        const q = raw[i++]; const end = raw.indexOf(q, i);
+        if (end >= 0) { val = raw.slice(i, end); i = end + 1; } else { val = raw.slice(i); i = n; }
+      } else { const vs = i; while (i < n && !/[\s"'>]/.test(raw[i])) i++; val = raw.slice(vs, i); }
+    }
+    attrs[key] = decodeEntities(val);
+  }
+  return attrs;
+}
+function findTagEnd(html: string, from: number): number {
+  let quote = '';
+  for (let i = from; i < html.length; i++) {
+    const c = html[i];
+    if (quote) { if (c === quote) quote = ''; } else if (c === '"' || c === "'") quote = c; else if (c === '>') return i;
+  }
+  return -1;
+}
 export function parseHtml(html: string): HtmlNode {
-  const root = new El('BODY', {});
-  const stack: El[] = [root];
-  const top = () => stack[stack.length - 1];
-  const re = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<![^>]*>|<\/\s*([a-zA-Z][\w:-]*)\s*>|<([a-zA-Z][\w:-]*)((?:\s+[^\s/>"'=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*(\/?)>|([^<]+|<)/g;
-  let m: RegExpExecArray | null;
-  let raw: string | null = null; // inside <script>/<style>: everything up to its end tag is skipped
-  while ((m = re.exec(html))) {
-    if (raw) { if (m[1] && m[1].toUpperCase() === raw) raw = null; continue; }
-    if (m[1]) {
-      const name = m[1].toUpperCase();
-      const at = stack.map((e) => e.nodeName).lastIndexOf(name);
-      if (at > 0) stack.length = at;
-    } else if (m[2]) {
-      const name = m[2].toUpperCase();
-      const attrs: Record<string, string> = {};
-      for (const a of (m[3] ?? '').matchAll(/([^\s/>"'=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) attrs[a[1].toLowerCase()] = decodeEntities(a[2] ?? a[3] ?? a[4] ?? '');
-      const closes = CLOSES[name];
-      if (closes) {
-        // close back to the nearest element this one ends (never past a list or a table boundary)
-        for (let i = stack.length - 1; i > 0; i--) {
-          const n = stack[i].nodeName;
-          if (closes.includes(n)) { stack.length = i; break; }
-          if (['UL', 'OL', 'TABLE', 'TBODY', 'THEAD', 'TFOOT', 'TR', 'TD', 'TH', 'LI', 'DIV', 'BLOCKQUOTE'].includes(n)) break;
-        }
+  const root = new El('BODY', {}); const stack: El[] = [root]; const top = () => stack[stack.length - 1];
+  const n = html.length; let i = 0; let raw: string | null = null;
+  while (i < n) {
+    if (raw) { const r = new RegExp(`<\\/\\s*${raw}\\s*>`, 'ig'); r.lastIndex = i; const m = r.exec(html); if (!m) break; i = m.index + m[0].length; raw = null; continue; }
+    const lt = html.indexOf('<', i);
+    if (lt < 0) { top().childNodes.push(text(html.slice(i))); break; }
+    if (lt > i) top().childNodes.push(text(html.slice(i, lt)));
+    if (html.startsWith('<!--', lt)) { const end = html.indexOf('-->', lt + 4); i = end < 0 ? n : end + 3; continue; }
+    if (html.startsWith('<![CDATA[', lt)) { const end = html.indexOf(']]>', lt + 9); i = end < 0 ? n : end + 3; continue; }
+    if (html[lt + 1] === '!' || html[lt + 1] === '?') { const end = html.indexOf('>', lt + 2); i = end < 0 ? n : end + 1; continue; }
+    const cm = /^<\/\s*([a-zA-Z][\w:-]*)\s*>/.exec(html.slice(lt, lt + 80));
+    if (cm) { const at = stack.map((e) => e.nodeName).lastIndexOf(cm[1].toUpperCase()); if (at > 0) stack.length = at; i = lt + cm[0].length; continue; }
+    const om = /^<([a-zA-Z][\w:-]*)(?=[\s/>])/.exec(html.slice(lt, lt + 80));
+    if (om) {
+      const end = findTagEnd(html, lt + 1 + om[1].length);
+      if (end >= 0) {
+        const name = om[1].toUpperCase(); const inner = html.slice(lt + 1 + om[1].length, end); const sc = /\/\s*$/.test(inner);
+        const attrs = inner.trim() ? readAttrMap(sc ? inner.replace(/\/\s*$/, '') : inner) : {};
+        const closes = CLOSES[name];
+        if (closes) { for (let k = stack.length - 1; k > 0; k--) { const sn = stack[k].nodeName; if (closes.includes(sn)) { stack.length = k; break; } if (['UL','OL','TABLE','TBODY','THEAD','TFOOT','TR','TD','TH','LI','DIV','BLOCKQUOTE'].includes(sn)) break; } }
+        const el = new El(name, attrs); top().childNodes.push(el); i = end + 1;
+        if (name === 'SCRIPT' || name === 'STYLE') { raw = name; continue; }
+        if (!VOID.has(name) && !sc) stack.push(el); continue;
       }
-      const el = new El(name, attrs);
-      top().childNodes.push(el);
-      if (name === 'SCRIPT' || name === 'STYLE') { raw = name; continue; }
-      if (!VOID.has(name) && !m[4]) stack.push(el);
-    } else if (m[5]) top().childNodes.push(text(m[5]));
+    }
+    top().childNodes.push(text('<')); i = lt + 1;
   }
   return root;
 }
