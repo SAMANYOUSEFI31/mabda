@@ -977,6 +977,11 @@ test('two tabs: rejecting a draft, replacing with a proposal and rewriting a tho
     assert.equal((await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/revise`, { text: 'رنگ تازهٔ تب اول', expectedUpdatedAt: thought.updatedAt })).status, 200);
     assert.equal((await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/revise`, { text: 'رنگ تازهٔ تب دوم', expectedUpdatedAt: thought.updatedAt })).status, 409);
     assert.equal((await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/revise`, { text: 'بدون بررسی' })).status, 200, 'without the field nothing changes');
+    const sec = (await t.call('POST', '/workspaces/ws_studio/nodes', { label: 'بخش بازنگری' })).json.node;
+    const movedRes = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/revise`, { text: 'بدون بررسی', nodeId: sec.id });
+    assert.equal(movedRes.status, 200);
+    assert.equal(movedRes.json.thought.nodeId, sec.id, 'section move persists via HTTP');
+    assert.equal((await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/revise`, { text: 'بدون بررسی', nodeId: 'no_such_node' })).status, 400);
   } finally { t.close(); }
 });
 

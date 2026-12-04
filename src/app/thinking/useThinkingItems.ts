@@ -29,7 +29,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const made = r.object;
     toast.show({ intent: 'success', message: `«${made.title}» حقیقت شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
   };
-  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[]): Promise<boolean> => {
+  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
     if (!item.id) return false;
     // «دربارهٔ» after the fact (§۵۳ ۱۱): the durable link (thought_about), not the text, so the words she wrote stay hers
     let seen = (data?.thoughts ?? []).find((t) => t.id === item.id)?.updatedAt; // the thought as she saw it (409 if another tab changed it)
@@ -40,9 +40,11 @@ export function useThinkingItems(p: AppCoreScope) {
       seen = r.thought.updatedAt;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
     }
-    if (text !== item.text) {
-      const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen));
+    const nodeChanged = Boolean(nodeId) && nodeId !== item.nodeId;
+    if (text !== item.text || nodeChanged) {
+      const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen, nodeChanged ? nodeId : undefined));
       if (!r) return false;
+      seen = r.thought.updatedAt;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
     }
     if (kind !== item.kind) {
