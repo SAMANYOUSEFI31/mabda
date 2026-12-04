@@ -96,7 +96,8 @@ export const AssumptionActions: React.FC<{
       {mode && copy && (
         <Dialog
           open
-          onClose={() => setMode(null)}
+          onClose={busy !== null ? undefined : () => setMode(null)}
+          dirty={(mode === 'right' || mode === 'wrong') && Boolean(note.trim())}
           size="sm"
           title={copy.title}
           description={copy.description}

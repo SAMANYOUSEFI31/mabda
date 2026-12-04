@@ -108,12 +108,12 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, de
   const save = async () => {
     if (!batch.lines.length || busy) return;
     setBusy(true);
-    try { await onPropose(batch.proposals()); onClose(); } finally { setBusy(false); }
+    try { await onPropose(batch.proposals()); setText(''); onClose(); } finally { setBusy(false); }
   };
   return (
     <Dialog
-      open={open} onClose={onClose} size="lg" title="چند دانش با هم"
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
+      open={open} onClose={busy ? undefined : onClose} dirty={Boolean(text.trim())} onDiscard={() => { setText(''); batch.reset(defaultNodeId); }} size="lg" title="چند دانش با هم"
+      footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!batch.lines.length} onClick={save}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button></>}
     >
       {/* Ctrl/⌘+Enter presses the one button, as in every «افزودن» */}
       <div>

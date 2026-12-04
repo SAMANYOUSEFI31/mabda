@@ -60,7 +60,8 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
+      dirty={!result && Boolean(text.trim())}
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
       description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."

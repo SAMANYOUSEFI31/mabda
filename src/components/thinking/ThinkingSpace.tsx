@@ -362,7 +362,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {synthesis && (
         <Dialog
           open
-          onClose={() => { if (!synthesisBusy) setSynthesis(null); }}
+          onClose={synthesisBusy ? undefined : () => setSynthesis(null)}
+          dirty={Boolean(synthesis.text.trim())}
           size="md"
           title="ساخت فکر ترکیبی"
           description={`یک نتیجهٔ تازه بنویس. ${formatNumber(selectedThoughts.length)} فکر قبلی دست نمی‌خورند و به این فکر تازه وصل می‌مانند.`}

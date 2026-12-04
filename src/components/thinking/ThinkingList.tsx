@@ -183,7 +183,10 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
       {manage && (
         <Dialog
           open
-          onClose={() => setManage(null)}
+          onClose={busy !== null ? undefined : () => setManage(null)}
+          dirty={manage.mode === 'derive'
+            ? Boolean(draftText.trim())
+            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item)}
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
           description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متن یا بخشش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
