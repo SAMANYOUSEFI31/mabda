@@ -17,7 +17,7 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { activeTab, attempt, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, setFocusNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, setFocusNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -37,7 +37,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (hit.kind === 'thought') { openThinkingSpace((data?.thoughts ?? []).find((x) => x.id === hit.id)?.nodeId); return; }
     if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; setActiveTab('context'); setContextViewMode('doc'); if (nodeId) { goFocus(nodeId); revealWhenThere(`node-${nodeId}`); } return; }
     switch (hit.id) {
-      case 'record': openContext(null); break;
+      case 'record': openContext(null, focusNodeId ?? undefined); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
       case 'thought': setTimeout(() => requestAdd({ kind: 'thought' }), 120); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
@@ -45,7 +45,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       case 'go-thinking': openThinkingSpace(); break;
       case 'go-archive': setArchiveOpen(true); break;
       case 'go-thinking-canvas': setThinkingView('canvas'); setActiveTab('thinking'); break;
-      case 'ai-request': setAiRequest({ scopeNodeId: '' }); break;
+      case 'ai-request': setAiRequest({ scopeNodeId: focusNodeId ?? (activeTab === 'thinking' ? spaceNode ?? '' : '') }); break;
       case 'go-home': setActiveTab('home'); break;
       case 'go-context': setActiveTab('context'); setContextViewMode('doc'); break;
       case 'go-doc': setActiveTab('context'); setContextViewMode('read'); break;
@@ -84,7 +84,19 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     track('action.record');
     // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
     // quiet while «ثبت پشت‌سرهم» keeps the box open: its footer counts what was saved (the same as «افزودن ← فکر», §۴۸)
-    if (!opts?.quiet) toast.show({ intent: 'success', message: `${r.object.status === 'Confirmed' ? 'حقیقت' : 'پیشنهاد'} ثبت شد؛ در «حقیقت» می‌بینی‌اش.`, duration: 7000, action: { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) } });
+    if (!opts?.quiet) {
+      const confirmed = r.object.status === 'Confirmed';
+      toast.show({
+        intent: 'success',
+        message: confirmed ? 'حقیقت ثبت شد؛ در «حقیقت» می‌بینی‌اش.' : 'پیشنهاد ثبت شد؛ در «فکر» منتظر تأیید توست.',
+        duration: confirmed ? 7000 : 10000,
+        action: confirmed
+          ? { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) }
+          : activeTab !== 'thinking'
+            ? { label: 'مرور', onClick: () => openThinkingSpace(r.object.nodeId, ['waiting']) }
+            : { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) },
+      });
+    }
     return r.object;
   };
 

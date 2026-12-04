@@ -374,7 +374,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm" aria-label="فکرهای انتخاب‌شده">
                 {selectedThoughts.map((t) => (
                   <li key={t.key} className="body-sm whitespace-pre-wrap text-text-default">
-                    <span className="caption text-text-subtle">{THINKING_FA[t.kind]}: </span>{t.text}
+                    <span className="caption text-text-subtle">{THINKING_FA[t.kind]}{t.nodeId ? ` (${nodeLabel(t.nodeId)})` : ''}: </span>{t.text}
                   </li>
                 ))}
               </ul>
