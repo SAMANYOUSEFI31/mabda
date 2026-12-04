@@ -230,7 +230,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
           <ClosedSection title="ساختار بعد از حذف">
             <ul className="flex flex-col gap-stack-xs" aria-label="ساختار بعد از حذف" data-testid="node-delete-tree">
               {plan.tree.filter((r) => r.state !== 'kept' || plan.tree.some((x) => x.state !== 'kept' && Math.abs(x.depth - r.depth) <= 1) || r.depth === 0).map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-inline-xs" style={{ paddingInlineStart: `${r.depth * 16}px` }}>
+                <li key={r.id} className="flex flex-wrap items-center gap-inline-xs" style={r.depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(r.depth, 4)})` } : undefined}>
                   <span className={`body-sm ${r.state === 'removed' ? 'text-text-subtle line-through' : 'text-text-default'}`}>{r.label}</span>
                   {r.state === 'removed' && <span className="caption text-text-subtle">{archiveMode ? 'بایگانی می‌شود' : 'حذف می‌شود'}</span>}
                   {r.state === 'moved' && <span className="caption text-text-subtle">می‌رود زیر «{r.to}»</span>}

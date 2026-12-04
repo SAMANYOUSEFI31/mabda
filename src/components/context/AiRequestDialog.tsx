@@ -290,8 +290,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           {scopesExpanded && (
             <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
               {tree.map(({ node: n, depth }) => (
-                // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, §۳۵)
-                <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-6) * ${depth})` } : undefined}>
+                // one equal, clearly visible step per level (capped at 4 steps on narrow viewports, matching NodePicker)
+                <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
                   <Checkbox label={n.label} checked={scopes.includes(n.id)} onChange={(e) => toggleScope(n.id, e.target.checked)} />
                 </div>
               ))}

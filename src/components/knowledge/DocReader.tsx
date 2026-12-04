@@ -9,7 +9,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OutlineItem } from '../../core/contextMarkdown';
 import { Button, IconButton, Menu, Markdown, SegmentedControl, Switch, useToast } from '../../ui';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
-import { treeIndent } from '../../core/nodeTree';
 
 interface DocReaderProps {
   markdown: string;
@@ -147,8 +146,18 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
           <Menu
             label="فهرست سند"
             align="start"
+            filter={{ label: 'جست‌وجوی بخش', over: 7 }}
             trigger={<Button size="sm" variant="secondary" iconStart="ListChecks">فهرست</Button>}
-            items={items.map((i) => ({ label: `${treeIndent(i.level - 1)}${i.text}`, text: i.text, onSelect: () => { setTimeout(() => goTo(i.id), 60); } }))}
+            items={items.map((i) => ({
+              label: (
+                <span
+                  className={`${i.level <= 1 ? 'label' : 'body-sm'} ${i.id === active ? 'font-bold text-text-default' : 'text-text-default'}`}
+                  style={i.level > 1 ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(i.level - 1, 4)})` } : undefined}
+                >{i.text}</span>
+              ),
+              text: i.text,
+              onSelect: () => { setTimeout(() => goTo(i.id), 60); },
+            }))}
           />
           {activeItem && <SectionScrubber items={parts} active={partOf(active)} now={now} nowFull={path.join(' › ')} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" />}
         </div>
