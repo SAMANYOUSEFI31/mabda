@@ -203,14 +203,38 @@ function readAttrMap(raw: string): Record<string, string> {
   }
   return attrs;
 }
+const HTML_TAGS = new Set([
+  'A','ABBR','ADDRESS','AREA','ARTICLE','ASIDE','AUDIO','B','BASE','BDI','BDO','BLOCKQUOTE','BODY','BR','BUTTON',
+  'CANVAS','CAPTION','CENTER','CITE','CODE','COL','COLGROUP','DATA','DATALIST','DD','DEL','DETAILS','DFN','DIALOG',
+  'DIV','DL','DT','EM','EMBED','FIELDSET','FIGCAPTION','FIGURE','FONT','FOOTER','FORM','H1','H2','H3','H4','H5','H6',
+  'HEAD','HEADER','HGROUP','HR','HTML','I','IFRAME','IMG','INPUT','INS','KBD','LABEL','LEGEND','LI','LINK','MAIN',
+  'MAP','MARK','MENU','META','METER','NAV','NOSCRIPT','OBJECT','OL','OPTGROUP','OPTION','OUTPUT','P','PICTURE','PRE',
+  'PROGRESS','Q','RP','RT','RUBY','S','SAMP','SCRIPT','SEARCH','SECTION','SELECT','SMALL','SOURCE','SPAN','STRIKE',
+  'STRONG','STYLE','SUB','SUMMARY','SUP','SVG','TABLE','TBODY','TD','TEMPLATE','TEXTAREA','TFOOT','TH','THEAD',
+  'TIME','TITLE','TR','TRACK','TT','U','UL','VAR','VIDEO','WBR',
+]);
+
+function isRealTag(rawName: string, inner: string): boolean {
+  const u = rawName.toUpperCase();
+  if (!HTML_TAGS.has(u) && !rawName.includes('-') && !rawName.includes(':')) return false;
+  const body = inner.replace(/\/\s*$/, '').trim();
+  if (!body) return true;
+  if (u.length === 1 && !/^[a-zA-Z_:@][\w:.-]*(?:\s*=\s*(?:"[\s\S]*"|'[\s\S]*'|[^\s"'=<>]+))?(?:\s|$)/.test(body)) return false;
+  return true;
+}
+
 function findTagEnd(html: string, from: number): number {
   let quote = '';
   for (let i = from; i < html.length; i++) {
     const c = html[i];
-    if (quote) { if (c === quote) quote = ''; } else if (c === '"' || c === "'") quote = c; else if (c === '>') return i;
+    if (quote) { if (c === quote) quote = ''; }
+    else if (c === '"' || c === "'") quote = c;
+    else if (c === '<') return -1;
+    else if (c === '>') return i;
   }
   return -1;
 }
+
 export function parseHtml(html: string): HtmlNode {
   const root = new El('BODY', {}); const stack: El[] = [root]; const top = () => stack[stack.length - 1];
   const n = html.length; let i = 0; let raw: string | null = null;
@@ -223,18 +247,21 @@ export function parseHtml(html: string): HtmlNode {
     if (html.startsWith('<![CDATA[', lt)) { const end = html.indexOf(']]>', lt + 9); i = end < 0 ? n : end + 3; continue; }
     if (html[lt + 1] === '!' || html[lt + 1] === '?') { const end = html.indexOf('>', lt + 2); i = end < 0 ? n : end + 1; continue; }
     const cm = /^<\/\s*([a-zA-Z][\w:-]*)\s*>/.exec(html.slice(lt, lt + 80));
-    if (cm) { const at = stack.map((e) => e.nodeName).lastIndexOf(cm[1].toUpperCase()); if (at > 0) stack.length = at; i = lt + cm[0].length; continue; }
+    if (cm && isRealTag(cm[1], '')) { const at = stack.map((e) => e.nodeName).lastIndexOf(cm[1].toUpperCase()); if (at > 0) stack.length = at; i = lt + cm[0].length; continue; }
     const om = /^<([a-zA-Z][\w:-]*)(?=[\s/>])/.exec(html.slice(lt, lt + 80));
     if (om) {
       const end = findTagEnd(html, lt + 1 + om[1].length);
       if (end >= 0) {
-        const name = om[1].toUpperCase(); const inner = html.slice(lt + 1 + om[1].length, end); const sc = /\/\s*$/.test(inner);
-        const attrs = inner.trim() ? readAttrMap(sc ? inner.replace(/\/\s*$/, '') : inner) : {};
-        const closes = CLOSES[name];
-        if (closes) { for (let k = stack.length - 1; k > 0; k--) { const sn = stack[k].nodeName; if (closes.includes(sn)) { stack.length = k; break; } if (['UL','OL','TABLE','TBODY','THEAD','TFOOT','TR','TD','TH','LI','DIV','BLOCKQUOTE'].includes(sn)) break; } }
-        const el = new El(name, attrs); top().childNodes.push(el); i = end + 1;
-        if (name === 'SCRIPT' || name === 'STYLE') { raw = name; continue; }
-        if (!VOID.has(name) && !sc) stack.push(el); continue;
+        const inner = html.slice(lt + 1 + om[1].length, end);
+        if (isRealTag(om[1], inner)) {
+          const name = om[1].toUpperCase(); const sc = /\/\s*$/.test(inner);
+          const attrs = inner.trim() ? readAttrMap(sc ? inner.replace(/\/\s*$/, '') : inner) : {};
+          const closes = CLOSES[name];
+          if (closes) { for (let k = stack.length - 1; k > 0; k--) { const sn = stack[k].nodeName; if (closes.includes(sn)) { stack.length = k; break; } if (['UL','OL','TABLE','TBODY','THEAD','TFOOT','TR','TD','TH','LI','DIV','BLOCKQUOTE'].includes(sn)) break; } }
+          const el = new El(name, attrs); top().childNodes.push(el); i = end + 1;
+          if (name === 'SCRIPT' || name === 'STYLE') { raw = name; continue; }
+          if (!VOID.has(name) && !sc) stack.push(el); continue;
+        }
       }
     }
     top().childNodes.push(text('<')); i = lt + 1;

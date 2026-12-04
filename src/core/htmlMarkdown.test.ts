@@ -53,4 +53,5 @@ test('parseHtml: skips multi-megabyte data-URI images and malformed attributes i
   const out = htmlToMarkdown(parseHtml(`<h1>عنوان</h1>${bigImg}<p>متن اصلی سند.</p>`), { headings: 'keep' });
   assert.equal(out, '# عنوان\n\nمتن اصلی سند.');
   assert.ok(Date.now() - t0 < 500);
+  assert.equal(htmlToMarkdown(parseHtml('<p>شرط i<n است و a<b+c>d برقرار است</p><p><i>مهم</i> و x > 0</p>')), 'شرط i<n است و a<b+c>d برقرار است\n\nمهم و x > 0');
 });

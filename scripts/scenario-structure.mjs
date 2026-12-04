@@ -168,7 +168,7 @@ try {
     assert.equal(await region.locator('li ul li').innerText(), 'ب', 'a sub-item');
     assert.equal(await region.locator('ol li').count(), 2);
     assert.equal(await region.locator('strong').innerText(), 'پنیر');
-    assert.equal(await region.getByText('English line, then فارسی').getAttribute('dir'), 'auto', 'each paragraph keeps its own direction');
+    assert.equal(await region.getByText('English line, then فارسی').getAttribute('dir'), 'ltr', 'each paragraph keeps its own direction');
     assert.ok(await btn('فهرست').isDisabled());
     await shot('2-preview');
     await press(field.getByRole('button', { name: 'نوشتن' }));

@@ -111,4 +111,7 @@ test('unifies two-eyed Heh (ھ/ہ) and Arabic Yeh/Kaf, avoids false ZWNJ before 
   assert.equal(joinBreaks('ﺑﺮﻧﺎﻣﻪﻫﺎ'), 'برنامه‌ها');
   assert.equal(pagesToMarkdown([[p('است', 0, 12), p('PostgreSQLConnectionPool', 14, 95, 'ltr'), p('سرویس', 111, 22)]]), 'سرویس PostgreSQLConnectionPool است');
   assert.equal(readLine([p('این', 0, 14), p('به', 15.5, 10)], true), 'به این');
+  assert.equal(readLine([p('باشد', 0, 20), p('i', 25, 5, 'ltr'), p('>', 33, 6, 'ltr'), p('0', 42, 6, 'ltr'), p('وقتی', 53, 22)], true), 'وقتی i > 0 باشد');
+  assert.equal(readLine([p('است', 0, 20), p('(', 25, 4, 'ltr'), p('v2', 29, 12, 'ltr'), p(')', 41, 4, 'ltr'), p('نسخه', 50, 22)], true), 'نسخه (v2) است');
+  assert.equal(readLine([p('حلقه', 0, 20), p('در', 23, 10), p('[', 36, 4, 'ltr'), p('i', 40, 5, 'ltr'), p(']', 45, 4, 'ltr'), p('آرایه', 53, 22)], true), 'آرایه [i] در حلقه');
 });

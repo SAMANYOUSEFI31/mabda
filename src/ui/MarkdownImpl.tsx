@@ -33,6 +33,11 @@ export function blockDir(children: unknown): 'rtl' | 'ltr' {
   }
   return rWords >= lWords ? 'rtl' : 'ltr';
 }
+function cellDir(children: unknown): 'ltr' | undefined {
+  const s = nodeText(children).replace(NON_LETTER_AR, '');
+  if (!s.trim() || RTL_CHAR.test(s)) return undefined;
+  return LTR_CHAR.test(s) || /[<>()[\]{}+=]/.test(s) ? 'ltr' : undefined;
+}
 
 /**
  * rehype plugin: gives the i-th expected heading its id. A heading that is not next in the list (a «##» written inside an object's
@@ -123,8 +128,8 @@ const compact: Components = {
       <table dir={blockDir(children)} className="mb-table">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th scope="col" className="label-sm">{children}</th>,
-  td: ({ children }) => <td className="body-sm">{children}</td>,
+  th: ({ children }) => <th scope="col" className="label-sm"><span dir={cellDir(children)}>{children}</span></th>,
+  td: ({ children }) => <td className="body-sm"><span dir={cellDir(children)}>{children}</span></td>,
 };
 
 /**

@@ -147,22 +147,33 @@ export function readLine(visual: PdfPiece[], pageRtl = false): string {
   // phrase in English) keeps its own order: the inverse of the bidi reordering, per piece. Numbers are NOT that kind of run: digits
   // that follow Persian letters are Arabic numbers (UBA rule W2) and two of them with a neutral between («۸ - ۱۰», «۱، ۲، ۳»)
   // lay out right to left like words, so they are read in the line's own direction; only digits after Latin text join its run
+  const ltrDigits = new Set<number>();
+  if (dir === 'rtl') {
+    let visStrong: 'L' | 'R' = 'R';
+    segs.forEach((sg, idx) => {
+      if (sg.cls === 'L') visStrong = 'L';
+      else if (sg.cls === 'R') visStrong = 'R';
+      else if (sg.cls === 'D' && visStrong === 'L' && !/[\u0660-\u0669\u06F0-\u06F9]/.test(sg.str)) ltrDigits.add(segs.length - 1 - idx);
+    });
+  }
   const base = dir === 'rtl' ? [...segs].reverse() : segs;
   const an = new Set<number>();
   if (dir === 'rtl') {
-    let strong: 'L' | 'R' = 'R';
-    base.forEach((sg, k) => { if (sg.cls === 'L') strong = 'L'; else if (sg.cls === 'R') strong = 'R'; else if (sg.cls === 'D' && strong === 'R') an.add(k); });
+    base.forEach((sg, k) => { if (sg.cls === 'D' && !ltrDigits.has(k)) an.add(k); });
   }
   const inner = (c: Cls, k: number) => (dir === 'rtl' ? c === 'L' || (c === 'D' && !an.has(k)) : c === 'R');
-  /** a number piece drawn as one string keeps its digit groups left → right, but the groups themselves are in visual order. A common
-   *  separator between digits joins them into ONE number in the bidi algorithm (UAX #9 W4: «.» «,» «:» «/» «٫» «٬» and the Persian
-   *  comma «،» U+060C): «۱،۲،۳» is drawn as written and stays so */
   const readNumbers = (str: string) => (str.match(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,:/\u066B\u066C\u060C][0-9\u0660-\u0669\u06F0-\u06F9]+)*|[^0-9\u0660-\u0669\u06F0-\u06F9]/g) ?? [str]).reverse().join('');
+  const MATCH_OPEN: Record<string, string> = { ')': '(', ']': '[', '}': '{' };
   const order: typeof segs = [];
   let i = 0;
   while (i < base.length) {
+    const openBr = dir === 'rtl' ? MATCH_OPEN[base[i].str] : undefined;
+    if (openBr && i + 2 < base.length && inner(base[i + 1].cls, i + 1)) {
+      let j = i + 1, hit = -1;
+      while (j + 1 < base.length && base[j + 1].cls !== 'R') { j++; if (base[j].str === openBr) { hit = j; break; } }
+      if (hit > 0) { order.push(...base.slice(i, hit + 1).reverse()); i = hit + 1; continue; }
+    }
     if (an.has(i)) {
-      // digits that belong together: digit pieces side by side, or with ONE separator between two of them («۷۲» «٫» «۵»)
       let j = i;
       while (j + 1 < base.length && an.has(j + 1)) j++;
       while (j + 2 < base.length && /^[.,:/\u066B\u066C\u060C]$/.test(base[j + 1].str) && an.has(j + 2) && base[j + 1].cls === 'N') { j += 2; while (j + 1 < base.length && an.has(j + 1)) j++; }
@@ -170,7 +181,6 @@ export function readLine(visual: PdfPiece[], pageRtl = false): string {
       i = j + 1;
     } else if (inner(base[i].cls, i)) {
       let j = i, last = i;
-      // neutrals (spaces, punctuation) inside the run belong to it; at its edges they stay with the line
       while (j + 1 < base.length && (dir === 'rtl' ? base[j + 1].cls !== 'R' : base[j + 1].cls !== 'L')) { j++; if (inner(base[j].cls, j)) last = j; }
       order.push(...base.slice(i, last + 1).reverse());
       i = last + 1;
