@@ -85,6 +85,11 @@ const ListTreeRtl = createLucideIcon('list-tree-rtl', [
   ['path', { d: 'M16 5H3', key: 'l1' }], ['path', { d: 'M11 12H3', key: 'l2' }], ['path', { d: 'M11 19H3', key: 'l3' }],
   ['path', { d: 'M21 10a2 2 0 0 1-2 2h-3', key: 't1' }], ['path', { d: 'M21 5v12a2 2 0 0 1-2 2h-3', key: 't2' }],
 ]);
+// «افزودن زیربخش»: one vertical trunk on the right (RTL) with a single horizontal branch to one sub-section folder
+const SubSectionRtl = createLucideIcon('sub-section-rtl', [
+  ['path', { d: 'M21 5v8a2 2 0 0 1-2 2h-2', key: 't' }],
+  ['path', { d: 'M4 19a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1h3.1a1 1 0 0 1 .8.4l.8 1.2a1 1 0 0 0 .8.4H13a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1Z', key: 'f' }],
+]);
 const ListPlusRtl = createLucideIcon('list-plus-rtl', [
   ['path', { d: 'M8 5h13', key: 'l1' }], ['path', { d: 'M13 12h8', key: 'l2' }], ['path', { d: 'M8 19h13', key: 'l3' }],
   ['path', { d: 'M6 9v6', key: 'p1' }], ['path', { d: 'M3 12h6', key: 'p2' }],
@@ -134,7 +139,7 @@ const ICONS = {
   CircleHelp: CircleHelpFa, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown,
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
-  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, Code, SearchCheck,
+  MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus: ListPlusRtl,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,
