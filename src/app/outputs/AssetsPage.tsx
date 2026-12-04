@@ -91,7 +91,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         more={[
           { label: 'بسته‌های دانش', icon: 'Bookmark', onSelect: () => setIsPacksOpen(true) },
           { divider: true },
-          ...(live.length > 0 ? [{ label: 'خروجی گرفتن JSON', icon: 'Download' as const, onSelect: exportJson }] : []),
+          ...(live.length > 0 ? [{ label: 'دانلود JSON', icon: 'Download' as const, onSelect: exportJson }] : []),
           { label: 'خروجی‌های بایگانی‌شده', icon: 'Archive', onSelect: () => setArchiveOpen(true) },
         ]}
       />

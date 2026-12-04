@@ -247,7 +247,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
-                { label: 'زیربخش', icon: 'FolderPlus', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
+                { label: 'زیربخش', icon: 'SubSection', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
                 { divider: true, heading: 'مدیریت بخش' },
                 ...(managedEnabled ? [{ label: 'مربی دانش', icon: 'GraduationCap' as const, onSelect: () => props.onNodeAction({ kind: 'coach', nodeId: node.id }) }] : []),
                 { label: 'ذخیره به‌عنوان قالب', icon: 'LayoutTemplate', onSelect: () => props.onSaveAsTemplate(node.id) },
@@ -273,7 +273,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               {!focused && <Button variant="ghost" size="sm" iconStart="Plus" className="md:hidden" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>}
               {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
                   own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
-              {!focused && <Button variant="ghost" size="sm" iconStart="FolderPlus" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
+              {!focused && <Button variant="ghost" size="sm" iconStart="SubSection" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
               {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>}
             </span>
           </div>
@@ -357,7 +357,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             // every width (it was the 10th row of «⋯», unreachable without knowing it is there). The long tree keeps it in «⋯» only
             <div className="flex flex-col gap-stack-sm">
               {kids.length > 0 && <SubSections summaries={childSummaries(nodes, activeObjects, (id) => props.openCounts?.get(id)?.thoughts ?? 0, props.staleIds ?? new Set(), node.id)} onOpen={(id) => props.onFocus?.(id)} />}
-              <div><Button variant="ghost" size="sm" iconStart="FolderPlus" onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button></div>
+              <div><Button variant="ghost" size="sm" iconStart="SubSection" onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button></div>
             </div>
           )
           : (kids.length > 0 && <div className="flex flex-col gap-stack-lg">{kids.map((k, i) => renderNode(k, `${path}${formatNumber(i + 1)}.`, depth + 1))}</div>)}
