@@ -80,6 +80,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [request, setRequest] = useState(initialRequest ?? '');
   /** «درباره کجا؟»: one or more sections (none = the whole space). A saved pack is this same selection with a name (decisions.md §۲۴) */
   const [scopes, setScopes] = useState<string[]>(() => initialScopes?.length ? initialScopes.filter((id) => nodes.some((n) => n.id === id)) : scopeNodeId ? [scopeNodeId] : []);
+  const [scopesExpanded, setScopesExpanded] = useState<boolean>(() => Boolean(initialScopes?.length || initialPackId));
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
   const [withChildren, setWithChildren] = useState(initialWithChildren ?? !initialThoughtIds?.length);
   const [extraIds, setExtraIds] = useState<string[]>(initialExtraIds ?? []);
@@ -269,17 +270,28 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
-          <legend className="label text-text-default">دربارهٔ کجا؟</legend>
-          <p id="ai-scope-hint" className="body-sm text-text-subtle">{scopes.length === 0 ? 'هیچ بخشی انتخاب نشده: کل این فضا می‌آید.' : `${formatNumber(scopes.length)} بخش، با آنچه از بخش‌های بالاتر می‌گیرند و خط قرمزهای «همه‌جا».`}</p>
-          <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
-            {tree.map(({ node: n, depth }) => (
-              // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, §۳۵)
-              <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-6) * ${depth})` } : undefined}>
-                <Checkbox label={n.label} checked={scopes.includes(n.id)} onChange={(e) => toggleScope(n.id, e.target.checked)} />
-              </div>
-            ))}
+          <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-xs">
+            <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
+              <span className="label text-text-default">??????? ????</span>
+              <span id="ai-scope-hint" className="body-sm text-text-subtle">
+                {scopes.length === 0 ? '?? ???' : `${formatNumber(scopes.length)} ??? ??????????`}
+              </span>
+            </span>
+            <span className="flex flex-wrap items-center gap-inline-xs">
+              {scopes.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>?? ???</Button>}
+              <Button size="sm" variant="ghost" aria-expanded={scopesExpanded} onClick={() => setScopesExpanded((v) => !v)}>{scopesExpanded ? '???? ??????' : '????? ??????'}</Button>
+            </span>
           </div>
-          {scopes.length > 0 && <div><Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>کل فضا</Button></div>}
+          {scopesExpanded && (
+            <div className="flex max-h-overlay-xs flex-col gap-stack-xxs overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
+              {tree.map(({ node: n, depth }) => (
+                // one equal, clearly visible step per level (it stopped growing after two levels and deep levels looked flat, ???)
+                <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-6) * ${depth})` } : undefined}>
+                  <Checkbox label={n.label} checked={scopes.includes(n.id)} onChange={(e) => toggleScope(n.id, e.target.checked)} />
+                </div>
+              ))}
+            </div>
+          )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} hint="اگر همه جا نشوند، مرتبط‌ترین‌ها می‌آیند و بقیه با دلیلشان کنار می‌مانند." />}
         {/* a saved pack's «بُعد» came along: said, with the one way to drop it (never a hidden filter) */}
