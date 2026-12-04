@@ -31,7 +31,7 @@ export const headingName = (s: string) => plain(s).replace(/^[\d۰-۹٠-٩]+[.)\
  * Markdown that is more than plain sentences (a table, a list, a code block, a heading, bold, a quote, a link, inline code): worth
  * rendering as Markdown. Every structure the writing bar makes is here, so what she made is shown as she made it (§۶۲).
  */
-export const hasMarkdown = (s: string) => /(^|\n)\s*\|.*\|\s*(\n|$)|(^|\n)\s*(?:[-*+]|\d+[.)])\s+\S|```|\*\*[^*\n]+\*\*|(^|\n)#{1,6}\s|(^|\n)\s*>\s?\S|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|`[^`\n]+`/.test(s);
+export const hasMarkdown = (s: string) => /(^|\n)\s*\|.*\|\s*(\n|$)|(^|\n)\s*(?:[-*+•]|[\d۰-۹٠-٩]+[.)])\s+\S|```|\*\*[^*\n]+\*\*|(^|\n)#{1,6}\s|(^|\n)\s*>\s?\S|\[[^\]\n]+\]\(https?:\/\/[^)\s]+\)|`[^`\n]+`/.test(s);
 
 /**
  * The text has an answer's shape (used to offer «بخش‌بندی در "پاسخ ابزار"» on a pasted text, which says «تیتر یا جدول دارد»):

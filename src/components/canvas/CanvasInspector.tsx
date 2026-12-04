@@ -11,7 +11,7 @@ import { EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
 import { LOD_FA } from '../../core/canvasLod';
 import type { Lod } from '../../core/canvasLod';
 import { aboutSentence, influenceOf, influenceSummary } from '../../core/influence';
-import { Badge, Button, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { Badge, Button, StatusBadge, TextBody, TypeBadge, formatNumber, Caution } from '../../ui';
 import { Closed as DetailSection, InfluencePanel } from '../knowledge/InfluencePanel';
 import { provenanceOf } from '../../core/provenance';
 import type { Note } from '../../types';
@@ -138,7 +138,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           />
         </DetailSection>
         <DetailSection title="بیشتر" count={0}>
-          <p className="body whitespace-pre-wrap text-text-default">{o.content.length > 400 ? `${o.content.slice(0, 400)}…` : o.content}</p>
+          <TextBody text={o.content.length > 600 && !o.content.includes('|') ? `${o.content.slice(0, 600)}…` : o.content} />
           <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>اعتبارش گذشته</Badge>}</div>
           <div className="flex flex-wrap gap-inline-xs">
             {(item.review || p.onLineage) && moveBtn}

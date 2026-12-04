@@ -9,6 +9,30 @@ import { Link } from './Button.tsx';
 import type { HeadingAnchor } from './Markdown.tsx';
 interface HNode { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HNode[] }
 const textOf = (n: HNode): string => (n.type === 'text' ? n.value ?? '' : (n.children ?? []).map(textOf).join(''));
+const RTL_CHAR = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+const LTR_CHAR = /[A-Za-z\u00C0-\u024F\u0370-\u03FF\u0400-\u04FF]/;
+const NON_LETTER_AR = /[\u0660-\u066D\u06F0-\u06F9\u060C\u061B\u061F]/g;
+function nodeText(children: unknown): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  if (Array.isArray(children)) return children.map(nodeText).join(' ');
+  if (children && typeof children === 'object' && 'props' in children) return nodeText((children as { props?: { children?: unknown } }).props?.children);
+  return '';
+}
+export function blockDir(children: unknown): 'rtl' | 'ltr' {
+  const clean = nodeText(children).replace(NON_LETTER_AR, '');
+  let r = 0, l = 0;
+  for (const c of clean) { if (RTL_CHAR.test(c)) r++; else if (LTR_CHAR.test(c)) l++; }
+  if (r === 0) return l > 0 ? 'ltr' : 'rtl';
+  if (l === 0 || r >= l) return 'rtl';
+  let rWords = 0, lWords = 0;
+  for (const tok of clean.split(/\s+/)) {
+    let tr = 0, tl = 0;
+    for (const c of tok) { if (RTL_CHAR.test(c)) tr++; else if (LTR_CHAR.test(c)) tl++; }
+    if (tr > 0 && tr >= tl) rWords++;
+    else if (tl > 0) lWords++;
+  }
+  return rWords >= lWords ? 'rtl' : 'ltr';
+}
 
 /**
  * rehype plugin: gives the i-th expected heading its id. A heading that is not next in the list (a «##» written inside an object's
@@ -66,7 +90,7 @@ export function remarkRelativeHeadings() {
 /**
  * Renders model/asset Markdown (GFM tables, lists, emphasis) with Bushido tokens, RTL-aware.
  * Raw HTML in the source is NOT rendered (react-markdown default), so model output cannot inject markup.
- * `dir="auto"` per block (paragraph, heading, list, quote, table) keeps Latin-only snippets (codes, URLs) readable inside Persian
+ * `dir={blockDir(children)}` per block (paragraph, heading, list, quote, table) keeps Latin-only snippets (codes, URLs) readable inside Persian
  * text: an English list has its bullets on the left, an English table its first column on the left.
  */
 const compact: Components = {
@@ -75,19 +99,19 @@ const compact: Components = {
   // PR 153). Size stays the body's; the steps are weight, then colour, the way Apple Notes sets «Subheading» at body size, bold.
   // Deeper levels (only from a pasted answer: the editor offers two) are a quiet label. The weight is on an inner span: the type
   // role (`.body`) sets its own weight outside the utility layer
-  h1: ({ children }) => <h5 dir="auto" className="body text-text-default"><span className="font-bold">{children}</span></h5>,
-  h2: ({ children }) => <h6 dir="auto" className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
-  h3: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
-  h4: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
-  h5: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
-  h6: ({ children }) => <h6 dir="auto" className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
-  p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
-  ul: ({ children }) => <ul dir="auto" className="body list-outside list-disc ps-inset-xl text-text-default">{children}</ul>,
-  ol: ({ children }) => <ol dir="auto" className="mb-ol body list-outside ps-inset-xl text-text-default">{children}</ol>,
+  h1: ({ children }) => <h5 dir={blockDir(children)} className="body text-text-default"><span className="font-bold">{children}</span></h5>,
+  h2: ({ children }) => <h6 dir={blockDir(children)} className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
+  h3: ({ children }) => <h6 dir={blockDir(children)} className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h4: ({ children }) => <h6 dir={blockDir(children)} className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h5: ({ children }) => <h6 dir={blockDir(children)} className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h6: ({ children }) => <h6 dir={blockDir(children)} className="body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  p: ({ children }) => <p dir={blockDir(children)} className="body text-text-default">{children}</p>,
+  ul: ({ children }) => <ul dir={blockDir(children)} className="body list-outside list-disc ps-inset-xl text-text-default">{children}</ul>,
+  ol: ({ children }) => <ol dir={blockDir(children)} className="mb-ol body list-outside ps-inset-xl text-text-default">{children}</ol>,
   li: ({ children }) => <li className="ps-inset-xs">{children}</li>,
   strong: ({ children }) => <strong className="font-bold text-text-default">{children}</strong>,
   em: ({ children }) => <span className="font-semibold">{children}</span>, // no italics in Persian typography
-  // no dir="auto" here: its paragraphs carry their own, and `auto` skips children that have one, so a Persian quote was read as
+  // no dir={blockDir(children)} here: its paragraphs carry their own, and `auto` skips children that have one, so a Persian quote was read as
   // LTR and its rule sat on the left. It takes the page's direction; each line inside keeps its own (§۶۲)
   blockquote: ({ children }) => <blockquote className="border-s-2 border-border-bold ps-inset-lg text-text-subtle">{children}</blockquote>,
   hr: () => <hr className="mb-divider" />,
@@ -96,7 +120,7 @@ const compact: Components = {
   pre: ({ children }) => <pre dir="ltr" className="code overflow-x-auto rounded-control-sm bg-surface-sunken p-inset-md">{children}</pre>,
   table: ({ children }) => (
     <div className="mb-table-wrap" role="region" tabIndex={0} aria-label="جدول">
-      <table dir="auto" className="mb-table">{children}</table>
+      <table dir={blockDir(children)} className="mb-table">{children}</table>
     </div>
   ),
   th: ({ children }) => <th scope="col" className="label-sm">{children}</th>,
@@ -109,22 +133,22 @@ const compact: Components = {
  */
 const output: Components = {
   ...compact,
-  h1: ({ children }) => <h4 dir="auto" className="mb-md-section headline text-text-default"><span className="font-bold">{children}</span></h4>,
-  h2: ({ children }) => <h5 dir="auto" className="body text-text-default"><span className="font-bold">{children}</span></h5>,
-  h3: ({ children }) => <h6 dir="auto" className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
+  h1: ({ children }) => <h4 dir={blockDir(children)} className="mb-md-section headline text-text-default"><span className="font-bold">{children}</span></h4>,
+  h2: ({ children }) => <h5 dir={blockDir(children)} className="body text-text-default"><span className="font-bold">{children}</span></h5>,
+  h3: ({ children }) => <h6 dir={blockDir(children)} className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
 };
 
 /** Reading-document typography: real heading hierarchy, roomy rhythm, headings separated like a printed document. */
 const document: Components = {
   ...compact,
-  h1: ({ children, id }) => <h2 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-1 border-b border-border-default pb-inset-md text-text-default">{children}</h2>,
-  h2: ({ children, id }) => <h3 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-2 mt-stack-xl border-b border-border-subtle pb-inset-sm text-text-default">{children}</h3>,
+  h1: ({ children, id }) => <h2 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-1 border-b border-border-default pb-inset-md text-text-default">{children}</h2>,
+  h2: ({ children, id }) => <h3 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-2 mt-stack-xl border-b border-border-subtle pb-inset-sm text-text-default">{children}</h3>,
   // one step smaller at every level (22 · 20 · 18 · 16 bold · 14 bold · 14 subtle): h4 was 18px under an h3 of 17px
-  h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor title-3 mt-stack-lg text-text-default">{children}</h4>,
-  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body mt-stack-md text-text-default"><span className="font-bold">{children}</span></h5>,
-  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm mt-stack-sm text-text-default"><span className="font-bold">{children}</span></h6>,
-  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir="auto" className="doc-anchor body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
-  p: ({ children }) => <p dir="auto" className="mb-bidi-lines body text-text-default">{children}</p>,
+  h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-3 mt-stack-lg text-text-default">{children}</h4>,
+  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body mt-stack-md text-text-default"><span className="font-bold">{children}</span></h5>,
+  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body-sm mt-stack-sm text-text-default"><span className="font-bold">{children}</span></h6>,
+  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  p: ({ children }) => <p dir={blockDir(children)} className="body text-text-default">{children}</p>,
   // a line written _like this_ is document metadata (type · status · version): quiet, not body text
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
   em: ({ children }) => {
