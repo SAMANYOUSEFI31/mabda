@@ -126,7 +126,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} onCreate={onCreateSection} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
         <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !batch} />
-        {batch && <ThoughtBatchRows lines={parsed} edits={edits} onEdits={setEdits} sharedNode={node} nodes={nodes} extra={[{ value: '', label: 'بدون بخش مشخص' }]} mode={splitMode} text={text} onText={(t) => { setText(t); clearDropped(); }} />}
+        {batch && <ThoughtBatchRows lines={parsed} edits={edits} onEdits={setEdits} sharedNode={node} nodes={nodes} extra={[{ value: '', label: 'بدون بخش مشخص' }]} mode={splitMode} text={text} onText={(t) => { setText(t); clearDropped(); }} onCreateSection={onCreateSection} />}
       </div>
     </Dialog>
   );

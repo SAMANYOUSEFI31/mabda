@@ -32,9 +32,9 @@ export const pickedRows = (lines: BatchLine[], edits: ThoughtRowEdits, sharedNod
  * as «چند حقیقت»): a row per thought with its text, «برداشتن», its kind, and its place. The place is the shared «کجا بروند؟» above
  * the list until she changes one row (a small chip, not a second field under every row).
  */
-export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, extra, mode, text, onText }: {
+export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, extra, mode, text, onText, onCreateSection }: {
   lines: BatchLine[]; edits: ThoughtRowEdits; onEdits: (e: ThoughtRowEdits) => void; sharedNode: string; nodes: TreeNode[]; extra?: NodePickerOption[];
-  mode: SplitMode; text: string; onText: (t: string) => void;
+  mode: SplitMode; text: string; onText: (t: string) => void; onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }) {
   const shown = lines.filter((l) => !edits.dropped.has(l.id));
   return (
@@ -54,7 +54,7 @@ export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, ext
               </div>
             )}
             <SegmentedControl label="نوع" value={edits.kind[l.id] ?? l.kind} onChange={(v) => onEdits({ ...edits, kind: { ...edits.kind, [l.id]: v as ThinkingKind } })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
-            <NodePlaceChip nodes={nodes} value={edits.node[l.id] ?? sharedNode} extra={extra} onChange={(v) => onEdits({ ...edits, node: { ...edits.node, [l.id]: v } })} />
+            <NodePlaceChip nodes={nodes} value={edits.node[l.id] ?? sharedNode} extra={extra} onCreate={onCreateSection} onChange={(v) => onEdits({ ...edits, node: { ...edits.node, [l.id]: v } })} />
           </li>
         ))}
       </ul>

@@ -274,8 +274,8 @@ export function NodePickerField({ label, hint, nodes, value, onChange, extra = [
  * says where this row goes and opens the same picker. A full field under every row made the list twice as long on a phone; the
  * shared field does the main work and a row is changed only when it differs (the user and Gemini, 2026-12-01).
  */
-export function NodePlaceChip({ nodes, value, onChange, extra = [], label = 'کجا برود؟' }: {
-  nodes: TreeNode[]; value: string; onChange: (value: string) => void; extra?: NodePickerOption[]; label?: string;
+export function NodePlaceChip({ nodes, value, onChange, extra = [], label = 'کجا برود؟', onCreate }: {
+  nodes: TreeNode[]; value: string; onChange: (value: string) => void; extra?: NodePickerOption[]; label?: string; onCreate?: NodePickerProps['onCreate'];
 }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
@@ -283,7 +283,7 @@ export function NodePlaceChip({ nodes, value, onChange, extra = [], label = 'ک�
   return (
     <span className="self-start">
       <Button ref={btn} type="button" size="sm" variant="ghost" iconStart="FolderTree" personal aria-haspopup="dialog" aria-expanded={open} aria-label={`${label}، ${current}`} onClick={() => setOpen((o) => !o)}>{current}</Button>
-      <NodePicker open={open} onClose={() => setOpen(false)} anchor={btn} title={label} nodes={nodes} value={value} onPick={onChange} extra={extra} />
+      <NodePicker open={open} onClose={() => setOpen(false)} anchor={btn} title={label} nodes={nodes} value={value} onPick={onChange} extra={extra} onCreate={onCreate} />
     </span>
   );
 }

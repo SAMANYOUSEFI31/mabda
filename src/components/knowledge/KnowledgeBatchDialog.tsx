@@ -80,7 +80,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                   </p>
                 )}
                 {/* the row goes where «کجا بروند؟» says until she changes this one row: a chip, not a second field (ThoughtBatchRows) */}
-                <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} />
+                <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} onCreate={onCreateSection} />
               </li>
             ))}
           </ul>
@@ -94,15 +94,17 @@ interface Props {
   open: boolean;
   onClose: () => void;
   nodes: TreeNode[];
+  defaultNodeId?: string;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onPropose: (items: BatchProposal[]) => Promise<void>;
 }
 
 /** «چند دانش با هم» without an AI, on its own (the palette): paste lines → look (type and section per line) → confirm. Everything lands as a proposal. */
-export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, onPropose }) => {
+export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, defaultNodeId = '', onCreateSection, onPropose }) => {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const batch = useKnowledgeBatch(text);
-  useEffect(() => { if (open) { setText(''); batch.reset(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  const batch = useKnowledgeBatch(text, defaultNodeId);
+  useEffect(() => { if (open) { setText(''); batch.reset(defaultNodeId); } }, [open, defaultNodeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
     if (!batch.lines.length || busy) return;
     setBusy(true);
@@ -115,7 +117,7 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, on
     >
       {/* Ctrl/⌘+Enter presses the one button, as in every «افزودن» */}
       <div>
-        <KnowledgeBatchBody text={text} onText={setText} nodes={nodes} state={batch} />
+        <KnowledgeBatchBody text={text} onText={setText} nodes={nodes} state={batch} onCreateSection={onCreateSection} />
       </div>
     </Dialog>
   );
