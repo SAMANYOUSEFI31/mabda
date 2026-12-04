@@ -13,14 +13,14 @@ import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat'
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
-import { isBlockActionable, isImportComplete, mergeImportBlocks, normalizeParsedBlocks } from '../../core/importFlow';
+import { isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks } from '../../core/importFlow';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Menu, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
@@ -157,6 +157,13 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     setBlockErrors({});
     setBlocks([mergeImportBlocks(blocks, text, res?.method ?? 'raw')]);
   };
+  const mergeInto = (sourceId: string, targetId: string) => {
+    setBeforeMerge(blocks);
+    if (editingBlock?.id === sourceId || editingBlock?.id === targetId) setEditingBlock(null);
+    clearBlockError(sourceId);
+    clearBlockError(targetId);
+    setBlocks((bs) => mergeBlockInto(bs, sourceId, targetId));
+  };
   const undoMerge = () => {
     if (!beforeMerge) return;
     setBlocks(beforeMerge);
@@ -168,10 +175,12 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (editingBlock?.id === b.id) setEditingBlock(null);
     clearBlockError(b.id);
     setRemoved((r) => [...r, b]);
+    setBeforeMerge(null);
     setBlocks((bs) => bs.filter((x) => x.id !== b.id));
   };
   const restoreRemoved = () => {
     if (!removed.length) return;
+    setBeforeMerge(null);
     setBlocks((bs) => [...bs, ...removed]);
     setRemoved([]);
   };
@@ -181,6 +190,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     const nextMd = editingBlock.markdown.trim();
     if (!nextMd) { setBlockError(editingBlock.id, 'متن نمی‌تواند خالی باشد.'); return; }
     clearBlockError(editingBlock.id);
+    setBeforeMerge(null);
     setBlocks((bs) => bs.map((b) => (b.id === editingBlock.id ? { ...b, title: nextTitle || b.title, markdown: nextMd } : b)));
     setEditingBlock(null);
   };
@@ -210,7 +220,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     } catch (e) { setParseError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
-  const mark = (id: string, done: string, asOutput = false) => setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, asOutput } : b)));
+  const mark = (id: string, done: string, asOutput = false) => { setBeforeMerge(null); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, asOutput } : b))); };
   const at = () => new Date().toISOString();
   const titleOf = (id?: string) => objects.find((o) => o.id === id)?.title ?? '';
 
@@ -380,7 +390,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                 <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
                 <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} مورد</Badge>
                 {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>یکی کردن</Button>}
-                {beforeMerge && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن جداسازی</Button>}
+                {beforeMerge && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن ادغام</Button>}
                 {removed.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
                 {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : null}
               </div>
@@ -399,7 +409,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                 {removed.length > 0 && <Button size="sm" variant="secondary" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
               </div>
             )}
-            {blocks.map((b) => {
+            {blocks.map((b, blockIdx) => {
+              const undoneOthers = !b.done ? blocks.filter((x) => !x.done && x.id !== b.id) : [];
+              const prevUndone = !b.done ? [...blocks.slice(0, blockIdx)].reverse().find((x) => !x.done) : undefined;
+              const shortTitle = (t: string) => (t.length > 34 ? `${t.slice(0, 33)}…` : t);
               const m = maps.get(b.id);
               const c = choice[b.id];
               const isAsset = b.kind === 'asset';
@@ -449,6 +462,23 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                         >
                           {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isThought ? 'به فکر بفرست' : 'پیشنهاد بده'}
                         </Button>
+                      )}
+                      {!isEditing && undoneOthers.length === 1 && prevUndone && (
+                        <Button size="sm" variant="ghost" iconStart="Combine" onClick={() => mergeInto(b.id, prevUndone.id)}>ادغام با قبلی</Button>
+                      )}
+                      {!isEditing && undoneOthers.length > 1 && (
+                        <Menu
+                          label="ادغام با مورد دیگر"
+                          align="end"
+                          trigger={<Button size="sm" variant="ghost" iconStart="Combine" iconEnd="ChevronDown">ادغام با…</Button>}
+                          items={[
+                            ...(prevUndone ? [{ label: `قبلی: ${shortTitle(prevUndone.title)}`, icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }, { divider: true as const }] : []),
+                            ...undoneOthers.filter((x) => x.id !== prevUndone?.id).map((x) => ({
+                              label: shortTitle(x.title),
+                              onSelect: () => mergeInto(b.id, x.id),
+                            })),
+                          ]}
+                        />
                       )}
                       {splitKind(b.markdown, b.atom) && !isEditing && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
                       {!isEditing && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => { clearBlockError(b.id); setEditingBlock({ id: b.id, title: b.title, markdown: b.markdown }); }}>ویرایش</Button>}

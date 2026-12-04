@@ -41,6 +41,22 @@ export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: strin
   return { id: `m_${Date.now()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };
 }
 
+/** merges undone block `sourceId` into undone block `targetId`, preserving a distinct title as a subheading */
+export function mergeBlockInto<T extends ParsedBlock & { done?: string }>(blocks: readonly T[], sourceId: string, targetId: string): T[] {
+  if (sourceId === targetId) return [...blocks];
+  const srcIdx = blocks.findIndex((b) => b.id === sourceId && !b.done);
+  const tgtIdx = blocks.findIndex((b) => b.id === targetId && !b.done);
+  if (srcIdx < 0 || tgtIdx < 0) return [...blocks];
+  const src = blocks[srcIdx];
+  const tgt = blocks[tgtIdx];
+  const srcBody = src.markdown.trim();
+  const titleNorm = src.title.trim();
+  const addHeading = Boolean(titleNorm) && titleNorm !== tgt.title.trim() && !srcBody.startsWith('#') && !srcBody.includes(titleNorm);
+  const appended = addHeading ? `### ${titleNorm}\n\n${srcBody}` : srcBody;
+  const merged = { ...tgt, markdown: `${tgt.markdown.trim()}\n\n${appended}` };
+  return blocks.flatMap((b, i) => (i === tgtIdx ? [merged] : i === srcIdx ? [] : [b]));
+}
+
 export interface ActionableOpts {
   hasSaveThought: boolean;
   hasUpdateDraft: boolean;
