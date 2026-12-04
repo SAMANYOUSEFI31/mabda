@@ -190,6 +190,15 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
+            {manage.mode === 'derive' && (
+              <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
+                <span className="flex items-center gap-inline-xs">
+                  <span className="caption text-text-subtle">از این فکر:</span>
+                  <ThinkingBadge kind={manage.item.kind} />
+                </span>
+                <p className="body-sm whitespace-pre-wrap text-text-default">{stripAbout(manage.item.text) || manage.item.text}</p>
+              </div>
+            )}
             <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
             <SegmentedControl label="نوع فکر" value={draftKind} onChange={(value) => setDraftKind(value as ThoughtKind)} items={THOUGHT_KINDS.map((kind) => ({ id: kind, label: THINKING_FA[kind] }))} />
             {manage.mode === 'revise' && nodes && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={onCreateSection} />}

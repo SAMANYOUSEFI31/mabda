@@ -4,6 +4,7 @@
  */
 
 import React, { useState } from 'react';
+import { stripAbout } from '../../core/thoughtAbout';
 import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
 
 /**
@@ -39,7 +40,7 @@ const COPY: Record<Mode, { title: string; description: string; field: string; ac
 };
 
 export const AssumptionActions: React.FC<{
-  thought: { id?: string; workingSince?: string; reviewBy?: string };
+  thought: { id?: string; text?: string; workingSince?: string; reviewBy?: string };
   handlers: AssumptionHandlers;
   /** «منتظر تو» / Home: the three ways as buttons, not under «بازبینی» */
   inline?: boolean;
@@ -101,9 +102,17 @@ export const AssumptionActions: React.FC<{
           description={copy.description}
           footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setMode(null)}>انصراف</Button><Button variant="primary" loading={busy === mode} disabled={mode === 'date' && !date} onClick={submit}>{copy.action}</Button></>}
         >
-          {mode === 'work' || mode === 'date'
-            ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
-            : <Textarea label={copy.field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
+          <div className="flex flex-col gap-stack-md">
+            {thought.text && (
+              <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
+                <span className="caption text-text-subtle">متن فرض:</span>
+                <p className="body-sm whitespace-pre-wrap text-text-default">{stripAbout(thought.text) || thought.text}</p>
+              </div>
+            )}
+            {mode === 'work' || mode === 'date'
+              ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
+              : <Textarea label={copy.field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
+          </div>
         </Dialog>
       )}
     </>

@@ -369,6 +369,15 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           footer={<><Button variant="ghost" data-cancel disabled={synthesisBusy} onClick={() => setSynthesis(null)}>انصراف</Button><Button variant="primary" loading={synthesisBusy} disabled={!synthesis.text.trim()} onClick={() => void saveSynthesis()}>ساخت فکر تازه</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
+            {selectedThoughts.length > 0 && (
+              <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm" aria-label="فکرهای انتخاب‌شده">
+                {selectedThoughts.map((t) => (
+                  <li key={t.key} className="body-sm whitespace-pre-wrap text-text-default">
+                    <span className="caption text-text-subtle">{THINKING_FA[t.kind]}: </span>{t.text}
+                  </li>
+                ))}
+              </ul>
+            )}
             <Textarea label="نتیجهٔ تازه" rows={4} value={synthesis.text} onChange={(e) => setSynthesis({ ...synthesis, text: e.target.value })} />
             <SegmentedControl label="نوع فکر" value={synthesis.kind} onChange={(value) => setSynthesis({ ...synthesis, kind: value as ThoughtKind })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
             <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} onCreate={p.onCreateSection} />
