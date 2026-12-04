@@ -14,6 +14,7 @@ import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { forgetDeviceData } from '../../services/session';
 import { pathTo } from '../../core/nodeFocus';
+import { labelOf } from '../../core/nodeTree';
 import { track } from '../../services/usage';
 import { useState } from 'react';
 import type { AppCoreScope } from './useAppCore';
@@ -152,11 +153,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     }
     if (done) {
       const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
+      const nodeName = onlyNode ? labelOf(nodes, onlyNode, '') : '';
       toast.show({
         intent: 'success',
-        message: `${formatNumber(done)} پیشنهاد در «فکر» منتظر تأیید توست.`,
+        message: nodeName
+          ? `${formatNumber(done)} پیشنهاد برای «${nodeName}» در «فکر» منتظر تأیید توست.`
+          : `${formatNumber(done)} پیشنهاد در «فکر» منتظر تأیید توست.`,
         duration: 10000,
-        ...(activeTab !== 'thinking' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode) } } : {}),
+        ...(activeTab !== 'thinking' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
       });
     }
   };

@@ -13,12 +13,13 @@ import { useState } from 'react';
 import type { Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
 import type { AppCoreScope } from '../shell/useAppCore';
+import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 import type { ThinkingItemsScope } from './useThinkingItems';
 
 export type NotesScope = ReturnType<typeof useNotes>;
 
-export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
-  const { attempt, data, patch, reload, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
+export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
+  const { activeTab, attempt, data, goFocus, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -36,7 +37,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
     patch((d) => ({ ...d, thoughts: d.thoughts.map((x) => x.id === t.id ? r.thought : x) }));
-    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و یادداشت اصلی دست نخورد.` });
+    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و یادداشت اصلی دست نخورد.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
@@ -86,7 +87,7 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
     }));
     if (!r) throw new Error('create failed');
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «فکر» منتظر تأیید توست.` });
+    toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «فکر» منتظر تأیید توست.`, ...(activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
@@ -148,7 +149,8 @@ export function useNotes(p: AppCoreScope & ThinkingItemsScope) {
       const r = await attempt(() => dataApi.extractNote(wid, id));
       if (!r) return;
       patch((d) => ({ ...d, objects: [...r.created, ...d.objects], ledger: [r.ledger, ...d.ledger] }));
-      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.' });
+      const noteNodeId = data?.notes.find((n) => n.id === id)?.nodeId;
+      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «فکر» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }
   };
   return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };

@@ -63,6 +63,10 @@ interface Props {
   onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
   /** quiet path for a file or long document that the user only wants to keep as raw notes */
   onSaveAsNotes?: () => void;
+  /** jump to «فکر» when imported items wait there and the user is on another tab */
+  onOpenThinking?: () => void;
+  /** jump to «خروجی‌ها» when imported outputs were saved there and the user is on another tab */
+  onOpenAssets?: () => void;
 }
 
 /** the picker's own value for an AI-named section that is not in the tree yet */
@@ -83,7 +87,7 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes }) => {
+const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenAssets }) => {
   const toast = useToast();
   // opened as «افزودن › وارد کردن»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
@@ -303,6 +307,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     onSaveAsNotes();
   };
   const dirty = Boolean(text.trim()) && !allDone;
+  const savedToThinking = allDone && blocks.some((b) => Boolean(b.done) && !b.asOutput && !/ثبت نشد|نادیده/.test(b.done!));
+  const savedToAssets = allDone && blocks.some((b) => Boolean(b.asOutput));
   const toggleDonePreview = (id: string) => setExpandedDone((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   return (
@@ -315,7 +321,16 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       steady={switchable && !res}
       title={switchable ? 'افزودن' : 'وارد کردن متن'}
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
-      footer={<Button variant={allDone ? 'primary' : 'ghost'} disabled={busy || Boolean(applying)} data-cancel={allDone ? undefined : ''} onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>}
+      footer={(
+        <>
+          {savedToThinking && onOpenThinking ? (
+            <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenThinking(); }}>مرور در «فکر»</Button>
+          ) : savedToAssets && onOpenAssets ? (
+            <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenAssets(); }}>دیدن خروجی‌ها</Button>
+          ) : null}
+          <Button variant={allDone ? 'primary' : 'ghost'} disabled={busy || Boolean(applying)} data-cancel={allDone ? undefined : ''} onClick={onClose}>{allDone ? 'تمام' : 'بستن'}</Button>
+        </>
+      )}
     >
       <div className="flex flex-col gap-stack-lg">
         {switchable && !res && <AddKindSwitch value="answer" text={text} onLeave={onClose} />}
