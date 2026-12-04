@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isBlockActionable, isImportComplete, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
+import { isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
 import type { ParsedBlock } from './answerParser';
 import type { BlockMapping } from './answerMapping';
 
@@ -52,4 +52,18 @@ test('isBlockActionable includes assets and isImportComplete settles once action
 
   const awaitingPick = { f: { action: 'update' as const, pick: true } };
   assert.equal(isImportComplete([fact], maps, awaitingPick, OPTS), false);
+});
+
+test('mergeBlockInto merges any undone block into any other undone block and preserves distinct titles', () => {
+  const list: Array<ParsedBlock & { done?: string }> = [
+    blk({ id: 'b1', title: 'بخش اول', markdown: 'متن اول' }),
+    { ...blk({ id: 'b2', title: 'ثبت‌شده', markdown: 'تمام' }), done: 'رفت' },
+    blk({ id: 'b3', title: 'بخش سوم', markdown: 'متن سوم' }),
+    blk({ id: 'b4', title: 'جدول هزینه‌ها', markdown: '| الف | ب |\n| --- | --- |\n| ۱ | ۲ |' }),
+  ];
+  const merged = mergeBlockInto(list, 'b4', 'b1');
+  assert.equal(merged.length, 3);
+  assert.equal(merged[0].id, 'b1');
+  assert.match(merged[0].markdown, /متن اول\n\n### جدول هزینه‌ها\n\n\| الف \| ب \|/);
+  assert.equal(mergeBlockInto(list, 'b4', 'b2').length, 4, 'cannot merge into an already-saved block');
 });
