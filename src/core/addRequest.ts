@@ -67,6 +67,8 @@ export const importableFile = (name: string): boolean => /\.(txt|md|pdf|docx)$/i
 
 /** text handed over when the user chooses «ذخیره به‌عنوان یادداشت» inside «وارد کردن متن» */
 let pendingDoc = '';
-export const setPendingDocText = (t: string) => { pendingDoc = t; };
+let pendingDocFile = '';
+export const setPendingDocText = (t: string, fileName = '') => { pendingDoc = t; pendingDocFile = fileName; };
 export const pendingDocText = (): string => pendingDoc;
-export const clearPendingDocText = (): void => { pendingDoc = ''; };
+export const pendingDocFileName = (): string => pendingDocFile;
+export const clearPendingDocText = (): void => { pendingDoc = ''; pendingDocFile = ''; };

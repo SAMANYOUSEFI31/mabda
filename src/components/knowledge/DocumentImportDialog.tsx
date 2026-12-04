@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useRef, useState } from 'react';
-import { clearPendingDocText, pendingDocText, pendingImportFile, setPendingImportFile } from '../../core/addRequest';
+import { clearPendingDocText, pendingDocFileName, pendingDocText, pendingImportFile, setPendingImportFile } from '../../core/addRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import type { DocumentImportResult, DocumentPreviewInfo } from '../../services/dataApi';
 import { mergeWithNext, splitAt } from '../../core/docImportEdit';
@@ -38,6 +38,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
   const toast = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(pendingDocText);
+  const [docName, setDocName] = useState(pendingDocFileName);
   const [file, setFile] = useState<File | null>(pendingImportFile);
   useEffect(() => { setPendingImportFile(null); clearPendingDocText(); }, []);
   const [busy, setBusy] = useState(false);
@@ -53,14 +54,17 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [done, setDone] = useState<DocumentImportResult | null>(null);
 
-  const fail = (e: unknown) => setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.');
+  const fail = (e: unknown) => setError(e instanceof Error && e.message ? e.message : 'انجام نشد. دوباره امتحان کن.');
   const kept = chunks.filter((c) => !left.has(c.id));
   const sectionNames = [...new Set(kept.flatMap((c) => (c.sectionHint ? [c.sectionHint] : [])))];
 
   const runPreview = async () => {
     setBusy(true); setError(null);
     try {
-      const p = await dataApi.previewDocument(workspaceId, file ? { file } : { text });
+      let body: { text: string; name?: string };
+      if (file) { const { readLocalFile } = await import('../../services/localFileReader'); body = { text: await readLocalFile(file, workspaceId), name: file.name }; }
+      else body = { text, ...(docName ? { name: docName } : {}) };
+      const p = await dataApi.previewDocument(workspaceId, body);
       setPreview(p); setChunks(p.chunks); setLeft(new Set()); setSplitting(null); setExpanded(new Set());
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
@@ -105,7 +109,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
         {!preview && !done && (
           <div className="flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
-              <input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" className="sr-only" aria-label="انتخاب فایل سند" tabIndex={-1} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(null); }} />
+              <input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx,.doc" className="sr-only" aria-label="انتخاب فایل سند" tabIndex={-1} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocName(''); setError(null); }} />
               <Button variant="secondary" iconStart="Upload" onClick={() => fileInput.current?.click()}>انتخاب فایل</Button>
               <span className="body-sm text-text-subtle">{file ? file.name : 'txt، md، docx یا pdf متنی، تا ۲۵ مگابایت'}</span>
               {file && <Button size="sm" variant="ghost" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ''; }}>برداشتن فایل</Button>}

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { htmlToMarkdown, parseHtml } from '../../src/core/htmlMarkdown.ts';
-import { pdfToMarkdown } from './pdfText.ts';
+import { pdfToMarkdown, unifyPersianLetters } from './pdfText.ts';
 import { BROKEN_PDF_MESSAGE, brokenText } from './textSanity.ts';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
@@ -28,13 +28,14 @@ export async function extractText(buf: Buffer, fileName: string): Promise<string
     else if (ext === '.pdf') text = await pdfToMarkdown(new Uint8Array(buf));
     else {
       const mammoth = (await import('mammoth')).default;
-      text = htmlToMarkdown(parseHtml((await mammoth.convertToHtml({ buffer: buf })).value), { headings: 'keep' });
+      const noImages = mammoth.images.imgElement(async () => ({ src: '' }));
+      text = htmlToMarkdown(parseHtml((await mammoth.convertToHtml({ buffer: buf }, { convertImage: noImages })).value), { headings: 'keep' });
     }
   } catch (e) {
     if (e instanceof FileExtractError) throw e;
     throw new FileExtractError('فایل خوانده نشد؛ شاید خراب یا رمزدار باشد.');
   }
-  text = text.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
+  text = unifyPersianLetters(text).replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
   if (!text) throw new FileExtractError(ext === '.pdf' ? 'متنی در فایل پیدا نشد؛ اگر اسکن است، اول متنش را با OCR بیرون بکش.' : 'متنی در فایل پیدا نشد.');
   if (ext === '.pdf' && brokenText(text)) throw new FileExtractError(BROKEN_PDF_MESSAGE);
   return text;

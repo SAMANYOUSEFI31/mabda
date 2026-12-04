@@ -18,7 +18,7 @@ import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
-import { splitBlock, splitKind } from '../../core/answerStructure';
+import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
@@ -119,15 +119,18 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const filePick = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
   const [pickedFile, setPickedFile] = useState<File | null>(null);
-  const [fileTrouble, setFileTrouble] = useState<string | null>(null);
+  const [fileTrouble, setFileTrouble] = useState<{ message: string; suggestAi: boolean } | null>(null);
   const readFile = async (f: File) => {
     setFileTrouble(null); setParseError(null);
-    if (!importableFile(f.name)) { setFileTrouble(f.type.startsWith('image/') ? 'متن عکس این‌جا خوانده نمی‌شود.' : 'این نوع فایل این‌جا خوانده نمی‌شود.'); return; }
     setReading(true);
     try {
-      const doc = await dataApi.previewDocument(workspaceId, { file: f });
-      setPickedFile(f); setText(doc.text); setRes(null); setBlocks([]); setBeforeMerge(null); setRemoved([]); setEditingSource(false);
-    } catch (e) { setFileTrouble(e instanceof DataApiError ? e.message : 'فایل خوانده نشد.'); } finally { setReading(false); }
+      const { readLocalFile } = await import('../../services/localFileReader');
+      const extracted = await readLocalFile(f, workspaceId);
+      setPickedFile(f); setText(extracted); setRes(null); setBlocks([]); setBeforeMerge(null); setRemoved([]); setEditingSource(false);
+    } catch (e) {
+      const suggestAi = Boolean(e && typeof e === 'object' && 'suggestAi' in e && (e as { suggestAi?: boolean }).suggestAi);
+      setFileTrouble({ message: e instanceof Error && e.message ? e.message : 'فایل خوانده نشد.', suggestAi });
+    } finally { setReading(false); }
   };
 
   useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); }).catch(() => setPacks([])); }, [workspaceId]);
@@ -301,8 +304,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const canSaveAsNotes = Boolean(onSaveAsNotes) && !res && (Boolean(pickedFile) || text.trim().length >= LONG_DOC_CHARS);
   const saveAsNotes = () => {
     if (!onSaveAsNotes) return;
-    if (pickedFile) { setPendingImportFile(pickedFile); clearPendingDocText(); }
-    else { setPendingImportFile(null); setPendingDocText(text); }
+    setPendingImportFile(null);
+    setPendingDocText(text, pickedFile?.name ?? '');
     onSaveAsNotes();
   };
   const dirty = Boolean(text.trim()) && !allDone;
@@ -338,15 +341,15 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
           <div className="flex flex-col gap-stack-md">
             <Textarea label="متن" pasteShape="keep" rows={8} value={text} onChange={(e) => { setText(e.target.value); if (pickedFile) setPickedFile(null); }} placeholder="پاسخ ChatGPT، متن یک صفحه، یک پیام…" hint={switchable ? 'تا تأیید نکنی چیزی ثبت نمی‌شود.' : undefined} />
             <div className="flex flex-col gap-stack-xs">
-              <input ref={filePick} type="file" accept=".txt,.md,.docx,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f); }} />
+              <input ref={filePick} type="file" accept=".txt,.md,.docx,.doc,.pdf,image/*" className="sr-only" tabIndex={-1} aria-label="انتخاب فایل" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void readFile(f); }} />
               <div className="flex flex-wrap items-center gap-inline-sm" data-testid="summary-prompt">
                 <Button size="sm" variant="ghost" iconStart="Upload" className="-ms-inset-md" loading={reading} onClick={() => filePick.current?.click()}>از فایل</Button>
                 <Button size="sm" variant="ghost" iconStart="Copy" onClick={() => void copySummary('chat')}>کپی دستور جمع‌بندی</Button>
                 <span className="body-sm text-text-subtle">برای گرفتن جواب مرتب از گفتگوی آزاد در ابزار دیگر.</span>
               </div>
               {fileTrouble && (
-                <Alert intent="warning" action={<Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('file')}>کپی دستور</Button>}>
-                  {fileTrouble} فایل را با این دستور به ابزار هوش مصنوعی خودت بده و جوابش را این‌جا بچسبان.
+                <Alert intent="warning" action={fileTrouble.suggestAi ? <Button size="sm" variant="secondary" iconStart="Copy" onClick={() => void copySummary('file')}>کپی دستور</Button> : undefined}>
+                  {fileTrouble.suggestAi ? `${fileTrouble.message} فایل را با این دستور به ابزار هوش مصنوعی خودت بده و جوابش را این‌جا بچسبان.` : fileTrouble.message}
                 </Alert>
               )}
             </div>
@@ -403,7 +406,9 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               const isThought = isThoughtKind(b.kind);
               const ctx = isContextKind(b.kind) || (isThought && Boolean(onSaveThought));
               const isEditing = editingBlock?.id === b.id;
-              const doneOpen = expandedDone.has(b.id);
+              const doneBody = m?.body ?? b.markdown;
+              const autoOpenDone = hasMarkdown(doneBody) && doneBody.length <= 1200;
+              const doneOpen = expandedDone.has(b.id) ? !autoOpenDone : autoOpenDone;
               const cardErr = blockErrors[b.id];
               const canRun = isBlockActionable(b, m, c, actionableOpts);
               const skipped = !b.done && !isAsset && (c?.action === 'duplicate' || c?.action === 'ignore');

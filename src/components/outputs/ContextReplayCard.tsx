@@ -7,7 +7,7 @@ import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextField, Menu, ModeBadge, TYPE_META, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextBody, TextField, Menu, ModeBadge, TYPE_META, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
 import { useAiStatus } from '../../services/aiStatus';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -221,7 +221,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 {usedObjects.map(({ ref, obj: ctx }) => (
                   <div key={`${ref.id}-${ref.version}`} className="rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
                     <span className="label mb-stack-xs block text-text-default">{ctx.title}</span>
-                    <span className="body-sm text-text-subtle">{ctx.content}</span>
+                    <TextBody text={ctx.content} className="body-sm text-text-subtle" />
                   </div>
                 ))}
               </div>

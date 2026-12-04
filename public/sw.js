@@ -51,7 +51,7 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  if (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/') || url.pathname === '/favicon.svg') {
+  if (url.pathname.startsWith('/fonts/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/vendor/pdfjs/') || url.pathname === '/favicon.svg') {
     e.respondWith(caches.match(req).then((hit) => {
       const fresh = fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(SHELL).then((c) => c.put(req, copy)); } return res; }).catch(() => hit);
       return hit || fresh;

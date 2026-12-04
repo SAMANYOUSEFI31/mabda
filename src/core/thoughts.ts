@@ -36,7 +36,12 @@ export function composeThought(text: string, kind: ThinkingKind): string {
   // a blank line INSIDE the thought is kept (one, however many were typed): it is what ends a list before a table or a new
   // paragraph, and without it a pasted table was read as part of the list above it. Blank lines at the end go
   const kept = lines.slice(first).filter((l, i, a) => i === 0 || l.trim() || (a[i - 1].trim() !== '' && a.slice(i + 1).some((x) => x.trim())));
-  const body = kept.map((l, i) => (i === 0 ? `${MARKER_OF[kind]} ${l.replace(/^\s*\[[^\]]*\]\s*/, '').trim()}` : l.trim()));
+  const withTableGap: string[] = [];
+  kept.forEach((l, idx) => {
+    if (idx > 0 && /^\s*\|.*\|\s*$/.test(l) && withTableGap[withTableGap.length - 1]?.trim() !== '' && !/^\s*\|.*\|\s*$/.test(withTableGap[withTableGap.length - 1] ?? '')) withTableGap.push('');
+    withTableGap.push(l);
+  });
+  const body = withTableGap.map((l, i) => (i === 0 ? `${MARKER_OF[kind]} ${l.replace(/^\s*\[[^\]]*\]\s*/, '').trim()}` : l.trim()));
   // one thought over several lines: every line but the last ends with a hard break, so the note keeps them together (a blank line
   // is written as a lone `\`, which parseThinking reads back as an empty line of the same thought)
   return body.map((l, i) => (i < body.length - 1 ? `${l.replace(/\\\s*$/, '')}\\` : l)).join('\n');
