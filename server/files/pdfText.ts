@@ -1,6 +1,6 @@
 import { itemsToPieces, pagesToMarkdown } from '../../src/core/pdfLayout.ts';
 import type { PdfPiece } from '../../src/core/pdfLayout.ts';
-export { cleanPiece, fixMarks, groupLines, itemsToPieces, joinBreaks, lineDir, pagesToMarkdown, readLine, unifyPersianLetters } from '../../src/core/pdfLayout.ts';
+export { cleanPiece, fixMarks, fixMirroredBrackets, groupLines, itemsToPieces, joinBreaks, lineDir, pagesToMarkdown, readLine, unifyPersianLetters } from '../../src/core/pdfLayout.ts';
 export type { PdfPiece } from '../../src/core/pdfLayout.ts';
 
 export async function pdfToMarkdown(data: Uint8Array): Promise<string> {

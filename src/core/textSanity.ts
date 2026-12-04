@@ -20,10 +20,22 @@ export function brokenText(raw: string): Broken {
   const ink = text.replace(/\s+/g, '');
   if (!ink) return null;
   // letters with no meaning: the private use area, the replacement character, or Latin-1 accents standing in for Persian letters
-  const unmapped = (ink.match(/[\uE000-\uF8FF\uFFFD]/g)?.length ?? 0);
+  const unmapped = (ink.match(/[\uE000-\uF8FF\uFFFD\u0080-\u009F]/g)?.length ?? 0);
   const letters = ink.match(/\p{L}/gu)?.length ?? 0;
   const accents = ink.match(/[\u00C0-\u00FF\u0100-\u017F]/g)?.length ?? 0;
-  if (unmapped / ink.length > 0.05 || (letters >= 40 && accents / letters > 0.3)) return 'unmapped';
+  if (unmapped / ink.length > 0.02 || (ink.length >= 40 && unmapped >= 3) || (letters >= 40 && accents / letters > 0.3)) return 'unmapped';
+  if (ink.length >= 60) {
+    const junkRuns = (ink.match(/([%'()^&*+<>!@~`\\])\1{3,}/g) ?? []).reduce((n, s) => n + s.length, 0);
+    if (junkRuns / ink.length > 0.1) return 'unmapped';
+    let chaosChars = 0;
+    for (const tok of text.split(/\s+/)) {
+      if (tok.length < 8 || /^https?:\/\//i.test(tok)) continue;
+      const weird = new Set(tok.match(/[%'()[\]{}*+<>!@~`\\^#$&?=;:,]/g) ?? []);
+      const switches = (tok.match(/[A-Za-z0-9][^A-Za-z0-9]|[^A-Za-z0-9][A-Za-z0-9]/g) ?? []).length;
+      if (weird.size >= 3 && switches >= 6) chaosChars += tok.length;
+    }
+    if (chaosChars / ink.length > 0.3) return 'unmapped';
+  }
   const words = text.split(/[\s\u200C.,\u060C\u061B:!?\u061F()\u00AB\u00BB"'\[\]{}|*#>-]+/).filter(Boolean);
   let fwd = 0, back = 0;
   for (const w of words) { if (FWD.has(w)) fwd++; else if (BACKWARD.has(w)) back++; }

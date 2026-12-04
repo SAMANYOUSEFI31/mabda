@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { extractText, FileExtractError } from './extract.ts';
-import { joinBreaks, pagesToMarkdown, readLine } from './pdfText.ts';
+import { fixMirroredBrackets, joinBreaks, pagesToMarkdown, readLine } from './pdfText.ts';
 import type { PdfPiece } from './pdfText.ts';
 import { brokenText } from './textSanity.ts';
 
@@ -49,6 +49,13 @@ test('brokenText: only what cannot be real writing', () => {
   assert.equal(brokenText('  abc'), 'unmapped');
   assert.equal(brokenText('ÇíäÏå ÈÑäÇãå ÝÑæÔ ÓÇá ÂíäÏå ÈÇ ãÔÊÑí åÇí ÌÏíÏ æ ÞÏíãí ÈÑÇí åãå ßÇÑåÇ'), 'unmapped', 'a pre-Unicode Persian font read as Latin-1');
   assert.equal(brokenText(Array.from({ length: 40 }, (_, i) => (i % 2 ? 'م' : 'ن')).join(' ')), 'scattered');
+  assert.equal(brokenText("%%%%%%B%%%%L%%%%&'M%%%%N%%%(%%%)6%%*%>%+%1%(+%,%%%-%B%./%% *3qcIVn0m r&'(sMt]^-aB"), 'unmapped');
+  assert.equal(brokenText('(R12R8,M128F,M5F=SjMFT(R.=UV.K11225WXK=25kXF<.I25iX.2UVW612YZ.6HCMF+27258QC,W[1.(L\\)W6*1W2+S1CH'), 'unmapped');
+  assert.equal(brokenText('{"workspaceId": "ws_123", "items": [{"id": "a1", "title": "Pricing", "price": 490000}]}'), null);
+  assert.equal(brokenText('f(x) = a*x^2 + b*x + c; x_1 = (-b + sqrt(b^2 - 4*a*c)) / (2*a); y >= 0, z <= 100.'), null);
+  assert.equal(fixMirroredBrackets('گزارش مطالعهٔ پیش از خواب )استثنای اختیاری('), 'گزارش مطالعهٔ پیش از خواب (استثنای اختیاری)');
+  assert.equal(fixMirroredBrackets('گزارش )اول( و )دوم('), 'گزارش (اول) و (دوم)');
+  assert.equal(fixMirroredBrackets('۱) مورد اول (توضیح)'), '۱) مورد اول (توضیح)');
 });
 
 test('readLine: right-to-left pieces in visual order → reading order; an English run keeps its own order', () => {

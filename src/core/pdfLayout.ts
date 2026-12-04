@@ -186,7 +186,33 @@ export function readLine(visual: PdfPiece[], pageRtl = false): string {
       i = last + 1;
     } else { order.push(base[i]); i++; }
   }
-  return joinBreaks(fixMarks(order.map((s) => s.str).join(''))).replace(/[ \u00A0]{2,}/g, ' ').trim();
+  const cleaned = joinBreaks(fixMarks(order.map((s) => s.str).join(''))).replace(/[ \u00A0]{2,}/g, ' ').trim();
+  return dir === 'rtl' ? fixMirroredBrackets(cleaned) : cleaned;
+}
+
+function balancedPair(s: string, o: string, c: string): boolean {
+  let d = 0;
+  for (const ch of s) { if (ch === o) d++; else if (ch === c) { if (d === 0) return false; d--; } }
+  return d === 0;
+}
+
+export function fixMirroredBrackets(line: string): string {
+  if (!RTL.test(line)) return line;
+  let chars = [...line];
+  for (const [o, c] of [['(', ')'], ['[', ']'], ['{', '}'], ['«', '»']] as const) {
+    if (!chars.includes(o) || !chars.includes(c)) continue;
+    if (balancedPair(chars.join(''), o, c)) continue;
+    const flipped = chars.map((ch) => (ch === o ? c : ch === c ? o : ch)).join('');
+    if (balancedPair(flipped, o, c)) { chars = [...flipped]; continue; }
+    const stack: number[] = [];
+    const matched = new Set<number>();
+    chars.forEach((ch, idx) => { if (ch === o) stack.push(idx); else if (ch === c && stack.length) { matched.add(stack.pop()!); matched.add(idx); } });
+    const rest = chars.map((ch, idx) => ((ch === o || ch === c) && !matched.has(idx) ? idx : -1)).filter((idx) => idx >= 0);
+    if (rest.length && balancedPair(rest.map((idx) => (chars[idx] === o ? c : o)).join(''), o, c)) {
+      for (const idx of rest) chars[idx] = chars[idx] === o ? c : o;
+    }
+  }
+  return chars.join('');
 }
 
 interface Line { pieces: PdfPiece[]; y: number; size: number; x0: number; x1: number }
