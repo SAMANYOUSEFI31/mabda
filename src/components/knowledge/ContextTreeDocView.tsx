@@ -19,7 +19,7 @@ import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFo
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
-import { childrenOf, flatten, primaryDepth, sectionPath, treeIndent , labelOf } from '../../core/nodeTree';
+import { childrenOf, flatten, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
 import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
@@ -452,8 +452,20 @@ const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> =
   const now = path.length > 2 ? `… › ${path.slice(-2).join(' › ')}` : path.join(' › ');
   return (
     <div data-sticky="secondary" data-testid="structure-outline" className="doc-bar flex items-center gap-inline-sm">
-      <Menu label="فهرست بخش‌ها" align="start" trigger={<Button size="sm" variant="secondary" iconStart="ListChecks">فهرست</Button>}
-        items={all.map((i) => ({ label: <span className="mb-menu-row flex w-full items-baseline justify-between gap-inline-md"><span>{`${treeIndent(i.level - 1)}${i.label}`}</span><span className="body-sm tabular-nums text-text-subtle" aria-label={`${formatNumber(counts.get(i.id) ?? 0)} مورد`}>{formatNumber(counts.get(i.id) ?? 0)}</span></span>, text: i.label, onSelect: () => { setTimeout(() => goTo(i.id), 60); } }))} />
+      <Menu label="فهرست بخش‌ها" align="start" filter={{ label: 'جست‌وجوی بخش', over: 7 }} trigger={<Button size="sm" variant="secondary" iconStart="ListChecks">فهرست</Button>}
+        items={all.map((i) => ({
+          label: (
+            <span className="mb-menu-row flex w-full items-baseline justify-between gap-inline-md">
+              <span
+                className={`${i.level <= 1 ? 'label' : 'body-sm'} ${i.id === active ? 'font-bold text-text-default' : 'text-text-default'}`}
+                style={i.level > 1 ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(i.level - 1, 4)})` } : undefined}
+              >{i.label}</span>
+              <span className="body-sm tabular-nums text-text-subtle" aria-label={`${formatNumber(counts.get(i.id) ?? 0)} مورد`}>{formatNumber(counts.get(i.id) ?? 0)}</span>
+            </span>
+          ),
+          text: i.label,
+          onSelect: () => { setTimeout(() => goTo(i.id), 60); },
+        }))} />
       <SectionScrubber items={parts} active={part} now={now} nowFull={path.join(' › ')} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" />
     </div>
   );
