@@ -141,11 +141,24 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   };
   const handleProposeBatch = async (items: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string }>) => {
     let done = 0;
+    const usedNodes = new Set<string>();
     for (const it of items) {
       const r = await attempt(() => dataApi.createObject(wid, { type: it.type, status: 'Proposed', provenance: 'User Input', title: it.title, content: it.content, nodeId: it.nodeId, source: { kind: 'paste', at: new Date().toISOString() } }));
-      if (r) { patch((d) => ({ ...d, objects: [r.object, ...d.objects] })); done += 1; }
+      if (r) {
+        patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
+        if (r.object.nodeId) usedNodes.add(r.object.nodeId);
+        done += 1;
+      }
     }
-    if (done) toast.show({ intent: 'success', message: `${formatNumber(done)} پیشنهاد در «فکر» منتظر تأیید توست.` });
+    if (done) {
+      const onlyNode = usedNodes.size === 1 ? [...usedNodes][0] : undefined;
+      toast.show({
+        intent: 'success',
+        message: `${formatNumber(done)} پیشنهاد در «فکر» منتظر تأیید توست.`,
+        duration: 10000,
+        ...(activeTab !== 'thinking' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode) } } : {}),
+      });
+    }
   };
   /** an AI answer that UPDATES existing knowledge: a draft on it (asDraft) — the text she approved stays until she approves this */
   const handleDraftFromImport = async (objectId: string, p: { title: string; content: string; reason: string }) => {
