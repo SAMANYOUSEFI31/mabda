@@ -25,6 +25,8 @@ interface Props {
   onDocumentImported?: () => void;
   /** «دیدن یادداشت‌ها» after a document import: the section its notes went to, with the notes shown */
   onShowNotes?: (nodeId: string) => void;
+  /** «مرور پیشنهادها» after memory import when outside «فکر» */
+  onOpenThinking?: () => void;
   /** objects created (already Proposed on the server) */
   onImported: (created: ContextObject[], ledger: import('../../types').LedgerEntry[]) => void;
 }
@@ -40,7 +42,7 @@ const Entry: React.FC<Props> = (props) => {
     : <Importer {...props} onSwitch={() => setMode('document')} />;
 };
 
-const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onClose, onImported, onSwitch }) => {
+const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onClose, onImported, onOpenThinking, onSwitch }) => {
   const toast = useToast();
   const [text, setText] = useState('');
   const [source, setSource] = useState(SOURCES[0]);
@@ -60,11 +62,16 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={busy ? undefined : onClose}
+      dirty={!result && Boolean(text.trim())}
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
       description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="ghost" onClick={onSwitch}>سند به یادداشت‌ها</Button><Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={run}>پیدا کردن پیشنهادها</Button></>}
+      footer={result
+        ? result.created.length > 0 && onOpenThinking
+          ? <><Button variant="ghost" onClick={onClose}>بستن</Button><Button variant="primary" iconEnd="ChevronLeft" onClick={() => { onClose(); onOpenThinking(); }}>مرور پیشنهادها</Button></>
+          : <><Button variant="ghost" onClick={() => setResult(null)}>ویرایش متن</Button><Button variant="primary" onClick={onClose}>بستن</Button></>
+        : <><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>بستن</Button><Button variant="ghost" disabled={busy} onClick={onSwitch}>سند به یادداشت‌ها</Button><Button variant="primary" iconStart="FolderInput" loading={busy} disabled={!text.trim()} onClick={run}>پیدا کردن پیشنهادها</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
         <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
@@ -72,8 +79,8 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
           <p className="body-sm text-text-subtle">{EXPORT_PROMPT}</p>
           <div><Button size="sm" variant="secondary" iconStart="Copy" onClick={async () => { toast.show((await copyText(EXPORT_PROMPT)) ? { intent: 'success', message: 'کپی شد؛ در آن ابزار بفرستش و جواب را این‌جا بچسبان.' } : { intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); }}>کپی متن</Button></div>
         </div>
-        <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES.map((s) => ({ value: s, label: s }))} />
-        <Textarea label="حافظه یا متن" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+        <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => { setSource(e.target.value); if (result) setResult(null); }} options={SOURCES.map((s) => ({ value: s, label: s }))} />
+        <Textarea label="حافظه یا متن" rows={8} value={text} onChange={(e) => { setText(e.target.value); if (result) setResult(null); }} />
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={run}>دوباره</Button>}>{error}</Alert>}
 
         {result && (

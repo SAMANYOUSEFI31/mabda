@@ -82,10 +82,14 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
 
   if (state.kind === 'create' || state.kind === 'rename') {
     const parent = nodes.find((n) => n.id === (state.kind === 'create' ? createParent : ''));
+    const initLabel = state.kind === 'rename' ? node?.label ?? '' : state.label ?? '';
+    const initDesc = state.kind === 'rename' ? node?.description ?? '' : '';
+    const formDirty = label.trim() !== initLabel.trim() || description.trim() !== initDesc.trim();
     return (
       <Dialog
         open
-        onClose={onClose}
+        onClose={busy ? undefined : onClose}
+        dirty={formDirty}
         size="sm"
         title={state.kind === 'create' ? (parent ? `بخش تازه زیر «${parent.label}»` : 'بخش اصلی تازه') : `تغییر نام «${node?.label ?? ''}»`}
         description={state.kind === 'create' ? (state.thought ? 'فکر بسته می‌شود؛ یادداشت اصلی دست نمی‌خورد.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
@@ -140,7 +144,8 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     return (
       <Dialog
         open
-        onClose={onClose}
+        onClose={busy ? undefined : onClose}
+        dirty={Boolean(moveReason.trim())}
         size="sm"
         title={`جابه‌جایی و ترتیب «${node.label}»`}
         description="همهٔ محتوای این بخش و زیربخش‌هایش با آن می‌رود."

@@ -183,13 +183,25 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
       {manage && (
         <Dialog
           open
-          onClose={() => setManage(null)}
+          onClose={busy !== null ? undefined : () => setManage(null)}
+          dirty={manage.mode === 'derive'
+            ? Boolean(draftText.trim())
+            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item)}
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
           description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متن یا بخشش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
           footer={<><Button variant="ghost" data-cancel disabled={busy !== null} onClick={() => setManage(null)}>انصراف</Button><Button variant="primary" loading={busy === manage.item.key} disabled={!draftText.trim()} onClick={() => void runManage()}>{manage.mode === 'revise' ? 'ذخیرهٔ بازنگری' : 'ساخت فکر مشتق'}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
+            {manage.mode === 'derive' && (
+              <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm">
+                <span className="flex items-center gap-inline-xs">
+                  <span className="caption text-text-subtle">از این فکر:</span>
+                  <ThinkingBadge kind={manage.item.kind} />
+                </span>
+                <p className="body-sm whitespace-pre-wrap text-text-default">{stripAbout(manage.item.text) || manage.item.text}</p>
+              </div>
+            )}
             <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
             <SegmentedControl label="نوع فکر" value={draftKind} onChange={(value) => setDraftKind(value as ThoughtKind)} items={THOUGHT_KINDS.map((kind) => ({ id: kind, label: THINKING_FA[kind] }))} />
             {manage.mode === 'revise' && nodes && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={onCreateSection} />}

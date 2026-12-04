@@ -10,7 +10,7 @@ import type { AppCoreScope } from '../shell/useAppCore';
 export type FilesScope = ReturnType<typeof useFiles>;
 
 export function useFiles(p: AppCoreScope) {
-  const { ai, attempt, patch, reload, setQuota, setWs, toast, wid, workspacesRef } = p;
+  const { activeTab, ai, attempt, openThinkingSpace, patch, reload, setQuota, setWs, toast, wid, workspacesRef } = p;
   // ── files ──────────────────────────────────────────────────────────────────────────────────────
   const handleUploadFile = async (file: File, nodeId: string) => {
     const r = await attempt(() => dataApi.uploadFile(wid, file, nodeId));
@@ -26,7 +26,7 @@ export function useFiles(p: AppCoreScope) {
     setQuota(r.quota);
     const ledger = await dataApi.state(wid).then((s) => s.ledger).catch(() => null);
     if (ledger) patch((d) => ({ ...d, ledger }));
-    toast.show({ intent: 'success', message: `فایل پردازش شد: ${formatNumber(r.created.length)} مورد پیشنهادی و ${formatNumber(r.file.chunkCount)} قطعه.` });
+    toast.show({ intent: 'success', message: r.created.length ? `فایل پردازش شد: ${formatNumber(r.created.length)} مورد پیشنهادی در «فکر» و ${formatNumber(r.file.chunkCount)} قطعه.` : `فایل پردازش شد (${formatNumber(r.file.chunkCount)} قطعه)؛ مورد پیشنهادی تازه‌ای پیدا نشد.`, ...(r.created.length > 0 && activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(r.file.nodeId, ['waiting']) } } : {}) });
   };
   const handleDeleteFile = async (fileId: string) => {
     const r = await attempt(() => dataApi.deleteFile(wid, fileId));

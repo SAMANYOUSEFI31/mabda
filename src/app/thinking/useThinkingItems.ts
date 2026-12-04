@@ -9,6 +9,7 @@ import { ContextObject, ThoughtKind } from '../../types';
 import { assumptionsDue, decisionsDue } from '../../core/assumptions';
 import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
+import { labelOf } from '../../core/nodeTree';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
@@ -40,7 +41,9 @@ export function useThinkingItems(p: AppCoreScope) {
       seen = r.thought.updatedAt;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
     }
-    const nodeChanged = Boolean(nodeId) && nodeId !== item.nodeId;
+    const prevNodeId = item.nodeId;
+    const aboutEdited = Boolean(about && (about.length !== had.size || about.some((t) => !had.has(`${t.kind}:${t.id}`))));
+    const nodeChanged = Boolean(nodeId) && nodeId !== prevNodeId;
     if (text !== item.text || nodeChanged) {
       const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen, nodeChanged ? nodeId : undefined));
       if (!r) return false;
@@ -52,7 +55,29 @@ export function useThinkingItems(p: AppCoreScope) {
       if (!r) return false;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
     }
-    toast.show({ intent: 'success', message: 'فکر به‌روز شد.' });
+    if (nodeChanged && nodeId) {
+      const id = item.id!;
+      const dest = labelOf(nodes, nodeId, 'بخش دیگر');
+      const otherEdited = text !== item.text || kind !== item.kind || aboutEdited;
+      toast.show({
+        intent: 'success',
+        message: otherEdited ? `فکر به‌روز شد و به «${dest}» رفت.` : `فکر به «${dest}» رفت.`,
+        duration: 10000,
+        action: {
+          label: 'واگرد',
+          onClick: () => {
+            void attempt(() => dataApi.reviseThought(wid, id, text, undefined, prevNodeId)).then((u) => {
+              if (u) {
+                patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => (t.id === id ? u.thought : t)) }));
+                toast.show({ intent: 'success', message: `برگشت به «${labelOf(nodes, prevNodeId, 'بخش قبلی')}».` });
+              }
+            });
+          },
+        },
+      });
+    } else {
+      toast.show({ intent: 'success', message: 'فکر به‌روز شد.' });
+    }
     return true;
   };
   const handleDeriveThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind): Promise<boolean> => {

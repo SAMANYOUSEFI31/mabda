@@ -54,8 +54,8 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
-          <Button variant="secondary" iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>
-          <Button variant="primary" iconStart={copied ? 'Check' : 'Copy'} disabled={!pack} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
+          <Button variant={copied ? 'primary' : 'secondary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>
+          <Button variant={copied ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!pack} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
         </>
       }
     >

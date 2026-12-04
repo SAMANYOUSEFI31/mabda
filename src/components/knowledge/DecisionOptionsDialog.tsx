@@ -59,7 +59,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
 
   return (
     <Dialog
-      open={p.open} onClose={p.onClose} size="xl" title={chosen ? 'چرا بقیه کنار رفتند؟' : 'گزینه‌های این تصمیم'}
+      open={p.open} onClose={busy ? undefined : p.onClose} dirty={Boolean(draft.trim()) || Object.values(reasons).some((v) => Boolean(v.trim()))} size="xl" title={chosen ? 'چرا بقیه کنار رفتند؟' : 'گزینه‌های این تصمیم'}
       description={chosen ? `«${chosen.title}» انتخاب می‌شود. برای هر گزینهٔ دیگر یک دلیل کوتاه بنویس؛ با تصمیم می‌ماند.` : question}
       footer={chosen
         ? <><Button variant="ghost" onClick={() => { setChosen(null); setTried(false); }}>برگشت</Button><Button variant="primary" loading={busy} onClick={() => { if (!ready) { setTried(true); return; } void confirm(); }}>انتخاب این گزینه</Button></>

@@ -1338,7 +1338,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {moveTo && <NodePickerField label="بخش" hint={moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId ? 'این مورد همین حالا در این بخش است؛ بخش دیگری انتخاب کن.' : undefined} nodes={p.nodes} value={moveTo.nodeId} onChange={(v) => setMoveTo({ ...moveTo, nodeId: v })} />}
       </Dialog>
 
-      <Dialog open={!!fromItems} onClose={() => setFromItems(null)} size="sm" title={`ساخت بخش از ${formatNumber(picked.length)} مورد`}
+      <Dialog open={!!fromItems} onClose={busy ? undefined : () => setFromItems(null)} dirty={Boolean(fromItems?.label.trim())} size="sm" title={`ساخت بخش از ${formatNumber(picked.length)} مورد`}
         description="متن موردها دست نمی‌خورد."
         footer={<><Button variant="ghost" data-cancel onClick={() => setFromItems(null)}>انصراف</Button><Button variant="primary" disabled={!fromItems?.label.trim() || picked.length === 0} loading={busy} onClick={async () => {
           if (!fromItems || !p.onSectionFromItems) return;
@@ -1357,7 +1357,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         )}
       </Dialog>
 
-      <Dialog open={!!newNote} onClose={() => setNewNote(null)} size="sm" title="یادداشت آزاد روی بوم"
+      <Dialog open={!!newNote} onClose={busy ? undefined : () => setNewNote(null)} dirty={Boolean(newNote?.content.trim())} size="sm" title="یادداشت آزاد روی بوم"
         footer={<><Button variant="ghost" data-cancel onClick={() => setNewNote(null)}>انصراف</Button><Button variant="primary" disabled={!newNote?.content.trim()} loading={busy} onClick={async () => { if (!newNote) return; setBusy(true); try { await p.onCreateNote({ content: newNote.content.trim(), x: newNote.x, y: newNote.y, nodeId: newNote.nodeId }); setNewNote(null); setLayout('free'); } finally { setBusy(false); } }}>ذخیره</Button></>}>
         {newNote && (
           <div className="flex flex-col gap-stack-md">

@@ -38,7 +38,12 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   const toast = useToast();
   const [packs, setPacks] = useState<PackRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState<{ id?: string; name: string; instruction: string; selection: PackSelection; kind?: RequestKind; template?: string } | null>(null);
+  type EditingPack = { id?: string; name: string; instruction: string; selection: PackSelection; kind?: RequestKind; template?: string };
+  const [editing, setEditing] = useState<EditingPack | null>(null);
+  const [initialSnap, setInitialSnap] = useState('');
+  const snapOf = (e: EditingPack) => JSON.stringify({ name: e.name.trim(), instruction: e.instruction.trim(), template: (e.template ?? '').trim(), nodeIds: [...e.selection.nodeIds].sort(), facets: [...e.selection.facets].sort(), statuses: [...e.selection.statuses].sort(), includeAssumptions: e.selection.includeAssumptions, withChildren: e.selection.withChildren });
+  const startEdit = (next: EditingPack) => { setInitialSnap(snapOf(next)); setEditing(next); };
+  const packDirty = editing !== null && snapOf(editing) !== initialSnap;
   const [busy, setBusy] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ markdown: string; tokens: number; counts: Record<string, number>; explain: Explain } | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -85,11 +90,11 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
 
   return (
     <Dialog
-      open onClose={onClose} size="xl" title="بسته‌های دانش"
+      open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" title="بسته‌های دانش"
       description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط حقیقت‌ها به‌عنوان حقیقت می‌روند؛ فرض‌ها جدا و با برچسب خودشان."
       footer={editing
-        ? <><Button variant="ghost" data-cancel onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
-        : <><Button variant="secondary" iconStart="Plus" onClick={() => setEditing({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
+        ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
+        : <><Button variant="secondary" iconStart="Plus" onClick={() => startEdit({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
     >
       {error && <Alert intent="danger">{error}</Alert>}
       {editing ? (
@@ -102,17 +107,26 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">برای کدام بخش‌ها؟ (هیچ‌کدام = کل درخت)</legend>
             <div className="grid grid-cols-1 gap-inline-xs">{flatten(nodes).map(({ node, depth }) => <Checkbox key={node.id} label={`${treeIndent(depth)}${node.label}`} checked={editing.selection.nodeIds.includes(node.id)} onChange={() => toggle('nodeIds', node.id)} />)}</div>
           </fieldset>
-          {facetNames.length > 0 && (
-            <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">فقط این بُعدها (هیچ‌کدام = همه)</legend>
-              <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
-            </fieldset>
-          )}
-          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از حقیقت‌ها، چه چیز دیگری بیاید؟</legend>
-            <Checkbox label="فرض‌هایی که رویشان کار می‌کنی (جدا، با برچسب «فرض»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
-            <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
-            <Checkbox label="قدیمی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
-          </fieldset>
           <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />
+          <ClosedSection
+            key={editing.id ?? 'new'}
+            title="بُعدها و موارد دیگر"
+            count={editing.selection.facets.length + editing.selection.statuses.length + (editing.selection.includeAssumptions ? 0 : 1)}
+            defaultOpen={editing.selection.facets.length > 0 || editing.selection.statuses.length > 0 || !editing.selection.includeAssumptions}
+          >
+            <div className="mt-stack-xs flex flex-col gap-stack-md">
+              {facetNames.length > 0 && (
+                <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">فقط این بُعدها (هیچ‌کدام = همه)</legend>
+                  <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
+                </fieldset>
+              )}
+              <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از حقیقت‌ها، چه چیز دیگری بیاید؟</legend>
+                <Checkbox label="فرض‌هایی که رویشان کار می‌کنی (جدا، با برچسب «فرض»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
+                <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
+                <Checkbox label="قدیمی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />
+              </fieldset>
+            </div>
+          </ClosedSection>
           {/* no paragraph of the rules here: the preview below says, item by item, what comes and why and what does not (ScopeExplain) */}
 
           </div>
@@ -160,7 +174,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                 <Button size="sm" variant="secondary" iconStart="Copy" loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>
                 {/* the same pack as the start of a request: there, open thoughts can go along with it («افزودن فکرهای باز») */}
                 {onRequest && <Button size="sm" variant="ghost" iconStart="PackageOpen" onClick={() => onRequest(p.id)}>درخواست</Button>}
-                <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditing({ id: p.id, name: p.name, instruction: p.instruction, selection: p.selection, kind: p.kind, template: p.template })}>ویرایش</Button>
+                <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => startEdit({ id: p.id, name: p.name, instruction: p.instruction, selection: p.selection, kind: p.kind, template: p.template })}>ویرایش</Button>
                 <Button size="sm" variant="ghost" iconStart="Printer" loading={busy === `p${p.id}`} onClick={() => print(p)}>نسخهٔ چاپی</Button>
                 <Button size="sm" variant="ghost" iconStart="Trash2" onClick={async () => { try { const r = await dataApi.deleteSavedPack(workspaceId, p.id); await load(); const gone = r.pack; toast.show({ intent: 'success', message: `بستهٔ «${p.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreSavedPack(workspaceId, gone).then(load); } } } : {}) }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره.' }); } }}>حذف</Button>
               </div>
