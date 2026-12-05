@@ -6,7 +6,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ContextObject, PackSelection, SavedPack, TreeNode } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { flatten } from '../../core/nodeTree';
+import { flatten, labelOf } from '../../core/nodeTree';
+import { coveredDescendants, togglePickedSection } from '../../core/packScope';
 import { KIND_LABEL } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
 import { Alert, Badge, Button, Checkbox, Dialog, EmptyState, Spinner, TextField, Textarea, formatNumber, useToast, wordCount } from '../../ui';
@@ -87,6 +88,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
   const toggle = <K extends 'nodeIds' | 'facets'>(key: K, v: string) => setEditing((e) => (e ? { ...e, selection: { ...e.selection, [key]: e.selection[key].includes(v) ? e.selection[key].filter((x) => x !== v) : [...e.selection[key], v] } } : e));
+  const coveredNodes = useMemo(() => (editing ? coveredDescendants(nodes, editing.selection.nodeIds, editing.selection.withChildren === true) : new Set<string>()), [nodes, editing]);
+  const hasSelectedKids = editing ? editing.selection.nodeIds.some((id) => nodes.some((n) => n.parentId === id)) : false;
 
   return (
     <Dialog
@@ -104,16 +107,42 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
           {editing.kind
             ? <TextField label={`درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با دانش همان روز ساخته می‌شود." />
             : <Textarea label="دستور کوتاه همراه بسته (اختیاری)" rows={2} value={editing.instruction} onChange={(e) => setEditing({ ...editing, instruction: e.target.value })} placeholder="مثلاً: فقط از همین بسته کار کن و اگر چیزی کم بود بپرس." />}
-          <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">برای کدام بخش‌ها؟ (هیچ‌کدام = کل درخت)</legend>
+          <fieldset className="flex flex-col gap-stack-xs">
+            <legend className="sr-only">برای کدام بخش‌ها؟</legend>
+            <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-xs">
+              <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs">
+                <span className="label text-text-default">برای کدام بخش‌ها؟</span>
+                <span className="body-sm text-text-subtle">
+                  {editing.selection.nodeIds.length === 0
+                    ? 'کل درخت'
+                    : editing.selection.nodeIds.length === 1
+                      ? labelOf(nodes, editing.selection.nodeIds[0], 'یک بخش')
+                      : `${formatNumber(editing.selection.nodeIds.length)} بخش انتخاب‌شده`}
+                </span>
+              </span>
+              {editing.selection.nodeIds.length > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => setEditing({ ...editing, selection: { ...editing.selection, nodeIds: [] } })}>کل درخت</Button>
+              )}
+            </div>
             <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm">
-              {flatten(nodes).map(({ node, depth }) => (
-                <div key={node.id} style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
-                  <Checkbox label={node.label} checked={editing.selection.nodeIds.includes(node.id)} onChange={() => toggle('nodeIds', node.id)} />
-                </div>
-              ))}
+              {flatten(nodes).map(({ node, depth }) => {
+                const direct = editing.selection.nodeIds.includes(node.id);
+                const viaParent = coveredNodes.has(node.id);
+                return (
+                  <div key={node.id} className="flex items-center justify-between gap-inline-xs" style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
+                    <Checkbox
+                      label={node.label}
+                      checked={direct || viaParent}
+                      disabled={viaParent}
+                      onChange={(e) => setEditing((cur) => (cur ? { ...cur, selection: { ...cur.selection, nodeIds: togglePickedSection(nodes, cur.selection.nodeIds, node.id, e.target.checked, cur.selection.withChildren === true) } } : cur))}
+                    />
+                    {viaParent && <span className="caption text-text-subtle">با بخش بالاتر</span>}
+                  </div>
+                );
+              })}
             </div>
           </fieldset>
-          <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />
+          {hasSelectedKids && <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />}
           <ClosedSection
             key={editing.id ?? 'new'}
             title="بُعدها و موارد دیگر"
@@ -148,7 +177,6 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                   <Badge icon={false}>{formatNumber(preview.explain.items.length)} مورد می‌آید</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(preview.explain.skipped.length)} نمی‌آید</Badge>
                 </div>
-                {preview.tokens > 6000 && <Alert intent="warning">بسته بلند است. بخش‌ها را کمتر کن یا «زیربخش‌ها» را بردار.</Alert>}
                 <ScopeExplain explain={preview.explain} onOpenObject={onOpenObject ? openObject : undefined} />
                 <ClosedSection title="متن دقیقی که کپی می‌شود">
                   <Textarea label="متن بسته (فقط‌خواندنی)" rows={10} readOnly value={preview.markdown} className="code bidi-plain" />
