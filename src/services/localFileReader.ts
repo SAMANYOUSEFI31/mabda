@@ -4,8 +4,8 @@ import type { PdfPiece } from '../core/pdfLayout';
 import { BROKEN_PDF_MESSAGE, brokenText } from '../core/textSanity';
 import { dataApi, DataApiError } from './dataApi';
 
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
-const SERVER_FALLBACK_MAX_BYTES = 8 * 1024 * 1024;
+const MAX_FILE_BYTES = 100 * 1024 * 1024;
+const SERVER_FALLBACK_MAX_BYTES = 20 * 1024 * 1024;
 const MAX_DOC_CHARS = 300_000;
 
 export class LocalFileError extends Error {
@@ -43,7 +43,7 @@ export async function readLocalFile(file: File, workspaceId?: string): Promise<s
   if (file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|heic|svg)$/.test(ext)) throw new LocalFileError('متن عکس این‌جا خوانده نمی‌شود.', true);
   if (ext === '.doc') throw new LocalFileError('فرمت قدیمی doc مستقیم خوانده نمی‌شود؛ فایل را در Word با پسوند docx ذخیره کن.', false);
   if (!['.txt', '.md', '.pdf', '.docx'].includes(ext)) throw new LocalFileError('فقط فایل‌های txt، md، pdf و docx پشتیبانی می‌شوند.', false);
-  if (file.size > MAX_FILE_BYTES) throw new LocalFileError('حجم فایل بیشتر از ۲۵ مگابایت است.', false);
+  if (file.size > MAX_FILE_BYTES) throw new LocalFileError('حجم فایل بیشتر از ۱۰۰ مگابایت است.', false);
   let raw = '';
   try {
     if (ext === '.txt' || ext === '.md') raw = await file.text();
