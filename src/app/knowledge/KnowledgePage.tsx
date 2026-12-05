@@ -72,7 +72,6 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                   ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }, { divider: true } as const] : []),
                   ...(managedEnabled ? [{ label: 'افزودن فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: focusNodeId ?? undefined, scoped: true }) }] : []),
                   // «یا حافظه» only while another tool's memory can really be read (the managed AI); otherwise the dialog is the document alone
-                  { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
                   ...(managedEnabled ? [{ label: 'حافظهٔ ابزار دیگر', icon: 'FolderInput' as const, onSelect: () => openMemory('memory') }] : []),
                   ...(data.files.length ? [{ label: `فایل‌ها (${formatNumber(data.files.length)})`, icon: 'Paperclip' as const, onSelect: () => setFilesOpen(true) }] : []),
                   // her own saved sections (§۵۳ ۱۱, §۵۹): a space's starting tree is chosen when it is made, not here
