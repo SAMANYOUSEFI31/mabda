@@ -116,11 +116,10 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
           <ul className="flex list-disc flex-col gap-stack-sm ps-inset-lg">
             {OWNER_ACCESS_POINTS.slice(1).map((t) => <li key={t} className="body">{t}</li>)}
           </ul>
-          <p className="body-sm text-text-subtle">جز صاحب مبدأ کسی نوشته‌هایت را نمی‌بیند، آزمون‌گرهای دیگر هم نه.</p>
           {consentError && <p role="alert" className="body-sm text-text-danger">{consentError}</p>}
           {/* consent can be declined: a wrong link or a shared device must not leave her with only «ادامه بده» */}
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <Button variant="primary" loading={consenting} onClick={() => void accept()}>{consentError ? 'دوباره' : 'فهمیدم، ادامه بده'}</Button>
+            <Button variant="primary" loading={consenting} onClick={() => void accept()}>{consentError ? 'دوباره' : 'شروع کار'}</Button>
             <Button variant="ghost" iconStart="LogOut" onClick={() => void signOut()}>خروج</Button>
           </div>
         </main>
