@@ -15,6 +15,7 @@ import { Badge, Button, StatusBadge, TextBody, TypeBadge, formatNumber, Caution 
 import { Closed as DetailSection, InfluencePanel } from '../knowledge/InfluencePanel';
 import { provenanceOf } from '../../core/provenance';
 import type { Note } from '../../types';
+import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { ProvenanceList } from '../knowledge/ProvenanceList';
 import { EDGE_STYLE } from './CanvasEdges';
 
@@ -41,6 +42,7 @@ interface Props {
   placed: boolean;
   /** for «منشأ» */
   notes?: Note[];
+  thoughts?: NoteThinkingItem[];
   /** «دور این مورد» (the truth canvas) */
   onLineage?: (objectId: string) => void;
   onOpenNote?: (noteId: string, nodeId: string) => void;
@@ -153,9 +155,11 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="title-3 text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد</p></div>
   );
   if (item.kind === 'note') {
-    const rawNote = (item.noteId ? p.notes?.find((n) => n.id === item.noteId)?.content : undefined) ?? item.summary ?? item.label;
+    const fromNote = item.noteId ? p.notes?.find((n) => n.id === item.noteId)?.content : undefined;
+    const fromThought = !fromNote && item.thoughtId ? p.thoughts?.find((t) => (t.id ?? t.key) === item.thoughtId)?.text : undefined;
+    const rawNote = fromNote ?? fromThought ?? item.summary ?? item.label;
     const cleanNote = rawNote
-      .replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/i, '')
+      .replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/gim, '')
       .split(/\r?\n/).map((l) => l.replace(/\\[ \t]*$/, '')).join('\n').trim();
     return (
       <div className="flex flex-col gap-stack-sm">

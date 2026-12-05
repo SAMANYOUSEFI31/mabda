@@ -169,7 +169,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
                 </span>
               )}
             </span>}
-            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} flex-1 whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{markdownPlain((p.lod === 'near' ? (item.summary ?? item.label) : item.label).replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/i, '').replace(/\\(?:\s+|$)/g, ' '))}</p>
+            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} flex-1 whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{markdownPlain((p.lod === 'near' ? (item.summary ?? item.label) : item.label).replace(/(?:^|\n)\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/gi, ' ').replace(/\\(?:\s+|$)/g, ' '))}</p>
           </>
         )}
       </div>
