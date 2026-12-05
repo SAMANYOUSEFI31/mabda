@@ -112,7 +112,7 @@ export const isPendingRelation = (r: { sourceId: string; targetId: string }, byI
   return bad(r.sourceId) || bad(r.targetId);
 };
 
-import { badges, extract } from './sceneParts';
+import { badges, extract, noteCardLabel } from './sceneParts';
 import { buildOverviewScene } from './swimlane';
 import { buildLineageScene } from './lineage';
 
@@ -129,7 +129,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   for (const i of input.canvas.free) {
     if (i.itemRef.startsWith('note:')) {
       const note = input.notes.find((n) => `note:${n.id}` === i.itemRef);
-      if (note) items.push({ id: i.itemRef, kind: 'note', label: note.content.split('\n')[0].slice(0, 80), summary: extract(note.content, 400), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H, noteId: note.id, nodeId: note.nodeId });
+      if (note) items.push({ id: i.itemRef, kind: 'note', label: noteCardLabel(note.content), summary: extract(note.content, 400), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H, noteId: note.id, nodeId: note.nodeId });
     } else if (i.itemRef.startsWith('obj:')) {
       const o = byId.get(i.itemRef.slice(4));
       if (o && (!opts.onlyReview || input.reviewIds.has(o.id) || o.status === 'Needs Review')) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now) });
@@ -156,11 +156,11 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
     const liveNotes = new Set(input.notes.map((n) => n.id));
     for (const n of input.notes) {
       if (placedNote.has(n.id) || placedNoteIds.has(n.id) || !noteIdsWithOpen.has(n.id)) continue;
-      loose.push({ id: `note:${n.id}`, kind: 'note', label: n.content.split('\n')[0].slice(0, 80), summary: extract(n.content, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, noteId: n.id, nodeId: n.nodeId, unplaced: true });
+      loose.push({ id: `note:${n.id}`, kind: 'note', label: noteCardLabel(n.content), summary: extract(n.content, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, noteId: n.id, nodeId: n.nodeId, unplaced: true });
     }
     for (const t of open) {
       if (t.noteId && liveNotes.has(t.noteId)) continue;
-      loose.push({ id: `thought:${t.id ?? t.key}`, kind: 'note', label: t.text.split('\n')[0].slice(0, 80), summary: extract(t.text, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, thoughtId: t.id ?? t.key, nodeId: t.nodeId, unplaced: true });
+      loose.push({ id: `thought:${t.id ?? t.key}`, kind: 'note', label: noteCardLabel(t.text), summary: extract(t.text, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, thoughtId: t.id ?? t.key, nodeId: t.nodeId, unplaced: true });
     }
     if (loose.length) {
       const x0 = items.length ? Math.max(...items.map((i) => i.x + i.w)) + 80 : 40;
