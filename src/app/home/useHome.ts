@@ -4,6 +4,7 @@
  */
 
 import { tehranDayPlus } from '../../core/tehranDate';
+import { formatJalaliDate } from '../../ui';
 import { isExpired } from '../../core/validity';
 import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
@@ -122,7 +123,18 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
       const o = (data?.objects ?? []).find((x) => x.id === id); if (!o) return false;
       const m = metrics.find((x) => x.id === o.record?.metricExpectation?.metricId);
       const days = tooEarlyWaitDays({ cadence: m?.cadence, decidedAt: lastLookAt(o, data?.changes ?? []), reviewOn: o.record?.reviewOn });
-      return !!(await handlePatchObject(id, { record: { ...(o.record ?? {}), reviewOn: plusDays(days) }, reason: 'نگاه به عقب: هنوز زود است' }));
+      const prevRecord = o.record;
+      const nextDate = plusDays(days);
+      const ok = !!(await handlePatchObject(id, { record: { ...(prevRecord ?? {}), reviewOn: nextDate }, reason: 'نگاه به عقب: هنوز زود است' }));
+      if (ok) {
+        toast.show({
+          intent: 'info',
+          message: `هنوز زود است: بازبینی بعدی ${formatJalaliDate(nextDate)}.`,
+          duration: 10000,
+          action: { label: 'واگرد', onClick: () => void handlePatchObject(id, { record: prevRecord ?? {}, reason: 'واگرد: هنوز زود است' }) },
+        });
+      }
+      return ok;
     },
     onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict) => {
       const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict));
