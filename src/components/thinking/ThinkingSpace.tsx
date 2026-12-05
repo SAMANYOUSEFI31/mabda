@@ -261,6 +261,12 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                 <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
               </div>
               {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
+              {o.draft!.title && o.draft!.title !== o.title && (
+                <div className="flex flex-col gap-stack-xs">
+                  <span className="label-sm text-text-subtle">تغییر عنوان</span>
+                  <BeforeAfter before={o.title} after={o.draft!.title} />
+                </div>
+              )}
               <BeforeAfter before={o.content} after={o.draft!.content} />
               {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
               <div className="flex flex-wrap gap-inline-sm">
