@@ -60,7 +60,8 @@ try {
     const api = (p) => call('GET', `/workspaces/${wid}${p}`);
 
     step(`[${width}] open «بسته‌های دانش» and start a pack for «پاسخ به مشتری»: the sections of «پشتیبانی» and «اشتراک ماهانه»`);
-    await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click();
+    await nav('حقیقت', 'حقیقت');
+    await page.getByRole('button', { name: 'کارهای دیگر حقیقت', exact: true }).first().click();
     await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
     await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
     const dlg = page.getByRole('dialog');
