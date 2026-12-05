@@ -27,7 +27,7 @@ let workerConfigured = false;
 async function readPdfLocally(buf: ArrayBuffer): Promise<string> {
   const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const gwo = (pdfjs as unknown as { GlobalWorkerOptions?: { workerSrc?: string } }).GlobalWorkerOptions;
-  if (gwo && !workerConfigured) { gwo.workerSrc = '/vendor/pdfjs/pdf.worker.mjs'; workerConfigured = true; }
+  if (gwo && !workerConfigured) { const b = (import.meta as { env?: Record<string, string> }).env?.VITE_MABDA_BUILD; gwo.workerSrc = b ? `/vendor/pdfjs/pdf.worker.mjs?v=${encodeURIComponent(b)}` : '/vendor/pdfjs/pdf.worker.mjs'; workerConfigured = true; }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(buf), cMapUrl: '/vendor/pdfjs/cmaps/', cMapPacked: true, standardFontDataUrl: '/vendor/pdfjs/standard_fonts/', isEvalSupported: false, useSystemFonts: false, verbosity: 0 }).promise;
   try {
     const pages: PdfPiece[][] = [];

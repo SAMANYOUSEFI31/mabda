@@ -423,8 +423,8 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await page.waitForFunction(() => [...document.querySelectorAll('[role=dialog] textarea[readonly]')].some((t) => t.value.includes('تخفیف پاییز')));
   await shoot('dialog-request'); await closeDialog();
   // «بسته‌های دانش»: a pack being built, with the live preview (what comes, from where, what did not and why)
-  await goTab(TABS[0]);
-  await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
+  await goTab(TABS[1]);
+  await page.getByRole('button', { name: 'کارهای دیگر حقیقت', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
   await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
   await page.getByRole('dialog').getByLabel('نام بسته').fill('پاسخ به مشتری');
   await page.getByRole('dialog').getByRole('checkbox', { name: /^[\u2003– ]*پشتیبانی و پس از فروش$/ }).evaluate((n) => n.click());

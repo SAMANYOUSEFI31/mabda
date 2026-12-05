@@ -79,7 +79,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
                   <ListItem
                     key={p.id}
                     title={p.name}
-                    description={whoLine(p) + (p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'آگاهی از دسترسی تو را پذیرفته' : 'هنوز آگاهی را نپذیرفته'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`)}
+                    description={whoLine(p) + (p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'خوش‌آمد آزمایشی را دیده' : 'هنوز وارد برنامه نشده'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`)}
                     trailing={(
                       <span className="flex flex-wrap gap-inline-xs">
                         <Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void replace(p)}>لینک تازه</Button>

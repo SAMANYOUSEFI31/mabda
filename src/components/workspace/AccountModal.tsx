@@ -41,9 +41,9 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
   // who else can read it is said as it is: a tester's data is open to the owner (the notice she accepted), so «فقط با ورود خودت»
   // was not true for her; and no text of hers is sent anywhere by itself (Clarity hides what she writes; AI is off)
   const { session, update } = useSession();
-  const who = session?.user?.role === 'tester'
-    ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و جز تو، صاحب مبدأ هم می‌تواند ببیندشان.'
-    : session?.mode === 'invite' ? 'نوشته‌هایت روی سرور مبدأ می‌ماند و فقط با ورود خودت دیده می‌شود.' : 'نوشته‌هایت روی همین سرور مبدأ می‌ماند.';
+  const who = session?.mode === 'invite'
+    ? 'نوشته‌هایت در حساب اختصاصی خودت نگهداری می‌شود و فقط با ورود خودت دیده می‌شود.'
+    : 'نوشته‌هایت روی همین دستگاه نگهداری می‌شود.';
   const closeAll = () => { setConfirm(null); onClose(); };
 
   return (
@@ -97,13 +97,13 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
       <DangerDialog
         open={isOpen && confirm === 'workspace'} onClose={() => setConfirm(null)} title={`حذف دائمی «${currentWorkspace.name}»`}
-        description="همه‌چیز این فضا برای همیشه پاک می‌شود و برنمی‌گردد. فضاهای دیگرت دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن. نسخهٔ پشتیبان سرور تا ۱۴ روز می‌ماند و بعد خودبه‌خود پاک می‌شود؛ اگر صاحب مبدأ نسخه‌ای جدا گرفته باشد، پاک کردنش با خود اوست."
+        description="همه‌چیز این فضا برای همیشه پاک می‌شود و برنمی‌گردد. فضاهای دیگرت دست نمی‌خورند. اگر فقط می‌خواهی کنار برود، «بایگانی» را بزن."
         confirmLabel="حذف دائمی فضا" typed={currentWorkspace.isDemo ? undefined : { phrase: currentWorkspace.name, label: 'نام فضا' }} ack="می‌دانم که این کار برنمی‌گردد"
         onConfirm={async () => { await onDeleteWorkspace(); closeAll(); }}
       />
       <DangerDialog
         open={isOpen && confirm === 'everything'} onClose={() => setConfirm(null)} title="حذف همهٔ داده‌ها"
-        description="همهٔ فضاهایت و هرچه در آن‌هاست برای همیشه پاک می‌شود و برنمی‌گردد؛ بعد از آن برنامه خالی شروع می‌شود. اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر. نسخهٔ پشتیبان سرور تا ۱۴ روز می‌ماند و بعد خودبه‌خود پاک می‌شود؛ اگر صاحب مبدأ نسخه‌ای جدا گرفته باشد، پاک کردنش با خود اوست."
+        description="همهٔ فضاهایت و هرچه در آن‌هاست برای همیشه پاک می‌شود و برنمی‌گردد؛ بعد از آن برنامه خالی شروع می‌شود. اگر نسخه‌ای می‌خواهی، اول از هر فضا پشتیبان بگیر."
         confirmLabel="حذف همهٔ داده‌ها" typed={{ phrase: WIPE_WORDS, label: 'عبارت تأیید' }}
         onConfirm={async () => { await onDeleteEverything(); closeAll(); }}
       />
