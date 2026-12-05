@@ -198,6 +198,9 @@ function balancedPair(s: string, o: string, c: string): boolean {
 
 export function fixMirroredBrackets(line: string): string {
   if (!RTL.test(line)) return line;
+  line = line
+    .replace(/(^|[\s\u200C])\)(\s*[A-Za-z][^()\n]{0,60}?)\)/g, (_m, lead: string, inner: string) => `${lead}(${inner.trim()})`)
+    .replace(/(^|[\s\u200C])\((\s*[A-Za-z][^()\n]{0,60}?)\(/g, (_m, lead: string, inner: string) => `${lead}(${inner.trim()})`);
   let chars = [...line];
   for (const [o, c] of [['(', ')'], ['[', ']'], ['{', '}'], ['«', '»']] as const) {
     if (!chars.includes(o) || !chars.includes(c)) continue;

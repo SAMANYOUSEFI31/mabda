@@ -56,6 +56,8 @@ test('brokenText: only what cannot be real writing', () => {
   assert.equal(fixMirroredBrackets('گزارش مطالعهٔ پیش از خواب )استثنای اختیاری('), 'گزارش مطالعهٔ پیش از خواب (استثنای اختیاری)');
   assert.equal(fixMirroredBrackets('گزارش )اول( و )دوم('), 'گزارش (اول) و (دوم)');
   assert.equal(fixMirroredBrackets('۱) مورد اول (توضیح)'), '۱) مورد اول (توضیح)');
+  assert.equal(fixMirroredBrackets('تحلیل درونی )Internal) تحلیل بیرونی ) External)'), 'تحلیل درونی (Internal) تحلیل بیرونی (External)');
+  assert.equal(fixMirroredBrackets('١. نقاط قوت )Strengths)'), '١. نقاط قوت (Strengths)');
 });
 
 test('readLine: right-to-left pieces in visual order → reading order; an English run keeps its own order', () => {

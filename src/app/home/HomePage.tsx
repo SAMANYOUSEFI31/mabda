@@ -93,14 +93,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
             title="خانه" context={currentWorkspace.name}
             moreLabel="بیشتر"
             actions={started ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
-            more={[
-              { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
-              ...(workspaceContexts.length > 0 ? [
-                { label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) },
-                { divider: true as const },
-                { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows' as const, onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
-              ] : []),
-            ]}
+            more={workspaceContexts.length > 0 ? [
+              { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows' as const, onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
+            ] : []}
           />
           {pendingExternalWorkspace === wid && <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default p-inset-md">
             <p className="body-sm text-text-subtle">درخواست را کپی کردی؛ اگر جوابش آماده است، متن را اینجا وارد کن.</p>

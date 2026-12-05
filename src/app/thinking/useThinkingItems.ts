@@ -133,13 +133,20 @@ export function useThinkingItems(p: AppCoreScope) {
     return true;
   };
   const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string): Promise<boolean> => {
+    const prevReviewBy = (data?.thoughts ?? []).find((t) => t.id === thoughtId)?.reviewBy ?? null;
     const r = await attempt(() => dataApi.reviewAssumption(wid, thoughtId, { verdict, ...(note?.trim() ? { note: note.trim() } : {}) }));
     if (!r) return false;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts, changes: r.changes, stale: r.stale }));
-    toast.show({ intent: 'success', message: verdict === 'right'
-      ? 'درست بود: حالا در «حقیقت» است.'
-      : verdict === 'wrong' ? 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.'
-      : `هنوز زود است: بازبینی بعدی ${r.thought.reviewBy ? formatJalaliDate(r.thought.reviewBy) : 'بعداً'}.` });
+    if (verdict === 'later') {
+      toast.show({
+        intent: 'info',
+        message: `هنوز زود است: بازبینی بعدی ${r.thought.reviewBy ? formatJalaliDate(r.thought.reviewBy) : 'بعداً'}.`,
+        duration: 10000,
+        action: { label: 'واگرد', onClick: () => void handleAssumptionWork(thoughtId, { reviewBy: prevReviewBy }) },
+      });
+    } else {
+      toast.show({ intent: 'success', message: verdict === 'right' ? 'درست بود: حالا در «حقیقت» است.' : 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.' });
+    }
     return true;
   };
   // due: assumptions to look at again, decisions that ask «نتیجه چه شد؟»

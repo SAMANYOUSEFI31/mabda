@@ -544,6 +544,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <p className="body-sm text-text-default">{/* the notice sits ABOVE the editor (§۴۹): «زیر» is where the text is */}
                 {onDraft ? 'زیر این کادر پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : textChanged ? 'متن فعلی را زیر این کادر عوض کرده‌ای؛ با ذخیره، همان جای این پیش‌نویس را می‌گیرد.' : 'زیر این کادر متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس در برابرش:'}</p>
               {/* once she edits the draft the editor IS the draft: the before/after would show a text she is already changing */}
+              {!onDraft && object.draft.title && object.draft.title !== object.title && (
+                <div className="flex flex-col gap-stack-xs">
+                  <span className="label-sm text-text-subtle">تغییر عنوان</span>
+                  <BeforeAfter before={object.title} after={object.draft.title} />
+                </div>
+              )}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
                 {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={async () => { if (await onApproveDraft(object.id)) onClose(); }}>جایگزینی</Button>}

@@ -7,7 +7,6 @@ import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
-import { useAiStatus } from '../../services/aiStatus';
 import { SOURCE_FA } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import type { ContextObject, Contradiction, ObjectSource, TreeNode } from '../../types';
@@ -23,9 +22,9 @@ interface Props {
   onReplace: (obj: ContextObject, replacesId: string, reason?: string) => void;
   onEdit: (obj: ContextObject) => void;
   onReject: (obj: ContextObject, reason?: string) => void;
-  onOpenImport: () => void;
-  onOpenPack: () => void;
-  onOpenMemory: () => void;
+  onOpenImport?: () => void;
+  onOpenPack?: () => void;
+  onOpenMemory?: () => void;
   /** the caller already ordered them (upper section first): keep that order instead of newest-first */
   keepOrder?: boolean;
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
@@ -41,7 +40,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, onOpenImport, onOpenPack, onOpenMemory, keepOrder, hints, nested, context, conflicts }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, context, conflicts }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -49,7 +48,6 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   const label = (id: string) => labelOf(nodes, id, id);
   const [reasons, setReasons] = useState<Record<string, string | undefined>>({}); // undefined = field closed
   const reasonOf = (id: string) => reasons[id]?.trim() || undefined;
-  const { managedEnabled } = useAiStatus();
   // a proposal that is decided does not vanish: an approved one shows its dot settling into «حقیقت», then the row fades and its
   // gap closes (motion.md «تأیید: پیشنهاد ← حقیقت»); a rejected one just fades and closes. The list never jumps.
   // (which ones were approved is remembered here: the parent may pass only the proposals, so the approved one is no longer in it)
@@ -59,27 +57,11 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   const accept = (o: ContextObject, reason?: string) => { accepted.current.add(o.id); onAccept(o, reason); };
   const reject = (o: ContextObject, reason?: string) => { accepted.current.delete(o.id); onReject(o, reason); };
   const replace = (o: ContextObject, replacesId: string, reason?: string) => { accepted.current.add(o.id); onReplace(o, replacesId, reason); };
-  // tools used now and then sit under one quiet trigger; the inbox itself is the content (thinking page stays calm)
-  const actions = (
-    <Menu
-      label="آوردن یا بردن دانش"
-      align="end"
-      className="shrink-0"
-      trigger={<Button variant="ghost" size="sm" iconEnd="ChevronDown">آوردن یا بردن دانش</Button>}
-      items={[
-        { label: 'کپی کل دانش', icon: 'Copy', onSelect: onOpenPack },
-        { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: onOpenImport },
-        ...(managedEnabled ? [{ label: 'حافظهٔ ابزار دیگر', icon: 'FolderInput' as const, onSelect: onOpenMemory }] : []),
-      ]}
-    />
-  );
-
-  // nothing waiting: one sentence and the ways to bring AI suggestions in — no big empty card
+  // nothing waiting: one quiet line
   if (rows.length === 0) {
     return (
       <Card padding="md" id="proposal-inbox" className="flex flex-col justify-between gap-inline-md md:flex-row md:items-center" aria-label="صندوق پیشنهادها">
         <p className="body text-text-subtle">پیشنهادی منتظر تو نیست. هرچه وارد کنی، تا تأییدش نکنی این‌جا می‌ماند.</p>
-        {actions}
       </Card>
     );
   }
@@ -95,7 +77,6 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
           <p className="body-sm text-text-subtle">تا تأییدشان نکنی، حقیقت نمی‌شوند و در هیچ خروجی به کار نمی‌روند.</p>
         </div>
-        <span className={`mb-lead ${nested ? 'headline' : 'title-3'}`}>{actions}</span>
       </div>
 
       <ul className="flex flex-col gap-stack-md">
