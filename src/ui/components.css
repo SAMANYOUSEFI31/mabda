@@ -239,7 +239,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a table that fits (data-fit, measured in Table): clip, not a scroller, so its column names stay under the app's bars on a long table */
 .mb-table-wrap[data-fit]{overflow-x:clip}
 .mb-table-wrap[data-fit] thead th{position:sticky;inset-block-start:calc(var(--sticky-top,0px) + var(--sticky-secondary,0px));z-index:var(--layer-raised);box-shadow:0 var(--border-width-thin) 0 var(--border-default);transition:inset-block-start var(--duration-base) var(--ease-standard)}
-.mb-table td{padding:var(--inset-md) var(--inset-lg);border-block-end:var(--border-width-thin) solid var(--border-subtle)}
+.mb-table td{padding:var(--inset-md) var(--inset-lg);border-block-end:var(--border-width-thin) solid var(--border-subtle);word-break:normal;overflow-wrap:normal}
 .mb-table tbody tr:last-child td{border-block-end:0}
 .mb-table tbody tr.is-clickable{cursor:pointer}
 @media (hover:hover){.mb-table tbody tr.is-clickable:hover{background:var(--interaction-hover)}}
