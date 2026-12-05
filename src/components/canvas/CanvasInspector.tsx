@@ -152,9 +152,19 @@ export const CanvasInspector: React.FC<Props> = (p) => {
   if (item.kind === 'node') return (
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="title-3 text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد</p></div>
   );
-  if (item.kind === 'note') return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">یادداشت آزاد</span><p className="body whitespace-pre-wrap text-text-default">{item.summary}</p><p className="body-sm text-text-subtle">فقط روی بوم؛ در خروجی‌ها نمی‌آید.</p></div>
-  );
+  if (item.kind === 'note') {
+    const rawNote = (item.noteId ? p.notes?.find((n) => n.id === item.noteId)?.content : undefined) ?? item.summary ?? item.label;
+    const cleanNote = rawNote
+      .replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/i, '')
+      .split(/\r?\n/).map((l) => l.replace(/\\[ \t]*$/, '')).join('\n').trim();
+    return (
+      <div className="flex flex-col gap-stack-sm">
+        <span className="label-sm text-text-subtle">یادداشت آزاد</span>
+        <TextBody text={cleanNote} />
+        <p className="body-sm text-text-subtle">فقط روی بوم؛ در خروجی‌ها نمی‌آید.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>به‌روز نیست</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'دانش عوض شود، دیگر به‌روز نیست.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
   );

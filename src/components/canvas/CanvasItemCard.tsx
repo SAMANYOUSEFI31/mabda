@@ -7,6 +7,7 @@ import React from 'react';
 import type { SceneItem } from '../../core/canvasScene';
 import type { Lod } from '../../core/canvasLod';
 import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
+import { markdownPlain } from '../../core/markdownPlain';
 import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 
 /** «رنگ بر اساس بُعد»: a group is told by a quiet wash from the six space colours (color.md «رنگ فضا»), never by a status colour
@@ -168,7 +169,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
                 </span>
               )}
             </span>}
-            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} flex-1 whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{p.lod === 'near' ? item.summary : item.label}</p>
+            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} flex-1 whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{markdownPlain((p.lod === 'near' ? (item.summary ?? item.label) : item.label).replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/i, '').replace(/\\\s*(?=\n|$)/g, ''))}</p>
           </>
         )}
       </div>

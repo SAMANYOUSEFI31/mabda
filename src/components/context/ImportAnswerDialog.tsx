@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { labelOf } from '../../core/nodeTree';
+import { defaultNodeId, labelOf } from '../../core/nodeTree';
 import type { ContextObject, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
@@ -75,7 +75,7 @@ const NEW_SECTION = '__new_section__';
 const LONG_DOC_CHARS = 800;
 const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
-type ReviewBlock = ParsedBlock & { done?: string; asOutput?: boolean };
+type ReviewBlock = ParsedBlock & { done?: string; asOutput?: boolean; titleEdited?: boolean };
 
 /**
  * Two-step import («۱. چسباندن متن → ۲. مرور و ثبت موردها»):
@@ -191,7 +191,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (!nextMd) { setBlockError(editingBlock.id, 'متن نمی‌تواند خالی باشد.'); return; }
     clearBlockError(editingBlock.id);
     setBeforeMerge(null);
-    setBlocks((bs) => bs.map((b) => (b.id === editingBlock.id ? { ...b, title: nextTitle || b.title, markdown: nextMd } : b)));
+    setBlocks((bs) => bs.map((b) => (b.id === editingBlock.id ? { ...b, title: nextTitle || b.title, markdown: nextMd, ...(nextTitle && nextTitle !== b.title ? { titleEdited: true } : {}) } : b)));
     setEditingBlock(null);
   };
 
@@ -223,6 +223,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const mark = (id: string, done: string, asOutput = false) => { setBeforeMerge(null); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, asOutput } : b))); };
   const at = () => new Date().toISOString();
   const titleOf = (id?: string) => objects.find((o) => o.id === id)?.title ?? '';
+  const defaultSectionLabel = labelOf(nodes, defaultNodeId(nodes), '');
 
   // «درخواست دوباره» of an output: the answer UPDATES that output once; any further output is saved as its own
   const [replaced, setReplaced] = useState(false);
@@ -269,7 +270,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (c.action === 'update' && tid && onUpdateDraft) {
       const existing = objects.find((o) => o.id === tid);
       if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'دانشی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
-      const ok = await onUpdateDraft(tid, { title: b.title || existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
+      const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «فکر» تأییدش کن`);
       return ok;
     }
@@ -500,7 +501,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                           value={c.nodeId}
                           onChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } })); }}
                           onCreate={onCreateSection}
-                          extra={[{ value: '', label: 'بدون بخش مشخص' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
+                          extra={[{ value: '', label: defaultSectionLabel ? `بخش پیش‌فرض (${defaultSectionLabel})` : 'بخش پیش‌فرض' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
                         />
                       )}
                       {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
