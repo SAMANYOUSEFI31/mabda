@@ -35,6 +35,27 @@ export function scopeSeeds(nodes: TreeNode[], nodeIds: string[] | undefined, wit
   return { seeds, picked, whole: false, withChildren };
 }
 
+/** descendants already included via a picked ancestor when `withChildren` is on (never the picked node itself) */
+export function coveredDescendants(nodes: TreeNode[], picked: string[], withChildren: boolean): Set<string> {
+  if (!withChildren || !picked.length) return new Set();
+  const pickedSet = new Set(picked);
+  const out = new Set<string>();
+  for (const id of picked) {
+    for (const sub of subtreeIds(nodes, id)) {
+      if (sub !== id && !pickedSet.has(sub)) out.add(sub);
+    }
+  }
+  return out;
+}
+
+/** toggle one section in a pack/request scope; with `withChildren` on, picking a parent drops its already-picked descendants */
+export function togglePickedSection(nodes: TreeNode[], picked: string[], id: string, on: boolean, withChildren: boolean): string[] {
+  if (!on) return picked.filter((x) => x !== id);
+  const drop = withChildren ? new Set(subtreeIds(nodes, id).filter((sub) => sub !== id)) : null;
+  const base = drop ? picked.filter((x) => !drop.has(x)) : picked;
+  return base.includes(id) ? base : [...base, id];
+}
+
 export interface Standing {
   origin: Origin;
   fromNodeId: string;

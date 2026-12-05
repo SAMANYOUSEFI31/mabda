@@ -111,7 +111,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
             <div className="flex flex-wrap items-center gap-inline-sm">
               <input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx,.doc" className="sr-only" aria-label="انتخاب فایل سند" tabIndex={-1} onChange={(e) => { setFile(e.target.files?.[0] ?? null); setDocName(''); setError(null); }} />
               <Button variant="secondary" iconStart="Upload" onClick={() => fileInput.current?.click()}>انتخاب فایل</Button>
-              <span className="body-sm text-text-subtle">{file ? file.name : 'txt، md، docx یا pdf متنی، تا ۲۵ مگابایت'}</span>
+              <span className="body-sm text-text-subtle">{file ? file.name : 'txt، md، docx یا pdf متنی، تا ۱۰۰ مگابایت'}</span>
               {file && <Button size="sm" variant="ghost" onClick={() => { setFile(null); if (fileInput.current) fileInput.current.value = ''; }}>برداشتن فایل</Button>}
             </div>
             <Textarea pasteShape="keep" label={file ? 'یا متن را بچسبان (با فایل انتخاب‌شده کاری ندارد)' : 'یا متن را بچسبان'} rows={9} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)} error={need === 'source' && !file && !text.trim() ? 'یک فایل انتخاب کن یا متنی اینجا بچسبان.' : undefined} hint="متن بی‌تیتر و نامرتب هم درست وارد می‌شود." />

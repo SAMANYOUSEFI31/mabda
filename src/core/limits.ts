@@ -29,7 +29,7 @@ export const LIMITS: Limits = {
   /** focused-chat turns per day before chat quietly moves to the lightest model (never blocked) */
   chatPerDay: 140,
   /** characters of one pasted answer from another tool («وارد کردن متن»): one request, not a running total */
-  importTextChars: 200_000,
+  importTextChars: 300_000,
 };
 
 export interface Meter {

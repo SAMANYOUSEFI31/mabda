@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContextPack } from './contextPack';
 import { buildAiRequest, explainOfRequest } from './aiRequest';
-import { fromText, leftWhy, reachSentence, relationOf, scopeSeeds, standingOver } from './packScope';
+import { coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeSeeds, standingOver, togglePickedSection } from './packScope';
 import { groupItems, groupLeft } from './scopeExplain';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 
@@ -174,4 +174,12 @@ test('a saved request without a line keeps the line she typed, and clears only t
   assert.equal(requestAfterPack('نوشتهٔ من', null, undefined), 'نوشتهٔ من');
   assert.equal(requestAfterPack('قالب قبلی', 'قالب قبلی', '  '), '');
   assert.equal(requestAfterPack('قالب قبلی، ویرایش‌شده', 'قالب قبلی', ''), 'قالب قبلی، ویرایش‌شده');
+});
+
+test('coveredDescendants and togglePickedSection reflect sub-section inheritance cleanly', () => {
+  assert.deepEqual([...coveredDescendants(nodes, ['prod'], true)].sort(), ['offer', 'work']);
+  assert.deepEqual([...coveredDescendants(nodes, ['prod'], false)], []);
+  assert.deepEqual([...coveredDescendants(nodes, [], true)], []);
+  assert.deepEqual(togglePickedSection(nodes, ['offer'], 'prod', true, true), ['prod']);
+  assert.deepEqual(togglePickedSection(nodes, ['prod'], 'prod', false, true), []);
 });

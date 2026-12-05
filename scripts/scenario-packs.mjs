@@ -64,7 +64,7 @@ try {
     await page.getByLabel('دستور کوتاه همراه بسته (اختیاری)').fill('فقط از همین بسته کار کن.');
     await page.getByRole('button', { name: 'ذخیرهٔ بسته' }).click();
     await page.getByText('برای متن تبلیغ').first().waitFor();
-    await page.getByText(/توکن/).first().waitFor();
+    await page.getByText(/واژه/).first().waitFor();
     await shot('2-pack');
     await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).first().click();
     await page.getByText(/کپی شد/).first().waitFor();

@@ -8,7 +8,8 @@ import type { ChatMessage, ChatSession, ContentBlock, GenerationResult, TreeNode
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
 import { flatten , labelOf } from '../../core/nodeTree';
-import { addableThoughts, requestAfterPack } from '../../core/packScope';
+import { addableThoughts, coveredDescendants, requestAfterPack, togglePickedSection } from '../../core/packScope';
+import { MAX_TOKEN_BUDGET } from '../../core/aiRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { track } from '../../services/usage';
 import { asAiError, streamChat } from '../../services/apiClient';
@@ -108,7 +109,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const openThoughts = addableThoughts(thoughts, nodes, scopes, withChildren, thoughtIds);
   const toggleThought = (id: string, on: boolean) => setThoughtIds((ids) => (on ? (ids.includes(id) ? ids : [...ids, id]) : ids.filter((x) => x !== id)));
   const requestScope = { scopeNodeIds: scopes, withChildren, ...(facets.length ? { facets } : {}) };
-  const toggleScope = (id: string, on: boolean) => { setScopes((s) => (on ? [...s, id] : s.filter((x) => x !== id))); setExtraIds([]); };
+  const coveredScopes = useMemo(() => coveredDescendants(nodes, scopes, withChildren), [nodes, scopes, withChildren]);
+  const toggleScope = (id: string, on: boolean) => { setScopes((s) => togglePickedSection(nodes, s, id, on, withChildren)); setExtraIds([]); };
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
   const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; instruction?: string; selection: { nodeIds: string[]; withChildren?: boolean; facets?: string[] } }>>([]);
   useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
@@ -135,7 +137,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     let live = true;
     setCopied(false);
     const t = setTimeout(() => {
-      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId })
+      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, thoughtIds, packId })
         .then((r) => { if (live) { setResult(r); setError(null); } })
         .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
@@ -150,7 +152,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     try {
       // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
       let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
-      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, extraIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
@@ -289,16 +291,21 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           </div>
           {scopesExpanded && (
             <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
-              {tree.map(({ node: n, depth }) => (
-                // one equal, clearly visible step per level (capped at 4 steps on narrow viewports, matching NodePicker)
-                <div key={n.id} style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
-                  <Checkbox label={n.label} checked={scopes.includes(n.id)} onChange={(e) => toggleScope(n.id, e.target.checked)} />
-                </div>
-              ))}
+              {tree.map(({ node: n, depth }) => {
+                const direct = scopes.includes(n.id);
+                const viaParent = coveredScopes.has(n.id);
+                return (
+                  // one equal, clearly visible step per level (capped at 4 steps on narrow viewports, matching NodePicker)
+                  <div key={n.id} className="flex items-center justify-between gap-inline-xs" style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
+                    <Checkbox label={n.label} checked={direct || viaParent} disabled={viaParent} onChange={(e) => toggleScope(n.id, e.target.checked)} />
+                    {viaParent && <span className="caption text-text-subtle">با بخش بالاتر</span>}
+                  </div>
+                );
+              })}
             </div>
           )}
         </fieldset>
-        {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} hint="اگر همه جا نشوند، مرتبط‌ترین‌ها می‌آیند و بقیه با دلیلشان کنار می‌مانند." />}
+        {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
         {/* a saved pack's «بُعد» came along: said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
@@ -333,7 +340,6 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               {result.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.assumptions)} فرض (جدا)</Badge>}
               {result.counts.rejected > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.rejected)} گزینهٔ ردشده</Badge>}
             </div>
-            {result.overBudget && <Alert intent="warning">خط قرمزها و تصمیم‌های «همه‌جا» به‌تنهایی از جای متن بیشترند؛ بخش‌های کمتری انتخاب کن.</Alert>}
             {result.longText && <p className="body-sm text-text-subtle">متن بلند است؛ از ابزار خواسته شده اول تکه‌های مرتبط را نقل کند.</p>}
             {result.counts.thoughts > 0 && <Badge intent="neutral" icon="Lightbulb">{formatNumber(result.counts.thoughts)} فکرِ انتخاب‌شده (تأییدنشده)</Badge>}
             <Textarea label="پیش‌نمایش (دقیقاً همین متن کپی می‌شود)" rows={10} readOnly value={result.markdown} className="code bidi-plain" />

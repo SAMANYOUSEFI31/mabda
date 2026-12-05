@@ -66,7 +66,7 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   g.done();
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
   if (!res.ok) {
-    let message = `خطای سرور (${res.status}). دوباره امتحان کن.`;
+    let message = res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
     try {
       const j = await res.json();
       if (typeof j?.error?.message === 'string') message = j.error.message;
