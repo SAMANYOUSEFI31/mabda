@@ -7,6 +7,7 @@
 import 'dotenv/config';
 import express from 'express';
 import compression from 'compression';
+import fs from 'node:fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createApp, proxyHopsFrom } from './server/app.ts';
@@ -117,9 +118,14 @@ async function startServer() {
     // a built file of an older deploy is gone: say so (404) instead of answering with the page, so the app sees a failed load and
     // picks up the new build (src/services/freshBuild.ts) rather than trying to run HTML as a script
     app.use('/assets', (_req, res) => { res.status(404).end(); });
-    app.get('*', (_req, res) => {
+    const rawHtml = fs.readFileSync(path.resolve(distPath, 'index.html'), 'utf8');
+    app.get('*', (req, res) => {
       noCache(res);
-      res.sendFile(path.resolve(distPath, 'index.html'));
+      const proto = req.secure || req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol;
+      const host = req.get('x-forwarded-host') ?? req.get('host');
+      const origin = (publicOrigin ?? (host ? `${proto}://${host}` : '')).replace(/\/+$/, '');
+      const html = origin ? rawHtml.replaceAll('content="/og-image.png"', `content="${origin}/og-image.png"`) : rawHtml;
+      res.type('html').send(html);
     });
   }
 
