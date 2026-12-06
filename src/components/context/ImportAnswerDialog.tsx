@@ -21,7 +21,7 @@ import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Menu, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
@@ -75,6 +75,15 @@ const NEW_SECTION = '__new_section__';
 /** long document threshold for showing the quiet «ذخیره به‌عنوان یادداشت» option */
 const LONG_DOC_CHARS = 800;
 const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
+
+/** the card already names the item: a first line that only repeats that name is not shown twice (the saved text keeps it) */
+const withoutTitleLine = (md: string, title: string) => {
+  const t = title.trim();
+  if (!t) return md;
+  const lines = md.split('\n');
+  const first = lines[0].replace(/^#{1,6}\s+/, '').replace(/[*_]/g, '').trim();
+  return first === t && lines.slice(1).some((l) => l.trim()) ? lines.slice(1).join('\n').replace(/^\s*\n/, '') : md;
+};
 
 type ReviewBlock = ParsedBlock & { done?: string; asOutput?: boolean; titleEdited?: boolean };
 
@@ -465,26 +474,26 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                           {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isThought ? 'به فکر بفرست' : 'پیشنهاد بده'}
                         </Button>
                       )}
-                      {!isEditing && undoneOthers.length === 1 && prevUndone && (
-                        <Button size="sm" variant="ghost" iconStart="Combine" onClick={() => mergeInto(b.id, prevUndone.id)}>ادغام با قبلی</Button>
-                      )}
-                      {!isEditing && undoneOthers.length > 1 && (
+                      {/* one ⋯ for what reshapes the item (the one-menu grammar of PR 150): on a phone the card keeps one action and one menu,
+                          not five buttons over three wrapped rows */}
+                      {!isEditing && (
                         <Menu
-                          label="ادغام با مورد دیگر"
+                          label="کارهای این مورد"
                           align="end"
-                          trigger={<Button size="sm" variant="ghost" iconStart="Combine" iconEnd="ChevronDown">ادغام با…</Button>}
+                          trigger={<IconButton icon="Ellipsis" label="کارهای این مورد" size="sm" />}
                           items={[
-                            ...(prevUndone ? [{ label: `قبلی: ${shortTitle(prevUndone.title)}`, icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }, { divider: true as const }] : []),
-                            ...undoneOthers.filter((x) => x.id !== prevUndone?.id).map((x) => ({
-                              label: shortTitle(x.title),
-                              onSelect: () => mergeInto(b.id, x.id),
-                            })),
+                            { label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => { clearBlockError(b.id); setEditingBlock({ id: b.id, title: b.title, markdown: b.markdown }); } },
+                            ...(splitKind(b.markdown, b.atom) ? [{ label: splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا', icon: 'Split' as const, onSelect: () => split(b.id) }] : []),
+                            ...(undoneOthers.length ? [
+                              { divider: true as const, heading: 'ادغام با' },
+                              ...(prevUndone ? [{ label: `قبلی: ${shortTitle(prevUndone.title)}`, icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }] : []),
+                              ...undoneOthers.filter((x) => x.id !== prevUndone?.id).map((x) => ({ label: shortTitle(x.title), onSelect: () => mergeInto(b.id, x.id) })),
+                            ] : []),
+                            { divider: true as const },
+                            { label: 'برداشتن', icon: 'X' as const, onSelect: () => removeBlock(b) },
                           ]}
                         />
                       )}
-                      {splitKind(b.markdown, b.atom) && !isEditing && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => split(b.id)}>{splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا'}</Button>}
-                      {!isEditing && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => { clearBlockError(b.id); setEditingBlock({ id: b.id, title: b.title, markdown: b.markdown }); }}>ویرایش</Button>}
-                      <Button size="sm" variant="ghost" iconStart="X" onClick={() => removeBlock(b)}>برداشتن</Button>
                     </div>
                   </div>
 
@@ -560,7 +569,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                       </div>
                     </div>
                   ) : (
-                    <Markdown>{m?.body ?? b.markdown}</Markdown>
+                    <Markdown>{withoutTitleLine(m?.body ?? b.markdown, b.title)}</Markdown>
                   )}
                 </div>
               );
