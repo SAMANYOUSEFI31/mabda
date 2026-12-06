@@ -483,9 +483,12 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
       // the red line names an amount («تخفیف ۵۰٪ نمی‌دهیم»): only that amount, at that place, breaks it. It names none («تخفیف
       // نمی‌دهیم»): any amount does («۲۰٪ تخفیف می‌دهیم»), since «never» covers every one
       if (n.amounts.length ? y.key !== n.key || y.amounts.length !== n.amounts.length || y.amounts.some((q, i) => !sameQuantity(q, n.amounts[i])) : false) continue;
-      // where it holds: a red line whose verb names the person («نمی‌دهیم»، «نمی‌خورم») holds everywhere it governs (`governs`, its
-      // place in the tree); one in the third person («شیرینی نمی‌خورند») only where the title names the same subject
-      if (n.scope ? n.scope !== y.scope : !n.personal && !!y.scope) continue;
+      // where it holds: a red line whose verb names the person («نمی‌دهیم»، «نمی‌خورم») holds everywhere it governs — its place in
+      // the tree and its reach, the structure she set; its title is its name, never read as a hidden scope (a name and a condition
+      // look the same: «مرز قیمت‌گذاری»، «رمضان»). A red line meant for one place says so by structure: «همین بخش» in that section,
+      // or the one-tap «اینجا اعمال نشود». One in the third person («شیرینی نمی‌خورند») hides its subject, so the title names it:
+      // only the same title meets it (decisions.md §۷۵)
+      if (!n.personal && n.scope !== y.scope) continue;
       if (!n.amounts.length && y.amounts.some((q) => q.value === 0)) continue;
       push(n.o, y.o, `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».`, 'یا خط قرمز را درست کن یا آن مورد را.');
     }

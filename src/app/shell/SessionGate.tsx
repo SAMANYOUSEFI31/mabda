@@ -42,6 +42,11 @@ const WAS_IN = 'mabda.wasIn';
 const wasIn = () => { try { return localStorage.getItem(WAS_IN) === '1'; } catch { return false; } };
 const rememberIn = (on: boolean) => { try { if (on) localStorage.setItem(WAS_IN, '1'); else localStorage.removeItem(WAS_IN); } catch { /* optional */ } };
 
+/** the account this device's drafts belong to: cleared with everything else by an explicit sign-out */
+const ACCOUNT = 'mabda.account';
+const lastAccount = () => { try { return localStorage.getItem(ACCOUNT); } catch { return null; } };
+const rememberAccount = (id: string) => { try { localStorage.setItem(ACCOUNT, id); } catch { /* optional */ } };
+
 const tabNow = () => { try { const t = (window.history.state as { tab?: unknown } | null)?.tab; return typeof t === 'string' ? t : 'home'; } catch { return 'home'; } };
 
 export function SessionGate({ children }: { children: React.ReactNode }) {
@@ -53,15 +58,26 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     try { forgetDeviceData(); setDeviceError(null); return true; }
     catch (e) { setDeviceError(e instanceof Error ? e.message : String(e)); return false; }
   }, []);
+  /** a sign-in on this device: the same account finds its drafts again (a lapsed session is not a sign-out); anyone else starts clean */
+  const enter = useCallback((session: SessionInfo): boolean => {
+    const id = session.user?.id;
+    if (id && lastAccount() === id) return true;
+    if (!forget()) return false;
+    if (id) rememberAccount(id);
+    return true;
+  }, [forget]);
 
   const check = useCallback(async () => {
     setState({ status: 'checking' });
     try {
       const code = inviteCodeInAddress();
       if (code) {
-        if (!forget()) { setState({ status: 'out', reason: 'signed_out' }); return; }
         forgetInviteCode();
-        try { setState({ status: 'in', session: await sessionApi.join(code) }); return; } catch (e) {
+        try {
+          const joined = await sessionApi.join(code);
+          if (!enter(joined)) { setState({ status: 'out', reason: 'signed_out' }); return; }
+          setState({ status: 'in', session: joined }); return;
+        } catch (e) {
           if (e instanceof SessionError && e.kind === 'invalid_link') {
             const s = await sessionApi.current().catch(() => undefined);
             setState({ status: 'out', reason: 'invalid_link', options: s?.signIn }); return;
@@ -70,16 +86,19 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
         }
       }
       const s = await sessionApi.current();
+      if (s.user?.id && !lastAccount()) rememberAccount(s.user.id);
       setState(s.mode === 'local' || s.user ? { status: 'in', session: s } : { status: 'out', options: s.signIn });
     } catch (e) {
       setState({ status: 'error', message: e instanceof Error ? e.message : String(e) });
     }
-  }, [forget]);
+  }, [enter]);
 
   useEffect(() => { void check(); }, [check]);
   useEffect(() => {
-    const out = () => { forget(); setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out', options: s.session.signIn } : s)); };
-    const onStorage = (e: StorageEvent) => { if (e.key === WAS_IN && e.newValue === null) out(); };
+    // the server said «not signed in» (a lapsed session, a disabled account): the sign-in page, but the drafts stay on this device
+    // for the same account (`enter`); only an explicit «خروج» — here or in another tab — clears the device
+    const out = () => { setState((s) => (s.status === 'in' && s.session.mode === 'invite' ? { status: 'out', reason: 'signed_out', options: s.session.signIn } : s)); };
+    const onStorage = (e: StorageEvent) => { if (e.key === WAS_IN && e.newValue === null) { forget(); out(); } };
     window.addEventListener(SIGNED_OUT_EVENT, out);
     window.addEventListener('storage', onStorage);
     // a link opened while the app is already open (pasted into the same tab)
@@ -127,7 +146,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
-  if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>تلاش دوباره برای پاک‌سازی</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => { if (forget()) setState({ status: 'in', session }); }} /></>;
+  if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>دوباره</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => { if (enter(session)) setState({ status: 'in', session }); }} /></>;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait
   // a device that was never signed in (or signed out) waits on the plain page instead: no app frame that the sign-in page replaces.

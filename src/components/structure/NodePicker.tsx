@@ -195,7 +195,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
         {needle && rows.length === 0 && <p className="body px-inset-sm py-stack-sm text-text-subtle">بخشی با «{q.trim()}» نیست.</p>}
       </div>
       {needle && <p className="body-sm text-text-subtle" aria-live="polite">{formatNumber(rows.length)} بخش</p>}
-      {onStartCreate && <Button variant="ghost" iconStart="FolderPlus" className="self-start" onClick={() => onStartCreate(q.trim())}>بخش یا زیربخش تازه…</Button>}
+      {onStartCreate && <Button variant="ghost" iconStart="FolderPlus" className="self-start" onClick={() => onStartCreate(q.trim())}>بخش تازه…</Button>}
     </div>
   );
 }

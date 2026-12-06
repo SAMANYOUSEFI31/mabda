@@ -9,7 +9,7 @@
  */
 import { formatNumber } from '../ui/format';
 
-export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number }
+export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number; localFileBytes: number; serverReadBytes: number }
 
 /** (a plain object so a test can lower one number and see every reader follow it) */
 export const LIMITS: Limits = {
@@ -30,6 +30,10 @@ export const LIMITS: Limits = {
   chatPerDay: 140,
   /** characters of one pasted answer from another tool («وارد کردن متن»): one request, not a running total */
   importTextChars: 300_000,
+  /** a file read in her own browser for «وارد کردن متن» (txt, md, docx, pdf): nothing is uploaded, so only the phone's memory bounds it */
+  localFileBytes: 100 * 1024 * 1024,
+  /** the same file, sent to the server's reader when the browser could not read it */
+  serverReadBytes: 20 * 1024 * 1024,
 };
 
 export interface Meter {
@@ -69,6 +73,8 @@ export const storageLimitMessage = () => `متن‌هایی که در همهٔ �
 /** would adding `added` characters to what this person keeps (`stored`) pass the cap? Removing text is always allowed. */
 export const storageAllows = (stored: number, added: number): boolean => added <= 0 || stored + added <= LIMITS.storedTextPerPerson;
 /** checked in the dialog before sending and again on the server: the same sentence, with a way out (paste it in parts) */
+export const localFileLimitMessage = () => `این فایل از ${formatNumber(Math.round(LIMITS.localFileBytes / 1024 / 1024))} مگابایت بزرگ‌تر است؛ آن را در چند فایل کوچک‌تر جدا کن.`;
+export const documentLimitMessage = () => `متن این سند از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش وارد کن.`;
 export const importTextLimitMessage = () => `این متن از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش جدا بچسبان و هر بار یکی را وارد کن.`;
 export const objectLimitMessage = () => `این فضا ${formatNumber(LIMITS.maxObjects)} دانش فعال دارد و این سقف است؛ موارد قدیمی را بایگانی کن.`;
 

@@ -335,16 +335,18 @@ test('superseded knowledge restores safely: as Proposed while replacement is act
   assert.equal(repo.getObjectAny(s, old.id)!.status, 'Superseded');
   assert.equal(repo.getObjectAny(s, old.id)!.supersededById, neu.id);
 
-  // replacement is still active → restored as Proposed so no silent contradiction is created
+  // replacement still in force → a revert: the old text becomes a DRAFT on it (one truth; she approves it beside the current text)
   const back1 = restoreObject(repo, s, old.id);
-  assert.equal(back1.object.status, 'Proposed');
-  assert.equal(back1.object.supersededById, undefined);
-  assert.equal(repo.listRelationships(s).some((r) => r.type === 'supersedes' && r.targetId === old.id), false);
+  assert.equal(back1.as, 'draft');
+  assert.equal(back1.object.id, neu.id);
+  assert.equal(repo.getObjectAny(s, neu.id)!.draft?.content, '۱۰۰');
+  assert.equal(repo.getObjectAny(s, neu.id)!.content, '۲۰۰', 'the truth is unchanged until she approves');
+  assert.equal(repo.getObjectAny(s, old.id)!.status, 'Superseded', 'the old version stays history');
+  // a second waiting draft is never overwritten in silence
+  assert.throws(() => restoreObject(repo, s, old.id), (e: unknown) => e instanceof RepoError && e.code === 'conflict');
 
-  // confirm again, supersede, then archive replacement → restored directly as Confirmed
-  repo.updateObject(s, old.id, { status: 'Confirmed' });
-  const { object: neu2 } = repo.supersedeObject(s, old.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت سوم', content: '۳۰۰', nodeId: node });
-  repo.updateObject(s, neu2.id, { status: 'Archived' });
+  // the replacement archived → nothing in force: the old version comes back as it was
+  repo.updateObject(s, neu.id, { status: 'Archived' });
   const back2 = restoreObject(repo, s, old.id);
   assert.equal(back2.object.status, 'Confirmed');
   assert.equal(back2.object.supersededById, undefined);
@@ -385,6 +387,8 @@ test('dismissRemoval hides an old node removal from the archive list and blocks 
   assert.deepEqual(listRemovals(repo, s).map((x) => x.id), [r.removal.id]);
   dismissRemoval(repo, s, r.removal.id);
   assert.deepEqual(listRemovals(repo, s), [], 'dismissed removal leaves the archive list');
+  const left = JSON.stringify(repo.db.prepare('SELECT label, payload FROM removal_batches WHERE id = ?').get(r.removal.id));
+  assert.ok(!left.includes('فرزند') && !left.includes('دانش فرزند'), '«پاک کردن» keeps no names or text, only ids and parents');
   assert.throws(() => undoRemoval(repo, s, r.removal.id), /کنار گذاشته شده/);
   assert.equal(restoreTarget(repo, s, k.nodeId), a.id, 'parent lineage still resolves to nearest living parent');
 });
@@ -422,4 +426,18 @@ test('restoring archived knowledge and undoing branch archive both enforce LIMIT
   assert.equal(restoreObject(repo, s, arch.id).object.status, 'Confirmed');
   undoRemoval(repo, s, rm.removal.id);
   assert.equal(repo.getObjectAny(s, inSub.id)!.status, 'Confirmed');
+});
+
+test('restoring an old version follows the supersede chain to the truth in force: v1 of v1 → v2 → v3 becomes a draft on v3, never a second truth', () => {
+  const { repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const v1 = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۱۰۰', nodeId: node });
+  const { object: v2 } = repo.supersedeObject(s, v1.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۲۰۰', nodeId: node });
+  const { object: v3 } = repo.supersedeObject(s, v2.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۳۰۰', nodeId: node });
+  const back = restoreObject(repo, s, v1.id);
+  assert.equal(back.as, 'draft');
+  assert.equal(back.object.id, v3.id, 'the draft sits on the version in force, not on the next one');
+  assert.equal(repo.getObjectAny(s, v3.id)!.draft?.content, '۱۰۰');
+  assert.equal(repo.getObjectAny(s, v3.id)!.status, 'Confirmed');
+  assert.equal(repo.listObjects(s).filter((o) => o.title === 'قیمت' && o.status === 'Confirmed').length, 1, 'one truth for one thing');
 });
