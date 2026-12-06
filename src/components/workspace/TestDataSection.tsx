@@ -43,6 +43,7 @@ export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> =
           <>
             <List label="شاخص‌های این مرحله">
               <ListItem title="به ارزش رسیدند" description="دست‌کم یک ثبت واقعی و یک حقیقت تأییدشده در فضای خودشان دارند" trailing={of(s.activated, s.people)} />
+              <ListItem title="زمان تا اولین ثبت" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstCapture)} />
               <ListItem title="زمان تا اولین حقیقت" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstConfirm)} />
               <ListItem title="چرخهٔ اصلی" description="چیزی افزودند، حقیقتی تأیید کردند و روز دیگری برگشتند" trailing={of(s.coreLoop, s.people)} />
               <ListItem title="برگشت پس از ۶ ساعت" description="حداقل ۶ ساعت بعد از اولین ورود برگشتند" trailing={of(s.returnedAfter6h, s.people)} />
@@ -53,8 +54,8 @@ export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> =
               <ListItem title="خطا" description={`در هر ۱۰۰ کار: ${formatNumber(s.brokePer100, 1)} خرابی سرور، ${formatNumber(s.refusedPer100, 1)} درخواست ردشده، ${formatNumber(s.clientErrors)} خطای دستگاه`} />
             </List>
 
-            <List label="مسیر افراد">
-              {k.funnel.map((f) => <ListItem key={f.key} title={f.label} trailing={of(f.people, s.people)} />)}
+            <List label="قیف چرخهٔ اصلی">
+              {k.coreFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={of(f.people, s.people)} />)}
             </List>
 
             {testers.length > 0 && (

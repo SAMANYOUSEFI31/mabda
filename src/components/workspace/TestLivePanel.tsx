@@ -77,7 +77,17 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
           <ListItem key={key} title={KPI_DEFINITIONS[key].label} description={KPI_DEFINITIONS[key].formula} trailing={<span className="tabular-nums">{value(key, k.summary)}</span>} />
         ))}
       </List>
-      <List label="مسیر افراد">{k.funnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="قیف چرخهٔ اصلی">{k.coreFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="قیف خردِ صفحهٔ اول">{k.firstRunFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="زمان تا اولین ارزش (موبایل و دسکتاپ)">
+        <ListItem title="موبایل" description={`${formatNumber(k.ttvByDevice.phone.people)} نفر، اولین ثبت: ${k.ttvByDevice.phone.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.phone.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+        <ListItem title="دسکتاپ" description={`${formatNumber(k.ttvByDevice.desktop.people)} نفر، اولین ثبت: ${k.ttvByDevice.desktop.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.desktop.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+      </List>
+      <List label="تشخیص اصطکاک و مرورگر داخلی">
+        <ListItem title="مرورگر داخلی" description={`اینستاگرام: ${formatNumber(k.diagnostics.inAppBrowsers.instagram)}، تلگرام: ${formatNumber(k.diagnostics.inAppBrowsers.telegram)}، مرورگر اصلی: ${formatNumber(k.diagnostics.inAppBrowsers.none)}`} />
+        <ListItem title="رها شدنِ پنجرهٔ افزودن" description={`کل: ${formatNumber(k.diagnostics.captureAbandoned.total)}، با متن: ${formatNumber(k.diagnostics.captureAbandoned.withText)}، خالی: ${formatNumber(k.diagnostics.captureAbandoned.empty)}`} />
+        {k.diagnostics.validationErrors.map((v) => <ListItem key={`${v.form}|${v.field}`} title="خطای فرم" description={`${v.form} / ${v.field}`} trailing={formatNumber(v.count)} />)}
+      </List>
       <List label="کارها بر اساس نوع (فقط کار خودِ افراد، نه روی نمونه)">
         {pairsOf(k.categories).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => <ListItem key={c} title={CATEGORY_FA[c] ?? c} trailing={formatNumber(n)} />)}
       </List>

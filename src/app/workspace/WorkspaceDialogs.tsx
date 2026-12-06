@@ -10,6 +10,7 @@ import { NAME_EXAMPLE, SpaceStartFields } from '../../components/workspace/Space
 import type { WorkspacePurpose } from '../../core/specs';
 import { DangerDialog } from '../../components/shared/Removal';
 import { Button, Dialog, TextField } from '../../ui';
+import { logUi } from '../../services/activity';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
@@ -65,7 +66,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
         </>
       }
     >
-      <form id="new-workspace-form" noValidate onSubmit={(e) => { if (!newWsName.trim()) { e.preventDefault(); setNameError('نام فضا را بنویس تا ساخته شود.'); document.getElementById('new-workspace-name')?.focus(); return; } void handleCreateWorkspace(e); }}>
+      <form id="new-workspace-form" noValidate onSubmit={(e) => { if (!newWsName.trim()) { e.preventDefault(); setNameError('نام فضا را بنویس تا ساخته شود.'); logUi('validation_error', { form: 'space_new', field: 'name' }); document.getElementById('new-workspace-name')?.focus(); return; } void handleCreateWorkspace(e); }}>
         <div className="flex flex-col gap-stack-md">
         <SpaceStartFields onPurposeChange={setPurpose} name={<TextField
           label="نام فضا"

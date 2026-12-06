@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionCategoryOf, actionProps, categoryOf, cleanProps, computeKpis, eventsCsv, uiLabel } from './activity.ts';
+import { actionCategoryOf, actionProps, categoryOf, cleanProps, computeKpis, detectInAppBrowser, eventsCsv, uiLabel } from './activity.ts';
 import type { ActivityEvent } from './activity.ts';
 
 let n = 0;
@@ -189,4 +189,41 @@ test('visible-only active time, 15-min sessions, internal/assisted exclusion, la
   assert.equal(t1.returnedD1, false);
   assert.equal(t1.sessions, 3, '00:05-00:08 (1), 01:00-01:01 (2), 07:30 (3)');
   assert.equal(t1.activeMinutes, 1.6, '35s + 60s = 95s ≈ 1.6m; hidden gap and pre-session_start gap excluded');
+});
+
+test('telemetry enrichment: inAppBrowser, 6-step coreFunnel, firstRunFunnel, TTFV by device, capture_abandoned and validation_error', () => {
+  assert.equal(detectInAppBrowser('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7) Instagram 350.0'), 'instagram');
+  assert.equal(detectInAppBrowser('Mozilla/5.0 Telegram/10.0'), 'telegram');
+  assert.equal(detectInAppBrowser('Mozilla/5.0 Safari/604.1'), 'none');
+  const ppl = [{ id: 'm', name: 'موبایل', role: 'tester' }, { id: 'd', name: 'دسکتاپ', role: 'tester' }];
+  const evs: ActivityEvent[] = [
+    ev('m', '2026-12-06T08:00:00Z', 'session_start', { props: { device: 'phone', inAppBrowser: 'instagram' } }),
+    ev('m', '2026-12-06T08:00:05Z', 'view', { props: { tab: 'first-run' } }),
+    ev('m', '2026-12-06T08:00:10Z', 'feature', { props: { key: 'first_run.purpose', purpose: 'work', entry: true } }),
+    ev('m', '2026-12-06T08:00:12Z', 'feature', { props: { key: 'first_run.more_templates', purpose: 'work', entry: true } }),
+    ev('m', '2026-12-06T08:00:15Z', 'validation_error', { props: { form: 'first_run', field: 'name' } }),
+    ev('m', '2026-12-06T08:00:30Z', 'PUT /workspaces/:wid'),
+    ev('m', '2026-12-06T08:01:00Z', 'capture_abandoned', { props: { source: 'quick', hadText: false } }),
+    ev('m', '2026-12-06T08:02:00Z', 'POST /workspaces/:wid/notes'),
+    ev('d', '2026-12-06T09:00:00Z', 'session_start', { props: { device: 'desktop', inAppBrowser: 'none' } }),
+    ev('d', '2026-12-06T09:01:00Z', 'PUT /workspaces/:wid'),
+    ev('d', '2026-12-06T09:04:00Z', 'POST /workspaces/:wid/objects', { props: { status: 'Confirmed' } }),
+    ev('d', '2026-12-06T09:05:00Z', 'feature', { props: { key: 'action.pack-copy' } }),
+    ev('d', '2026-12-06T09:06:00Z', 'PUT /workspaces/:wid/deliverables/:id'),
+    ev('d', '2026-12-06T09:07:00Z', 'capture_abandoned', { props: { source: 'thought', hadText: true } }),
+  ];
+  const k = computeKpis(evs, ppl);
+  assert.deepEqual(k.coreFunnel.map((s) => [s.key, s.people]), [
+    ['arrived', 2], ['space_created', 2], ['first_thought', 2], ['first_truth', 1], ['first_external_use', 1], ['first_import_back', 1],
+  ]);
+  assert.deepEqual(k.firstRunFunnel.map((s) => [s.key, s.people]), [
+    ['saw_first_run', 1], ['changed_purpose', 1], ['opened_templates', 1], ['opened_sample', 0], ['name_error', 1], ['created_space', 1],
+  ]);
+  assert.equal(k.summary.medianMinutesToFirstCapture, 3);
+  assert.equal(k.ttvByDevice.phone.people, 1);
+  assert.equal(k.ttvByDevice.phone.medianMinutesToFirstCapture, 2);
+  assert.equal(k.ttvByDevice.desktop.medianMinutesToFirstConfirm, 4);
+  assert.deepEqual(k.diagnostics.inAppBrowsers, { instagram: 1, telegram: 0, none: 1 });
+  assert.deepEqual(k.diagnostics.captureAbandoned, { total: 2, withText: 1, empty: 1 });
+  assert.deepEqual(k.diagnostics.validationErrors, [{ form: 'first_run', field: 'name', count: 1 }]);
 });

@@ -15,6 +15,7 @@ import type { Explain } from '../../core/scopeExplain';
 import { ClosedSection } from '../shared/ClosedSection';
 import { ScopeExplain } from './ScopeExplain';
 import { copyWhenReady } from '../../services/clipboard';
+import { track } from '../../services/usage';
 
 type PackRow = SavedPack & { tokens: number; /** the same count as the preview's «واژه» (a token is not a word she knows) */ words?: number; counts: { confirmed: number; proposed: number; assumptions: number; rejected: number } };
 interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void; /** «درخواست»: a request for another tool that starts from this pack (and can take open thoughts along) */ onRequest?: (packId: string) => void }
@@ -75,6 +76,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
     try {
       const { ok } = await copyWhenReady(() => render(p)); // asked inside the tap (iPhone Safari): clipboard.ts
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
+      track('action.pack-copy');
       toast.show({ intent: 'success', message: `«${p.name}» کپی شد؛ در هر ابزاری بچسبان.` });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };

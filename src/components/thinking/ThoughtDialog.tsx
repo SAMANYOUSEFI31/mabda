@@ -6,6 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import type { ContextObject, Thought, TreeNode } from '../../types';
 import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
+import { logUi } from '../../services/activity';
 import { composeThought, guessThoughtKind, THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
@@ -72,6 +73,14 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   // «ثبت پشت‌سرهم»: the same preference as every other «افزودن» (continuousAdd.ts); the count of what was saved sits by it
   const [continuous, setContinuous] = useContinuous();
   const [saved, setSaved] = useState(0);
+  const savedInOpen = React.useRef(false);
+  const hadText = React.useRef(false);
+  hadText.current = Boolean(text.trim() && text !== (initialText ?? ''));
+  useEffect(() => { if (open) savedInOpen.current = false; }, [open]);
+  const handleClose = () => {
+    if (!savedInOpen.current) logUi('capture_abandoned', { source: 'thought', hadText: hadText.current });
+    onClose();
+  };
   const fresh = () => { setMode(null); setText(''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setDefKind('idea'); setEdits(NO_ROW_EDITS); };
   useEffect(() => { if (open) { setMode(null); setText(initialText ?? ''); setKind(initialKind ?? 'idea'); setTouched(!!initialKind); setNode(nodeId); setDefKind('idea'); setAbout(initialAbout ?? []); setEdits(NO_ROW_EDITS); setSaved(0); } }, [open, nodeId, initialKind, initialAbout, initialText]);
   // several lines are never split out of sight: a visible choice, preset from explicit signs only (typedKind.ts)
@@ -88,7 +97,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const save = async () => {
     if (busy) return; // a second Ctrl/⌘+Enter while saving: the button is disabled then, the shortcut must be too
     // closing, or — with «ثبت پشت‌سرهم» — an empty box for the next one, in the same place and about the same things
-    const done = (n: number) => { if (continuous) { setSaved((c) => c + n); fresh(); } else onClose(); };
+    const done = (n: number) => { savedInOpen.current = true; if (continuous) { setSaved((c) => c + n); fresh(); } else onClose(); };
     if (batch && onSaveMany) {
       const notes = composeThoughtBatch(rows.map((r) => ({ ...r, text: `${r.text} ${tokens}`.trim() })));
       if (!notes.length) return;
@@ -105,10 +114,10 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog
-      open={open} onClose={onClose} size="md" activityKey="capture" title="افزودن فکر"
+      open={open} onClose={handleClose} size="md" activityKey="capture" title="افزودن فکر"
       // × / Esc with words she wrote asks first, like every other «افزودن» (it closed and lost them)
       dirty={!!text.trim() && text !== (initialText ?? '')}
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (batch && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{batch ? `افزودن ${formatNumber(rows.length)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} />
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}
     >

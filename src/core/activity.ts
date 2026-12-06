@@ -20,7 +20,13 @@ export interface ActivityEvent {
 }
 
 /** the names a browser may send (everything else is refused: the browser is not trusted to invent kinds of events) */
-export const UI_EVENTS = ['session_start', 'view', 'dialog_open', 'dialog_close', 'heartbeat', 'hidden', 'visible', 'feature', 'search', 'tour'] as const;
+export const UI_EVENTS = ['session_start', 'view', 'dialog_open', 'dialog_close', 'heartbeat', 'hidden', 'visible', 'feature', 'search', 'tour', 'capture_abandoned', 'validation_error'] as const;
+export type InAppBrowser = 'instagram' | 'telegram' | 'none';
+export function detectInAppBrowser(ua: string): InAppBrowser {
+  if (/instagram/i.test(ua)) return 'instagram';
+  if (/telegram/i.test(ua)) return 'telegram';
+  return 'none';
+}
 export type UiEventName = typeof UI_EVENTS[number];
 export const isUiEvent = (v: unknown): v is UiEventName => typeof v === 'string' && (UI_EVENTS as readonly string[]).includes(v);
 
@@ -188,6 +194,8 @@ export interface PersonKpis {
   /** minutes from the first event to the first capture / first confirmed truth (undefined = never) */
   minutesToFirstCapture?: number; minutesToFirstConfirm?: number;
   activated: boolean; coreLoop: boolean; returnedAfter6h: boolean; returnedD1: boolean; returnedD3plus: boolean;
+  spaceCreated: boolean; externalUse: boolean; importedBack: boolean;
+  device?: string; inAppBrowser?: InAppBrowser;
   refused: number; broke: number; clientErrors: number;
   sampleShare?: number;
   tabs: Record<string, number>;
@@ -202,12 +210,23 @@ export interface Kpis {
   /** over the testers (role tester; in the local mode, everyone) */
   summary: {
     people: number; activated: number; coreLoop: number; returnedAfter6h: number; returnedD1: number; returnedD3plus: number;
-    medianMinutesToFirstConfirm?: number; medianActiveMinutes?: number; medianActiveDays?: number;
+    medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number; medianActiveMinutes?: number; medianActiveDays?: number;
     actions: number; refusedPer100: number; brokePer100: number; clientErrors: number;
     /** «پایش»: people who made or linked a monitor, and people who recorded a number on a later day than the monitor was made */
     monitoring: number; monitoringKept: number;
   };
   funnel: FunnelStep[];
+  coreFunnel: FunnelStep[];
+  firstRunFunnel: FunnelStep[];
+  ttvByDevice: {
+    phone: { people: number; medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number };
+    desktop: { people: number; medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number };
+  };
+  diagnostics: {
+    inAppBrowsers: Record<InAppBrowser, number>;
+    captureAbandoned: { total: number; withText: number; empty: number };
+    validationErrors: Array<{ form: string; field: string; count: number }>;
+  };
   dialogs: DialogStat[];
   categories: Record<ActionCategory, number>;
   tabs: Array<{ tab: string; people: number; views: number }>;
@@ -225,6 +244,7 @@ export const KPI_DEFINITIONS: Record<keyof Kpis['summary'], { label: string; for
   returnedAfter6h: { label: 'برگشت پس از ۶ ساعت', formula: 'دست‌کم ۶ ساعت پس از اولین ورودشان دوباره رویدادی ثبت کرده‌اند (بازگشتِ همان روز مثل بامداد تا ظهر را هم می‌گیرد).' },
   returnedD1: { label: 'برگشت فردا', formula: 'رویدادی در روز دقیقاً بعد از روز اول (به وقت تهران) دارند.' },
   returnedD3plus: { label: 'برگشت از روز سوم', formula: 'رویدادی در روز سوم پس از روز اول یا بعدتر دارند.' },
+  medianMinutesToFirstCapture: { label: 'زمان تا اولین ثبت', formula: 'میانهٔ دقیقه‌ها از اولین رویداد هر نفر تا اولین یادداشت، فایل یا دانشِ خودش؛ فقط کسانی که ثبتی دارند.' },
   medianMinutesToFirstConfirm: { label: 'زمان تا اولین حقیقت', formula: 'میانهٔ دقیقه‌ها از اولین رویداد هر نفر تا اولین تأییدش؛ فقط کسانی که تأییدی دارند.' },
   medianActiveMinutes: { label: 'زمان استفاده', formula: `میانهٔ دقیقه‌های فعال هر نفر: فقط در بازه‌هایی که صفحه باز و دیده‌شده است، جمع فاصله‌های کوتاه‌تر از ${fa(IDLE_MS / 60_000)} دقیقه (بدون زمانِ قفل گوشی یا فاصلهٔ پیش از بارگذاریِ تازه).` },
   medianActiveDays: { label: 'روزهای فعال', formula: 'میانهٔ تعداد روزهای جدا (به وقت تهران) که هر نفر رویدادی دارد.' },
@@ -316,6 +336,15 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
       coreLoop: hasCaptureBeforeConfirm && offsets.some((o) => o >= 1),
       returnedAfter6h: !!first && !!last && Date.parse(last) - Date.parse(first) >= 6 * 3_600_000,
       returnedD1: offsets.includes(1), returnedD3plus: offsets.some((o) => o >= 3),
+      spaceCreated: own.some((e) => e.name === 'PUT /workspaces/:wid') || evs.some((e) => e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'action.space-new'),
+      externalUse: own.some((e) => actionCategoryOf(e) === 'output' && e.name !== 'PUT /workspaces/:wid/deliverables/:id') || evs.some((e) => e.kind === 'ui' && e.name === 'feature' && (e.props?.key === 'action.ai-copy' || e.props?.key === 'action.pack-copy')),
+      importedBack: own.some((e) => e.name === 'PUT /workspaces/:wid/deliverables/:id' || e.name === 'POST /workspaces/:wid/memory/document' || (e.name === 'POST /workspaces/:wid/objects' && e.props?.sourceKind === 'paste')),
+      ...(() => {
+        const ss = evs.find((e) => e.kind === 'ui' && e.name === 'session_start');
+        const dev = typeof ss?.props?.device === 'string' ? ss.props.device : undefined;
+        const iab = ss?.props?.inAppBrowser === 'instagram' || ss?.props?.inAppBrowser === 'telegram' || ss?.props?.inAppBrowser === 'none' ? ss.props.inAppBrowser : undefined;
+        return { ...(dev ? { device: dev } : {}), ...(iab ? { inAppBrowser: iab } : {}) };
+      })(),
       refused: evs.filter((e) => e.kind === 'action' && e.status !== undefined && e.status >= 400 && e.status < 500).length,
       broke: evs.filter((e) => e.kind === 'action' && e.status !== undefined && e.status >= 500).length,
       clientErrors: opts.clientErrors?.[p.id] ?? 0,
@@ -380,6 +409,7 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
     summary: {
       people: testers.length, activated: count((p) => p.activated), coreLoop: count((p) => p.coreLoop),
       returnedAfter6h: count((p) => p.returnedAfter6h), returnedD1: count((p) => p.returnedD1), returnedD3plus: count((p) => p.returnedD3plus),
+      medianMinutesToFirstCapture: median(testers.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))),
       medianMinutesToFirstConfirm: median(testers.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))),
       medianActiveMinutes: median(testers.filter((p) => p.firstAt).map((p) => p.activeMinutes)),
       medianActiveDays: median(testers.filter((p) => p.firstAt).map((p) => p.activeDays)),
@@ -389,6 +419,79 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
       monitoring: count((p) => p.monitors + p.monitorLinks > 0), monitoringKept: count((p) => p.monitorKept),
     },
     funnel,
+    coreFunnel: [
+      { key: 'arrived', label: 'وارد شد', people: count((p) => !!p.firstAt) },
+      { key: 'space_created', label: 'فضای خودش را ساخت', people: count((p) => p.spaceCreated) },
+      { key: 'first_thought', label: 'اولین فکر یا ثبت', people: count((p) => p.captures > 0) },
+      { key: 'first_truth', label: 'اولین حقیقت تأییدشده', people: count((p) => p.confirms > 0) },
+      { key: 'first_external_use', label: 'اولین کپی برای ابزار دیگر', people: count((p) => p.externalUse) },
+      { key: 'first_import_back', label: 'اولین برگرداندن پاسخ/خروجی', people: count((p) => p.importedBack) },
+    ],
+    firstRunFunnel: (() => {
+      const testerIds = new Set(testers.map((t) => t.id));
+      const saw = new Set<string>(), purp = new Set<string>(), more = new Set<string>(), smp = new Set<string>(), err = new Set<string>(), made = new Set<string>();
+      for (const [uid, evs] of byUser) {
+        if (!testerIds.has(uid)) continue;
+        for (const e of evs) {
+          if (e.kind === 'ui' && e.name === 'view' && e.props?.tab === 'first-run') saw.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.purpose' && e.props?.entry === true) purp.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.more_templates' && e.props?.entry === true) more.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.sample') smp.add(uid);
+          if (e.kind === 'ui' && e.name === 'validation_error' && e.props?.form === 'first_run') err.add(uid);
+        }
+        const p = testers.find((t) => t.id === uid);
+        if (p?.spaceCreated && saw.has(uid)) made.add(uid);
+      }
+      return [
+        { key: 'saw_first_run', label: 'صفحهٔ اول را دید', people: saw.size },
+        { key: 'changed_purpose', label: 'نوع فضا را عوض کرد', people: purp.size },
+        { key: 'opened_templates', label: '«ساختار دیگر» را باز کرد', people: more.size },
+        { key: 'opened_sample', label: '«دیدن فضای نمونه» را زد', people: smp.size },
+        { key: 'name_error', label: 'خطای نامِ خالی گرفت', people: err.size },
+        { key: 'created_space', label: 'فضا را ساخت', people: made.size },
+      ];
+    })(),
+    ttvByDevice: (() => {
+      const bucket = (list: PersonKpis[]) => ({
+        people: list.length,
+        ...(median(list.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))) !== undefined
+          ? { medianMinutesToFirstCapture: median(list.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))) } : {}),
+        ...(median(list.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))) !== undefined
+          ? { medianMinutesToFirstConfirm: median(list.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))) } : {}),
+      });
+      return {
+        phone: bucket(testers.filter((p) => p.device === 'phone')),
+        desktop: bucket(testers.filter((p) => p.device === 'desktop')),
+      };
+    })(),
+    diagnostics: (() => {
+      const testerIds = new Set(testers.map((t) => t.id));
+      const inAppBrowsers: Record<InAppBrowser, number> = { instagram: 0, telegram: 0, none: 0 };
+      for (const p of testers) if (p.inAppBrowser) inAppBrowsers[p.inAppBrowser]++;
+      let abTotal = 0, abWithText = 0, abEmpty = 0;
+      const valMap = new Map<string, { form: string; field: string; count: number }>();
+      for (const [uid, evs] of byUser) {
+        if (!testerIds.has(uid)) continue;
+        for (const e of evs) {
+          if (e.kind === 'ui' && e.name === 'capture_abandoned') {
+            abTotal++;
+            if (e.props?.hadText === true) abWithText++; else abEmpty++;
+          } else if (e.kind === 'ui' && e.name === 'validation_error') {
+            const form = typeof e.props?.form === 'string' ? e.props.form : 'unknown';
+            const field = typeof e.props?.field === 'string' ? e.props.field : 'unknown';
+            const key = `${form}|${field}`;
+            const cur = valMap.get(key) ?? { form, field, count: 0 };
+            cur.count++;
+            valMap.set(key, cur);
+          }
+        }
+      }
+      return {
+        inAppBrowsers,
+        captureAbandoned: { total: abTotal, withText: abWithText, empty: abEmpty },
+        validationErrors: [...valMap.values()].sort((a, b) => b.count - a.count || a.form.localeCompare(b.form)),
+      };
+    })(),
     dialogs: [...dialogs.entries()].map(([title, d]) => ({ title, opens: d.opens, completed: d.completed, ...(d.secs.length ? { medianSeconds: median(d.secs) } : {}) })).sort((a, b) => b.opens - a.opens),
     categories,
     tabs: [...tabs.entries()].map(([tab, t]) => ({ tab, people: t.people.size, views: t.views })).sort((a, b) => b.views - a.views),

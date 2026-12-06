@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultNodeId, labelOf } from '../../core/nodeTree';
+import { logUi } from '../../services/activity';
 import type { ContextObject, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
@@ -200,14 +201,14 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const sectionOf = async (blockId: string, c: Choice): Promise<string | null> => {
     if (c.nodeId !== NEW_SECTION) return c.nodeId;
     const label = (c.newLabel ?? '').trim();
-    if (!label || !onCreateSection) { setBlockError(blockId, 'نام بخش تازه را بنویس یا بخشی از فهرست انتخاب کن.'); return null; }
+    if (!label || !onCreateSection) { logUi('validation_error', { form: 'import_answer', field: 'section_name' }); setBlockError(blockId, 'نام بخش تازه را بنویس یا بخشی از فهرست انتخاب کن.'); return null; }
     const key = `${c.parentId ?? ''}|${label}`;
     if (!made.current.has(key)) made.current.set(key, onCreateSection(label, c.parentId).then((id) => { if (!id) made.current.delete(key); return id; }));
     return made.current.get(key)!;
   };
 
   const parse = async () => {
-    if (text.trim().length > LIMITS.importTextChars) { setParseError(importTextLimitMessage()); return; }
+    if (text.trim().length > LIMITS.importTextChars) { logUi('validation_error', { form: 'import_answer', field: 'text_limit' }); setParseError(importTextLimitMessage()); return; }
     setBusy(true); setParseError(null); setBlockErrors({});
     try {
       // the marker the pack wrote into the request is the exact pack (it wins over the manual selection)
