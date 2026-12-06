@@ -122,7 +122,9 @@ async function startServer() {
     app.get('*', (req, res) => {
       noCache(res);
       const proto = req.secure || req.get('x-forwarded-proto') === 'https' ? 'https' : req.protocol;
-      const host = req.get('x-forwarded-host') ?? req.get('host');
+      // a header is the sender's text: only a plain host name (and port) may reach the page, never quotes or markup
+      const rawHost = (req.get('x-forwarded-host') ?? req.get('host') ?? '').split(',')[0].trim();
+      const host = /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(rawHost) ? rawHost : '';
       const origin = (publicOrigin ?? (host ? `${proto}://${host}` : '')).replace(/\/+$/, '');
       const html = origin ? rawHtml.replaceAll('content="/og-image.png"', `content="${origin}/og-image.png"`) : rawHtml;
       res.type('html').send(html);
