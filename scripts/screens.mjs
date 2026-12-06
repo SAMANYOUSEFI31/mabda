@@ -293,7 +293,12 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
     const nav = page.getByRole('navigation', { name: mobile ? 'منوی پایینی موبایل' : 'بخش‌های اصلی نرم‌افزار' });
     await nav.getByRole('button', { name: mobile ? t.label : t.desktopLabel || t.label, exact: true }).first().click();
   };
-  const closeDialog = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(350); };
+  // a dialog with unsaved writing asks «تغییرها دور ریخته شود؟» (Overlay.tsx): the screenshot run throws its typing away
+  const closeDialog = async () => {
+    await page.keyboard.press('Escape'); await page.waitForTimeout(350);
+    const discard = page.getByRole('alertdialog').getByRole('button', { name: 'دور بریز' });
+    if (await discard.count()) { await discard.first().click(); await page.waitForTimeout(350); }
+  };
 
   await goTab(TABS[0]); await shoot('home');
   // truth compare (the weekly review was removed, decisions.md §۷۴): «۷ روز اخیر», then «این ماه»
