@@ -4,7 +4,7 @@
  */
 import type { RouteContext } from './context.ts';
 import { RepoError } from '../repo.ts';
-import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, purgeImpact, purgeObject, restoreDeliverable, restoreObject, restoreTarget, undoCreate } from '../removal.ts';
+import { archiveDeliverable, archivedObjects, deleteDeliverable, listRemovals, liveReplacement, purgeImpact, purgeObject, restoreDeliverable, restoreObject, restoreTarget, undoCreate } from '../removal.ts';
 
 export function registerArchiveRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, wrap, stale } = ctx;
@@ -13,8 +13,10 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
     // knowledge whose section is gone: where «برگردان» would put it, so the dialog can say so and offer another place
     const restoreTo = Object.fromEntries(objects.filter((o) => !live.has(o.nodeId)).map((o) => [o.id, restoreTarget(repo, s, o.nodeId)]));
     const supersededBy = Object.fromEntries(objects.filter((o) => o.status === 'Superseded' && o.supersededById).flatMap((o) => {
-      const rep = repo.getObjectAny(s, o.supersededById!);
-      return rep ? [[o.id, { id: rep.id, title: rep.title, active: rep.status === 'Confirmed' || rep.status === 'Needs Review' }]] : [];
+      // the truth in force at the end of the chain (not the next version, which may itself be replaced)
+      const live = liveReplacement(repo, s, o);
+      const rep = live ?? repo.getObjectAny(s, o.supersededById!);
+      return rep ? [[o.id, { id: rep.id, title: rep.title, active: !!live }]] : [];
     }));
     res.json({ objects, restoreTo, supersededBy, removals: listRemovals(repo, s), deliverables: repo.listDeliverables(s).filter((d) => d.archivedAt) }); }));
   router.post('/workspaces/:wid/objects/:id/restore', wrap((req, res) => { const s = scopeOf(req); const r = restoreObject(repo, s, req.params.id, typeof body(req).nodeId === 'string' ? body(req).nodeId : undefined); res.json({ object: r.object, impact: r.impact, stale: stale(s), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) }); }));

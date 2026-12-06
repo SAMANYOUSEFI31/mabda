@@ -253,6 +253,19 @@ function comeBackStatus(repo: Repo, s: Scope, o: ContextObject, had: string | un
   return { status, slotTaken };
 }
 
+/** the replacement still in force at the end of `o`'s supersede chain (v1 → v2 → v3: v3), if any; a cycle or a gone link ends it */
+export function liveReplacement(repo: Repo, s: Scope, o: ContextObject): ContextObject | undefined {
+  const seen = new Set<string>([o.id]);
+  let next = o.supersededById ? repo.getObjectAny(s, o.supersededById) : undefined;
+  while (next && !seen.has(next.id)) {
+    if (next.status === 'Confirmed' || next.status === 'Needs Review') return next;
+    if (next.status !== 'Superseded' || !next.supersededById) return undefined;
+    seen.add(next.id);
+    next = repo.getObjectAny(s, next.supersededById);
+  }
+  return undefined;
+}
+
 /**
  * «برگردان»: the knowledge comes back with the status it had before it was archived (default: confirmed); into its section if that
  * still exists, else into the place she picked (or the nearest living section above it). If a newer truth now holds the same slot,
@@ -269,8 +282,8 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
     .map((c) => (c.before?.status as string | undefined))
     .filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded')
     .pop();
-  const rep = o.supersededById ? repo.getObjectAny(s, o.supersededById) : undefined;
-  const repActive = o.status === 'Superseded' && !!rep && (rep.status === 'Confirmed' || rep.status === 'Needs Review');
+  const rep = o.status === 'Superseded' ? liveReplacement(repo, s, o) : undefined;
+  const repActive = !!rep;
   const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
   const status: ContextObject['status'] = repActive ? 'Proposed' : baseStatus;
   const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);

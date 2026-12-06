@@ -116,7 +116,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                           return `«${o.title}»${where} برگشت.`;
                         });
                       }}
-                    >{o.status === 'Superseded' && sup?.active ? 'برگردان به‌عنوان پیشنهاد' : 'برگردان'}</Button>
+                    >برگردان</Button>
                     <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${o.title}»`} onClick={() => setPurge(o)}>حذف دائمی…</Button>
                   </>,
                   isOpen ? (
@@ -136,7 +136,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
               {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} disabled={busy !== null} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>
-                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${r.label}» از فهرست`} onClick={() => setDropRem({ id: r.id, label: r.label })}>حذف از فهرست</Button>
+                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف «${r.label}» از فهرست`} onClick={() => setDropRem({ id: r.id, label: r.label })}>حذف از فهرست</Button>
                 </>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0

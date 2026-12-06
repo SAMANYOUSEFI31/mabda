@@ -423,3 +423,14 @@ test('restoring archived knowledge and undoing branch archive both enforce LIMIT
   undoRemoval(repo, s, rm.removal.id);
   assert.equal(repo.getObjectAny(s, inSub.id)!.status, 'Confirmed');
 });
+
+test('restoring an old version follows the supersede chain to the truth in force: v1 of v1 → v2 → v3 comes back as a suggestion, never a second truth', () => {
+  const { repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const v1 = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۱۰۰', nodeId: node });
+  const { object: v2 } = repo.supersedeObject(s, v1.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۲۰۰', nodeId: node });
+  const { object: v3 } = repo.supersedeObject(s, v2.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۳۰۰', nodeId: node });
+  assert.equal(restoreObject(repo, s, v1.id).object.status, 'Proposed');
+  assert.equal(repo.getObjectAny(s, v3.id)!.status, 'Confirmed');
+  assert.equal(repo.listObjects(s).filter((o) => o.title === 'قیمت' && o.status === 'Confirmed').length, 1, 'one truth for one thing');
+});
