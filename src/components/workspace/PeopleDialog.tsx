@@ -4,10 +4,10 @@
  */
 import { OWNER_NOTICE_VERSION } from '../../core/ownerNotice';
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, PageSkeleton, TextField, formatJalaliDateTime, toFaDigits } from '../../ui';
+import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, Menu, PageSkeleton, TextField, formatJalaliDateTime, toFaDigits } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import { TestDataSection } from './TestDataSection';
-import type { ErrorReportInfo, PersonInfo } from '../../services/dataApi';
+import type { ErrorReportInfo, PersonInfo, TesterGroup } from '../../services/dataApi';
 import { testerCode } from '../../core/testerCode';
 import { copyText } from '../../services/clipboard';
 
@@ -26,6 +26,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   const [fresh, setFresh] = useState<{ name: string; link: string } | null>(null);
   const [copied, setCopied] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [kpiVersion, setKpiVersion] = useState(0);
 
   const load = async () => {
     setLoadError(null);
@@ -47,10 +48,11 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   });
   const replace = (p: PersonInfo) => act(async () => { const r = await ownerApi.newLink(p.id); setFresh({ name: p.name, link: r.link }); setCopied(false); await load(); });
   const toggle = (p: PersonInfo) => act(async () => { await ownerApi.setDisabled(p.id, !p.disabledAt); await load(); });
+  const setGroup = (p: PersonInfo, group: TesterGroup) => act(async () => { await ownerApi.setGroup(p.id, group); await load(); setKpiVersion((v) => v + 1); });
   const copy = async () => setCopied(await copyText(fresh!.link)); // the selection copy too, where the Clipboard API is refused
 
   return (
-    <Dialog open={open} onClose={onClose} title="افراد آزمون" description="هر کس فقط دادهٔ خودش را می‌بیند. لینک شخصی برای دعوت است، و برای کسی که رمزش را گم کرده." size="lg">
+    <Dialog open={open} onClose={onClose} activityKey="people" title="افراد آزمون" description="هر کس فقط دادهٔ خودش را می‌بیند. لینک شخصی برای دعوت است، و برای کسی که رمزش را گم کرده." size="lg">
       <div className="flex flex-col gap-stack-lg">
         <form className="flex flex-col gap-stack-sm" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !busy) void invite(); }}>
           <TextField label="نام نفر تازه" hint="فقط برای اینکه خودت بدانی لینک مال کیست." value={name} onChange={(e) => setName(e.target.value)} maxLength={60} />
@@ -82,6 +84,16 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
                     description={whoLine(p) + (p.disabledAt ? 'خاموش: لینکش کار نمی‌کند (داده‌اش می‌ماند)' : p.lastSeenAt ? `آخرین بار: ${formatJalaliDateTime(p.lastSeenAt)}، ${(p.consentVersion ?? 0) >= OWNER_NOTICE_VERSION ? 'خوش‌آمد آزمایشی را دیده' : 'هنوز وارد برنامه نشده'}، کد بازپخش ${testerCode(p.id)}` : `هنوز وارد نشده، کد بازپخش ${testerCode(p.id)}`)}
                     trailing={(
                       <span className="flex flex-wrap gap-inline-xs">
+                        <Menu
+                          label="نقش در آمار آزمون"
+                          align="end"
+                          trigger={<Button size="sm" variant="ghost" iconEnd="ChevronDown" disabled={busy}>{p.group === 'internal' ? 'داخلی' : p.group === 'assisted' ? 'حضوری' : 'آزمون‌گر'}</Button>}
+                          items={[
+                            { label: 'آزمون‌گر عادی (در آمار)', onSelect: () => void setGroup(p, 'tester') },
+                            { label: 'داخلی (خارج از آمار)', onSelect: () => void setGroup(p, 'internal') },
+                            { label: 'تست حضوری (خارج از آمار)', onSelect: () => void setGroup(p, 'assisted') },
+                          ]}
+                        />
                         <Button size="sm" variant="ghost" iconStart="RefreshCw" disabled={busy} onClick={() => void replace(p)}>لینک تازه</Button>
                         <Button size="sm" variant="ghost" disabled={busy} onClick={() => void toggle(p)}>{p.disabledAt ? 'روشن کردن' : 'خاموش کردن'}</Button>
                       </span>
@@ -106,7 +118,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           )}
         </section>
 
-        <TestDataSection open={open} />
+        <TestDataSection open={open} refreshKey={kpiVersion} />
 
         <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="backup-h">
           <div className="flex flex-col gap-stack-xs">

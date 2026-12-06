@@ -7,6 +7,7 @@ import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions } from '../../core/decisionGraph';
+import { logUi } from '../../services/activity';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { DELETED_SECTION, defaultNodeId , labelOf } from '../../core/nodeTree';
 import { scopeEffect } from '../../core/scopeMove';
@@ -363,9 +364,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     // «چند حقیقت» never saves the whole text as one truth (found after PR 153: the shortcut went to the single form)
     if (many) { void proposeMany(); return; }
     const finalTitle = title.trim() || guessTitle(body);
-    if (!body.trim()) { setContentError('اول متن را بنویس.'); document.getElementById('context-content')?.focus(); return; }
-    if (type === 'Decision' && !expectationOk) { setRecordOpen(true); return; }
-    if (canMonitor && !monitorDraftOk(monitor)) { setMoreOpen(true); return; }
+    if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
+    if (type === 'Decision' && !expectationOk) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
+    if (canMonitor && !monitorDraftOk(monitor)) { logUi('validation_error', { form: 'truth', field: 'monitor' }); setMoreOpen(true); return; }
 
     // everything the form says beyond the text (reach, dates, dimensions, examples, the decision's record): an edit and a
     // replacement carry the same fields, so what she changed while replacing is in the new version too (before, only the text was)

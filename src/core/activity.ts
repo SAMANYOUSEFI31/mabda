@@ -20,7 +20,13 @@ export interface ActivityEvent {
 }
 
 /** the names a browser may send (everything else is refused: the browser is not trusted to invent kinds of events) */
-export const UI_EVENTS = ['session_start', 'view', 'dialog_open', 'dialog_close', 'heartbeat', 'hidden', 'visible', 'feature', 'search', 'tour'] as const;
+export const UI_EVENTS = ['session_start', 'view', 'dialog_open', 'dialog_close', 'heartbeat', 'hidden', 'visible', 'feature', 'search', 'tour', 'capture_abandoned', 'validation_error'] as const;
+export type InAppBrowser = 'instagram' | 'telegram' | 'none';
+export function detectInAppBrowser(ua: string): InAppBrowser {
+  if (/instagram/i.test(ua)) return 'instagram';
+  if (/telegram/i.test(ua)) return 'telegram';
+  return 'none';
+}
 export type UiEventName = typeof UI_EVENTS[number];
 export const isUiEvent = (v: unknown): v is UiEventName => typeof v === 'string' && (UI_EVENTS as readonly string[]).includes(v);
 
@@ -37,6 +43,21 @@ export const DIALOG_ACTIVITY = {
   effect: 'آنچه اینجا اثر دارد',
   assumption: 'بازبینی فرض',
   discard: 'دور ریختن تغییرها',
+  space_new: 'فضای تازه',
+  file_add: 'افزودن فایل',
+  packs: 'بسته‌های دانش',
+  doc_import: 'سند به یادداشت‌ها',
+  search: 'جستجو و فرمان‌ها',
+  archive: 'بایگانی',
+  account: 'حساب و داده‌ها',
+  account_menu: 'حساب کاربری',
+  quickstart: 'شروع سریع',
+  section_templates: 'قالب‌های بخش',
+  node_manage: 'مدیریت بخش',
+  batch: 'چند دانش با هم',
+  people: 'افراد آزمون',
+  live_panel: 'دادهٔ آزمون، زنده',
+  demo_reset: 'بازنشانی فضای نمونه',
 } as const;
 export type DialogActivityKey = keyof typeof DIALOG_ACTIVITY;
 export const isDialogActivityKey = (v: unknown): v is DialogActivityKey => typeof v === 'string' && Object.hasOwn(DIALOG_ACTIVITY, v);
@@ -44,7 +65,7 @@ export const isDialogActivityKey = (v: unknown): v is DialogActivityKey => typeo
 /** a value that is a label, not writing: Latin letters, digits and a few joiners, short */
 const LABEL = /^[A-Za-z][A-Za-z0-9_.:\- ]{0,39}$/;
 /** request-body fields whose values are labels chosen from a list (type, status, …), never something the person typed */
-export const ACTION_FIELDS = ['type', 'status', 'provenance', 'kind', 'assumption', 'archive', 'reach', 'disabled'] as const;
+export const ACTION_FIELDS = ['type', 'status', 'provenance', 'kind', 'assumption', 'archive', 'reach', 'disabled', 'record'] as const;
 
 /**
  * Keeps at most 12 label-like props. Dialog identities must be catalog keys, never visible titles.
@@ -106,15 +127,16 @@ export function routeTemplate(method: string, path: string): string {
 
 // ── what an action means (analysis, not recording: the raw name stays the route, so this map can change later) ──
 
-export type ActionCategory = 'capture' | 'knowledge' | 'confirm' | 'edit' | 'remove' | 'organize' | 'output' | 'review' | 'other';
+export type ActionCategory = 'capture' | 'knowledge' | 'confirm' | 'edit' | 'remove' | 'organize' | 'output' | 'review' | 'preview' | 'other';
 
 /** route templates → category; checked in order, first match wins */
 const CATEGORY_RULES: Array<[RegExp, ActionCategory]> = [
+  [/^POST \/workspaces\/:wid\/(imports\/parse|memory\/document\/preview|saved-packs\/preview)$/, 'preview'],
   [/^POST \/workspaces\/:wid\/objects\/:id\/draft\/approve$/, 'confirm'],
   [/^POST \/workspaces\/:wid\/objects\/:id\/review-accept$/, 'confirm'],
   [/^POST \/workspaces\/:wid\/weekly-review\/done$/, 'review'],
   [/^POST \/workspaces\/:wid\/(objects|thoughts\/:id\/promote|notes\/:id\/items\/convert|canvas\/free\/notes\/:id\/to-knowledge)$/, 'knowledge'],
-  [/^POST \/workspaces\/:wid\/(notes|files|memory\/document|canvas\/free\/notes|imports\/parse|measurements(\/batch|\/csv)?)$/, 'capture'],
+  [/^POST \/workspaces\/:wid\/(notes|files|memory\/document|canvas\/free\/notes|measurements(\/batch|\/csv)?)$/, 'capture'],
   [/^(POST \/workspaces\/:wid\/(packs|saved-packs|ai-requests)|PUT \/workspaces\/:wid\/deliverables\/:id)$/, 'output'],
   [/^DELETE |\/archive$|\/permanent$|\/samples\/delete$/, 'remove'],
   [/^(PATCH |PUT \/workspaces\/:wid\/objects|POST \/workspaces\/:wid\/(objects\/:id\/(replace|supersede|outcome)|thoughts\/:id\/(revise|reclassify|resolve|split|about)|notes\/:id\/split))/, 'edit'],
@@ -123,6 +145,11 @@ const CATEGORY_RULES: Array<[RegExp, ActionCategory]> = [
 export function categoryOf(name: string): ActionCategory {
   for (const [re, c] of CATEGORY_RULES) if (re.test(name)) return c;
   return 'other';
+}
+/** event-aware category: an unrecorded ai-request is a live preview, never a completed output */
+export function actionCategoryOf(e: Pick<ActivityEvent, 'name' | 'props'>): ActionCategory {
+  if (e.name === 'POST /workspaces/:wid/ai-requests' && e.props?.record !== true) return 'preview';
+  return categoryOf(e.name);
 }
 
 /** a knowledge item became the person's truth: approved, accepted on review, or created / patched as Confirmed */
@@ -140,14 +167,16 @@ const isAction = (e: ActivityEvent) => e.kind === 'action' && ok(e);
  */
 export const isOwnAction = (e: ActivityEvent) => isAction(e) && e.props?.sample !== true && e.props?.sampleItem !== true;
 const isNumber = (e: ActivityEvent) => /^POST \/workspaces\/:wid\/measurements(\/batch|\/csv)?$/.test(e.name);
-const isCapture = (e: ActivityEvent) => isOwnAction(e) && (categoryOf(e.name) === 'capture' || categoryOf(e.name) === 'knowledge');
-const isKnowledge = (e: ActivityEvent) => isOwnAction(e) && categoryOf(e.name) === 'knowledge';
+const isCapture = (e: ActivityEvent) => isOwnAction(e) && (actionCategoryOf(e) === 'capture' || actionCategoryOf(e) === 'knowledge');
+const isKnowledge = (e: ActivityEvent) => isOwnAction(e) && actionCategoryOf(e) === 'knowledge';
 
 // ── the measures ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** a gap longer than this between two events is not «using Mabda» (the person left the tab open) */
-export const IDLE_MS = 5 * 60_000;
-/** activation window: the first confirmed truth within this long after the person's first event */
+/** a gap longer than this between two visible events is not «using Mabda» (the person left the tab open) */
+export const IDLE_MS = 2 * 60_000;
+/** two events separated by more than this count as separate visits (sessions) */
+export const SESSION_GAP_MS = 15 * 60_000;
+/** kept for backwards compatibility; activation no longer cuts off a person who confirms later */
 export const ACTIVATION_MIN = 30;
 
 export interface PersonInput { id: string; name: string; role: string }
@@ -164,7 +193,9 @@ export interface PersonKpis {
   monitorKept: boolean;
   /** minutes from the first event to the first capture / first confirmed truth (undefined = never) */
   minutesToFirstCapture?: number; minutesToFirstConfirm?: number;
-  activated: boolean; coreLoop: boolean; returnedD1: boolean; returnedD3plus: boolean;
+  activated: boolean; coreLoop: boolean; returnedAfter6h: boolean; returnedD1: boolean; returnedD3plus: boolean;
+  spaceCreated: boolean; externalUse: boolean; importedBack: boolean;
+  device?: string; inAppBrowser?: InAppBrowser;
   refused: number; broke: number; clientErrors: number;
   sampleShare?: number;
   tabs: Record<string, number>;
@@ -178,13 +209,24 @@ export interface Kpis {
   people: PersonKpis[];
   /** over the testers (role tester; in the local mode, everyone) */
   summary: {
-    people: number; activated: number; coreLoop: number; returnedD1: number; returnedD3plus: number;
-    medianMinutesToFirstConfirm?: number; medianActiveMinutes?: number; medianActiveDays?: number;
+    people: number; activated: number; coreLoop: number; returnedAfter6h: number; returnedD1: number; returnedD3plus: number;
+    medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number; medianActiveMinutes?: number; medianActiveDays?: number;
     actions: number; refusedPer100: number; brokePer100: number; clientErrors: number;
     /** «پایش»: people who made or linked a monitor, and people who recorded a number on a later day than the monitor was made */
     monitoring: number; monitoringKept: number;
   };
   funnel: FunnelStep[];
+  coreFunnel: FunnelStep[];
+  firstRunFunnel: FunnelStep[];
+  ttvByDevice: {
+    phone: { people: number; medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number };
+    desktop: { people: number; medianMinutesToFirstCapture?: number; medianMinutesToFirstConfirm?: number };
+  };
+  diagnostics: {
+    inAppBrowsers: Record<InAppBrowser, number>;
+    captureAbandoned: { total: number; withText: number; empty: number };
+    validationErrors: Array<{ form: string; field: string; count: number }>;
+  };
   dialogs: DialogStat[];
   categories: Record<ActionCategory, number>;
   tabs: Array<{ tab: string; people: number; views: number }>;
@@ -196,13 +238,15 @@ export interface Kpis {
  */
 const fa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 export const KPI_DEFINITIONS: Record<keyof Kpis['summary'], { label: string; formula: string }> = {
-  people: { label: 'افراد آزمون', formula: 'همهٔ حساب‌های آزمون‌گر (در حالت محلی: این دستگاه). صاحب شمرده نمی‌شود.' },
-  activated: { label: 'به ارزش رسیدند', formula: `کسانی که اولین حقیقتِ خودشان را تا ${fa(ACTIVATION_MIN)} دقیقه پس از اولین رویدادشان تأیید کردند. تأیید یعنی تأیید پیش‌نویس، «هنوز درست است»، یا ساخت/ویرایش با وضعیت «حقیقت». کار روی نمونه‌ها شمرده نمی‌شود.` },
+  people: { label: 'افراد آزمون', formula: 'همهٔ حساب‌های آزمون‌گرِ خودجوش (در حالت محلی: این دستگاه). صاحب، نفرات داخلی و تست‌های حضوری شمرده نمی‌شوند.' },
+  activated: { label: 'به ارزش رسیدند', formula: 'کسانی که دست‌کم یک ثبتِ واقعی در فضای خودشان داشتند و اولین حقیقتِ خودشان را تأیید کردند (بدون سقف زمانی مصنوعی). کار روی نمونه‌ها شمرده نمی‌شود.' },
   coreLoop: { label: 'چرخهٔ اصلی', formula: 'پیش از اولین تأیید چیزی افزودند (یادداشت، فایل، دانش، عدد…)، تأیید کردند، و در روزی جز روز اول (به وقت تهران) هم رویدادی دارند.' },
+  returnedAfter6h: { label: 'برگشت پس از ۶ ساعت', formula: 'دست‌کم ۶ ساعت پس از اولین ورودشان دوباره رویدادی ثبت کرده‌اند (بازگشتِ همان روز مثل بامداد تا ظهر را هم می‌گیرد).' },
   returnedD1: { label: 'برگشت فردا', formula: 'رویدادی در روز دقیقاً بعد از روز اول (به وقت تهران) دارند.' },
   returnedD3plus: { label: 'برگشت از روز سوم', formula: 'رویدادی در روز سوم پس از روز اول یا بعدتر دارند.' },
+  medianMinutesToFirstCapture: { label: 'زمان تا اولین ثبت', formula: 'میانهٔ دقیقه‌ها از اولین رویداد هر نفر تا اولین یادداشت، فایل یا دانشِ خودش؛ فقط کسانی که ثبتی دارند.' },
   medianMinutesToFirstConfirm: { label: 'زمان تا اولین حقیقت', formula: 'میانهٔ دقیقه‌ها از اولین رویداد هر نفر تا اولین تأییدش؛ فقط کسانی که تأییدی دارند.' },
-  medianActiveMinutes: { label: 'زمان استفاده', formula: `میانهٔ دقیقه‌های فعال هر نفر: جمع فاصلهٔ رویدادهای پشت‌سرهم که کمتر از ${fa(IDLE_MS / 60_000)} دقیقه‌اند (ضربان صفحهٔ باز خواندن آرام را پر می‌کند).` },
+  medianActiveMinutes: { label: 'زمان استفاده', formula: `میانهٔ دقیقه‌های فعال هر نفر: فقط در بازه‌هایی که صفحه باز و دیده‌شده است، جمع فاصله‌های کوتاه‌تر از ${fa(IDLE_MS / 60_000)} دقیقه (بدون زمانِ قفل گوشی یا فاصلهٔ پیش از بارگذاریِ تازه).` },
   medianActiveDays: { label: 'روزهای فعال', formula: 'میانهٔ تعداد روزهای جدا (به وقت تهران) که هر نفر رویدادی دارد.' },
   actions: { label: 'کارها', formula: 'همهٔ درخواست‌های تغییر (POST/PUT/PATCH/DELETE) آزمون‌گرها، موفق و ناموفق.' },
   refusedPer100: { label: 'رد شده در هر ۱۰۰ کار', formula: 'پاسخ‌های ۴xx (مثلاً تداخل ۴۰۹ یا ورودی نادرست) تقسیم بر همهٔ کارها، ضرب در ۱۰۰.' },
@@ -219,25 +263,29 @@ export const median = (xs: number[]): number | undefined => {
 };
 const minutes = (a: string, b: string) => Math.round(((Date.parse(b) - Date.parse(a)) / 60_000) * 10) / 10;
 
-/** sessions: the browser's visit id when present, otherwise a new visit after 30 minutes of nothing */
+/** sessions: visits separated by more than SESSION_GAP_MS (15 min) of inactivity, immune to duplicate tab loads */
 function sessionsOf(evs: ActivityEvent[]): number {
-  const ids = new Set<string>(); let last = 0; let anon = 0;
-  for (const e of evs) {
-    const t = Date.parse(e.at);
-    if (e.sessionId) ids.add(e.sessionId);
-    else if (!last || t - last > 30 * 60_000) anon++;
-    last = t;
+  if (!evs.length) return 0;
+  let visits = 1;
+  for (let i = 1; i < evs.length; i++) {
+    if (Date.parse(evs[i].at) - Date.parse(evs[i - 1].at) > SESSION_GAP_MS) visits++;
   }
-  return ids.size + (ids.size ? 0 : anon);
+  return visits;
 }
 
-/** active time: the sum of gaps between consecutive events that are shorter than IDLE_MS (the heartbeat fills quiet reading) */
+/** active time: sum of visible-only gaps shorter than IDLE_MS, never counting time spent hidden or before a fresh page load */
 function activeMinutesOf(evs: ActivityEvent[]): number {
   let ms = 0;
+  let visible = true;
   for (let i = 1; i < evs.length; i++) {
-    if (evs[i - 1].name === 'hidden') continue;
-    const d = Date.parse(evs[i].at) - Date.parse(evs[i - 1].at);
-    if (d > 0 && d <= IDLE_MS) ms += d;
+    const prev = evs[i - 1];
+    const cur = evs[i];
+    if (prev.name === 'hidden') visible = false;
+    else if (prev.name === 'visible' || prev.name === 'session_start' || prev.name === 'view' || prev.name === 'dialog_open' || prev.name === 'heartbeat' || prev.kind === 'action') visible = true;
+    const d = Date.parse(cur.at) - Date.parse(prev.at);
+    if (visible && cur.name !== 'session_start' && d > 0 && d <= IDLE_MS) ms += d;
+    if (cur.name === 'hidden') visible = false;
+    else if (cur.name === 'visible' || cur.name === 'session_start') visible = true;
   }
   return Math.round(ms / 6_000) / 10;
 }
@@ -272,8 +320,8 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
       activeDays: days.size, sessions: sessionsOf(evs), activeMinutes: activeMinutesOf(evs),
       actions: actions.length,
       captures: evs.filter(isCapture).length, knowledge: evs.filter(isKnowledge).length, confirms: evs.filter(isConfirm).length,
-      edits: own.filter((e) => categoryOf(e.name) === 'edit').length, removes: own.filter((e) => categoryOf(e.name) === 'remove').length,
-      outputs: own.filter((e) => categoryOf(e.name) === 'output').length,
+      edits: own.filter((e) => actionCategoryOf(e) === 'edit').length, removes: own.filter((e) => actionCategoryOf(e) === 'remove').length,
+      outputs: own.filter((e) => actionCategoryOf(e) === 'output').length,
       ...(() => {
         const isMonitor = (e: ActivityEvent) => (e.name === 'POST /workspaces/:wid/metrics' || e.name === 'PUT /workspaces/:wid/metrics/:id') && e.props?.onTruth === true;
         const firstMonitor = own.find(isMonitor)?.at;
@@ -284,9 +332,19 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
       numbers: own.filter(isNumber).reduce((n, e) => n + (typeof e.props?.items === 'number' ? e.props.items : 1), 0),
       ...(first && firstCapture ? { minutesToFirstCapture: minutes(first, firstCapture) } : {}),
       ...(ttfc !== undefined ? { minutesToFirstConfirm: ttfc } : {}),
-      activated: ttfc !== undefined && ttfc <= ACTIVATION_MIN,
+      activated: firstCapture !== undefined && firstConfirm !== undefined,
       coreLoop: hasCaptureBeforeConfirm && offsets.some((o) => o >= 1),
+      returnedAfter6h: !!first && !!last && Date.parse(last) - Date.parse(first) >= 6 * 3_600_000,
       returnedD1: offsets.includes(1), returnedD3plus: offsets.some((o) => o >= 3),
+      spaceCreated: own.some((e) => e.name === 'PUT /workspaces/:wid') || evs.some((e) => e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'action.space-new'),
+      externalUse: own.some((e) => actionCategoryOf(e) === 'output' && e.name !== 'PUT /workspaces/:wid/deliverables/:id') || evs.some((e) => e.kind === 'ui' && e.name === 'feature' && (e.props?.key === 'action.ai-copy' || e.props?.key === 'action.pack-copy')),
+      importedBack: own.some((e) => e.name === 'PUT /workspaces/:wid/deliverables/:id' || e.name === 'POST /workspaces/:wid/memory/document' || (e.name === 'POST /workspaces/:wid/objects' && e.props?.sourceKind === 'paste')),
+      ...(() => {
+        const ss = evs.find((e) => e.kind === 'ui' && e.name === 'session_start');
+        const dev = typeof ss?.props?.device === 'string' ? ss.props.device : undefined;
+        const iab = ss?.props?.inAppBrowser === 'instagram' || ss?.props?.inAppBrowser === 'telegram' || ss?.props?.inAppBrowser === 'none' ? ss.props.inAppBrowser : undefined;
+        return { ...(dev ? { device: dev } : {}), ...(iab ? { inAppBrowser: iab } : {}) };
+      })(),
       refused: evs.filter((e) => e.kind === 'action' && e.status !== undefined && e.status >= 400 && e.status < 500).length,
       broke: evs.filter((e) => e.kind === 'action' && e.status !== undefined && e.status >= 500).length,
       clientErrors: opts.clientErrors?.[p.id] ?? 0,
@@ -324,18 +382,21 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
         if (o.done) d.completed++;
         d.secs.push(typeof e.ms === 'number' ? Math.round(e.ms / 1000) : Math.round((Date.parse(e.at) - Date.parse(o.at)) / 1000));
         open.delete(title);
-      } else if (isAction(e)) {
+      } else if (
+        (isAction(e) && ((actionCategoryOf(e) !== 'preview' && actionCategoryOf(e) !== 'other') || e.name === 'PUT /workspaces/:wid' || e.name === 'POST /demo/reset'))
+        || (e.kind === 'ui' && e.name === 'feature' && (e.props?.key === 'action.ai-copy' || e.props?.key === 'action.pack-copy'))
+      ) {
         for (const o of open.values()) o.done = true;
       }
     }
   }
 
-  const categories = { capture: 0, knowledge: 0, confirm: 0, edit: 0, remove: 0, organize: 0, output: 0, review: 0, other: 0 } as Record<ActionCategory, number>;
+  const categories = { capture: 0, knowledge: 0, confirm: 0, edit: 0, remove: 0, organize: 0, output: 0, review: 0, preview: 0, other: 0 } as Record<ActionCategory, number>;
   const tabs = new Map<string, { people: Set<string>; views: number }>();
   for (const [uid, evs] of byUser) {
     if (!testers.some((t) => t.id === uid)) continue;
     for (const e of evs) {
-      if (isOwnAction(e)) categories[categoryOf(e.name)]++;
+      if (isOwnAction(e)) categories[actionCategoryOf(e)]++;
       if (e.kind === 'ui' && e.name === 'view' && typeof e.props?.tab === 'string') {
         const t = tabs.get(e.props.tab) ?? { people: new Set(), views: 0 }; t.people.add(uid); t.views++; tabs.set(e.props.tab, t);
       }
@@ -347,7 +408,8 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
     people,
     summary: {
       people: testers.length, activated: count((p) => p.activated), coreLoop: count((p) => p.coreLoop),
-      returnedD1: count((p) => p.returnedD1), returnedD3plus: count((p) => p.returnedD3plus),
+      returnedAfter6h: count((p) => p.returnedAfter6h), returnedD1: count((p) => p.returnedD1), returnedD3plus: count((p) => p.returnedD3plus),
+      medianMinutesToFirstCapture: median(testers.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))),
       medianMinutesToFirstConfirm: median(testers.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))),
       medianActiveMinutes: median(testers.filter((p) => p.firstAt).map((p) => p.activeMinutes)),
       medianActiveDays: median(testers.filter((p) => p.firstAt).map((p) => p.activeDays)),
@@ -357,6 +419,79 @@ export function computeKpis(events: ActivityEvent[], persons: PersonInput[], opt
       monitoring: count((p) => p.monitors + p.monitorLinks > 0), monitoringKept: count((p) => p.monitorKept),
     },
     funnel,
+    coreFunnel: [
+      { key: 'arrived', label: 'وارد شد', people: count((p) => !!p.firstAt) },
+      { key: 'space_created', label: 'فضای خودش را ساخت', people: count((p) => p.spaceCreated) },
+      { key: 'first_thought', label: 'اولین فکر یا ثبت', people: count((p) => p.captures > 0) },
+      { key: 'first_truth', label: 'اولین حقیقت تأییدشده', people: count((p) => p.confirms > 0) },
+      { key: 'first_external_use', label: 'اولین کپی برای ابزار دیگر', people: count((p) => p.externalUse) },
+      { key: 'first_import_back', label: 'اولین برگرداندن پاسخ/خروجی', people: count((p) => p.importedBack) },
+    ],
+    firstRunFunnel: (() => {
+      const testerIds = new Set(testers.map((t) => t.id));
+      const saw = new Set<string>(), purp = new Set<string>(), more = new Set<string>(), smp = new Set<string>(), err = new Set<string>(), made = new Set<string>();
+      for (const [uid, evs] of byUser) {
+        if (!testerIds.has(uid)) continue;
+        for (const e of evs) {
+          if (e.kind === 'ui' && e.name === 'view' && e.props?.tab === 'first-run') saw.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.purpose' && e.props?.entry === true) purp.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.more_templates' && e.props?.entry === true) more.add(uid);
+          if (e.kind === 'ui' && e.name === 'feature' && e.props?.key === 'first_run.sample') smp.add(uid);
+          if (e.kind === 'ui' && e.name === 'validation_error' && e.props?.form === 'first_run') err.add(uid);
+        }
+        const p = testers.find((t) => t.id === uid);
+        if (p?.spaceCreated && saw.has(uid)) made.add(uid);
+      }
+      return [
+        { key: 'saw_first_run', label: 'صفحهٔ اول را دید', people: saw.size },
+        { key: 'changed_purpose', label: 'نوع فضا را عوض کرد', people: purp.size },
+        { key: 'opened_templates', label: '«ساختار دیگر» را باز کرد', people: more.size },
+        { key: 'opened_sample', label: '«دیدن فضای نمونه» را زد', people: smp.size },
+        { key: 'name_error', label: 'خطای نامِ خالی گرفت', people: err.size },
+        { key: 'created_space', label: 'فضا را ساخت', people: made.size },
+      ];
+    })(),
+    ttvByDevice: (() => {
+      const bucket = (list: PersonKpis[]) => ({
+        people: list.length,
+        ...(median(list.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))) !== undefined
+          ? { medianMinutesToFirstCapture: median(list.flatMap((p) => (p.minutesToFirstCapture !== undefined ? [p.minutesToFirstCapture] : []))) } : {}),
+        ...(median(list.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))) !== undefined
+          ? { medianMinutesToFirstConfirm: median(list.flatMap((p) => (p.minutesToFirstConfirm !== undefined ? [p.minutesToFirstConfirm] : []))) } : {}),
+      });
+      return {
+        phone: bucket(testers.filter((p) => p.device === 'phone')),
+        desktop: bucket(testers.filter((p) => p.device === 'desktop')),
+      };
+    })(),
+    diagnostics: (() => {
+      const testerIds = new Set(testers.map((t) => t.id));
+      const inAppBrowsers: Record<InAppBrowser, number> = { instagram: 0, telegram: 0, none: 0 };
+      for (const p of testers) if (p.inAppBrowser) inAppBrowsers[p.inAppBrowser]++;
+      let abTotal = 0, abWithText = 0, abEmpty = 0;
+      const valMap = new Map<string, { form: string; field: string; count: number }>();
+      for (const [uid, evs] of byUser) {
+        if (!testerIds.has(uid)) continue;
+        for (const e of evs) {
+          if (e.kind === 'ui' && e.name === 'capture_abandoned') {
+            abTotal++;
+            if (e.props?.hadText === true) abWithText++; else abEmpty++;
+          } else if (e.kind === 'ui' && e.name === 'validation_error') {
+            const form = typeof e.props?.form === 'string' ? e.props.form : 'unknown';
+            const field = typeof e.props?.field === 'string' ? e.props.field : 'unknown';
+            const key = `${form}|${field}`;
+            const cur = valMap.get(key) ?? { form, field, count: 0 };
+            cur.count++;
+            valMap.set(key, cur);
+          }
+        }
+      }
+      return {
+        inAppBrowsers,
+        captureAbandoned: { total: abTotal, withText: abWithText, empty: abEmpty },
+        validationErrors: [...valMap.values()].sort((a, b) => b.count - a.count || a.form.localeCompare(b.form)),
+      };
+    })(),
     dialogs: [...dialogs.entries()].map(([title, d]) => ({ title, opens: d.opens, completed: d.completed, ...(d.secs.length ? { medianSeconds: median(d.secs) } : {}) })).sort((a, b) => b.opens - a.opens),
     categories,
     tabs: [...tabs.entries()].map(([tab, t]) => ({ tab, people: t.people.size, views: t.views })).sort((a, b) => b.views - a.views),
@@ -371,7 +506,7 @@ export function eventsCsv(events: ActivityEvent[], persons: PersonInput[]): stri
   const lines = [CSV_COLUMNS.join(',')];
   for (const e of events) {
     const p = who.get(e.userId);
-    lines.push([e.at, tehranDay(e.at), e.userId, p?.name ?? '', p?.role ?? '', e.sessionId ?? '', e.spaceId ?? '', e.kind, e.name, e.kind === 'action' ? categoryOf(e.name) : '', e.status ?? '', e.ms ?? '', e.props ? JSON.stringify(e.props) : ''].map(q).join(','));
+    lines.push([e.at, tehranDay(e.at), e.userId, p?.name ?? '', p?.role ?? '', e.sessionId ?? '', e.spaceId ?? '', e.kind, e.name, e.kind === 'action' ? actionCategoryOf(e) : '', e.status ?? '', e.ms ?? '', e.props ? JSON.stringify(e.props) : ''].map(q).join(','));
   }
   // a BOM so Excel opens the Persian names as UTF-8
   return '﻿' + lines.join('\r\n') + '\r\n';

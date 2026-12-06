@@ -143,7 +143,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
   };
   const one = files.length === 1 ? files[0] : null;
   return (
-    <Dialog open onClose={onClose} size="md" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={files.length > 0} steady={!scoped}
+    <Dialog open onClose={onClose} size="md" activityKey="file_add" title={scoped ? 'افزودن فایل' : 'افزودن'} description={scoped ? (managedEnabled ? 'کنار این بخش می‌ماند؛ برای بیرون کشیدن دانش: «فایل‌ها».' : 'کنار این بخش می‌ماند.') : undefined} dirty={files.length > 0} steady={!scoped}
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!files.length} onClick={add}>{files.length > 1 ? `افزودن ${formatNumber(files.length)} فایل` : 'افزودن فایل'}</Button></>}>
       <div className="flex flex-col gap-stack-md">
         {!scoped && <AddKindSwitch value="file" nodeId={node} onLeave={onClose} />}

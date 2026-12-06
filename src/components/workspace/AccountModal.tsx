@@ -48,7 +48,7 @@ export const AccountModal: React.FC<AccountModalProps> = ({ isOpen, onClose, cur
 
   return (
     <>
-      <Dialog open={isOpen && !confirm} onClose={closeAll} title="حساب و داده‌ها" description={session?.mode === 'invite' ? 'ورود، پشتیبان، بایگانی و حذف فضا.' : 'پشتیبان، بایگانی و حذف فضا.'}>
+      <Dialog open={isOpen && !confirm} onClose={closeAll} activityKey="account" title="حساب و داده‌ها" description={session?.mode === 'invite' ? 'ورود، پشتیبان، بایگانی و حذف فضا.' : 'پشتیبان، بایگانی و حذف فضا.'}>
         <div className="flex flex-col gap-stack-md">
           <Card padding="lg" className="flex flex-col gap-stack-xs">
             <span className="label text-text-default">داده‌های تو کجاست؟</span>

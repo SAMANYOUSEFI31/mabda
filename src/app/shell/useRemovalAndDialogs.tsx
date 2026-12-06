@@ -16,7 +16,7 @@ import { forgetDeviceData } from '../../services/session';
 import { pathTo } from '../../core/nodeFocus';
 import { labelOf } from '../../core/nodeTree';
 import { track } from '../../services/usage';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AppCoreScope } from './useAppCore';
 import type { NotesScope } from '../thinking/useNotes';
 import type { SearchAndFocusScope } from './useSearchAndFocus';
@@ -32,6 +32,7 @@ export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
   const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
+  const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
     const ws0 = currentWorkspace;
     const r = await attempt(() => dataApi.archiveWorkspace(wid, true));
@@ -107,30 +108,48 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   };
   /** inbox: confirm / reject a suggestion (confirming is the ONLY way an AI suggestion becomes a fact) */
   const handleAcceptProposal = async (o: ContextObject, reason?: string) => {
-    track('action.accept-proposal');
-    const impact = await setStatus(o.id, 'Confirmed', reason);
-    // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
-    // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
-    if (impact) { showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا حقیقت است. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } }); }
+    if (proposalBusy.current.has(o.id)) return;
+    proposalBusy.current.add(o.id);
+    try {
+      track('action.accept-proposal');
+      const impact = await setStatus(o.id, 'Confirmed', reason);
+      // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
+      // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
+      if (impact) { showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا حقیقت است. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } }); }
+    } finally {
+      proposalBusy.current.delete(o.id);
+    }
   };
   /** «رد کردن» a proposal: no question first, the message offers «واگرد» (patterns.md §۴) */
   const handleRejectProposal = async (o: ContextObject, reason?: string) => {
-    // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
-    const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
-    const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
-    if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
-    toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
+    if (proposalBusy.current.has(o.id)) return;
+    proposalBusy.current.add(o.id);
+    try {
+      // the server reopens the thought only when this suggestion is what closed it (server/db/repo/objects.ts): the message says so then only
+      const th = o.source?.thoughtId ? data?.thoughts?.find((t) => t.id === o.source!.thoughtId) : undefined;
+      const reopens = !!th && th.status === 'resolved' && th.resolvedObjectId === o.id && !th.refutedAt;
+      if ((await setStatus(o.id, 'Archived', reason)) === undefined) return;
+      toast.show({ intent: 'success', message: reopens ? `پیشنهاد «${o.title}» رد شد؛ فکرش دوباره در «فکر» است.` : `پیشنهاد «${o.title}» رد شد.`, duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, o.id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
+    } finally {
+      proposalBusy.current.delete(o.id);
+    }
   };
   /** accept a proposal that takes the place of an existing object (that one becomes Superseded, never deleted) */
   const handleReplaceWithProposal = async (o: ContextObject, replacesId: string, reason?: string) => {
-    const old = workspaceContexts.find((x) => x.id === replacesId);
-    if (old && !(await askConfirm(replaceAsk(old.title, outputsUsing(replacesId, deliverables), o.title)))) return;
-    const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
-    const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
-    if (!r) return;
-    patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));
-    showImpact(r.impact);
-    toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
+    if (proposalBusy.current.has(o.id)) return;
+    proposalBusy.current.add(o.id);
+    try {
+      const old = workspaceContexts.find((x) => x.id === replacesId);
+      if (old && !(await askConfirm(replaceAsk(old.title, outputsUsing(replacesId, deliverables), o.title)))) return;
+      const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
+      const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
+      if (!r) return;
+      patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+      showImpact(r.impact);
+      toast.show({ intent: 'success', message: `«${o.title}» جایگزین شد؛ متن قبلی در تاریخچه می‌ماند.` });
+    } finally {
+      proposalBusy.current.delete(o.id);
+    }
   };
   /** a block of a pasted answer → a PROPOSED object (never Confirmed) */
   const handleProposeFromImport = async (p: { type: ContextObject['type']; title: string; content: string; nodeId: string; source: NonNullable<ContextObject['source']>; record?: ContextObject['record'] }) => {

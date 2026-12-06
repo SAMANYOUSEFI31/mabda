@@ -6,7 +6,7 @@
  * (src/core/activity.ts → cleanProps). Events wait in a small queue and go in one request every 15 seconds, when the page is
  * hidden, or when 20 are waiting. Best effort: a failure is silent, never retried in a loop, and never blocks anything.
  */
-import { categoryOf, cleanProps, isDialogActivityKey, isUiEvent, routeTemplate } from '../core/activity';
+import { actionCategoryOf, cleanProps, detectInAppBrowser, isDialogActivityKey, isUiEvent, routeTemplate } from '../core/activity';
 import type { UiEventName } from '../core/activity';
 import { clarityEvent, clarityFlag, clarityTag } from './clarity';
 
@@ -21,7 +21,7 @@ let space: string | undefined;
 let installed = false;
 
 /** this tab's visit id: kept in sessionStorage, renewed after 30 idle minutes */
-export function visitId(now = Date.now()): string {
+export function visitId(now = Date.now(), emitStart = true): string {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     const cur = raw ? (JSON.parse(raw) as { id: string; at: number }) : undefined;
@@ -31,7 +31,7 @@ export function visitId(now = Date.now()): string {
     }
     const id = `v_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id, at: now }));
-    if (installed) queue.push({ name: 'session_start', props: deviceProps(), t: now });
+    if (installed && emitStart) queue.push({ name: 'session_start', props: deviceProps(), t: now });
     return id;
   } catch { return 'v_unavailable'; }
 }
@@ -76,6 +76,12 @@ function toClarity(name: UiEventName, p: Record<string, string | number | boolea
       if (typeof p?.action === 'string') clarityEvent(`tour_${p.action}`);
       if (p?.action === 'done' || p?.action === 'skip') clarityTag('tour', `${p.action}_${p.step}_of_${p.steps}`);
       break;
+    case 'capture_abandoned':
+      clarityEvent(p?.hadText ? 'capture_abandoned_with_text' : 'capture_abandoned_empty');
+      break;
+    case 'validation_error':
+      if (typeof p?.form === 'string') clarityEvent(`validation_${p.form}`);
+      break;
     default: break;
   }
 }
@@ -91,8 +97,9 @@ export function noteAction(method: string, path: string, status: number, body?: 
     const route = routeTemplate(method, path);
     if (status >= 200 && status < 300) {
       const confirmed = /^(POST|PATCH) \/workspaces\/:wid\/objects(\/:id)?$/.test(route) && (body as { status?: unknown } | undefined)?.status === 'Confirmed';
-      const cat = confirmed ? 'confirm' : categoryOf(route);
-      if (cat !== 'other') clarityEvent(`did_${cat}`);
+      const rec = (body as { record?: unknown } | undefined)?.record === true;
+      const cat = confirmed ? 'confirm' : actionCategoryOf({ name: route, props: rec ? { record: true } : undefined });
+      if (cat !== 'other' && cat !== 'preview') clarityEvent(`did_${cat}`);
     } else if (status === 401 || status === 409) clarityEvent(status === 409 ? 'api_conflict' : 'api_signed_out');
     else clarityFlag(status >= 400 && status < 500 ? 'api_refused' : 'api_failed');
   } catch { /* analytics never breaks the app */ }
@@ -100,10 +107,12 @@ export function noteAction(method: string, path: string, status: number, body?: 
 
 function deviceProps() {
   const w = window.innerWidth;
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   return {
     device: w < 640 ? 'phone' : w < 1024 ? 'tablet' : 'desktop', w, h: window.innerHeight,
     touch: matchMedia('(pointer: coarse)').matches, standalone: matchMedia('(display-mode: standalone)').matches,
     dark: matchMedia('(prefers-color-scheme: dark)').matches,
+    inAppBrowser: detectInAppBrowser(ua),
   };
 }
 
@@ -125,10 +134,10 @@ export function installActivity() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const device = deviceProps();
+  visitId(Date.now(), false);
   queue.push({ name: 'session_start', props: device, t: Date.now() });
-  visitId();
   // what kind of session this is, for the replay's filters (sent when Clarity starts, if it does)
-  clarityTag('device', device.device); clarityTag('touch', device.touch); clarityTag('installed', device.standalone);
+  clarityTag('device', device.device); clarityTag('touch', device.touch); clarityTag('installed', device.standalone); clarityTag('in_app', device.inAppBrowser);
   const theme = () => clarityTag('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
   theme();
   new MutationObserver(theme).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

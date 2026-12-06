@@ -383,7 +383,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
       <PeopleDialog open={peopleOpen} onClose={() => setPeopleOpen(false)} />
 
       {/* Mobile account drawer */}
-      <Dialog open={drawer} onClose={close} title="حساب کاربری" description={accountLine || undefined} size="sm">
+      <Dialog open={drawer} onClose={close} activityKey="account_menu" title="حساب کاربری" description={accountLine || undefined} size="sm">
         <div className="flex flex-col gap-stack-xs">{accountItems.map(drawerRow)}</div>
       </Dialog>
 

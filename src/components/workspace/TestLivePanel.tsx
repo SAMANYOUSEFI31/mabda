@@ -11,11 +11,11 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Dialog, ErrorState, List, ListItem, PageSkeleton, Select, Switch, Table, Tabs, formatJalaliDate, formatNumber } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import type { ActivityEvent, Kpis, PersonInput, PersonKpis } from '../../core/activity';
-import { DIALOG_ACTIVITY, KPI_DEFINITIONS, categoryOf, isDialogActivityKey, uiLabel } from '../../core/activity';
+import { DIALOG_ACTIVITY, KPI_DEFINITIONS, actionCategoryOf, isDialogActivityKey, uiLabel } from '../../core/activity';
 
 const POLL_MS = 10_000;
 const KEEP = 300;
-const CATEGORY_FA: Record<string, string> = { capture: 'افزودن', knowledge: 'ساخت دانش', confirm: 'تأیید', edit: 'ویرایش', remove: 'حذف', organize: 'سازمان‌دهی', output: 'خروجی', review: 'بازبینی', other: 'دیگر' };
+const CATEGORY_FA: Record<string, string> = { capture: 'افزودن', knowledge: 'ساخت دانش', confirm: 'تأیید', edit: 'ویرایش', remove: 'حذف', organize: 'سازمان‌دهی', output: 'خروجی', review: 'بازبینی', preview: 'پیش‌نمایش', other: 'دیگر' };
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Tehran' });
 const value = (k: keyof Kpis['summary'], s: Kpis['summary']) => {
   const v = s[k];
@@ -31,7 +31,7 @@ const propsText = (e: ActivityEvent) => pairsOf(e.props ?? {}).map(([k, v]) => k
 const kpiKeys = Object.keys(KPI_DEFINITIONS) as Array<keyof Kpis['summary']>;
 const csvOf = (rows: ActivityEvent[], name: (id: string) => string) => {
   const q = (v: unknown) => { const t = v === undefined || v === null ? '' : String(v); return /[",\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-  return ['at,person,kind,name,category,status,ms,props', ...rows.map((e) => [e.at, name(e.userId), e.kind, e.name, e.kind === 'action' ? categoryOf(e.name) : '', e.status, e.ms, JSON.stringify(e.props ?? {})].map(q).join(','))].join('\r\n');
+  return ['at,person,kind,name,category,status,ms,props', ...rows.map((e) => [e.at, name(e.userId), e.kind, e.name, e.kind === 'action' ? actionCategoryOf(e) : '', e.status, e.ms, JSON.stringify(e.props ?? {})].map(q).join(','))].join('\r\n');
 };
 
 export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = ({ open, onClose }) => {
@@ -77,7 +77,17 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
           <ListItem key={key} title={KPI_DEFINITIONS[key].label} description={KPI_DEFINITIONS[key].formula} trailing={<span className="tabular-nums">{value(key, k.summary)}</span>} />
         ))}
       </List>
-      <List label="مسیر افراد">{k.funnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="قیف چرخهٔ اصلی">{k.coreFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="قیف خردِ صفحهٔ اول">{k.firstRunFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
+      <List label="زمان تا اولین ارزش (موبایل و دسکتاپ)">
+        <ListItem title="موبایل" description={`${formatNumber(k.ttvByDevice.phone.people)} نفر، اولین ثبت: ${k.ttvByDevice.phone.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.phone.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+        <ListItem title="دسکتاپ" description={`${formatNumber(k.ttvByDevice.desktop.people)} نفر، اولین ثبت: ${k.ttvByDevice.desktop.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.desktop.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+      </List>
+      <List label="تشخیص اصطکاک و مرورگر داخلی">
+        <ListItem title="مرورگر داخلی" description={`اینستاگرام: ${formatNumber(k.diagnostics.inAppBrowsers.instagram)}، تلگرام: ${formatNumber(k.diagnostics.inAppBrowsers.telegram)}، مرورگر اصلی: ${formatNumber(k.diagnostics.inAppBrowsers.none)}`} />
+        <ListItem title="رها شدنِ پنجرهٔ افزودن" description={`کل: ${formatNumber(k.diagnostics.captureAbandoned.total)}، با متن: ${formatNumber(k.diagnostics.captureAbandoned.withText)}، خالی: ${formatNumber(k.diagnostics.captureAbandoned.empty)}`} />
+        {k.diagnostics.validationErrors.map((v) => <ListItem key={`${v.form}|${v.field}`} title="خطای فرم" description={`${v.form} / ${v.field}`} trailing={formatNumber(v.count)} />)}
+      </List>
       <List label="کارها بر اساس نوع (فقط کار خودِ افراد، نه روی نمونه)">
         {pairsOf(k.categories).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).map(([c, n]) => <ListItem key={c} title={CATEGORY_FA[c] ?? c} trailing={formatNumber(n)} />)}
       </List>
@@ -123,7 +133,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
         columns={[
           { key: 'at', label: 'زمان', render: (e) => <span className="tabular-nums whitespace-nowrap">{time(e.at)}</span> },
           { key: 'userId', label: 'نفر', render: (e) => <span className="whitespace-nowrap">{nameOf(e.userId)}</span> },
-          { key: 'name', label: 'رویداد', render: (e) => <span className="flex flex-wrap items-center gap-inline-xs"><span dir="ltr" className="caption">{e.name}</span>{e.kind === 'action' && <Badge intent="neutral">{CATEGORY_FA[categoryOf(e.name)]}</Badge>}</span> },
+          { key: 'name', label: 'رویداد', render: (e) => <span className="flex flex-wrap items-center gap-inline-xs"><span dir="ltr" className="caption">{e.name}</span>{e.kind === 'action' && <Badge intent="neutral">{CATEGORY_FA[actionCategoryOf(e)]}</Badge>}</span> },
           { key: 'status', label: 'پاسخ', numeric: true, render: (e) => (e.status === undefined ? '' : <Badge intent={e.status >= 500 ? 'danger' : e.status >= 400 ? 'warning' : 'neutral'}>{formatNumber(e.status)}</Badge>) },
           { key: 'props', label: 'برچسب‌ها', render: (e) => <span dir="ltr" className="caption text-text-subtle">{propsText(e)}</span> },
         ]}
@@ -132,7 +142,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
   );
 
   return (
-    <Dialog open={open} onClose={onClose} size="xl" title="دادهٔ آزمون، زنده"
+    <Dialog open={open} onClose={onClose} size="xl" activityKey="live_panel" title="دادهٔ آزمون، زنده"
       description="فقط برای تو. کارها و صفحه‌های افراد، بدون متنی که نوشتند. شاخص‌ها هر بار از رویدادهای خام حساب می‌شوند."
       footer={<>
         <Button variant="ghost" iconStart="Download" onClick={() => { window.location.href = ownerApi.activityExportUrl('csv'); }}>همهٔ رویدادها (CSV)</Button>

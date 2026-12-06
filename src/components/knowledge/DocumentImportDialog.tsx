@@ -12,6 +12,7 @@ import { hasMarkdown } from '../../core/answerStructure';
 import type { ImportChunk } from '../../core/docImportEdit';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Switch, Textarea, formatJalaliDate, formatNumber, useToast, Caution } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
+import { logUi } from '../../services/activity';
 import { reveal } from '../../ui/keyboard';
 
 interface Props {
@@ -90,8 +91,8 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
     : preview
       ? <><Button variant="ghost" onClick={reset} disabled={busy}>برگشت</Button>{preview.duplicate
           ? <Button variant="primary" onClick={onClose}>بستن</Button>
-          : <Button variant="primary" iconStart="Check" loading={busy} onClick={() => { if (!kept.length) { setNeed('kept'); requestAnimationFrame(() => reveal(needKept.current)); return; } setNeed(null); void save(); }}>{kept.length ? `ساخت ${formatNumber(kept.length)} یادداشت` : 'ساخت یادداشت'}</Button>}</>
-      : <><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="primary" iconStart="Eye" loading={busy} onClick={() => { if (!file && !text.trim()) { setNeed('source'); return; } setNeed(null); void runPreview(); }}>پیش‌نمایش</Button></>;
+          : <Button variant="primary" iconStart="Check" loading={busy} onClick={() => { if (!kept.length) { setNeed('kept'); logUi('validation_error', { form: 'doc_import', field: 'kept' }); requestAnimationFrame(() => reveal(needKept.current)); return; } setNeed(null); void save(); }}>{kept.length ? `ساخت ${formatNumber(kept.length)} یادداشت` : 'ساخت یادداشت'}</Button>}</>
+      : <><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button><Button variant="primary" iconStart="Eye" loading={busy} onClick={() => { if (!file && !text.trim()) { setNeed('source'); logUi('validation_error', { form: 'doc_import', field: 'source' }); return; } setNeed(null); void runPreview(); }}>پیش‌نمایش</Button></>;
 
   return (
     <Dialog
@@ -99,6 +100,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
       onClose={busy ? undefined : onClose}
       dirty={!done && (Boolean(file) || Boolean(text.trim()) || Boolean(preview))}
       size="lg"
+      activityKey="doc_import"
       title="سند به یادداشت‌ها"
       description={done ? undefined : 'متن یا فایلت را بیاور تا به یادداشت‌های جدا تقسیم شود؛ پیش از ساخت، تکه‌ها را می‌بینی و درستشان می‌کنی.'}
       footer={footer}

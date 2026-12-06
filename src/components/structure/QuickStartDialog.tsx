@@ -138,6 +138,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
       open
       onClose={onClose}
       size="lg"
+      activityKey="quickstart"
       title="شروع سریع"
       description="از هر جا که دانسته‌هایت هست شروع کن؛ چند دقیقه بعد متنی آماده برای هر ابزار داری."
       footer={

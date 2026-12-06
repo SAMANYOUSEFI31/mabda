@@ -113,7 +113,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
   // no standing description above the field (root-cause audit: the field and what it finds are the page): the hint is the
   // field's placeholder and, before anything is typed and nothing was opened yet, the one line in the empty list
   return (
-    <Dialog open top onClose={onClose} size="lg" title="جستجو و فرمان‌ها">
+    <Dialog open top onClose={onClose} size="lg" activityKey="search" title="جستجو و فرمان‌ها">
       <div className="flex flex-col gap-stack-md" onKeyDown={onKey}>
         <div className="flex items-center gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md focus-within:focus-ring">
           <Icon name="Search" size="md" />

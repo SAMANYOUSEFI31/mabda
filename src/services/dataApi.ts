@@ -113,7 +113,8 @@ export function clearLegacyData(workspaceIds: string[]) {
 }
 
 export type MetricsBundle = { metrics: import('../types').Metric[]; measurements: import('../types').Measurement[]; stale?: import('../core/impactEngine').StaleAsset[] };
-export interface PersonInfo { id: string; name: string; role: 'tester'; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean; /** masked (0912•••6789) */ phone?: string; hasPassword?: boolean; joinedVia?: 'invite' | 'signup' }
+export type TesterGroup = 'tester' | 'internal' | 'assisted';
+export interface PersonInfo { id: string; name: string; role: 'tester'; group?: TesterGroup; createdAt: string; disabledAt?: string; lastSeenAt?: string; consentedAt?: string; consentVersion?: number; hasLink: boolean; /** masked (0912•••6789) */ phone?: string; hasPassword?: boolean; joinedVia?: 'invite' | 'signup' }
 export interface ErrorReportInfo { id: string; userId: string; source: 'client' | 'server'; name: string; message: string; stack?: string; path?: string; createdAt: string }
 /** the owner's tools (server/auth/owner.ts): people and their links, error reports */
 export const ownerApi = {
@@ -121,6 +122,7 @@ export const ownerApi = {
   invite: (name: string) => call<{ person: PersonInfo; link: string }>('POST', '/owner/people', { name }),
   newLink: (id: string) => call<{ link: string }>('POST', `/owner/people/${encodeURIComponent(id)}/link`, {}),
   setDisabled: (id: string, disabled: boolean) => call<{ person: PersonInfo }>('POST', `/owner/people/${encodeURIComponent(id)}/disabled`, { disabled }),
+  setGroup: (id: string, group: TesterGroup) => call<{ ok: true; id: string; group: TesterGroup }>('POST', `/owner/people/${encodeURIComponent(id)}/group`, { group }),
   errors: () => call<{ errors: ErrorReportInfo[] }>('GET', '/owner/errors'),
   /** the whole database, every person's data (a download, not JSON) */
   backupUrl: '/api/owner/backup',

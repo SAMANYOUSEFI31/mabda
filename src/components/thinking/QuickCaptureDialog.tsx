@@ -19,6 +19,7 @@ import { looksStructured } from '../../core/answerStructure';
 import { defaultNodeId } from '../../core/nodeTree';
 import { findExactDuplicate } from '../../core/quickCapture';
 import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
+import { logUi } from '../../services/activity';
 import { getSlotProvider } from '../../core/suggestionSlots';
 import type { SlotSuggestion } from '../../core/suggestionSlots';
 import type { NotePayload } from '../../core/thoughtBatch';
@@ -86,6 +87,14 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   useEffect(() => { if (open && !text.trim()) setKindTouched(false); }, [open, text]);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(0);
+  const savedInOpen = useRef(false);
+  const hadTextOnOpenClose = useRef(false);
+  hadTextOnOpenClose.current = Boolean(text.trim());
+  useEffect(() => { if (open) savedInOpen.current = false; }, [open]);
+  const handleClose = () => {
+    if (!savedInOpen.current) logUi('capture_abandoned', { source: 'quick', hadText: hadTextOnOpenClose.current });
+    onClose();
+  };
   const box = useRef<HTMLDivElement>(null);
   const focusBox = () => requestAnimationFrame(() => box.current?.querySelector('textarea')?.focus());
   // focused in the same task as the tap that opened it where it can be: iOS raises the keyboard only for a focus inside the
@@ -142,6 +151,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         ok = await onSave(node, content, continuous);
       }
       if (!ok) return; // the error toast («دوباره») is already shown and the draft stays
+      savedInOpen.current = true;
       setSaved((n) => n + count);
       onTextChange('');
       setMode(null);
@@ -154,13 +164,13 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   return (
     <Dialog activityKey="capture"
-      open={open} onClose={onClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
+      open={open} onClose={handleClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
       description={switcher ? 'هر چه هنوز قطعی نیست: ایده، سؤال، فرض.' : undefined}
       // × / Esc with words in the box asks first; «دور بریز» empties it (the draft lives in the caller, so «ادامه» loses nothing)
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
+      footer={<><Button variant="ghost" data-cancel onClick={handleClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button><Button variant="primary" loading={busy} disabled={!text.trim() || (split && rows.length === 0)} onClick={save} title={touch ? undefined : 'Ctrl/⌘+Enter'}>{count > 1 ? `افزودن ${formatNumber(count)} فکر` : 'افزودن فکر'}</Button>
         <div className="flex flex-wrap items-center gap-inline-sm md:order-first md:me-auto"><Checkbox label="ثبت پشت‌سرهم" checked={continuous} onChange={(e) => onContinuousChange(e.target.checked)} />
           {/* the proof of a save sits in the footer, which is always on screen: in the body it fell below a phone's fold (§۴۸) */}
           <span className="body-sm text-text-subtle" role="status">{saved > 0 ? `${formatNumber(saved)} مورد ثبت شد.` : ''}</span></div></>}

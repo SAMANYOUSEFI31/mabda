@@ -32,10 +32,27 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
     throw e;
   };
 
+  type TesterGroup = 'tester' | 'internal' | 'assisted';
+  const GROUPS_USER = '__owner__';
+  const GROUPS_KEY = 'tester_groups';
+  const readGroups = (): Record<string, 'internal' | 'assisted'> => {
+    try {
+      const row = deps.db.prepare('SELECT value FROM kv WHERE user_id = ? AND key = ?').get(GROUPS_USER, GROUPS_KEY) as { value: string } | undefined;
+      const raw = row ? (JSON.parse(row.value) as Record<string, unknown>) : {};
+      const out: Record<string, 'internal' | 'assisted'> = {};
+      for (const [k, v] of Object.entries(raw)) if (v === 'internal' || v === 'assisted') out[k] = v;
+      return out;
+    } catch { return {}; }
+  };
+  const writeGroups = (groups: Record<string, 'internal' | 'assisted'>) => {
+    deps.db.prepare('INSERT OR REPLACE INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(GROUPS_USER, GROUPS_KEY, JSON.stringify(groups));
+  };
+
   // the owner tells people apart by name and a masked number (src/core/phone.ts): enough to help someone back in, not to call them
   r.get('/people', (_req, res) => {
+    const groups = readGroups();
     const people = deps.mode.mode === 'invite'
-      ? accounts.list().filter((a) => a.role === 'tester').map(({ phone, ...a }) => ({ ...a, ...(phone ? { phone: maskPhone(phone) } : {}) }))
+      ? accounts.list().filter((a) => a.role === 'tester').map(({ phone, ...a }) => ({ ...a, group: (groups[a.id] ?? 'tester') as TesterGroup, ...(phone ? { phone: maskPhone(phone) } : {}) }))
       : [];
     res.json({ mode: deps.mode.mode, people });
   });
@@ -52,13 +69,28 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
   r.post('/people/:id/disabled', (req, res) => {
     try { inviteOnly(); res.json({ person: accounts.setDisabled(req.params.id, req.body?.disabled !== false) }); } catch (e) { fail(res, e); }
   });
+  r.post('/people/:id/group', (req, res) => {
+    try {
+      inviteOnly();
+      const a = accounts.get(req.params.id);
+      if (!a || a.role !== 'tester') throw new AuthError('not_found', 'این نفر پیدا نشد.');
+      const g = req.body?.group;
+      if (g !== 'tester' && g !== 'internal' && g !== 'assisted') throw new AuthError('invalid', 'نقش نامعتبر است.');
+      const groups = readGroups();
+      if (g === 'tester') delete groups[a.id]; else groups[a.id] = g;
+      writeGroups(groups);
+      res.json({ ok: true, id: a.id, group: g });
+    } catch (e) { fail(res, e); }
+  });
 
   r.get('/errors', (_req, res) => { res.json({ errors: errors.list(200) }); });
 
   // the user-test record (docs/test-data.md): the measures, computed from the raw events each time, and the raw events themselves
-  const persons = () => deps.mode.mode === 'invite'
-    ? accounts.list().map((a) => ({ id: a.id, name: a.role === 'owner' ? 'صاحب' : a.name, role: a.role }))
-    : [{ id: LOCAL_USER, name: 'این دستگاه', role: 'local' }];
+  const persons = () => {
+    if (deps.mode.mode !== 'invite') return [{ id: LOCAL_USER, name: 'این دستگاه', role: 'local' }];
+    const groups = readGroups();
+    return accounts.list().map((a) => ({ id: a.id, name: a.role === 'owner' ? 'صاحب' : a.name, role: a.role === 'owner' ? 'owner' : (groups[a.id] ?? 'tester') }));
+  };
   r.get('/activity/kpis', (_req, res) => { res.json(computeKpis(deps.activity.list(), persons(), { clientErrors: deps.activity.clientErrorsByUser() })); });
   // the live feed (§۵۴ ۱۶): newest first, filtered, and only what is newer than `after` when the page polls
   r.get('/activity/recent', (req, res) => {

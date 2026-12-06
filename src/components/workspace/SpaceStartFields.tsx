@@ -4,6 +4,7 @@ import { Button, Checkbox, RadioGroup, SegmentedControl, formatNumber } from '..
 import type { StartTemplate, TemplateNode } from '../../core/startTemplate';
 import { PURPOSE_LABEL, type WorkspacePurpose } from '../../core/specs';
 import { templatePreview, templatesFor } from '../../core/spaceTemplates';
+import { logUi } from '../../services/activity';
 
 /**
  * What a new space is for, and the tree it starts with: two choices, not one (decisions §۵۹).
@@ -23,7 +24,7 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
   const box = useRef<HTMLDivElement>(null);
   const chosen = options.find((t) => t.id === templateId) ?? options[0];
   const preview = templatePreview(chosen);
-  const pick = (p: WorkspacePurpose) => { setPurpose(p); setTemplateId(templatesFor(p)[0].id); setWithSamples(false); onPurposeChange?.(p); };
+  const pick = (p: WorkspacePurpose) => { setPurpose(p); setTemplateId(templatesFor(p)[0].id); setWithSamples(false); logUi('feature', { key: 'first_run.purpose', purpose: p, entry: Boolean(entry) }); onPurposeChange?.(p); };
   return (
     <>
       <div className="flex flex-col gap-stack-xs">
@@ -40,13 +41,13 @@ export function SpaceStartFields({ onPurposeChange, entry, name }: { onPurposeCh
       <div ref={box} className={!entry && options.length > 1 ? 'grid gap-stack-md sm:grid-cols-2' : 'flex flex-col gap-stack-sm'} data-testid="space-start">
         {options.length > 1 && choosing ? (
           <RadioGroup
-            legend="ساختار شروع" value={chosen.id} onChange={(id) => { setTemplateId(id); setWithSamples(false); }}
+            legend="ساختار شروع" value={chosen.id} onChange={(id) => { setTemplateId(id); setWithSamples(false); logUi('feature', { key: 'first_run.template', template: id, entry: Boolean(entry) }); }}
             options={options.map((t) => ({ value: t.id, label: <span className="flex flex-col"><span>{t.title}</span><span className="mb-radio__desc body-sm text-text-subtle">{t.description}</span></span> }))}
           />
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
             <span className="label text-text-default">ساختار شروع: {chosen.title}</span>
-            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر</Button>}
+            {options.length > 1 && <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => { setChoosing(true); logUi('feature', { key: 'first_run.more_templates', purpose, entry: Boolean(entry) }); /* the button goes away: focus moves to the chosen option, not to the page */ requestAnimationFrame(() => box.current?.querySelector<HTMLInputElement>('input[type=radio]:checked')?.focus()); }}>ساختار دیگر</Button>}
           </div>
         )}
         <div className="flex flex-col gap-stack-md">
