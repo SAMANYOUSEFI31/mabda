@@ -150,7 +150,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
             : <ul className="flex flex-col gap-stack-xs" aria-label="حذف‌های اخیر">
               {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <>
-                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`پاک کردن «${r.label}» از این فهرست`} onClick={() => setDropRem({ id: r.id, label: r.label })}>پاک کردن…</Button>
+                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`پاک کردن از فهرست: ${r.label}`} onClick={() => setDropRem({ id: r.id, label: r.label })}>پاک کردن…</Button>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} disabled={busy !== null} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>
                 </>))}
             </ul>)}
@@ -192,8 +192,8 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
         footer={<><Button variant="ghost" onClick={() => setDropOut(null)}>بماند</Button><Button variant="danger" loading={!!dropOut && busy === `x${dropOut.id}`} onClick={async () => { const d = dropOut!; await run(`x${d.id}`, () => dataApi.deleteDeliverable(workspaceId, d.id), `«${d.title}» حذف شد.`); setDropOut(null); }}>حذف دائمی</Button></>}
       />
       <Dialog
-        open={!!dropRem} onClose={() => setDropRem(null)} size="sm" alert activityKey="archive" personal title={dropRem ? `«${dropRem.label}» از این فهرست پاک شود؟` : ''}
-        description="دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. دانش و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند."
+        open={!!dropRem} onClose={() => setDropRem(null)} size="sm" alert activityKey="archive" personal title="این ردیف از فهرست پاک شود؟"
+        description={`${dropRem?.label ?? ''}. دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. دانش و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند.`}
         footer={<><Button variant="ghost" onClick={() => setDropRem(null)}>بماند</Button><Button variant="danger" loading={!!dropRem && busy === `d${dropRem.id}`} onClick={async () => { const r = dropRem!; await run(`d${r.id}`, () => dataApi.dismissRemoval(workspaceId, r.id), 'از فهرست پاک شد.'); setDropRem(null); }}>پاک کن</Button></>}
       />
       <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />
