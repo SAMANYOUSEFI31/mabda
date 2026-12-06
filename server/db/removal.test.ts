@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import type { SqlDatabase } from './sql/types.ts';
 import { migrate } from './migrations.ts';
 import { Repo, RepoError } from './repo.ts';
-import { archiveDeliverable, archiveWorkspace, archivedObjects, deleteDeliverable, deleteWorkspace, listRemovals, purgeImpact, purgeObject, removeNode, restoreDeliverable, restoreObject, restoreTarget, undoRemoval, wipeUser } from './removal.ts';
+import { archiveDeliverable, archiveWorkspace, archivedObjects, deleteDeliverable, deleteWorkspace, dismissRemoval, keepOne, listRemovals, purgeImpact, purgeObject, removeNode, restoreDeliverable, restoreObject, restoreTarget, undoRemoval, wipeUser } from './removal.ts';
+import { LIMITS } from '../../src/core/limits.ts';
 import type { GeneratedDeliverable, Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';
 
@@ -324,4 +325,101 @@ test('undo a section removal: what she moved since stays where she put it (NEW-1
   assert.equal(repo.getObject(s, stays.id)!.nodeId, a.id, 'what is still where the removal put it comes back');
   assert.equal(repo.getObject(s, moved.id)!.nodeId, third.id, 'her later move is kept');
   assert.equal(repo.listNotes(s).find((n) => n.id === note.id)!.nodeId, third.id);
+});
+
+test('superseded knowledge restores safely: as Proposed while replacement is active, or prior status once replacement is archived; supersedes link is cleared', () => {
+  const { repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const old = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت قدیم', content: '۱۰۰', nodeId: node });
+  const { object: neu } = repo.supersedeObject(s, old.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت جدید', content: '۲۰۰', nodeId: node });
+  assert.equal(repo.getObjectAny(s, old.id)!.status, 'Superseded');
+  assert.equal(repo.getObjectAny(s, old.id)!.supersededById, neu.id);
+
+  // replacement is still active → restored as Proposed so no silent contradiction is created
+  const back1 = restoreObject(repo, s, old.id);
+  assert.equal(back1.object.status, 'Proposed');
+  assert.equal(back1.object.supersededById, undefined);
+  assert.equal(repo.listRelationships(s).some((r) => r.type === 'supersedes' && r.targetId === old.id), false);
+
+  // confirm again, supersede, then archive replacement → restored directly as Confirmed
+  repo.updateObject(s, old.id, { status: 'Confirmed' });
+  const { object: neu2 } = repo.supersedeObject(s, old.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت سوم', content: '۳۰۰', nodeId: node });
+  repo.updateObject(s, neu2.id, { status: 'Archived' });
+  const back2 = restoreObject(repo, s, old.id);
+  assert.equal(back2.object.status, 'Confirmed');
+  assert.equal(back2.object.supersededById, undefined);
+});
+
+test('restoring an archived workspace enforces LIMITS.workspaces (cannot bypass the cap via archive + restore)', () => {
+  const { repo } = fresh();
+  archiveWorkspace(repo, U, 'w1', true);
+  for (let i = 0; i < LIMITS.workspaces; i++) repo.saveWorkspace(U, ws(`live_${i}`));
+  assert.throws(() => archiveWorkspace(repo, U, 'w1', false), (e: unknown) => e instanceof RepoError && e.code === 'forbidden');
+  archiveWorkspace(repo, U, 'live_0', true);
+  assert.equal(archiveWorkspace(repo, U, 'w1', false).archivedAt, undefined);
+});
+
+test('permanent delete scrubs keep-resolution and node-removal batches in removal_batches (zero trace in ANY table)', () => {
+  const { db, repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const sub = repo.createNode(s, { parentId: node, label: 'شاخهٔ آزمایشی' });
+  const a = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'عنوان-سری-الف-۹۹۸۸', content: 'متن الف', nodeId: sub.id });
+  const b = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'عنوان ب', content: 'متن ب', nodeId: node });
+  keepOne(repo, s, a, b, a.id, { actor: 'user', reason: 'انتخاب' });
+  assert.ok(dump(db).includes('عنوان-سری-الف-۹۹۸۸'), 'sanity: keep batch recorded winner title');
+  removeNode(repo, s, sub.id, { mode: 'archive', transferTo: node });
+  purgeObject(repo, s, a.id);
+  const after = dump(db);
+  assert.ok(!after.includes('عنوان-سری-الف-۹۹۸۸'), 'no trace of purged title in removal_batches or any other table');
+  const batchesDump = JSON.stringify(db.prepare('SELECT * FROM removal_batches').all());
+  assert.ok(!batchesDump.includes(a.id), 'no trace of purged id in removal_batches');
+});
+
+test('dismissRemoval hides an old node removal from the archive list and blocks undo while keeping parent lineage for restoreTarget', () => {
+  const { repo, s } = fresh();
+  const root = repo.listNodes(s)[0].id;
+  const a = repo.createNode(s, { parentId: root, label: 'والد' });
+  const b = repo.createNode(s, { parentId: a.id, label: 'فرزند' });
+  const k = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'دانش فرزند', content: 'x', nodeId: b.id });
+  const r = removeNode(repo, s, b.id, { mode: 'archive', transferTo: a.id });
+  assert.deepEqual(listRemovals(repo, s).map((x) => x.id), [r.removal.id]);
+  dismissRemoval(repo, s, r.removal.id);
+  assert.deepEqual(listRemovals(repo, s), [], 'dismissed removal leaves the archive list');
+  assert.throws(() => undoRemoval(repo, s, r.removal.id), /کنار گذاشته شده/);
+  assert.equal(restoreTarget(repo, s, k.nodeId), a.id, 'parent lineage still resolves to nearest living parent');
+});
+
+test('restoring a superseded truth from keepOne clears the kept contradiction resolution so the pair is not silently suppressed', () => {
+  const { repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const a = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'حقیقت الف', content: '۱۰۰', nodeId: node });
+  const b = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'حقیقت ب', content: '۲۰۰', nodeId: node });
+  keepOne(repo, s, a, b, a.id, { actor: 'user', reason: 'انتخاب' });
+  assert.ok(repo.listPairJudgments(s).some((j) => j.resolution === `kept:${a.id}`), 'sanity: kept resolution exists before restore');
+  const restored = restoreObject(repo, s, b.id);
+  assert.equal(restored.object.status, 'Proposed');
+  assert.equal(repo.listPairJudgments(s).some((j) => j.resolution?.startsWith('kept:')), false, 'kept resolution is cleared when superseded side returns');
+});
+
+test('restoring archived knowledge and undoing branch archive both enforce LIMITS.maxObjects', () => {
+  const { repo, s } = fresh();
+  const root = repo.listNodes(s)[0].id;
+  const sub = repo.createNode(s, { parentId: root, label: 'شاخه' });
+  const active = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'فعال', content: '۱', nodeId: root });
+  const arch = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'بایگانی', content: '۲', nodeId: root });
+  const inSub = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'در شاخه', content: '۳', nodeId: sub.id });
+  repo.updateObject(s, arch.id, { status: 'Archived' });
+  const rm = removeNode(repo, s, sub.id, { mode: 'archive', transferTo: root });
+  const prev = LIMITS.maxObjects;
+  LIMITS.maxObjects = 1;
+  try {
+    assert.ok(active.id);
+    assert.throws(() => restoreObject(repo, s, arch.id), (e: unknown) => e instanceof RepoError && e.code === 'forbidden');
+    assert.throws(() => undoRemoval(repo, s, rm.removal.id), (e: unknown) => e instanceof RepoError && e.code === 'forbidden');
+  } finally {
+    LIMITS.maxObjects = prev;
+  }
+  assert.equal(restoreObject(repo, s, arch.id).object.status, 'Confirmed');
+  undoRemoval(repo, s, rm.removal.id);
+  assert.equal(repo.getObjectAny(s, inSub.id)!.status, 'Confirmed');
 });

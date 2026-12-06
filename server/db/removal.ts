@@ -4,6 +4,7 @@ import { containsAny, needlesOf, nodeRemovalPlan, scrubLines } from '../../src/c
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
+import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -192,6 +193,27 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     }
     for (const sid of copies.sessions ?? []) { if (repo.listSessions(s).some((c) => c.id === sid)) { repo.deleteSession(s, sid); out.sessions += 1; } }
     for (const did of copies.deliverables ?? []) { if (repo.getDeliverable(s, did)) { deleteDeliverable(repo, s, did); out.deliverables += 1; } }
+    // scrub removal_batches: a keep-batch holds the winner's title and both ids; a node-batch holds object ids
+    for (const rb of rows<{ id: string; kind: string; label: string; payload: string }>(repo, 'SELECT id, kind, label, payload FROM removal_batches WHERE workspace_id = ? AND user_id = ?', w, u)) {
+      if (rb.kind === 'keep') {
+        let hit = containsAny(rb.label, needles);
+        if (!hit) {
+          try {
+            const p = JSON.parse(rb.payload) as Partial<KeepBatch>;
+            hit = p.aId === id || p.bId === id || p.loserId === id || p.winnerId === id || (p.metrics ?? []).some((m) => m.objectId === id || containsAny(m.name ?? '', needles));
+          } catch { hit = rb.payload.includes(id); }
+        }
+        if (hit) repo.db.prepare('DELETE FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ?').run(rb.id, w, u);
+      } else if (rb.kind === 'node') {
+        try {
+          const p = JSON.parse(rb.payload) as Partial<NodeBatch>;
+          let changed = false;
+          if (p.objects && id in p.objects) { delete p.objects[id]; changed = true; }
+          if (p.archived && id in p.archived) { delete p.archived[id]; changed = true; }
+          if (changed) repo.db.prepare('UPDATE removal_batches SET payload = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(p), rb.id, w, u);
+        } catch { /* unreadable legacy batch */ }
+      }
+    }
     repo.db.prepare('DELETE FROM context_objects WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
     // the only thing left: a record that says nothing about the content
     // «واگرد» of something just made leaves nothing to tell: it was never there
@@ -239,12 +261,35 @@ function comeBackStatus(repo: Repo, s: Scope, o: ContextObject, had: string | un
 export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string) {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
-  if (o.status !== 'Archived') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
+  if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
+  if (!o.sample && repo.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
   const nodes = repo.listNodes(s);
-  const before = repo.listChanges(s, { objectId: id }).filter((c) => c.kind === 'archived' || c.kind === 'status_changed' || c.kind === 'proposal_rejected').map((c) => (c.before?.status as string | undefined)).filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded').pop();
-  const { status, slotTaken } = comeBackStatus(repo, s, o, before);
+  const before = repo.listChanges(s, { objectId: id })
+    .filter((c) => c.kind === 'archived' || c.kind === 'superseded' || c.kind === 'status_changed' || c.kind === 'proposal_rejected' || c.kind === 'contradiction_resolved')
+    .map((c) => (c.before?.status as string | undefined))
+    .filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded')
+    .pop();
+  const rep = o.supersededById ? repo.getObjectAny(s, o.supersededById) : undefined;
+  const repActive = o.status === 'Superseded' && !!rep && (rep.status === 'Confirmed' || rep.status === 'Needs Review');
+  const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
+  const status: ContextObject['status'] = repActive ? 'Proposed' : baseStatus;
   const target = nodeId && nodes.some((n) => n.id === nodeId) ? nodeId : restoreTarget(repo, s, o.nodeId);
-  return repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason: slotTaken ? 'از بایگانی برگشت؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'از بایگانی برگشت' });
+  const reason = repActive
+    ? 'از بایگانی (جایگزین‌شده) به‌عنوان پیشنهاد برگشت تا با نسخهٔ فعلی بررسی شود'
+    : slotTaken
+      ? 'از بایگانی برگشت؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد'
+      : 'از بایگانی برگشت';
+  return repo.db.transaction(() => {
+    if (o.status === 'Superseded') {
+      repo.db.prepare('UPDATE context_objects SET superseded_by_id = NULL WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      repo.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND target_id = ? AND type = 'supersedes'").run(s.workspaceId, s.userId, id);
+      if (o.supersededById) {
+        // forgetting the «kept:...» resolution lets the contradiction detector honestly re-evaluate this pair if she confirms it again
+        repo.db.prepare("DELETE FROM contradiction_judgments WHERE workspace_id = ? AND user_id = ? AND pair_key = ? AND resolution LIKE 'kept:%'").run(s.workspaceId, s.userId, pairKey(id, o.supersededById));
+      }
+    }
+    return repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason });
+  })();
 }
 
 /** everything that is out of the way, for the «بایگانی» dialog (archived and superseded knowledge) */
@@ -327,11 +372,19 @@ export function listRemovals(repo: Repo, s: Scope): Array<{ id: string; kind: st
     .map((r) => ({ id: r.id, kind: r.kind, label: r.label, createdAt: r.created_at }));
 }
 
+/** dismiss a node removal from the archive list permanently while keeping parent lineage for `restoreTarget` */
+export function dismissRemoval(repo: Repo, s: Scope, batchId: string): void {
+  const row = repo.db.prepare("SELECT undone_at FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ? AND kind = 'node'").get(batchId, s.workspaceId, s.userId) as { undone_at: string | null } | undefined;
+  if (!row) throw new RepoError('not_found', 'این حذف پیدا نشد.');
+  if (row.undone_at) throw new RepoError('invalid', 'این مورد دیگر در فهرست نیست.');
+  repo.db.prepare("UPDATE removal_batches SET undone_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(`dismissed:${now()}`, batchId, s.workspaceId, s.userId);
+}
+
 /** «برگرداندن»: the sections, moved Material/Thoughts and archived knowledge come back exactly as they were */
 export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: TreeNode[] } {
   const row = repo.db.prepare('SELECT * FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ?').get(batchId, s.workspaceId, s.userId) as { payload: string; undone_at: string | null; label: string } | undefined;
   if (!row) throw new RepoError('not_found', 'این حذف پیدا نشد.');
-  if (row.undone_at) throw new RepoError('invalid', 'این حذف قبلاً برگردانده شده.');
+  if (row.undone_at) throw new RepoError('invalid', row.undone_at.startsWith('dismissed:') ? 'این حذف از فهرست بایگانی کنار گذاشته شده و دیگر برنمی‌گردد.' : 'این حذف قبلاً برگردانده شده.');
   const b = JSON.parse(row.payload) as NodeBatch;
   return repo.db.transaction(() => {
     const have = new Set(repo.listNodes(s).map((n) => n.id));
@@ -356,13 +409,15 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
     back('files', b.files);
     // a child section goes back under the removed one only if it is still where the removal put it (a later move of hers is newer)
     for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ? AND parent_id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id, b.target ?? '');
-    for (const [oid, status] of Object.entries(b.archived)) {
-      const cur = repo.getObjectAny(s, oid);
+    const toRestore = Object.entries(b.archived)
+      .map(([oid, status]) => ({ oid, status, cur: repo.getObjectAny(s, oid) }))
+      .filter((x): x is { oid: string; status: string; cur: ContextObject } => !!x.cur && x.cur.status === 'Archived');
+    const nonSampleCount = toRestore.filter((x) => !x.cur.sample).length;
+    if (nonSampleCount > 0 && nonSampleCount > repo.objectSlots(s)) throw new RepoError('forbidden', objectLimitMessage());
+    for (const { oid, status, cur } of toRestore) {
       // the same way back as «برگردان»: a newer truth on the same slot makes it a suggestion, never a second truth
-      if (cur && cur.status === 'Archived') {
-        const r = comeBackStatus(repo, s, cur, status);
-        repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
-      }
+      const r = comeBackStatus(repo, s, cur, status);
+      repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
     }
     for (const smp of b.samples) repo.createSample(s, smp as never);
     repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` } });
@@ -398,6 +453,10 @@ const tablesWith = (repo: Repo, column: string): string[] => repo.db.tables()
 export function archiveWorkspace(repo: Repo, userId: string, id: string, archive: boolean): Workspace {
   const ws = repo.getWorkspace(userId, id);
   if (!ws) throw new RepoError('not_found', 'فضا پیدا نشد.');
+  if (!archive && ws.archivedAt && !ws.isDemo) {
+    const active = repo.listWorkspaces(userId).filter((w) => !w.isDemo && !w.archivedAt).length;
+    if (active >= LIMITS.workspaces) throw new RepoError('forbidden', workspaceLimitMessage());
+  }
   const next: Workspace = archive ? { ...ws, archivedAt: now() } : { ...ws, archivedAt: undefined };
   if (!archive) delete next.archivedAt;
   repo.db.prepare('UPDATE workspaces SET data = ? WHERE id = ? AND user_id = ?').run(JSON.stringify(next), id, userId);

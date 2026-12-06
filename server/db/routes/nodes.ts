@@ -3,7 +3,7 @@
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
 import type { RouteContext } from './context.ts';
-import { removeNode, undoRemoval } from '../removal.ts';
+import { dismissRemoval, removeNode, undoRemoval } from '../removal.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 
 export function registerNodesRoutes(ctx: RouteContext): void {
@@ -36,5 +36,9 @@ export function registerNodesRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const r = undoRemoval(repo, s, req.params.id);
     res.json({ nodes: r.nodes, objects: repo.listObjects(s), notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }), files: repo.listFiles(s), samples: repo.listSampleObjects(s), changes: repo.listChanges(s), stale: stale(s) });
+  }));
+  router.delete('/workspaces/:wid/removals/:id', wrap((req, res) => {
+    dismissRemoval(repo, scopeOf(req), req.params.id);
+    res.json({ ok: true });
   }));
 }
