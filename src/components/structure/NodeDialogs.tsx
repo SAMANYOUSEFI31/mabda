@@ -91,6 +91,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         onClose={busy ? undefined : onClose}
         dirty={formDirty}
         size="sm"
+        activityKey="node_manage"
         title={state.kind === 'create' ? (parent ? `بخش تازه زیر «${parent.label}»` : 'بخش اصلی تازه') : `تغییر نام «${node?.label ?? ''}»`}
         description={state.kind === 'create' ? (state.thought ? 'فکر بسته می‌شود؛ یادداشت اصلی دست نمی‌خورد.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
         footer={
@@ -147,6 +148,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         onClose={busy ? undefined : onClose}
         dirty={Boolean(moveReason.trim())}
         size="sm"
+        activityKey="node_manage"
         title={`جابه‌جایی و ترتیب «${node.label}»`}
         description="همهٔ محتوای این بخش و زیربخش‌هایش با آن می‌رود."
         footer={
@@ -195,6 +197,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
       open
       onClose={onClose}
       size="md"
+      activityKey="node_manage"
       title={`حذف «${node.label}»`}
       description={empty ? undefined : 'چیزی گم نمی‌شود: هر دو راه برمی‌گردند و بعد از حذف «واگرد» هم هست.'}
       footer={

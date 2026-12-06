@@ -177,10 +177,21 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
   // No display title crosses this boundary, even when a future caller forgets to mark it personal.
   useEffect(() => {
     if (!open || inline || !isDialogActivityKey(activityKey)) return;
-    const at = Date.now();
-    const say = (o: boolean) => { window.dispatchEvent(new CustomEvent('mabda:dialog', { detail: { open: o, dialogKey: activityKey, ms: Date.now() - at } })); };
+    let visibleMs = 0;
+    let since: number | null = typeof document !== 'undefined' && document.visibilityState === 'hidden' ? null : Date.now();
+    const onVis = () => {
+      const now = Date.now();
+      if (document.visibilityState === 'hidden') {
+        if (since !== null) { visibleMs += now - since; since = null; }
+      } else if (since === null) {
+        since = now;
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    const elapsed = () => visibleMs + (since !== null ? Date.now() - since : 0);
+    const say = (o: boolean) => { window.dispatchEvent(new CustomEvent('mabda:dialog', { detail: { open: o, dialogKey: activityKey, ms: o ? 0 : elapsed() } })); };
     say(true);
-    return () => say(false);
+    return () => { document.removeEventListener('visibilitychange', onVis); say(false); };
   }, [open, inline, activityKey]);
 
   // the footer's height, for a toast that has to sit just above it on a phone (components.css, «--dialog-foot»)

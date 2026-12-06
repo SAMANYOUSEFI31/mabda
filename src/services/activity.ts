@@ -21,7 +21,7 @@ let space: string | undefined;
 let installed = false;
 
 /** this tab's visit id: kept in sessionStorage, renewed after 30 idle minutes */
-export function visitId(now = Date.now()): string {
+export function visitId(now = Date.now(), emitStart = true): string {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY);
     const cur = raw ? (JSON.parse(raw) as { id: string; at: number }) : undefined;
@@ -31,7 +31,7 @@ export function visitId(now = Date.now()): string {
     }
     const id = `v_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`;
     sessionStorage.setItem(SESSION_KEY, JSON.stringify({ id, at: now }));
-    if (installed) queue.push({ name: 'session_start', props: deviceProps(), t: now });
+    if (installed && emitStart) queue.push({ name: 'session_start', props: deviceProps(), t: now });
     return id;
   } catch { return 'v_unavailable'; }
 }
@@ -92,7 +92,7 @@ export function noteAction(method: string, path: string, status: number, body?: 
     if (status >= 200 && status < 300) {
       const confirmed = /^(POST|PATCH) \/workspaces\/:wid\/objects(\/:id)?$/.test(route) && (body as { status?: unknown } | undefined)?.status === 'Confirmed';
       const cat = confirmed ? 'confirm' : categoryOf(route);
-      if (cat !== 'other') clarityEvent(`did_${cat}`);
+      if (cat !== 'other' && cat !== 'preview') clarityEvent(`did_${cat}`);
     } else if (status === 401 || status === 409) clarityEvent(status === 409 ? 'api_conflict' : 'api_signed_out');
     else clarityFlag(status >= 400 && status < 500 ? 'api_refused' : 'api_failed');
   } catch { /* analytics never breaks the app */ }
@@ -125,8 +125,8 @@ export function installActivity() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
   const device = deviceProps();
+  visitId(Date.now(), false);
   queue.push({ name: 'session_start', props: device, t: Date.now() });
-  visitId();
   // what kind of session this is, for the replay's filters (sent when Clarity starts, if it does)
   clarityTag('device', device.device); clarityTag('touch', device.touch); clarityTag('installed', device.standalone);
   const theme = () => clarityTag('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');

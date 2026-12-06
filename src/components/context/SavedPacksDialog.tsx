@@ -93,7 +93,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
 
   return (
     <Dialog
-      open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" title="بسته‌های دانش"
+      open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" activityKey="packs" title="بسته‌های دانش"
       description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط حقیقت‌ها به‌عنوان حقیقت می‌روند؛ فرض‌ها جدا و با برچسب خودشان."
       footer={editing
         ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>

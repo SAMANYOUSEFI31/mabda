@@ -42,6 +42,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
       open={demoConfirm}
       onClose={() => setDemoConfirm(false)}
       size="sm"
+      activityKey="demo_reset"
       title="بازنشانی فضای نمونه؟"
       footer={<><Button variant="ghost" data-cancel onClick={() => setDemoConfirm(false)}>انصراف</Button><Button variant="primary" loading={demoBusy} onClick={handleResetDemo}>بازنشانی</Button></>}
     >
@@ -54,6 +55,7 @@ export function WorkspaceDialogs({ currentWorkspace, demoBusy, demoConfirm, demo
       dirty={Boolean(newWsName.trim())}
       onDiscard={() => { setNewWsName(''); setNameError(''); }}
       size="lg"
+      activityKey="space_new"
       title="فضای تازه"
       description="هر فضا برای یک موضوع است و همه‌چیزش جداست."
       footer={

@@ -8,13 +8,13 @@ import React, { useEffect, useState } from 'react';
 import { Button, Dialog, ErrorState, List, ListItem, PageSkeleton, Table, formatNumber, useToast } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import type { Kpis, PersonKpis } from '../../core/activity';
-import { ACTIVATION_MIN } from '../../core/activity';
+import { IDLE_MS } from '../../core/activity';
 import { TestLivePanel } from './TestLivePanel';
 
 const of = (n: number, total: number) => `${formatNumber(n)} از ${formatNumber(total)}`;
 const mins = (v?: number) => (v === undefined ? '—' : `${formatNumber(v, 1)} دقیقه`);
 
-export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
+export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> = ({ open, refreshKey = 0 }) => {
   const [k, setK] = useState<Kpis | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [purging, setPurging] = useState<'ask' | 'busy' | null>(null);
@@ -27,7 +27,7 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
     catch (e) { toast.show({ intent: 'danger', message: `پاک نشد: ${(e as Error).message}. دوباره امتحان کن.` }); setPurging('ask'); }
   };
   const load = async () => { setError(null); try { setK(await ownerApi.activityKpis()); } catch (e) { setError((e as Error).message); } };
-  useEffect(() => { if (open) void load(); }, [open]);
+  useEffect(() => { if (open) void load(); }, [open, refreshKey]);
 
   const s = k?.summary;
   const testers = k?.people.filter((p) => p.role === 'tester' || p.role === 'local') ?? [];
@@ -42,12 +42,13 @@ export const TestDataSection: React.FC<{ open: boolean }> = ({ open }) => {
         : (
           <>
             <List label="شاخص‌های این مرحله">
-              <ListItem title="به ارزش رسیدند" description={`اولین حقیقت را تا ${formatNumber(ACTIVATION_MIN)} دقیقه پس از ورود تأیید کردند`} trailing={of(s.activated, s.people)} />
+              <ListItem title="به ارزش رسیدند" description="دست‌کم یک ثبت واقعی و یک حقیقت تأییدشده در فضای خودشان دارند" trailing={of(s.activated, s.people)} />
               <ListItem title="زمان تا اولین حقیقت" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstConfirm)} />
               <ListItem title="چرخهٔ اصلی" description="چیزی افزودند، حقیقتی تأیید کردند و روز دیگری برگشتند" trailing={of(s.coreLoop, s.people)} />
+              <ListItem title="برگشت پس از ۶ ساعت" description="حداقل ۶ ساعت بعد از اولین ورود برگشتند" trailing={of(s.returnedAfter6h, s.people)} />
               <ListItem title="برگشت فردا" description="روز بعد از اولین روز دوباره آمدند" trailing={of(s.returnedD1, s.people)} />
               <ListItem title="برگشت از روز سوم" description="روز سوم یا بعدتر هنوز می‌آمدند" trailing={of(s.returnedD3plus, s.people)} />
-              <ListItem title="زمان استفاده" description="میانهٔ دقیقه‌های فعال هر نفر (بی‌کاری بیش از ۵ دقیقه حساب نمی‌شود)" trailing={mins(s.medianActiveMinutes)} />
+              <ListItem title="زمان استفاده" description={`میانهٔ دقیقه‌های فعال هر نفر در صفحهٔ باز (فاصلهٔ بیش از ${formatNumber(IDLE_MS / 60_000)} دقیقه حساب نمی‌شود)`} trailing={mins(s.medianActiveMinutes)} />
               <ListItem title="پایش" description="روی یک حقیقت پایش ساختند یا عددی قدیمی را وصل کردند؛ و چند نفر روز دیگری هم عدد ثبت کردند (برای تصمیم ماندن یا «بعداً»)" trailing={`${of(s.monitoring, s.people)}، ${of(s.monitoringKept, s.people)}`} />
               <ListItem title="خطا" description={`در هر ۱۰۰ کار: ${formatNumber(s.brokePer100, 1)} خرابی سرور، ${formatNumber(s.refusedPer100, 1)} درخواست ردشده، ${formatNumber(s.clientErrors)} خطای دستگاه`} />
             </List>

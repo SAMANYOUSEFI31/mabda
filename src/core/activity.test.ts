@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { actionProps, categoryOf, cleanProps, computeKpis, eventsCsv, uiLabel } from './activity.ts';
+import { actionCategoryOf, actionProps, categoryOf, cleanProps, computeKpis, eventsCsv, uiLabel } from './activity.ts';
 import type { ActivityEvent } from './activity.ts';
 
 let n = 0;
@@ -135,4 +135,58 @@ test('routeTemplate: the browser names a request as the server records it, never
   assert.equal(routeTemplate('DELETE', '/workspaces/abc123/notes/3f9e?x=1'), 'DELETE /workspaces/:wid/notes/:id');
   assert.equal(categoryOf(routeTemplate('POST', '/workspaces/w1/objects/o2/draft/approve')), 'confirm');
   assert.equal(categoryOf(routeTemplate('POST', '/workspaces/w1/notes')), 'capture');
+});
+
+test('previews are never counted as outputs, captures, or dialog completions', () => {
+  assert.deepEqual(actionProps({ kind: 'audit', record: true }), { kind: 'audit', record: true });
+  assert.equal(actionCategoryOf(ev('a', '2026-12-05T10:00:00Z', 'POST /workspaces/:wid/ai-requests', { props: { kind: 'audit' } })), 'preview');
+  assert.equal(actionCategoryOf(ev('a', '2026-12-05T10:00:00Z', 'POST /workspaces/:wid/ai-requests', { props: { kind: 'audit', record: true } })), 'output');
+  assert.equal(categoryOf('POST /workspaces/:wid/imports/parse'), 'preview');
+  const k = computeKpis([
+    ev('a', '2026-12-05T10:00:00Z', 'dialog_open', { props: { dialogKey: 'request' } }),
+    ev('a', '2026-12-05T10:00:02Z', 'POST /workspaces/:wid/ai-requests', { props: { kind: 'audit' } }),
+    ev('a', '2026-12-05T10:00:10Z', 'dialog_close', { props: { dialogKey: 'request' }, ms: 10_000 }),
+    ev('a', '2026-12-05T10:01:00Z', 'POST /workspaces/:wid/imports/parse'),
+    ev('a', '2026-12-05T10:02:00Z', 'dialog_open', { props: { dialogKey: 'request' } }),
+    ev('a', '2026-12-05T10:02:05Z', 'POST /workspaces/:wid/ai-requests', { props: { kind: 'audit', record: true } }),
+    ev('a', '2026-12-05T10:02:10Z', 'dialog_close', { props: { dialogKey: 'request' }, ms: 10_000 }),
+  ], [{ id: 'a', name: 'الف', role: 'tester' }]);
+  const pa = k.people.find((p) => p.id === 'a')!;
+  assert.equal(pa.outputs, 1);
+  assert.equal(pa.captures, 0);
+  assert.equal(k.categories.preview, 2);
+  assert.equal(k.categories.output, 1);
+  assert.equal(k.dialogs.find((d) => d.title === 'درخواست برای ابزار دیگر')?.completed, 1);
+});
+
+test('visible-only active time, 15-min sessions, internal/assisted exclusion, late activation, and 6h return', () => {
+  const mixed = [
+    { id: 't1', name: 'تستر', role: 'tester' },
+    { id: 'in1', name: 'داخلی', role: 'internal' },
+    { id: 'as1', name: 'حضوری', role: 'assisted' },
+  ];
+  const evs: ActivityEvent[] = [
+    // t1: 30s active, then hidden for 1m, then fresh session_start after 100s (not counted!), confirms after 55 min, returns 7h later same Tehran day
+    ev('t1', '2026-12-06T00:05:00Z', 'session_start'),
+    ev('t1', '2026-12-06T00:05:30Z', 'view', { props: { tab: 'first-run' } }),
+    ev('t1', '2026-12-06T00:05:35Z', 'hidden'),
+    ev('t1', '2026-12-06T00:06:35Z', 'POST /bootstrap'),
+    ev('t1', '2026-12-06T00:08:15Z', 'session_start'),
+    ev('t1', '2026-12-06T01:00:00Z', 'POST /workspaces/:wid/notes'),
+    ev('t1', '2026-12-06T01:01:00Z', 'POST /workspaces/:wid/objects', { props: { status: 'Confirmed' } }),
+    ev('t1', '2026-12-06T07:30:00Z', 'view', { props: { tab: 'home' } }),
+    // internal & assisted users must be excluded from summary/funnel
+    ev('in1', '2026-12-06T01:00:00Z', 'POST /workspaces/:wid/objects', { props: { status: 'Confirmed' } }),
+    ev('as1', '2026-12-06T01:00:00Z', 'POST /workspaces/:wid/objects', { props: { status: 'Confirmed' } }),
+  ];
+  const k = computeKpis(evs, mixed);
+  assert.equal(k.summary.people, 1);
+  assert.equal(k.summary.activated, 1);
+  assert.equal(k.summary.returnedAfter6h, 1);
+  const t1 = k.people.find((p) => p.id === 't1')!;
+  assert.equal(t1.activated, true, 'confirming after 55 minutes still counts as activated');
+  assert.equal(t1.returnedAfter6h, true);
+  assert.equal(t1.returnedD1, false);
+  assert.equal(t1.sessions, 3, '00:05-00:08 (1), 01:00-01:01 (2), 07:30 (3)');
+  assert.equal(t1.activeMinutes, 1.6, '35s + 60s = 95s ≈ 1.6m; hidden gap and pre-session_start gap excluded');
 });

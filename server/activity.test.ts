@@ -182,3 +182,22 @@ test('the end of a round: the owner purges the record (events and device errors)
     assert.equal(spaces(), before, 'people\'s spaces are not touched');
   } finally { t.close(); }
 });
+
+test('owner can tag a tester as internal or assisted to exclude them from summary KPIs', async () => {
+  const t = await boot();
+  try {
+    const owner = t.browser(); await owner.join(OWNER_CODE);
+    const a = (await owner.call('POST', '/owner/people', { name: 'داخلی' })).json;
+    const b = (await owner.call('POST', '/owner/people', { name: 'بیرونی' })).json;
+    assert.equal((await owner.call('GET', '/owner/activity/kpis')).json.summary.people, 2);
+    const set = await owner.call('POST', `/owner/people/${a.person.id}/group`, { group: 'internal' });
+    assert.equal(set.status, 200);
+    assert.equal(set.json.group, 'internal');
+    const ppl = (await owner.call('GET', '/owner/people')).json.people;
+    assert.equal(ppl.find((x: any) => x.id === a.person.id).group, 'internal');
+    assert.equal(ppl.find((x: any) => x.id === b.person.id).group, 'tester');
+    const k = (await owner.call('GET', '/owner/activity/kpis')).json;
+    assert.equal(k.summary.people, 1);
+    assert.equal(k.people.find((x: any) => x.id === a.person.id).role, 'internal');
+  } finally { t.close(); }
+});

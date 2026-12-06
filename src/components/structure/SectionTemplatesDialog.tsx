@@ -42,7 +42,7 @@ export const SectionTemplatesDialog: React.FC<Props> = ({ open, samplesCount, on
   const [adding, setAdding] = useState(false);
   const pickKind = (k: typeof kind) => { setKind(k); setTemplateId(templatesFor(k)[0].id); setWithSamples(false); };
   return (
-    <Dialog open={open} onClose={onClose} size="lg" title="قالب‌های بخش" description="یک شاخهٔ آماده یا بخشی که خودت ذخیره کرده‌ای، هر جا که بخواهی." footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
+    <Dialog open={open} onClose={onClose} size="lg" activityKey="section_templates" title="قالب‌های بخش" description="یک شاخهٔ آماده یا بخشی که خودت ذخیره کرده‌ای، هر جا که بخواهی." footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
       <div className="flex flex-col gap-stack-lg">
         <NodePickerField label="کجا بیاید؟" nodes={templates.nodes} value={place} onChange={setPlace} extra={[TOP_PLACE]} />
         <section className="flex flex-col gap-stack-sm" aria-label="قالب‌های آماده">
