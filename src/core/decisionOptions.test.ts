@@ -28,7 +28,7 @@ test('تناقض با خط قرمز در حاکم همان بخش، قطعی و 
   assert.equal(hit.length, 1);
   assert.equal(hit[0].constraint.id, 'g');
   assert.equal(none.length, 0);
-  assert.equal(optionConflicts({ title: '۲۰ درصد تخفیف داریم', text: '' }, 'ws', [{ ...guard, title: 'کارگاه رمضان' }], nodes, [], '2026-01-01').length, 0, 'a first-person verb does not erase the redline title scope');
+  assert.equal(optionConflicts({ title: '۲۰ درصد تخفیف داریم', text: '' }, 'ws', [{ ...guard, title: 'مرز قیمت کارگاه' }], nodes, [], '2026-01-01').length, 1, 'a red line\'s title is its name, not its scope (decisions.md §۷۵)');
   const scoped = optionConflicts({ title: 'تخفیف ۲۰ درصد برای ثبت‌نام زودهنگام', text: '' }, 'ws', [guard], nodes, [], '2026-01-01');
   assert.equal(scoped.length, 0, 'other words: no claim either way (and the dialog says nothing when it finds nothing)');
 });
