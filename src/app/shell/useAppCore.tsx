@@ -255,9 +255,10 @@ export function useAppCore() {
   const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[], own = false) => { setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [] }); setThinkingView('list'); setActiveTab('thinking'); };
 
   // ── removal (docs/removal.md): archive comes back, delete for good does not ──
-  const [archiveOpen, setArchiveOpen] = useState(false);
-  const [archiveSection, setArchiveSection] = useState<'knowledge' | 'removals' | 'outputs' | 'workspaces'>('knowledge');
-  const openArchive = (section: 'knowledge' | 'removals' | 'outputs' | 'workspaces' = 'knowledge') => { setArchiveSection(section); setArchiveOpen(true); };
+  const [archiveSection, setArchiveSection] = useState<'knowledge' | 'removals' | 'outputs' | 'workspaces' | null>(null);
+  const archiveOpen = archiveSection !== null;
+  const setArchiveOpen = (open: boolean) => setArchiveSection(open ? 'knowledge' : null);
+  const openArchive = (section: 'knowledge' | 'removals' | 'outputs' | 'workspaces' = 'knowledge') => setArchiveSection(section);
 
   const openContext = (obj: ContextObject | null, nodeId = defaultNodeId(nodes)) => {
     setSelectedContextObject(obj);

@@ -388,3 +388,38 @@ test('dismissRemoval hides an old node removal from the archive list and blocks 
   assert.throws(() => undoRemoval(repo, s, r.removal.id), /کنار گذاشته شده/);
   assert.equal(restoreTarget(repo, s, k.nodeId), a.id, 'parent lineage still resolves to nearest living parent');
 });
+
+test('restoring a superseded truth from keepOne clears the kept contradiction resolution so the pair is not silently suppressed', () => {
+  const { repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const a = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'حقیقت الف', content: '۱۰۰', nodeId: node });
+  const b = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'حقیقت ب', content: '۲۰۰', nodeId: node });
+  keepOne(repo, s, a, b, a.id, { actor: 'user', reason: 'انتخاب' });
+  assert.ok(repo.listPairJudgments(s).some((j) => j.resolution === `kept:${a.id}`), 'sanity: kept resolution exists before restore');
+  const restored = restoreObject(repo, s, b.id);
+  assert.equal(restored.object.status, 'Proposed');
+  assert.equal(repo.listPairJudgments(s).some((j) => j.resolution?.startsWith('kept:')), false, 'kept resolution is cleared when superseded side returns');
+});
+
+test('restoring archived knowledge and undoing branch archive both enforce LIMITS.maxObjects', () => {
+  const { repo, s } = fresh();
+  const root = repo.listNodes(s)[0].id;
+  const sub = repo.createNode(s, { parentId: root, label: 'شاخه' });
+  const active = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'فعال', content: '۱', nodeId: root });
+  const arch = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'بایگانی', content: '۲', nodeId: root });
+  const inSub = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'در شاخه', content: '۳', nodeId: sub.id });
+  repo.updateObject(s, arch.id, { status: 'Archived' });
+  const rm = removeNode(repo, s, sub.id, { mode: 'archive', transferTo: root });
+  const prev = LIMITS.maxObjects;
+  LIMITS.maxObjects = 1;
+  try {
+    assert.ok(active.id);
+    assert.throws(() => restoreObject(repo, s, arch.id), (e: unknown) => e instanceof RepoError && e.code === 'forbidden');
+    assert.throws(() => undoRemoval(repo, s, rm.removal.id), (e: unknown) => e instanceof RepoError && e.code === 'forbidden');
+  } finally {
+    LIMITS.maxObjects = prev;
+  }
+  assert.equal(restoreObject(repo, s, arch.id).object.status, 'Confirmed');
+  undoRemoval(repo, s, rm.removal.id);
+  assert.equal(repo.getObjectAny(s, inSub.id)!.status, 'Confirmed');
+});

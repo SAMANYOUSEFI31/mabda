@@ -4,7 +4,7 @@ import { containsAny, needlesOf, nodeRemovalPlan, scrubLines } from '../../src/c
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
-import { LIMITS, workspaceLimitMessage } from '../../src/core/limits.ts';
+import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -262,6 +262,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
+  if (!o.sample && repo.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
   const nodes = repo.listNodes(s);
   const before = repo.listChanges(s, { objectId: id })
     .filter((c) => c.kind === 'archived' || c.kind === 'superseded' || c.kind === 'status_changed' || c.kind === 'proposal_rejected' || c.kind === 'contradiction_resolved')
@@ -282,6 +283,10 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
     if (o.status === 'Superseded') {
       repo.db.prepare('UPDATE context_objects SET superseded_by_id = NULL WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
       repo.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND target_id = ? AND type = 'supersedes'").run(s.workspaceId, s.userId, id);
+      if (o.supersededById) {
+        // forgetting the «kept:...» resolution lets the contradiction detector honestly re-evaluate this pair if she confirms it again
+        repo.db.prepare("DELETE FROM contradiction_judgments WHERE workspace_id = ? AND user_id = ? AND pair_key = ? AND resolution LIKE 'kept:%'").run(s.workspaceId, s.userId, pairKey(id, o.supersededById));
+      }
     }
     return repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason });
   })();
@@ -404,13 +409,15 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
     back('files', b.files);
     // a child section goes back under the removed one only if it is still where the removal put it (a later move of hers is newer)
     for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ? AND parent_id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id, b.target ?? '');
-    for (const [oid, status] of Object.entries(b.archived)) {
-      const cur = repo.getObjectAny(s, oid);
+    const toRestore = Object.entries(b.archived)
+      .map(([oid, status]) => ({ oid, status, cur: repo.getObjectAny(s, oid) }))
+      .filter((x): x is { oid: string; status: string; cur: ContextObject } => !!x.cur && x.cur.status === 'Archived');
+    const nonSampleCount = toRestore.filter((x) => !x.cur.sample).length;
+    if (nonSampleCount > 0 && nonSampleCount > repo.objectSlots(s)) throw new RepoError('forbidden', objectLimitMessage());
+    for (const { oid, status, cur } of toRestore) {
       // the same way back as «برگردان»: a newer truth on the same slot makes it a suggestion, never a second truth
-      if (cur && cur.status === 'Archived') {
-        const r = comeBackStatus(repo, s, cur, status);
-        repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
-      }
+      const r = comeBackStatus(repo, s, cur, status);
+      repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
     }
     for (const smp of b.samples) repo.createSample(s, smp as never);
     repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` } });
