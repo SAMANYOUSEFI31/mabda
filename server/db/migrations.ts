@@ -935,6 +935,8 @@ export function migrate(handle: SqlLike, target = LATEST_VERSION): number[] {
     })();
     applied.push(m.version);
   }
+  // heal any existing Postgres table added by an incremental migration (e.g. v35 auth_codes) so dumps ORDER BY rowid never fail
+  if (db.dialect === 'postgres') (db as SqlDatabase & { ensureRowids?: () => void }).ensureRowids?.();
   return applied;
 }
 

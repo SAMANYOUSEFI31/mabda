@@ -206,7 +206,20 @@ test('Postgres: a database made at an older version takes the later migrations o
     const shape = (db: SqlDatabase) => db.tables().map((t) => [t, db.columns(t).map((c) => [c.name, c.pk, c.pk > 0 || c.notnull])]);
     assert.deepEqual(shape(pg), shape(lite));
     assert.equal((pg.prepare('SELECT consent_version AS v FROM accounts WHERE id = ?').get('a1') as { v: number }).v, 1, 'the data step of migration 29 ran on Postgres');
+    assert.ok(copyDatabase(pg, freshLite()).rows > 0, 'incrementally migrated tables (including auth_codes) dump cleanly with rowid');
   } finally { pg.close(); }
+});
+
+test('migrate: invokes ensureRowids on Postgres even when no new migrations are pending', () => {
+  const lite = freshLite();
+  let ensured = 0;
+  const fakePg = Object.assign(Object.create(Object.getPrototypeOf(lite)), lite, {
+    dialect: 'postgres' as const,
+    ensureRowids() { ensured += 1; },
+  }) as SqlDatabase;
+  migrate(fakePg);
+  assert.equal(ensured, 1);
+  lite.close();
 });
 
 /** every read the app makes for a workspace, through the API, on one engine */

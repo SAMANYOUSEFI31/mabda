@@ -127,6 +127,8 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   // the app's own shape. A malformed or too-large body is the sender's mistake (4xx), not a fault.
   app.use('/api', (err: unknown, req: Request, res: Response, next: NextFunction) => {
     if (res.headersSent) return next(err);
+    const aborted = Boolean(req.aborted || (err as { type?: string; code?: string; message?: string })?.type === 'request.aborted' || (err as { code?: string })?.code === 'ECONNABORTED' || (err as { message?: string })?.message === 'Request aborted');
+    if (aborted) return void res.status(499).end();
     const status = Number((err as { status?: number; statusCode?: number })?.status ?? (err as { statusCode?: number })?.statusCode);
     if (status >= 400 && status < 500) return void res.status(status).json({ error: { code: 'bad_request', message: 'درخواست درست نبود.' } });
     onServerError(req, err);

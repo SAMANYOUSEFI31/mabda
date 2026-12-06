@@ -18,10 +18,10 @@ interface Props {
   objects: ContextObject[];
   nodes: TreeNode[];
   /** the optional reason goes to the Change log (never into the text) */
-  onAccept: (obj: ContextObject, reason?: string) => void;
-  onReplace: (obj: ContextObject, replacesId: string, reason?: string) => void;
+  onAccept: (obj: ContextObject, reason?: string) => void | Promise<unknown>;
+  onReplace: (obj: ContextObject, replacesId: string, reason?: string) => void | Promise<unknown>;
   onEdit: (obj: ContextObject) => void;
-  onReject: (obj: ContextObject, reason?: string) => void;
+  onReject: (obj: ContextObject, reason?: string) => void | Promise<unknown>;
   onOpenImport?: () => void;
   onOpenPack?: () => void;
   onOpenMemory?: () => void;
@@ -54,9 +54,20 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   const accepted = useRef(new Set<string>());
   const { rows, rowRef } = useLeaving(pending, (o) => o.id, { delay: (o) => (accepted.current.has(o.id) ? 140 : 0) });
   const truthNow = (o: ContextObject, leaving: boolean) => leaving && accepted.current.has(o.id);
-  const accept = (o: ContextObject, reason?: string) => { accepted.current.add(o.id); onAccept(o, reason); };
-  const reject = (o: ContextObject, reason?: string) => { accepted.current.delete(o.id); onReject(o, reason); };
-  const replace = (o: ContextObject, replacesId: string, reason?: string) => { accepted.current.add(o.id); onReplace(o, replacesId, reason); };
+  const busyRef = useRef(new Set<string>());
+  const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
+  const runBusy = (id: string, fn: () => void | Promise<unknown>) => {
+    if (busyRef.current.has(id)) return;
+    busyRef.current.add(id);
+    setBusyIds(new Set(busyRef.current));
+    void Promise.resolve(fn()).finally(() => {
+      busyRef.current.delete(id);
+      setBusyIds(new Set(busyRef.current));
+    });
+  };
+  const accept = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onAccept(o, reason); });
+  const reject = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.delete(o.id); return onReject(o, reason); });
+  const replace = (o: ContextObject, replacesId: string, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onReplace(o, replacesId, reason); });
   // nothing waiting: one quiet line
   if (rows.length === 0) {
     return (
@@ -145,19 +156,27 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                     {!narrow && !replaces && !sameTitle && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>
                   <div className="flex flex-wrap items-center gap-inline-xs">
-                    {replaces
-                      ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => replace(o, replaces.id, reasonOf(o.id))}>جایگزینی</Button>
-                      : <Button size="sm" variant="secondary" iconStart="Check" onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
-                    {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => onEdit(o)}>ویرایش</Button>}
-                    <Button size="sm" variant="ghost" iconStart="X" onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
-                    {(replaces || sameTitle || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
-                      // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
-                      // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button
-                      ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(o) }] : []),
-                      { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason },
-                      ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, onSelect: () => accept(o, reasonOf(o.id)) }] : []),
-                      ...(sameTitle ? [{ label: `جایگزینی «${sameTitle.title}»`, icon: 'Replace' as const, onSelect: () => replace(o, sameTitle.id, reasonOf(o.id)) }] : []),
-                    ]} />}
+                    {(() => {
+                      const isBusy = busyIds.has(o.id);
+                      const locked = isBusy || leaving;
+                      return (
+                        <>
+                          {replaces
+                            ? <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => replace(o, replaces.id, reasonOf(o.id))}>جایگزینی</Button>
+                            : <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
+                          {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" disabled={locked} onClick={() => onEdit(o)}>ویرایش</Button>}
+                          <Button size="sm" variant="ghost" iconStart="X" disabled={locked} onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
+                          {(replaces || sameTitle || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
+                            // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
+                            // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button
+                            ...(narrow ? [{ label: 'ویرایش', icon: 'Pencil' as const, disabled: locked, onSelect: () => onEdit(o) }] : []),
+                            { label: reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل', icon: 'MessageSquare' as const, onSelect: toggleReason },
+                            ...(replaces ? [{ label: 'تأیید کنار قبلی', icon: 'Check' as const, disabled: locked, onSelect: () => accept(o, reasonOf(o.id)) }] : []),
+                            ...(sameTitle ? [{ label: `جایگزینی «${sameTitle.title}»`, icon: 'Replace' as const, disabled: locked, onSelect: () => replace(o, sameTitle.id, reasonOf(o.id)) }] : []),
+                          ]} />}
+                        </>
+                      );
+                    })()}
                   </div>
                 </div>
               );

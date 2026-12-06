@@ -98,6 +98,7 @@ export function loadRows(db: SqlDatabase, rows: Iterable<{ t: string; r: Record<
 
 /** every row of `from` into `to` (which is emptied first) */
 export function copyDatabase(from: SqlDatabase, to: SqlDatabase): { rows: number } {
+  (from as SqlDatabase & { ensureRowids?: () => void }).ensureRowids?.();
   return from.readSnapshot(() => {
     const lines = dumpLines(from);
     const header = JSON.parse(lines.next().value as string);
