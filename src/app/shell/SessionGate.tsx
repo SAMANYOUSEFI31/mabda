@@ -146,7 +146,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
     );
   }
   if (state.status === 'in') return <SessionContext.Provider value={{ session: state.session, signOut, update }}>{children}</SessionContext.Provider>;
-  if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>تلاش دوباره برای پاک‌سازی</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => { if (enter(session)) setState({ status: 'in', session }); }} /></>;
+  if (state.status === 'out') return <>{deviceError && <div className="p-inset-lg"><p role="alert" className="body text-text-danger">{deviceError}</p><Button variant="secondary" onClick={() => { if (forget()) void check(); }}>دوباره</Button></div>}<SignInScreen reason={state.reason} options={state.options ?? DEFAULT_OPTIONS} onIn={(session) => { if (enter(session)) setState({ status: 'in', session }); }} /></>;
   // while the session is checked, the SAME frame the space's own loading shows (BootScreen): it was a centred page skeleton that
   // jumped to the shell skeleton a moment later, two different shapes for one wait
   // a device that was never signed in (or signed out) waits on the plain page instead: no app frame that the sign-in page replaces.
