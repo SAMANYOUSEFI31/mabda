@@ -113,6 +113,16 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
   const [editingSource, setEditingSource] = useState(false);
   const [blocks, setBlocks] = useState<ReviewBlock[]>([]);
   const [beforeMerge, setBeforeMerge] = useState<ReviewBlock[] | null>(null);
+  /** «ادغام با…»: the item being merged; the list turns into a choice of where it goes (each other item shows «اینجا») */
+  const [mergeFrom, setMergeFrom] = useState<string | null>(null);
+  // the choice ends by itself when its item is gone (re-split, «یکی کردن», undo); Escape leaves the choice, not the whole window
+  useEffect(() => { if (mergeFrom && !blocks.some((x) => x.id === mergeFrom && !x.done)) setMergeFrom(null); }, [blocks, mergeFrom]);
+  useEffect(() => {
+    if (!mergeFrom) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); setMergeFrom(null); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [mergeFrom]);
   const [removed, setRemoved] = useState<ReviewBlock[]>([]);
   const [expandedDone, setExpandedDone] = useState<Set<string>>(new Set());
   const [editingBlock, setEditingBlock] = useState<{ id: string; title: string; markdown: string } | null>(null);
@@ -168,6 +178,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     setBlocks([mergeImportBlocks(blocks, text, res?.method ?? 'raw')]);
   };
   const mergeInto = (sourceId: string, targetId: string) => {
+    setMergeFrom(null);
     setBeforeMerge(blocks);
     if (editingBlock?.id === sourceId || editingBlock?.id === targetId) setEditingBlock(null);
     clearBlockError(sourceId);
@@ -408,7 +419,13 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditingSource(true)}>ویرایش متن</Button>
             </div>
             {res.warning && <Alert intent="warning">{res.warning}</Alert>}
-            {ready.length > 1 && (
+            {mergeFrom && (
+              <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-selected p-inset-md" data-testid="merge-pick">
+                <p className="body-sm text-text-default">«{clip(blocks.find((x) => x.id === mergeFrom)?.title ?? '', 40)}» به کدام مورد اضافه شود؟</p>
+                <Button size="sm" variant="ghost" onClick={() => setMergeFrom(null)}>انصراف</Button>
+              </div>
+            )}
+            {!mergeFrom && ready.length > 1 && (
               <div className="flex flex-wrap items-center gap-inline-sm" data-testid="apply-all">
                 <Button size="sm" variant="primary" iconStart="Check" loading={busy} disabled={Boolean(applying) || Boolean(editingBlock)} onClick={applyAll}>ثبت {formatNumber(ready.length)} مورد</Button>
                 {skippedCount > 0 && <span className="body-sm text-text-subtle">{formatNumber(skippedCount)} مورد تکراری یا نادیده‌گرفته‌شده ثبت نمی‌شود.</span>}
@@ -423,7 +440,6 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             {blocks.map((b, blockIdx) => {
               const undoneOthers = !b.done ? blocks.filter((x) => !x.done && x.id !== b.id) : [];
               const prevUndone = !b.done ? [...blocks.slice(0, blockIdx)].reverse().find((x) => !x.done) : undefined;
-              const shortTitle = (t: string) => (t.length > 34 ? `${t.slice(0, 33)}…` : t);
               const m = maps.get(b.id);
               const c = choice[b.id];
               const isAsset = b.kind === 'asset';
@@ -437,6 +453,21 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
               const canRun = isBlockActionable(b, m, c, actionableOpts);
               const skipped = !b.done && !isAsset && (c?.action === 'duplicate' || c?.action === 'ignore');
               const actOpts = ctx && m && c ? actionOptions(m, b) : [];
+
+              if (mergeFrom && !b.done) {
+                const source = b.id === mergeFrom;
+                return (
+                  <div key={b.id} className={`flex flex-col gap-stack-xs rounded-control-sm border bg-surface-sunken p-inset-md ${source ? 'border-border-selected' : 'border-border-default'}`} data-testid="answer-block">
+                    <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+                      <span className="label min-w-space-0 text-text-default">{b.title}</span>
+                      {source
+                        ? <Badge intent="neutral" icon={false}>همین مورد</Badge>
+                        : <Button size="sm" variant="secondary" iconStart="Combine" aria-label={`ادغام در «${b.title}»`} onClick={() => mergeInto(mergeFrom, b.id)}>اینجا</Button>}
+                    </div>
+                    <p className="body-sm text-text-subtle">{clip(withoutTitleLine(m?.body ?? b.markdown, b.title), 160)}</p>
+                  </div>
+                );
+              }
 
               if (b.done) {
                 return (
@@ -484,11 +515,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                           items={[
                             { label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => { clearBlockError(b.id); setEditingBlock({ id: b.id, title: b.title, markdown: b.markdown }); } },
                             ...(splitKind(b.markdown, b.atom) ? [{ label: splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا', icon: 'Split' as const, onSelect: () => split(b.id) }] : []),
-                            ...(undoneOthers.length ? [
-                              { divider: true as const, heading: 'ادغام با' },
-                              ...(prevUndone ? [{ label: `قبلی: ${shortTitle(prevUndone.title)}`, icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }] : []),
-                              ...undoneOthers.filter((x) => x.id !== prevUndone?.id).map((x) => ({ label: shortTitle(x.title), onSelect: () => mergeInto(b.id, x.id) })),
-                            ] : []),
+                            // the common case is one tap (two neighbours split by mistake); any other target is chosen on the list
+                            // itself, where every item's text is in view — not from a list of cut titles, and never a second window
+                            ...(prevUndone ? [{ label: 'ادغام با قبلی', icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }] : []),
+                            ...(undoneOthers.some((x) => x.id !== prevUndone?.id) ? [{ label: 'ادغام با…', icon: 'Combine' as const, onSelect: () => { setEditingBlock(null); setMergeFrom(b.id); } }] : []),
                             { divider: true as const },
                             { label: 'برداشتن', icon: 'X' as const, onSelect: () => removeBlock(b) },
                           ]}
