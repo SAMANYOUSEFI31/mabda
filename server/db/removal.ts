@@ -266,6 +266,13 @@ export function liveReplacement(repo: Repo, s: Scope, o: ContextObject): Context
   return undefined;
 }
 
+/** «برگردان» of `o` is a revert of `rep` (the truth in force at the end of its chain): `o` is an older version of it, not the side
+ *  she set aside in a contradiction («کدام بماند» leaves a `kept:` judgment for the pair), and `rep` can carry a draft */
+export function revertsTo(repo: Repo, s: Scope, o: ContextObject, rep: ContextObject): boolean {
+  if (rep.status !== 'Confirmed' || rep.sample || !o.supersededById) return false;
+  return !repo.db.prepare("SELECT 1 FROM contradiction_judgments WHERE workspace_id = ? AND user_id = ? AND pair_key = ? AND resolution LIKE 'kept:%'").get(s.workspaceId, s.userId, pairKey(o.id, o.supersededById));
+}
+
 /**
  * «برگردان»: the knowledge comes back with the status it had before it was archived (default: confirmed); into its section if that
  * still exists, else into the place she picked (or the nearest living section above it). If a newer truth now holds the same slot,
@@ -275,7 +282,6 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('invalid', 'فقط مورد بایگانی‌شده برمی‌گردد.');
-  if (!o.sample && repo.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
   const nodes = repo.listNodes(s);
   const before = repo.listChanges(s, { objectId: id })
     .filter((c) => c.kind === 'archived' || c.kind === 'superseded' || c.kind === 'status_changed' || c.kind === 'proposal_rejected' || c.kind === 'contradiction_resolved')
@@ -283,6 +289,17 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
     .filter((st): st is string => !!st && st !== 'Archived' && st !== 'Superseded')
     .pop();
   const rep = o.status === 'Superseded' ? liveReplacement(repo, s, o) : undefined;
+  // an older version of a truth still in force: «برگردان» is a revert, so it becomes a DRAFT on that truth (one thing, one truth,
+  // one line of versions; the draft shows the difference and waits for her approval, like any edit) — never a second truth
+  // (only a version: the side she set aside in a contradiction («کدام بماند») is another claim, not an older text of this one — it
+  // comes back as a suggestion to be weighed again, below)
+  if (rep && revertsTo(repo, s, o, rep)) {
+    if (rep.draft) throw new RepoError('conflict', `روی «${rep.title}» پیش‌نویسی منتظر است؛ اول آن را تأیید یا رد کن.`);
+    const r = repo.updateObject(s, rep.id, { title: o.title, content: o.content, asDraft: true }, { actor: 'user', reason: `برگرداندن نسخهٔ قبلی از بایگانی` });
+    return { ...r, as: 'draft' as const };
+  }
+  // anything else comes back as an item of its own, so it needs room under the cap
+  if (!o.sample && repo.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
   const repActive = !!rep;
   const { status: baseStatus, slotTaken } = comeBackStatus(repo, s, o, before);
   const status: ContextObject['status'] = repActive ? 'Proposed' : baseStatus;
@@ -301,7 +318,8 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
         repo.db.prepare("DELETE FROM contradiction_judgments WHERE workspace_id = ? AND user_id = ? AND pair_key = ? AND resolution LIKE 'kept:%'").run(s.workspaceId, s.userId, pairKey(id, o.supersededById));
       }
     }
-    return repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason });
+    const r = repo.updateObject(s, id, { status, ...(target !== o.nodeId ? { nodeId: target } : {}) }, { actor: 'user', reason });
+    return { ...r, as: (status === 'Proposed' ? 'proposal' : 'truth') as 'proposal' | 'truth' | 'draft' };
   })();
 }
 
@@ -390,7 +408,12 @@ export function dismissRemoval(repo: Repo, s: Scope, batchId: string): void {
   const row = repo.db.prepare("SELECT undone_at FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ? AND kind = 'node'").get(batchId, s.workspaceId, s.userId) as { undone_at: string | null } | undefined;
   if (!row) throw new RepoError('not_found', 'این حذف پیدا نشد.');
   if (row.undone_at) throw new RepoError('invalid', 'این مورد دیگر در فهرست نیست.');
-  repo.db.prepare("UPDATE removal_batches SET undone_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(`dismissed:${now()}`, batchId, s.workspaceId, s.userId);
+  // what «پاک کردن» says is what happens: the record is cleared down to the section ids and parents `restoreTarget` still needs
+  // (where a later restore lands); its name, the sections' names and texts and the sample copies do not stay
+  const row2 = repo.db.prepare('SELECT payload FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ?').get(batchId, s.workspaceId, s.userId) as { payload: string };
+  let lineage: Pick<NodeBatch, 'nodes'> = { nodes: [] };
+  try { lineage = { nodes: ((JSON.parse(row2.payload) as NodeBatch).nodes ?? []).map((n) => ({ id: n.id, parentId: n.parentId, label: '', description: '', order: 0 })) }; } catch { /* an unreadable old record keeps nothing */ }
+  repo.db.prepare("UPDATE removal_batches SET undone_at = ?, label = '', payload = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(`dismissed:${now()}`, JSON.stringify(lineage), batchId, s.workspaceId, s.userId);
 }
 
 /** «برگرداندن»: the sections, moved Material/Thoughts and archived knowledge come back exactly as they were */
