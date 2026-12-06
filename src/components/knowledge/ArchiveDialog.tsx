@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Dialog, EmptyState, Markdown, SegmentedControl, Spinner, StatusBadge, TextBody, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, EmptyState, Icon, Markdown, SegmentedControl, Spinner, StatusBadge, TextBody, TypeBadge, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { DangerDialog, PurgeDialog } from '../shared/Removal';
 import { DELETED_SECTION, labelOf } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
@@ -69,16 +69,29 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
   const counts = { knowledge: data?.objects.length ?? 0, removals: data?.removals.length ?? 0, outputs: data?.deliverables.length ?? 0, workspaces: archivedWs.length };
   const label = (k: ArchiveSection, t: string) => (counts[k] ? `${t} (${formatNumber(counts[k])})` : t);
 
-  const row = (key: string, main: React.ReactNode, sub: React.ReactNode, actions: React.ReactNode, body?: React.ReactNode) => (
-    <li key={key} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-      <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-        {/* the title keeps at least an overlay-xs width: on a phone the buttons go to the next line instead of squeezing it to a word per line */}
-        <span className="flex min-w-overlay-xs flex-1 flex-col gap-stack-xs"><span className="flex flex-wrap items-center gap-inline-xs">{main}</span><span className="caption text-text-subtle">{sub}</span></span>
-        <span className="flex flex-wrap items-center gap-inline-xs">{actions}</span>
-      </div>
-      {body && <div className="mt-stack-xs border-t border-border-subtle pt-inset-sm">{body}</div>}
-    </li>
-  );
+  /**
+   * One row = one thing and two decisions. Its name is the disclosure (tap it to read the text before deciding: iOS «Recently
+   * Deleted» reads an item by opening it), so the row carries only «برگردان» and «حذف دائمی…» and fits one line of buttons on a phone.
+   */
+  const row = (key: string, main: React.ReactNode, sub: React.ReactNode, actions: React.ReactNode, body?: React.ReactNode, toggle?: { open: boolean; onToggle: () => void; label: string }) => {
+    const head = (
+      <span className="flex min-w-space-0 flex-1 flex-col gap-stack-xs text-start">
+        <span className="flex flex-wrap items-center gap-inline-xs">{main}</span>
+        <span className="caption text-text-subtle">{sub}</span>
+      </span>
+    );
+    return (
+      <li key={key} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
+        {toggle
+          ? <button type="button" aria-expanded={toggle.open} aria-label={`${toggle.open ? 'بستن متن' : 'خواندن متن'} «${toggle.label}»`} onClick={toggle.onToggle} className="flex min-h-touch w-full items-center gap-inline-sm rounded-control-sm text-start">
+              {head}<Icon name={toggle.open ? 'ChevronUp' : 'ChevronDown'} size="sm" className="text-icon-subtle" />
+            </button>
+          : head}
+        {body && <div className="border-t border-border-subtle pt-inset-sm">{body}</div>}
+        <div className="flex flex-wrap items-center justify-end gap-inline-xs">{actions}</div>
+      </li>
+    );
+  };
 
   return (
     <>
@@ -101,32 +114,34 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                   <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
                   <>{nodeLabel(o.nodeId)}، {formatJalaliDate(o.updatedAt)}{o.status === 'Superseded' ? (sup ? `، جایگزین‌شده با «${sup.title}»${sup.active ? '' : ' (غیرفعال)'}` : '، جایگزین‌شده') : ''}</>,
                   <>
-                    <Button size="sm" variant="ghost" iconEnd={isOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={isOpen} onClick={() => togglePreview(o.id)}>{isOpen ? 'بستن متن' : 'پیش‌نمایش'}</Button>
                     {data.restoreTo?.[o.id] && (
                       <NodePickerField label="برگردان به" nodes={nodes} value={dest[o.id] ?? data.restoreTo[o.id]} onChange={(v) => setDest((d) => ({ ...d, [o.id]: v }))} />
                     )}
+                    <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${o.title}»`} onClick={() => setPurge(o)}>حذف دائمی…</Button>
                     <Button
                       size="sm" variant="secondary" iconStart="Undo2" loading={busy === `r${o.id}`} disabled={busy !== null}
                       onClick={() => {
                         const to = data.restoreTo?.[o.id] ? (dest[o.id] ?? data.restoreTo[o.id]) : undefined;
                         void run(`r${o.id}`, () => dataApi.restoreObject(workspaceId, o.id, to), (res) => {
                           const where = to ? ` به «${nodeLabel(to)}»` : '';
-                          if (res.object.status === 'Proposed' && o.status === 'Superseded' && sup?.active) return `«${o.title}»${where} به‌عنوان پیشنهاد برگشت تا با «${sup.title}» بررسی شود.`;
-                          if (res.object.status === 'Proposed') return `«${o.title}»${where} به‌عنوان پیشنهاد برگشت.`;
+                          if (res.as === 'draft') return `متن قبلی پیش‌نویسِ «${res.object.title}» شد؛ در «فکر» تأییدش کن.`;
+                          if (res.as === 'proposal') return `«${o.title}»${where} به‌صورت پیشنهاد برگشت؛ در «فکر» تأییدش کن.`;
                           return `«${o.title}»${where} برگشت.`;
                         });
                       }}
                     >برگردان</Button>
-                    <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${o.title}»`} onClick={() => setPurge(o)}>حذف دائمی…</Button>
                   </>,
                   isOpen ? (
                     <div className="flex flex-col gap-stack-xs">
                       <TextBody text={o.content || 'متنی ثبت نشده است.'} />
                       {o.status === 'Superseded' && sup?.active && (
-                        <p className="caption text-text-subtle">چون «{sup.title}» هنوز فعال است، با برگرداندن به‌صورت پیشنهاد در «فکر» می‌نشیند تا خودت تصمیم بگیری.</p>
+                        <p className="caption text-text-subtle">{sup.draft
+                          ? `«${sup.title}» حالا حقیقت است. «برگردان» این متن را پیش‌نویسِ آن می‌کند تا کنار متن فعلی ببینی و تأیید کنی.`
+                          : `«${sup.title}» حالا حقیقت است. «برگردان» این را پیشنهاد می‌کند تا دوباره میان این دو تصمیم بگیری.`}</p>
                       )}
                     </div>
                   ) : undefined,
+                  { open: isOpen, onToggle: () => togglePreview(o.id), label: o.title },
                 );
               })}
             </ul>)}
@@ -135,8 +150,8 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
             : <ul className="flex flex-col gap-stack-xs" aria-label="حذف‌های اخیر">
               {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <>
+                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`پاک کردن «${r.label}» از این فهرست`} onClick={() => setDropRem({ id: r.id, label: r.label })}>پاک کردن…</Button>
                   <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} disabled={busy !== null} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگردان</Button>
-                  <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف «${r.label}» از فهرست`} onClick={() => setDropRem({ id: r.id, label: r.label })}>حذف از فهرست</Button>
                 </>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0
@@ -148,15 +163,15 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                   <span className="body text-text-default">{d.title}</span>,
                   <>{formatJalaliDate(d.archivedAt ?? d.createdAt)}{d.usedContext?.length ? `، بر پایهٔ ${formatNumber(d.usedContext.length)} حقیقت` : ''}</>,
                   <>
-                    <Button size="sm" variant="ghost" iconEnd={isOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={isOpen} onClick={() => togglePreview(d.id)}>{isOpen ? 'بستن متن' : 'پیش‌نمایش'}</Button>
-                    <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === d.id} disabled={busy !== null} onClick={() => run(d.id, () => dataApi.restoreDeliverable(workspaceId, d.id), `«${d.title}» برگشت.`)}>برگردان</Button>
                     <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${d.title}»`} onClick={() => setDropOut(d)}>حذف دائمی…</Button>
+                    <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === d.id} disabled={busy !== null} onClick={() => run(d.id, () => dataApi.restoreDeliverable(workspaceId, d.id), `«${d.title}» برگشت.`)}>برگردان</Button>
                   </>,
                   isOpen ? (
                     <div className="max-h-overlay-xs overflow-y-auto">
                       <Markdown variant="output">{d.content || 'متنی ثبت نشده است.'}</Markdown>
                     </div>
                   ) : undefined,
+                  { open: isOpen, onToggle: () => togglePreview(d.id), label: d.title },
                 );
               })}
             </ul>)}
@@ -177,9 +192,9 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
         footer={<><Button variant="ghost" onClick={() => setDropOut(null)}>بماند</Button><Button variant="danger" loading={!!dropOut && busy === `x${dropOut.id}`} onClick={async () => { const d = dropOut!; await run(`x${d.id}`, () => dataApi.deleteDeliverable(workspaceId, d.id), `«${d.title}» حذف شد.`); setDropOut(null); }}>حذف دائمی</Button></>}
       />
       <Dialog
-        open={!!dropRem} onClose={() => setDropRem(null)} size="sm" alert activityKey="archive" title="این بخش برای همیشه از فهرست حذف شود؟"
-        description="پس از حذف از فهرست، دیگر نمی‌توانی این بخش حذف‌شده را با یک کلیک برگردانی."
-        footer={<><Button variant="ghost" onClick={() => setDropRem(null)}>بماند</Button><Button variant="danger" loading={!!dropRem && busy === `d${dropRem.id}`} onClick={async () => { const r = dropRem!; await run(`d${r.id}`, () => dataApi.dismissRemoval(workspaceId, r.id), 'از فهرست حذف‌های اخیر پاک شد.'); setDropRem(null); }}>حذف دائمی</Button></>}
+        open={!!dropRem} onClose={() => setDropRem(null)} size="sm" alert activityKey="archive" personal title={dropRem ? `«${dropRem.label}» از این فهرست پاک شود؟` : ''}
+        description="دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. دانش و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند."
+        footer={<><Button variant="ghost" onClick={() => setDropRem(null)}>بماند</Button><Button variant="danger" loading={!!dropRem && busy === `d${dropRem.id}`} onClick={async () => { const r = dropRem!; await run(`d${r.id}`, () => dataApi.dismissRemoval(workspaceId, r.id), 'از فهرست پاک شد.'); setDropRem(null); }}>پاک کن</Button></>}
       />
       <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />
       <DangerDialog
