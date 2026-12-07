@@ -107,7 +107,7 @@ interface ContextDetailModalProps {
   /** a provenance link to an output */
   onOpenAssets?: () => void;
   onOpenRelated?: (o: ContextObject) => void;
-  /** one targeted edit with a reason (a Change) — «ببر بالاتر» */
+  /** one targeted edit with a reason (a Change) — «بردن به بالا» */
   onPatchObject?: (id: string, patch: { nodeId?: string; reach?: 'global' | 'position'; reason: string }) => Promise<unknown>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }

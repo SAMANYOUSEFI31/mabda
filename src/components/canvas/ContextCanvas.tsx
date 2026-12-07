@@ -498,11 +498,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
   };
   const frameMenu = (f: ReturnType<typeof freeFrames>[number]) => [
-    { label: 'ببر سمت راست', icon: 'ChevronRight' as const, onSelect: () => moveFrame(f, 160, 0) },
-    { label: 'ببر سمت چپ', icon: 'ChevronLeft' as const, onSelect: () => moveFrame(f, -160, 0) },
-    { label: 'ببر بالاتر', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, 0, -120) },
-    { label: 'ببر پایین‌تر', icon: 'ChevronDown' as const, onSelect: () => moveFrame(f, 0, 120) },
-    ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).slice(0, 8).map((o) => ({ label: `کنار «${o.label}» بگذار`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),
+    { label: 'بردن به راست', icon: 'ChevronRight' as const, onSelect: () => moveFrame(f, 160, 0) },
+    { label: 'بردن به چپ', icon: 'ChevronLeft' as const, onSelect: () => moveFrame(f, -160, 0) },
+    { label: 'بردن به بالا', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, 0, -120) },
+    { label: 'بردن به پایین', icon: 'ChevronDown' as const, onSelect: () => moveFrame(f, 0, 120) },
+    ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).slice(0, 8).map((o) => ({ label: `گذاشتن کنار «${o.label}»`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),
   ];
   /** a card or thought dropped into another section's frame (or moved by the menu) changes ITS section; clear message, Undo */
   const changeSection = async (item: SceneItem, nodeId: string, at?: { x: number; y: number }) => {
@@ -1176,7 +1176,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                     style={{ transform: `translate(${f.head.x + live.dx}px, ${f.head.y + live.dy}px)`, inlineSize: f.head.w, minBlockSize: Math.max(f.head.h, 32 * headScale), zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }} onPointerDown={(e) => startFrameDrag(e, f)}>
                    <div dir="rtl" className={`flex justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(f.head.h, 32 * headScale) }}>
                     <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
-                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جا کن: ${f.label}`} aria-haspopup="menu" aria-expanded={frameMenuAt?.key === f.key} onClick={(e) => { const b = e.currentTarget as HTMLElement; setFrameMenuAt(frameMenuAt?.key === f.key ? null : { key: f.key, anchor: b, at: b.getBoundingClientRect() }); }} />}
+                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جایی: ${f.label}`} aria-haspopup="menu" aria-expanded={frameMenuAt?.key === f.key} onClick={(e) => { const b = e.currentTarget as HTMLElement; setFrameMenuAt(frameMenuAt?.key === f.key ? null : { key: f.key, anchor: b, at: b.getBoundingClientRect() }); }} />}
                    </div>
                   </div>
                 );
@@ -1247,7 +1247,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             items={mctx ? ([
                 ['انتخاب', () => select(mctx.item.id)],
                 ...(mode === 'thinking' && (mctx.item.noteId || mctx.item.thoughtId || mctx.item.objectId) ? [[selSet.has(mctx.item.id) ? 'برداشتن از انتخاب' : 'افزودن به انتخاب', () => select(mctx.item.id, true)]] as Array<[string, () => void]> : []),
-                ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جا کن به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
+                ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جایی به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
                 ...(mctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(mctx.item.objectId!)]] as Array<[string, () => void]> : []),
                 ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'برداشتن از بوم' : 'گذاشتن روی بوم', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
                 ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به حقیقت', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
@@ -1327,14 +1327,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                 <Button variant="secondary" onClick={() => moveFrame(f, 0, -120)}>بالاتر</Button>
                 <Button variant="secondary" onClick={() => moveFrame(f, 0, 120)}>پایین‌تر</Button>
               </div>
-              {frames.length > 1 && <Select label="کنار این بخش بگذار" value="" onChange={(e) => { const o = frames.find((x) => x.key === e.target.value); if (o) { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...frames.filter((x) => x.nodeId !== f.nodeId).map((x) => ({ value: x.key, label: `${x.label} (${formatNumber(x.ids.length)})` }))]} />}
+              {frames.length > 1 && <Select label="گذاشتن کنار" value="" onChange={(e) => { const o = frames.find((x) => x.key === e.target.value); if (o) { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...frames.filter((x) => x.nodeId !== f.nodeId).map((x) => ({ value: x.key, label: `${x.label} (${formatNumber(x.ids.length)})` }))]} />}
             </div>
           );
         })()}
       </Dialog>
 
-      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title="جابه‌جا کن به بخش…" description="فقط بخش عوض می‌شود، نه جای کارت."
-        footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>جابه‌جا کن</Button></>}>
+      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title="جابه‌جایی به بخش…" description="فقط بخش عوض می‌شود، نه جای کارت."
+        footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>جابه‌جایی</Button></>}>
         {moveTo && <NodePickerField label="بخش" hint={moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId ? 'این مورد همین حالا در این بخش است؛ بخش دیگری انتخاب کن.' : undefined} nodes={p.nodes} value={moveTo.nodeId} onChange={(v) => setMoveTo({ ...moveTo, nodeId: v })} />}
       </Dialog>
 

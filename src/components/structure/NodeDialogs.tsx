@@ -139,7 +139,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
     // what changes BEFORE she says yes: approved knowledge that stops (or starts) reaching the moved sections
     const effect = target && check.ok ? moveEffect(nodes, objects, relationships, node.id, parent, new Date()) : undefined;
     // the four quick moves live here, not as four more rows of every section's «⋯» (it had 16): the order changes at once; a change
-    // of level only picks the place, and shows its effect before «جابه‌جا کن» like any other place
+    // of level only picks the place, and shows its effect before «جابه‌جایی» like any other place
     const q = quickMoves(nodes, node.id);
     const toTarget = (id: string) => setTarget(id === '' ? ROOT_TARGET : id);
     return (
@@ -154,7 +154,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         footer={
           <>
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
-            <Button variant="primary" loading={busy} disabled={!check.ok} onClick={() => run(() => onMove(node.id, parent, moveReason.trim() || undefined))}>جابه‌جا کن</Button>
+            <Button variant="primary" loading={busy} disabled={!check.ok} onClick={() => run(() => onMove(node.id, parent, moveReason.trim() || undefined))}>جابه‌جایی</Button>
           </>
         }
       >

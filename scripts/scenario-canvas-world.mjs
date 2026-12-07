@@ -267,8 +267,9 @@ try {
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).first().click();
       await page.getByRole('dialog').waitFor({ state: 'detached' });
     } else {
-      await click(page.locator(`[data-testid=section-frame-head][data-frame="${ship}"]`).getByRole("button", { name: /جابه‌جا کن: ارسال/ }));
-      await page.getByTestId('frame-menu').getByRole('menuitem', { name: /ببر پایین‌تر/ }).click();
+      await click(page.locator(`[data-testid=section-frame-head][data-frame="${ship}"]`).getByRole("button", { name: /جابه‌جایی: ارسال/ }));
+      if (process.env.MENU_SHOT) await page.getByTestId('frame-menu').screenshot({ path: process.env.MENU_SHOT });
+      await page.getByTestId('frame-menu').getByRole('menuitem', { name: /بردن به پایین/ }).click();
     }
     assert.ok(await until(async () => (await pos(nA.id)).y > before0.y), 'the whole frame moved down by the menu');
     await stage.focus();
@@ -295,11 +296,11 @@ try {
     await noteEl.focus();
     await page.keyboard.press('Shift+F10');
     if (process.env.DEBUG_CTX) await shot('dbg-ctx');
-    await page.getByRole('menuitem', { name: 'جابه‌جا کن به بخش…' }).click();
+    await page.getByRole('menuitem', { name: 'جابه‌جایی به بخش…' }).click();
     // the section picker (NodePicker): open it, pick the row by its id
     await page.getByRole('dialog').getByRole('button', { name: /^بخش،/ }).click();
     await click(page.locator(`[role=treeitem][data-value="${sub}"]`).first());
-    await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جا کن' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جایی' }).click();
     await page.waitForTimeout(700);
     assert.equal((await state()).notes.find((n) => n.id === nA.id).nodeId, sub, 'the menu moved it too');
 

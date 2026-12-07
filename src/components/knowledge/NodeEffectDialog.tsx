@@ -85,7 +85,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
             <Select label="با کدام مورد این بخش؟" value={by} onChange={(e) => setBy(e.target.value)} options={mine.filter((m) => !overrideProblem(m, setAside.object, nodes)).map((m) => ({ value: m.id, label: m.title }))} />
             <Textarea label="دلیل (لازم)" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
             {error && <Alert intent="danger">{error}</Alert>}
-            <div className="flex flex-wrap gap-inline-sm"><Button variant="secondary" loading={busy} disabled={!by || !reason.trim()} onClick={submit}>کنار بگذار</Button><Button variant="ghost" data-cancel onClick={() => setSetAside(null)}>انصراف</Button></div>
+            <div className="flex flex-wrap gap-inline-sm"><Button variant="secondary" loading={busy} disabled={!by || !reason.trim()} onClick={submit}>کنار گذاشتن</Button><Button variant="ghost" data-cancel onClick={() => setSetAside(null)}>انصراف</Button></div>
           </div>
         )}
       </div>
