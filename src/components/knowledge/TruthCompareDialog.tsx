@@ -22,6 +22,8 @@ interface Props {
   onClose: () => void;
   mode?: CompareMode;
   scopeNodeId?: string;
+  /** with mode «دلخواه»: the first day (Tehran, YYYY-MM-DD); the range runs to today */
+  from?: string;
   objects: ContextObject[];
   changes: ContextChange[];
   nodes: TreeNode[];
@@ -51,7 +53,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   /** a section the person opened (true) or folded (false); the first three are open until then */
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, number>>({});
-  useEffect(() => { if (p.open) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(''); setTo(''); } }, [p.open, p.mode, p.scopeNodeId]);
+  useEffect(() => { if (p.open) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(p.from ?? ''); setTo(p.from ? tehranDay(new Date()) : ''); } }, [p.open, p.mode, p.scopeNodeId, p.from]);
 
   const now = useMemo(() => new Date(), [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
   const moments = useMemo(() => approvalMoments(p.changes, 8, p.objects), [p.changes, p.objects]);

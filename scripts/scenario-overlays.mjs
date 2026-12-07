@@ -54,6 +54,9 @@ const layers = () => {
     if (r.top < top - 0.5) bad.push(`${Math.round(top - r.top)}px past the top`);
     if (r.bottom > bottom + 0.5) bad.push(`${Math.round(r.bottom - bottom)}px past the bottom`);
     if (floating && r.bottom > navTop + 0.5 && e.getBoundingClientRect().top < navTop) bad.push(`${Math.round(r.bottom - navTop)}px over the bottom bar`);
+    // a layer opened from inside a dialog keeps within the dialog's sides (2026-12-07: the compare dialog's section picker ran past it)
+    const dlg = floating && [...document.querySelectorAll('.mb-dialog')].filter(vis).pop();
+    if (dlg) { const d = dlg.getBoundingClientRect(); if (r.left < d.left - 0.5) bad.push(`${Math.round(d.left - r.left)}px past its dialog's left`); if (r.right > d.right + 0.5) bad.push(`${Math.round(r.right - d.right)}px past its dialog's right`); }
     out.push({ name, bad, box: [r.left, r.top, r.right, r.bottom].map(Math.round) });
   }
   return out;
@@ -75,8 +78,9 @@ for (const size of SIZES) {
     if (SHOTS && ls.length) await page.screenshot({ path: join(SHOTS, `${size.name}-${checked}.png`) });
     return ls.length;
   };
-  const closeAll = async () => {
-    for (let i = 0; i < 3 && (await page.evaluate(() => !!document.querySelector('[role=menu], .is-portal, .mb-dialog'))); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
+  const closeAll = async (keepDialog = false) => {
+    const sel = keepDialog ? '[role=menu], .is-portal' : '[role=menu], .is-portal, .mb-dialog';
+    for (let i = 0; i < 3 && (await page.evaluate((sel) => !!document.querySelector(sel), sel)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(250); }
   };
   const nav = async (label) => {
     const l = page.locator(mobile ? `nav[aria-label="منوی پایینی موبایل"] button:has-text("${label}")` : `nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("${label}")`);
@@ -85,10 +89,11 @@ for (const size of SIZES) {
   };
   const view = async (name) => { const r = page.locator('[role=radio]').filter({ hasText: new RegExp(`^${name}$`) }).first(); if (!(await r.count())) return false; await r.evaluate((n) => n.click()); await page.waitForTimeout(1200); return true; };
   /** every button on screen that says it opens a menu, a listbox or a dialog of its own */
-  const triggers = async (where) => {
-    const n = await page.locator('[aria-haspopup]:visible').count();
+  const triggers = async (where, inDialog = false) => {
+    const scope = inDialog ? '.mb-dialog [aria-haspopup]:visible' : '[aria-haspopup]:visible';
+    const n = await page.locator(scope).count();
     for (let i = 0; i < n; i++) {
-      const t = page.locator('[aria-haspopup]:visible').nth(i);
+      const t = page.locator(scope).nth(i);
       if (!(await t.count())) break;
       const label = ((await t.getAttribute('aria-label')) || (await t.innerText().catch(() => '')) || '?').trim().slice(0, 30);
       if (await t.evaluate((e) => !!e.closest('[inert]') || e.getAttribute('aria-disabled') === 'true' || e.disabled)) continue;
@@ -96,7 +101,7 @@ for (const size of SIZES) {
       await t.click({ timeout: 2000 }).catch(() => t.evaluate((e) => e.click()));
       await page.waitForTimeout(450);
       await record(`${where} ⟶ «${label}»`);
-      await closeAll();
+      await closeAll(inDialog);
     }
   };
   const hold = async (x, y) => {
@@ -134,6 +139,12 @@ for (const size of SIZES) {
   };
 
   await triggers('home');
+  // the compare dialog (under Home's «آخرین تغییرها»): a picker under a field as wide as the dialog, «کجا؟»
+  const cmp = page.getByRole('main').getByRole('button', { name: 'مقایسهٔ حقیقت', exact: true }).locator('visible=true').first();
+  if (await cmp.count()) {
+    await cmp.evaluate((e) => e.scrollIntoView({ block: 'center' })); await cmp.click(); await page.waitForTimeout(800);
+    await record('compare dialog'); await triggers('compare dialog', true); await closeAll();
+  } else findings.push(`[${size.name}] Home shows no «مقایسهٔ حقیقت» to open the compare dialog from`);
   if (await nav('فکر')) { await triggers('thinking'); if (await view('بوم')) { await cards('thinking canvas'); await triggers('thinking canvas'); } }
   if (await nav('حقیقت')) { await triggers('truth'); if (await view('نمای کلی')) { await cards('truth overview'); await triggers('truth overview'); } }
   if (await nav('خروجی‌ها')) await triggers('outputs');

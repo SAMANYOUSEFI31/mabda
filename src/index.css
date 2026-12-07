@@ -22,6 +22,10 @@
     background-color: var(--surface-page);
     color: var(--text-default);
     overflow-x: hidden;
+    /* her words may hold anything (a pasted link, a code, a hash): a word wider than its box breaks inside the box instead of
+       running past it. break-word, not anywhere: it leaves how wide things are measured alone (a table still scrolls sideways);
+       a text slot in a flex row also needs min-inline-size: 0 to be allowed to shrink (MarginNote, rows; scenario-long-text) */
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }

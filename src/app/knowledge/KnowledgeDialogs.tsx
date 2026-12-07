@@ -75,7 +75,7 @@ export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiv
       onPatchObject={handlePatchObject}
     /></Deferred>
     <Deferred when={!!compare}><TruthCompareDialog
-      open={!!compare} onClose={() => setCompare(null)} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId}
+      open={!!compare} onClose={() => setCompare(null)} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}
       objects={data?.objects ?? []} changes={data?.changes ?? []} nodes={nodes} deliverables={deliverables}
       onOpenObject={(o) => openContext(o)} onOpenAssets={() => setActiveTab('assets')}
     /></Deferred>

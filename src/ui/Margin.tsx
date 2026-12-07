@@ -26,7 +26,7 @@ export function MarginNote({ icon, lead, children, action }: { icon?: IconName; 
   return (
     <p className="mb-margin__line body-sm text-text-subtle">
       {lead || icon ? <span className="mb-lead mb-margin__icon">{lead ?? <Icon name={icon!} size="sm" />}</span> : null}
-      <span>{children}{action ? <> {action}</> : null}</span>
+      <span className="mb-margin__say">{children}{action ? <> {action}</> : null}</span>
     </p>
   );
 }

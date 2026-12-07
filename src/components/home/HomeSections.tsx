@@ -38,12 +38,16 @@ interface Props {
   recent: Array<{ id: string; text: string; at: string }>;
   allOpen: boolean;
   onToggleAll: () => void;
-  /** what «جزئیات بیشتر» opens: drawn directly under it, in the same column (proximity: what opens sits where it was asked for) */
+  /** what the disclosure opens: drawn directly under it, in the same column (proximity: what opens sits where it was asked for) */
   more?: React.ReactNode;
-  /** calm news (not a task, so not in the to-do): between the to-do and «جزئیات بیشتر» */
+  /** calm news (not a task, so not in the to-do): between the to-do and the disclosure */
   notice?: React.ReactNode;
-  /** whether «جزئیات بیشتر» holds anything no other place shows; without it the toggle is not drawn (it opened an empty box) */
+  /** whether the disclosure holds anything no other place shows; without it the toggle is not drawn (it opened an empty box) */
   hasMore?: boolean;
+  /** the disclosure holds only the decisions that keep changing (no order to show), and is named for that: a disclosure says what it holds, never «جزئیات بیشتر» (a drawer's name) */
+  onlyFlips?: boolean;
+  /** «مقایسهٔ حقیقت», under «آخرین تغییرها» (the list it continues) */
+  onCompare?: () => void;
   /** what the gaps are measured against (the space's template list): the ⓘ names it, never «your outputs», which she may not have */
   gapsFor?: string;
 }
@@ -112,7 +116,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, gapsFor }) => {
+export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, onlyFlips = false, onCompare, gapsFor }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -134,14 +138,15 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرها</p>
           {recent.map((c) => <MarginNote key={c.id} icon="History"><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
+          {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ حقیقت</Button></div>}
         </div>
       )}
     </div>
   );
-  // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). «جزئیات بیشتر» sits
+  // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). the disclosure sits
   // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
   // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
-  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>جزئیات بیشتر</Button></div>;
+  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'تصمیم‌های منتظر'}</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
     <MarginList label="آنچه الان به تو نیاز دارد">
@@ -176,6 +181,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
                       </li>
                     ))}
                   </ul>
+                  {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ حقیقت</Button></div>}
                 </>
               )}
             </section>
@@ -206,7 +212,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
         </div>
       </MarginItem>
     </MarginList>
-    {/* narrow: the margin comes BEFORE the toggle, so «جزئیات بیشتر» is the last thing on the page and what it opens starts right
+    {/* narrow: the margin comes BEFORE the toggle, so the disclosure is the last thing on the page and what it opens starts right
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions.md §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}

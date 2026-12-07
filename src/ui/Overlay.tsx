@@ -539,6 +539,14 @@ export function floatArea(trigger: Element, box?: AnchorBox): { top: number; bot
     // mid-screen: counted by where the screen is, it closed the room below a trigger under it, and the menu fell back over the tab bar)
     if (r.top + r.bottom < tr.top + tr.bottom) top = Math.max(top, r.bottom + gap); else bottom = Math.min(bottom, r.top - gap);
   }
+  // a layer opened from inside a dialog stays inside the dialog's sides (the 2026-12-07 desktop report: a picker under the
+  // compare dialog's field reached past the dialog onto the page). Only its sides: a list may hang below a short dialog,
+  // as a menu does, since the dialog's own end is not an edge she navigates by
+  const dialog = trigger.closest('.mb-dialog');
+  if (dialog) {
+    const r = dialog.getBoundingClientRect();
+    left = Math.max(left, r.left + gap); right = Math.min(right, r.right - gap); // check:design-ignore: measured box, not a style
+  }
   const main = trigger.closest('main');
   if (main && !trigger.closest('[role=dialog], .mb-dialog-layer')) {
     const r = main.getBoundingClientRect(), cs = getComputedStyle(main);
@@ -592,8 +600,15 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   requestAnimationFrame(() => { if (m.scrollTop === 0) m.scrollTop = kept; });
   m.style.maxBlockSize = '';
   m.style.minInlineSize = fill ? `${Math.min(Math.max(tr.width, 240), 320)}px` : '';
+  // the width is measured under the SAME cap it is then given (the bug of 2026-12-07: measured under the class's cap of 400px,
+  // then handed `max-inline-size: room` inline, a section picker under a 900px field grew to 900px after it had been placed for
+  // 400px, and ran 300px past its dialog and the screen). The cap is the tighter of the layer's own (its class) and the room
   const room = a.right - a.left;
-  const mw = Math.min(m.offsetWidth, room);
+  m.style.maxInlineSize = '';
+  const own = parseFloat(getComputedStyle(m).maxInlineSize);
+  const cap = Math.min(Number.isFinite(own) ? own : room, room);
+  m.style.maxInlineSize = `${cap}px`;
+  const mw = Math.min(m.offsetWidth, cap);
   // the room is what lies between the trigger and the area's edge, and never more than the area itself: a trigger above a pinned
   // bar (the panel then starts under the bar) must not count the part the bar takes, or the panel runs off the screen's bottom
   const above = Math.min(tr.top - gap, a.bottom) - a.top, below = a.bottom - Math.max(tr.bottom + gap, a.top);
@@ -619,7 +634,7 @@ function placeAgainst(t: HTMLElement, m: HTMLElement, align: 'start' | 'end', si
   m.scrollTop = kept;
   // measured from the LEFT edge in both directions (inline-end is the left in RTL): counting from the right would include the
   // scrollbar gutter, which a fixed layer's containing block leaves out, and push the layer 10px past the content margin
-  return { position: 'fixed', insetBlockStart: y, ...(rtl ? { insetInlineEnd: x, insetInlineStart: 'auto' } : { insetInlineStart: x, insetInlineEnd: 'auto' }), maxBlockSize: mh, maxInlineSize: room, overflowY: 'auto' };
+  return { position: 'fixed', insetBlockStart: y, ...(rtl ? { insetInlineEnd: x, insetInlineStart: 'auto' } : { insetInlineStart: x, insetInlineEnd: 'auto' }), maxBlockSize: mh, maxInlineSize: cap, overflowY: 'auto' };
 }
 
 /** follow the trigger while open: the page or a container scrolled, or the window changed; the panel's own scroll is not a move */

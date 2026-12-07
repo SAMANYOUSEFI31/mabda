@@ -16,25 +16,27 @@ interface Props {
   flips: FlipFlop[];
   titleOf: (id: string) => string;
   onOpenObject: (id: string) => void;
+  /** its own title; off under a disclosure that already says it (Home: the disclosure is the panel's head) */
+  heading?: boolean;
 }
 
 /** whether the order of decisions has anything to say (the panel is not drawn otherwise; «جزئیات بیشتر» counts on it) */
 export const hasDecisionOrder = (waiting: WaitingDecisions, flips: FlipFlop[]): boolean => waiting.ready.length + waiting.blocked.length + waiting.concurrent.length + flips.length > 0;
 
 /**
- * «تصمیم‌های منتظر» under «جزئیات بیشتر»: the ORDER of what waits (what rests on what), the one thing no other place shows. It used to
+ * «تصمیم‌های منتظر», Home's one disclosure (named for it, decisions.md §۷۹): the ORDER of what waits (what rests on what), the one thing no other place shows. It used to
  * be «همهٔ کارها», a second copy of the page above it (the reviews, the gaps with a second answer form, the weekly review), so one
  * thing had two places and two forms; each of those now lives once: a review and a proposal in «فکر › منتظر تو», a gap in «چه چیزی
  * کم است», the weekly review in «⋯» and, when it is due, in «منتظر تو».
  */
-export const AttentionPanel: React.FC<Props> = ({ waiting, structure = {}, flips, titleOf, onOpenObject }) => {
+export const AttentionPanel: React.FC<Props> = ({ waiting, structure = {}, flips, titleOf, onOpenObject, heading = true }) => {
   const names = (ids: string[]) => ids.map((id) => `«${titleOf(id)}»`).join('، ');
   if (!hasDecisionOrder(waiting, flips)) return null;
 
   return (
     <Card panel className="flex flex-col gap-stack-md" aria-label="تصمیم‌های منتظر">
         <div id="waiting-decisions" className="flex flex-col gap-stack-md">
-          <h2 className="title-3 text-text-default">تصمیم‌های منتظر</h2>
+          {heading && <h2 className="title-3 text-text-default">تصمیم‌های منتظر</h2>}
           {waiting.ready.length > 0 && (
             <div className="flex flex-col gap-stack-xs">
               {/* any kind can rest on another (a fact, a red line), so the group is «ready for a yes», not «ready to decide» */}
