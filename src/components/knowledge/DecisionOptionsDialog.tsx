@@ -83,7 +83,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
                     {/* only a conflict the rules can prove is said; finding none is NOT «no conflict» (the rules read the same sentence
                         said and denied, not meaning), so nothing is said then */}
                     {conflicts[i].length > 0 && <div className="flex flex-col gap-stack-xs" data-testid="option-conflict">{conflicts[i].map((c) => <Badge key={c.constraint.id} intent="warning" icon="TriangleAlert">با «{c.constraint.title}» تناقض دارد</Badge>)}<p className="body-sm text-text-subtle">{conflicts[i][0].reason}</p></div>}
-                    <div className="mt-stack-xs"><Button size="sm" variant="secondary" iconStart="Check" onClick={() => setChosen(o)}>این را انتخاب کن</Button></div>
+                    <div className="mt-stack-xs"><Button size="sm" variant="secondary" iconStart="Check" onClick={() => setChosen(o)}>انتخاب</Button></div>
                   </li>
                 ))}
               </ul>

@@ -16,7 +16,7 @@ test('Enter = فکر بعدی، Shift+Enter = خط تازه در همان فکر
   assert.equal(r.caret, 6);
 });
 
-test('به قبلی بچسبان / جدا کن، رفت‌وبرگشتی', () => {
+test('چسباندن به قبلی / جدا کن، رفت‌وبرگشتی', () => {
   const t = 'الف\nب\nج';
   const joined = joinToPrevious(t, 1);
   assert.equal(joined, 'الف\n  ب\nج');

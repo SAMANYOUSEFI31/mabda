@@ -1,6 +1,6 @@
 /**
  * Internal (platform) AI is frozen behind MABDA_MANAGED_AI (CLAUDE.md). With the flag off no screen may offer or promise
- * Mabda-made answers: no «ساخت با AI», «بازسازی», «همین‌جا جواب بده», Coach, credits, and no click may end in «AI در دسترس نیست».
+ * Mabda-made answers: no «ساخت با AI», «بازسازی», «پاسخ همین‌جا», Coach, credits, and no click may end in «AI در دسترس نیست».
  * Two guards:
  *  1. static: a file that can show an internal-AI label must read the flag (`managedEnabled` / `ai.managed…`);
  *  2. render: the main parts rendered with the flag off (the default before the status arrives) carry none of the labels.
@@ -20,7 +20,7 @@ import { AiStatusBanner } from '../components/shared/AiNotices';
 
 /** labels that mean «Mabda's own AI makes this» */
 const INTERNAL_AI_LABELS = [
-  'ساخت با AI', 'ساخت با هوش مصنوعی', 'بازسازی با', 'همین‌جا جواب بده', 'مربی دانش', 'گفتگوی متمرکز',
+  'ساخت با AI', 'ساخت با هوش مصنوعی', 'بازسازی با', 'پاسخ همین‌جا', 'مربی دانش', 'گفتگوی متمرکز',
   'هوش مصنوعی فعلاً در دسترس نیست', 'هوش مصنوعی در دسترس نیست', 'مصرف اعتبار', 'اعتبار کافی', 'اعتبار باقی',
 ];
 

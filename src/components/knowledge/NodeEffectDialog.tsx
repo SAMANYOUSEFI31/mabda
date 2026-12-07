@@ -73,7 +73,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
                 <p className="body line-clamp-2 text-text-default">{i.object.content}</p>
                 {canSetAside(i) && <div><Button size="sm" variant="secondary" iconStart="Minus" onClick={() => { setSetAside(i); setBy(mine.find((m) => !overrideProblem(m, i.object, nodes))?.id ?? ''); setReason(''); setError(''); }}>کنار گذاشتن</Button></div>}
                 {(i.origin === 'inherited' || i.origin === 'global') && !canSetAside(i) && mine.length === 0 && ancestorIds(nodes, nodeId).includes(i.object.nodeId) && <p className="caption text-text-subtle">برای کنار گذاشتنش اول در همین بخش یک تصمیم ثبت کن.</p>}
-                {i.origin === 'overridden' && i.overriddenBy && <div><Button size="sm" variant="ghost" onClick={() => onRemoveOverride(i.overriddenBy!, i.object.id)}>برگردان</Button></div>}
+                {i.origin === 'overridden' && i.overriddenBy && <div><Button size="sm" variant="ghost" onClick={() => onRemoveOverride(i.overriddenBy!, i.object.id)}>برگرداندن</Button></div>}
               </div>
             ))}
           </section>

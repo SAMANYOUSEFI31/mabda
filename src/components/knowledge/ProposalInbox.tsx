@@ -165,7 +165,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                             ? <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => replace(o, replaces.id, reasonOf(o.id))}>جایگزینی</Button>
                             : <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
                           {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" disabled={locked} onClick={() => onEdit(o)}>ویرایش</Button>}
-                          <Button size="sm" variant="ghost" iconStart="X" disabled={locked} onClick={() => reject(o, reasonOf(o.id))}>رد</Button>
+                          <Button size="sm" variant="ghost" iconStart="X" disabled={locked} onClick={() => reject(o, reasonOf(o.id))}>رد کردن</Button>
                           {(replaces || sameTitle || narrow) && <Menu label={`کارهای بیشتر برای «${o.title}»`} align="end" trigger={<IconButton icon="Ellipsis" size="sm" label={`کارهای بیشتر برای «${o.title}»`} />} items={[
                             // where a «⋯» is there anyway (a phone, or a replacement with its «کنار قبلی»), the optional reason waits in it too,
                             // so the row keeps the source and the decisions only; on a wide row with no «⋯» it stays a labelled button

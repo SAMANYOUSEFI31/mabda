@@ -49,7 +49,7 @@ export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, ext
             </div>
             {mode === 'line' && (l.id > 0 || l.rest.length > 0) && (
               <div className="flex flex-wrap gap-inline-xs">
-                {l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>به قبلی بچسبان</Button>}
+                {l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>چسباندن به قبلی</Button>}
                 {l.rest.length > 0 && canSplit(text, l.rest[l.rest.length - 1]) && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
               </div>
             )}

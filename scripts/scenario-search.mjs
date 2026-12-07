@@ -106,7 +106,7 @@ try {
     await dlg.getByText(/این متن به «ساعت پاسخگویی» اشاره می‌کند؛ به آن وصلش می‌کنی؟/).waitFor();
     assert.equal((await api('/workspaces/ws_demo/state')).relationships.filter((r) => r.sourceId === 'dm_tone' && r.type === 'depends_on').length, 0, 'nothing is linked by showing the chip');
     await shot('3-suggest');
-    await dlg.getByRole('button', { name: 'بساز' }).click();
+    await dlg.getByRole('button', { name: 'ساخت' }).click();
     await dlg.getByRole('button', { name: 'ذخیرهٔ تغییرات' }).click();
     await page.waitForFunction(async (u) => (await (await fetch(u)).json()).relationships.some((r) => r.sourceId === 'dm_tone' && r.targetId === 'dm_sup_hours' && r.type === 'depends_on'), `${BASE}/api/workspaces/ws_demo/state`, { timeout: 8000 });
     const ch = (await api('/workspaces/ws_demo/changes/log?objectId=dm_tone')).changes.filter((c) => c.after?.dependsOn);

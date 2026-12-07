@@ -160,7 +160,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
-  /** «همین‌جا جواب بده» uses Mabda's platform AI route; failures stay explicit and retryable. */
+  /** «پاسخ همین‌جا» uses Mabda's platform AI route; failures stay explicit and retryable. */
   const answerHere = async () => {
     if (!ready || !request.trim()) return;
     if (!ai.available) { setAnswerError({ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست. بعداً دوباره امتحان کن.', retryable: false } as AiErrorInfo); setAnswer(null); return; }
@@ -219,8 +219,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               ...(copied ? [] : [{ label: 'وارد کردن متن', icon: 'FolderInput' as const, onSelect: () => { onClose(); onOpenImport(); } }]),
             ]}
           />
-          {/* internal AI is frozen (MABDA_MANAGED_AI): «همین‌جا جواب بده» exists only with the flag on; otherwise the copy is the only action */}
-          {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>همین‌جا جواب بده</Button>}
+          {/* internal AI is frozen (MABDA_MANAGED_AI): «پاسخ همین‌جا» exists only with the flag on; otherwise the copy is the only action */}
+          {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>پاسخ همین‌جا</Button>}
           {/* once copied, the next step of the loop is bringing the answer back: it becomes the main button, the copy stays beside it */}
           <Button variant={copied || (ai.managedEnabled && ai.available) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
           {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>}
@@ -351,7 +351,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <span className="body-sm text-text-default">{i.title}<span className="caption text-text-subtle">، {i.nodeLabel}</span></span>
                     <span className="flex items-center gap-inline-xs">
                       <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
-                      {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>ببین و ویرایش</Button>}
+                      {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>دیدن و ویرایش</Button>}
                       {i.reason === 'manual' && <Button size="sm" variant="ghost" onClick={() => setExtraIds((x) => x.filter((id) => id !== i.id))}>برداشتن</Button>}
                     </span>
                   </li>

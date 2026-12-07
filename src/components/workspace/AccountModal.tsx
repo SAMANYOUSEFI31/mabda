@@ -20,7 +20,7 @@ interface AccountModalProps {
   onExportAllData: () => void;
   /** a backup file comes back as a new workspace; true = done */
   onRestoreBackup: (file: File) => Promise<boolean>;
-  /** «بایگانی»: everything that is out of the way, with «برگردان» and «حذف دائمی» */
+  /** «بایگانی»: everything that is out of the way, with «برگرداندن» and «حذف دائمی» */
   onOpenArchive: () => void;
   onArchiveWorkspace: () => Promise<void>;
   /** the name was typed (the showcase needs no typing) */

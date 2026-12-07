@@ -49,16 +49,16 @@ export const RowRail: React.FC<{ scene: Scene; view: View; size: Size; opened: S
           <div key={r.nodeId} data-testid="row-rail" data-row={r.nodeId} data-no-pan="" className="pointer-events-auto absolute end-space-1 flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised px-inset-sm py-inset-xs shadow-raised" style={{ top: y, inlineSize: 168 }}>
             <span dir="rtl" className="flex items-center justify-between gap-inline-xs">
               <span className="label min-w-space-0 text-balance text-text-default">{r.label}</span>
-              {onMoveRow && <span className="flex shrink-0 items-center"><IconButton icon="ChevronUp" label={`ردیف «${r.label}» را بالاتر ببر`} onClick={() => onMoveRow(r.nodeId, -1)} /><IconButton icon="ChevronDown" label={`ردیف «${r.label}» را پایین‌تر ببر`} onClick={() => onMoveRow(r.nodeId, 1)} /></span>}
+              {onMoveRow && <span className="flex shrink-0 items-center"><IconButton icon="ChevronUp" label={`بردن ردیف «${r.label}» به بالا`} onClick={() => onMoveRow(r.nodeId, -1)} /><IconButton icon="ChevronDown" label={`بردن ردیف «${r.label}» به پایین`} onClick={() => onMoveRow(r.nodeId, 1)} /></span>}
             </span>
             {parent && <span dir="rtl" className="caption text-text-subtle">زیربخشِ «{parent.label}»</span>}
             <span dir="rtl" className="caption text-text-subtle">{countsText(r.counts)}</span>
             <span dir="rtl" className="flex flex-wrap gap-inline-xs">
               {/* once opened, its sections have rows of their own and rolledUp is 0: the way back must stay */}
               {(r.rolledUp > 0 || opened.has(r.nodeId)) && <Button size="sm" variant="ghost" aria-expanded={opened.has(r.nodeId)} onClick={() => onToggleRow(r.nodeId)}>{opened.has(r.nodeId) ? 'زیربخش‌ها را جمع کن' : `زیربخش‌ها (${formatNumber(r.rolledUp)})`}</Button>}
-              {parent && opened.has(parent.nodeId) && <Button size="sm" variant="ghost" aria-label={`زیربخش‌های «${parent.label}» را جمع کن`} onClick={() => onToggleRow(parent.nodeId)}>جمع کن</Button>}
-              {onEnterRow && <Button size="sm" variant="ghost" onClick={() => onEnterRow(r.nodeId)}>برو داخل</Button>}
-              {(compact || tight) && <Button size="sm" variant="ghost" onClick={() => setOpenRow(null)}>ببند</Button>}
+              {parent && opened.has(parent.nodeId) && <Button size="sm" variant="ghost" aria-label={`جمع کردن زیربخش‌های «${parent.label}»`} onClick={() => onToggleRow(parent.nodeId)}>جمع کردن</Button>}
+              {onEnterRow && <Button size="sm" variant="ghost" onClick={() => onEnterRow(r.nodeId)}>باز کردن</Button>}
+              {(compact || tight) && <Button size="sm" variant="ghost" onClick={() => setOpenRow(null)}>بستن</Button>}
             </span>
           </div>
         );
@@ -92,7 +92,7 @@ export const OverviewFarList: React.FC<{ scene: Scene; onZoomRow: (nodeId: strin
             <li key={r.nodeId} data-row={r.nodeId} className="flex flex-wrap items-center gap-inline-xs rounded-control border border-border-default bg-surface-raised pe-inset-xs" style={{ marginInlineStart: `calc(${r.depth} * var(--space-6))` }}>
               {/* one line where it fits (name · counters · the rows it leans on), wrapping on a narrow stage; each target ≥ 44px tall,
                   drawn smaller (a pill inside its hit area) so a long list stays dense */}
-              <button type="button" data-testid="row-summary" aria-label={`${r.label}: ${countsText(r.counts)}؛ بزرگ‌نمایی کن`} onClick={() => onZoomRow(r.nodeId)}
+              <button type="button" data-testid="row-summary" aria-label={`${r.label}: ${countsText(r.counts)}؛ بزرگ‌نمایی`} onClick={() => onZoomRow(r.nodeId)}
                 className="flex min-h-touch min-w-space-0 basis-full flex-wrap items-baseline sm:flex-1 sm:basis-auto gap-inline-sm rounded-control px-inset-md py-inset-xs text-start hover:bg-interaction-hover">
                 <span className="label text-text-default">{r.label}</span>
                 <span className="body-sm text-text-subtle">{countsText(r.counts)}</span>

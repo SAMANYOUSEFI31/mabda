@@ -187,7 +187,7 @@ export const canSplit = (content: string) => headingSections(content).length >= 
 export const MARKER_OF: Record<ThinkingKind, string> = { idea: '[ایده]', question: '[سؤال]', assumption: '[فرض]', open_decision: '[تصمیم باز]' };
 
 /**
- * «علامت بزن»: put (or replace, or with `null` remove) the marker of line `line` — the user never types a bracket.
+ * «علامت‌گذاری»: put (or replace, or with `null` remove) the marker of line `line` — the user never types a bracket.
  * Only that line changes; its bullet / number, its text and every other line stay exactly as written. A line that is already
  * recognised as that kind (explicitly, or as a question by its «؟») is left as is. Pure.
  */

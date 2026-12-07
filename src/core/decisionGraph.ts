@@ -7,7 +7,7 @@
  *  • needsReview     — THE one definition of «قدیمی» (a truth that needs a look), read by every count and list (Home, the
  *                      margin, «فکر», the tree, the weekly review): a dependent whose (transitive) dependency changed after it
  *                      was last written or reviewed, OR one whose stored status is «Needs Review» (older data, samples, an
- *                      import). «هنوز درست است» / «بدون تغییر بپذیر» writes a `review_accepted` Change, which clears both
+ *                      import). «هنوز درست است» / «پذیرفتن بدون تغییر» writes a `review_accepted` Change, which clears both
  */
 
 import type { ContextChange, ContextObject, ContextRelationship } from '../types';

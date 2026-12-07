@@ -64,7 +64,7 @@ try {
     // the line counted questions and open decisions, and the list it opens holds just those (a filter she can clear)
     await space.getByText(I).waitFor({ state: 'detached', timeout: 2000 }).catch(() => { throw new Error('the Home line opens the kinds it counted (the idea is listed)'); });
     await page.getByTestId('thinking-filter-button').click();
-    await page.getByRole('button', { name: 'پاک‌کردن فیلترها' }).first().click();
+    await page.getByRole('button', { name: 'پاک کردن فیلترها' }).first().click();
     await page.keyboard.press('Escape');
     await space.getByText(I).first().waitFor(); // without the filter «فکر» shows ideas too (they are thoughts)
     assert.equal(await space.getByText(`وسط خط ${unique}`).count(), 0, 'a marker in the middle of a line is nothing');

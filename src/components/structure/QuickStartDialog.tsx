@@ -152,7 +152,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
           </>
         )
         : step === 'review' ? (
-          <><Button variant="ghost" onClick={() => setStep('pack')}>بدون تأیید ادامه بده</Button><Button variant="primary" loading={busy} onClick={() => { if (!picked.size) { setNeed('pick'); return; } setNeed(null); void confirm(); }}>تأیید {formatNumber(picked.size)} مورد</Button></>
+          <><Button variant="ghost" onClick={() => setStep('pack')}>ادامه بدون تأیید</Button><Button variant="primary" loading={busy} onClick={() => { if (!picked.size) { setNeed('pick'); return; } setNeed(null); void confirm(); }}>تأیید {formatNumber(picked.size)} مورد</Button></>
         ) : (
           <Button variant="primary" onClick={onClose}>تمام شد</Button>
         )
@@ -201,7 +201,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                     </li>
                   ))}
                 </ul>
-                {need === 'pick' && !picked.size && <p className="body-sm text-text-danger" role="alert">دست‌کم یکی را انتخاب کن، یا «بدون تأیید ادامه بده».</p>}
+                {need === 'pick' && !picked.size && <p className="body-sm text-text-danger" role="alert">دست‌کم یکی را انتخاب کن، یا «ادامه بدون تأیید».</p>}
               </>
             )}
           </div>

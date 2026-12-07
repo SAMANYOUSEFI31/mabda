@@ -85,7 +85,7 @@ try {
 
     step(`[${width}] the three rents: one contradiction, one card of three`);
     await page.evaluate(() => window.scrollTo(0, 0));
-    await chips.getByRole('button', { name: 'پاک‌کردن فیلترها' }).click().catch(async () => { await chips.getByRole('button', { name: 'برداشتن فیلتر' }).first().click(); });
+    await chips.getByRole('button', { name: 'پاک کردن فیلترها' }).click().catch(async () => { await chips.getByRole('button', { name: 'برداشتن فیلتر' }).first().click(); });
     await page.getByRole('heading', { name: `تناقض‌ها (${fa(1)})` }).waitFor();
     assert.equal(await page.getByTestId('contradiction-group').count(), 1);
     await page.getByTestId('contradiction-group').scrollIntoViewIfNeeded();

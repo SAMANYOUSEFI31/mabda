@@ -183,7 +183,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   }
 
   // delete: PLANNED (src/core/removal.ts) — the dialog shows the tree after, what stops reaching whom, and offers two modes. The default
-  // is the old, safe one: the content goes to the parent. «archive the branch» archives its knowledge (it comes back with «برگردان»).
+  // is the old, safe one: the content goes to the parent. «archive the branch» archives its knowledge (it comes back with «برگرداندن»).
   const chosen = target || defaultTransferTarget(nodes, node.id) || '';
   const hasBranch = subtreeIds(nodes, node.id).length > 1;
   const content = contentOf(nodes, node.id, objects, notes, files, thoughts);

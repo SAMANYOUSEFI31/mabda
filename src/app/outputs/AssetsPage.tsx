@@ -145,8 +145,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
  */
 function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedSpecId, setActiveTab }: Pick<AssetsPageProps, 'specs' | 'openSpecEditor' | 'setIsSpecLibraryOpen' | 'setSelectedSpecId' | 'setActiveTab'>) {
   return (
-    <section className="flex flex-col gap-stack-md" aria-label="بساز" data-testid="outputs-build">
-      <h2 className="title-3 text-text-default">بساز</h2>
+    <section className="flex flex-col gap-stack-md" aria-label="ساخت" data-testid="outputs-build">
+      <h2 className="title-3 text-text-default">ساخت</h2>
       {specs.length === 0 ? (
         <EmptyState title="هنوز چیزی برای ساختن انتخاب نکرده‌ای" description="از کتابخانه یکی را بردار یا خودت یکی بنویس." action={<Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button>} />
       ) : (
@@ -157,7 +157,7 @@ function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedS
                 <span className="headline text-text-default">{sp.title}</span>
                 <p className="body-sm text-pretty text-text-subtle">{sp.description}</p>
               </div>
-              <div className="shrink-0"><Button size="sm" variant="secondary" iconStart="Package" data-testid={`build-${sp.id}`} aria-label={`بساز: ${sp.title}`} onClick={() => { setSelectedSpecId(sp.id); setActiveTab('workstreams'); }}>بساز</Button></div>
+              <div className="shrink-0"><Button size="sm" variant="secondary" iconStart="Package" data-testid={`build-${sp.id}`} aria-label={`ساخت: ${sp.title}`} onClick={() => { setSelectedSpecId(sp.id); setActiveTab('workstreams'); }}>ساخت</Button></div>
             </li>
           ))}
         </ul>
