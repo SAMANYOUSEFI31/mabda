@@ -803,6 +803,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-margin__note{display:flex;flex-direction:column;gap:var(--space-2);padding-inline-start:var(--space-8)}
 .mb-margin__line{display:flex;align-items:flex-start;gap:var(--inline-sm);margin:0}
 .mb-margin__icon{color:var(--icon-subtle)}
+/* the sentence is the line's flex slot: without min-inline-size 0 one long word (a link, a code) set its width and pushed the margin off the page (2026-12-07) */
+.mb-margin__say{min-inline-size:0;flex:1 1 auto}
 }
 /* beside the text from 54rem of host (600 text + 40 gap + a margin of at least 14rem): at 58.5rem a 1024 tablet with the rail
    (886px of frame) put the margin under a 680px column and left a fifth of the page empty beside the header (decisions.md §۴۹) */
