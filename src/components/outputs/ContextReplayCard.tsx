@@ -149,7 +149,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           action={canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
             : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : undefined}
         >
-          <span className="sr-only">این خروجی به‌روز نیست: </span>{stale.reasons[0]?.message}{stale.reasons.length > 1 ? ` (و ${formatNumber(stale.reasons.length - 1)} دلیل دیگر)` : ''}
+          <span className="sr-only">این خروجی به‌روز نیست: </span>{/* every reason (it said «و N دلیل دیگر» and the others could not be read anywhere) */}
+          {stale.reasons.length > 1 ? <ul className="flex flex-col gap-stack-xs">{stale.reasons.map((r, i) => <li key={i}>{r.message}</li>)}</ul> : stale.reasons[0]?.message}
         </Alert>
       )}
 
