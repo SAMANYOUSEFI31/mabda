@@ -56,11 +56,12 @@ test('thinking tray: open thoughts and suggestions with no place yet sit in a «
   const proposed: ContextObject = { ...d.objects[0], id: 'p1', title: 'پیشنهاد تازه', status: 'Proposed', sample: false };
   const note = { id: 'n1', workspaceId: 'w', nodeId: 'content', content: '[ایده] کارگاه آنلاین هم بگذاریم', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' };
   const plain = { id: 'n2', workspaceId: 'w', nodeId: 'content', content: 'فقط یادداشت ساده', createdAt: '2026-03-01T00:00:00Z', updatedAt: '2026-03-01T00:00:00Z' };
-  const base: SceneInput = { ...input, objects: [...d.objects.filter((o) => o.status === 'Confirmed'), proposed], notes: [note, plain], canvas: { decisions: [], free: [{ itemRef: `obj:${d.objects[0].id}`, x: 100, y: 100 }] } };
+  const stale: ContextObject = { ...d.objects[0], id: 'r1', title: 'حقیقتی که نگاه می‌خواهد', status: 'Needs Review', sample: false };
+  const base: SceneInput = { ...input, objects: [...d.objects.filter((o) => o.status === 'Confirmed'), proposed, stale], notes: [note, plain], canvas: { decisions: [], free: [{ itemRef: `obj:${d.objects[0].id}`, x: 100, y: 100 }] } };
   assert.equal(buildScene('free', base).items.filter((i) => i.unplaced).length, 0, 'the tray is opt-in: the plain free layout shows placed things only');
   const s = buildScene('free', base, { tray: true });
   const loose = s.items.filter((i) => i.unplaced);
-  assert.deepEqual(loose.map((i) => i.id).sort(), ['note:n1', 'o:p1'], 'the thought note and the suggestion; a plain note (no open thought) is not here');
+  assert.deepEqual(loose.map((i) => i.id).sort(), ['note:n1', 'o:p1'], 'the thought note and the suggestion; a plain note (no open thought) is not here; a truth that needs a look is truth, decided in the list (§۷۶)');
   assert.ok(loose.every((i) => i.x > 100 + 200), 'after the placed card');
   assert.ok(s.boxes.some((b) => b.id === 'zone:tray'));
   const placed = buildScene('free', { ...base, canvas: { decisions: [], free: [...base.canvas.free, { itemRef: 'obj:p1', x: 300, y: 300 }] } }, { tray: true });

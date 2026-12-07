@@ -33,6 +33,8 @@ interface AssetLibraryProps {
   /** «بایگانی» and «حذف» of one output (the page offers «واگرد») */
   onArchive?: (d: GeneratedDeliverable) => void;
   onDelete?: (d: GeneratedDeliverable) => void;
+  /** «وصل کردن» of an output on no truth */
+  onLinkBasis?: (d: GeneratedDeliverable) => void;
   /** the empty page's one action (the page header carries it once there is something) */
   emptyAction?: React.ReactNode;
   /** the global search points at one asset: show it among all and scroll to it */
@@ -61,6 +63,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   focus,
   onArchive,
   onDelete,
+  onLinkBasis,
   emptyAction,
 }) => {
   const { managedEnabled } = useAiStatus();
@@ -89,6 +92,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         missing={missingOf?.(del)}
         onArchive={onArchive}
         onDelete={onDelete}
+        onLinkBasis={onLinkBasis}
       />
       {/* reading knowledge out of an output needs the managed AI: with it off the button is not offered (no dead end) */}
       {managedEnabled && <div className="flex flex-wrap items-center justify-end">

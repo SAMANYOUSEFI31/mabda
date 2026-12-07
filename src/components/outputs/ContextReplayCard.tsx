@@ -28,6 +28,8 @@ interface ContextReplayCardProps {
   changes?: ContextChange[];
   /** «بایگانی» (comes back) and «حذف» (an output is throwaway; the page offers «واگرد») */
   onArchive?: (deliverable: GeneratedDeliverable) => void;
+  /** «وصل کردن»: an output on no truth names the truths it rests on, by hand (OutputBasisDialog) */
+  onLinkBasis?: (deliverable: GeneratedDeliverable) => void;
   onDelete?: (deliverable: GeneratedDeliverable) => void;
   /** the outward way back in step (managed AI frozen): a fresh request for another tool from today's truth, to paste its answer back */
   onRerequest?: (deliverable: GeneratedDeliverable) => void;
@@ -49,6 +51,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   stale,
   changes,
   onArchive,
+  onLinkBasis,
   onDelete,
   onRerequest,
   onThinkAbout,
@@ -168,12 +171,21 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
       {/* the trail (what it was built from) and the criteria: a closed section */}
       <div className="flex flex-col gap-stack-sm">
+        {/* §۷۶: an output on no truth is never told «به‌روز نیست», so it says so (silence is not «به‌روز است»; gate 2) and offers
+            the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
+        {usedObjects.length === 0 && !hasChecks ? (
+          <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
+            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.` : 'به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.'}</span>
+            {onLinkBasis && <Button variant="ghost" size="sm" iconStart="Link2" onClick={() => onLinkBasis(deliverable)}>وصل کردن</Button>}
+          </div>
+        ) : (
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button variant="ghost" size="sm" iconStart={traceOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={traceOpen} aria-controls={traceId} onClick={() => setTraceOpen((v) => !v)}>
             {hasChecks ? 'از چه ساخته شد و معیارها' : 'از چه ساخته شد'}
           </Button>
-          <span className="body-sm text-text-subtle">{builtFromSentence(usedObjects.map((u) => u.obj))}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>
+          {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{builtFromSentence(usedObjects.map((u) => u.obj))}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
         </div>
+        )}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
             برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: {missing.slice(0, 3).map((m) => `«${m}»`).join('، ')}{missing.length > 3 ? ` و ${formatNumber(missing.length - 3)} مورد دیگر` : ''}.

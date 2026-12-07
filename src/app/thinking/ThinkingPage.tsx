@@ -14,6 +14,8 @@ import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition
 import type { ReadyScope } from '../shared';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
+import { spaceCounter } from '../../core/thinkingSpace';
+import { formatNumber } from '../../ui/format';
 import { LIMITS } from '../../core/limits';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
@@ -26,6 +28,13 @@ export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' |
 export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, previewTruth, renderCanvas, setCompare, openMemory, setIsImportOpen, openDecisionOptions, setPackTarget, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+  // §۷۶: the canvas is for arranging thoughts; what waits for a decision is decided in the list. The canvas names the same group
+  // with the same count (spaceCounter: what the list's heading and Home's «منتظر تو» count) and opens it, so the two views never
+  // seem to hold two different «فکر»
+  const waitingCount = useMemo(() => spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: reviewsOnly })(spaceNode, spaceOwn).waiting, [workspaceContexts, data.notes, thinking, nodes, data.relationships, vf.contradictions, contradictions, reviewsOnly, spaceNode, spaceOwn]);
+  const toWaiting = waitingCount > 0
+    ? <Button size="sm" variant="ghost" iconStart="ListChecks" onClick={() => { setSpaceKinds({ kinds: ['waiting'] }); switchPage(() => setThinkingView('list')); }}>{`منتظر تو (${formatNumber(waitingCount)})`}</Button>
+    : undefined;
   return (
         <div className="space-y-stack-lg">
           {/* the page frame every page shares (decisions.md §۵۳ ۹): the header spans the frame like Home's; the list keeps the 680px
@@ -35,7 +44,7 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
             title="فکر" context={currentWorkspace.name}
             info={{ term: 'فکر', text: 'هرچه هنوز مطمئن نیستی این‌جاست، حتی فرضی که رویش کار می‌کنی. فقط با تأیید خودت حقیقت می‌شود.' }}
             // the list's «فیلترها (n)» (ThinkingSpace puts it here: its state is the list's); the canvas has its own tools
-            tools={thinkingView === 'list' ? <span id="thinking-filter-slot" className="contents" /> : undefined}
+            tools={thinkingView === 'list' ? <span id="thinking-filter-slot" className="contents" /> : toWaiting}
             toolsEnd
             // adding a thought is the top bar's «افزودن» (and the phone bar's): one way for one thing (patterns.md §۳)
             views={<SegmentedControl

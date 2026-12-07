@@ -11,8 +11,18 @@
 import type { ContextObject, GapItem } from '../types';
 import { formatNumber } from '../ui/format';
 
-export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'thinking' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
+export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
+
+/**
+ * ONE name, ONE set (decisions.md §۷۶): «منتظر تو» on Home is exactly the group «منتظر تو» in «فکر» (src/core/thinkingSpace.ts
+ * `waitingOf` + contradictions + due assumptions), kind for kind, so the same words never promise two different lists. What keeps a
+ * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
+ * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
+ * margin («فکر باز»), as «فکر» lists it under «فکرهای باز», never in «منتظر تو».
+ */
+export const WAITING_KINDS: readonly HomeActionKind[] = ['contradiction', 'review', 'proposals', 'drafts', 'due-assumptions'];
+export const UPKEEP_KINDS: readonly HomeActionKind[] = ['expired', 'due', 'monitor', 'unlinked'];
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
 export interface HomeInput {
@@ -35,8 +45,6 @@ export interface HomeInput {
   dueDecisions: number;
   /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
   dueAssumptions?: number;
-  /** open questions and open decisions written in notes (a line that ends with «؟» counts) that have not become knowledge */
-  openThinking?: number;
   /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and assumptions) */
   monitors?: Array<{ objectId: string; title: string; cadence: 'week' | 'month'; never: boolean }>;
   /** numbers made before monitoring moved onto truths and not linked to one yet: the person links each one herself */
@@ -85,7 +93,6 @@ function allActions(input: HomeInput): HomeAction[] {
   if (mons.length === 1) { const m = mons[0]; all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 }); }
   else if (mons.length > 1) all.push({ id: 'monitors', kind: 'monitor', text: `عدد ${fa(mons.length)} حقیقت پایش‌شده هنوز ثبت نشده.`, button: 'ثبت عددها', target: { type: 'monitors' }, score: 48 });
   for (const m of input.unlinked ?? []) all.push({ id: `unlinked:${m.id}`, kind: 'unlinked', text: `عددهای ${q(m.name)} هنوز به حقیقتی وصل نیستند.`, button: 'وصل کردن', target: { type: 'link-metric', id: m.id }, score: 40 });
-  if ((input.openThinking ?? 0) > 0) all.push({ id: 'thinking', kind: 'thinking', text: `${fa(input.openThinking!)} سؤال یا تصمیم باز منتظر توست.`, button: 'باز کردن', target: { type: 'thinking' }, score: 45 });
 
   all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return all;
@@ -111,18 +118,19 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page in the order of patterns.md §۸: «منتظر تو» (what waits for her decision: proposals, contradictions, reviews,
- * expired truths, due items, open questions, numbers whose cadence came), «چه چیزی کم است» (the required gaps), «قدیمی‌شده‌ها» (outputs
- * that are no longer up to date). Each list is ranked best first; a section with nothing in it is not shown.
+ * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided in «فکر»: the same set), «نگه‌داری»
+ * (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps), «خروجی‌هایی که به‌روز نیستند». Each list is
+ * ranked best first; a section with nothing in it is not shown.
  */
-export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
+export interface HomeSections { waiting: HomeAction[]; upkeep: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
 
 export function homeSections(input: HomeInput, gaps: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>): HomeSections {
   const all = allActions(input);
-  const waiting = all.filter((a) => a.kind !== 'stale');
+  const waiting = all.filter((a) => WAITING_KINDS.includes(a.kind));
+  const upkeep = all.filter((a) => UPKEEP_KINDS.includes(a.kind));
   const stale = all.filter((a) => a.kind === 'stale');
   const missing = gaps.filter((g) => g.status !== 'confirmed').map(({ key, label, question, nodeId, importance, status }) => ({ key, label, question, nodeId, importance, status }));
-  return { waiting, missing, stale, empty: waiting.length + missing.length + stale.length === 0 };
+  return { waiting, upkeep, missing, stale, empty: waiting.length + upkeep.length + missing.length + stale.length === 0 };
 }
 
 /**
