@@ -3,7 +3,7 @@
  * «بوم تراز اول» on a REAL server + temp SQLite (docs/canvas-design.md), the walkthroughs:
  *   الف overview: which sections depend most on «ارسال»; zoom out = rows + counted lines; open one         (360 · 1280 · 1920)
  *   ب   around one item: what «قیمت اشتراک» rests on and affects; depth; back to the whole
- *   د   «وصل کن»: «تخفیف دانشجویی» affects «قیمت اشتراک» — mouse, tap-tap, keyboard
+ *   د   «وصل کردن»: «تخفیف دانشجویی» affects «قیمت اشتراک» — mouse, tap-tap, keyboard
  *   هـ  provenance: the thought it came from
  *   و   add one knowledge: the rest of the canvas stays where it was
  *   ز   300 sample cards (a test script, not user data): speed and legibility
@@ -177,9 +177,9 @@ try {
     // ── د
     step(`[${width}] د: «تخفیف دانشجویی» affects «قیمت اشتراک» (tap-tap)`);
     const relsBefore = (await state()).relationships.length;
-    // a phone keeps «وصل کن» under the toolbar's «⋯»
-    if (mobile) { await toolbar.getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: /^وصل کن/ }).click(); }
-    else await toolbar.getByRole('button', { name: /^وصل کن/ }).click();
+    // a phone keeps «وصل کردن» under the toolbar's «⋯»
+    if (mobile) { await toolbar.getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: /^وصل کردن/ }).click(); }
+    else await toolbar.getByRole('button', { name: /^وصل کردن/ }).click();
     await page.getByTestId('connect-bar').waitFor();
     await goCard('تخفیف دانشجویی');
     await click(card(student.id).first());
@@ -199,7 +199,7 @@ try {
     // the next sentence (measured: aimed at «اثر دارد», hit «جایگزین»). Wait for the dialog's own animations to finish first
     await dlg.evaluate((el) => Promise.all((el.closest('[role=dialog]') ?? el).getAnimations({ subtree: true }).map((a) => a.finished)));
     await dlg.getByRole('radio', { name: /روی «قیمت اشتراک» اثر دارد/ }).check({ force: true });
-    await page.getByRole('dialog').getByRole('button', { name: 'وصل کن' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'وصل کردن' }).click();
     assert.ok(await until(async () => (await state()).relationships.some((r) => r.type === 'depends_on' && r.sourceId === price.id && r.targetId === student.id)), 'affects = the price depends on the discount');
     // undo
     await stage.focus();

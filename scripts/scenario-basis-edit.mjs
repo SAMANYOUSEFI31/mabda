@@ -66,7 +66,7 @@ try {
       await nav('خروجی‌ها'); await shot('outputs-before');
       await page.getByRole('button', { name: /^بیشتر دربارهٔ متن منوی اینستاگرام/ }).first().click();
       await shot('menu', false);
-      await page.getByRole('menuitem', { name: 'تغییر حقیقت‌های مبنا' }).click();
+      await page.getByRole('menuitem', { name: 'وصل کردن' }).click();
       const dlg = page.getByRole('dialog').filter({ hasText: 'بر پایهٔ کدام حقیقت‌هاست' });
       await dlg.waitFor();
       const checked = await dlg.getByRole('checkbox', { checked: true }).count();

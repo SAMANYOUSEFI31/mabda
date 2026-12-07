@@ -1,5 +1,5 @@
 /**
- * «وصل کن»: what the person may say about TWO cards, in plain words, and what each choice would do. One place for the canvas
+ * «وصل کردن»: what the person may say about TWO cards, in plain words, and what each choice would do. One place for the canvas
  * (drag, tap-tap, keyboard) and its tests; the repo enforces the same rules again.
  *
  *   «بر آن تکیه دارد»   A depends_on B                (source A, target B)

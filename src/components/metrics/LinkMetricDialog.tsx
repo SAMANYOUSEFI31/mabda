@@ -42,7 +42,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
       description="عددهایش با همهٔ تاریخچه به حقیقتی که انتخاب کنی وصل می‌شوند."
       footer={(
         <>
-          {candidates.length > 0 && <Button variant="primary" disabled={!value} loading={busy} onClick={() => { setBusy(true); void onLink(metric.id, value).finally(() => setBusy(false)); }} data-testid="link-metric-existing">وصل کن</Button>}
+          {candidates.length > 0 && <Button variant="primary" disabled={!value} loading={busy} onClick={() => { setBusy(true); void onLink(metric.id, value).finally(() => setBusy(false)); }} data-testid="link-metric-existing">وصل کردن</Button>}
           {/* with nothing to pick, the new truth is the one step of this view */}
           <Button variant={candidates.length > 0 ? 'ghost' : 'primary'} onClick={() => onNew(metric.id)} data-testid="link-metric-new">حقیقت تازه</Button>
         </>

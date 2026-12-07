@@ -6,7 +6,7 @@
 import type { ContextObject, UsedContextRef } from '../types';
 
 /**
- * «تغییر حقیقت‌های مبنا»: the truths an output rests on after she edited the list.
+ * «وصل کردن» (the menu row of a linked output): the truths an output rests on after she edited the list.
  * - a truth that was already there keeps the version (and place) recorded when the output was made, so a change since then still
  *   shows «به‌روز نیست»: editing the list never silently hides a staleness (re-recording today's version would have);
  * - a truth added now is recorded as it is today;

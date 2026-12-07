@@ -129,7 +129,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
                 // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
                 ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
-                ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'تغییر حقیقت‌های مبنا', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
+                ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
                 ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
                 // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
                 ...((onArchive || onDelete) && (deliverable.critiqueFeedback || onThinkAbout || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),

@@ -102,7 +102,7 @@ const TIPS_THINKING = [
 const TIPS_THINKING_TOUCH = [
   'نگه دار و بکش تا جابه‌جا شود؛ نگه داشتن تنها، منو را باز می‌کند.',
 ];
-const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
+const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کردن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
 
 // three looks, one engine: the overview and «دور یک مورد» (the truth canvas), the free canvas (thinking). «تابلو» is gone: see docs/canvas-design.md
 const MODE_LAYOUTS: Record<'truth' | 'thinking', CanvasLayout[]> = { truth: ['overview'], thinking: ['free'] };
@@ -138,7 +138,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [rowOrder, setRowOrder] = useState<string[]>(() => prefs.rowOrder ?? []);
   // «دور یک مورد»: the card in the middle and how many steps
   const [lineage, setLineage] = useState<{ id: string; depth: number } | null>(null);
-  // «وصل کن»: tap a card, tap another (no dragging needed; works with a keyboard)
+  // «وصل کردن»: tap a card, tap another (no dragging needed; works with a keyboard)
   const [connectMode, setConnectMode] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   // the free canvas: a section's frame moves all its cards together (live offset while dragging)
@@ -456,7 +456,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     if (id) setTimeout(() => { setSelection([`o:${id}`]); goTo(`o:${id}`); }, 120);
   }, [lineage, goTo]);
 
-  // ── «وصل کن»: pick a source, then a target (a tap each); the dialog says what each sentence would do ──
+  // ── «وصل کردن»: pick a source, then a target (a tap each); the dialog says what each sentence would do ──
   const toggleConnect = useCallback(() => { setConnectMode((v) => !v); setConnectFrom(null); }, []);
   // ── the free canvas: section frames ──
   const labelOfNode = (id: string) => labelOf(p.nodes, id, '');
@@ -995,7 +995,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           { label: 'متناسب‌سازی', icon: 'Fullscreen', onSelect: fitAll },
           { label: 'واگرد', icon: 'Undo2', disabled: !canUndo(hist) || busy, onSelect: () => void doUndo() },
           { label: 'از نو', icon: 'Redo2', disabled: !canRedo(hist) || busy, onSelect: () => void doRedo() },
-          ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
+          ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کردن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
           ...(layouts.length > 1 ? [{ divider: true, heading: 'نمای بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
           ...moreItems,
         ]} />
@@ -1024,7 +1024,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             { divider: true, heading: 'روی بوم' },
             { label: 'واگرد', icon: 'Undo2', disabled: !canUndo(hist) || busy, onSelect: () => void doUndo() },
             { label: 'از نو', icon: 'Redo2', disabled: !canRedo(hist) || busy, onSelect: () => void doRedo() },
-            ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
+            ...(!lineage ? [{ label: connectMode ? 'پایان وصل کردن' : 'وصل کردن', icon: 'Link2' as const, onSelect: toggleConnect }] : []),
             ...(layouts.length > 1 ? [{ divider: true, heading: 'نمای بوم' } as const, ...layouts.map((k) => ({ label: `${LAYOUT_FA[k]}${k === layout ? ' (همین)' : ''}`, icon: 'Workflow' as const, disabled: k === layout, onSelect: () => { setLayout(k); clearSelection(); } }))] : []),
             ...moreItems,
           ]} />
@@ -1039,8 +1039,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       {searchBox(false)}
       <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
       {!lineage && (isMobile
-        ? <IconButton icon="Link2" label="وصل کن" aria-pressed={connectMode} onClick={toggleConnect} />
-        : <Button size="sm" variant={connectMode ? 'secondary' : 'ghost'} iconStart="Link2" aria-pressed={connectMode} onClick={toggleConnect}>وصل کن</Button>)}
+        ? <IconButton icon="Link2" label="وصل کردن" aria-pressed={connectMode} onClick={toggleConnect} />
+        : <Button size="sm" variant={connectMode ? 'secondary' : 'ghost'} iconStart="Link2" aria-pressed={connectMode} onClick={toggleConnect}>وصل کردن</Button>)}
       <span className="flex items-center gap-inline-xs" role="group" aria-label="واگرد و از نو">
         <IconButton icon="Undo2" label="واگرد (Ctrl+Z)" disabled={!canUndo(hist) || busy} onClick={() => void doUndo()} />
         <IconButton icon="Redo2" label="از نو (Ctrl+Shift+Z)" disabled={!canRedo(hist) || busy} onClick={() => void doRedo()} />
@@ -1111,7 +1111,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       )}
       {connectMode && (
         <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-selected bg-bg-selected px-inset-md py-inset-xs" data-testid="connect-bar" role="status">
-          <span className="body-sm text-text-default">{connectFrom ? `«${objectById.get(connectFrom)?.title ?? ''}»؛ حالا کارت دوم را بزن.` : 'وصل کن: کارت اول را بزن.'}</span>
+          <span className="body-sm text-text-default">{connectFrom ? `«${objectById.get(connectFrom)?.title ?? ''}»؛ حالا کارت دوم را بزن.` : 'وصل کردن: کارت اول را بزن.'}</span>
           <Button size="sm" variant="ghost" onClick={toggleConnect}>انصراف</Button>
         </div>
       )}
@@ -1293,7 +1293,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             )}
             <NodePickerField label="انتقال به بخش" nodes={p.nodes} value={activeObj.nodeId} marks={{ [activeObj.nodeId]: 'الان' }} onChange={(v) => { setActions(null); void request({ objectId: activeObj.id, lane: activeItem?.lane ?? (activeObj.status === 'Confirmed' ? 'confirmed' : 'thinking'), nodeId: v }); }} />
             <div className="flex flex-wrap gap-inline-xs">
-              <Button size="sm" variant="secondary" iconStart="Link2" onClick={() => { setActions(null); setConnectMode(true); setConnectFrom(activeObj.id); setSelection([`o:${activeObj.id}`]); }}>وصل کن</Button>
+              <Button size="sm" variant="secondary" iconStart="Link2" onClick={() => { setActions(null); setConnectMode(true); setConnectFrom(activeObj.id); setSelection([`o:${activeObj.id}`]); }}>وصل کردن</Button>
               <Button size="sm" variant="ghost" onClick={() => { setActions(null); p.onOpenObject(activeObj); }}>باز کردن</Button>
             </div>
           </div>
