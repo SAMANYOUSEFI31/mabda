@@ -187,7 +187,7 @@ try {
     await page.getByRole('button', { name: 'افزودن ۲ فایل' }).waitFor();
     await shot('8-files');
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'دور بریز' }).click().catch(() => {});
+    await page.getByRole('button', { name: 'دور ریختن' }).click().catch(() => {});
 
     if (errors.length) throw new Error(errors.join('\n'));
     await ctx.close();

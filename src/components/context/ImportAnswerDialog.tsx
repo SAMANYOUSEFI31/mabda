@@ -505,7 +505,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                           disabled={busy || (Boolean(applying) && applying !== b.id)}
                           onClick={() => void applyOne(b)}
                         >
-                          {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isThought ? 'به فکر بفرست' : 'پیشنهاد بده'}
+                          {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isThought ? 'فرستادن به فکر' : 'ثبت پیشنهاد'}
                         </Button>
                       )}
                       {/* one ⋯ for what reshapes the item (the one-menu grammar of PR 150): on a phone the card keeps one action and one menu,

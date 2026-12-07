@@ -55,7 +55,7 @@ export const RowRail: React.FC<{ scene: Scene; view: View; size: Size; opened: S
             <span dir="rtl" className="caption text-text-subtle">{countsText(r.counts)}</span>
             <span dir="rtl" className="flex flex-wrap gap-inline-xs">
               {/* once opened, its sections have rows of their own and rolledUp is 0: the way back must stay */}
-              {(r.rolledUp > 0 || opened.has(r.nodeId)) && <Button size="sm" variant="ghost" aria-expanded={opened.has(r.nodeId)} onClick={() => onToggleRow(r.nodeId)}>{opened.has(r.nodeId) ? 'زیربخش‌ها را جمع کن' : `زیربخش‌ها (${formatNumber(r.rolledUp)})`}</Button>}
+              {(r.rolledUp > 0 || opened.has(r.nodeId)) && <Button size="sm" variant="ghost" aria-expanded={opened.has(r.nodeId)} onClick={() => onToggleRow(r.nodeId)}>{opened.has(r.nodeId) ? 'جمع کردن زیربخش‌ها' : `زیربخش‌ها (${formatNumber(r.rolledUp)})`}</Button>}
               {parent && opened.has(parent.nodeId) && <Button size="sm" variant="ghost" aria-label={`جمع کردن زیربخش‌های «${parent.label}»`} onClick={() => onToggleRow(parent.nodeId)}>جمع کردن</Button>}
               {onEnterRow && <Button size="sm" variant="ghost" onClick={() => onEnterRow(r.nodeId)}>باز کردن</Button>}
               {(compact || tight) && <Button size="sm" variant="ghost" onClick={() => setOpenRow(null)}>بستن</Button>}

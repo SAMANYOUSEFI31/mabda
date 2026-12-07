@@ -36,7 +36,7 @@ export interface DialogProps {
   dirty?: boolean;
   /** search and commands: pinned 12% from the top so the list grows downward without the box moving (overlays.md) */
   top?: boolean;
-  /** «دور بریز» was chosen: the caller drops the draft it keeps (called before onClose) */
+  /** «دور ریختن» was chosen: the caller drops the draft it keeps (called before onClose) */
   onDiscard?: () => void;
   /** one of a family of dialogs she switches between (the three kinds of «افزودن»): the same height on wide screens, so switching
    *  never moves or resizes the box; a switch (marked on <html data-add-switch>) plays no exit or enter */
@@ -317,7 +317,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
   );
   const discard = dirty && onClose ? (
     <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
-      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); onClose(); }}>دور بریز</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
+      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); onClose(); }}>دور ریختن</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
   ) : null;
   return inline ? node : <>{createPortal(node, document.body)}{discard}</>;
 }

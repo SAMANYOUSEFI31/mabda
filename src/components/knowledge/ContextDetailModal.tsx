@@ -220,7 +220,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // opening a knowledge that has a waiting draft shows what she clicked: the CONFIRMED text, the same as the card. The draft is shown
   // against it in the notice below, with «ادامهٔ ویرایش پیش‌نویس» to bring it into the editor (docs/ux/decisions.md §۱۲)
   // a NEW truth keeps its unsent text across a refresh, like «ثبت سریع» (sessionStorage: it goes with the tab; one per space). It is
-  // dropped once saved, discarded («دور بریز») or carried to the other side of «افزودن»
+  // dropped once saved, discarded («دور ریختن») or carried to the other side of «افزودن»
   const keepsUnsent = !object;
   const [unsent] = useState(() => (keepsUnsent ? readTruthDraft(workspaceId) : { title: '', content: '' }));
   const [title, setTitle] = useState(object?.title ?? unsent.title);
@@ -610,7 +610,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
             <span>{thoughtTyped ? `جای «${thoughtTyped.word}» در «فکر» است.` : 'مطمئن نیستی؟'}</span>
-            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'در «فکر» بنویس' : 'فرض بنویس'}</Button>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
           </p>
         )}
         {dup && (
@@ -623,7 +623,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <li key={sg.targetId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken p-inset-md">
                 <span className="body-sm text-text-default">{sg.because ? `وابسته به «${sg.title}»${sg.fromNode ? ` از «${sg.fromNode}»` : ''}؟` : `وابسته به «${sg.title}»؟`} {sg.because && <span className="text-text-subtle">واژهٔ مشترک: {sg.because}</span>}</span>
                 <span className="flex items-center gap-inline-xs">
-                  <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>بساز</Button>
+                  <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>وصل کردن</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => turnDown(sg.targetId)}>نه</Button>
                 </span>
               </li>

@@ -296,7 +296,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   // a dialog with unsaved writing asks «تغییرها دور ریخته شود؟» (Overlay.tsx): the screenshot run throws its typing away
   const closeDialog = async () => {
     await page.keyboard.press('Escape'); await page.waitForTimeout(350);
-    const discard = page.getByRole('alertdialog').getByRole('button', { name: 'دور بریز' });
+    const discard = page.getByRole('alertdialog').getByRole('button', { name: 'دور ریختن' });
     if (await discard.count()) { await discard.first().click(); await page.waitForTimeout(350); }
   };
 

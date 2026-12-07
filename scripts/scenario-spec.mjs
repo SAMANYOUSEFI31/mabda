@@ -66,7 +66,7 @@ try {
   await page.getByLabel('توضیح کوتاه (اختیاری)').fill('مشتری خوب می‌خواهیم');
   await page.getByRole('button', { name: 'افزودن بخش' }).click();
   await page.getByRole('dialog').getByText('مربی دانش').first().waitFor();
-  await page.getByRole('button', { name: 'از مربی دانش بپرس' }).click();
+  await page.getByRole('button', { name: 'پرسیدن از مربی دانش' }).click();
   await page.getByText('سؤال‌های روشن‌کننده').waitFor({ timeout: 20000 });
   await page.getByText('ابهام‌ها').waitFor();
   await shot('1-coach');
