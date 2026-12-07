@@ -29,7 +29,10 @@ export const OutputBasisDialog: React.FC<{
   const linked = useMemo(() => output?.usedContext?.map((r) => r.id) ?? [], [output]);
   const editing = linked.length > 0;
   const removed = linked.filter((id) => !picked.includes(id)).length;
-  useEffect(() => { setPicked(linked); }, [linked]);
+  // only when ANOTHER output is opened: a data refresh under an open dialog must not undo her ticks
+  const outputId = output?.id;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setPicked(linked); }, [outputId]);
   const [error, setError] = useState('');
   const list = useMemo(() => {
     const now = new Date();
