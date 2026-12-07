@@ -47,7 +47,7 @@ export interface Explain {
 }
 
 /** skipped lists are grouped by reason in this order (what she can fix first) */
-export const LEFT_ORDER: LeftReason[] = ['child', 'status', 'assumption', 'facet', 'budget', 'unranked', 'kind', 'overridden', 'expired', 'scope'];
+export const LEFT_ORDER: LeftReason[] = ['removed', 'child', 'status', 'assumption', 'facet', 'budget', 'unranked', 'kind', 'overridden', 'expired', 'scope'];
 
 export function groupItems(items: ExplainItem[]): Array<[ExplainGroup, ExplainItem[]]> {
   return GROUP_ORDER.map((g): [ExplainGroup, ExplainItem[]] => [g, items.filter((i) => i.group === g)]).filter(([, l]) => l.length > 0);

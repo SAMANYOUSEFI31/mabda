@@ -12,12 +12,15 @@
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, Metric } from '../../types';
 import { linkCandidates, linkDefault } from '../../core/metrics';
-import { Button, Dialog, Select } from '../../ui';
+import type { TreeNode } from '../../types';
+import { Button, Dialog } from '../../ui';
+import { TruthList } from '../shared/TruthList';
 
 interface Props {
   metric: Metric | null;
   metrics: Metric[];
   objects: ContextObject[];
+  nodes: TreeNode[];
   onClose: () => void;
   /** onto an existing truth (with every number) */
   onLink: (metricId: string, objectId: string) => Promise<void>;
@@ -25,7 +28,7 @@ interface Props {
   onNew: (metricId: string) => void;
 }
 
-export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, onClose, onLink, onNew }) => {
+export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, nodes, onClose, onLink, onNew }) => {
   const candidates = useMemo(() => (metric ? linkCandidates(metric, metrics, objects) : []), [metric, metrics, objects]);
   const [picked, setPicked] = useState('');
   const [busy, setBusy] = useState(false);
@@ -37,7 +40,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
     <Dialog
       open={!!metric}
       onClose={onClose}
-      size="sm"
+      size="md"
       title={`وصل کردن «${metric.name}»`}
       description="عددهایش با همهٔ تاریخچه به حقیقتی که انتخاب کنی وصل می‌شوند."
       footer={(
@@ -49,13 +52,10 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, on
       )}
     >
       {candidates.length > 0 ? (
-        <Select
-          label="کدام حقیقت؟"
-          value={value}
-          onChange={(e) => setPicked(e.target.value)}
-          hint={like.length ? 'آن‌هایی که نامشان شبیه این عدد است، اول آمده‌اند.' : undefined}
-          options={[{ value: '', label: 'انتخاب کن' }, ...candidates.map((c) => ({ value: c.object.id, label: c.object.title }))]}
-        />
+        // one truth, found by name or by its section, the ones named like the number first (as their own group, said why):
+        // the same list as every other choice of a truth (TruthList), not a dropdown of every title
+        <TruthList items={candidates.map((c) => c.object)} nodes={nodes} label="کدام حقیقت؟" mode="single" selected={value ? [value] : []} onToggle={setPicked} autoFocus
+          lead={like.length ? { label: 'نامشان شبیه این عدد است', ids: like.map((c) => c.object.id) } : undefined} empty="" />
       ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ حقیقت تازه‌ای با همین نام بساز.</p>}
     </Dialog>
   );

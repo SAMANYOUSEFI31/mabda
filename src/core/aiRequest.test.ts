@@ -303,3 +303,15 @@ test('a saved pack\'s dimensions carry into a request: only knowledge of those d
   assert.equal(left?.canAdd, true, 'she can still add it by hand');
   assert.deepEqual(buildAiRequest(base({ objects })).included.map((i) => i.id).sort(), ['c_x', 'f_a', 'f_b'], 'no dimensions: everything');
 });
+
+test('excludeIds: a truth she took off stays out as «برداشتی» (addable); red lines and «همه‌جا» decisions always come', () => {
+  const r = buildAiRequest(base({ excludeIds: ['f_aud', 'c_nodiscount', 'd_global'] }));
+  const ids = r.included.map((i) => i.id);
+  assert.ok(!ids.includes('f_aud'));
+  assert.ok(ids.includes('c_nodiscount') && ids.includes('d_global'));
+  const left = r.excluded.find((e) => e.id === 'f_aud');
+  assert.equal(left?.reason, 'removed');
+  assert.equal(left?.canAdd, true);
+  // added back by hand: the hand wins over the earlier «برداشتن»
+  assert.ok(buildAiRequest(base({ excludeIds: ['f_aud'], extraIds: ['f_aud'] })).included.some((i) => i.id === 'f_aud'));
+});

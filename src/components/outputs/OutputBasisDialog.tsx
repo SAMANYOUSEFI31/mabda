@@ -4,11 +4,10 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { persianFold } from '../../core/persianFold';
-import { labelOf } from '../../core/nodeTree';
 import { isExpired } from '../../core/validity';
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
-import { Alert, Button, Checkbox, Dialog, TextField, formatNumber } from '../../ui';
+import { Alert, Button, Dialog, formatNumber } from '../../ui';
+import { TruthList } from '../shared/TruthList';
 
 /**
  * «وصل کردن»: an output that rests on no truth (a text she wrote herself, or an answer brought back without its request) can never be
@@ -22,7 +21,6 @@ export const OutputBasisDialog: React.FC<{
   onClose: () => void;
   onSave: (d: GeneratedDeliverable, ids: string[]) => Promise<boolean>;
 }> = ({ output, objects, nodes, onClose, onSave }) => {
-  const [q, setQ] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   // editing: it opens on the truths it rests on now (the ones already there keep the version recorded when it was made: core/outputBasis)
@@ -34,18 +32,13 @@ export const OutputBasisDialog: React.FC<{
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { setPicked(linked); }, [outputId]);
   const [error, setError] = useState('');
+  // the truths she can rest it on; one she already rests on stays listed (so it can be taken off) even if it has since been archived
+  // or has expired. Every one is listed, grouped by its section (TruthList): none waits behind a search
   const list = useMemo(() => {
     const now = new Date();
-    const fq = persianFold(q.trim());
-    return objects
-      // one she already rests on stays listed (so it can be taken off) even if it has since been archived or has expired
-      .filter((o) => linked.includes(o.id) || (o.status === 'Confirmed' && !o.sample && !isExpired(o, now)))
-      .filter((o) => !fq || persianFold(`${o.title} ${o.content} ${labelOf(nodes, o.nodeId, '')}`).includes(fq))
-      // the chosen ones stay on top while she searches on, so a choice never scrolls out of sight
-      .sort((a, b) => Number(picked.includes(b.id)) - Number(picked.includes(a.id)) || a.title.localeCompare(b.title, 'fa'));
-  }, [objects, nodes, q, picked, linked]);
-  const shown = list.slice(0, 30);
-  const close = () => { setQ(''); setPicked([]); setError(''); onClose(); };
+    return objects.filter((o) => linked.includes(o.id) || (o.status === 'Confirmed' && !o.sample && !isExpired(o, now)));
+  }, [objects, linked]);
+  const close = () => { setPicked([]); setError(''); onClose(); };
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const save = async () => {
     if (!output || (picked.length === 0 && !editing)) return;
@@ -63,19 +56,9 @@ export const OutputBasisDialog: React.FC<{
       </>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
-        <TextField aria-label="جستجو" placeholder="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
-        {shown.length === 0 ? <p className="body text-text-subtle">{q ? 'چیزی با این واژه‌ها نیست.' : 'هنوز حقیقتی نداری.'}</p> : (
-          <ul className="flex flex-col" aria-label="حقیقت‌ها">
-            {shown.map((o) => (
-              <li key={o.id} className="border-b border-border-subtle py-stack-xs">
-                <Checkbox label={o.title} hint={labelOf(nodes, o.nodeId, '') || undefined} checked={picked.includes(o.id)} onChange={() => toggle(o.id)} />
-              </li>
-            ))}
-          </ul>
-        )}
+        <TruthList items={list} nodes={nodes} label="حقیقت‌ها" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="هنوز حقیقتی نداری." />
         {/* said at the moment it matters: only once a truth it rests on is taken off */}
         {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این حقیقت' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
-        {list.length > shown.length && <p className="body-sm text-text-subtle">{formatNumber(list.length - shown.length)} مورد دیگر؛ با جستجو پیدایش کن.</p>}
       </div>
     </Dialog>
   );

@@ -13,6 +13,8 @@
 import { useMemo, useState } from 'react';
 import { placeOf } from '../../core/nodeTree';
 import { basisRefs } from '../../core/outputBasis';
+import { rerequestOf } from '../../core/rerequest';
+import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
@@ -30,7 +32,7 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'vf' | 'workspaceContexts'>;
+export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'vf' | 'workspaceContexts'>;
 
 /**
  * The request an output came from, when its record does not keep it (older records, samples): the record is named
@@ -43,7 +45,7 @@ export const requestOf = (d: Pick<GeneratedDeliverable, 'title' | 'source'>): { 
   return { request: label };
 };
 
-export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, vf, workspaceContexts }: AssetsPageProps) {
+export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, vf, workspaceContexts }: AssetsPageProps) {
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
@@ -67,13 +69,18 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
     return out;
   }, [specs, workspaceContexts, data.relationships, reviews]);
   // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
-  // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹)
+  // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹). What it rests on comes from ONE source,
+  // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
+  // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
   const request = async (d?: GeneratedDeliverable) => {
     if (!d) { setAiRequest({ scopeNodeId: '' }); return; }
-    const asked = d.sourcePackId ? await dataApi.getPack(currentWorkspace.id, d.sourcePackId).then((p) => p.request).catch(() => undefined) : undefined;
+    const pack = d.sourcePackId ? await dataApi.getPack(currentWorkspace.id, d.sourcePackId).catch(() => undefined) : undefined;
+    const asked = pack?.request;
+    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts, nodes);
+    const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
     // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
-    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, scopeNodeIds: asked.scopeNodeIds, withChildren: asked.withChildren, facets: asked.facets, extraIds: asked.extraIds, replaces: d.id });
-    else { const r = requestOf(d); setAiRequest({ scopeNodeId: '', ...(r.kind ? { kind: r.kind } : {}), request: r.request, replaces: d.id }); }
+    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });
+    else { const q = requestOf(d); setAiRequest({ scopeNodeId: '', ...(q.kind ? { kind: q.kind } : {}), request: q.request, ...same, replaces: d.id }); }
   };
   const exportJson = () => {
     // a Blob, not a data: address: a space with many long outputs is past what an address can carry (like «دانلود» of the document)
@@ -106,6 +113,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           { label: 'خروجی‌های بایگانی‌شده', icon: 'Archive', onSelect: () => openArchive('outputs') },
         ]}
       />
+      {pendingExternalWorkspace?.wid === currentWorkspace.id && <PendingAnswer onImport={() => { setImportPackId(pendingExternalWorkspace.packId ?? null); setPendingExternalWorkspace(null); setIsImportOpen(true); }} onDismiss={() => setPendingExternalWorkspace(null)} />}
       {managedEnabled && <FrozenBuild specs={specs} openSpecEditor={openSpecEditor} setIsSpecLibraryOpen={setIsSpecLibraryOpen} setSelectedSpecId={setSelectedSpecId} setActiveTab={setActiveTab} />}
       <PageSuspense><AssetLibrary
         focus={focusAsset}

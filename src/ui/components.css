@@ -1149,3 +1149,16 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
   @media (hover:hover){.mb-swatch:hover{background:var(--interaction-hover)}}
   @media (forced-colors:active){.mb-swatch::before{forced-color-adjust:none}.mb-swatch[aria-checked=true]{outline:var(--border-width-thick) solid Highlight}}
 }
+/* TruthList (src/components/shared/TruthList.tsx): the one list for choosing pieces of knowledge. Its search stays at the top of
+   whatever scrolls it (the dialog body, or its own bounded box inside a form), on the surface it sits on, so rows pass under it */
+@layer components{
+.mb-picklist{--picklist-surface:var(--dialog-surface);display:flex;flex-direction:column}
+.mb-picklist__search{position:sticky;inset-block-start:calc(var(--space-1) * -1);margin-block-start:calc(var(--space-1) * -1);padding-block:var(--space-1) var(--stack-sm);background:var(--picklist-surface);z-index:var(--layer-raised);display:flex;flex-direction:column;gap:var(--stack-xs)}
+.mb-picklist--bounded{max-block-size:var(--overlay-width-xs);background:var(--picklist-surface);overflow-y:auto;overscroll-behavior:contain;border:var(--border-width-thin) solid var(--border-default);border-radius:var(--radius-control);padding:0 var(--inset-sm) var(--inset-sm)}
+.mb-picklist--bounded .mb-picklist__search{inset-block-start:0;margin-block-start:0;padding-block-start:var(--inset-sm)}
+.mb-picklist__head{display:flex;align-items:center;gap:var(--inline-xs);inline-size:100%;min-block-size:var(--touch-target-min);padding-block:var(--stack-xs);border-block-end:var(--border-width-thin) solid var(--border-subtle)}
+button.mb-picklist__head{cursor:pointer;border-radius:var(--radius-control-sm)}
+@media (hover:hover){button.mb-picklist__head:hover{background:var(--interaction-hover)}}
+.mb-picklist__row{border-block-end:var(--border-width-thin) solid var(--border-subtle);padding-block:var(--stack-xs);content-visibility:auto;contain-intrinsic-size:auto var(--touch-target-min)}
+.mb-picklist__radio{inline-size:100%}
+}

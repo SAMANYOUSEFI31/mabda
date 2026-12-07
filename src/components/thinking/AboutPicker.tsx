@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
 import { normalizeFa } from '../../core/contextEngine';
+import { flatten } from '../../core/nodeTree';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import { Button, Icon, TextField, formatNumber } from '../../ui';
 
@@ -16,24 +17,26 @@ interface Props {
   onChange: (next: AboutTarget[]) => void;
 }
 
-const SHOWN = 5;
 const MAX = 8;
 
 /**
  * «دربارهٔ…» (optional): other sections or pieces of knowledge the thought is about, besides the section it lives in. Type a few
- * letters, tap to add; the chosen ones are chips that remove with one tap. Nothing is shown until something is typed (a long list
+ * letters or open «دیدن همه», tap to add; the chosen ones are chips that remove with one tap. Nothing is shown until something is typed (a long list
  * would fill the dialog). The names are written into the line as `@«…»` by the caller — no relationship is made.
  */
 export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }) => {
   const [q, setQ] = useState('');
+  /** «دیدن همه»: every section and piece of knowledge, for when no word comes to mind (a search only reached what she could name) */
+  const [browse, setBrowse] = useState(false);
   const taken = useMemo(() => new Set(value.map((v) => `${v.kind}:${v.id}`)), [value]);
   const matches = useMemo(() => {
     const n = normalizeFa(q.trim());
-    if (!n) return [] as AboutTarget[];
-    const secs = nodes.filter((x) => normalizeFa(x.label).includes(n)).map((x) => ({ kind: 'node' as const, id: x.id, label: x.label }));
+    if (!n && !browse) return [] as AboutTarget[];
+    const secs = flatten(nodes).map(({ node }) => node).filter((x) => normalizeFa(x.label).includes(n)).map((x) => ({ kind: 'node' as const, id: x.id, label: x.label }));
     const know = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample && normalizeFa(o.title).includes(n)).map((o) => ({ kind: 'object' as const, id: o.id, label: o.title }));
-    return [...secs, ...know].filter((t) => !taken.has(`${t.kind}:${t.id}`)).slice(0, SHOWN);
-  }, [q, nodes, objects, taken]);
+    // every match, in a bounded box that scrolls (it was the first five, and the rest could not be reached)
+    return [...secs, ...know.sort((a, b) => a.label.localeCompare(b.label, 'fa'))].filter((t) => !taken.has(`${t.kind}:${t.id}`));
+  }, [q, nodes, objects, taken, browse]);
   const add = (t: AboutTarget) => { if (value.length < MAX) onChange([...value, t]); setQ(''); };
   return (
     <div className="flex flex-col gap-stack-xs" role="group" aria-label="دربارهٔ">
@@ -44,8 +47,9 @@ export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }
         </div>
       )}
       <TextField label="بخش یا دانش" iconStart="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="چند حرف از نام…" disabled={value.length >= MAX} hint={value.length >= MAX ? 'بیشتر از ۸ مورد لازم نیست.' : 'فکر در فیلتر هرکدام از این‌ها هم دیده می‌شود.'} />
+      {!q.trim() && value.length < MAX && <div><Button type="button" size="sm" variant="ghost" iconStart={browse ? 'ChevronUp' : 'List'} aria-expanded={browse} onClick={() => setBrowse((v) => !v)}>{browse ? 'بستن فهرست' : 'دیدن همه'}</Button></div>}
       {matches.length > 0 && (
-        <ul className="flex flex-col gap-stack-xs" aria-label="نتیجهٔ جستجو">
+        <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto overscroll-contain" aria-label={q.trim() ? 'نتیجهٔ جستجو' : 'همهٔ بخش‌ها و دانش‌ها'}>
           {matches.map((t) => (
             <li key={`${t.kind}:${t.id}`}>
               <button type="button" onClick={() => add(t)} className="body flex min-h-touch w-full items-center gap-inline-sm rounded-control-sm border border-border-subtle px-inset-md text-start text-text-default hover:bg-interaction-hover">

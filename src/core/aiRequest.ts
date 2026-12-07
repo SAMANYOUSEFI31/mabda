@@ -107,7 +107,7 @@ export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا �
 export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
 
 export type IncludeReason = 'constraint' | 'global_decision' | 'rank' | 'small' | 'manual' | 'changed';
-export type ExcludeReason = 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
+export type ExcludeReason = 'removed' | 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
 
 export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
   constraint: 'خط قرمز؛ همیشه می‌آید',
@@ -118,6 +118,8 @@ export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
   changed: 'تازه عوض شده',
 };
 export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
+  // her own «برداشتن»: the one reason that is a choice, not a rule, so it is listed first and one tap brings it back
+  removed: 'برداشتی',
   scope: 'از بخش‌های دیگر',
   child: 'در زیربخشی که انتخاب نشد',
   facet: 'بُعدش انتخاب نشده',
@@ -132,7 +134,7 @@ export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   unranked: 'به درخواست ربطی پیدا نشد',
 };
 /** a skipped object the user may still add by hand */
-const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['scope', 'child', 'facet', 'budget', 'unranked']);
+const ADDABLE: ReadonlySet<ExcludeReason> = new Set<ExcludeReason>(['removed', 'scope', 'child', 'facet', 'budget', 'unranked']);
 
 export interface IncludedItem { id: string; version: number; type: ContextObject['type']; title: string; nodeLabel: string; reason: IncludeReason; tokens: number; assumption: boolean; /** «از "برند"، همه‌جا» — where it was written and why it reaches this scope */ from: string }
 export interface ExcludedItem { id: string; type: ContextObject['type']; title: string; nodeLabel: string; reason: ExcludeReason; tokens: number; canAdd: boolean; /** the reason as a sentence that names the node / the exception */ why: string }
@@ -163,6 +165,9 @@ export interface AiRequestInput {
   gaps?: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>>;
   /** objects the user added by hand from the «left out» list */
   extraIds?: string[];
+  /** objects she took off by hand («برداشتن» on «شامل شد», or a truth she took off an output's basis since it was asked): they stay
+   *  listed under «چه نیامد و چرا» as «برداشتی» with «افزودن». Red lines and «همه‌جا» decisions always come, so they cannot be taken off */
+  excludeIds?: string[];
   /** the truths that need a look («قدیمی»: decisionGraph.needsReview, the one definition the tree, Home and «فکر» use). Absent =
    *  the stored status alone (old callers). A truth marked and then accepted is truth again; one whose base changed is not fact here */
   reviews?: { has: (id: string) => boolean };
@@ -257,6 +262,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   };
   const leave = (o: ContextObject, reason: ExcludeReason) => excluded.push({ id: o.id, type: o.type, title: o.title, nodeLabel: path(o.nodeId), reason, tokens: itemTokens(o), canAdd: ADDABLE.has(reason), why: whyOf(o, reason) });
 
+  const removed = new Set((input.excludeIds ?? []).filter((id) => !(input.extraIds ?? []).includes(id)));
   const candidates: ContextObject[] = [];
   for (const o of live) {
     const st = standing.get(o.id);
@@ -268,6 +274,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
     else if (facetSet.size && o.type !== 'Constraint' && !isAssumption(o) && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
+    else if (removed.has(o.id) && o.type !== 'Constraint' && !(o.type === 'Decision' && reachOf(o) === 'global')) leave(o, 'removed');
     else candidates.push(o);
   }
 

@@ -3,31 +3,29 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
-import type { ContextObject } from '../../types';
-import { normalizeFa } from '../../core/contextEngine';
-import { Button, TextField, TypeBadge, formatNumber } from '../../ui';
+import React, { useState } from 'react';
+import type { ContextObject, TreeNode } from '../../types';
+import { Button, formatNumber } from '../../ui';
+import { TruthList } from '../shared/TruthList';
 
 interface Props {
   label: string;
   hint: string;
   options: ContextObject[];
+  nodes: TreeNode[];
   selected: string[];
   onChange: (ids: string[]) => void;
   titleOf: (id: string) => string;
 }
 
-const SHOWN = 5;
-
-/** choose other pieces of knowledge by typing a few letters: the chosen ones are chips (tap to remove), the matches are a short list */
-export const RelationPicker: React.FC<Props> = ({ label, hint, options, selected, onChange, titleOf }) => {
-  const [q, setQ] = useState('');
-  const matches = useMemo(() => {
-    const n = normalizeFa(q.trim());
-    // nothing is listed until a few letters are typed: two pickers must not fill the dialog
-    if (!n) return [];
-    return options.filter((o) => !selected.includes(o.id) && normalizeFa(`${o.title} ${o.content}`).includes(n)).slice(0, SHOWN);
-  }, [q, options, selected]);
+/**
+ * Other pieces of knowledge this one rests on / affects. The chosen ones are chips (tap to remove); «افزودن» opens the list every
+ * choice of knowledge uses (TruthList, bounded inside the form): two pickers must not fill the dialog, so it opens on her tap, and
+ * then nothing is hidden behind a typed word (it listed only five matches of a search).
+ */
+export const RelationPicker: React.FC<Props> = ({ label, hint, options, nodes, selected, onChange, titleOf }) => {
+  const [open, setOpen] = useState(false);
+  const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <div className="flex flex-col gap-stack-xs" role="group" aria-label={label}>
       <span className="label text-text-default">{label}{selected.length ? ` (${formatNumber(selected.length)})` : ''}</span>
@@ -37,18 +35,8 @@ export const RelationPicker: React.FC<Props> = ({ label, hint, options, selected
           {selected.map((id) => <Button personal key={id} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن ${titleOf(id)}`} onClick={() => onChange(selected.filter((x) => x !== id))}>{titleOf(id)}</Button>)}
         </div>
       )}
-      <TextField label="جستجوی دانش" iconStart="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="چند حرف از عنوان…" />
-      {matches.length > 0 && (
-        <ul className="flex flex-col gap-stack-xs" aria-label={`نتیجهٔ جستجو برای ${label}`}>
-          {matches.map((o) => (
-            <li key={o.id} className="flex items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
-              <span className="flex min-w-space-0 flex-wrap items-center gap-inline-xs"><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} iconOnly /></span>
-              <Button type="button" size="sm" variant="ghost" iconStart="Plus" onClick={() => { onChange([...selected, o.id]); setQ(''); }}>افزودن</Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {q.trim() && matches.length === 0 && <p className="body-sm text-text-subtle">موردی پیدا نشد.</p>}
+      <div><Button type="button" size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'Plus'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'بستن فهرست' : 'افزودن'}</Button></div>
+      {open && <TruthList bounded autoFocus items={options} nodes={nodes} label={label} mode="multi" selected={selected} onToggle={toggle} empty="موردی نیست." />}
     </div>
   );
 };

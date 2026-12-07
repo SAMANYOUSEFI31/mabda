@@ -107,8 +107,9 @@ export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, sc
 }
 
 /** why a thing is left out, one sentence */
-export type LeftReason = 'scope' | 'child' | 'expired' | 'overridden' | 'facet' | 'status' | 'assumption' | 'budget' | 'unranked' | 'kind';
+export type LeftReason = 'removed' | 'scope' | 'child' | 'expired' | 'overridden' | 'facet' | 'status' | 'assumption' | 'budget' | 'unranked' | 'kind';
 export const LEFT_REASON_FA: Record<LeftReason, string> = {
+  removed: 'برداشتی',
   scope: 'از بخش‌های دیگر',
   child: 'در زیربخشی که انتخاب نشد',
   expired: 'اعتبارش گذشته',

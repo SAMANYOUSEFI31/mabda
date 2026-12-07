@@ -16,9 +16,9 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const LinkMetricDialog = lazyNamed(() => import('../../components/metrics/LinkMetricDialog'), 'LinkMetricDialog');
 
-export type HomeDialogsProps = Pick<ReadyScope, 'linkToTruth' | 'linkingMetricId' | 'newLinkedTruth' | 'measurements' | 'metricHandlers' | 'metrics' | 'monitorsOpen' | 'setLinkingMetricId' | 'setMonitorsOpen' | 'workspaceContexts'>;
+export type HomeDialogsProps = Pick<ReadyScope, 'linkToTruth' | 'linkingMetricId' | 'newLinkedTruth' | 'measurements' | 'metricHandlers' | 'metrics' | 'monitorsOpen' | 'setLinkingMetricId' | 'setMonitorsOpen' | 'workspaceContexts' | 'nodes'>;
 
-export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, measurements, metricHandlers, metrics, monitorsOpen, setLinkingMetricId, setMonitorsOpen, workspaceContexts }: HomeDialogsProps) {
+export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, measurements, metricHandlers, metrics, monitorsOpen, setLinkingMetricId, setMonitorsOpen, workspaceContexts, nodes }: HomeDialogsProps) {
   // the numbers Home's row counted, fixed when it opens (a field must not vanish under her while she types the one before it)
   const due = useMemo(() => (monitorsOpen ? monitorsDue(metrics, measurements, workspaceContexts, new Date()).map((d) => d.metric) : []), [monitorsOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const close = () => setMonitorsOpen(false);
@@ -31,6 +31,7 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
       metric={metrics.find((m) => m.id === linkingMetricId) ?? null}
       metrics={metrics}
       objects={workspaceContexts}
+      nodes={nodes}
       onClose={() => setLinkingMetricId('')}
       onLink={linkToTruth}
       onNew={newLinkedTruth}

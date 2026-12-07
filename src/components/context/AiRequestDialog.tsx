@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type { ChatMessage, ChatSession, ContentBlock, GenerationResult, TreeNode } from '../../types';
+import type { ChatMessage, ChatSession, ContentBlock, ContextObject, GenerationResult, TreeNode } from '../../types';
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
 import { flatten , labelOf } from '../../core/nodeTree';
@@ -41,12 +41,19 @@ interface Props {
   /** «درخواست» on a saved pack: the request starts from it, the same as picking it in «شروع از درخواست ذخیره‌شده» */
   initialPackId?: string;
   initialExtraIds?: string[];
+  /** taken off by hand (a truth she took off the output's basis since it was asked: core/rerequest.ts) */
+  initialExcludeIds?: string[];
+  /** «درخواست دوباره»: the truths the output rests on today («از چه ساخته شد»), shown ticked at the top: the same list, one source */
+  basisIds?: string[];
+  /** the space's knowledge, for the names of the basis rows */
+  objects?: Array<Pick<ContextObject, 'id' | 'title' | 'nodeId' | 'status'>>;
   /** «درخواست دوباره» of an output: its id travels with the request, so the answer can update it instead of making a twin */
   replaces?: string;
   thoughts?: NoteThinkingItem[];
   onClose: () => void;
-  onOpenImport: () => void;
-  onCopied?: () => void;
+  /** the answer's way back; with the id of the request just copied, the import is bound to it (ImportAnswerDialog `initialPackId`) */
+  onOpenImport: (packId?: string) => void;
+  onCopied?: (packId: string) => void;
   /** earlier answers (the old chat sessions): they stay reachable here, nothing is lost */
   sessions: ChatSession[];
   onSaveSession: (s: ChatSession) => void;
@@ -59,8 +66,7 @@ interface Props {
   onOpenObject?: (id: string) => void;
 }
 
-const SHOWN = 40;
-const LEFT_ORDER: ExcludeReason[] = ['budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
+const LEFT_ORDER: ExcludeReason[] = ['removed', 'budget', 'unranked', 'child', 'scope', 'facet', 'kind', 'overridden', 'expired', 'unconfirmed', 'sample'];
 const newPackId = () => `rq_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 
 /**
@@ -71,7 +77,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, replaces, thoughts = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, initialExcludeIds, basisIds = [], objects = [], replaces, thoughts = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -84,7 +90,16 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [scopesExpanded, setScopesExpanded] = useState<boolean>(() => Boolean(initialScopes?.length || initialPackId));
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
   const [withChildren, setWithChildren] = useState(initialWithChildren ?? !initialThoughtIds?.length);
-  const [extraIds, setExtraIds] = useState<string[]>(initialExtraIds ?? []);
+  const [extraIds, setExtraIdsRaw] = useState<string[]>(initialExtraIds ?? []);
+  /** what she took off by hand; a change of sections, kind or dimension clears what she added, never what the output rests on */
+  const [excludeIds, setExcludeIds] = useState<string[]>(initialExcludeIds ?? []);
+  const setExtraIds = (next: string[] | ((x: string[]) => string[])) => setExtraIdsRaw((x) => {
+    const v = typeof next === 'function' ? next(x) : next;
+    return v.length === 0 && basisIds.length ? x.filter((id) => basisIds.includes(id) && !excludeIds.includes(id)) : v;
+  });
+  /** «افزودن» / «برداشتن»: one pair for every row (basis, «شامل شد», «چه نیامد و چرا») */
+  const addItem = (id: string) => { setExcludeIds((x) => x.filter((e) => e !== id)); setExtraIdsRaw((x) => [...new Set([...x, id])]); };
+  const dropItem = (id: string) => { setExtraIdsRaw((x) => x.filter((e) => e !== id)); setExcludeIds((x) => [...new Set([...x, id])]); };
   /** a saved pack's «بُعد»: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
   const [facets, setFacets] = useState<string[]>(initialFacets ?? []);
   /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
@@ -137,13 +152,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     let live = true;
     setCopied(false);
     const t = setTimeout(() => {
-      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, thoughtIds, packId })
+      dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId })
         .then((r) => { if (live) { setResult(r); setError(null); } })
         .catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     }, result ? 300 : 0);
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, thoughtIds, packId]);
+  }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds, packId]);
 
   // the line is optional (decisions.md §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
   const ready = !hasMissingThoughts;
@@ -152,11 +167,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     try {
       // the clipboard is asked inside the tap, with the text to come (iPhone Safari refuses a copy after the request: copyWhenReady)
       let r: Awaited<ReturnType<typeof dataApi.aiRequest>> | undefined;
-      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
+      const { ok } = await copyWhenReady(async () => { r = await dataApi.aiRequest(workspaceId, { kind, request, ...requestScope, tokenBudget: MAX_TOKEN_BUDGET, extraIds, excludeIds, thoughtIds, packId, record: true, ...(replaces ? { replaces } : {}) }); return r.markdown; });
       if (r) setResult(r);
       if (!ok) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن، یا دوباره بزن.' }); return; }
       setCopied(true); track('action.ai-copy');
-      onCopied?.();
+      onCopied?.(packId);
       toast.show({ intent: 'success', message: 'کپی شد؛ در ابزار دیگر بچسبان و جوابش را با «وارد کردن متن» برگردان.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'کپی نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
@@ -216,14 +231,17 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             items={[
               { label: 'ذخیره به‌عنوان درخواست', icon: 'PackageOpen', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
               // after the copy the way back is its own button beside it (the next step of the loop), not a second time in here
-              ...(copied ? [] : [{ label: 'وارد کردن متن', icon: 'FolderInput' as const, onSelect: () => { onClose(); onOpenImport(); } }]),
+              // before the copy there is no request yet for an answer to belong to: this is the plain way in (an answer of an earlier copy
+              // carries its own marker). For a «درخواست دوباره» it is not offered: its answer must land on its output, and only the
+              // copy makes the request that carries it (else the answer became a silent second output)
+              ...(copied || replaces ? [] : [{ label: 'وارد کردن متن', icon: 'FolderInput' as const, onSelect: () => { onClose(); onOpenImport(); } }]),
             ]}
           />
           {/* internal AI is frozen (MABDA_MANAGED_AI): «پاسخ همین‌جا» exists only with the flag on; otherwise the copy is the only action */}
           {ai.managedEnabled && <Button variant={ai.available ? 'primary' : 'ghost'} iconStart="Send" disabled={!ready} loading={busy === 'answer'} onClick={answerHere}>پاسخ همین‌جا</Button>}
           {/* once copied, the next step of the loop is bringing the answer back: it becomes the main button, the copy stays beside it */}
           <Button variant={copied || (ai.managedEnabled && ai.available) ? 'secondary' : 'primary'} iconStart={copied ? 'Check' : 'Copy'} disabled={!ready || !result} loading={busy === 'copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
-          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(); }}>وارد کردن متن</Button>}
+          {copied && <Button variant={ai.managedEnabled && ai.available ? 'secondary' : 'primary'} iconStart="FolderInput" onClick={() => { onClose(); onOpenImport(packId); }}>وارد کردن متن</Button>}
         </>
       }
     >
@@ -235,6 +253,31 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           ))}
         </div>
         <p className="body-sm text-text-subtle">{meta.hint}</p>
+        {basisIds.length > 0 && (
+          // «درخواست دوباره»: the truths this output rests on, ticked, before anything else: the SAME list «از چه ساخته شد» shows and
+          // «وصل کردن» edits (one source, core/rerequest.ts), each as it is today; a tick off leaves it out of this request only
+          <fieldset className="flex flex-col gap-stack-xs" data-testid="request-basis">
+            <legend className="label text-text-default">بر پایهٔ همین خروجی ({formatNumber(basisIds.filter((id) => result?.included.some((i) => i.id === id)).length)} از {formatNumber(basisIds.length)})</legend>
+            <p className="body-sm text-text-subtle">همان حقیقت‌های «از چه ساخته شد»، با نسخهٔ امروزشان.</p>
+            <ul className="flex flex-col rounded-control border border-border-default px-inset-md" aria-label="بر پایهٔ همین خروجی">
+              {basisIds.map((id) => {
+                const inc = result?.included.find((i) => i.id === id);
+                const left = result?.excluded.find((e) => e.id === id);
+                const o = objects.find((x) => x.id === id);
+                const title = inc?.title ?? left?.title ?? o?.title ?? 'حقیقتی که دیگر نیست';
+                // gone from the space (deleted, archived): not a choice any more, said in place
+                const fixed = !!result && !inc && !left?.canAdd;
+                return (
+                  <li key={id} className="border-b border-border-subtle py-stack-xs last:border-b-0">
+                    <Checkbox label={title} checked={!!inc} disabled={!result || fixed}
+                      hint={inc ? inc.nodeLabel : left ? left.why : o?.status === 'Archived' ? 'بایگانی شده؛ نمی‌آید' : result ? 'دیگر در دانشت نیست؛ نمی‌آید' : undefined}
+                      onChange={(e) => (e.target.checked ? addItem(id) : dropItem(id))} />
+                  </li>
+                );
+              })}
+            </ul>
+          </fieldset>
+        )}
         {thoughtIds.length > 0 && (
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
@@ -352,7 +395,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <span className="flex items-center gap-inline-xs">
                       <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
                       {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>دیدن و ویرایش</Button>}
-                      {i.reason === 'manual' && <Button size="sm" variant="ghost" onClick={() => setExtraIds((x) => x.filter((id) => id !== i.id))}>برداشتن</Button>}
+                      {/* any row she may leave out (red lines and «همه‌جا» decisions always go): it moves to «چه نیامد و چرا» as «برداشتی» */}
+                      {i.reason !== 'constraint' && i.reason !== 'global_decision' && <Button size="sm" variant="ghost" aria-label={`برداشتن «${i.title}»`} onClick={() => dropItem(i.id)}>برداشتن</Button>}
                     </span>
                   </li>
                 ))}
@@ -367,14 +411,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <section key={reason} aria-label={EXCLUDE_REASON_FA[reason]}>
                       <h4 className="label text-text-default">{EXCLUDE_REASON_FA[reason]} ({formatNumber(items.length)})</h4>
                       <ul className="flex flex-col gap-stack-xs">
-                        {items.slice(0, SHOWN).map((e) => (
+                        {items.map((e) => (
                           <li key={e.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
                             <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{e.title}<span className="caption text-text-subtle">، {e.nodeLabel}</span></span><span className="caption text-text-subtle">{e.why}</span></span>
-                            {e.canAdd && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => setExtraIds((x) => [...new Set([...x, e.id])])}>افزودن</Button>}
+                            {e.canAdd && <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن «${e.title}»`} onClick={() => addItem(e.id)}>افزودن</Button>}
                           </li>
                         ))}
                       </ul>
-                      {items.length > SHOWN && <p className="caption text-text-subtle">و {formatNumber(items.length - SHOWN)} مورد دیگر</p>}
                     </section>
                   ))}
                 </div>

@@ -756,12 +756,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <RelationPicker
               label="بر چه تکیه دارد؟"
               hint="اگر این به دانش دیگری بسته است، آن را بگذار تا با تغییرش خبردار شوی."
-              options={candidates} selected={deps} onChange={setDeps} titleOf={(id) => titleOf?.(id) ?? id}
+              options={candidates} nodes={nodes} selected={deps} onChange={setDeps} titleOf={(id) => titleOf?.(id) ?? id}
             />
             <RelationPicker
               label="روی چه اثر دارد؟"
               hint="دانش‌هایی که به این بسته‌اند؛ اگر این عوض شود، باید دوباره نگاهشان کنی."
-              options={candidates} selected={effects} onChange={setEffects} titleOf={(id) => titleOf?.(id) ?? id}
+              options={candidates} nodes={nodes} selected={effects} onChange={setEffects} titleOf={(id) => titleOf?.(id) ?? id}
             />
             {isEditing && object && redundantLinks(allObjects, [...relationships.filter((r) => !(r.type === 'depends_on' && r.sourceId === object.id)), ...deps.map((d) => ({ id: `tmp_${d}`, type: 'depends_on', sourceId: object.id, targetId: d }) as ContextRelationship)]).filter((l) => l.from === object.id && deps.includes(l.to)).map((l) => (
               <div key={l.to} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm" data-testid="redundant-link">

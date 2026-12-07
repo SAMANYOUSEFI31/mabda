@@ -125,7 +125,8 @@ export function useAppCore() {
     return r.node.id;
   };
 
-  const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<string | null>(null);
+  /** a request was copied in this space: the answer's way back (Home's line) opens the import bound to THAT request (`packId`) */
+  const [pendingExternalWorkspace, setPendingExternalWorkspace] = useState<{ wid: string; packId?: string } | null>(null);
 
   const updateWorkspace = async (fn: (w: Workspace) => Workspace, id = wid) => {
     const cur = workspacesRef.current.find((w) => w.id === id);
@@ -207,7 +208,7 @@ export function useAppCore() {
   const [isPacksOpen, setIsPacksOpen] = useState(false);
   const approvals = useMemo(() => approvalsOf(data?.changes ?? []), [data?.changes]);
   /** «درخواست برای AI»: open + the node it is about ('' = the whole tree) */
-  const [aiRequest, setAiRequest] = useState<{ scopeNodeId: string; kind?: import('../../core/aiRequest').RequestKind; request?: string; thoughtIds?: string[]; scopeNodeIds?: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; /** «درخواست دوباره» of this output */ replaces?: string; /** «درخواست» on a saved pack: start from it */ packId?: string } | null>(null);
+  const [aiRequest, setAiRequest] = useState<{ scopeNodeId: string; kind?: import('../../core/aiRequest').RequestKind; request?: string; thoughtIds?: string[]; scopeNodeIds?: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; /** «درخواست دوباره»: the truths the output rests on today (core/rerequest.ts) */ basisIds?: string[]; /** «درخواست دوباره» of this output */ replaces?: string; /** «درخواست» on a saved pack: start from it */ packId?: string } | null>(null);
   const [isStarterOpen, setIsStarterOpen] = useState(false);
   const [templateDraft, setTemplateDraft] = useState<{ kind: 'node' | 'workstream'; sourceId: string; name: string } | null>(null);
   const [isAccountModalOpen, setIsAccountModalOpen] = useState(false);
@@ -220,7 +221,9 @@ export function useAppCore() {
   const [chatScope, setChatScope] = useState<string | undefined>(undefined);
   const [packTarget, setPackTarget] = useState<PackTarget | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
-  useEffect(() => { if (isImportOpen) setPendingExternalWorkspace(null); }, [isImportOpen]);
+  /** the import continues a request she just copied: its answer binds to that request even when the other tool dropped the marker */
+  const [importPackId, setImportPackId] = useState<string | null>(null);
+  useEffect(() => { if (isImportOpen) setPendingExternalWorkspace(null); else setImportPackId(null); }, [isImportOpen]);
   const [isMemoryOpen, setIsMemoryOpen] = useState(false);
   const [memoryMode, setMemoryMode] = useState<'document' | 'memory'>('document');
   const openMemory = (mode: 'document' | 'memory' = 'document') => { setMemoryMode(mode); setIsMemoryOpen(true); };
@@ -265,5 +268,5 @@ export function useAppCore() {
     setModalDefaultNodeId(nodeId);
     setIsContextModalOpen(true);
   };
-  return { pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext };
+  return { pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, changesOpen, setChangesOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext };
 }
