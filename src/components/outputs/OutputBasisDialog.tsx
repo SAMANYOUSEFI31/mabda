@@ -28,6 +28,7 @@ export const OutputBasisDialog: React.FC<{
   // editing: it opens on the truths it rests on now (the ones already there keep the version recorded when it was made: core/outputBasis)
   const linked = useMemo(() => output?.usedContext?.map((r) => r.id) ?? [], [output]);
   const editing = linked.length > 0;
+  const removed = linked.filter((id) => !picked.includes(id)).length;
   useEffect(() => { setPicked(linked); }, [linked]);
   const [error, setError] = useState('');
   const list = useMemo(() => {
@@ -52,14 +53,14 @@ export const OutputBasisDialog: React.FC<{
     <Dialog open={!!output} onClose={busy ? undefined : close} size="md"
       title={output ? `«${output.title}» بر پایهٔ کدام حقیقت‌هاست؟` : ''}
       activityKey="output_basis"
-      description={editing ? 'اگر حقیقتی را برداری، تغییرش دیگر این خروجی را «به‌روز نیست» نمی‌کند.' : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی «به‌روز نیست» می‌شود.'}
+      description={editing ? undefined : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی «به‌روز نیست» می‌شود.'}
       footer={<>
         <Button variant="ghost" disabled={busy} data-cancel onClick={close}>بستن</Button>
         <Button variant="primary" disabled={picked.length === 0 && !editing} loading={busy} onClick={() => void save()}>{editing ? 'ذخیره' : picked.length ? `وصل کردن (${formatNumber(picked.length)})` : 'وصل کردن'}</Button>
       </>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
-        <TextField label="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
+        <TextField aria-label="جستجو" placeholder="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
         {shown.length === 0 ? <p className="body text-text-subtle">{q ? 'چیزی با این واژه‌ها نیست.' : 'هنوز حقیقتی نداری.'}</p> : (
           <ul className="flex flex-col" aria-label="حقیقت‌ها">
             {shown.map((o) => (
@@ -69,6 +70,8 @@ export const OutputBasisDialog: React.FC<{
             ))}
           </ul>
         )}
+        {/* said at the moment it matters: only once a truth it rests on is taken off */}
+        {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این حقیقت' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
         {list.length > shown.length && <p className="body-sm text-text-subtle">{formatNumber(list.length - shown.length)} مورد دیگر؛ با جستجو پیدایش کن.</p>}
       </div>
     </Dialog>

@@ -42,7 +42,7 @@ export const GapHaveDialog: React.FC<{
       footer={<Button variant="ghost" disabled={!!busy} data-cancel onClick={() => { setQ(''); setError(''); onClose(); }}>بستن</Button>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
-        <TextField label="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
+        <TextField aria-label="جستجو" placeholder="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" autoFocus />
         {shown.length === 0 ? <p className="body text-text-subtle">{q ? 'چیزی با این واژه‌ها نیست.' : 'هنوز حقیقتی نیست که این‌جا بنشیند.'}</p> : (
           <ul className="flex flex-col gap-stack-xs" aria-label="حقیقت‌ها">
             {shown.map((o) => (
