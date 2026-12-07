@@ -91,6 +91,15 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
     };
   };
 }
+/**
+ * The canvas shows the whole space, whatever section the list was last filtered to, so its «منتظر تو (N)» counts the whole space
+ * and opens the list on exactly that: no section, no «فقط همین بخش», only the waiting kind. Count and list come from one
+ * value, so they cannot differ (the button showed the filtered section's number over a canvas of everything).
+ */
+export function canvasWaiting(counter: ReturnType<typeof spaceCounter>): { count: number; open: SpaceFilter } {
+  const open: SpaceFilter = { kinds: ['waiting'], nodeId: undefined, own: false };
+  return { count: counter(open.nodeId, open.own).waiting, open };
+}
 /** the kinds that are a thought (not «منتظر تو»): what «N فکر باز» counts and opens */
 export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption', 'open_decision'];
 export const thoughtTotal = (c: Record<SpaceKind, number>): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], 0);

@@ -30,7 +30,7 @@ import { noteAction, visitHeader } from './activity';
  * and no offline fallback: a failure is a DataApiError the UI shows with a retry.
  */
 export class DataApiError extends Error {
-  constructor(message: string, public readonly status: number, public readonly retryable: boolean) {
+  constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string) {
     super(message);
     this.name = 'DataApiError';
   }
@@ -67,13 +67,15 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
   if (!res.ok) {
     let message = res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
+    let code: string | undefined;
     try {
       const j = await res.json();
       if (typeof j?.error?.message === 'string') message = j.error.message;
+      if (typeof j?.error?.code === 'string') code = j.error.code;
     } catch { /* not JSON */ }
     // not signed in (any more): the sign-in screen takes over (src/app/shell/SessionGate.tsx)
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    throw new DataApiError(message, res.status, res.status >= 500);
+    throw new DataApiError(message, res.status, res.status >= 500, code);
   }
   return (await res.json()) as T;
 }

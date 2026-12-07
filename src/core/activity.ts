@@ -49,6 +49,7 @@ export const DIALOG_ACTIVITY = {
   doc_import: 'سند به یادداشت‌ها',
   search: 'جستجو و فرمان‌ها',
   archive: 'بایگانی',
+  output_basis: 'حقیقت‌های مبنای خروجی',
   account: 'حساب و داده‌ها',
   account_menu: 'حساب کاربری',
   quickstart: 'شروع سریع',

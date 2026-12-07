@@ -14,7 +14,7 @@ import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition
 import type { ReadyScope } from '../shared';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
-import { spaceCounter } from '../../core/thinkingSpace';
+import { canvasWaiting, spaceCounter } from '../../core/thinkingSpace';
 import { formatNumber } from '../../ui/format';
 import { LIMITS } from '../../core/limits';
 
@@ -31,9 +31,9 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
   // §۷۶: the canvas is for arranging thoughts; what waits for a decision is decided in the list. The canvas names the same group
   // with the same count (spaceCounter: what the list's heading and Home's «منتظر تو» count) and opens it, so the two views never
   // seem to hold two different «فکر»
-  const waitingCount = useMemo(() => spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: reviewsOnly })(spaceNode, spaceOwn).waiting, [workspaceContexts, data.notes, thinking, nodes, data.relationships, vf.contradictions, contradictions, reviewsOnly, spaceNode, spaceOwn]);
-  const toWaiting = waitingCount > 0
-    ? <Button size="sm" variant="ghost" iconStart="ListChecks" onClick={() => { setSpaceKinds({ kinds: ['waiting'] }); switchPage(() => setThinkingView('list')); }}>{`منتظر تو (${formatNumber(waitingCount)})`}</Button>
+  const canvasWait = useMemo(() => canvasWaiting(spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: reviewsOnly })), [workspaceContexts, data.notes, thinking, nodes, data.relationships, vf.contradictions, contradictions, reviewsOnly]);
+  const toWaiting = canvasWait.count > 0
+    ? <Button size="sm" variant="ghost" iconStart="ListChecks" onClick={() => { setSpaceNode(canvasWait.open.nodeId); setSpaceOwn(!!canvasWait.open.own); setSpaceKinds({ kinds: ['waiting'] }); switchPage(() => setThinkingView('list')); }}>{`منتظر تو (${formatNumber(canvasWait.count)})`}</Button>
     : undefined;
   return (
         <div className="space-y-stack-lg">

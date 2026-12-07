@@ -6,7 +6,8 @@ import { BROKEN_PDF_MESSAGE, brokenText } from './textSanity.ts';
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const SUPPORTED_EXTENSIONS = ['.txt', '.md', '.pdf', '.docx'] as const;
 
-export class FileExtractError extends Error {}
+/** `scan`: the file is a scan or has unreadable fonts, so an AI reading of it may help (the client offers it; never decided from the wording) */
+export class FileExtractError extends Error { constructor(message: string, public readonly scan = false) { super(message); } }
 
 /**
  * The text of a txt / md / pdf / docx file as Markdown, with the structure the file has: headings, lists and tables come through
@@ -36,7 +37,7 @@ export async function extractText(buf: Buffer, fileName: string): Promise<string
     throw new FileExtractError('فایل خوانده نشد؛ شاید خراب یا رمزدار باشد.');
   }
   text = unifyPersianLetters(text).replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim();
-  if (!text) throw new FileExtractError(ext === '.pdf' ? 'متنی در فایل پیدا نشد؛ اگر اسکن است، اول متنش را با OCR بیرون بکش.' : 'متنی در فایل پیدا نشد.');
-  if (ext === '.pdf' && brokenText(text)) throw new FileExtractError(BROKEN_PDF_MESSAGE);
+  if (!text) throw new FileExtractError(ext === '.pdf' ? 'متنی در فایل پیدا نشد؛ اگر اسکن است، اول متنش را با OCR بیرون بکش.' : 'متنی در فایل پیدا نشد.', ext === '.pdf');
+  if (ext === '.pdf' && brokenText(text)) throw new FileExtractError(BROKEN_PDF_MESSAGE, true);
   return text;
 }

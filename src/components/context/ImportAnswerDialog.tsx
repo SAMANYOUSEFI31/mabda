@@ -85,7 +85,10 @@ const withoutTitleLine = (md: string, title: string) => {
   return first === t && lines.slice(1).some((l) => l.trim()) ? lines.slice(1).join('\n').replace(/^\s*\n/, '') : md;
 };
 
-type ReviewBlock = ParsedBlock & { done?: string; asOutput?: boolean; titleEdited?: boolean };
+/** what became of an item once it was applied: kept in «فکر» / the proposals inbox, saved as an output, or set aside (nothing saved).
+ *  The closing line reads this, never the wording of `done` */
+type Outcome = 'saved' | 'output' | 'skipped';
+type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited?: boolean };
 
 /**
  * Two-step import («۱. چسباندن متن → ۲. مرور و ثبت موردها»):
@@ -241,7 +244,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     } catch (e) { setParseError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
 
-  const mark = (id: string, done: string, asOutput = false) => { setBeforeMerge(null); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, asOutput } : b))); };
+  const mark = (id: string, done: string, outcome: Outcome = 'saved') => { setBeforeMerge(null); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, done, outcome } : b))); };
   const at = () => new Date().toISOString();
   const titleOf = (id?: string) => objects.find((o) => o.id === id)?.title ?? '';
   const defaultSectionLabel = labelOf(nodes, defaultNodeId(nodes), '');
@@ -253,7 +256,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (target) {
       const updated: GeneratedDeliverable = { ...target, content: b.markdown, usedContext: res?.usedContext ?? [], rebuildCount: (target.rebuildCount ?? 0) + 1, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}) };
       const ok = await onSaveAsset(updated);
-      if (ok) { setReplaced(true); mark(b.id, `خروجی «${clip(target.title, 40)}» به‌روز شد`, true); }
+      if (ok) { setReplaced(true); mark(b.id, `خروجی «${clip(target.title, 40)}» به‌روز شد`, 'output'); }
       return ok;
     }
     const forOutput = b.kind === 'asset' && res?.packDeliverableId && res.packSpecId;
@@ -264,7 +267,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at() }, ...(res?.packId ? { sourcePackId: res.packId } : {}),
     };
     const ok = await onSaveAsset(asset);
-    if (ok) mark(b.id, 'در خروجی‌ها ذخیره شد', true);
+    if (ok) mark(b.id, 'در خروجی‌ها ذخیره شد', 'output');
     return ok;
   };
 
@@ -274,7 +277,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     if (b.kind === 'asset') return saveAsAsset(b);
     const m = maps.get(b.id); const c = choice[b.id];
     if (m && c && isThoughtKind(b.kind) && onSaveThought) {
-      if (c.action !== 'new') { mark(b.id, c.action === 'duplicate' ? 'همین فکر را داری؛ چیزی ثبت نشد' : 'نادیده گرفته شد'); return false; }
+      if (c.action !== 'new') { mark(b.id, c.action === 'duplicate' ? 'همین فکر را داری؛ چیزی ثبت نشد' : 'نادیده گرفته شد', 'skipped'); return false; }
       const words = b.title && !m.body.includes(b.title) ? `${b.title}\n\n${m.body}` : m.body;
       const dest = await sectionOf(b.id, c);
       if (dest === null) return false;
@@ -285,7 +288,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
       return ok;
     }
     if (!m || !c || !isContextKind(b.kind)) return false;
-    if (c.action === 'ignore' || c.action === 'duplicate') { mark(b.id, c.action === 'duplicate' ? 'تکراری بود؛ چیزی ثبت نشد' : 'نادیده گرفته شد'); return false; }
+    if (c.action === 'ignore' || c.action === 'duplicate') { mark(b.id, c.action === 'duplicate' ? 'تکراری بود؛ چیزی ثبت نشد' : 'نادیده گرفته شد', 'skipped'); return false; }
     const tid = c.pick ? c.targetId : m.targetId;
     if (c.action === 'update' && !tid) { setBlockError(b.id, 'حقیقتی را که باید به‌روز شود انتخاب کن.'); return false; }
     if (c.action === 'update' && tid && onUpdateDraft) {
@@ -341,8 +344,8 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
     onSaveAsNotes();
   };
   const dirty = Boolean(text.trim()) && !allDone;
-  const savedToThinking = allDone && blocks.some((b) => Boolean(b.done) && !b.asOutput && !/ثبت نشد|نادیده/.test(b.done!));
-  const savedToAssets = allDone && blocks.some((b) => Boolean(b.asOutput));
+  const savedToThinking = allDone && blocks.some((b) => b.outcome === 'saved');
+  const savedToAssets = allDone && blocks.some((b) => b.outcome === 'output');
   const toggleDonePreview = (id: string) => setExpandedDone((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
   return (
@@ -475,7 +478,7 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                       <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
                         <Badge icon="Check">{b.done}</Badge>
-                        {!b.asOutput && <Badge intent="neutral" icon={false}>{KIND_FA[b.kind]}</Badge>}
+                        {b.outcome !== 'output' && <Badge intent="neutral" icon={false}>{KIND_FA[b.kind]}</Badge>}
                         <span className="body-sm min-w-space-0 text-text-default">{b.title}</span>
                       </div>
                       <Button size="sm" variant="ghost" iconStart={doneOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={doneOpen} onClick={() => toggleDonePreview(b.id)}>{doneOpen ? 'بستن متن' : 'نمایش متن'}</Button>

@@ -180,8 +180,8 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
             : <ul className="flex flex-col gap-stack-xs" aria-label="فضاهای بایگانی‌شده">
               {archivedWs.map((w) => row(w.id, <><span className="body text-text-default">{w.name}</span>{w.isDemo && <Badge intent="neutral" icon={false}>نمونه</Badge>}</>, w.archivedAt ? formatJalaliDate(w.archivedAt) : '',
                 <>
-                  <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === w.id} disabled={busy !== null} onClick={() => run(w.id, async () => { onWorkspacesChange((await dataApi.archiveWorkspace(w.id, false)).workspaces); }, `«${w.name}» برگشت.`)}>برگردان</Button>
                   <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی فضای «${w.name}»`} onClick={() => setDeleteWs(w)}>حذف دائمی…</Button>
+                  <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === w.id} disabled={busy !== null} onClick={() => run(w.id, async () => { onWorkspacesChange((await dataApi.archiveWorkspace(w.id, false)).workspaces); }, `«${w.name}» برگشت.`)}>برگردان</Button>
                 </>))}
             </ul>)}
         </div>

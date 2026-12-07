@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { openThoughtCount, thinkingSpace } from './thinkingSpace';
+import { canvasWaiting, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
 import { composeThought, guessThoughtKind, promotionTypesForThought, thoughtToDraft } from './thoughts';
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
@@ -148,4 +148,16 @@ test('a working assumption whose review date has come waits for her in «منت�
   assert.deepEqual([only.due.length, only.thoughts.map((x) => x.id).sort()], [0, ['due', 'later', 'raw']]);
   assert.deepEqual(thinkingSpace({ ...base, now: new Date('2026-06-01T10:00:00Z') }).due, [], 'not before its day');
   assert.equal(openThoughtCount({ objects: [], notes: [], thoughts }, 'offer'), 4, 'counted once on its section');
+});
+
+test('canvas «منتظر تو»: counts the whole space and opens exactly that list, whatever section the list was filtered to', () => {
+  const objects = [o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Proposed', nodeId: 'brand' }), o('d', { status: 'Proposed', nodeId: 'brand' })];
+  const input = { objects, notes, nodes: DEFAULT_TREE_NODES };
+  const counter = spaceCounter(input);
+  assert.equal(counter('offer').waiting, 1, 'the filtered section alone would say 1');
+  const { count, open } = canvasWaiting(counter);
+  assert.equal(count, 3);
+  assert.equal(open.nodeId, undefined);
+  assert.equal(open.own, false);
+  assert.equal(thinkingSpace(input, open).waiting.length, count, 'the list it opens holds exactly that many');
 });
