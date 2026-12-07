@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Names } from '../shared/Names';
 import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
@@ -148,7 +149,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           action={canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
             : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : undefined}
         >
-          <span className="sr-only">این خروجی به‌روز نیست: </span>{stale.reasons[0]?.message}{stale.reasons.length > 1 ? ` (و ${formatNumber(stale.reasons.length - 1)} دلیل دیگر)` : ''}
+          <span className="sr-only">این خروجی به‌روز نیست: </span>{/* every reason (it said «و N دلیل دیگر» and the others could not be read anywhere) */}
+          {stale.reasons.length > 1 ? <ul className="flex flex-col gap-stack-xs">{stale.reasons.map((r, i) => <li key={i}>{r.message}</li>)}</ul> : stale.reasons[0]?.message}
         </Alert>
       )}
 
@@ -189,7 +191,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         )}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: {missing.slice(0, 3).map((m) => `«${m}»`).join('، ')}{missing.length > 3 ? ` و ${formatNumber(missing.length - 3)} مورد دیگر` : ''}.
+            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: <Names names={missing} />.
           </p>
         )}
         {traceOpen && (

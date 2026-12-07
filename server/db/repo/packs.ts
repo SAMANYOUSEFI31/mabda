@@ -9,7 +9,7 @@ import { REQUEST_MAX_CHARS, isRequestKind } from '../../../src/core/aiRequest.ts
 import type { PackSelection, SavedPack } from '../../../src/types/index.ts';
 
 /** what an «درخواست برای ابزار دیگر» asked (kept on its record so «درخواست دوباره» reopens the same request) */
-export interface PackRequest { kind: string; request: string; scopeNodeIds: string[]; withChildren?: boolean; extraIds?: string[]; /** «درخواست دوباره» of an output: its answer updates THAT output (ImportAnswerDialog), not a twin */ replaces?: string }
+export interface PackRequest { kind: string; request: string; scopeNodeIds: string[]; withChildren?: boolean; extraIds?: string[]; /** taken off by hand */ excludeIds?: string[]; /** «درخواست دوباره» of an output: its answer updates THAT output (ImportAnswerDialog), not a twin */ replaces?: string }
 const parseRequest = (raw: string): PackRequest | undefined => {
   try { const v = JSON.parse(raw) as PackRequest; return v && typeof v === 'object' && isRequestKind(v.kind) ? v : undefined; } catch { return undefined; }
 };
@@ -27,9 +27,11 @@ export const packsMethods = {
     return r ? { id: r.id as string, title: r.title as string, ...(r.spec_id ? { specId: r.spec_id as string } : {}), ...(r.deliverable_id ? { deliverableId: r.deliverable_id as string } : {}), refs: JSON.parse(r.refs as string), tokens: r.tokens as number, createdAt: r.created_at as string, ...(r.request ? { request: parseRequest(r.request as string) } : {}) } : undefined;
   },
 
-  listPacks(this: Repo, s: Scope, limit = 10) {
-    return (this.db.prepare('SELECT id, title, tokens, created_at FROM context_packs WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC LIMIT ?').all(s.workspaceId, s.userId, limit) as Array<Record<string, unknown>>)
-      .map((r) => ({ id: r.id as string, title: r.title as string, tokens: r.tokens as number, createdAt: r.created_at as string }));
+  // every one, newest first: the import's «این جواب از کدام بسته است؟» is the way to bind an answer whose marker was lost, and a
+  // request older than the last ten could not be picked there at all (it was LIMIT 10)
+  listPacks(this: Repo, s: Scope) {
+    return (this.db.prepare('SELECT id, title, tokens, created_at, request FROM context_packs WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>)
+      .map((r) => { const replaces = r.request ? parseRequest(r.request as string)?.replaces : undefined; return { id: r.id as string, title: r.title as string, tokens: r.tokens as number, createdAt: r.created_at as string, ...(replaces ? { replaces } : {}) }; });
   },
 
   cleanSelection(this: Repo, s: Scope, sel: Partial<PackSelection> | undefined): PackSelection {

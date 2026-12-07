@@ -244,7 +244,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         )}
         {plan.ok && plan.effect.sentences.length > 0 && (
           <Alert intent="warning" title="اثر روی آنچه به بخش‌ها می‌رسد">
-            <ul className="flex list-disc flex-col gap-stack-xs ps-inset-lg" data-testid="node-delete-effect">{plan.effect.sentences.slice(0, 6).map((t) => <li key={t}>{t}</li>)}</ul>
+            <ul className="flex list-disc flex-col gap-stack-xs ps-inset-lg" data-testid="node-delete-effect">{plan.effect.sentences.map((t) => <li key={t}>{t}</li>)}</ul>
           </Alert>
         )}
         {!plan.ok && plan.reason && <Alert intent="warning">{plan.reason}</Alert>}

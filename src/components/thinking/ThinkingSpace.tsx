@@ -350,7 +350,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           {anchorsOpen && <div id="thinking-anchors" className="flex flex-col gap-stack-sm">
             <p className="body-sm text-text-subtle">حقیقت‌های این بخش و آنچه از بالا به آن می‌رسد، فقط برای این‌که موقع فکر کردن دم دستت باشد.</p>
             <ul className="flex flex-col gap-stack-xs">
-              {truthAnchors.slice(0, 8).map((o) => (
+              {truthAnchors.map((o) => (
                 <li key={o.id}>
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>

@@ -76,7 +76,7 @@ export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> =
 
             {k.dialogs.length > 0 && (
               <List label="پنجره‌ها">
-                {k.dialogs.slice(0, 8).map((d) => (
+                {k.dialogs.map((d) => (
                   <ListItem key={d.title} title={d.title} description={`${formatNumber(d.opens)} بار باز شد، ${formatNumber(d.completed)} بار به کاری رسید`} />
                 ))}
               </List>

@@ -82,8 +82,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     return (
       <div className="flex flex-col gap-stack-sm" data-testid="inspector-multi">
         <h3 className="title-3 text-text-default">{formatNumber(p.selection.length)} مورد انتخاب شده</h3>
-        <ul className="flex flex-col gap-stack-xs">{p.selection.slice(0, 8).map((id) => <li key={id}><button type="button" className="body-sm text-start text-text-default underline-offset-2 hover:underline" onClick={() => p.onSelect(id)}>{titleOf(id)}</button></li>)}</ul>
-        {p.selection.length > 8 && <p className="body-sm text-text-subtle">و {formatNumber(p.selection.length - 8)} مورد دیگر</p>}
+        <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto overscroll-contain">{p.selection.map((id) => <li key={id}><button type="button" className="body-sm text-start text-text-default underline-offset-2 hover:underline" onClick={() => p.onSelect(id)}>{titleOf(id)}</button></li>)}</ul>
         <div className="flex flex-wrap gap-inline-xs">
           {p.onMakeSection && <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={p.onMakeSection}>ساخت بخش</Button>}
           <Button size="sm" variant="ghost" onClick={p.onClear}>پاک کردن انتخاب</Button>

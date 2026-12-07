@@ -16,8 +16,6 @@ interface Props {
   onOpenObject?: (id: string) => void;
   /** a request lets her add a skipped thing by hand */
   onAdd?: (id: string) => void;
-  /** items shown per skipped reason before «و N مورد دیگر» */
-  shown?: number;
 }
 
 /** the sentence that says what was read */
@@ -29,7 +27,7 @@ export const scopeLine = (s: Explain['scope']): string => (s.whole
  * «چه آمد و چرا / چه نیامد و چرا» — one component for a saved pack and for a request. Built from the same data as the text that
  * is copied (src/core/scopeExplain.ts); nothing here is computed in the view.
  */
-export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, shown = 40 }) => {
+export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd }) => {
   const groups = groupItems(explain.items);
   const left = groupLeft(explain.skipped);
   return (
@@ -62,14 +60,14 @@ export const ScopeExplain: React.FC<Props> = ({ explain, onOpenObject, onAdd, sh
                 <section key={reason} aria-label={LEFT_REASON_FA[reason]} className="flex flex-col gap-stack-xs">
                   <h4 className="label text-text-default">{LEFT_REASON_FA[reason]} <Badge intent="neutral" icon={false}>{formatNumber(list.length)}</Badge></h4>
                   <ul className="flex flex-col gap-stack-xs">
-                    {list.slice(0, shown).map((l) => (
+                    {/* every item (it stopped at 40 with a count that led nowhere); the section is already closed until she opens it */}
+                    {list.map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-inline-sm">
                         <span className="flex min-w-space-0 flex-1 flex-col"><span className="body-sm text-text-default">{l.title}</span><span className="caption text-text-subtle">{l.why}</span></span>
                         {l.canAdd && onAdd && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAdd(l.id)}>افزودن</Button>}
                       </li>
                     ))}
                   </ul>
-                  {list.length > shown && <p className="caption text-text-subtle">و {formatNumber(list.length - shown)} مورد دیگر</p>}
                 </section>
               ))}
             </div>

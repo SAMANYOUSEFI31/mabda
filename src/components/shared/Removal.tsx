@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Names } from './Names';
 import React, { useEffect, useState } from 'react';
 import type { ContextObject } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -101,7 +102,7 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
               {impact.relationships > 0 && <li>{formatNumber(impact.relationships)} رابطه با دانش‌های دیگر برداشته می‌شود.</li>}
               <li>اگر پیش‌نویسی دارد، همراهش می‌رود.</li>
               {impact.pointers.thoughtsAbout + impact.pointers.thoughtsConverted > 0 && <li>{formatNumber(impact.pointers.thoughtsAbout + impact.pointers.thoughtsConverted)} فکر دربارهٔ آن بوده یا به آن تبدیل شده؛ می‌مانند ولی منبعشان «حذف‌شده» نشان داده می‌شود.</li>}
-              {impact.usedIn.length > 0 && <li>در {formatNumber(impact.usedIn.length)} خروجی استفاده شده ({impact.usedIn.slice(0, 3).map((d) => `«${d.title}»`).join('، ')}{impact.usedIn.length > 3 ? ' و …' : ''}). آن خروجی‌ها متن خودشان را نگه می‌دارند و منبعش «حذف‌شده» نشان داده می‌شود.</li>}
+              {impact.usedIn.length > 0 && <li>در {formatNumber(impact.usedIn.length)} خروجی استفاده شده (<Names names={impact.usedIn.map((d) => d.title)} />). آن خروجی‌ها متن خودشان را نگه می‌دارند و منبعش «حذف‌شده» نشان داده می‌شود.</li>}
             </ul>
             {copies && (copies.notes.length + copies.thoughts.length + copies.sessions.length + copies.deliverables.length + copies.files.length) > 0 && (
               <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="جاهای دیگری که همین متن هست" data-testid="purge-copies">

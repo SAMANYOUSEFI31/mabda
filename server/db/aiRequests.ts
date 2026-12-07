@@ -17,6 +17,8 @@ export interface AiRequestOptions {
   facets?: string[];
   tokenBudget?: number;
   extraIds?: string[];
+  /** taken off by hand (core/aiRequest.ts `excludeIds`) */
+  excludeIds?: string[];
   focusObjectId?: string;
   thoughtIds?: string[];
   packId?: string;
@@ -39,7 +41,7 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   const relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildAiRequest({
     kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
-    relationships, now, extraIds: o.extraIds, focusObjectId: o.focusObjectId, packId: o.packId,
+    relationships, now, extraIds: o.extraIds, excludeIds: o.excludeIds, focusObjectId: o.focusObjectId, packId: o.packId,
     reviews: new Set(needsReview(objects, relationships, changes).keys()), // «قدیمی» by the one definition (decisionGraph.ts): never sent as fact
     thoughts: availableThoughts.map(({ id, kind, text, nodeId }) => ({ id, kind, text, nodeId })),
     changes: o.kind === 'change_review' ? changes : undefined,

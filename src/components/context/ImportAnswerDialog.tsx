@@ -21,7 +21,7 @@ import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { composeThought } from '../../core/thoughts';
@@ -44,6 +44,8 @@ const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانه�
 interface Props {
   open: boolean;
   workspaceId: string;
+  /** opened as the next step of a request just copied: the answer is that request's (see `packId`) */
+  initialPackId?: string;
   onClose: () => void;
   nodes?: TreeNode[];
   objects?: ContextObject[];
@@ -99,16 +101,19 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
-const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenAssets }) => {
+const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenAssets }) => {
   const toast = useToast();
   // opened as «افزودن › وارد کردن»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
   useEffect(() => () => markAddSwitchable(false), []);
   const [text, setText] = useState(() => takePendingAddText());
   useEffect(() => () => clearPendingAddText(), []);
-  const [packs, setPacks] = useState<Array<{ id: string; title: string }>>([]);
-  // default is ALWAYS «هیچ‌کدام»: a real answer carries <!-- mabda-pack:... --> and binds itself; an unrelated paste must never attach to yesterday's pack
-  const [packId, setPackId] = useState('');
+  const [packs, setPacks] = useState<Array<{ id: string; title: string; createdAt?: string; replaces?: string }>>([]);
+  // default is «هیچ‌کدام»: a real answer carries <!-- mabda-pack:... --> and binds itself; an unrelated paste must never attach to
+  // yesterday's pack. The one exception is no guess: opened as the next step of a request she just copied (its «وارد کردن متن»,
+  // or the line that waits for its answer), the answer is THAT request's, so it binds even when the other tool dropped the marker
+  // and a «درخواست دوباره» answer still lands on its own output (never a silent twin). Shown in the field, one tap changes it.
+  const [packId, setPackId] = useState(initialPackId ?? '');
   const [busy, setBusy] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
   const [blockErrors, setBlockErrors] = useState<Record<string, string>>({});
@@ -390,7 +395,10 @@ const Importer: React.FC<Props> = ({ workspaceId, onClose, nodes = [], objects =
             </div>
             <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
               {packs.length > 0 && <div className="sm:flex-1">
-                <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)} options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.title }))]} />
+                <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
+                  // said before she splits it: the answer of a «درخواست دوباره» takes the place of its output (not a second one)
+                  hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
+                  options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.createdAt ? `${p.title}، ${formatJalaliDate(p.createdAt)}` : p.title }))]} />
               </div>}
               <div className="flex flex-wrap items-center gap-inline-xs">
                 {res && editingSource && <Button variant="ghost" disabled={busy} onClick={() => setEditingSource(false)}>برگشت به موردها</Button>}
