@@ -10,7 +10,9 @@
  * data stay (docs/later.md «نامزدهای محصول خانواده»), and its gap engine still says what each output needs and lacks.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { placeOf } from '../../core/nodeTree';
+import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
 import { withAssumptions } from '../../core/assumptions';
@@ -19,7 +21,7 @@ import { REQUEST_KINDS } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
 import { dataApi } from '../../services/dataApi';
 import type { GeneratedDeliverable } from '../../types';
-import { Button, EmptyState, PageHead, useToast } from '../../ui';
+import { Button, EmptyState, PageHead, formatNumber, useToast } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 import { PageSuspense, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -27,7 +29,7 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'specs' | 'stale' | 'workspaceContexts'>;
+export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'vf' | 'workspaceContexts'>;
 
 /**
  * The request an output came from, when its record does not keep it (older records, samples): the record is named
@@ -40,9 +42,18 @@ export const requestOf = (d: Pick<GeneratedDeliverable, 'title' | 'source'>): { 
   return { request: label };
 };
 
-export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, specs, stale, workspaceContexts }: AssetsPageProps) {
+export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, vf, workspaceContexts }: AssetsPageProps) {
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
+  const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
+  // the versions she links it to are today's: from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
+  const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
+    const used = ids.map((id) => workspaceContexts.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o)
+      .map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) }));
+    const ok = await persistDeliverable({ ...d, usedContext: used });
+    if (ok) toast.show({ intent: 'success', message: `به ${formatNumber(used.length)} حقیقت وصل شد.` });
+    return ok;
+  };
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
   // «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required gaps of the recipe it was made from (deterministic)
@@ -89,6 +100,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           { label: 'وارد کردن متن', icon: 'FolderInput', onSelect: () => setIsImportOpen(true) },
         ]}
         more={[
+          // a saved pack is a saved request for another tool: the send half of this page's loop, so it lives here (§۷۶)
+          ...(vf.packs ? [{ label: 'بسته‌های دانش', icon: 'Bookmark' as const, onSelect: () => setIsPacksOpen(true) }] : []),
           ...(live.length > 0 ? [{ label: 'دانلود JSON', icon: 'Download' as const, onSelect: exportJson }] : []),
           { label: 'خروجی‌های بایگانی‌شده', icon: 'Archive', onSelect: () => openArchive('outputs') },
         ]}
@@ -105,6 +118,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         changes={data.changes}
         onArchive={handleArchiveDeliverable}
         onDelete={handleDeleteDeliverable}
+        onLinkBasis={setLinking}
         onOpenContextModal={(obj) => { const t = (data.thoughts ?? []).find((x) => x.id === obj.id); if (t) openThinkingSpace(t.nodeId); else openContext(obj); }}
         onExtractKnowledge={handleExtractFromAsset}
         extractingId={extractingAssetId}
@@ -120,6 +134,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           setActiveTab('workstreams');
         }}
       /></PageSuspense>
+      <OutputBasisDialog output={linking} objects={workspaceContexts} nodes={nodes} onClose={() => setLinking(null)} onSave={linkBasis} />
     </div>
   );
 }

@@ -164,6 +164,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               more={homeAll || undefined}
               hasMore={hasDetails}
               notice={inheritNotice}
+              gapsFor={attentionSpec?.title}
             />
           )}
           {/* calm news, below the to-do and OUTSIDE it: it is not a task, so it is not counted in «همه (N)»; three at a time, the rest open in place */}

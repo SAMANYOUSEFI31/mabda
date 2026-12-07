@@ -92,7 +92,7 @@ try {
   await nav('حقیقت');
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByText(/[2۲] پیشنهاد منتظر تأیید توست/).first().waitFor(); // the home says it in one line…
-  await page.getByRole('button', { name: 'مرور کن' }).first().click(); // …and the inbox itself is in «فکر» («منتظر تو»)
+  await page.getByRole('button', { name: 'مرور', exact: true }).first().click(); // …and the inbox itself is in «فکر» («منتظر تو»)
   await page.getByText(/پاسخ چسبانده‌شده/).first().waitFor();
   await shot('4-inbox', true);
 

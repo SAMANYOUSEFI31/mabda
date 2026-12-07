@@ -12,7 +12,7 @@ import { previewLine } from '../../core/knowledgeGuess';
 
 // one icon, one meaning (iconography.md): an output is «Package» (an output is not knowledge, so it never wears a nuqta); a passed «معتبر تا» is «CalendarX». «contradiction» and «review» wear
 // their nuqta instead (below), so their entries here are only the fallbacks a type needs
-const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', thinking: 'MessageCircleQuestion', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
+const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
 const FIRST = 3;
 
@@ -44,6 +44,8 @@ interface Props {
   notice?: React.ReactNode;
   /** whether «جزئیات بیشتر» holds anything no other place shows; without it the toggle is not drawn (it opened an empty box) */
   hasMore?: boolean;
+  /** what the gaps are measured against (the space's template list): the ⓘ names it, never «your outputs», which she may not have */
+  gapsFor?: string;
 }
 
 function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void; also?: { aria: string; onClick: () => void } }) {
@@ -110,7 +112,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true }) => {
+export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, gapsFor }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -179,12 +181,17 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
             </section>
           ) : (
             <>
-              <Section id="home-waiting" title="منتظر تو" info="کارهایی که فقط تو می‌توانی تمامشان کنی، مثل پیشنهادی که تأیید می‌خواهد، یا جمله‌ای که یکی از خط‌های قرمزت را می‌شکند." items={sections.waiting} render={(a) => (
+              {/* §۷۶: the same name, the same set as «فکر › منتظر تو» (decided there); each row opens its own group there */}
+              <Section id="home-waiting" title="منتظر تو" info="تصمیم‌هایی که در «فکر» منتظر توست: پیشنهاد، تغییر، تناقض، حقیقت قدیمی و فرضی که موعدش رسیده." items={sections.waiting} render={(a) => (
                 // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
                 // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
                 <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'review' ? dot('stale') : a.kind === 'proposals' || a.kind === 'drafts' ? dot('proposed') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info="بخش‌هایی که هنوز حقیقتی ندارند ولی خروجی‌هایت به آن‌ها نیاز دارند؛ یک جملهٔ کوتاه کافی است." items={sections.missing} render={(g) => (
+              {/* a truth's dated upkeep: no other list holds it, and each row is done where it opens (the truth, its number, its outcome) */}
+              <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ حقیقت‌هایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
+                <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
+              )} />
+              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `جاهایی که «${gapsFor}» لازم دارد و هنوز حقیقتی ندارند؛ یک جملهٔ کوتاه کافی است.` : 'جاهایی که هنوز حقیقتی ندارند؛ یک جملهٔ کوتاه کافی است.'} items={sections.missing} render={(g) => (
                 // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از حقیقت‌ها`, onClick: () => onHaveGap(g) } : undefined} />
               )} />

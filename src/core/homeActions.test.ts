@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_TOP, gapDraft, homeActions, homeSections } from './homeActions';
+import { HOME_TOP, UPKEEP_KINDS, WAITING_KINDS, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
@@ -62,14 +62,21 @@ test('targets: an output goes to the assets, a decision opens, the rest scroll t
   assert.deepEqual(t.due, { type: 'due' });
 });
 
-test('open questions / decisions written in notes: one calm line, below every engine kind; absent when there are none', () => {
+test('§۷۶: an open question is a thought, never a row of «منتظر تو» (the margin counts it; «فکر» lists it under «فکرهای باز»)', () => {
   assert.equal(homeActions(base()).total, 0);
-  const r = homeActions(base({ openThinking: 3 }));
-  assert.deepEqual(r.top.map((a) => [a.kind, a.target]), [['thinking', { type: 'thinking' }]]);
-  assert.match(r.top[0].text, /۳|3/);
-  const busy = homeActions(base({ openThinking: 1, proposedCount: 2, dueDecisions: 1, expired: [{ id: 'x', title: 'الف' }] }));
+  const busy = homeActions(base({ proposedCount: 2, dueDecisions: 1, expired: [{ id: 'x', title: 'الف' }] }));
   assert.deepEqual(busy.top.map((a) => a.kind), ['proposals', 'expired', 'due']);
-  assert.deepEqual(busy.rest.map((a) => a.kind), ['thinking']);
+  assert.ok(!busy.top.concat(busy.rest).some((a) => (a.kind as string) === 'thinking'));
+});
+
+test('§۷۶: Home «منتظر تو» holds exactly the kinds of «فکر › منتظر تو»; the dated upkeep is its own section', () => {
+  const r = homeSections(base({
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueAssumptions: 1,
+    expired: [{ id: 'x', title: 'الف' }], dueDecisions: 1, monitors: [{ objectId: 'w', title: 'وزن', cadence: 'week', never: false }], unlinked: [{ id: 'm', name: 'پس‌انداز' }],
+  }), []);
+  assert.deepEqual(new Set(r.waiting.map((a) => a.kind)), new Set(WAITING_KINDS));
+  assert.deepEqual(new Set(r.upkeep.map((a) => a.kind)), new Set(UPKEEP_KINDS));
+  assert.ok(WAITING_KINDS.every((k) => !UPKEEP_KINDS.includes(k)), 'one kind, one section');
 });
 
 test('home sections follow patterns.md §۸: waiting, then missing, then out of date; empty only when all three are', () => {
@@ -112,14 +119,15 @@ test('UX-01: both sides of home answer a gap the same way (before: the list unde
   assert.equal(a.content, 'فریلنسرها');
 });
 
-test('«پایش» in «منتظر تو»: one due number is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
+test('«پایش» in «نگه‌داری»: one due number is one quiet sentence with «ثبت عدد» on its truth; an unlinked number asks to be linked; both below the decisions that wait', () => {
   const base = { now: new Date('2026-03-10T08:00:00Z'), stale: [], deliverables: [], contradictions: [], reviews: [], ready: [], proposedCount: 2, dueDecisions: 0 };
   const r = homeSections({ ...base, monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }], unlinked: [{ id: 'm1', name: 'پس‌انداز' }] }, []);
-  assert.deepEqual(r.waiting.map((a) => a.kind), ['proposals', 'monitor', 'unlinked']);
-  const w = r.waiting.find((a) => a.id === 'monitor:w')!;
+  assert.deepEqual(r.waiting.map((a) => a.kind), ['proposals']);
+  assert.deepEqual(r.upkeep.map((a) => a.kind), ['monitor', 'unlinked']);
+  const w = r.upkeep.find((a) => a.id === 'monitor:w')!;
   assert.deepEqual([w.text, w.button, w.target], ['عدد «وزن من» این هفته هنوز ثبت نشده.', 'ثبت عدد', { type: 'object', id: 'w' }]);
-  assert.equal(homeSections({ ...base, monitors: [{ objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }, []).waiting.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
-  assert.deepEqual(r.waiting.at(-1)!.target, { type: 'link-metric', id: 'm1' });
+  assert.equal(homeSections({ ...base, monitors: [{ objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }, []).upkeep.find((a) => a.id === 'monitor:p')!.text, 'برای «پیشرفت پایان‌نامه» هنوز عددی ثبت نشده.');
+  assert.deepEqual(r.upkeep.at(-1)!.target, { type: 'link-metric', id: 'm1' });
 });
 
 test('§۷۴: several due numbers are ONE row that opens their fields together (one row per kind), not a row per truth', () => {
@@ -188,7 +196,7 @@ test('a single review keeps its own sentence; one marked by hand gives its reaso
   assert.equal(one.waiting[0].text, '«تقویم محتوا» یک نگاه می‌خواهد: ظرفیت تیم عوض شد؛ دوباره بررسی شود.');
   assert.deepEqual(one.waiting[0].target, { type: 'object', id: 'o3' });
   const ex = homeSections(base({ expired: [{ id: 'x', title: 'قیمت تابستان' }] }), []);
-  assert.deepEqual(ex.waiting.map((a) => [a.kind, a.target]), [['expired', { type: 'object', id: 'x' }]]);
-  assert.match(ex.waiting[0].text, /اعتبار «قیمت تابستان» گذشته است/);
+  assert.deepEqual(ex.upkeep.map((a) => [a.kind, a.target]), [['expired', { type: 'object', id: 'x' }]]);
+  assert.match(ex.upkeep[0].text, /اعتبار «قیمت تابستان» گذشته است/);
 });
 

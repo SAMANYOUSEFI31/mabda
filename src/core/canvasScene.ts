@@ -138,14 +138,15 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   for (const it of items) if (it.objectId) { const o = byId.get(it.objectId); if (o && (o.status === 'Proposed' || o.status === 'Needs Review')) it.pending = true; }
   const boxes: SceneBox[] = [];
   if (opts.tray) {
-    // what has no place yet: suggestions, things that need a look, and notes holding an open thought — in one column after everything placed
+    // what has no place yet and is NOT truth yet: suggestions and notes holding an open thought (what the tray's own hint says), in
+    // one column after everything placed. A truth that needs a look is truth: it was here by its stored «Needs Review» only, a second
+    // «قدیمی» (§۷۰ has one); it is decided in the list's «منتظر تو», which the canvas names and opens (§۷۶)
     const placedObj = new Set(items.map((i) => i.objectId).filter(Boolean));
     const placedNote = new Set(items.map((i) => i.noteId).filter(Boolean));
     const loose: SceneItem[] = [];
-    const bad = new Set(['Proposed', 'Needs Review']);
     for (const o of input.objects) {
-      if (!bad.has(o.status) || o.sample || placedObj.has(o.id)) continue;
-      if (opts.onlyReview && !input.reviewIds.has(o.id) && o.status !== 'Needs Review') continue;
+      if (o.status !== 'Proposed' || o.sample || placedObj.has(o.id)) continue;
+      if (opts.onlyReview && !input.reviewIds.has(o.id)) continue;
       loose.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: 0, y: 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, pending: true, unplaced: true, ...badges(o, input.reviewIds.has(o.id), now) });
     }
     const placedNoteIds = new Set(input.canvas.free.filter((i) => i.itemRef.startsWith('note:')).map((i) => i.itemRef.slice(5)));

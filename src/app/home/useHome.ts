@@ -12,7 +12,6 @@ import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
-import { spaceCounter } from '../../core/thinkingSpace';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
 import { setPendingMonitorLink } from '../../components/metrics/Monitor';
@@ -56,8 +55,6 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
     dueDecisions: dueDecisions.length,
     dueAssumptions: dueAssumptions.length,
-    // the thinking space's own count, so the line says what «باز کردن» lists (it counted resolved ones too: `thinking` holds all)
-    openThinking: (() => { const c = spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })(); return c.question + c.open_decision; })(),
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: unlinkedMetrics(data?.metrics ?? []).map((m) => ({ id: m.id, name: m.name })),
@@ -104,9 +101,8 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     else if (t.type === 'contradictions') openThinkingSpace(undefined, ['waiting']);
     else if (t.type === 'reviews') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); }
     else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); }
-    // the list she lands on holds what the line counted: «N سؤال یا تصمیم باز» opens those two kinds; «N تغییر» and «N فرض
-    // موعد بازبینی دارد» what waits for her (a due assumption is reviewed in «منتظر تو»)
-    else if (t.type === 'thinking') { openThinkingSpace(undefined, a.kind === 'drafts' || a.kind === 'due-assumptions' ? ['waiting'] : ['question', 'open_decision']); if (a.kind === 'drafts') revealWhenThere('thinking-drafts'); else if (a.kind === 'due-assumptions') revealWhenThere('thinking-due'); }
+    // «N تغییر» and «N فرض موعد بازبینی دارد» land on their group of «منتظر تو» in «فکر» (the same set, §۷۶)
+    else if (t.type === 'thinking') { openThinkingSpace(undefined, ['waiting']); revealWhenThere(a.kind === 'drafts' ? 'thinking-drafts' : 'thinking-due'); }
     // «N تصمیم موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (DueItems)
     else reveal('due-items');
   };
