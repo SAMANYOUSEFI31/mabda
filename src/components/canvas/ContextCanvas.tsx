@@ -502,7 +502,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     { label: 'بردن به چپ', icon: 'ChevronLeft' as const, onSelect: () => moveFrame(f, -160, 0) },
     { label: 'بردن به بالا', icon: 'ChevronUp' as const, onSelect: () => moveFrame(f, 0, -120) },
     { label: 'بردن به پایین', icon: 'ChevronDown' as const, onSelect: () => moveFrame(f, 0, 120) },
-    ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).slice(0, 8).map((o) => ({ label: `گذاشتن کنار «${o.label}»`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),
+    ...(frames.length > 1 ? [{ divider: true } as const, ...frames.filter((o) => o.nodeId !== f.nodeId).map((o) => ({ label: `گذاشتن کنار «${o.label}»`, icon: 'ChevronDown' as const, onSelect: () => { const d = beside(f, o); moveFrame(f, d.dx, d.dy); } }))] : []),
   ];
   /** a card or thought dropped into another section's frame (or moved by the menu) changes ITS section; clear message, Undo */
   const changeSection = async (item: SceneItem, nodeId: string, at?: { x: number; y: number }) => {
@@ -534,7 +534,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     // folded like every other search (ي/ك, digits, half-space): «۲۰» finds «20»
     const q = persianFold(query.trim());
     if (!q) return [];
-    return scene.items.filter((i) => persianFold(i.label).includes(q) || persianFold(i.summary ?? '').includes(q)).slice(0, 8);
+    // every match (it was the first eight); the list scrolls in its own box
+    return scene.items.filter((i) => persianFold(i.label).includes(q) || persianFold(i.summary ?? '').includes(q));
   }, [query, scene.items]);
 
   // ── history ──
@@ -952,7 +953,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <span className={ownRow ? 'relative block w-full' : 'relative'}>
       <TextField id="canvas-search" size="md" iconStart="Search" aria-label="جستجوی کارت" placeholder="جستجوی کارت" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && results[0]) { goTo(results[0].id); setQuery(''); setSearchOpen(false); } }} className={ownRow ? 'w-full' : 'w-space-40'} autoFocus={ownRow} />
       {results.length > 0 && (
-        <ul role="listbox" aria-label="نتیجهٔ جستجو" className={`absolute top-full z-dropdown mt-stack-xs flex flex-col rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised ${ownRow ? 'w-full' : 'min-w-overlay-xs'}`}>
+        <ul role="listbox" aria-label="نتیجهٔ جستجو" className={`absolute top-full z-dropdown mt-stack-xs flex max-h-overlay-xs flex-col overflow-y-auto overscroll-contain rounded-control border border-border-default bg-surface-overlay p-inset-xs shadow-raised ${ownRow ? 'w-full' : 'min-w-overlay-xs'}`}>
           {results.map((r) => <li key={r.id} role="presentation"><button type="button" role="option" aria-selected="false" className="body-sm w-full rounded-control-sm px-inset-sm py-inset-xs text-start text-text-default hover:bg-bg-neutral-subtle" onClick={() => { goTo(r.id); setQuery(''); setSearchOpen(false); }}>{r.label}</button></li>)}
         </ul>
       )}
@@ -1352,7 +1353,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           <div className="flex flex-col gap-stack-sm">
             <TextField label="نام بخش" required autoFocus value={fromItems.label} onChange={(e) => setFromItems({ ...fromItems, label: e.target.value })} />
             <NodePickerField label="زیر کدام بخش" nodes={p.nodes} value={fromItems.parentId} onChange={(v) => setFromItems({ ...fromItems, parentId: v })} extra={[{ value: '', label: 'بخش اصلی تازه' }]} />
-            <ul className="body-sm flex flex-col gap-stack-xs text-text-subtle" aria-label="موارد انتخاب‌شده">{picked.slice(0, 6).map((i) => <li key={i.id}>{i.label}</li>)}{picked.length > 6 && <li>و {formatNumber(picked.length - 6)} مورد دیگر</li>}</ul>
+            <ul className="body-sm flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto overscroll-contain text-text-subtle" aria-label="موارد انتخاب‌شده">{picked.map((i) => <li key={i.id}>{i.label}</li>)}</ul>
           </div>
         )}
       </Dialog>

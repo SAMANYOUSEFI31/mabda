@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Names } from '../shared/Names';
 import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
@@ -189,7 +190,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         )}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: {missing.slice(0, 3).map((m) => `«${m}»`).join('، ')}{missing.length > 3 ? ` و ${formatNumber(missing.length - 3)} مورد دیگر` : ''}.
+            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: <Names names={missing} />.
           </p>
         )}
         {traceOpen && (

@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Names } from '../shared/Names';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
@@ -680,7 +681,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">
           <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی دانش هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
           {facets.length > 0 && <div className="flex flex-wrap gap-inline-xs">{facets.map((f) => <Button personal key={f} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`حذف بُعد ${f}`} onClick={() => setFacets((l) => l.filter((x) => x !== f))}>{f}</Button>)}</div>}
-          {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).slice(0, 8).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
+          {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
         </div>
         {canMonitor && <MonitorFields value={monitor} onChange={setMonitor} existing={!!currentMonitor} unlinked={currentMonitor ? [] : linkable} />}
         {type === 'Decision' && (
@@ -746,7 +747,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           return (
             <section className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" aria-label="فکرهای باز دربارهٔ این" data-testid="thoughts-about">
               <h4 className="label text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
-              <ul className="flex flex-col gap-stack-xs">{about.slice(0, 5).map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
+              <ul className="flex flex-col gap-stack-xs">{about.map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
               {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در «فکر»</Button></div>}
             </section>
           );
@@ -772,11 +773,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {isEditing && object && (() => {
               const r = indirectReach(object.id, allObjects, relationships);
               if (!r.upstream.length && !r.downstream.length) return null;
-              const names = (ids: string[]) => `${ids.slice(0, 3).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')}${ids.length > 3 ? ` و ${formatNumber(ids.length - 3)} مورد دیگر` : ''}`;
+              const names = (ids: string[]) => <Names names={ids.map((x) => titleOf?.(x) ?? x)} />;
               return (
                 <p className="body-sm text-text-subtle" data-testid="indirect-reach">
-                  {r.upstream.length ? `غیرمستقیم هم از ${names(r.upstream)} اثر می‌پذیرد. ` : ''}
-                  {r.downstream.length ? `غیرمستقیم روی ${names(r.downstream)} هم اثر می‌گذارد.` : ''}
+                  {r.upstream.length ? <>غیرمستقیم هم از {names(r.upstream)} اثر می‌پذیرد. </> : ''}
+                  {r.downstream.length ? <>غیرمستقیم روی {names(r.downstream)} هم اثر می‌گذارد.</> : ''}
                 </p>
               );
             })()}

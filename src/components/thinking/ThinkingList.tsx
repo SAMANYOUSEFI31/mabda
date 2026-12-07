@@ -125,8 +125,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
               {!done && it.kind === 'open_decision' && (optionTitles?.(it).length ?? 0) > 0 && (
                 <ul className="flex flex-col gap-stack-xs" aria-label="گزینه‌ها">
-                  {optionTitles!(it).slice(0, 4).map((t, i) => <li key={i} className="body-sm flex items-start gap-inline-xs text-text-default"><span aria-hidden className="text-text-subtle">–</span><span className="line-clamp-1">{t}</span></li>)}
-                  {optionTitles!(it).length > 4 && <li className="caption text-text-subtle">و {formatNumber(optionTitles!(it).length - 4)} گزینهٔ دیگر</li>}
+                  {optionTitles!(it).map((t, i) => <li key={i} className="body-sm flex items-start gap-inline-xs text-text-default"><span aria-hidden className="text-text-subtle">–</span><span className="line-clamp-1">{t}</span></li>)}
                 </ul>
               )}
               {it.sourceState === 'line_deleted' && <Badge intent="neutral" icon="Info">خط از یادداشت حذف شد؛ فکر می‌ماند</Badge>}

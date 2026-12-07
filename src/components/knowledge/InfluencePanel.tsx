@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Names } from '../shared/Names';
 import React from 'react';
 import { labelOf } from '../../core/nodeTree';
 import { ClosedSection } from '../shared/ClosedSection';
@@ -73,7 +74,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
   }
   const scopeText = shapes.scope.kind === 'global'
     ? 'در همهٔ بخش‌ها اثر دارد'
-    : shapes.scope.nodeIds.length === 1 ? `فقط در «${label(shapes.scope.nodeIds[0])}»` : `در ${formatNumber(shapes.scope.nodeIds.length)} بخش: ${shapes.scope.nodeIds.slice(0, 4).map(label).join('، ')}${shapes.scope.nodeIds.length > 4 ? '…' : ''}`;
+    : shapes.scope.nodeIds.length === 1 ? `فقط در «${label(shapes.scope.nodeIds[0])}»` : <>در {formatNumber(shapes.scope.nodeIds.length)} بخش: <Names names={shapes.scope.nodeIds.map(label)} quote={false} first={4} /></>;
   return (
     <div className="flex flex-col gap-stack-lg" role="region" aria-label="اثرگذاران و اثرپذیران">
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرگذاران">
@@ -99,7 +100,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرپذیران">
         <div className="flex flex-col gap-stack-xs">
           <h3 className="title-3 text-text-default">چه چیزی از این اثر می‌گیرد؟</h3>
-          <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? ` (به‌جز ${shapes.scope.exceptNodeIds.slice(0, 3).map(label).join('، ')}${shapes.scope.exceptNodeIds.length > 3 ? '…' : ''} که این‌جا به کار نمی‌رود)` : ''}</p>
+          <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? <> (به‌جز <Names names={shapes.scope.exceptNodeIds.map(label)} quote={false} /> که این‌جا به کار نمی‌رود)</> : ''}</p>
         </div>
         <Group title="تصمیم‌هایی که به آن بسته‌اند" empty="چیزی به آن بسته نیست." count={shapes.dependents.length}>
           {shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}

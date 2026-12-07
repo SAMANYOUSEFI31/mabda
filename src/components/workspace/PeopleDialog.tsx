@@ -4,7 +4,7 @@
  */
 import { OWNER_NOTICE_VERSION } from '../../core/ownerNotice';
 import React, { useEffect, useState } from 'react';
-import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, Menu, PageSkeleton, TextField, formatJalaliDateTime, toFaDigits } from '../../ui';
+import { Alert, Button, Dialog, EmptyState, ErrorState, List, ListItem, Menu, PageSkeleton, TextField, formatJalaliDateTime, formatNumber, toFaDigits } from '../../ui';
 import { ownerApi } from '../../services/dataApi';
 import { TestDataSection } from './TestDataSection';
 import type { ErrorReportInfo, PersonInfo, TesterGroup } from '../../services/dataApi';
@@ -20,6 +20,8 @@ const whoLine = (p: PersonInfo) => [p.phone ? `\u2066${toFaDigits(p.phone)}\u206
 export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
   const [people, setPeople] = useState<PersonInfo[] | null>(null);
   const [errors, setErrors] = useState<ErrorReportInfo[]>([]);
+  /** the newest first, thirty at a time, each step one tap (it stopped at thirty with no way to the rest) */
+  const [errorsShown, setErrorsShown] = useState(30);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -111,11 +113,12 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
           </div>
           {!errors.length ? <p className="body-sm text-text-subtle">خطایی گزارش نشده است.</p> : (
             <List label="خطاهای گزارش‌شده">
-              {errors.slice(0, 30).map((e) => (
+              {errors.slice(0, errorsShown).map((e) => (
                 <ListItem key={e.id} title={<span dir="ltr">{e.name}: {e.message || '—'}</span>} description={`${formatJalaliDateTime(e.createdAt)}، ${e.source === 'server' ? 'سرور' : 'دستگاه'}، ${people?.find((p) => p.id === e.userId)?.name ?? (e.userId === 'owner' ? 'خودت' : 'نامعلوم')}${e.path ? `، ${e.path}` : ''}`} />
               ))}
             </List>
           )}
+          {errors.length > errorsShown && <div><Button size="sm" variant="ghost" onClick={() => setErrorsShown((n) => n + 30)}>نمایش بیشتر ({formatNumber(Math.min(30, errors.length - errorsShown))} از {formatNumber(errors.length - errorsShown)})</Button></div>}
         </section>
 
         <TestDataSection open={open} refreshKey={kpiVersion} />
