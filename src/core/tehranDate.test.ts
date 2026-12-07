@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { daysBetween, jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
 import { isExpired } from './validity';
 import { assumptionsDue } from './assumptions';
-import { customRange, presetMoments, truthAt } from './truthCompare';
+import { compareRangeFor, customRange, presetMoments, truthAt } from './truthCompare';
 import type { ContextChange, ContextObject } from '../types';
 
 // 00:30 on 25 Aban 1405 (16 Nov 2026) in Tehran is still 15 Nov in UTC
@@ -54,3 +54,14 @@ test('CORE-03: «از اول ماه» is the first of the Jalali month in Tehran
   assert.equal(presetMoments(now).startOfMonth, tehranDayStart('2026-10-23'));
 });
 
+
+test('§۷۹ compare opened from a change she sees: the smallest range that holds it, never an empty «۷ روز اخیر»', () => {
+  const now = new Date('2026-12-07T12:00:00Z'); // 16 Azar 1405
+  assert.deepEqual(compareRangeFor('2026-12-05T10:00:00Z', now), { mode: 'week' });
+  assert.deepEqual(compareRangeFor('2026-11-23T10:00:00Z', now), { mode: 'month' }); // 2 Azar: this Jalali month, older than 7 days
+  assert.deepEqual(compareRangeFor('2026-11-04T10:00:00Z', now), { mode: 'custom', from: '2026-11-04' }); // 13 Aban
+  // the day is Tehran's: 23:00 UTC on the 3rd is already the 4th there
+  assert.deepEqual(compareRangeFor('2026-11-03T23:00:00Z', now), { mode: 'custom', from: '2026-11-04' });
+  const r = customRange('2026-11-04', '2026-12-07');
+  assert.ok('2026-11-04T10:00:00Z' >= r.a, 'the change itself is inside the range');
+});

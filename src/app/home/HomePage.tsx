@@ -13,6 +13,7 @@ import { requestAdd } from '../../core/addRequest';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
+import { compareRangeFor } from '../../core/truthCompare';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useState } from 'react';
 import { spaceTally } from '../../core/spaceTally';
@@ -63,8 +64,12 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
       <AttentionPanel heading={false} waiting={vf.waitingDecisions ? waiting : { ready: [], blocked: [], concurrent: [] }} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} />
     </div>
   );
-  // «مقایسهٔ حقیقت» sits under «آخرین تغییرها», the list it continues (as «همهٔ فکرها» under «آخرین فکرها»), not alone in the title's «⋯»
-  const compare = workspaceContexts.length > 0 ? () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) : undefined;
+  // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
+  // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions.md §۴۹)
+  const recent = (data?.changes ?? []).slice().sort((a, b) => b.at.localeCompare(a.at)).filter((c, i, all) => workspaceContexts.some((o) => o.id === c.objectId) && all.findIndex((x) => x.objectId === c.objectId) === i).slice(0, 3).map((c) => ({ id: c.id, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
+  // «مقایسهٔ حقیقت» sits under «آخرین تغییرها», the list it continues (as «همهٔ فکرها» under «آخرین فکرها»), not alone in the title's
+  // «⋯»; it opens on a range that holds every change shown there (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹)
+  const compare = workspaceContexts.length > 0 && recent.length > 0 ? () => setCompare({ ...compareRangeFor(recent[recent.length - 1].at, new Date()), scopeNodeId: focusNodeId ?? undefined }) : undefined;
   return (
         <div className="mb-page-frame space-y-stack-lg">
           <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
@@ -126,9 +131,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                 return newest ? { count: list.length, onOpen: () => { setActiveTab('context'); setContextViewMode('doc'); setFocusNotes({ nodeId: newest.nodeId, n: Date.now() }); revealWhenThere(`node-${newest.nodeId}`); } } : undefined;
               })()}
               onOpenThinking={() => openThinkingSpace()}
-              // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
-              // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions.md §۴۹)
-              recent={(data?.changes ?? []).slice().sort((a, b) => b.at.localeCompare(a.at)).filter((c, i, all) => workspaceContexts.some((o) => o.id === c.objectId) && all.findIndex((x) => x.objectId === c.objectId) === i).slice(0, 3).map((c) => ({ id: c.id, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }))}
+              recent={recent}
               allOpen={homeAllOpen}
               // the details are wide, so they open after the list AND its margin; when the margin runs longer, bring their top into
               // view so opening never looks like nothing happened (§۴۴). Reduced motion: an instant jump
