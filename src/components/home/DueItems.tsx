@@ -25,10 +25,12 @@ interface Props {
   onTooEarly?: (id: string) => Promise<void | boolean>;
   /** expectation of a metric, read against the numbers (decisions that carry one get the three-button verdict) */
   expectations?: ExpectationRow[];
+  /** the group's own heading; off where a dialog's title already says it */
+  heading?: boolean;
 }
 
 /** What has come due: assumptions to look at again, and decisions that ask «نتیجه چه شد؟». Derived from dates — nothing notifies anyone. */
-export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [] }) => {
+export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [], heading = true }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
@@ -53,7 +55,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
       )}
       {decisions.length > 0 && (
         <div className="flex flex-col gap-stack-sm">
-          <h3 className="label text-text-default">تصمیم‌هایی که وقت نگاه به عقب‌شان رسیده</h3>
+          {heading && <h3 className="label text-text-default">تصمیم‌هایی که وقت نگاه به عقب‌شان رسیده</h3>}
           {decisions.map((o) => {
             const ex = expectations.find((e) => e.decision.id === o.id);
             const suggested = ex ? suggestVerdict(ex.reading) : null;

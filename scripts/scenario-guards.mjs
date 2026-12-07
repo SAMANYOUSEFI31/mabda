@@ -72,7 +72,7 @@ try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
-  step('§۵۳ ۳ · Home: «جزئیات بیشتر» is the last thing; what it opens starts under it; nothing above it moves');
+  step('§۵۳ ۳ · Home: its one disclosure («تصمیم‌های منتظر») is the last thing; what it opens starts under it; nothing above it moves');
   for (const width of [390, 768, 1280]) {
     const { ctx, page } = await open(width);
     await sample(page);

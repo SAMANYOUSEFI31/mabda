@@ -83,7 +83,7 @@ try {
     await page.keyboard.press('Escape');
 
     step(`[${width}] a due decision: judged with one of three buttons`);
-    // «N تصمیم موعد بازبینی دارد» → its list is on Home (DueItems under «جزئیات بیشتر»); the weekly review that also held it is gone (§۷۴)
+    // «N تصمیم موعد بازبینی دارد» → its row opens «بازبینی تصمیم‌ها» (DueItems in a dialog, §۷۹); the weekly review that also held it is gone (§۷۴)
     const more = page.getByRole('button', { name: /مورد دیگر/ }).first(); if (await more.count()) await more.click();
     await page.locator('li', { hasText: /تصمیم موعد بازبینی دارد/ }).getByRole('button', { name: 'باز کردن' }).first().click();
     const due = page.locator('#due-items');

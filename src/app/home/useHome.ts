@@ -29,7 +29,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setHomeAllOpen, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -65,6 +65,8 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
   const [monitorsOpen, setMonitorsOpen] = useState(false);
+  /** «نتیجه چه شد؟» of the decisions whose look-back date came: opened by its own «نگه‌داری» row, like «ثبت عددها» */
+  const [dueOpen, setDueOpen] = useState(false);
   /** a NEW truth named after the number, carrying its history; she writes what is true and saves (Mabda never writes it for her) */
   const newLinkedTruth = (metricId: string) => {
     const m = (data?.metrics ?? []).find((x) => x.id === metricId);
@@ -87,7 +89,6 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   };
   const handleHomeAct = (a: HomeAction) => {
     track('action.home-todo');
-    const reveal = (id: string) => { setHomeAllOpen(true); revealWhenThere(id); };
     const t = a.target;
     if (t.type === 'asset') { setActiveTab('assets'); setFocusAsset({ id: t.id, n: Date.now() }); }
     else if (t.type === 'object') { const o = workspaceContexts.find((x) => x.id === t.id); if (o) openContext(o); }
@@ -103,8 +104,9 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); }
     // «N تغییر» and «N فرض موعد بازبینی دارد» land on their group of «منتظر تو» in «فکر» (the same set, §۷۶)
     else if (t.type === 'thinking') { openThinkingSpace(undefined, ['waiting']); revealWhenThere(a.kind === 'drafts' ? 'thinking-drafts' : 'thinking-due'); }
-    // «N تصمیم موعد بازبینی دارد»: a decision's «نتیجه چه شد؟» is only on Home (DueItems)
-    else reveal('due-items');
+    // «N تصمیم موعد بازبینی دارد»: its «نتیجه چه شد؟» opens from the row itself, as every other «نگه‌داری» row does (2026-12-07: it
+    // opened «جزئیات بیشتر» and scrolled to the page's end, the one row that sent her away from where she tapped)
+    else setDueOpen(true);
   };
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];
@@ -139,5 +141,5 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     },
     expectations: expRows,
   };
-  return { vf, homePlan, homeView, handleHomeAct, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, newLinkedTruth, linkToTruth };
+  return { vf, homePlan, homeView, handleHomeAct, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, dueOpen, setDueOpen, newLinkedTruth, linkToTruth };
 }

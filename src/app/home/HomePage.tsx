@@ -7,14 +7,12 @@
 
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { AttentionPanel, hasDecisionOrder } from '../../components/home/AttentionPanel';
-import { DueItems } from '../../components/home/DueItems';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
 import { requestAdd } from '../../core/addRequest';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
-import { recentSince } from '../../core/changeDigest';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useState } from 'react';
 import { spaceTally } from '../../core/spaceTally';
@@ -23,20 +21,17 @@ import { conflictPartners } from '../../core/displayState';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
-import { Button, Card, EmptyState, IconButton, Menu, PageHead } from '../../ui';
+import { Button, EmptyState, PageHead } from '../../ui';
 import { prefersReducedMotion } from '../../ui/motion';
-import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
 
-/** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
-const ChangesPanel = lazyNamed(() => import('../../components/knowledge/ChangesPanel'), 'ChangesPanel');
 
-export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'changesOpen' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'dueDecisions' | 'dueProps' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setChangesOpen' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'wid' | 'workspaceContexts'>;
+export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'wid' | 'workspaceContexts'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, changesOpen, contradictions, currentWorkspace, data, deliverables, dueDecisions, dueProps,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setChangesOpen, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, thinking,  vf, waiting, waitingOrdered, wid, workspaceContexts }: HomePageProps) {
+export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, contradictions, currentWorkspace, data, deliverables,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, thinking,  vf, waiting, waitingOrdered, wid, workspaceContexts }: HomePageProps) {
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
@@ -56,34 +51,20 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => { setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
-  // «جزئیات بیشتر» opens right under itself, at the page's width (proximity, decisions.md §۴۴); before the first step there is no to-do
-  // «جزئیات بیشتر» exists only when it holds something no other place shows: the order of decisions, a decision's «نتیجه چه شد؟», or
-  // the last week's changes. It opened onto an empty box («سؤال باز یا خروجیِ نیازمند نگاه نداری») whenever all was in order
   const [haveGap, setHaveGap] = useState<{ key: string; label: string; nodeId: string } | null>(null);
-  const weekFrom = recentSince();
-  const hasRecentChanges = (data?.changes ?? []).some((c) => c.at >= weekFrom);
-  const hasDetails = (vf.waitingDecisions && hasDecisionOrder(waiting, flips)) || dueDecisions.length > 0 || hasRecentChanges;
+  // the ORDER of the decisions that wait (what rests on what) and the decisions that keep changing: the one thing on Home that is an
+  // analysis, not a step, so it waits behind a disclosure named for what it holds, at the page's end, opening right under itself
+  // (§۴۴). It used to be «جزئیات بیشتر», a drawer that also held the due decisions (now opened by their own «نگه‌داری» row) and a
+  // second disclosure, «تغییرهای ۷ روز اخیر», that opened below the card under it and repeated «آخرین تغییرها» (decisions.md §۷۹)
+  const order = vf.waitingDecisions && hasDecisionOrder(waiting, []);
+  const hasDetails = order || flips.length > 0;
   const homeAll = homeAllOpen && hasDetails && (
-            <div id="home-all" className="mb-appear flex flex-col gap-stack-lg">
-          {/* the order of what waits (what rests on what): the one thing in the details no other place shows */}
-          {vf.waitingDecisions && <AttentionPanel waiting={waiting} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} />}
-          {hasRecentChanges && <div><Button variant="ghost" size="sm" className="-ms-inset-md" iconStart="History" aria-expanded={changesOpen} onClick={() => { const opening = !changesOpen; setChangesOpen(opening); if (opening) setTimeout(() => document.getElementById('changes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}>تغییرهای ۷ روز اخیر</Button></div>}
-
-          {/* «انتظار در برابر نتیجه» is not counted on Home (owner decision, docs/ux/decisions.md §۴۲): a verdict that is due waits in
-              «منتظر تو» (the due items below), and each expectation is read on its monitored truth */}
-
-          {/* «نتیجه چه شد؟»: a decision whose look-back date has come has no other place than here (a due ASSUMPTION waits in «فکر»,
-              with the proposals, the contradictions and the open questions: one thing, one place; Home only points there) */}
-          {dueDecisions.length > 0 && (
-            <Card panel className="flex flex-col gap-stack-md" aria-label="سررسیدها">
-              <DueItems {...dueProps} assumptions={[]} />
-            </Card>
-          )}
-
-          {changesOpen && <Deferred when={changesOpen}><ChangesPanel onCompare={() => setCompare({ mode: 'week' })} open={changesOpen} onToggle={() => setChangesOpen((v) => !v)} changes={data?.changes ?? []} objects={workspaceContexts} relationships={data?.relationships ?? []} deliverables={deliverables} nodes={nodes} onOpenAssets={() => setActiveTab('assets')} /></Deferred>}
-
-            </div>
-          );
+    <div id="home-all" className="mb-appear flex flex-col gap-stack-lg">
+      <AttentionPanel heading={false} waiting={vf.waitingDecisions ? waiting : { ready: [], blocked: [], concurrent: [] }} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} />
+    </div>
+  );
+  // «مقایسهٔ حقیقت» sits under «آخرین تغییرها», the list it continues (as «همهٔ فکرها» under «آخرین فکرها»), not alone in the title's «⋯»
+  const compare = workspaceContexts.length > 0 ? () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) : undefined;
   return (
         <div className="mb-page-frame space-y-stack-lg">
           <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
@@ -92,11 +73,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               (decisions.md §۴, §۲۶: grouped by job). PageHead puts all of it in the title's «⋯» on a phone */}
           <PageHead
             title="خانه" context={currentWorkspace.name}
-            moreLabel="بیشتر"
             actions={started ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
-            more={workspaceContexts.length > 0 ? [
-              { label: 'مقایسهٔ حقیقت', icon: 'GitCompareArrows' as const, onSelect: () => setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }) },
-            ] : []}
           />
           {pendingExternalWorkspace?.wid === wid && <PendingAnswer onImport={() => { setImportPackId(pendingExternalWorkspace.packId ?? null); setPendingExternalWorkspace(null); setIsImportOpen(true); }} onDismiss={() => setPendingExternalWorkspace(null)} />}
           {!started && (() => {
@@ -158,6 +135,8 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               onToggleAll={() => setHomeAllOpen((v) => { if (!v) setTimeout(() => document.getElementById('home-all')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 60); return !v; })}
               more={homeAll || undefined}
               hasMore={hasDetails}
+              onlyFlips={!order}
+              onCompare={compare}
               notice={inheritNotice}
               gapsFor={attentionSpec?.title}
             />

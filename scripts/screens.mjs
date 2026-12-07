@@ -420,8 +420,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   // «درخواست برای ابزار دیگر» on the showcase: «ممیزی» + one line, scoped to the whole tree (the preview is the exact text that is copied)
   await goTab(TABS[0]);
   await shoot('home-demo');
-  await page.locator('button[aria-controls="home-all"]').click(); await page.waitForTimeout(250); await shoot('home-all');
-  await page.locator('button[aria-controls="home-all"]').click();
+  if (await page.locator('button[aria-controls="home-all"]').count()) { await page.locator('button[aria-controls="home-all"]').click(); await page.waitForTimeout(250); await shoot('home-all'); await page.locator('button[aria-controls="home-all"]').click(); }
   { const b = page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر', exact: true }).first(); if (await b.isVisible().catch(() => false)) await b.click(); else { await page.getByRole('main').getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'درخواست برای ابزار دیگر' }).click(); } } // a page's own steps are in its «⋯» where the head is narrow (PageHead)
   await page.getByRole('dialog').getByRole('radio', { name: 'ممیزی' }).click();
   await page.locator('#ai-request-line').fill('طرح تخفیف پاییز با خط قرمزهای ما جور است؟');
