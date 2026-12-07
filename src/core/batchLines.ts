@@ -1,7 +1,7 @@
 /**
  * The one rule behind «چند فکر» and «چند دانش با هم»: a pasted or typed text is a list where each non-empty line is ONE item,
  * unless the line is INDENTED (two or more spaces, or a tab) — then it continues the item above it. Enter makes the next item,
- * Shift+Enter (or the «خط تازه» button, which a phone needs) makes an indented line in the same item, «به قبلی بچسبان» indents a
+ * Shift+Enter (or the «خط تازه» button, which a phone needs) makes an indented line in the same item, «چسباندن به قبلی» indents a
  * pasted line, «جدا کن» removes the indent. Pure.
  */
 
@@ -45,7 +45,7 @@ export function insertSoftBreak(value: string, start: number, end = start): { va
   return { value: value.slice(0, start) + ins + value.slice(end), caret: start + ins.length };
 }
 
-/** «به قبلی بچسبان»: indent source line `index` so it continues the item above */
+/** «چسباندن به قبلی»: indent source line `index` so it continues the item above */
 export function joinToPrevious(text: string, index: number): string {
   const lines = text.replace(/\r/g, '').split('\n');
   if (index <= 0 || index >= lines.length || !lines[index].trim() || isContinuation(lines[index])) return text;

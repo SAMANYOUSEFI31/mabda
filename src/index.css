@@ -133,10 +133,10 @@ section[data-reading] { border-inline-start-color: var(--icon-subtle); }
 /* a menu with many items (the tree's sections) scrolls instead of running off the screen */
 .scroll-menu .mb-menu { max-block-size: 50dvh; overflow-y: auto; }
 
-/* a note line: its «علامت بزن» button shows on hover / focus (and stays reachable by long-press on touch) */
+/* a note line: its «علامت‌گذاری» button shows on hover / focus (and stays reachable by long-press on touch) */
 .note-line .note-mark { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
 .note-line:hover .note-mark, .note-line:focus-within .note-mark, .note-line .note-mark[aria-expanded='true'] { opacity: 1; }
-/* touch: nothing is hover-only — the «علامت بزن» button is always visible and tappable (long-press stays as a shortcut) */
+/* touch: nothing is hover-only — the «علامت‌گذاری» button is always visible and tappable (long-press stays as a shortcut) */
 @media (hover: none) { .note-line .note-mark { opacity: 1; } }
 
 /* entering a section: a short slide that follows the reading direction (RTL: deeper = from the start side) */

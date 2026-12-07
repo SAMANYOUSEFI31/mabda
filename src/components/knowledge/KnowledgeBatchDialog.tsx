@@ -68,7 +68,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                   <IconButton icon="X" label={`برداشتن «${l.title}»`} onClick={() => setDropped((d) => new Set(d).add(l.id))} />
                 </div>
                 <div className="flex flex-wrap gap-inline-xs">
-                  {mode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>به قبلی بچسبان</Button>}
+                  {mode === 'line' && l.id > 0 && <Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => onText(joinToPrevious(text, l.id))}>چسباندن به قبلی</Button>}
                   {mode === 'line' && l.rest.length > 0 && canSplit(text, l.rest[l.rest.length - 1]) && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
                 </div>
                 <SegmentedControl label="نوع" value={kind[l.id] ?? l.type} onChange={(v) => setKind((m) => ({ ...m, [l.id]: v as ContextType }))} items={TYPES.map((t) => ({ id: t, label: TYPE_CHIP_FA[t] }))} />

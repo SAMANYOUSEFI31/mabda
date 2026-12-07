@@ -103,7 +103,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
       <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} side size="md" title="فیلترها"
         footer={<>
           <Button variant="secondary" onClick={() => setFiltersOpen(false)}>{`نمایش ${formatNumber(filteredObjects.length)} مورد`}</Button>
-          {activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+          {activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک کردن فیلترها</Button>}
         </>}>
         <div className="flex flex-col gap-stack-md">
         <Select
@@ -163,7 +163,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
       </div>
 
       {filteredObjects.length === 0 && (
-        <EmptyState kind="filtered" title="با این فیلترها چیزی نیست" description="عبارت جستجو را عوض کن یا فیلترها را پاک کن." action={<Button variant="secondary" onClick={() => { setSearch(''); clearFilters(); }}>پاک‌کردن فیلترها</Button>} />
+        <EmptyState kind="filtered" title="با این فیلترها چیزی نیست" description="عبارت جستجو را عوض کن یا فیلترها را پاک کن." action={<Button variant="secondary" onClick={() => { setSearch(''); clearFilters(); }}>پاک کردن فیلترها</Button>} />
       )}
 
       {/* Mobile: card list */}

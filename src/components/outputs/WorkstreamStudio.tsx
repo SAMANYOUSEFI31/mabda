@@ -383,7 +383,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                 <p className="body text-text-default">
                   {todo.length === 0
                     ? (managed ? 'به همهٔ پرسش‌ها جواب داده‌ای؛ آمادهٔ ساخت است.' : 'به همهٔ پرسش‌ها جواب داده‌ای؛ آمادهٔ کپی است.')
-                    : `${managed ? 'برای ساخت بهتر' : 'برای نتیجهٔ بهتر'} ${formatNumber(todo.length)} چیز کم است${readiness.gaps.length > todo.length ? ` (${formatNumber(readiness.gaps.length - todo.length)} مورد دیگر در «چه چیزی کم است»)` : ''}؛ می‌توانی همین‌جا جواب بدهی${managed ? ' یا بدون آن‌ها بسازی' : ' یا بدون آن‌ها کپی کنی'}.`}
+                    : `${managed ? 'برای ساخت بهتر' : 'برای نتیجهٔ بهتر'} ${formatNumber(todo.length)} چیز کم است${readiness.gaps.length > todo.length ? ` (${formatNumber(readiness.gaps.length - todo.length)} مورد دیگر در «چه چیزی کم است»)` : ''}؛ می‌توانی پاسخ همین‌جای${managed ? ' یا بدون آن‌ها بسازی' : ' یا بدون آن‌ها کپی کنی'}.`}
                 </p>
                 {todo.map((g) => (
                   <div key={g.key} className="flex flex-col gap-stack-xs sm:flex-row sm:items-end">
@@ -420,7 +420,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                     <div className="flex flex-wrap items-center gap-inline-sm">
                       <Button variant="ghost" size="sm" iconEnd={manualModeOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={manualModeOpen} onClick={() => setManualModeOpen((v) => !v)}>تغییر دستی</Button>
                       {executionMode !== 'auto' && executionMode !== 'sensitive' && (
-                        <Button variant="ghost" size="sm" iconStart="Undo2" onClick={() => setExecutionMode('auto')}>برگرد به خودکار</Button>
+                        <Button variant="ghost" size="sm" iconStart="Undo2" onClick={() => setExecutionMode('auto')}>برگشت به خودکار</Button>
                       )}
                     </div>
                     {manualModeOpen && (

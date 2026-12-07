@@ -203,12 +203,12 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               <div className="flex w-overlay-xs max-w-full flex-col gap-stack-lg p-inset-lg">{facets}
                 <div className="flex items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
                   <span className="body-sm text-text-subtle" aria-live="polite">{formatNumber(shownCount)} مورد</span>
-                  {activeFilters > 0 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+                  {activeFilters > 0 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک کردن فیلترها</Button>}
                 </div>
               </div>
             </Popover>, slot)}
         {phone && <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} side size="md" title="فیلتر فکرها"
-          footer={<><Button variant="primary" onClick={() => setFiltersOpen(false)}>{`نمایش ${formatNumber(shownCount)} مورد`}</Button>{activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}</>}>
+          footer={<><Button variant="primary" onClick={() => setFiltersOpen(false)}>{`نمایش ${formatNumber(shownCount)} مورد`}</Button>{activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک کردن فیلترها</Button>}</>}>
           {facets}
         </Dialog>}
       </>}
@@ -224,13 +224,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             ? <Tag onRemove={() => setKinds([])} removeLabel="برداشتن فیلتر">فکرهای باز</Tag>
             : kinds.map((k) => <Tag key={k} onRemove={() => toggleKind(k)} removeLabel="برداشتن فیلتر">{KINDS.find((c) => c.id === k)?.label ?? k}</Tag>)}
           {p.nodeId && <Tag onRemove={() => p.onNodeChange(undefined)} removeLabel="برداشتن فیلتر">{scopeLabel(p.nodeId)}</Tag>}
-          {filterCount > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک‌کردن فیلترها</Button>}
+          {filterCount > 1 && <Button size="sm" variant="ghost" onClick={clearFilters}>پاک کردن فیلترها</Button>}
         </div>
       )}
       {p.lead}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
-        : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک‌کردن فیلترها</Button>} />)}
+        : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
 
       {waitingCount > 0 && (
         <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
@@ -273,7 +273,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                 <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o.id)}>جایگزینی</Button>
                 {/* the same three, in the same order, as every waiting proposal: decide, change, refuse (§۳۸) */}
                 <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
-                <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد</Button>
+                <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد کردن</Button>
               </div>
             </Card>
           ))}

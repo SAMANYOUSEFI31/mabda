@@ -157,9 +157,9 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         {!initial && (
           <Card padding="md" className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
             <div className="sm:flex-1">
-              <Select label="کپی از جریان کار موجود" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} options={[{ value: '', label: 'انتخاب کن…' }, ...specs.map((s) => ({ value: s.id, label: s.title }))]} />
+              <Select label="نسخه‌برداری از جریان کار موجود" value={copyFrom} onChange={(e) => setCopyFrom(e.target.value)} options={[{ value: '', label: 'انتخاب کن…' }, ...specs.map((s) => ({ value: s.id, label: s.title }))]} />
             </div>
-            <Button variant="secondary" iconStart="Copy" disabled={!copyFrom} onClick={() => { const s = specs.find((x) => x.id === copyFrom); if (s) setDraft(toDraft(s, true)); }}>کپی کن</Button>
+            <Button variant="secondary" iconStart="Copy" disabled={!copyFrom} onClick={() => { const s = specs.find((x) => x.id === copyFrom); if (s) setDraft(toDraft(s, true)); }}>نسخه‌برداری</Button>
           </Card>
         )}
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The design package of the second external review, on a REAL server + temp SQLite, at 1280 and 390, light and dark:
- * «نمایش گذشته‌ها» and «مقایسه» (NEW-06), a file with no section (NEW-05), «برگردان به» for knowledge whose section is gone (NEW-09),
+ * «نمایش گذشته‌ها» and «مقایسه» (NEW-06), a file with no section (NEW-05), «برگرداندن به» for knowledge whose section is gone (NEW-09),
  * «در بخش» beside a gap answer (NEW-01), «ساخت بخش از این موارد» on the thinking canvas (UX-STR-01).
  * Screenshots → docs/screens/review2-<name>-<width>[-dark].png. Prints the steps that could not be reached.
  */
@@ -105,7 +105,7 @@ try {
     await tryStep('archive-dest', async () => {
       await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click(); await page.getByRole('menuitem', { name: 'بایگانی و حذف‌های اخیر' }).click();
       await page.getByTestId('archive-knowledge').waitFor();
-      await page.getByLabel('برگردان به').first().waitFor();
+      await page.getByLabel('برگرداندن به').first().waitFor();
       await shot('archive-dest');
       await page.keyboard.press('Escape');
     });

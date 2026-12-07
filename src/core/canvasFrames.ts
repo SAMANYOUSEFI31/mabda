@@ -1,7 +1,7 @@
 /**
  * Section frames of the FREE canvas («بوم فکر»): every section that has placed cards or notes gets one frame around them. A frame
  * is derived (the box around its members, never stored): dragging it moves all its members, dropping a card into another
- * section's frame changes that card's section. Both have a no-drag equivalent (a menu: «جابه‌جا کن به…»). Pure.
+ * section's frame changes that card's section. Both have a no-drag equivalent (a menu: «جابه‌جایی به…»). Pure.
  */
 
 import type { TreeNode } from '../types';

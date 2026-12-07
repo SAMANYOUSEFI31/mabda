@@ -148,7 +148,7 @@ try {
     await page.getByRole('dialog').getByLabel('کجا برود؟').click(); await page.getByRole('dialog', { name: 'کجا برود؟' }).getByRole('button', { name: 'سطح اصلی (بخش اصلی)' }).click();
     await page.getByTestId('move-effect').getByText(/«بدون تخفیف آفر»/).waitFor();
     await shot('6-move-effect');
-    await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جا کن' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جایی' }).click();
     await page.waitForTimeout(700);
     assert.equal((await state()).nodes.find((n) => n.id === w.id).parentId, undefined, 'it is a main section now');
 

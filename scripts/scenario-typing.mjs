@@ -110,7 +110,7 @@ try {
     assert.ok(await checked(truth, 'تصمیم'), 'the truth box reads the same word');
     await shot('5-truth-typed');
     step(`[${tag}] پاسخ ساختاردار چسبانده‌شده ← پیشنهاد «متن»؛ متن همراه می‌رود`);
-    // a fresh page: the truth box above holds unsent words (its own «دور بریز؟» is not what this step checks)
+    // a fresh page: the truth box above holds unsent words (its own «دور ریختن؟» is not what this step checks)
     await page.goto(BASE, { waitUntil: 'networkidle' });
     await page.getByText(/^خانه: /).waitFor();
     dlg = await open();

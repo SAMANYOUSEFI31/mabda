@@ -101,7 +101,7 @@ try {
     await page.waitForTimeout(900);
     assert.equal(await prev.getByTestId('explain-skipped').getByRole('heading', { name: /زیربخشی که انتخاب نشده/ }).count(), 0);
 
-    step(`[${width}] «ببین و ویرایش»: the rule opens where its reach («محدودهٔ اثر») is decided, with a sentence of where it will come`);
+    step(`[${width}] «دیدن و ویرایش»: the rule opens where its reach («محدودهٔ اثر») is decided, with a sentence of where it will come`);
     await noDiscount.first().getByRole('button', { name: /ببین یا ویرایش خط قرمز/ }).click();
     const detail = page.getByRole('dialog').last();
     await detail.getByRole('button', { name: 'جزئیات بیشتر' }).click(); // the reach of a rule is a detail: under «بیشتر»

@@ -3,7 +3,7 @@
  * «بوم آرام، فکر بدون نحو، مثال برای خط قرمز» on a REAL server + temp SQLite:
  *   1. a red line with two examples (right / wrong) written under «بیشتر»; they are saved with the rule
  *   2. «درخواست برای ابزار دیگر»: the exact text to copy has the examples next to the rule, labelled
- *   3. a note: a line that ends with «؟» is a «سؤال» with no bracket; the line menu «علامت بزن» writes the marker
+ *   3. a note: a line that ends with «؟» is a «سؤال» with no bracket; the line menu «علامت‌گذاری» writes the marker
  *   4. the home says it in one line
  * Screenshots → docs/screens/redlines-*.png (1280) and redlines-m-*.png (390)
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-redlines.mjs
@@ -83,7 +83,7 @@ try {
     await shot('2-request');
     await page.keyboard.press('Escape');
 
-    step(`[${width}] a note: a line that ends with «؟» is a question by itself; «علامت بزن» writes the marker for me`);
+    step(`[${width}] a note: a line that ends with «؟» is a question by itself; «علامت‌گذاری» writes the marker for me`);
     await nav('حقیقت', 'حقیقت');
     await page.getByRole('button', { name: /^یادداشت‌ها/ }).first().click();
     await page.getByLabel('یادداشت تازه').first().fill('آیا کلاس صبح بگذاریم؟\nاعضا بیشتر شب می‌آیند');

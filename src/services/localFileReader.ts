@@ -58,7 +58,7 @@ export async function readLocalFile(file: File, workspaceId?: string): Promise<s
     if (err instanceof LocalFileError) throw err;
     if (workspaceId && file.size <= LIMITS.serverReadBytes) {
       try { return (await dataApi.previewDocument(workspaceId, { file })).text; }
-      catch (srvErr) { if (srvErr instanceof DataApiError && srvErr.status === 422) throw new LocalFileError(srvErr.message, /اسکن|قلم/.test(srvErr.message)); }
+      catch (srvErr) { if (srvErr instanceof DataApiError && srvErr.status === 422) throw new LocalFileError(srvErr.message, srvErr.code === 'unreadable_scan'); }
     }
     throw new LocalFileError('فایل خوانده نشد؛ شاید خراب یا رمزدار باشد.', false);
   }

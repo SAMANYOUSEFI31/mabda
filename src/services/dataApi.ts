@@ -30,7 +30,7 @@ import { noteAction, visitHeader } from './activity';
  * and no offline fallback: a failure is a DataApiError the UI shows with a retry.
  */
 export class DataApiError extends Error {
-  constructor(message: string, public readonly status: number, public readonly retryable: boolean) {
+  constructor(message: string, public readonly status: number, public readonly retryable: boolean, public readonly code?: string) {
     super(message);
     this.name = 'DataApiError';
   }
@@ -67,13 +67,15 @@ async function call<T>(method: string, path: string, body?: unknown, extraHeader
   noteAction(method, path, res.status, body instanceof FormData ? undefined : body);
   if (!res.ok) {
     let message = res.status === 413 ? 'حجم فایل یا متن از سقف مجاز سرور بیشتر است.' : `خطای سرور (${res.status}). دوباره امتحان کن.`;
+    let code: string | undefined;
     try {
       const j = await res.json();
       if (typeof j?.error?.message === 'string') message = j.error.message;
+      if (typeof j?.error?.code === 'string') code = j.error.code;
     } catch { /* not JSON */ }
     // not signed in (any more): the sign-in screen takes over (src/app/shell/SessionGate.tsx)
     if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
-    throw new DataApiError(message, res.status, res.status >= 500);
+    throw new DataApiError(message, res.status, res.status >= 500, code);
   }
   return (await res.json()) as T;
 }
@@ -160,7 +162,7 @@ export const dataApi = {
   /** «واگرد»: a node removal is undone on the server (the sections, what moved, what was archived) */
   undoRemoval: (id: string, removalId: string) => call<{ nodes: TreeNode[]; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; files: StoredFile[]; samples: ContextObject[]; changes: ContextChange[]; stale: StaleAsset[] }>('POST', `${ws(id)}/removals/${removalId}/undo`, {}),
   dismissRemoval: (id: string, removalId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/removals/${removalId}`),
-  archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگردان» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
+  archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگرداندن» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
   restoreObject: (id: string, objectId: string, nodeId?: string) => call<{ object: ContextObject; /** what she got back: the item as a truth or a suggestion, or its old text as a draft on the truth in force */ as: 'truth' | 'proposal' | 'draft'; impact: ImpactInfo; stale: StaleAsset[]; thoughts?: import('../types').Thought[] }>('POST', `${ws(id)}/objects/${objectId}/restore`, nodeId ? { nodeId } : {}),
   purgeImpact: (id: string, objectId: string) => call<{ impact: PurgeImpactInfo }>('GET', `${ws(id)}/objects/${objectId}/purge-impact`),
   purgeObject: (id: string, objectId: string, copies: { notes: string[]; thoughts: string[]; sessions: string[]; deliverables: string[] }) =>

@@ -139,7 +139,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
       </div>
       {/* a disclosure, not a one-way door (round 4): the same button opens and closes the fields, its chevron says which */}
       <div>
-        {separationNote ? <p className="body-sm text-text-subtle">{separationNote}</p> : <Button variant="ghost" size="sm" iconStart={both ? 'ChevronUp' : 'ChevronDown'} aria-expanded={both} aria-controls={`both-${c.id}`} onClick={() => setBoth((v) => !v)}>{globalRule ? 'هر دو درست‌اند؟ اینجا اعمال نشود' : 'هر دو درست‌اند؟ جدا کن'}</Button>}
+        {separationNote ? <p className="body-sm text-text-subtle">{separationNote}</p> : <Button variant="ghost" size="sm" iconStart={both ? 'ChevronUp' : 'ChevronDown'} aria-expanded={both} aria-controls={`both-${c.id}`} onClick={() => setBoth((v) => !v)}>{globalRule ? 'هر دو درست‌اند؟ اینجا اعمال نشود' : 'هر دو درست‌اند؟ جدا کردن'}</Button>}
       </div>
       {both && <div id={`both-${c.id}`} className="flex flex-col gap-inline-sm lg:flex-row lg:items-end" data-testid="contradiction-both" ref={bothRef}>
         {!globalRule && <div className="lg:flex-1">
@@ -150,7 +150,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
           <NodePickerField label={globalRule ? 'خط قرمز در کدام بخش اعمال نشود؟' : 'به این بخش'} nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" disabledIds={new Set([globalRule?.nodeId ?? moving.nodeId])} disabledReason={globalRule ? 'جای خود خط قرمز' : 'همین‌جاست'} />
           {globalRule && <p className="body-sm text-text-subtle">«{excepting?.title}» در این بخش می‌ماند یا به آن می‌رود؛ خط قرمز فقط برای این بخش و زیربخش‌هایش کنار گذاشته می‌شود.</p>}
         </div>
-        <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>{globalRule ? 'اینجا اعمال نشود' : 'بخش‌ها را جدا کن'}</Button>
+        <Button variant="secondary" iconStart="Split" disabled={!target} loading={busy === 'sep'} onClick={() => run('sep', () => onSeparate(c, moveId, target))}>{globalRule ? 'اینجا اعمال نشود' : 'جدا کردن بخش‌ها'}</Button>
       </div>}
       <Dialog
         open={!!keepAsk} onClose={() => setKeepAsk(null)} size="sm" personal
@@ -163,7 +163,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
 };
 
 /** one card for three claims or more that disagree on one thing: each claim with its own «نگه داشتن این»; keeping one steps aside exactly
- *  the claims that disagree with IT (all of them when every claim differs, as three rents do). «جدا کن» stays a two-claim step: with
+ *  the claims that disagree with IT (all of them when every claim differs, as three rents do). «جدا کردن» stays a two-claim step: with
  *  three, which two to separate is a question of its own, so it waits until the group is down to a pair */
 const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props['onKeep'] }> = ({ g, nodes, onKeep }) => {
   const [busy, setBusy] = useState<string | null>(null);

@@ -137,7 +137,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
 
             {sectionNames.length > 0 && (
               <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
-                <Switch checked={withSections} onChange={(e) => setWithSections(e.target.checked)} label="تیترها را بخش کن" />
+                <Switch checked={withSections} onChange={(e) => setWithSections(e.target.checked)} label="بخش کردن تیترها" />
                 <p className="body-sm text-text-subtle">
                   {withSections ? `بخش‌های تازه (یا هم‌نام موجود) زیر بخش پیش‌فرض: ${sectionNames.join('، ')}` : `تیترها فقط پیشنهادند: ${sectionNames.slice(0, 6).join('، ')}${sectionNames.length > 6 ? '…' : ''}. تا نخواهی بخشی ساخته نمی‌شود.`}
                 </p>
@@ -166,7 +166,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                           onClick={(e) => setSplitting({ id: c.id, caret: e.currentTarget.selectionStart })}
                         />
                         <div className="flex gap-inline-sm">
-                          <Button size="sm" variant="secondary" onClick={() => { setChunks((p) => splitAt(p, c.id, splitting.caret)); setSplitting(null); }}>جدا کن</Button>
+                          <Button size="sm" variant="secondary" onClick={() => { setChunks((p) => splitAt(p, c.id, splitting.caret)); setSplitting(null); }}>جدا کردن</Button>
                           <Button size="sm" variant="ghost" onClick={() => setSplitting(null)}>انصراف</Button>
                         </div>
                       </div>
@@ -176,7 +176,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
                         {hasMarkdown(c.text) ? <Markdown>{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</Markdown> : <p className="body whitespace-pre-wrap text-text-default">{long ? `${c.text.slice(0, PREVIEW_CHARS)}…` : c.text}</p>}
                         <div className="flex flex-wrap gap-inline-sm">
                           {c.text.length > PREVIEW_CHARS && <Button size="sm" variant="ghost" onClick={() => setExpanded((p) => { const n = new Set(p); if (n.has(c.id)) n.delete(c.id); else n.add(c.id); return n; })}>{long ? 'بیشتر' : 'کمتر'}</Button>}
-                          <Button size="sm" variant="ghost" onClick={() => setSplitting({ id: c.id, caret: 0 })}>دو تکه کن</Button>
+                          <Button size="sm" variant="ghost" onClick={() => setSplitting({ id: c.id, caret: 0 })}>دو تکه کردن</Button>
                           {i < chunks.length - 1 && <Button size="sm" variant="ghost" onClick={() => { setChunks((p) => mergeWithNext(p, c.id)); setLeft((p) => { const n = new Set(p); n.delete(c.id); return n; }); }}>ادغام با بعدی</Button>}
                         </div>
                       </>

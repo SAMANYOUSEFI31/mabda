@@ -12,6 +12,7 @@
 
 import { useMemo, useState } from 'react';
 import { placeOf } from '../../core/nodeTree';
+import { basisRefs } from '../../core/outputBasis';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
@@ -46,12 +47,11 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
-  // the versions she links it to are today's: from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
+  // new links are today's versions, the ones already there keep theirs (core/outputBasis): from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
   const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
-    const used = ids.map((id) => workspaceContexts.find((o) => o.id === id)).filter((o): o is NonNullable<typeof o> => !!o)
-      .map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) }));
+    const used = basisRefs(d.usedContext, ids, workspaceContexts, (n) => placeOf(nodes, n));
     const ok = await persistDeliverable({ ...d, usedContext: used });
-    if (ok) toast.show({ intent: 'success', message: `به ${formatNumber(used.length)} حقیقت وصل شد.` });
+    if (ok) toast.show({ intent: 'success', message: used.length ? `به ${formatNumber(used.length)} حقیقت وصل شد.` : 'به حقیقتی وصل نیست.' });
     return ok;
   };
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
@@ -145,8 +145,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
  */
 function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedSpecId, setActiveTab }: Pick<AssetsPageProps, 'specs' | 'openSpecEditor' | 'setIsSpecLibraryOpen' | 'setSelectedSpecId' | 'setActiveTab'>) {
   return (
-    <section className="flex flex-col gap-stack-md" aria-label="بساز" data-testid="outputs-build">
-      <h2 className="title-3 text-text-default">بساز</h2>
+    <section className="flex flex-col gap-stack-md" aria-label="ساخت" data-testid="outputs-build">
+      <h2 className="title-3 text-text-default">ساخت</h2>
       {specs.length === 0 ? (
         <EmptyState title="هنوز چیزی برای ساختن انتخاب نکرده‌ای" description="از کتابخانه یکی را بردار یا خودت یکی بنویس." action={<Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button>} />
       ) : (
@@ -157,7 +157,7 @@ function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedS
                 <span className="headline text-text-default">{sp.title}</span>
                 <p className="body-sm text-pretty text-text-subtle">{sp.description}</p>
               </div>
-              <div className="shrink-0"><Button size="sm" variant="secondary" iconStart="Package" data-testid={`build-${sp.id}`} aria-label={`بساز: ${sp.title}`} onClick={() => { setSelectedSpecId(sp.id); setActiveTab('workstreams'); }}>بساز</Button></div>
+              <div className="shrink-0"><Button size="sm" variant="secondary" iconStart="Package" data-testid={`build-${sp.id}`} aria-label={`ساخت: ${sp.title}`} onClick={() => { setSelectedSpecId(sp.id); setActiveTab('workstreams'); }}>ساخت</Button></div>
             </li>
           ))}
         </ul>

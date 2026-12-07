@@ -73,7 +73,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
                 <p className="body line-clamp-2 text-text-default">{i.object.content}</p>
                 {canSetAside(i) && <div><Button size="sm" variant="secondary" iconStart="Minus" onClick={() => { setSetAside(i); setBy(mine.find((m) => !overrideProblem(m, i.object, nodes))?.id ?? ''); setReason(''); setError(''); }}>کنار گذاشتن</Button></div>}
                 {(i.origin === 'inherited' || i.origin === 'global') && !canSetAside(i) && mine.length === 0 && ancestorIds(nodes, nodeId).includes(i.object.nodeId) && <p className="caption text-text-subtle">برای کنار گذاشتنش اول در همین بخش یک تصمیم ثبت کن.</p>}
-                {i.origin === 'overridden' && i.overriddenBy && <div><Button size="sm" variant="ghost" onClick={() => onRemoveOverride(i.overriddenBy!, i.object.id)}>برگردان</Button></div>}
+                {i.origin === 'overridden' && i.overriddenBy && <div><Button size="sm" variant="ghost" onClick={() => onRemoveOverride(i.overriddenBy!, i.object.id)}>برگرداندن</Button></div>}
               </div>
             ))}
           </section>
@@ -85,7 +85,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
             <Select label="با کدام مورد این بخش؟" value={by} onChange={(e) => setBy(e.target.value)} options={mine.filter((m) => !overrideProblem(m, setAside.object, nodes)).map((m) => ({ value: m.id, label: m.title }))} />
             <Textarea label="دلیل (لازم)" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
             {error && <Alert intent="danger">{error}</Alert>}
-            <div className="flex flex-wrap gap-inline-sm"><Button variant="secondary" loading={busy} disabled={!by || !reason.trim()} onClick={submit}>کنار بگذار</Button><Button variant="ghost" data-cancel onClick={() => setSetAside(null)}>انصراف</Button></div>
+            <div className="flex flex-wrap gap-inline-sm"><Button variant="secondary" loading={busy} disabled={!by || !reason.trim()} onClick={submit}>کنار گذاشتن</Button><Button variant="ghost" data-cancel onClick={() => setSetAside(null)}>انصراف</Button></div>
           </div>
         )}
       </div>

@@ -18,7 +18,7 @@ interface Props {
 
 /**
  * A note shown line by line. The system's reading of each line is a quiet badge (a line that ends with «؟» is a question by
- * itself); hovering a line — or holding it on a phone — opens a small menu «علامت بزن» that writes the marker for the user.
+ * itself); hovering a line — or holding it on a phone — opens a small menu «علامت‌گذاری» that writes the marker for the user.
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
 export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
@@ -50,9 +50,9 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
               {shown}
             </p>
             <Menu
-              label="علامت بزن"
+              label="علامت‌گذاری"
               align="end"
-              trigger={<IconButton icon="TagIcon" size="sm" label={`علامت بزن: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
+              trigger={<IconButton icon="TagIcon" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
               items={[
                 ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: kind === k ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, k)) })),
                 ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', onSelect: () => void onChange(markLine(content, i, null)) }] : []),

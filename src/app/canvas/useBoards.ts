@@ -116,7 +116,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
   };
-  /** «بدون تغییر بپذیر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
+  /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
    *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
   const handleAcceptReview = async (objectId: string, quiet = false) => {
     const r = await attempt(() => dataApi.acceptReview(wid, objectId));

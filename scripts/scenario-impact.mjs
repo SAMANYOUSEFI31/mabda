@@ -102,14 +102,14 @@ async function scenario(width, tag) {
   await page.getByText(/قطعه/).first().waitFor();
   await shot('2-files', true);
 
-  step('«درخواست برای ابزار دیگر» from the node: scope preselected, «همین‌جا جواب بده» answers through the chat route; the block goes to knowledge on a click');
+  step('«درخواست برای ابزار دیگر» from the node: scope preselected, «پاسخ همین‌جا» answers through the chat route; the block goes to knowledge on a click');
   await campaign.getByRole('button', { name: 'کارهای بخش کمپین پاییز' }).click(); // the node page has ONE main action; the rest is under «⋯»
   await page.getByRole('menuitem', { name: 'درخواست برای ابزار دیگر' }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('درباره کجا؟').waitFor();
   assert.equal(await dlg.getByLabel('درباره کجا؟').inputValue() !== '', true, 'scope preselected');
   await dlg.getByLabel('درخواستت را در یک خط بنویس').fill('بودجه کمپین چقدر است؟');
-  await dlg.getByRole('button', { name: 'همین‌جا جواب بده' }).click();
+  await dlg.getByRole('button', { name: 'پاسخ همین‌جا' }).click();
   await page.getByText('تصمیم نمونه').waitFor({ timeout: 20000 });
   await dlg.getByRole('button', { name: 'افزودن به دانش' }).first().waitFor();
   await shot('3-node-chat');

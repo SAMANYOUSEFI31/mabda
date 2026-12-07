@@ -129,7 +129,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         {sum && <p className="body-sm text-text-subtle" data-testid="inspector-summary">{sum.sentence}</p>}
         {/* at most two actions in the first view; everything else is one click away under «بیشتر» */}
         <div className="flex flex-wrap gap-inline-xs" data-testid="inspector-actions">
-          {item.review ? <Button size="sm" variant="secondary" onClick={() => void p.onAcceptReview(o.id)}>بدون تغییر بپذیر</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button> : moveBtn}
+          {item.review ? <Button size="sm" variant="secondary" onClick={() => void p.onAcceptReview(o.id)}>پذیرفتن بدون تغییر</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button> : moveBtn}
           <Button size="sm" variant="secondary" onClick={() => p.onOpenObject(o)}>باز کردن</Button>
         </div>
         {inf && <InfluencePanel compact influence={inf} nodes={p.nodes} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} />}

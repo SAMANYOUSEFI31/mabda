@@ -53,7 +53,7 @@ async function run(managed, port, fakePort) {
       await nav('حقیقت');
       await page.getByRole('button', { name: 'کارهای بخش برند و پیام' }).click();
       await page.getByRole('menuitem', { name: 'مربی دانش' }).click();
-      await page.getByRole('button', { name: 'از مربی دانش بپرس' }).click();
+      await page.getByRole('button', { name: 'پرسیدن از مربی دانش' }).click();
       await page.getByText('سؤال‌های روشن‌کننده').waitFor({ timeout: 20000 });
       await page.keyboard.press('Escape');
 

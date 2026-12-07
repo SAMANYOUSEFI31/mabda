@@ -94,7 +94,7 @@ export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> =
               description="همهٔ رویدادها و گزارش‌های خطای دستگاه برای همیشه پاک می‌شوند. فضاها و دانش افراد دست نمی‌خورند."
               footer={<>
                 <Button variant="ghost" data-cancel disabled={purging === 'busy'} onClick={() => setPurging(null)}>انصراف</Button>
-                <Button variant="danger" loading={purging === 'busy'} onClick={() => void purge()}>برای همیشه پاک کن</Button>
+                <Button variant="danger" loading={purging === 'busy'} onClick={() => void purge()}>پاک کردن برای همیشه</Button>
               </>}>
               <div className="flex flex-col gap-stack-sm">
                 <p className="body-sm text-text-default">پیش از پاک کردن، فایل کامل را نگه دار؛ بعد از این راه برگشتی نیست.</p>

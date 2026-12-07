@@ -107,7 +107,7 @@ interface ContextDetailModalProps {
   /** a provenance link to an output */
   onOpenAssets?: () => void;
   onOpenRelated?: (o: ContextObject) => void;
-  /** one targeted edit with a reason (a Change) — «ببر بالاتر» */
+  /** one targeted edit with a reason (a Change) — «بردن به بالا» */
   onPatchObject?: (id: string, patch: { nodeId?: string; reach?: 'global' | 'position'; reason: string }) => Promise<unknown>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
@@ -220,7 +220,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // opening a knowledge that has a waiting draft shows what she clicked: the CONFIRMED text, the same as the card. The draft is shown
   // against it in the notice below, with «ادامهٔ ویرایش پیش‌نویس» to bring it into the editor (docs/ux/decisions.md §۱۲)
   // a NEW truth keeps its unsent text across a refresh, like «ثبت سریع» (sessionStorage: it goes with the tab; one per space). It is
-  // dropped once saved, discarded («دور بریز») or carried to the other side of «افزودن»
+  // dropped once saved, discarded («دور ریختن») or carried to the other side of «افزودن»
   const keepsUnsent = !object;
   const [unsent] = useState(() => (keepsUnsent ? readTruthDraft(workspaceId) : { title: '', content: '' }));
   const [title, setTitle] = useState(object?.title ?? unsent.title);
@@ -531,7 +531,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         <div className={many ? 'hidden' : 'contents'}>
         {object?.status === 'Confirmed' && onThinkAbout && (
           <div>
-            <Button type="button" size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => onThinkAbout(object)}>دربارهٔ این فکر کن</Button>
+            <Button type="button" size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => onThinkAbout(object)}>فکر دربارهٔ این</Button>
           </div>
         )}
         {currentMonitor && onRecordNumber && (
@@ -555,7 +555,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <div className="flex flex-wrap gap-inline-sm">
                 {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={async () => { if (await onApproveDraft(object.id)) onClose(); }}>جایگزینی</Button>}
                 {!onDraft && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>}
-                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={async () => { await onRejectDraft(object.id); onClose(); }}>رد</Button>}
+                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={async () => { await onRejectDraft(object.id); onClose(); }}>رد کردن</Button>}
               </div>
             </div>
           </Alert>
@@ -610,7 +610,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
             <span>{thoughtTyped ? `جای «${thoughtTyped.word}» در «فکر» است.` : 'مطمئن نیستی؟'}</span>
-            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'در «فکر» بنویس' : 'فرض بنویس'}</Button>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
           </p>
         )}
         {dup && (
@@ -623,7 +623,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <li key={sg.targetId} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken p-inset-md">
                 <span className="body-sm text-text-default">{sg.because ? `وابسته به «${sg.title}»${sg.fromNode ? ` از «${sg.fromNode}»` : ''}؟` : `وابسته به «${sg.title}»؟`} {sg.because && <span className="text-text-subtle">واژهٔ مشترک: {sg.because}</span>}</span>
                 <span className="flex items-center gap-inline-xs">
-                  <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>بساز</Button>
+                  <Button type="button" size="sm" variant="secondary" iconStart="Link2" disabled={deps.length >= 20} onClick={() => setDeps((cur) => [...cur, sg.targetId])}>وصل کردن</Button>
                   <Button type="button" size="sm" variant="ghost" onClick={() => turnDown(sg.targetId)}>نه</Button>
                 </span>
               </li>
@@ -635,9 +635,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Alert
             intent="warning"
             title="نیاز به بازبینی"
-            action={<Button size="sm" variant="secondary" onClick={() => { onAcceptReview(object.id); onClose(); }}>بدون تغییر بپذیر</Button>}
+            action={<Button size="sm" variant="secondary" onClick={() => { onAcceptReview(object.id); onClose(); }}>پذیرفتن بدون تغییر</Button>}
           >
-            این مورد به {reviewNeed.changedDependencies.map((d) => `«${titleOf?.(d.id) ?? d.id}»`).join('، ')} وابسته است و آن تغییر کرده. اگر هنوز درست است، بدون تغییر بپذیر؛ وگرنه آن را ویرایش یا جایگزین کن.
+            این مورد به {reviewNeed.changedDependencies.map((d) => `«${titleOf?.(d.id) ?? d.id}»`).join('، ')} وابسته است و آن تغییر کرده. اگر هنوز درست است، پذیرفتن بدون تغییر؛ وگرنه آن را ویرایش یا جایگزین کن.
           </Alert>
         )}
 
@@ -664,7 +664,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <div key={i} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle p-inset-md">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                   <SegmentedControl label={`مثال ${formatNumber(i + 1)}`} value={ex.kind} onChange={(v) => setExamples((l) => l.map((x, j) => (j === i ? { ...x, kind: v as RedlineExample['kind'] } : x)))} items={[{ id: 'good', label: 'درست' }, { id: 'bad', label: 'نادرست' }]} />
-                  <Button type="button" size="sm" variant="ghost" iconStart="X" aria-label={`حذف مثال ${formatNumber(i + 1)}`} onClick={() => setExamples((l) => l.filter((_, j) => j !== i))}>حذف</Button>
+                  <Button type="button" size="sm" variant="ghost" iconStart="X" aria-label={`برداشتن مثال ${formatNumber(i + 1)}`} onClick={() => setExamples((l) => l.filter((_, j) => j !== i))}>برداشتن</Button>
                 </div>
                 <TextField label="متن کوتاه مثال" value={ex.text} maxLength={EXAMPLE_MAX_CHARS} onChange={(e) => setExamples((l) => l.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} hint={ex.kind === 'good' ? 'یک نمونه از آنچه این قاعده را رعایت می‌کند.' : 'یک نمونه از آنچه این قاعده را می‌شکند.'} />
               </div>
@@ -695,7 +695,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                     <div key={i} className="grid grid-cols-1 gap-inline-sm sm:grid-cols-3">
                       <TextField label={`گزینهٔ ${formatNumber(i + 1)}`} value={o.title} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))} />
                       <TextField label="چرا رد شد؟ (خالی = رد نشده)" value={o.rejectedReason} onChange={(e) => setOptions((l) => l.map((x, j) => (j === i ? { ...x, rejectedReason: e.target.value } : x)))} />
-                      <div className="self-end"><Button type="button" size="sm" variant="ghost" onClick={() => setOptions((l) => l.filter((_, j) => j !== i))}>حذف</Button></div>
+                      <div className="self-end"><Button type="button" size="sm" variant="ghost" onClick={() => setOptions((l) => l.filter((_, j) => j !== i))}>برداشتن</Button></div>
                     </div>
                   ))}
                   <div><Button type="button" size="sm" variant="secondary" iconStart="Plus" onClick={() => setOptions((l) => [...l, { title: '', rejectedReason: '' }])}>افزودن گزینه</Button></div>
@@ -766,7 +766,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {isEditing && object && redundantLinks(allObjects, [...relationships.filter((r) => !(r.type === 'depends_on' && r.sourceId === object.id)), ...deps.map((d) => ({ id: `tmp_${d}`, type: 'depends_on', sourceId: object.id, targetId: d }) as ContextRelationship)]).filter((l) => l.from === object.id && deps.includes(l.to)).map((l) => (
               <div key={l.to} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm" data-testid="redundant-link">
                 <p className="body-sm text-text-default">«{titleOf?.(l.to) ?? l.to}» لازم نیست؛ از راه «{l.via.map((v) => titleOf?.(v) ?? v).join('» و «')}» به آن می‌رسد.</p>
-                <Button type="button" size="sm" variant="ghost" onClick={() => setDeps(deps.filter((d) => d !== l.to))}>برش دار</Button>
+                <Button type="button" size="sm" variant="ghost" onClick={() => setDeps(deps.filter((d) => d !== l.to))}>برداشتن</Button>
               </div>
             ))}
             {isEditing && object && (() => {
