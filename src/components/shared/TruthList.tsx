@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useId, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
 import { persianFold } from '../../core/persianFold';
 import { ancestorIds, flatten, labelOf } from '../../core/nodeTree';
@@ -43,6 +43,8 @@ export interface TruthListProps {
 
 /** a list this short is open whole: folding it would only add taps */
 const OPEN_UP_TO = 40;
+/** by name as a person reads it: «حقیقت ۸» before «حقیقت ۳۳» (numbers by value, Persian or Latin digits) */
+export const byName = (a: string, b: string) => persianFold(a).localeCompare(persianFold(b), 'fa', { numeric: true });
 const fold = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 const firstLine = (s: string) => s.replace(/[#>*_`|-]+/g, ' ').split('\n').map((l) => l.trim()).find(Boolean) ?? '';
 
@@ -65,7 +67,7 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
       by.set(key, [...(by.get(key) ?? []), o]);
     }
     const sorted = [...by.entries()].sort(([a], [b]) => (a === '\u0000lead' ? -1 : b === '\u0000lead' ? 1 : a === '' ? 1 : b === '' ? -1 : (order.get(a) ?? 0) - (order.get(b) ?? 0)));
-    return sorted.map(([key, list]) => ({ key, title: key === '\u0000lead' ? lead!.label : key ? pathOf(key) : 'بی‌بخش', list: [...list].sort((x, y) => x.title.localeCompare(y.title, 'fa')) }));
+    return sorted.map(([key, list]) => ({ key, title: key === '\u0000lead' ? lead!.label : key ? pathOf(key) : 'بی‌بخش', list: [...list].sort((x, y) => byName(x.title, y.title)) }));
   }, [matches, needle, lead, order]); // eslint-disable-line react-hooks/exhaustive-deps
   const folds = !needle && items.length > OPEN_UP_TO && groups.length > 1;
   // a group with a choice in it stays open while the list is open, even once that choice is taken off (it must not fold under her
@@ -81,12 +83,22 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
     const edit = (set: Set<string>, on: boolean) => { const n = new Set(set); if (on) n.add(g.key); else n.delete(g.key); return n; };
     setClosed((c) => edit(c, was)); setOpened((o) => edit(o, !was));
   };
+  // the group heads stick under the search, so the rows always say which section they are in: the search's height is measured
+  const box = useRef<HTMLDivElement>(null);
+  const searchBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = searchBox.current; const host = box.current;
+    if (!el || !host || typeof ResizeObserver !== 'function') return;
+    const ro = new ResizeObserver(() => host.style.setProperty('--picklist-search-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
   const row = (o: TruthListProps['items'][number]) => {
     const line = firstLine(o.content);
     const said = line && fold(line) !== fold(o.title) ? line : '';
-    if (mode === 'multi') return <Checkbox label={o.title} hint={said || undefined} checked={selected.includes(o.id)} onChange={() => onToggle?.(o.id)} />;
+    if (mode === 'multi') return <Checkbox label={o.title} hint={said ? <span className="line-clamp-1">{said}</span> : undefined} checked={selected.includes(o.id)} onChange={() => onToggle?.(o.id)} />;
     if (mode === 'single') {
       return (
         <label className="mb-radio mb-picklist__radio">
@@ -98,15 +110,15 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
     }
     return (
       <div className="flex items-start justify-between gap-inline-md">
-        <span className="flex min-w-space-0 flex-col gap-stack-xs"><span className="body text-text-default">{o.title}</span>{said && <span className="body-sm line-clamp-2 text-text-subtle">{said}</span>}</span>
+        <span className="flex min-w-space-0 flex-col gap-stack-xs"><span className="body text-text-default">{o.title}</span>{said && <span className="body-sm line-clamp-1 text-text-subtle">{said}</span>}</span>
         <span className="shrink-0">{action?.(o)}</span>
       </div>
     );
   };
 
   return (
-    <div className={cx('mb-picklist', bounded && 'mb-picklist--bounded')}>
-      <div className="mb-picklist__search">
+    <div ref={box} className={cx('mb-picklist', bounded && 'mb-picklist--bounded')}>
+      <div ref={searchBox} className="mb-picklist__search">
         <TextField aria-label={`جستجو در ${label}`} placeholder="جستجو" value={q} onChange={(e) => setQ(e.target.value)} iconStart="Search" enterKeyHint="search" autoFocus={autoFocus && !touch} />
         {(mode === 'multi' && selected.length > 0) || needle ? (
           <p className="caption text-text-subtle" aria-live="polite">

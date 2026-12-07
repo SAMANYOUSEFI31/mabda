@@ -7,6 +7,7 @@ import React, { useMemo, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
 import { normalizeFa } from '../../core/contextEngine';
 import { flatten } from '../../core/nodeTree';
+import { byName } from '../shared/TruthList';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import { Button, Icon, TextField, formatNumber } from '../../ui';
 
@@ -35,7 +36,7 @@ export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }
     const secs = flatten(nodes).map(({ node }) => node).filter((x) => normalizeFa(x.label).includes(n)).map((x) => ({ kind: 'node' as const, id: x.id, label: x.label }));
     const know = objects.filter((o) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample && normalizeFa(o.title).includes(n)).map((o) => ({ kind: 'object' as const, id: o.id, label: o.title }));
     // every match, in a bounded box that scrolls (it was the first five, and the rest could not be reached)
-    return [...secs, ...know.sort((a, b) => a.label.localeCompare(b.label, 'fa'))].filter((t) => !taken.has(`${t.kind}:${t.id}`));
+    return [...secs, ...know.sort((a, b) => byName(a.label, b.label))].filter((t) => !taken.has(`${t.kind}:${t.id}`));
   }, [q, nodes, objects, taken, browse]);
   const add = (t: AboutTarget) => { if (value.length < MAX) onChange([...value, t]); setQ(''); };
   return (

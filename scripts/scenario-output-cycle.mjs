@@ -31,7 +31,7 @@ try {
   for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (const width of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
     const mobile = width < 768;
     await startServer(port++, `${scheme}-${width}`);
-    const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, locale: 'fa-IR', colorScheme: scheme, deviceScaleFactor: 2, permissions: ['clipboard-read', 'clipboard-write'] });
+    const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, locale: 'fa-IR', colorScheme: scheme, deviceScaleFactor: 2, hasTouch: mobile, permissions: ['clipboard-read', 'clipboard-write'] });
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', (e) => { if (!/WebSocket/.test(e.message)) errors.push(e.message); });
     const suffix = `${width}${scheme === 'dark' ? '-dark' : ''}`;
@@ -69,7 +69,11 @@ try {
       await shot('basis-scrolled');
       const pinned = await dlg.locator('.mb-picklist__search').evaluate((el) => { const b = el.closest('.mb-dialog__body').getBoundingClientRect(); return Math.abs(el.getBoundingClientRect().top - b.top) < 12; });
       checks.push(`[${suffix}] search pinned while scrolled: ${pinned}`);
-      await dlg.locator('[data-cancel]').click();
+      checks.push(`[${suffix}] search focused on open: ${await dlg.locator('.mb-picklist__search input').evaluate((i) => document.activeElement === i)}`);
+      const order = await dlg.locator('.mb-picklist__row .mb-check__label').allInnerTexts();
+      const nums = order.filter((t) => t.includes('محتوا')).map((t) => Number(t.match(/\d+/)[0]));
+      checks.push(`[${suffix}] natural order: ${nums.every((n, i) => !i || nums[i - 1] < n)} (${nums.join(',')})`);
+      await page.keyboard.press('Escape'); await dlg.waitFor({ state: 'hidden' });
     });
     await tryStep('rerequest', async () => {
       await page.getByRole('button', { name: /^بیشتر دربارهٔ متن منوی/ }).first().click();
