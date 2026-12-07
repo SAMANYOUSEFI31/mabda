@@ -95,7 +95,7 @@ try {
     assert.match(sentence, /حاکم است/);
     assert.equal(await page.getByTestId('inherit-notices').locator('[role=alert]').count(), 0, 'not an alert');
     await shot('1-notice');
-    await page.getByTestId('inherit-notices').getByRole('button', { name: 'نشان دادن جاها' }).click();
+    await page.getByTestId('inherit-notices').getByRole('button', { name: 'دیدن جاها' }).click();
     const where = (await page.getByTestId('inherit-notices').innerText()).replace(/\s+/g, ' ');
     assert.match(where, /بستهٔ هدیه/); assert.match(where, /اشتراک سالانه/);
     assert.match(where, /هم‌موضوع: «قیمت بستهٔ هدیه»/, 'the same-topic knowledge of the sub-section is named');
