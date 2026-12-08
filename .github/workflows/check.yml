@@ -48,6 +48,8 @@ jobs:
         env:
           MABDA_TEST_DATABASE_URL: postgres://mabda:mabda@localhost:5432/mabda_test
       - run: bun run build
+      - name: guess bench (zero wrong in any family; docs/rules.md ق۲)
+        run: bun run bench
       - name: browser for the guards
         run: npx playwright install --with-deps chromium
       - name: regression guards
