@@ -123,7 +123,8 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
 }
 
 /* ---------------- Select ---------------- */
-export interface SelectOption { value: string; label: ReactNode; disabled?: boolean }
+/** `group`: options that share it are listed under it (a native optgroup), in the order the groups first appear */
+export interface SelectOption { value: string; label: ReactNode; disabled?: boolean; group?: string }
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   label: ReactNode; size?: Size; options: SelectOption[]; placeholder?: string; personal?: boolean;
   hint?: ReactNode; error?: ReactNode; forceState?: ForceState;
@@ -142,7 +143,11 @@ export function Select({ personal, label, hint, error, required, disabled, id, o
           className={cx('mb-field__input', 'mb-select__input', 'body', SIZE_CLS[size])} {...rest}
         >
           {placeholder && <option value="" disabled>{placeholder}</option>}
-          {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+          {(() => {
+            const one = (o: SelectOption) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>;
+            const groups = [...new Set(options.map((o) => o.group).filter(Boolean) as string[])];
+            return [...options.filter((o) => !o.group).map(one), ...groups.map((g) => <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(one)}</optgroup>)];
+          })()}
         </select>
         <Icon name="ChevronDown" size="md" className="mb-select__chev" />
       </span>
