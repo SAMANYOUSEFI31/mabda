@@ -50,6 +50,9 @@ export interface CanvasProps {
   thoughts: NoteThinkingItem[];
   canvas: { decisions: CanvasItem[]; free: CanvasItem[] };
   reviewIds: Set<string>;
+  /** why each «قدیمی» card is one, and the change log: the inspector shows the evidence beside «هنوز درست است» */
+  reviewNeeds?: Map<string, import('../../core/decisionGraph').ReviewNeed>;
+  changes?: import('../../types').ContextChange[];
   staleAssetIds: Set<string>;
   onMove: (m: MovePayload) => Promise<void>;
   onConnect: (c: { fromId: string; toId: string; type: 'depends_on' | 'supersedes'; reason?: string; confirmed?: boolean }) => Promise<void>;
@@ -1087,7 +1090,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </div>
       <CanvasInspector
         scene={scene} selection={selection} selectedEdge={edge(selectedEdge)} objects={p.lineageObjects ?? p.objects} nodes={p.nodes} relationships={p.relationships} deliverables={p.deliverables} lod={lod} now={now}
-        canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onActions={setActions} onAcceptReview={p.onAcceptReview}
+        canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onActions={setActions} onAcceptReview={p.onAcceptReview} reviewNeeds={p.reviewNeeds} changes={p.changes}
         onPlace={mode === 'thinking' ? (id) => { void p.onPlaceObject(id, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); } : undefined}
         notes={p.notes} thoughts={p.thoughts} onLineage={mode === 'truth' && !lineage ? enterLineage : undefined} onOpenNote={p.onOpenNote}
         onUnplace={mode === 'thinking' ? (id) => void p.onUnplaceObject(id) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}

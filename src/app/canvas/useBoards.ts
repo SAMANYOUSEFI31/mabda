@@ -164,7 +164,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     for (const e of edits) {
       const before = fresh.get(e.id);
       if (!before || !edited.includes(e.id)) continue;
-      const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt, reason: 'تصمیم همزمان' }));
+      const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt }));
       put(r.object);
       patch((d) => ({ ...d, stale: r.stale }));
     }
@@ -187,7 +187,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     }
     // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
     void reload(wid);
-    toast.show({ intent: 'success', message: confirmed ? `${formatNumber(ids.length)} مورد با هم تأیید شد.` : 'ذخیره شد.' });
+    toast.show({ intent: 'success', message: confirmed ? 'تصمیم همزمان تأیید شد.' : 'ذخیره شد.' });
   };
 
   /** «بایگانی» is the default way to take knowledge away: history, versions and sources stay; «واگرد» puts it back as it was */

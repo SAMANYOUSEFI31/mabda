@@ -180,13 +180,13 @@ export function buildDemo(now: Date): DemoData {
   add({ id: 'dm_nodiscount', type: 'Constraint', node: 'offer', title: 'بدون تخفیف', first: 'تخفیف نداریم؛ ارزش را با کیفیت نشان می‌دهیم و روی قیمت اشتراک چانه نمی‌زنیم.', status: 'Confirmed', provenance: 'User Input', slot: 'pricing_boundary', created: [30], reach: 'global',
     examples: [{ kind: 'good', text: 'اشتراک سه‌ماهه را با یک دانهٔ هدیه همراه می‌کنیم.' }, { kind: 'bad', text: 'فقط تا آخر هفته ۲۰٪ تخفیف!' }] });
   add({ id: 'dm_discount', type: 'Decision', node: 'offer', title: 'کمپین ماه اول', first: 'برای ماه اول اشتراک تخفیف ۲۰ درصد بدهیم.', status: 'Proposed', provenance: 'AI Suggested', created: [2, 15],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'در متنی که چسباندی گفته شده بود ماه اول جذاب باشد.', quote: 'برای ماه اول اشتراک تخفیف ۲۰ درصد بدهیم.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'برای ماه اول اشتراک تخفیف ۲۰ درصد بدهیم.' } });
 
   // ── subscription ───────────────────────────────────────────────────────────────────────────
   add({ id: 'dm_price', type: 'Decision', node: 'dn_sub', title: 'قیمت اشتراک ماهانه', first: '۴۲۰ هزار تومان در ماه برای ۴ بستهٔ ۲۵۰ گرمی.', status: 'Confirmed', provenance: 'User Input', slot: 'subscription_price', created: [33],
     edits: [{ d: 9, content: '۴۵۰ هزار تومان در ماه برای ۴ بستهٔ ۲۵۰ گرمی.', reason: 'قیمت دانهٔ خام بالا رفت.' }] });
   // one object with a path: an external suggestion was rewritten three times, then approved
-  add({ id: 'dm_tone', type: 'Decision', node: 'dn_support', title: 'لحن پاسخ به مشتری', first: 'لحن رسمی و فنی برای پاسخ به مشتری.', status: 'Confirmed', provenance: 'AI Suggested', by: EXTERNAL, source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'پیشنهاد لحن بر پایهٔ پیام‌های پشتیبانی', daysAgo: 11 }, created: [11],
+  add({ id: 'dm_tone', type: 'Decision', node: 'dn_support', title: 'لحن پاسخ به مشتری', first: 'لحن رسمی و فنی برای پاسخ به مشتری.', status: 'Confirmed', provenance: 'AI Suggested', by: EXTERNAL, source: { kind: 'paste', label: 'پاسخ بیرونی', daysAgo: 11 }, created: [11],
     edits: [
       { d: 10, content: 'لحن صمیمی ولی محترم؛ بدون اصطلاح فنی.' },
       { d: 9, content: 'لحن صمیمی ولی محترم؛ بدون اصطلاح فنی و با جمله‌های کوتاه.' },
@@ -197,9 +197,9 @@ export function buildDemo(now: Date): DemoData {
   add({ id: 'dm_pack', type: 'Decision', node: 'dn_sub', title: 'بستهٔ اشتراک', first: 'هر ماه چهار بستهٔ ۲۵۰ گرمی: دو تک‌خاستگاه و دو ترکیب خانگی.', status: 'Confirmed', provenance: 'User Input', slot: 'subscription_package', created: [33, 11],
     log: [{ d: 33, h: 11, kind: 'proposal_accepted', to: 'Confirmed' }, { d: 8, kind: 'review_accepted', to: 'Confirmed', reason: 'قیمت عوض شد ولی بسته همان است.' }] });
   add({ id: 'dm_ship_policy', type: 'Decision', node: 'dn_ship', title: 'سیاست ارسال', first: 'ارسال برای همهٔ اشتراک‌ها رایگان است.', status: 'Proposed', provenance: 'AI Suggested', slot: 'shipping_policy', created: [2, 9],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'گفتی مشتری‌ها از هزینهٔ ارسال ناراضی‌اند.', quote: 'ارسال برای همهٔ اشتراک‌ها رایگان است.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'ارسال برای همهٔ اشتراک‌ها رایگان است.' } });
   add({ id: 'dm_ship_cost', type: 'Decision', node: 'dn_ship', title: 'هزینهٔ ارسال', first: 'ارسال با هزینهٔ ۶۰ هزار تومان برای همهٔ سفارش‌ها.', status: 'Proposed', provenance: 'AI Suggested', created: [2, 16],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'در متنی که چسباندی آمده بود هزینهٔ پست را مشتری بدهد.', quote: 'هزینهٔ پست با مشتری باشد.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'هزینهٔ پست با مشتری باشد.' } });
   // «روز ارسال» was replaced three times: Monday → Tuesday → Thursday → Saturday
   add({ id: 'dm_day1', type: 'Decision', node: 'dn_ship', title: 'روز ارسال اشتراک', first: 'ارسال هر دوشنبه.', status: 'Confirmed', provenance: 'User Input', created: [35], supersededBy: { id: 'dm_day2', d: 26, reason: 'پست دوشنبه‌ها شلوغ بود.' } });
   add({ id: 'dm_day2', type: 'Decision', node: 'dn_ship', title: 'روز ارسال اشتراک', first: 'ارسال هر سه‌شنبه.', status: 'Confirmed', provenance: 'User Input', created: [26, 13], supersededBy: { id: 'dm_day3', d: 15, reason: 'برشته‌کاری سه‌شنبه تمام نمی‌شود.' } });
@@ -212,9 +212,9 @@ export function buildDemo(now: Date): DemoData {
   add({ id: 'dm_channel', type: 'Decision', node: 'brand', title: 'کانال اصلی تبلیغ', first: 'اینستاگرام کانال اصلی تبلیغ است.', status: 'Confirmed', provenance: 'User Input', slot: 'ad_channel', created: [20] });
   add({ id: 'dm_budget', type: 'Decision', node: 'offer', title: 'بودجهٔ ماهانهٔ تبلیغات', first: 'بودجهٔ تبلیغات ماهانه ۱۵ میلیون تومان است.', status: 'Confirmed', provenance: 'User Input', slot: 'ad_budget', created: [18] });
   add({ id: 'dm_tg_budget', type: 'Decision', node: 'dn_social', title: 'بودجهٔ کمپین تلگرام', first: 'برای کمپین تلگرام ۳ میلیون تومان کنار بگذاریم.', status: 'Proposed', provenance: 'Imported', created: [1, 14],
-    source: { kind: 'paste', label: 'متن چسبانده‌شده', reason: 'از یادداشت جلسهٔ هفتگی که چسباندی.', quote: 'برای کمپین تلگرام ۳ میلیون تومان کنار بگذاریم' } });
+    source: { kind: 'paste', label: 'متن چسبانده‌شده', quote: 'برای کمپین تلگرام ۳ میلیون تومان کنار بگذاریم' } });
   add({ id: 'dm_tg_campaign', type: 'Decision', node: 'dn_social', title: 'کمپین کانال تلگرام', first: 'یک کمپین دوهفته‌ای برای رشد کانال تلگرام اجرا کنیم.', status: 'Proposed', provenance: 'AI Suggested', created: [4, 14],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'از متنی که دربارهٔ رشد کانال چسباندی.', quote: 'یک کمپین دوهفته‌ای برای رشد کانال تلگرام.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'یک کمپین دوهفته‌ای برای رشد کانال تلگرام.' } });
 
   // ── workshop ───────────────────────────────────────────────────────────────────────────────
   add({ id: 'dm_ws_price', type: 'Decision', node: 'dn_ws', title: 'قیمت کارگاه', first: '۸۵۰ هزار تومان برای هر شرکت‌کننده.', status: 'Confirmed', provenance: 'User Input', slot: 'workshop_price', created: [22] });
@@ -222,18 +222,23 @@ export function buildDemo(now: Date): DemoData {
   add({ id: 'dm_ws_refund', type: 'Constraint', node: 'dn_ws', title: 'بازگشت وجه کارگاه', first: 'تا ۴۸ ساعت قبل از کارگاه بازگشت وجه کامل داریم؛ بعد از آن بازگشت وجه نداریم.', status: 'Confirmed', provenance: 'User Input', created: [22, 12], reach: 'position',
     examples: [{ kind: 'good', text: 'انصراف ۵۰ ساعت قبل از کارگاه: بازگشت کامل وجه.' }, { kind: 'bad', text: 'انصراف همان روز کارگاه: بازگشت وجه.' }] });
   add({ id: 'dm_ws_plan', type: 'Decision', node: 'dn_ws_prog', title: 'برنامهٔ جلسه‌ها', first: 'سه جلسهٔ دو ساعته: آشنایی با دانه، برشته‌کاری، قهوه‌چشی.', status: 'Proposed', provenance: 'AI Suggested', created: [5, 11],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'از متنی که دربارهٔ کارگاه چسباندی؛ بررسی‌اش کن.', quote: 'سه جلسهٔ دو ساعته برای کارگاه.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'سه جلسهٔ دو ساعته برای کارگاه.' } });
 
   // ── support, content ───────────────────────────────────────────────────────────────────────
   add({ id: 'dm_sup_hours', type: 'Fact', node: 'dn_support', title: 'ساعت پاسخگویی', first: 'پیام مشتری‌ها از ۹ تا ۱۸ همهٔ روزهای هفته پاسخ داده می‌شود.', status: 'Confirmed', provenance: 'User Input', created: [28] });
   add({ id: 'dm_sup_sla', type: 'Constraint', node: 'dn_support', title: 'زمان پاسخ', first: 'پاسخ به پیام مشتری حداکثر ظرف ۲ ساعت کاری.', status: 'Confirmed', provenance: 'User Input', created: [28, 11], reach: 'position' });
   add({ id: 'dm_sup_old', type: 'Fact', node: 'dn_support', title: 'تعداد اعضای کانال تلگرام', first: 'کانال تلگرام ۵۰۰ عضو دارد.', status: 'Archived', provenance: 'Imported', created: [6, 10],
-    source: { kind: 'file', label: 'گزارش فروش پاییز.txt', reason: 'از گزارش فروش پاییز خوانده شد.', quote: 'کانال تلگرام ۵۰۰ عضو دارد' },
+    source: { kind: 'file', label: 'گزارش فروش پاییز.txt', quote: 'کانال تلگرام ۵۰۰ عضو دارد' },
     log: [{ d: 3, h: 15, kind: 'proposal_rejected', to: 'Archived', reason: 'این عدد قدیمی بود.' }] });
   add({ id: 'dm_voice', type: 'Decision', node: 'brand', title: 'لحن برند', first: 'صمیمی، دقیق و بدون اغراق؛ واژهٔ تخصصی را با یک توضیح کوتاه می‌آوریم.', status: 'Confirmed', provenance: 'User Input', slot: 'brand_voice', created: [36] });
   add({ id: 'dm_channels', type: 'Fact', node: 'dn_social', title: 'کانال‌های فعال', first: 'اینستاگرام و کانال تلگرام.', status: 'Confirmed', provenance: 'User Input', slot: 'active_channels', created: [36, 11] });
-  add({ id: 'dm_calendar', type: 'Decision', node: 'dn_social', title: 'تقویم محتوا', first: 'هفته‌ای ۳ پست و ۲ استوری.', status: 'Needs Review', provenance: 'User Input', slot: 'content_calendar', created: [24],
-    log: [{ d: 24, h: 11, kind: 'proposal_accepted', to: 'Confirmed' }, { d: 4, kind: 'status_changed', to: 'Needs Review', reason: 'ظرفیت تیم عوض شد؛ دوباره بررسی شود.' }] });
+  // «قدیمی» the way it happens for real: the calendar rests on the team's capacity, and the capacity was edited after the calendar was
+  // last written. Its reason and before/after are computed (needsReview, dependencyChange); nothing here says it by hand (the sample
+  // used to store a status with a written reason, which no real space can get and which read as Mabda guessing from the text)
+  add({ id: 'dm_team', type: 'Fact', node: 'dn_social', title: 'ظرفیت تیم محتوا', first: 'دو نفر، هر کدام نیمه‌وقت.', status: 'Confirmed', provenance: 'User Input', created: [30],
+    edits: [{ d: 4, content: 'یک نفر نیمه‌وقت؛ نفر دوم از این ماه به پشتیبانی رفت.', reason: 'نفر دوم به پشتیبانی رفت.' }] });
+  add({ id: 'dm_calendar', type: 'Decision', node: 'dn_social', title: 'تقویم محتوا', first: 'هفته‌ای ۳ پست و ۲ استوری.', status: 'Confirmed', provenance: 'User Input', slot: 'content_calendar', created: [24],
+    log: [{ d: 24, h: 11, kind: 'proposal_accepted', to: 'Confirmed' }] });
 
 
   // ── effective context: an exception for a sub-tree, and a rule that ended ────────────────────────
@@ -244,11 +249,11 @@ export function buildDemo(now: Date): DemoData {
 
   // ── more suggestions from different ways in ─────────────────────────────────────────────────
   add({ id: 'dm_p_file', type: 'Fact', node: 'dn_sub', title: 'تمدید اشتراک', first: 'بیشتر مشتری‌هایی که ۳ ماه مانده‌اند، اشتراک را تمدید کرده‌اند.', status: 'Proposed', provenance: 'Imported', created: [1, 11],
-    source: { kind: 'file', label: 'گزارش فروش پاییز.txt', reason: 'از خلاصهٔ گزارش فروش.', quote: 'بیشتر مشتری‌هایی که سه ماه مانده‌اند تمدید کرده‌اند' } });
+    source: { kind: 'file', label: 'گزارش فروش پاییز.txt', quote: 'بیشتر مشتری‌هایی که سه ماه مانده‌اند تمدید کرده‌اند' } });
   add({ id: 'dm_p_paste', type: 'Fact', node: 'brand', title: 'ترجیح مشتری دربارهٔ پیام‌رسانی', first: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند.', status: 'Proposed', provenance: 'Imported', created: [1, 16],
-    source: { kind: 'paste', label: 'حافظهٔ ChatGPT', reason: 'از حافظهٔ ChatGPT چسباندی.', quote: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند' } });
+    source: { kind: 'paste', label: 'حافظهٔ ChatGPT', quote: 'مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند' } });
   add({ id: 'dm_p_coach', type: 'Fact', node: 'dn_support', title: 'پرسش رایج دربارهٔ آسیاب', first: 'مشتری‌ها اغلب می‌پرسند دانه را آسیاب‌شده بفرستیم یا کامل.', status: 'Proposed', provenance: 'AI Suggested', created: [4, 16],
-    source: { kind: 'paste', label: 'پاسخ بیرونی', reason: 'از متنی که دربارهٔ پشتیبانی چسباندی.', quote: 'مشتری‌ها اغلب دربارهٔ آسیاب می‌پرسند.' } });
+    source: { kind: 'paste', label: 'پاسخ بیرونی', quote: 'مشتری‌ها اغلب دربارهٔ آسیاب می‌پرسند.' } });
 
   // ── the deeper branches: plain truth with its own history (versions, one replaced), nothing proposed, so every engine count above stays ──
   add({ id: 'dm_sup_main', type: 'Fact', node: 'dn_beans', title: 'تأمین‌کنندهٔ اصلی', first: 'دانهٔ سبز را از یک واردکنندهٔ تهرانی می‌خریم.', status: 'Confirmed', provenance: 'User Input', created: [44],
@@ -285,6 +290,7 @@ export function buildDemo(now: Date): DemoData {
   dep('dm_ws_plan', 'dm_ws_cap', 5); // ready: what it rests on is confirmed
   dep('dm_discount', 'dm_price', 2);
   dep('dm_sup_stock', 'dm_roaster', 19); dep('dm_prof_light', 'dm_eth_note', 10); dep('dm_reels_topic', 'dm_insta_freq', 17); dep('dm_family_size', 'dm_family_fit', 3);
+  dep('dm_calendar', 'dm_team', 24); // the calendar was set for the team as it was
   // exception (overrides): the group workshop sets «no discount» aside for the workshop branch only — with a reason, in the Change log
   rel('overrides', 'dm_ws_group', 'dm_nodiscount', at(9, 15));
   chg({ objectId: 'dm_ws_group', fromVersion: 1, toVersion: 1, kind: 'edited', actor: 'user', reason: 'قیمت کارگاه گروهی جدا از اشتراک تعیین می‌شود؛ خط قرمز «تخفیف نداریم» برای اشتراک می‌ماند.', before: { overrides: [] }, after: { overrides: ['dm_nodiscount'] }, at: at(9, 15, 5) });

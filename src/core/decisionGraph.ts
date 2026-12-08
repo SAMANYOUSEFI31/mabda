@@ -121,8 +121,9 @@ export function dependentsOf(id: string, relationships: ContextRelationship[], o
 }
 
 export interface ReviewNeed {
-  /** objects it depends on (transitively) that changed after it was last written or reviewed */
-  changedDependencies: Array<{ id: string; at: string }>;
+  /** objects it depends on (transitively) that changed after it was last written or reviewed; `via` = the items between, on the
+   *  shortest path (absent when it depends on it directly), so a sentence naming a far change can say why it concerns this one */
+  changedDependencies: Array<{ id: string; at: string; via?: string[] }>;
   /** when the newest of those changes happened */
   since: string;
   /** when it was last written or reviewed: what changed in a dependency is measured from here (dependencyChange) */
@@ -161,16 +162,21 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
     const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
     if (!deps.has(y.id)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }
     const base = baselineAt.get(y.id) ?? y.createdAt ?? '';
+    // breadth first: each dependency is first reached by a shortest path, whose middle is kept as `via`
+    const from = new Map<string, string>();
     const seen = new Set<string>([y.id]);
-    const stack = [...(deps.get(y.id) ?? [])];
-    const hit: Array<{ id: string; at: string }> = [];
-    while (stack.length) {
-      const p = stack.pop()!;
-      if (seen.has(p)) continue;
-      seen.add(p);
+    const queue: string[] = [];
+    for (const d of deps.get(y.id) ?? []) if (!seen.has(d)) { seen.add(d); from.set(d, y.id); queue.push(d); }
+    const hit: Array<{ id: string; at: string; via?: string[] }> = [];
+    for (let i = 0; i < queue.length; i++) {
+      const p = queue[i];
       const at = contentAt.get(p);
-      if (at && at > base) hit.push({ id: p, at });
-      stack.push(...(deps.get(p) ?? []));
+      if (at && at > base) {
+        const via: string[] = [];
+        for (let q = from.get(p)!; q !== y.id; q = from.get(q)!) via.unshift(q);
+        hit.push(via.length ? { id: p, at, via } : { id: p, at });
+      }
+      for (const d of deps.get(p) ?? []) if (!seen.has(d)) { seen.add(d); from.set(d, p); queue.push(d); }
     }
     if (hit.length || marked) {
       hit.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
@@ -255,7 +261,11 @@ export function flipFlops(objects: ContextObject[], changes: ContextChange[], mi
  */
 export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string): string {
   const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))].map((t) => `«${t}»`);
-  if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
+  // one far dependency: the items between are named, so the sentence says why it concerns this one; several: each has its own
+  // block in ReviewEvidence (with its own path), and the summary sentence stays short
+  const via = deps.length === 1 ? need.changedDependencies.find((d) => d.via?.length)?.via : undefined;
+  const through = via ? `از راه ${via.map((id) => `«${titleOf(id)}»`).join('، ')} ` : '';
+  if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این ${through}به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
   return need.marked?.reason ? need.marked.reason : 'برای نگاه دوباره علامت خورده است.';
 }
 

@@ -35,7 +35,7 @@ const Merged: React.FC<{ segments: DiffSegment[] }> = ({ segments }) => (
 );
 
 /** «قبل / بعد»: the two texts side by side, each under a thin start rule (no box inside the proposal block) (stacked on phones); only the words that changed are marked, never by colour alone (removed = struck through). */
-export const BeforeAfter: React.FC<{ before?: string; after?: string; className?: string }> = ({ before = '', after = '', className }) => {
+export const BeforeAfter: React.FC<{ before?: string; after?: string; className?: string; labels?: readonly [string, string] }> = ({ before = '', after = '', className, labels = ['قبل', 'بعد'] }) => {
   const segs = useMemo(() => diffWords(before, after), [before, after]);
   const { before: b, after: a } = sidesOf(segs);
   const merge = !!before && !!after && mergeable(segs);
@@ -44,9 +44,9 @@ export const BeforeAfter: React.FC<{ before?: string; after?: string; className?
       {/* the one line above the two texts: how much changed */}
       {before && after && <p className="caption text-text-subtle" data-testid="diff-summary">{diffSummary(segs, formatNumber)}</p>}
       {merge && <div className="sm:hidden" role="group" aria-label="تغییر در متن"><Merged segments={segs} /></div>}
-      <div className={`${merge ? 'hidden sm:flex' : 'flex'} flex-col gap-inline-sm sm:flex-row`} role="group" aria-label="قبل و بعد">
-        <Side title="قبل" segments={before ? b : []} mark="del" empty="چیزی نبود" />
-        <Side title="بعد" segments={after ? a : []} mark="add" empty="خالی شد" />
+      <div className={`${merge ? 'hidden sm:flex' : 'flex'} flex-col gap-inline-sm sm:flex-row`} role="group" aria-label={`${labels[0]} و ${labels[1]}`}>
+        <Side title={labels[0]} segments={before ? b : []} mark="del" empty="چیزی نبود" />
+        <Side title={labels[1]} segments={after ? a : []} mark="add" empty="خالی شد" />
         {isSame(segs) && before && <span className="sr-only">متن تغییری نکرده است</span>}
       </div>
     </div>
