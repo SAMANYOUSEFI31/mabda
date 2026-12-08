@@ -5,7 +5,7 @@
 
 import React from 'react';
 import { labelOf } from '../../core/nodeTree';
-import type { ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
+import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
 import type { Scene, SceneEdge, SceneItem } from '../../core/canvasScene';
 import { EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
 import { LOD_FA } from '../../core/canvasLod';
@@ -18,6 +18,8 @@ import type { Note } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { ProvenanceList } from '../knowledge/ProvenanceList';
 import { EDGE_STYLE } from './CanvasEdges';
+import { ReviewEvidence } from '../knowledge/ReviewEvidence';
+import type { ReviewNeed } from '../../core/decisionGraph';
 
 interface Props {
   scene: Scene;
@@ -35,6 +37,8 @@ interface Props {
   onOpenAssets: () => void;
   onActions: (objectId: string) => void;
   onAcceptReview: (objectId: string) => Promise<void>;
+  reviewNeeds?: Map<string, ReviewNeed>;
+  changes?: ContextChange[];
   onPlace?: (objectId: string) => void;
   onUnplace?: (objectId: string) => void;
   onClear: () => void;
@@ -126,9 +130,11 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         <h3 className="title-3 text-text-default">{o.title}</h3>
         <p className="body text-text-default" data-testid="inspector-about">{aboutSentence(o, nodeLabel(o.nodeId), { review: item.review, expired: item.expired })}</p>
         {sum && <p className="body-sm text-text-subtle" data-testid="inspector-summary">{sum.sentence}</p>}
+        {/* a «قدیمی» card: the evidence beside the answer, the same block as «فکر› قدیمی‌ها» and the form */}
+        {item.review && p.reviewNeeds?.get(o.id) && <ReviewEvidence need={p.reviewNeeds.get(o.id)!} objects={p.objects} changes={p.changes ?? []} titleOf={(id) => p.objects.find((x) => x.id === id)?.title ?? id} />}
         {/* at most two actions in the first view; everything else is one click away under «بیشتر» */}
         <div className="flex flex-wrap gap-inline-xs" data-testid="inspector-actions">
-          {item.review ? <Button size="sm" variant="secondary" onClick={() => void p.onAcceptReview(o.id)}>پذیرفتن بدون تغییر</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button> : moveBtn}
+          {item.review ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onAcceptReview(o.id)}>هنوز درست است</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button> : moveBtn}
           <Button size="sm" variant="secondary" onClick={() => p.onOpenObject(o)}>باز کردن</Button>
         </div>
         {inf && <InfluencePanel compact influence={inf} nodes={p.nodes} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} />}

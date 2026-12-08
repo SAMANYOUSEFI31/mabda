@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
-import { dependencyChange, reviewReason } from '../../core/decisionGraph';
+import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
@@ -282,7 +282,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             </Card>
           ))}
           {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
-          {reviews.length > 0 && <h3 id="thinking-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>}
+          {/* the two groups that both show a before/after say in one line whose text changed: «تغییرها» a new text for THIS truth,
+              «قدیمی‌ها» something it rests on (decisions.md §۸۲) */}
+          {reviews.length > 0 && (
+            <div className="flex flex-col gap-stack-xs">
+              <h3 id="thinking-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>
+              <p className="body-sm text-text-subtle">چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.</p>
+            </div>
+          )}
           {reviews.length > 0 && (
             <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">
               {reviews.map((o) => (
@@ -293,10 +300,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                     <span className="headline text-text-default">{o.title}</span>
                     {/* what is judged is this text against that change: both are on the card */}
                     <span className="body line-clamp-3 whitespace-pre-wrap text-text-default">{o.content}</span>
-                    <span className="body-sm text-text-default">{p.reviews?.get(o.id) ? reviewReason(p.reviews.get(o.id)!, (id) => p.objects.find((x) => x.id === id)?.title ?? id) : 'برای نگاه دوباره علامت خورده است.'}</span>
+                    {/* why, from the evidence only: each changed dependency set off in its own block with ITS before/after */}
+                    {p.reviews?.get(o.id)
+                      ? <ReviewEvidence need={p.reviews.get(o.id)!} objects={p.allObjects ?? p.objects} changes={p.changes ?? []} titleOf={(id) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id} />
+                      : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
                     {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
-                    {/* the change it is asked about, where the answer is given: «هنوز درست است» is a judgement of THIS difference */}
-                    {(() => { const need = p.reviews?.get(o.id); if (!need?.baseline || !p.changes) return null; const depIds = [...new Set(need.changedDependencies.map((d) => d.id))]; return depIds.map((id) => { const c = dependencyChange(id, need.baseline!, p.changes!, p.allObjects ?? p.objects); return c ? <div key={id} className="flex flex-col gap-stack-xs" data-testid="review-change">{depIds.length > 1 && <span className="label-sm text-text-subtle">«{(p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id}»</span>}<BeforeAfter before={c.before} after={c.after} /></div> : null; }); })()}
                     <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                     <div className="flex flex-wrap gap-inline-sm">
                       {/* a member of an open concurrent unit is settled with the others, on the surface that shows them all */}

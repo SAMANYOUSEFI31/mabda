@@ -20,7 +20,8 @@ import { effectiveFor, effectiveObjects, guardrailsFor } from './effectiveContex
 const NOW = new Date('2026-03-10T08:00:00Z'); // 11:30 in Tehran
 const d = buildDemo(NOW);
 const byId = new Map(d.objects.map((o) => [o.id, o]));
-const gaps = (specId: string) => calculateReadinessAndGaps(d.specs.find((s) => s.id === specId)!, d.objects, d.relationships);
+// as the app reads it: «قدیمی» is the computed review state (needsReview), not only a stored status
+const gaps = (specId: string) => calculateReadinessAndGaps(d.specs.find((s) => s.id === specId)!, d.objects, d.relationships, {}, NOW, needsReview(d.objects, d.relationships, d.changes, NOW));
 
 test('tehranAt: relative to «today in Tehran», fixed Tehran wall-clock hour (UTC+3:30)', () => {
   assert.equal(tehranAt(NOW, 0, 10, 0), '2026-03-10T06:30:00.000Z');
@@ -45,14 +46,19 @@ test('tree: four levels deep, user nodes under product and offer (subscription, 
   assert.ok(d.objects.every((o) => nodes.some((n) => n.id === o.nodeId)), 'every object lives in a real node');
 });
 
-test('objects: all three types in every status; Proposed come from import (file) and paste only — never from Mabda own AI (chat or coach), each with a reason', () => {
+test('objects: all three types, every status a real space can reach; Proposed come from import (file) and paste only — never from Mabda own AI (chat or coach), with no invented reason', () => {
   const types = new Set(d.objects.map((o) => o.type));
   assert.deepEqual([...types].sort(), ['Constraint', 'Decision', 'Fact']);
-  for (const st of ['Confirmed', 'Proposed', 'Needs Review', 'Superseded', 'Archived'] as const) assert.ok(d.objects.some((o) => o.status === st), st);
+  // no stored «Needs Review»: no real space can get one by hand (only older data), so the sample shows «قدیمی» the way it really
+  // happens, from a changed dependency (dm_calendar ← dm_team), with a computed reason
+  for (const st of ['Confirmed', 'Proposed', 'Superseded', 'Archived'] as const) assert.ok(d.objects.some((o) => o.status === st), st);
+  assert.ok(!d.objects.some((o) => o.status === 'Needs Review'), 'no hand-written «قدیمی» in the sample');
   for (const t of ['Fact', 'Decision', 'Constraint'] as const) for (const st of ['Confirmed', 'Proposed'] as const) assert.ok(d.objects.some((o) => o.type === t && o.status === st) || t === 'Constraint', `${t}/${st}`);
   const proposed = d.objects.filter((o) => o.status === 'Proposed' && !o.source?.noteId); // (what the user converted from a note line is hers: see the thinking test)
   assert.deepEqual([...new Set(proposed.map((o) => o.source!.kind))].sort(), ['file', 'paste']);
-  assert.ok(proposed.every((o) => o.source!.reason), 'every suggestion says why');
+  // a real import keeps where it came from and the quote, and never writes a «why» of its own: a sample reason («در متنی که چسباندی
+  // آمده بود …») read as Mabda reasoning about the text, which the product does not do
+  assert.ok(proposed.every((o) => !o.source!.reason), 'no suggestion carries a reason the product cannot produce');
   assert.ok(proposed.filter((o) => o.source!.kind === 'file' || o.source!.kind === 'paste').every((o) => o.source!.quote), 'imported ones keep their quote');
   assert.ok(d.objects.every((o) => o.status !== 'Proposed' || o.provenance === 'AI Suggested' || o.provenance === 'Imported' || !!o.source?.noteId), 'no Proposed object pretends to be user input (except a converted note line, which says so)');
   assert.ok(d.objects.every((o) => o.version >= 1 && d.versions.some((v) => v.objectId === o.id && v.version === o.version && v.content === o.content)), 'every current version has its snapshot');
@@ -62,7 +68,9 @@ test('workstreams: one ready, one with a missing slot, one ambiguous — all fro
   const intro = gaps('demo_spec_intro'), campaign = gaps('demo_spec_campaign'), cal = gaps('demo_spec_calendar');
   assert.equal(intro.status, 'ready');
   assert.equal(intro.gaps.filter((g) => g.importance === 'required').length, 0);
-  assert.deepEqual(campaign.gaps.filter((g) => g.importance === 'required').map((g) => [g.key, g.status]), [['launch_date', 'missing']]);
+  // the channel rests on the audience, which changed: «قدیمی» counts as not settled, as the app shows it (the test used to read the
+  // stored status only and checked a state the app never shows)
+  assert.deepEqual(campaign.gaps.filter((g) => g.importance === 'required').map((g) => [g.key, g.status]), [['ad_channel', 'ambiguous'], ['launch_date', 'missing']]);
   assert.deepEqual(cal.gaps.filter((g) => g.importance === 'required').map((g) => [g.key, g.status]), [['content_calendar', 'ambiguous']]);
   assert.ok(d.objects.filter((o) => o.slotKey).every((o) => o.status !== 'Archived'));
 });
