@@ -22,7 +22,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
 import { BlockView } from '../shared/BlockView';
-import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, TextField, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
 import { copyWhenReady } from '../../services/clipboard';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
@@ -332,8 +332,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </fieldset>
           </ClosedSection>
         )}
-        <TextField
-          id="ai-request-line" label="درخواستت در یک خط (اختیاری)" value={request} onChange={(e) => setRequest(e.target.value)}
+        {/* a few lines tall: a ready request (§۸۰) or a saved one is several sentences, and all of what goes must be readable before
+            the copy (a one-line field showed its first words only) */}
+        <Textarea
+          id="ai-request-line" label="درخواستت (اختیاری)" rows={3} value={request} onChange={(e) => setRequest(e.target.value)}
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">

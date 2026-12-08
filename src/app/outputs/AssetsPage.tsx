@@ -99,7 +99,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const requestButton = (
     <span className="flex w-full max-w-reading flex-col items-stretch gap-stack-md">
       <ReadyRequestList groups={ready} onPick={(x) => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })} />
-      <span className="flex justify-center"><Button variant="ghost" iconStart="PackageOpen" onClick={() => void request()}>درخواست از صفر</Button></span>
+      <span className="flex"><Button variant="ghost" iconStart="PackageOpen" onClick={() => void request()}>درخواست از صفر</Button></span>
     </span>
   );
   return (
