@@ -73,12 +73,15 @@ export function orderByStructure<T>(items: T[], opts: { idOf: (t: T) => string; 
 
 export interface OrderedWaiting { waiting: WaitingDecisions; below: Map<string, string[]> }
 
-/** the home / weekly-review lists: ready and blocked units, ordered inside their layers; decided-together groups stay as they are */
-export function orderWaitingByStructure(w: WaitingDecisions, plan: DecisionPlan, objects: ContextObject[], nodes: TreeNode[]): OrderedWaiting {
+/** the home list: inside each step of the order, a section's decision before its sub-sections' (units in one step never rest on each
+ *  other, so this cannot contradict the order); a concurrent unit keeps its place */
+export function orderWaitingByStructure(w: WaitingDecisions, objects: ContextObject[], nodes: TreeNode[]): OrderedWaiting {
   const byId = new Map(objects.map((o) => [o.id, o]));
-  const layers = layerIndex(plan);
-  const opts = { idOf: (u: WaitingDecisions['ready'][number]) => u.ids[0], objectOf: (u: WaitingDecisions['ready'][number]) => (u.concurrent ? null : byId.get(u.ids[0]) ?? null), nodes, layers };
-  const ready = orderByStructure(w.ready, opts);
-  const blocked = orderByStructure(w.blocked, opts);
-  return { waiting: { ready: ready.items, blocked: blocked.items, concurrent: w.concurrent }, below: new Map([...ready.below, ...blocked.below]) };
+  const below = new Map<string, string[]>();
+  const stages = w.stages.map((stage) => {
+    const r = orderByStructure(stage, { idOf: (u) => u.ids[0], objectOf: (u) => (u.concurrent ? null : byId.get(u.ids[0]) ?? null), nodes });
+    for (const [k, v] of r.below) below.set(k, v);
+    return r.items;
+  });
+  return { waiting: { stages }, below };
 }

@@ -291,7 +291,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                     {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
                     <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
                     <div className="flex flex-wrap gap-inline-sm">
-                      {p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
+                      {/* a member of an open concurrent unit is settled with the others, on the surface that shows them all */}
+                      {p.proposals.together?.(o.id) && p.proposals.onTogether
+                        ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>
+                        : p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
                       <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
                     </div>
                   </Card>

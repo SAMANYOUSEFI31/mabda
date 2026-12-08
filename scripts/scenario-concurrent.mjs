@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+/**
+ * §۸۱ on a REAL server + temp SQLite, 1280/390, light/dark: the order of decisions drawn as steps (1 → a group of 4 → a group of 2,
+ * the owner's example), a concurrent unit opened as one surface with every member whole, edited in place and settled with one act;
+ * then the next step becomes «الان». Screenshots → $OUT (default docs/screens)/concurrent-*.png
+ *   node scripts/scenario-concurrent.mjs
+ */
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const dir = mkdtempSync(join(tmpdir(), 'mabda-concurrent-'));
+const OUT = process.env.OUT || 'docs/screens';
+const children = [];
+let BASE = '';
+const startServer = async (port, tag) => {
+  BASE = `http://127.0.0.1:${port}`;
+  children.push(spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(port), MABDA_DB_PATH: join(dir, `${tag}.sqlite`), NODE_ENV: 'development' }, stdio: 'ignore', detached: true }));
+  for (let i = 0; i < 160; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) return; } catch {} await wait(250); }
+  throw new Error('server did not start');
+};
+const call = async (method, path, body) => (await fetch(`${BASE}/api${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })).json();
+const missed = [];
+let browser;
+try {
+  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+  let port = Number(process.env.PORT0 || 3261);
+  for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (const width of (process.env.WIDTHS || '1280,390').split(',').map(Number)) {
+    const mobile = width < 768;
+    await startServer(port++, `${scheme}-${width}`);
+    const page = await (await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, locale: 'fa-IR', colorScheme: scheme, deviceScaleFactor: 2 })).newPage();
+    const errors = []; page.on('pageerror', (e) => { if (!/WebSocket/.test(e.message)) errors.push(e.message); });
+    const suffix = `${width}${scheme === 'dark' ? '-dark' : ''}`;
+    const shot = async (n, full = true) => { await wait(800); await page.screenshot({ path: `${OUT}/concurrent-${n}-${suffix}.png`, fullPage: full }); };
+    const tryStep = async (name, fn) => { try { await fn(); } catch (e) { missed.push(`[${suffix}] ${name}: ${String(e.message).split('\n')[0]}`); await page.keyboard.press('Escape').catch(() => {}); } };
+    await page.goto(BASE, { waitUntil: 'networkidle' });
+    await page.getByText(/^خانه: /).waitFor();
+    const wsName = `کافه ${width}`;
+    await page.getByRole('button', { name: /^فضا: / }).first().click();
+    await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
+    await page.getByRole('radio', { name: 'کسب‌وکار' }).click();
+    await page.getByLabel('نام فضا', { exact: true }).fill(wsName);
+    await page.getByRole('button', { name: 'افزودن فضا' }).click();
+    await page.getByText(`خانه: ${wsName}`).waitFor({ timeout: 8000 });
+    const wid = (await call('GET', '/workspaces')).workspaces.find((w) => w.name === wsName).id;
+    const nodes = (await call('GET', `/workspaces/${wid}/state`)).nodes;
+    const node = nodes.find((n) => n.label === 'محصول و خدمت') ?? nodes.filter((n) => !n.parentId)[0];
+    const add = async (title, content, status = 'Proposed', type = 'Decision') => (await call('POST', `/workspaces/${wid}/objects`, { provenance: 'User Input', status, type, nodeId: node.id, title, content })).object;
+    // step 1: one decision; step 2: four that rest on each other in a ring and on step 1; step 3: a pair that rests on the ring
+    const audience = await add('مشتری اصلی', 'کارمندهای اطراف کافه که صبح‌ها عجله دارند.');
+    const price = await add('قیمت اشتراک', 'ماهی ۹۰۰ هزار تومان برای ۲۰ فنجان.');
+    const pack = await add('بستهٔ اشتراک', 'هر روز کاری یک فنجان قهوهٔ روز، بی صف.', 'Confirmed');
+    const hours = await add('ساعت تحویل', 'از ۷ تا ۹ صبح، آماده روی پیشخوان.');
+    const cups = await add('لیوان همراه', 'لیوان دائمی با نام مشتری، بی هزینهٔ لیوان یک‌بارمصرف.');
+    const sign = await add('تابلوی پیشخوان', 'یک تابلوی کوچک «اشتراکی‌ها از این طرف».');
+    const post = await add('پست معرفی', 'یک پست اینستاگرام با عکس پیشخوان صبح.');
+    const deps = async (o, ids) => call('PUT', `/workspaces/${wid}/objects/${o.id}/dependencies`, { dependsOn: ids.map((x) => x.id) });
+    await deps(price, [audience, pack]); await deps(pack, [hours]); await deps(hours, [cups]); await deps(cups, [price]);
+    await deps(sign, [post, hours]); await deps(post, [sign]);
+    await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
+    const openOrder = async () => { const t = page.getByTestId('home-details-toggle').getByRole('button'); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); await page.locator('#home-all').waitFor(); await page.locator('#home-all').scrollIntoViewIfNeeded(); };
+    await tryStep('stages', async () => { await openOrder(); await wait(500); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-1-stages-${suffix}.png` }); });
+    await tryStep('stage1', async () => {
+      // settle step 1 through its own form's status (the one-object path is unchanged)
+      await call('PATCH', `/workspaces/${wid}/objects/${audience.id}`, { status: 'Confirmed' });
+      await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor(); await openOrder(); await wait(500);
+      await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-2-after-step1-${suffix}.png` });
+    });
+    await tryStep('dialog', async () => {
+      await page.getByTestId('concurrent-unit').first().getByRole('button', { name: /^باز کردن/ }).click();
+      const dlg = page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' });
+      await dlg.waitFor(); await shot('3-dialog', false);
+      await dlg.getByTestId('together-member').filter({ hasText: 'ماهی ۹۰۰' }).getByRole('button', { name: 'ویرایش' }).click();
+      await dlg.getByLabel('متن').fill('ماهی ۹۵۰ هزار تومان برای ۲۰ فنجان، با لیوان همراه.');
+      await shot('4-edit', false);
+      await dlg.getByRole('button', { name: 'تأیید با هم' }).click();
+      await dlg.waitFor({ state: 'detached', timeout: 8000 });
+      await wait(6000); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-5-after-${suffix}.png` });
+    });
+    await tryStep('thinking', async () => {
+      if (mobile) await page.locator('nav[aria-label="منوی پایینی موبایل"] button:has-text("فکر")').first().evaluate((n) => n.click()); else await page.locator('nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("فکر")').first().evaluate((n) => n.click());
+      await wait(900); const card = page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
+    });
+    await tryStep('single', async () => {
+      await page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first().getByRole('button', { name: 'تأیید…' }).click();
+      await page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).waitFor(); await shot('7-from-inbox', false);
+    });
+    const st = await call('GET', `/workspaces/${wid}/state`);
+    const by = Object.fromEntries(st.objects.map((o) => [o.title, o]));
+    if (by['قیمت اشتراک']?.status !== 'Confirmed' || !by['قیمت اشتراک']?.content.includes('۹۵۰')) missed.push(`[${suffix}] price not edited+confirmed`);
+    for (const t of ['بستهٔ اشتراک', 'ساعت تحویل', 'لیوان همراه']) if (by[t]?.status !== 'Confirmed') missed.push(`[${suffix}] ${t} not confirmed`);
+    if (errors.length) missed.push(`[${suffix}] page errors: ${errors.join(' | ')}`);
+    await page.context().close();
+  }
+} finally {
+  await browser?.close();
+  for (const c of children) { try { process.kill(-c.pid); } catch {} }
+}
+if (missed.length) { console.log('MISSED:\n' + missed.join('\n')); process.exitCode = 1; } else console.log('ok');

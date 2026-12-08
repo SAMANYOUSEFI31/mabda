@@ -107,7 +107,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const waitingOrdered = useMemo(() => {
     const objs = data?.objects ?? [];
     const plan = planDecisions(objs, data?.relationships ?? []);
-    const o = orderWaitingByStructure(waitingDecisions(plan), plan, objs, nodes);
+    const o = orderWaitingByStructure(waitingDecisions(plan), objs, nodes);
     return { waiting: o.waiting, structure: Object.fromEntries([...o.below].map(([id, b]) => [id, b.length])) as Record<string, number> };
   }, [data?.objects, data?.relationships, nodes]);
   const waiting = waitingOrdered.waiting;

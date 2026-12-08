@@ -146,6 +146,45 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     return r.impact;
   };
 
+  /**
+   * «تأیید با هم» (ConcurrentDecisionDialog): one act for a concurrent unit. First the texts she rewrote there, then every member that
+   * is not truth yet becomes truth (a proposal is confirmed, a stored «قدیمی» is accepted), and a confirmed member that was read
+   * again beside the others' new text counts as looked at (else the edit would mark it «قدیمی» a moment after she read it). Each
+   * step uses the copy it just got (no stale-version 409 between its own steps); the first failure stops and throws, the dialog
+   * stays open, and pressing again finishes what is left (what was done stays done).
+   */
+  const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
+    const fresh = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const put = (o: ContextObject) => { fresh.set(o.id, o); patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? o : x)) })); };
+    const must = async <T,>(fn: () => Promise<T>): Promise<T> => { const r = await attempt(fn); if (r === undefined) throw new Error('step failed'); return r; };
+    for (const e of edits) {
+      const before = fresh.get(e.id);
+      if (!before || (before.title === e.title && before.content === e.content)) continue;
+      const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt, reason: 'تصمیم همزمان' }));
+      put(r.object);
+      patch((d) => ({ ...d, stale: r.stale }));
+    }
+    const editedIds = new Set(edits.map((e) => e.id));
+    let confirmed = 0;
+    for (const id of ids) {
+      const o = fresh.get(id);
+      if (!o) continue;
+      if (o.status === 'Proposed') {
+        const r = await must(() => dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt: o.updatedAt }));
+        put(r.object); confirmed++;
+        patch((d) => ({ ...d, stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) }));
+      } else if (o.status === 'Needs Review' || (o.status === 'Confirmed' && !editedIds.has(id) && edits.some((e) => e.id !== id))) {
+        const r = await must(() => dataApi.acceptReview(wid, id));
+        if (r.object) put(r.object);
+        if (o.status === 'Needs Review') confirmed++;
+        patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
+      }
+    }
+    // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
+    void reload(wid);
+    toast.show({ intent: 'success', message: confirmed ? `${formatNumber(ids.length)} مورد با هم تأیید شد.` : 'ذخیره شد.' });
+  };
+
   /** «بایگانی» is the default way to take knowledge away: history, versions and sources stay; «واگرد» puts it back as it was */
   const handleArchiveContext = async (id: string) => {
     const o0 = workspaceContexts.find((x) => x.id === id);
@@ -245,5 +284,5 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedSig]);
   useEffect(() => { if (canJudge) refreshJudged(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [canJudge, wid]);
-  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
+  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
 }
