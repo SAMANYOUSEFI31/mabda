@@ -163,3 +163,20 @@ test('dependencyChange: the dependency text when the item was last looked at, an
   assert.deepEqual(dependencyChange('Old', '2026-01-01T00:00:00Z', ch, objs), { before: 'رایگان', after: 'تا ۳ کیلومتر رایگان' });
   assert.equal(dependencyChange('P', '2026-03-01T00:00:00Z', ch, objs), undefined, 'reviewed after the change');
 });
+
+test('togetherSteps: after «تأیید با هم» no member is «قدیمی» because of the act, whichever order the edits were saved in (Gemini: two confirmed members both edited)', async () => {
+  const { togetherSteps } = await import('./decisionGraph');
+  const rels = [dep('A', 'B'), dep('B', 'C'), dep('C', 'A')];
+  for (const order of [['A', 'B'], ['B', 'A'], ['A', 'C', 'B'], ['B']]) {
+    const objects = [obj('A'), obj('B'), obj('C', { status: 'Proposed' })];
+    const changes: ContextChange[] = ['A', 'B', 'C'].map((id) => chg(id, 'created', '2026-01-01T00:00:00Z'));
+    let t = 0;
+    const at = () => `2026-02-01T00:00:${String(++t).padStart(2, '0')}Z`;
+    for (const { id, step } of togetherSteps(['A', 'B', 'C'], (x) => objects.find((o) => o.id === x)?.status, order)) {
+      if (step === 'edit') changes.push(chg(id, 'edited', at(), { content: `new ${id}` }));
+      if (step === 'confirm') { changes.push(chg(id, 'proposal_accepted', at(), { status: 'Confirmed' })); objects.find((o) => o.id === id)!.status = 'Confirmed'; }
+      if (step === 'accept') changes.push(chg(id, 'review_accepted', at()));
+    }
+    assert.deepEqual([...needsReview(objects, rels, changes).keys()], [], `edits saved in the order ${order.join(', ')}`);
+  }
+});

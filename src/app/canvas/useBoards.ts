@@ -12,6 +12,7 @@ import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
 import { outputsUsing } from '../../core/acceptance';
+import { togetherSteps } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -155,28 +156,32 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
    */
   const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
     const fresh = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const statusBefore = new Map(workspaceContexts.map((o) => [o.id, o.status]));
     const put = (o: ContextObject) => { fresh.set(o.id, o); patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? o : x)) })); };
     const must = async <T,>(fn: () => Promise<T>): Promise<T> => { const r = await attempt(fn); if (r === undefined) throw new Error('step failed'); return r; };
+    // what really changes, in the order it is saved (the steps after it depend on that order: decisionGraph.togetherSteps)
+    const edited = edits.filter((e) => { const o = fresh.get(e.id); return o && (o.title !== e.title || o.content !== e.content); }).map((e) => e.id);
     for (const e of edits) {
       const before = fresh.get(e.id);
-      if (!before || (before.title === e.title && before.content === e.content)) continue;
+      if (!before || !edited.includes(e.id)) continue;
       const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt, reason: 'تصمیم همزمان' }));
       put(r.object);
       patch((d) => ({ ...d, stale: r.stale }));
     }
-    const editedIds = new Set(edits.map((e) => e.id));
+    // every member ends with a baseline after the last edit, whatever their order (decisionGraph.togetherSteps, tested)
     let confirmed = 0;
-    for (const id of ids) {
+    for (const { id, step } of togetherSteps(ids, (x) => statusBefore.get(x), edited)) {
+      if (step === 'edit') continue; // done above, in this same order
       const o = fresh.get(id);
       if (!o) continue;
-      if (o.status === 'Proposed') {
+      if (step === 'confirm') {
         const r = await must(() => dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt: o.updatedAt }));
         put(r.object); confirmed++;
         patch((d) => ({ ...d, stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) }));
-      } else if (o.status === 'Needs Review' || (o.status === 'Confirmed' && !editedIds.has(id) && edits.some((e) => e.id !== id))) {
+      } else {
         const r = await must(() => dataApi.acceptReview(wid, id));
         if (r.object) put(r.object);
-        if (o.status === 'Needs Review') confirmed++;
+        if (statusBefore.get(id) === 'Needs Review') confirmed++;
         patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
       }
     }

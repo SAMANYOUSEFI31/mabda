@@ -277,3 +277,22 @@ export function dependencyChange(depId: string, baseline: string, changes: Array
   const is = now.content;
   return was.trim() === is.trim() ? undefined : { before: was, after: is };
 }
+
+/**
+ * the steps of «تأیید با هم» (ConcurrentDecisionDialog), in order: the edits (in the order given), then for every member that is not
+ * truth yet its confirmation (a proposal) or its review acceptance (a stored «قدیمی»), and for every confirmed member a review
+ * acceptance when ANY member was edited after its own last write in this act. Each step writes a baseline after the edits it
+ * follows, so no member ends «قدیمی» because of the act itself, whatever order the edits were made in (a member edited before
+ * another was edited is read again after it, the last edited one needs nothing).
+ */
+export function togetherSteps(ids: string[], statusOf: (id: string) => ContextObject['status'] | undefined, editOrder: string[]): Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> {
+  const out: Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> = editOrder.map((id) => ({ id, step: 'edit' as const }));
+  const lastEdit = editOrder.length ? editOrder[editOrder.length - 1] : undefined;
+  for (const id of ids) {
+    const st = statusOf(id);
+    if (st === 'Proposed') out.push({ id, step: 'confirm' });
+    else if (st === 'Needs Review') out.push({ id, step: 'accept' });
+    else if (st === 'Confirmed' && lastEdit && id !== lastEdit) out.push({ id, step: 'accept' });
+  }
+  return out;
+}
