@@ -180,3 +180,16 @@ test('togetherSteps: after «تأیید با هم» no member is «قدیمی» 
     assert.deepEqual([...needsReview(objects, rels, changes).keys()], [], `edits saved in the order ${order.join(', ')}`);
   }
 });
+
+test('needsReview: a dependency reached through others carries the shortest path between (via); a direct one carries none', () => {
+  // C → B → A and C → D → E → A: A is reached in two hops through B (shortest), not three through D, E
+  const objects = [obj('A'), obj('B'), obj('C'), obj('D'), obj('E')];
+  const rels = [dep('C', 'B'), dep('B', 'A'), dep('C', 'D'), dep('D', 'E'), dep('E', 'A')];
+  const r = needsReview(objects, rels, [chg('A', 'edited', '2026-02-01T00:00:00Z', { content: 'new' })]);
+  assert.deepEqual(r.get('C')!.changedDependencies, [{ id: 'A', at: '2026-02-01T00:00:00Z', via: ['B'] }]);
+  assert.deepEqual(r.get('B')!.changedDependencies, [{ id: 'A', at: '2026-02-01T00:00:00Z' }], 'direct: no path, no extra words');
+  assert.deepEqual(r.get('D')!.changedDependencies, [{ id: 'A', at: '2026-02-01T00:00:00Z', via: ['E'] }]);
+  const t = (id: string) => ({ A: 'قیمت', B: 'منو', C: 'تابلو', D: 'د', E: 'ه' } as Record<string, string>)[id];
+  assert.equal(reviewReason(r.get('C')!, t), '«قیمت» عوض شده است، و این از راه «منو» به آن تکیه دارد.');
+  assert.equal(reviewReason(r.get('B')!, t), '«قیمت» عوض شده است، و این به آن تکیه دارد.');
+});

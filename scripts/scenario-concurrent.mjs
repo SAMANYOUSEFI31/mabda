@@ -62,7 +62,10 @@ try {
     // a «قدیمی»: the review shows the change it asks about (decisions.md §81, sweep)
     const cup = await add('قیمت فنجان', 'هر فنجان ۹۰ هزار تومان.', 'Confirmed', 'Fact');
     const menu = await add('متن منو', 'قهوهٔ روز با قیمت روز، روی تابلو.', 'Confirmed', 'Decision');
-    await deps(menu, [cup]); await wait(1100);
+    await deps(menu, [cup]);
+    // a far one: rests on «متن منو», which rests on «قیمت فنجان»; its review names the path (§82)
+    const flyer = await add('برگهٔ بیرون‌بر', 'برگه‌ای کنار در با همان متن منو.', 'Confirmed', 'Decision');
+    await deps(flyer, [menu]); await wait(1100);
     await call('PATCH', `/workspaces/${wid}/objects/${cup.id}`, { content: 'هر فنجان ۱۱۰ هزار تومان، از اول دی.', expectedUpdatedAt: cup.updatedAt });
     // §82: a draft of THIS truth («تغییرها») beside a truth whose dependency changed («قدیمی‌ها»), and a stored mark with no dependency
     const hours2 = await add('ساعت کار', 'هر روز ۷ صبح تا ۱۰ شب.', 'Confirmed', 'Fact');
@@ -96,6 +99,7 @@ try {
       await wait(900); const card = page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
     });
     await tryStep('review', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); if (!/حالا/.test(await r.getByTestId('review-change').first().innerText())) missed.push(`[${suffix}] review diff not labelled «حالا»`); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
+    await tryStep('review-path', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'برگهٔ بیرون‌بر' }).first(); await r.scrollIntoViewIfNeeded(); const t = await r.getByTestId('review-change').first().innerText(); if (!/از راه «متن منو»/.test(t)) missed.push(`[${suffix}] far dependency without its path`); await r.screenshot({ path: `${OUT}/concurrent-12-review-path-${suffix}.png` }); });
     await tryStep('waiting', async () => { const w = page.locator('#thinking-drafts'); await w.scrollIntoViewIfNeeded(); await wait(500); await shot('9-drafts-and-reviews', true); });
     await tryStep('modal-review', async () => {
       await page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first().getByRole('button', { name: 'ویرایش' }).click();
