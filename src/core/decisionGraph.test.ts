@@ -84,14 +84,37 @@ test('needsReview in a cycle terminates; Proposed / archived dependents are neve
   assert.deepEqual([...r.keys()], ['B'], 'A rewrote itself; Q is only a proposal');
 });
 
-import { flipFlops, waitingDecisions } from './decisionGraph';
+import { flipFlops, unitBonds, waitingDecisions } from './decisionGraph';
 
-test('waitingDecisions: ready / blocked (with the blocker) / concurrent; done units are not listed', () => {
+test('waitingDecisions: steps of what is left (the blocker named); a concurrent unit is one item of its step; done units are not listed', () => {
   const objects = [obj('A'), obj('B', { status: 'Proposed' }), obj('C', { status: 'Proposed' }), obj('X', { status: 'Proposed' }), obj('Y', { status: 'Proposed' })];
   const w = waitingDecisions(planDecisions(objects, [dep('B', 'A'), dep('C', 'B'), dep('X', 'Y'), dep('Y', 'X')]));
-  assert.deepEqual(w.ready.map((u) => u.ids), [['B']]);
-  assert.deepEqual(w.blocked.map((u) => [u.ids, u.blockedBy]), [[['C'], ['B']]]);
-  assert.deepEqual(w.concurrent.map((u) => u.ids), [['X', 'Y']]);
+  assert.deepEqual(w.stages.map((s) => s.map((u) => [u.ids, u.state, u.blockedBy])), [[[['B'], 'ready', []], [['X', 'Y'], 'ready', []]], [[['C'], 'blocked', ['B']]]]);
+});
+
+test('stages: 1 → a group of 4 → a group of 2 (the user\'s example) is three steps, each group one unit, each step waiting on the one before', () => {
+  const p = (id: string) => obj(id, { status: 'Proposed' });
+  const objects = [p('S'), p('a'), p('b'), p('c'), p('d'), p('x'), p('y')];
+  const rels = [dep('a', 'S'), dep('a', 'b'), dep('b', 'c'), dep('c', 'd'), dep('d', 'a'), dep('x', 'y'), dep('y', 'x'), dep('x', 'c')];
+  const w = waitingDecisions(planDecisions(objects, rels));
+  assert.deepEqual(w.stages.map((s) => s.map((u) => [u.ids, u.concurrent, u.blockedBy])), [
+    [[['S'], false, []]],
+    [[['a', 'b', 'c', 'd'], true, ['S']]],
+    [[['x', 'y'], true, ['a', 'b', 'c', 'd']]],
+  ]);
+  // once the first step is settled, the group of 4 is «now» and the pair is the step after it
+  const after = waitingDecisions(planDecisions(objects.map((o) => (o.id === 'S' ? { ...o, status: 'Confirmed' as const } : o)), rels));
+  assert.deepEqual(after.stages.map((s) => s.map((u) => u.ids.length)), [[4], [2]]);
+});
+
+test('a unit is settled as a whole: resting on a CONFIRMED member of an open concurrent unit is still waiting (that member can change with the others)', () => {
+  const objects = [obj('P'), obj('Q', { status: 'Proposed' }), obj('D', { status: 'Proposed' })];
+  const w = waitingDecisions(planDecisions(objects, [dep('P', 'Q'), dep('Q', 'P'), dep('D', 'P')]));
+  assert.deepEqual(w.stages.map((s) => s.map((u) => [u.ids, u.state, u.blockedBy])), [[[['P', 'Q'], 'ready', []]], [[['D'], 'blocked', ['Q']]]]);
+});
+
+test('unitBonds: a ring reads as a ring, each member with what it rests on inside the unit', () => {
+  assert.deepEqual(unitBonds(['A', 'B', 'C'], [dep('A', 'C'), dep('C', 'B'), dep('B', 'A'), dep('A', 'Z')]), [{ id: 'A', restsOn: ['C'] }, { id: 'C', restsOn: ['B'] }, { id: 'B', restsOn: ['A'] }]);
 });
 
 test('flipFlops: a decision replaced 3+ times (chain from the Change log) is flagged; fewer is not; cycles terminate', () => {
@@ -129,4 +152,31 @@ test('needsReview is the ONE «قدیمی»: a stored «Needs Review» is in it 
   const accepted = { ...marked, id: 'm2', kind: 'review_accepted', at: '2026-01-06T00:00:00Z', after: undefined, reason: undefined } as unknown as ContextChange;
   assert.equal(needsReview([o('X', 'Needs Review')], [], [marked, accepted]).size, 0, 'accepted after it was marked: no longer «قدیمی», even if the stored status was never put back');
   assert.equal(needsReview([o('X', 'Confirmed')], [], [marked]).size, 0, 'a mark in the history of a truth that is Confirmed now does not count');
+});
+
+test('dependencyChange: the dependency text when the item was last looked at, and now (or what replaced it); nothing when the text did not change', async () => {
+  const { dependencyChange } = await import('./decisionGraph');
+  const objs = [obj('P', { content: 'ماهی ۹۵۰' }), obj('Old', { status: 'Superseded', content: 'رایگان', supersededById: 'New' }), obj('New', { content: 'تا ۳ کیلومتر رایگان' })];
+  const ch = [chg('P', 'edited', '2026-02-01T00:00:00Z', { content: 'ماهی ۹۵۰' }), chg('Old', 'superseded', '2026-02-02T00:00:00Z', { status: 'Superseded', supersededById: 'New' })];
+  ch[0].before = { content: 'ماهی ۹۰۰' };
+  assert.deepEqual(dependencyChange('P', '2026-01-01T00:00:00Z', ch, objs), { before: 'ماهی ۹۰۰', after: 'ماهی ۹۵۰' });
+  assert.deepEqual(dependencyChange('Old', '2026-01-01T00:00:00Z', ch, objs), { before: 'رایگان', after: 'تا ۳ کیلومتر رایگان' });
+  assert.equal(dependencyChange('P', '2026-03-01T00:00:00Z', ch, objs), undefined, 'reviewed after the change');
+});
+
+test('togetherSteps: after «تأیید با هم» no member is «قدیمی» because of the act, whichever order the edits were saved in (Gemini: two confirmed members both edited)', async () => {
+  const { togetherSteps } = await import('./decisionGraph');
+  const rels = [dep('A', 'B'), dep('B', 'C'), dep('C', 'A')];
+  for (const order of [['A', 'B'], ['B', 'A'], ['A', 'C', 'B'], ['B']]) {
+    const objects = [obj('A'), obj('B'), obj('C', { status: 'Proposed' })];
+    const changes: ContextChange[] = ['A', 'B', 'C'].map((id) => chg(id, 'created', '2026-01-01T00:00:00Z'));
+    let t = 0;
+    const at = () => `2026-02-01T00:00:${String(++t).padStart(2, '0')}Z`;
+    for (const { id, step } of togetherSteps(['A', 'B', 'C'], (x) => objects.find((o) => o.id === x)?.status, order)) {
+      if (step === 'edit') changes.push(chg(id, 'edited', at(), { content: `new ${id}` }));
+      if (step === 'confirm') { changes.push(chg(id, 'proposal_accepted', at(), { status: 'Confirmed' })); objects.find((o) => o.id === id)!.status = 'Confirmed'; }
+      if (step === 'accept') changes.push(chg(id, 'review_accepted', at()));
+    }
+    assert.deepEqual([...needsReview(objects, rels, changes).keys()], [], `edits saved in the order ${order.join(', ')}`);
+  }
 });

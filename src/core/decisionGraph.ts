@@ -41,8 +41,11 @@ export interface DecisionUnit {
   concurrent: boolean;
   /** done = all members Confirmed · blocked = something it depends on is not Confirmed yet · ready = its inputs are Confirmed */
   state: UnitState;
-  /** objects outside the unit it depends on that are not Confirmed */
+  /** what it waits for: the unconfirmed members of every OPEN unit it rests on. A unit is settled only as a whole, so resting on a
+   *  confirmed member of a concurrent unit that is still open is waiting too (that member can still change with the others) */
   blockedBy: string[];
+  /** open units only: its step in the order of what is left (0 = can be decided now; n = after step n-1). Done units have none */
+  stage?: number;
 }
 export interface DecisionPlan {
   /** layer 0 depends on nothing (outside itself); layer n depends on layers < n. Only objects with at least one `depends_on` edge appear. */
@@ -58,7 +61,8 @@ export function planDecisions(objects: ContextObject[], relationships: ContextRe
   const ids = new Set<string>();
   for (const e of edges) { ids.add(e.from); ids.add(e.to); deps.set(e.from, [...(deps.get(e.from) ?? []), e.to]); }
   const sorted = [...ids].sort();
-  const comps = stronglyConnected(sorted, deps);
+  // members in the order of their bond (a ring reads as a ring, A → B → C), the same order every surface shows (unitBonds)
+  const comps = stronglyConnected(sorted, deps).map((c) => (c.length > 1 ? bondOrder(c, deps) : c));
   const compOf = new Map<string, number>();
   comps.forEach((c, i) => c.forEach((id) => compOf.set(id, i)));
   const selfLoop = new Set(edges.filter((e) => e.from === e.to).map((e) => e.from));
@@ -73,15 +77,27 @@ export function planDecisions(objects: ContextObject[], relationships: ContextRe
     return l;
   };
 
+  // a unit is decided as a whole: done only when every member is Confirmed, and what rests on any member of an open unit waits for it
+  const done = comps.map((c) => c.every((id) => byId.get(id)?.status === 'Confirmed'));
+  const dependsOnComps = outside.map((ds) => [...new Set(ds.map((d) => compOf.get(d)!))]);
+  const openDeps = dependsOnComps.map((cs) => cs.filter((j) => !done[j]));
+  // the step among what remains: the longest chain of OPEN units below it (settled ones are not steps any more)
+  const stage = new Map<number, number>();
+  const stageOf = (i: number): number => {
+    if (stage.has(i)) return stage.get(i)!;
+    stage.set(i, 0);
+    const s = openDeps[i].length ? 1 + Math.max(...openDeps[i].map(stageOf)) : 0;
+    stage.set(i, s);
+    return s;
+  };
   const layers: DecisionUnit[][] = [];
   comps.forEach((c, i) => {
-    const blockedBy = outside[i].filter((d) => byId.get(d)?.status !== 'Confirmed');
-    const done = c.every((id) => byId.get(id)?.status === 'Confirmed');
-    const unit: DecisionUnit = { ids: c, concurrent: c.length > 1 || selfLoop.has(c[0]), state: done ? 'done' : blockedBy.length ? 'blocked' : 'ready', blockedBy };
+    const blockedBy = [...new Set(openDeps[i].flatMap((j) => comps[j].filter((id) => byId.get(id)?.status !== 'Confirmed')))].sort();
+    const unit: DecisionUnit = { ids: c, concurrent: c.length > 1 || selfLoop.has(c[0]), state: done[i] ? 'done' : blockedBy.length ? 'blocked' : 'ready', blockedBy, ...(done[i] ? {} : { stage: stageOf(i) }) };
     const l = levelOf(i);
     (layers[l] ??= []).push(unit);
   });
-  layers.forEach((l) => l.sort((a, b) => a.ids[0].localeCompare(b.ids[0])));
+  layers.forEach((l) => l.sort((a, b) => [...a.ids].sort()[0].localeCompare([...b.ids].sort()[0])));
   return { layers, groups: layers.flat().filter((u) => u.concurrent).map((u) => u.ids) };
 }
 
@@ -109,6 +125,8 @@ export interface ReviewNeed {
   changedDependencies: Array<{ id: string; at: string }>;
   /** when the newest of those changes happened */
   since: string;
+  /** when it was last written or reviewed: what changed in a dependency is measured from here (dependencyChange) */
+  baseline?: string;
   /** its stored status says «Needs Review» (not derived from a dependency): when that was set, and the reason given then */
   marked?: { at: string; reason?: string };
 }
@@ -157,29 +175,50 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
     if (hit.length || marked) {
       hit.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
       const last = hit.length ? hit[hit.length - 1].at : '';
-      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, ...(marked ? { marked } : {}) });
+      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, baseline: base, ...(marked ? { marked } : {}) });
     }
   }
   return out;
 }
 
 export interface WaitingDecisions {
-  /** its inputs are Confirmed: it can be decided now */
-  ready: DecisionUnit[];
-  /** waiting for something else; `blockedBy` says what */
-  blocked: DecisionUnit[];
-  /** cycles: decide the members together (also counted in neither list above) */
-  concurrent: DecisionUnit[];
+  /** what is left, in steps: stages[0] can be decided now (its inputs are settled); stages[n] waits for something in stages[n-1].
+   *  A concurrent unit sits in its step like any other: it is one decision with several members */
+  stages: DecisionUnit[][];
 }
 
-/** what the «تصمیم‌های منتظر» section shows: every unit that is not done yet, split into ready / blocked / decided-together */
+/** what the «تصمیم‌های منتظر» section shows: every unit that is not done yet, in the steps the order gives */
 export function waitingDecisions(plan: DecisionPlan): WaitingDecisions {
-  const open = plan.layers.flat().filter((u) => u.state !== 'done');
-  return {
-    ready: open.filter((u) => !u.concurrent && u.state === 'ready'),
-    blocked: open.filter((u) => !u.concurrent && u.state === 'blocked'),
-    concurrent: open.filter((u) => u.concurrent),
-  };
+  const stages: DecisionUnit[][] = [];
+  for (const u of plan.layers.flat()) if (u.state !== 'done') (stages[u.stage ?? 0] ??= []).push(u);
+  return { stages: stages.filter(Boolean).map((s) => s.sort((a, b) => a.ids[0].localeCompare(b.ids[0]))) };
+}
+
+/** the open units of a waiting order, all steps */
+export const openUnits = (w: WaitingDecisions): DecisionUnit[] => w.stages.flat();
+
+/** the unit an object belongs to in a plan (undefined when it has no `depends_on` edge) */
+export const unitOf = (plan: DecisionPlan, id: string): DecisionUnit | undefined => plan.layers.flat().find((u) => u.ids.includes(id));
+
+function bondOrder(ids: string[], deps: Map<string, string[]>): string[] {
+  const inUnit = new Set(ids);
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const walk = (id: string) => { if (seen.has(id)) return; seen.add(id); order.push(id); for (const d of (deps.get(id) ?? []).filter((x) => inUnit.has(x)).sort()) walk(d); };
+  for (const id of [...ids].sort()) walk(id);
+  return order;
+}
+
+/**
+ * the members of a concurrent unit in reading order, each with what it rests on INSIDE the unit: the bond itself, so a surface can
+ * show why they are decided together. Order follows the bond (a ring reads as a ring: A → B → C), from the first id.
+ */
+export function unitBonds(unitIds: string[], relationships: ContextRelationship[]): Array<{ id: string; restsOn: string[] }> {
+  const inUnit = new Set(unitIds);
+  const deps = new Map<string, string[]>();
+  for (const r of relationships) if (r.type === 'depends_on' && inUnit.has(r.sourceId) && inUnit.has(r.targetId)) deps.set(r.sourceId, [...new Set([...(deps.get(r.sourceId) ?? []), r.targetId])].sort());
+  const order = bondOrder(unitIds, deps);
+  return order.map((id) => ({ id, restsOn: deps.get(id) ?? [] }));
 }
 
 export interface FlipFlop { id: string; times: number }
@@ -218,4 +257,42 @@ export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string):
   const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))].map((t) => `«${t}»`);
   if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
   return need.marked?.reason ? need.marked.reason : 'برای نگاه دوباره علامت خورده است.';
+}
+
+/**
+ * what a «قدیمی» item is asked to be checked against: the text of a dependency as it was when the item was last written or reviewed,
+ * and as it is now (or the text of what replaced it). The review is a judgement of one change, so the change itself is shown where
+ * the judgement is made; a sentence naming it («X عوض شده است») asked her to remember or go and look. Undefined when the text
+ * itself did not change (only its kind or section), so nothing is shown that is not a difference.
+ */
+export function dependencyChange(depId: string, baseline: string, changes: Array<Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'> & { before?: ContextChange['before'] }>, objects: ContextObject[]): { before: string; after: string } | undefined {
+  const dep = objects.find((o) => o.id === depId);
+  if (!dep) return undefined;
+  const after = changes.filter((c) => c.objectId === depId && c.at > baseline && isContentChange(c)).sort((a, b) => a.at.localeCompare(b.at));
+  if (!after.length) return undefined;
+  let now = dep;
+  for (let n = 0; now.supersededById && n < 20; n++) { const next = objects.find((o) => o.id === now.supersededById); if (!next) break; now = next; }
+  const first = after[0];
+  const was = typeof (first.before as { content?: unknown } | undefined)?.content === 'string' ? (first.before as { content: string }).content : dep.content;
+  const is = now.content;
+  return was.trim() === is.trim() ? undefined : { before: was, after: is };
+}
+
+/**
+ * the steps of «تأیید با هم» (ConcurrentDecisionDialog), in order: the edits (in the order given), then for every member that is not
+ * truth yet its confirmation (a proposal) or its review acceptance (a stored «قدیمی»), and for every confirmed member a review
+ * acceptance when ANY member was edited after its own last write in this act. Each step writes a baseline after the edits it
+ * follows, so no member ends «قدیمی» because of the act itself, whatever order the edits were made in (a member edited before
+ * another was edited is read again after it, the last edited one needs nothing).
+ */
+export function togetherSteps(ids: string[], statusOf: (id: string) => ContextObject['status'] | undefined, editOrder: string[]): Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> {
+  const out: Array<{ id: string; step: 'edit' | 'confirm' | 'accept' }> = editOrder.map((id) => ({ id, step: 'edit' as const }));
+  const lastEdit = editOrder.length ? editOrder[editOrder.length - 1] : undefined;
+  for (const id of ids) {
+    const st = statusOf(id);
+    if (st === 'Proposed') out.push({ id, step: 'confirm' });
+    else if (st === 'Needs Review') out.push({ id, step: 'accept' });
+    else if (st === 'Confirmed' && lastEdit && id !== lastEdit) out.push({ id, step: 'accept' });
+  }
+  return out;
 }

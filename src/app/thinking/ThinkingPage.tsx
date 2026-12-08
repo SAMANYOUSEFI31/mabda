@@ -15,6 +15,7 @@ import type { ReadyScope } from '../shared';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { canvasWaiting, spaceCounter } from '../../core/thinkingSpace';
+import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
 import { formatNumber } from '../../ui/format';
 import { LIMITS } from '../../core/limits';
 
@@ -23,11 +24,13 @@ const ThinkingSpace = lazyNamed(() => import('../../components/thinking/Thinking
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'handleAcceptProposal' | 'handleAcceptReview' | 'reviewNeeds' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'createSection' | 'nodes' | 'openContext' | 'previewTruth' | 'renderCanvas' | 'setCompare' | 'openMemory' | 'setIsImportOpen' | 'openDecisionOptions' | 'setPackTarget' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'canJudge' | 'contradictions' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'judgedToday' | 'judging' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'handleAcceptProposal' | 'handleAcceptReview' | 'reviewNeeds' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleApproveDraft' | 'handleConvertItem' | 'handleDeriveThought' | 'handleRejectDraft' | 'handleRejectProposal' | 'handleReplaceWithProposal' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'createSection' | 'nodes' | 'openContext' | 'openTogether' | 'previewTruth' | 'renderCanvas' | 'setCompare' | 'openMemory' | 'setIsImportOpen' | 'openDecisionOptions' | 'setPackTarget' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts'>;
 
-export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, previewTruth, renderCanvas, setCompare, openMemory, setIsImportOpen, openDecisionOptions, setPackTarget, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
+export function ThinkingPage({ canJudge, contradictions, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, judgedToday, judging, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, handleAcceptProposal, handleAcceptReview, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleApproveDraft, handleConvertItem, handleDeriveThought, handleRejectDraft, handleRejectProposal, handleReplaceWithProposal, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, openTogether, previewTruth, renderCanvas, setCompare, openMemory, setIsImportOpen, openDecisionOptions, setPackTarget, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+  // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
+  const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
   // §۷۶: the canvas is for arranging thoughts; what waits for a decision is decided in the list. The canvas names the same group
   // with the same count (spaceCounter: what the list's heading and Home's «منتظر تو» count) and opens it, so the two views never
   // seem to hold two different «فکر»
@@ -93,9 +96,12 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
         onAcceptReview={(id) => void handleAcceptReview(id)}
         reviews={reviewsOnly}
+        changes={data.changes ?? []}
+        allObjects={data.objects ?? []}
         onApproveDraft={handleApproveDraft}
         onRejectDraft={handleRejectDraft}
         proposals={{
+          together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
           onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal,
           onOpenImport: () => setIsImportOpen(true), onOpenPack: () => setPackTarget({ title: currentWorkspace.name }), onOpenMemory: () => openMemory('memory'),
         }}

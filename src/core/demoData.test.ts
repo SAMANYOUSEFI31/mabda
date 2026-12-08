@@ -69,11 +69,13 @@ test('workstreams: one ready, one with a missing slot, one ambiguous — all fro
 
 test('depends_on: a chain, a blocked decision, and the price ↔ package ↔ shipping loop (decided together); one decision replaced 3 times', () => {
   const plan = planDecisions(d.objects, d.relationships);
-  assert.deepEqual(plan.groups, [['dm_pack', 'dm_price', 'dm_ship_policy']]);
+  assert.deepEqual(plan.groups, [['dm_pack', 'dm_ship_policy', 'dm_price']]);
   const w = waitingDecisions(plan);
-  assert.deepEqual(w.concurrent.map((u) => u.ids), [['dm_pack', 'dm_price', 'dm_ship_policy']]);
-  assert.deepEqual(w.blocked.map((u) => [u.ids, u.blockedBy]), [[['dm_tg_campaign'], ['dm_tg_budget']]]);
-  assert.ok(w.ready.some((u) => u.ids[0] === 'dm_tg_budget'));
+  const open = w.stages.flat();
+  assert.deepEqual(open.filter((u) => u.concurrent).map((u) => u.ids), [['dm_pack', 'dm_ship_policy', 'dm_price']]);
+  assert.ok(w.stages[0].some((u) => u.concurrent), 'the loop rests on nothing open: it can be decided now');
+  assert.deepEqual(open.filter((u) => u.state === 'blocked').map((u) => [u.ids, u.blockedBy]), [[['dm_discount'], ['dm_ship_policy']], [['dm_tg_campaign'], ['dm_tg_budget']]]);
+  assert.ok(w.stages[0].some((u) => u.ids[0] === 'dm_tg_budget'));
   const chain = plan.layers.flat().find((u) => u.ids[0] === 'dm_budget');
   assert.ok(chain && plan.layers.findIndex((l) => l.includes(chain)) > 0, 'budget rests on channel rests on audience');
   assert.deepEqual(flipFlops(d.objects, d.changes), [{ id: 'dm_day4', times: 3 }]);
@@ -112,7 +114,7 @@ test('last week: Changes by user and external import — with reasons — feed t
   assert.ok(digest.groups.flatMap((g) => g.entries).filter((e) => e.change.actor === 'user' && e.change.reason).length >= 3);
   assert.ok(digest.assetsToReview >= 1);
   const waits = waitingDecisions(planDecisions(d.objects, d.relationships));
-  assert.ok(digest.total > 10 && needsReview(d.objects, d.relationships, d.changes).size === 4 && waits.ready.length === 3 && waits.blocked.length === 1 && waits.concurrent.length === 1);
+  assert.ok(digest.total > 10 && needsReview(d.objects, d.relationships, d.changes).size === 4 && waits.stages.length === 2);
   // proposals are recorded as created by whoever proposed them; accepted/rejected ones by the user
   assert.ok(d.changes.some((c) => c.kind === 'proposal_rejected' && c.actor === 'user' && c.reason));
   assert.ok(d.changes.every((c) => byId.has(c.objectId)));

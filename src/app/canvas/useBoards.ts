@@ -12,6 +12,7 @@ import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
 import { outputsUsing } from '../../core/acceptance';
+import { togetherSteps } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -146,6 +147,49 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     return r.impact;
   };
 
+  /**
+   * «تأیید با هم» (ConcurrentDecisionDialog): one act for a concurrent unit. First the texts she rewrote there, then every member that
+   * is not truth yet becomes truth (a proposal is confirmed, a stored «قدیمی» is accepted), and a confirmed member that was read
+   * again beside the others' new text counts as looked at (else the edit would mark it «قدیمی» a moment after she read it). Each
+   * step uses the copy it just got (no stale-version 409 between its own steps); the first failure stops and throws, the dialog
+   * stays open, and pressing again finishes what is left (what was done stays done).
+   */
+  const handleDecideTogether = async (ids: string[], edits: Array<{ id: string; title: string; content: string }>) => {
+    const fresh = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const statusBefore = new Map(workspaceContexts.map((o) => [o.id, o.status]));
+    const put = (o: ContextObject) => { fresh.set(o.id, o); patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? o : x)) })); };
+    const must = async <T,>(fn: () => Promise<T>): Promise<T> => { const r = await attempt(fn); if (r === undefined) throw new Error('step failed'); return r; };
+    // what really changes, in the order it is saved (the steps after it depend on that order: decisionGraph.togetherSteps)
+    const edited = edits.filter((e) => { const o = fresh.get(e.id); return o && (o.title !== e.title || o.content !== e.content); }).map((e) => e.id);
+    for (const e of edits) {
+      const before = fresh.get(e.id);
+      if (!before || !edited.includes(e.id)) continue;
+      const r = await must(() => dataApi.updateObject(wid, e.id, { title: e.title, content: e.content, expectedUpdatedAt: before.updatedAt, reason: 'تصمیم همزمان' }));
+      put(r.object);
+      patch((d) => ({ ...d, stale: r.stale }));
+    }
+    // every member ends with a baseline after the last edit, whatever their order (decisionGraph.togetherSteps, tested)
+    let confirmed = 0;
+    for (const { id, step } of togetherSteps(ids, (x) => statusBefore.get(x), edited)) {
+      if (step === 'edit') continue; // done above, in this same order
+      const o = fresh.get(id);
+      if (!o) continue;
+      if (step === 'confirm') {
+        const r = await must(() => dataApi.updateObject(wid, id, { status: 'Confirmed', expectedUpdatedAt: o.updatedAt }));
+        put(r.object); confirmed++;
+        patch((d) => ({ ...d, stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) }));
+      } else {
+        const r = await must(() => dataApi.acceptReview(wid, id));
+        if (r.object) put(r.object);
+        if (statusBefore.get(id) === 'Needs Review') confirmed++;
+        patch((d) => ({ ...d, changes: r.changes, stale: r.stale }));
+      }
+    }
+    // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
+    void reload(wid);
+    toast.show({ intent: 'success', message: confirmed ? `${formatNumber(ids.length)} مورد با هم تأیید شد.` : 'ذخیره شد.' });
+  };
+
   /** «بایگانی» is the default way to take knowledge away: history, versions and sources stay; «واگرد» puts it back as it was */
   const handleArchiveContext = async (id: string) => {
     const o0 = workspaceContexts.find((x) => x.id === id);
@@ -245,5 +289,5 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedSig]);
   useEffect(() => { if (canJudge) refreshJudged(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [canJudge, wid]);
-  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
+  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
 }

@@ -14,6 +14,7 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ArchiveDialog = lazyNamed(() => import('../../components/knowledge/ArchiveDialog'), 'ArchiveDialog');
 const ContextDetailModal = lazyNamed(() => import('../../components/knowledge/ContextDetailModal'), 'ContextDetailModal', { warm: true });
+const ConcurrentDecisionDialog = lazyNamed(() => import('../../components/knowledge/ConcurrentDecisionDialog'), 'ConcurrentDecisionDialog');
 const DecisionOptionsDialog = lazyNamed(() => import('../../components/knowledge/DecisionOptionsDialog'), 'DecisionOptionsDialog');
 const KnowledgeBatchDialog = lazyNamed(() => import('../../components/knowledge/KnowledgeBatchDialog'), 'KnowledgeBatchDialog');
 const MemoryImportDialog = lazyNamed(() => import('../../components/knowledge/MemoryImportDialog'), 'MemoryImportDialog');
@@ -21,12 +22,22 @@ const NodeEffectDialog = lazyNamed(() => import('../../components/knowledge/Node
 const NodeReaderDialog = lazyNamed(() => import('../../components/knowledge/NodeReaderDialog'), 'NodeReaderDialog');
 const TruthCompareDialog = lazyNamed(() => import('../../components/knowledge/TruthCompareDialog'), 'TruthCompareDialog');
 
-export type KnowledgeDialogsProps = Pick<ReadyScope, 'activeTab' | 'createSection' | 'archiveOpen' | 'attempt' | 'compare' | 'contradictions' | 'currentWorkspace' | 'currentWorkspaceId' | 'data' | 'deliverables' | 'effectNodeId' | 'focusNodeId' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleArchiveContext' | 'handleChooseOption' | 'handlePatchObject' | 'handleProposeBatch' | 'handleRejectDraft' | 'handleSaveContextObject' | 'handleSetDependencies' | 'handleUpdateNote' | 'isBatchOpen' | 'isContextModalOpen' | 'isMemoryOpen' | 'memoryMode' | 'measurements' | 'metricHandlers' | 'metrics' | 'modalDefaultNodeId' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'optionsItem' | 'optionsNote' | 'patch' | 'readNodeId' | 'reload' | 'reviewNeeds' | 'selectedContextObject' | 'archiveSection' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setContextViewMode' | 'setFocusNotes' | 'revealWhenThere' | 'setCompare' | 'setEffectNodeId' | 'setIsBatchOpen' | 'setIsContextModalOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setReadNodeId' | 'setThoughtDialog' | 'setWs' | 'thinking' | 'toast' | 'wid' | 'workspaceContexts' | 'workspaces'>;
+export type KnowledgeDialogsProps = Pick<ReadyScope, 'activeTab' | 'createSection' | 'archiveOpen' | 'attempt' | 'compare' | 'contradictions' | 'currentWorkspace' | 'currentWorkspaceId' | 'data' | 'deliverables' | 'effectNodeId' | 'focusNodeId' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleArchiveContext' | 'handleChooseOption' | 'handleDecideTogether' | 'togetherId' | 'setTogetherId' | 'openTogether' | 'handlePatchObject' | 'handleProposeBatch' | 'handleRejectDraft' | 'handleSaveContextObject' | 'handleSetDependencies' | 'handleUpdateNote' | 'isBatchOpen' | 'isContextModalOpen' | 'isMemoryOpen' | 'memoryMode' | 'measurements' | 'metricHandlers' | 'metrics' | 'modalDefaultNodeId' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'optionsItem' | 'optionsNote' | 'patch' | 'readNodeId' | 'reload' | 'reviewNeeds' | 'selectedContextObject' | 'archiveSection' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setContextViewMode' | 'setFocusNotes' | 'revealWhenThere' | 'setCompare' | 'setEffectNodeId' | 'setIsBatchOpen' | 'setIsContextModalOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setReadNodeId' | 'setThoughtDialog' | 'setWs' | 'thinking' | 'toast' | 'wid' | 'workspaceContexts' | 'workspaces'>;
 
-export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiveSection, attempt, compare, contradictions, currentWorkspace, currentWorkspaceId, data, deliverables, effectNodeId, focusNodeId, handleAcceptReview, handleApproveDraft, handleArchiveContext, handleChooseOption, handlePatchObject, handleProposeBatch, handleRejectDraft, handleSaveContextObject, handleSetDependencies, handleUpdateNote, isBatchOpen, isContextModalOpen, isMemoryOpen, memoryMode, measurements, metricHandlers, metrics, modalDefaultNodeId, nodes, openContext, openThinkingSpace, optionsItem, optionsNote, patch, readNodeId, reload, reviewNeeds, selectedContextObject, setActiveTab, setAiRequest, setArchiveOpen, setContextViewMode, setFocusNotes, revealWhenThere, setCompare, setEffectNodeId, setIsBatchOpen, setIsContextModalOpen, setIsMemoryOpen, setOptionsItemKey, setReadNodeId, setThoughtDialog, setWs, thinking, toast, wid, workspaceContexts, workspaces }: KnowledgeDialogsProps) {
+export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiveSection, attempt, compare, contradictions, currentWorkspace, currentWorkspaceId, data, deliverables, effectNodeId, focusNodeId, handleAcceptReview, handleApproveDraft, handleArchiveContext, handleChooseOption, handleDecideTogether, togetherId, setTogetherId, openTogether, handlePatchObject, handleProposeBatch, handleRejectDraft, handleSaveContextObject, handleSetDependencies, handleUpdateNote, isBatchOpen, isContextModalOpen, isMemoryOpen, memoryMode, measurements, metricHandlers, metrics, modalDefaultNodeId, nodes, openContext, openThinkingSpace, optionsItem, optionsNote, patch, readNodeId, reload, reviewNeeds, selectedContextObject, setActiveTab, setAiRequest, setArchiveOpen, setContextViewMode, setFocusNotes, revealWhenThere, setCompare, setEffectNodeId, setIsBatchOpen, setIsContextModalOpen, setIsMemoryOpen, setOptionsItemKey, setReadNodeId, setThoughtDialog, setWs, thinking, toast, wid, workspaceContexts, workspaces }: KnowledgeDialogsProps) {
   return (
     <>
     <Deferred when={archiveOpen}><ArchiveDialog open={archiveOpen} initialSection={archiveSection ?? 'knowledge'} workspaceId={wid} nodes={nodes} workspaces={workspaces} currentWorkspaceId={wid} onClose={() => setArchiveOpen(false)} onChanged={() => void reload(wid)} onWorkspacesChange={setWs} /></Deferred>
+    <Deferred when={!!togetherId}><ConcurrentDecisionDialog
+      open={!!togetherId}
+      anchorId={togetherId}
+      objects={workspaceContexts}
+      relationships={data?.relationships ?? []}
+      titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? 'موردی که دیگر نیست'}
+      onClose={() => setTogetherId(null)}
+      onDecide={handleDecideTogether}
+      onOpenOne={(id) => { const o = workspaceContexts.find((x) => x.id === id); setTogetherId(null); if (o) openContext(o); }}
+    /></Deferred>
     <Deferred when={isContextModalOpen}><ContextDetailModal
       isOpen={isContextModalOpen}
       object={selectedContextObject}
@@ -73,6 +84,7 @@ export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiv
       onOpenAssets={() => { setIsContextModalOpen(false); setActiveTab('assets'); }}
       onOpenRelated={(o) => openContext(o)}
       onPatchObject={handlePatchObject}
+      onOpenTogether={(id) => { setIsContextModalOpen(false); openTogether(id); }}
     /></Deferred>
     <Deferred when={!!compare}><TruthCompareDialog
       open={!!compare} onClose={() => setCompare(null)} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}

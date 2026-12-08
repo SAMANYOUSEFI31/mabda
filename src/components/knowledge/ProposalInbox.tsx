@@ -35,12 +35,16 @@ interface Props {
    *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after and «جایگزینی»
    *  never appeared there */
   context?: ContextObject[];
+  /** the other members when this proposal belongs to an open concurrent unit: it is not confirmed alone, so «تأیید…» opens the
+   *  surface where the whole unit is read and settled together (onTogether) */
+  together?: (id: string) => string[] | undefined;
+  onTogether?: (id: string) => void;
   /** the space's unresolved contradictions (one list for the app): a proposal's provable ones are said on its card */
   conflicts?: Contradiction[];
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, context, conflicts }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, context, conflicts, together, onTogether }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -138,6 +142,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                 </>
               );
             })()}
+            {(() => { const others = together?.(o.id); return others && onTogether ? <p className="body-sm text-text-subtle">با {others.map((x) => `«${(context ?? objects).find((c) => c.id === x)?.title ?? x}»`).join(' و ')} با هم تصمیم گرفته می‌شود.</p> : null; })()}
             {o.source?.reason && <p className="body-sm text-text-subtle">دلیل پیشنهاد: {o.source.reason}</p>}
             {(() => {
               const { replaces, sameTitle } = proposalContext(o, context ?? objects);
@@ -161,7 +166,9 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                       const locked = isBusy || leaving;
                       return (
                         <>
-                          {replaces
+                          {together?.(o.id) && onTogether
+                            ? <Button size="sm" variant="secondary" iconStart="Check" disabled={locked} onClick={() => onTogether(o.id)}>تأیید…</Button>
+                            : replaces
                             ? <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => replace(o, replaces.id, reasonOf(o.id))}>جایگزینی</Button>
                             : <Button size="sm" variant="secondary" iconStart="Check" loading={isBusy} disabled={locked} onClick={() => accept(o, reasonOf(o.id))}>تأیید</Button>}
                           {!narrow && <Button size="sm" variant="ghost" iconStart="Pencil" disabled={locked} onClick={() => onEdit(o)}>ویرایش</Button>}

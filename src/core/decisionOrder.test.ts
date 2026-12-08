@@ -30,9 +30,8 @@ test('depends_on wins: if the upper decision rests on the lower one, the lower s
   const up = obj('up', 'sub'), low = obj('low', 'gift');
   const objects = [up, low];
   const plan = planDecisions(objects, [dep('up', 'low')]); // low in layer 0, up in layer 1
-  const all = waitingDecisions(plan);
-  const r = orderWaitingByStructure({ ready: [...all.ready, ...all.blocked], blocked: [], concurrent: [] }, plan, objects, nodes);
-  assert.deepEqual(r.waiting.ready.map((u) => u.ids[0]), ['low', 'up']);
+  const r = orderWaitingByStructure(waitingDecisions(plan), objects, nodes);
+  assert.deepEqual(r.waiting.stages.map((s) => s.map((u) => u.ids[0])), [['low'], ['up']], 'they are two steps: structure only orders inside one');
   assert.equal(r.below.has('up'), false, 'no «ارث می‌برند» line against the dependency');
 });
 

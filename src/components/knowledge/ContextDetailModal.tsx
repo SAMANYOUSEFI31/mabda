@@ -7,7 +7,7 @@ import { Names, SaidText } from '../shared/Names';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
-import { dependentsOf, planDecisions } from '../../core/decisionGraph';
+import { dependencyChange, dependentsOf, planDecisions } from '../../core/decisionGraph';
 import { logUi } from '../../services/activity';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { DELETED_SECTION, defaultNodeId , labelOf } from '../../core/nodeTree';
@@ -61,6 +61,8 @@ interface ContextDetailModalProps {
   onClose: () => void;
   /** `reason` only for an edit of confirmed knowledge: it is stored in the Change, never in the text */
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
+  /** a member of a concurrent unit: the surface where the whole unit is read and settled together */
+  onOpenTogether?: (id: string) => void;
   onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
@@ -75,7 +77,7 @@ interface ContextDetailModalProps {
   metrics?: Metric[];
   measurements?: Measurement[];
   /** the workspace's change log: when each decision was made (the vertical lines on a monitor's chart) */
-  workspaceChanges?: Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'>[];
+  workspaceChanges?: Array<Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'> & { before?: ContextChange['before'] }>;
   /** saves the monitor of a truth after the truth itself is saved (a new truth only has an id then) */
   onSaveMonitor?: (objectId: string, draft: MonitorDraft, current?: Metric) => Promise<void>;
   onStopMonitor?: (metricId: string) => Promise<void>;
@@ -205,6 +207,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onOpenAssets,
   onOpenRelated,
   onPatchObject,
+  onOpenTogether,
   onCreateSection,
   again,
   onAgain,
@@ -538,6 +541,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {currentMonitor && onRecordNumber && (
           <MonitorPanel metric={{ ...currentMonitor, name: metricLabel(currentMonitor, allObjects) }} measurements={measurements} objects={allObjects} changes={workspaceChanges} onRecord={onRecordNumber} onConfirm={onConfirmNumber ?? (async () => {})} onRemove={onRemoveNumber ?? (async () => {})} content={content} onUseText={(t) => setContent(t)} />
         )}
+        {/* a member of a concurrent unit is never decided alone: the unit is named before the editor, and «باز کردن» shows all of
+            them side by side where they are settled together (ConcurrentDecisionDialog) */}
+        {isEditing && object && unit?.concurrent && onOpenTogether && (
+          <Alert intent="info" title="تصمیم همزمان" action={<Button type="button" size="sm" variant="secondary" onClick={() => onOpenTogether(object.id)}>باز کردن</Button>}>
+            {unit.ids.length > 1 ? <>با {unit.ids.filter((x) => x !== object.id).map((x) => `«${titleOf?.(x) ?? x}»`).join(' و ')} با هم تصمیم گرفته می‌شود؛ هرکدام بر دیگری تکیه دارد.</> : 'بر خودش تکیه دارد.'}
+          </Alert>
+        )}
         {/* the waiting draft is said BEFORE the editor it is about: «ادامهٔ ویرایش پیش‌نویس» puts the draft right under this notice
             and focuses it, so nothing changes out of sight (it sat under the editor, and the text changed above the fold; §۴۹) */}
         {object?.draft && (
@@ -639,6 +649,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             action={<Button size="sm" variant="secondary" onClick={() => { onAcceptReview(object.id); onClose(); }}>پذیرفتن بدون تغییر</Button>}
           >
             این مورد به {reviewNeed.changedDependencies.map((d) => `«${titleOf?.(d.id) ?? d.id}»`).join('، ')} وابسته است و آن تغییر کرده. اگر هنوز درست است، پذیرفتن بدون تغییر؛ وگرنه آن را ویرایش یا جایگزین کن.
+            {/* the change itself, where the judgement is made (decisionGraph.dependencyChange) */}
+            {reviewNeed.baseline && [...new Set(reviewNeed.changedDependencies.map((d) => d.id))].map((id) => { const c = dependencyChange(id, reviewNeed.baseline!, workspaceChanges ?? [], allObjects); return c ? <div key={id} className="mt-stack-sm" data-testid="review-change"><BeforeAfter before={c.before} after={c.after} /></div> : null; })}
           </Alert>
         )}
 
@@ -781,10 +793,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 </p>
               );
             })()}
-            {isEditing && (dependents.length > 0 || unit?.concurrent) && (
+            {isEditing && (dependents.length > 0 || (unit?.concurrent && !onOpenTogether)) && (
               <p className="body-sm text-text-subtle">
                 {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد، مستقیم یا غیرمستقیم، به این بسته‌اند. ` : ''}
-                {unit?.concurrent ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
+                {unit?.concurrent && !onOpenTogether ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
                 {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${unit.blockedBy.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
               </p>
             )}
