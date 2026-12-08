@@ -15,6 +15,8 @@ import { placeOf } from '../../core/nodeTree';
 import { basisRefs } from '../../core/outputBasis';
 import { rerequestOf } from '../../core/rerequest';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
+import { ReadyRequestList } from '../../components/outputs/ReadyRequests';
+import { readyLine, readyRequestsFor } from '../../core/readyRequests';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
@@ -91,7 +93,15 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
     setTimeout(() => URL.revokeObjectURL(url), 0);
     toast.show({ intent: 'success', message: 'فایل JSON همهٔ خروجی‌ها دانلود شد.' });
   };
-  const requestButton = <Button variant="secondary" iconStart="PackageOpen" onClick={() => void request()}>درخواست برای ابزار دیگر</Button>;
+  // the first output is the hardest: an empty line asks «what do I even ask?». The ready requests of this space answer it (§۸۰); the
+  // plain request stays under them for anything else
+  const ready = useMemo(() => readyRequestsFor(data.workspace.purpose, data.workspace.startTemplate, nodes), [data.workspace.purpose, data.workspace.startTemplate, nodes]);
+  const requestButton = (
+    <span className="flex w-full max-w-reading flex-col items-stretch gap-stack-md">
+      <ReadyRequestList groups={ready} onPick={(x) => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })} />
+      <span className="flex justify-center"><Button variant="ghost" iconStart="PackageOpen" onClick={() => void request()}>درخواست از صفر</Button></span>
+    </span>
+  );
   return (
     <div className="mb-page-frame space-y-stack-lg">
       {/* the loop's two halves live here: send (the request) and bring back (the answer); the answer's way in sat under «⋯» and
@@ -135,6 +145,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}
+        emptyDescription="یکی را انتخاب کن تا متنش برای هوش مصنوعی خودت آماده شود. اگر چیزی کم باشد، اول از تو می‌پرسد."
         // Mabda's own rebuild runs in the (frozen) studio; it is only offered when MABDA_MANAGED_AI is on (ContextReplayCard)
         onRebuild={(del) => {
           setSelectedSpecId(del.workstreamId);

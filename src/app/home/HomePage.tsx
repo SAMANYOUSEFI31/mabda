@@ -22,6 +22,7 @@ import { conflictPartners } from '../../core/displayState';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
+import { readyLine, readyRequestsFor } from '../../core/readyRequests';
 import { Button, EmptyState, PageHead } from '../../ui';
 import { prefersReducedMotion } from '../../ui/motion';
 import type { ReadyScope } from '../shared';
@@ -85,6 +86,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
             // §۳۷، §۴۸: the shortest way to the first real thing is writing it, not a wizard: «شروع سریع» waits in the account menu.
             // §۵۹: the example and the places fit the template the space was made from (a shop is not asked about allergies)
             const first = firstSteps(data?.workspace.purpose, data?.workspace.startTemplate, new Map(nodes.map((n) => [n.id, n.label])));
+            const ready = readyRequestsFor(data?.workspace.purpose, data?.workspace.startTemplate, nodes)[0]?.items ?? [];
             return (
               <EmptyState
                 title="اولین چیزی را که می‌دانی بنویس"
@@ -106,6 +108,16 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                         <span className="body-sm text-text-subtle">یا از یک بخش شروع کن:</span>
                         <span className="flex flex-wrap justify-center gap-inline-xs">
                           {first.sections.map((s) => <Button personal key={s.id} size="sm" variant="secondary" onClick={() => requestAdd({ kind: 'thought', nodeId: s.id })}>{s.label}</Button>)}
+                        </span>
+                      </span>
+                    )}
+                    {/* the other way to a first truth: her own AI asks her what the work needs and the answer comes back as suggestions
+                        (§۸۰). The ready requests of this space, named for what she gets; each opens the request filled in, all editable */}
+                    {ready.length > 0 && (
+                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از هوش مصنوعی خودت بخواه" data-testid="home-ready">
+                        <span className="body-sm text-text-subtle">یا از هوش مصنوعی خودت بخواه:</span>
+                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                          {ready.map((x) => <Button key={x.id} size="sm" variant="secondary" iconStart="PackageOpen" onClick={() => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })}>{x.title}</Button>)}
                         </span>
                       </span>
                     )}

@@ -6,8 +6,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChatMessage, ChatSession, ContentBlock, ContextObject, GenerationResult, TreeNode } from '../../types';
 import { EXCLUDE_REASON_FA, INCLUDE_REASON_FA, KIND_LABEL, REQUEST_KINDS } from '../../core/aiRequest';
+import { readyLine, readyRequestById } from '../../core/readyRequests';
+import { SectionChecklist } from '../structure/SectionChecklist';
+import type { ReadyGroup } from '../../core/readyRequests';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
-import { flatten , labelOf } from '../../core/nodeTree';
+import { labelOf } from '../../core/nodeTree';
 import { addableThoughts, coveredDescendants, requestAfterPack, togglePickedSection } from '../../core/packScope';
 import { MAX_TOKEN_BUDGET } from '../../core/aiRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
@@ -32,6 +35,8 @@ interface Props {
   /** opened with a kind and a text already written (e.g. «از AI نظر بخواه» on a decision's options): the person reads and edits it first */
   initialKind?: RequestKind;
   initialRequest?: string;
+  /** «درخواست‌های آماده» of this space (core/readyRequests.ts): offered in «شروع از» beside her saved requests */
+  ready?: ReadyGroup[];
   initialThoughtIds?: string[];
   /** «درخواست دوباره»: the sections, the sub-section switch and the hand-added items of the request the output came from */
   initialScopes?: string[];
@@ -77,7 +82,7 @@ export const AiRequestDialog: React.FC<Props> = (props) => (props.open ? <Inner 
 
 const MODE_OF: Record<RequestKind, 'discovery' | 'audit' | 'advisor'> = { question: 'discovery', audit: 'audit', draft: 'discovery', decision: 'advisor', change_review: 'audit', free: 'discovery' };
 
-const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, initialExcludeIds, basisIds = [], objects = [], replaces, thoughts = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
+const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, initialRequest, initialThoughtIds, initialScopes, initialWithChildren, initialFacets, initialPackId, initialExtraIds, initialExcludeIds, basisIds = [], objects = [], replaces, thoughts = [], ready: readyGroups = [], onClose, onOpenImport, onCopied, sessions, onSaveSession, onAnswered, onAddKnowledge, onSaveAsThought, onOpenObject }) => {
   const toast = useToast();
   const ai = useAiStatus();
   const [answer, setAnswer] = useState<{ blocks: ContentBlock[]; text: string; streaming: boolean } | null>(null);
@@ -118,7 +123,6 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const thoughtScopeNodeIds = [...new Set(thoughts.filter((t) => t.id && initialThoughtIds?.includes(t.id)).map((t) => t.nodeId))];
   const hasMissingThoughts = selectedThoughts.length !== thoughtIds.length;
   useEffect(() => { if (thoughtScopeNodeIds.length) setScopes((s) => (s.length ? s : thoughtScopeNodeIds)); }, [thoughtScopeNodeIds.join()]); // eslint-disable-line react-hooks/exhaustive-deps
-  const tree = useMemo(() => flatten(nodes), [nodes]);
   const scopeKey = scopes.join();
   /** open thoughts she can add: those of the chosen sections (all of them for the whole space), and the ones already going */
   const openThoughts = addableThoughts(thoughts, nodes, scopes, withChildren, thoughtIds);
@@ -132,6 +136,17 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** the line the last saved request put in the field (cleared by the next one only if she did not change it) */
   const appliedTemplate = useRef<string | null>(null);
   const startFrom = (id: string) => {
+    // a ready request fills the same three things a saved one does, all still editable; its sections only where they are its own
+    const rd = readyRequestById(readyGroups, id);
+    if (rd) {
+      setKind(rd.kind);
+      const line = readyLine(rd);
+      setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, line));
+      appliedTemplate.current = line;
+      setScopes(rd.scopeNodeIds.filter((n) => nodes.some((x) => x.id === n)));
+      setWithChildren(true); setFacets([]); setExtraIds([]);
+      return;
+    }
     const pk = packs.find((x) => x.id === id); if (!pk) return;
     if (pk.kind) setKind(pk.kind);
     // the pack's line: its request line, else its instruction (a pack made in «بسته‌های دانش» has only that)
@@ -246,7 +261,14 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       }
     >
       <div className="flex flex-col gap-stack-md">
-        {packs.length > 0 && <Select label="شروع از درخواست ذخیره‌شده (اختیاری)" value="" onChange={(e) => startFrom(e.target.value)} options={[{ value: '', label: 'از صفر' }, ...packs.map((x) => ({ value: x.id, label: x.name }))]} />}
+        {/* a fresh request starts from nothing, one of hers, or one of ours; a «درخواست دوباره» and a request from thoughts already have theirs */}
+        {(packs.length > 0 || readyGroups.length > 0) && !basisIds.length && !initialThoughtIds?.length && (
+          <Select label="شروع از (اختیاری)" value="" onChange={(e) => startFrom(e.target.value)} options={[
+            { value: '', label: 'از صفر' },
+            ...packs.map((x) => ({ value: x.id, label: x.name, group: 'ذخیره‌شده‌های تو' })),
+            ...readyGroups.flatMap((g) => g.items.map((x) => ({ value: x.id, label: x.title, group: `آماده ${g.title}` }))),
+          ]} />
+        )}
         <div role="radiogroup" aria-label="نوع کار" className="grid grid-cols-2 gap-inline-sm sm:grid-cols-3">
           {REQUEST_KINDS.map((k) => (
             <Button key={k.kind} size="md" className={`w-full ${k.kind === kind ? '' : 'border border-border-default'}`} variant={k.kind === kind ? 'secondary' : 'ghost'} iconStart={k.kind === kind ? 'Check' : undefined} role="radio" aria-checked={k.kind === kind} onClick={() => { setKind(k.kind); setExtraIds([]); }}>{k.label}</Button>
@@ -333,19 +355,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </span>
           </div>
           {scopesExpanded && (
-            <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm" data-testid="ai-scope-list">
-              {tree.map(({ node: n, depth }) => {
-                const direct = scopes.includes(n.id);
-                const viaParent = coveredScopes.has(n.id);
-                return (
-                  // one equal, clearly visible step per level (capped at 4 steps on narrow viewports, matching NodePicker)
-                  <div key={n.id} className="flex items-center justify-between gap-inline-xs" style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
-                    <Checkbox label={n.label} checked={direct || viaParent} disabled={viaParent} onChange={(e) => toggleScope(n.id, e.target.checked)} />
-                    {viaParent && <span className="caption text-text-subtle">با بخش بالاتر</span>}
-                  </div>
-                );
-              })}
-            </div>
+            <SectionChecklist nodes={nodes} picked={scopes} covered={coveredScopes} onToggle={toggleScope} testId="ai-scope-list" />
           )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
