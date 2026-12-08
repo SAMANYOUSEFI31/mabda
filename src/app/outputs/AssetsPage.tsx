@@ -99,7 +99,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const requestButton = (
     <span className="flex w-full max-w-reading flex-col items-stretch gap-stack-md">
       <ReadyRequestList groups={ready} onPick={(x) => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })} />
-      <span className="flex"><Button variant="ghost" iconStart="PackageOpen" onClick={() => void request()}>درخواست از صفر</Button></span>
+      <span className="flex"><Button variant="ghost" iconStart="PackageOpen" onClick={() => void request()}>از صفر</Button></span>
     </span>
   );
   return (
@@ -145,7 +145,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}
-        emptyDescription="یکی را انتخاب کن تا متنش برای هوش مصنوعی خودت آماده شود. اگر چیزی کم باشد، اول از تو می‌پرسد."
+        emptyDescription="یکی را انتخاب کن تا متنش برای هوش مصنوعی خودت آماده شود؛ از آن خواسته می‌شود هرچه کم است، اول از تو بپرسد."
         // Mabda's own rebuild runs in the (frozen) studio; it is only offered when MABDA_MANAGED_AI is on (ContextReplayCard)
         onRebuild={(del) => {
           setSelectedSpecId(del.workstreamId);

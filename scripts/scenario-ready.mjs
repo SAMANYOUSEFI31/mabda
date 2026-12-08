@@ -60,6 +60,7 @@ try {
       await line.waitFor();
       check(`[${suffix}] the line is filled in and asks her first`, /پروفایل مشتری ایدئال/.test(await line.inputValue()) && /اول تا پنج سؤال/.test(await line.inputValue()));
       check(`[${suffix}] its section is the template's own`, (await page.locator('#ai-scope-hint').innerText()).trim() === 'کسب‌وکار');
+      check(`[${suffix}] «شروع از» names the ready request it opened with`, await page.locator('select').first().evaluate((x) => x.selectedOptions[0]?.textContent) === 'پروفایل مشتری');
       check(`[${suffix}] kind is «پیش‌نویس»`, await page.getByRole('radio', { name: 'پیش‌نویس' }).getAttribute('aria-checked') === 'true');
       await shot('2-dialog');
       // «شروع از» holds the ready ones in a group of their own
@@ -80,7 +81,7 @@ try {
       for (const label of ['اینستاگرام', 'تلگرام', 'سایت']) await call('POST', `/workspaces/${wid}/nodes`, { parentId: brand.id, label });
       await page.reload({ waitUntil: 'networkidle' }); await wait(1200);
       await nav('خروجی‌ها');
-      await page.getByRole('button', { name: 'درخواست از صفر' }).click();
+      await page.getByRole('button', { name: 'از صفر', exact: true }).click();
       await page.getByRole('button', { name: 'تغییر بخش‌ها' }).click();
       await page.getByLabel('جستجوی بخش').fill('برند');
       await wait(300);
@@ -88,6 +89,23 @@ try {
       check(`[${suffix}] the parent's name finds what is under it`, ['تلگرام', 'محتوا و بازاریابی'].every((x) => shown.some((s) => s.includes(x))));
       await shot('4-search');
       await page.keyboard.press('Escape');
+    });
+    await tryStep('blank space', async () => {
+      // a space made with no template: the work of its kind, reading the whole space (no section filled in)
+      const blankName = `خالی ${width}`;
+      await page.getByRole('button', { name: /^فضا: / }).first().click();
+      await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
+      await page.getByRole('radio', { name: 'کسب‌وکار' }).click();
+      await page.getByRole('radio', { name: /^خالی/ }).first().click();
+      await page.getByLabel('نام فضا', { exact: true }).fill(blankName);
+      await page.getByRole('button', { name: 'افزودن فضا' }).click();
+      await page.getByText(blankName).first().waitFor({ timeout: 8000 }); await wait(800);
+      await nav('خانه');
+      await page.getByTestId('home-ready').getByRole('button', { name: 'سه پست معرفی' }).click();
+      await page.locator('#ai-request-line').waitFor();
+      check(`[${suffix}] blank space: the work of its kind reads the whole space`, (await page.locator('#ai-scope-hint').innerText()).trim() === 'کل فضا');
+      await shot('5-blank-dialog');
+      await page.keyboard.press('Escape'); await wait(400);
     });
     check(`[${suffix}] no page errors`, errors.length === 0);
     await ctx.close();

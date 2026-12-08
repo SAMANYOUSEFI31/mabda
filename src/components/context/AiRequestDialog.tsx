@@ -135,7 +135,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
   /** the line the last saved request put in the field (cleared by the next one only if she did not change it) */
   const appliedTemplate = useRef<string | null>(null);
+  /** what «شروع از» shows: the ready request it was opened with (its line is the one in the field), or the one she picked here */
+  const [startedFrom, setStartedFrom] = useState(() => readyGroups.flatMap((g) => g.items).find((x) => initialRequest && readyLine(x) === initialRequest)?.id ?? '');
   const startFrom = (id: string) => {
+    setStartedFrom(id);
     // a ready request fills the same three things a saved one does, all still editable; its sections only where they are its own
     const rd = readyRequestById(readyGroups, id);
     if (rd) {
@@ -263,7 +266,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       <div className="flex flex-col gap-stack-md">
         {/* a fresh request starts from nothing, one of hers, or one of ours; a «درخواست دوباره» and a request from thoughts already have theirs */}
         {(packs.length > 0 || readyGroups.length > 0) && !basisIds.length && !initialThoughtIds?.length && (
-          <Select label="شروع از (اختیاری)" value="" onChange={(e) => startFrom(e.target.value)} options={[
+          <Select label="شروع از (اختیاری)" value={startedFrom} onChange={(e) => startFrom(e.target.value)} options={[
             { value: '', label: 'از صفر' },
             ...packs.map((x) => ({ value: x.id, label: x.name, group: 'ذخیره‌شده‌های تو' })),
             ...readyGroups.flatMap((g) => g.items.map((x) => ({ value: x.id, label: x.title, group: `آماده ${g.title}` }))),
