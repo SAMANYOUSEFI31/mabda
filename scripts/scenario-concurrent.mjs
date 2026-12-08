@@ -95,7 +95,7 @@ try {
       if (mobile) await page.locator('nav[aria-label="منوی پایینی موبایل"] button:has-text("فکر")').first().evaluate((n) => n.click()); else await page.locator('nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("فکر")').first().evaluate((n) => n.click());
       await wait(900); const card = page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
     });
-    await tryStep('review', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
+    await tryStep('review', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); if (!/حالا/.test(await r.getByTestId('review-change').first().innerText())) missed.push(`[${suffix}] review diff not labelled «حالا»`); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
     await tryStep('waiting', async () => { const w = page.locator('#thinking-drafts'); await w.scrollIntoViewIfNeeded(); await wait(500); await shot('9-drafts-and-reviews', true); });
     await tryStep('modal-review', async () => {
       await page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first().getByRole('button', { name: 'ویرایش' }).click();

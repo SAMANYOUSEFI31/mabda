@@ -35,7 +35,8 @@ export const ReviewEvidence: React.FC<Props> = ({ need, objects, changes, titleO
         return (
           <div key={id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" data-testid="review-change">
             <p className="body-sm text-text-default">{reviewReason(one, titleOf)}</p>
-            {c && <BeforeAfter before={c.before} after={c.after} />}
+            {/* a change that already happened to ANOTHER item: «قبلاً / حالا», never «بعد» (beside «هنوز درست است» it read as "after you press") */}
+            {c && <BeforeAfter before={c.before} after={c.after} labels={['قبلاً', 'حالا']} />}
           </div>
         );
       })}
