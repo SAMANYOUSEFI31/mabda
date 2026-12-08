@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship } from '../../types';
 import { planDecisions, unitBonds, unitOf } from '../../core/decisionGraph';
 import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadge, knowledgeState } from '../../ui';
@@ -41,7 +41,22 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
   const [editing, setEditing] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => { if (open) { setDrafts({}); setEditing(null); setError(null); } }, [open, anchorId]);
+  // «read together» is checked, not assumed: a member counts as seen once most of it has been on screen. Pressing «تأیید با هم» while
+  // one has not been brings that one into view instead of confirming (the press stays live and shows what is missing, patterns.md
+  // §6). Where every member fits on the screen (most units on a laptop) all are seen at once and nothing changes for her
+  const [seen, setSeen] = useState<Set<string>>(() => new Set());
+  const refs = useRef(new Map<string, HTMLLIElement>());
+  useEffect(() => { if (open) { setDrafts({}); setEditing(null); setError(null); setSeen(new Set()); } }, [open, anchorId]);
+  useEffect(() => {
+    if (!open || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver((entries) => {
+      // most of it on screen, or, for a member taller than the screen (being edited on a phone), half the screen filled by it
+      const now = entries.filter((e) => e.isIntersecting && (e.intersectionRatio >= 0.6 || e.intersectionRect.height >= 0.5 * (e.rootBounds?.height ?? Infinity))).map((e) => (e.target as HTMLElement).dataset.member!).filter(Boolean);
+      if (now.length) setSeen((cur) => (now.every((id) => cur.has(id)) ? cur : new Set([...cur, ...now])));
+    }, { threshold: [0, 0.25, 0.5, 0.6, 1] });
+    const t = setTimeout(() => refs.current.forEach((el) => io.observe(el)), 0);
+    return () => { clearTimeout(t); io.disconnect(); };
+  }, [open, ids.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edits: TogetherEdit[] = ids.flatMap((id) => {
     const o = byId.get(id);
@@ -55,6 +70,8 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
   const canDecide = (unsettled.length > 0 || edits.length > 0) && !emptyField;
 
   const decide = async () => {
+    const unseen = typeof IntersectionObserver === 'undefined' ? undefined : bonds.find((b) => !seen.has(b.id) && refs.current.has(b.id));
+    if (unseen) { const el = refs.current.get(unseen.id)!; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.querySelector<HTMLElement>('button')?.focus({ preventScroll: true }); return; }
     setBusy(true); setError(null);
     try { await onDecide(ids, edits); onClose(); } catch { setError('همه با هم تأیید نشدند. آنچه انجام شد ماند؛ دوباره بزن تا بقیه هم انجام شود.'); } finally { setBusy(false); }
   };
@@ -86,7 +103,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
             const isEditing = editing === id;
             const changed = edits.some((e) => e.id === id);
             return (
-              <li key={id}>
+              <li key={id} data-member={id} ref={(el) => { if (el) refs.current.set(id, el); else refs.current.delete(id); }}>
                 <Card knowledge={knowledgeState(o)} padding="md" className="flex flex-col gap-stack-sm" data-testid="together-member">
                   <div className="flex flex-wrap items-center gap-inline-sm">
                     <TypeBadge value={o.type} />
@@ -114,7 +131,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
             );
           })}
         </ol>
-        {edits.length > 0 && <p className="body-sm text-text-subtle">متن قبلیِ هر مورد ویرایش‌شده در «نسخه‌ها»یش می‌ماند.</p>}
+        {edits.length > 0 && <p className="body-sm text-text-subtle">متن قبلیِ موردهای ویرایش‌شده در «نسخه‌ها» می‌ماند.</p>}
       </div>
     </Dialog>
   );

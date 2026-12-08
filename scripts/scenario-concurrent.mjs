@@ -75,7 +75,9 @@ try {
       await dlg.getByTestId('together-member').filter({ hasText: 'ماهی ۹۰۰' }).getByRole('button', { name: 'ویرایش' }).click();
       await dlg.getByLabel('متن').fill('ماهی ۹۵۰ هزار تومان برای ۲۰ فنجان، با لیوان همراه.');
       await shot('4-edit', false);
-      await dlg.getByRole('button', { name: 'تأیید با هم' }).click();
+      // a member not yet on screen is brought into view by the press instead of confirming (§81): press until it settles
+      const unseenFirst = await page.evaluate(() => document.querySelectorAll('[data-member]').length);
+      for (let i = 0; i <= unseenFirst && (await dlg.count()); i++) { await dlg.getByRole('button', { name: 'تأیید با هم' }).click(); await wait(900); if (i === 0) await shot('4b-press-scrolls', false); }
       await dlg.waitFor({ state: 'detached', timeout: 8000 });
       await wait(6000); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-5-after-${suffix}.png` });
     });
