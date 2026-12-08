@@ -4,11 +4,14 @@
  * proposal also shows what it WOULD reach. Pure.
  */
 
+import { saidText } from './said';
+import type { Said } from './said';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
 
 export type ScopeTarget = { kind: 'global' } | { kind: 'node'; nodeId: string };
-export interface ScopeEffect { gained: string[]; lost: string[]; sentence: string }
+/** `said`: the sentence with its names whole (core/said.ts); `sentence` the same in plain text */
+export interface ScopeEffect { gained: string[]; lost: string[]; said: Said; sentence: string }
 
 const reaches = (nodeId: string, o: ContextObject, nodes: TreeNode[], rels: ContextRelationship[], now: Date | string | number) =>
   inForce(effectiveFor(nodeId, [{ ...o, status: 'Confirmed', sample: false }], nodes, rels, now)).some((i) => i.object.id === o.id);
@@ -20,7 +23,9 @@ export function scopeEffect(nodes: TreeNode[], rels: ContextRelationship[], o: C
     const was = reaches(n.id, o, nodes, rels, now), will = reaches(n.id, next, nodes, rels, now);
     if (!was && will) gained.push(n.label); else if (was && !will) lost.push(n.label);
   }
-  const list = (ns: string[]) => (ns.length <= 3 ? ns.map((x) => `«${x}»`).join('، ') : `«${ns.slice(0, 3).join('»، «')}» و ${ns.length - 3} بخش دیگر`);
-  const parts = [gained.length ? `این بخش‌ها آن را می‌گیرند: ${list(gained)}` : '', lost.length ? `این بخش‌ها از دست می‌دهند: ${list(lost)}` : ''].filter(Boolean);
-  return { gained, lost, sentence: parts.length ? `${parts.join('. ')}.` : 'دامنهٔ اثر عوض نمی‌شود.' };
+  const said: Said = !gained.length && !lost.length ? ['دامنهٔ اثر عوض نمی‌شود.'] : [
+    ...(gained.length ? ['این بخش‌ها آن را می‌گیرند: ', { names: gained }, lost.length ? '. ' : '.'] : []),
+    ...(lost.length ? ['این بخش‌ها از دست می‌دهند: ', { names: lost }, '.'] : []),
+  ];
+  return { gained, lost, said, sentence: saidText(said) };
 }

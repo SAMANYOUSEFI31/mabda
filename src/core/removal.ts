@@ -7,6 +7,8 @@
  *  · permanent delete — the words to look for (so «also found in …» can be listed) and how to scrub a line out of a note
  */
 
+import { saidText } from './said';
+import type { Said } from './said';
 import type { ContextObject, ContextRelationship, Note, Thought, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
 import { canDelete, defaultTransferTarget, flatten, subtreeIds , labelOf } from './nodeTree';
@@ -19,6 +21,8 @@ export interface TreePreviewRow { id: string; label: string; depth: number; stat
 export interface RemovalEffect {
   lost: Array<{ object: ContextObject; nodes: string[] }>;
   gained: Array<{ object: ContextObject; nodes: string[] }>;
+  /** its sentences with the names whole (core/said.ts); `sentences` the same in plain text */
+  said: Said[];
   sentences: string[];
 }
 export interface NodeRemovalPlan {
@@ -56,7 +60,7 @@ export function nodeRemovalPlan(input: {
   const direct = { objects: objects.filter((o) => o.nodeId === id && !o.sample).length, notes: input.notes.filter((n) => n.nodeId === id).length, thoughts: thoughts.filter((t) => t.nodeId === id).length, files: files.filter((f) => f.nodeId === id).length, children: nodes.filter((n) => n.parentId === id).length };
   const branchObjects = objects.filter((o) => inBranch.has(o.nodeId) && isLive(o));
   const empty0 = { objects: 0, notes: 0, thoughts: 0, files: 0, children: 0, archived: 0, branchNodes: branch.length };
-  const fail = (reason: string): NodeRemovalPlan => ({ ok: false, reason, mode, removed, tree: [], counts: { ...empty0 }, effect: { lost: [], gained: [], sentences: [] } });
+  const fail = (reason: string): NodeRemovalPlan => ({ ok: false, reason, mode, removed, tree: [], counts: { ...empty0 }, effect: { lost: [], gained: [], said: [], sentences: [] } });
   if (!here) return fail('این بخش وجود ندارد.');
   const target = input.transferTo ?? defaultTransferTarget(nodes, id);
   // a branch with content needs somewhere to put notes, Thoughts, files, and knowledge (move), or raw material and files (archive).
@@ -99,16 +103,16 @@ export function nodeRemovalPlan(input: {
     for (const [oid, o] of b) if (!a.has(oid)) { const e = lostBy.get(oid) ?? { object: o, nodes: [] }; e.nodes.push(n.label); lostBy.set(oid, e); }
     for (const [oid, o] of a) if (!b.has(oid)) { const e = gainBy.get(oid) ?? { object: o, nodes: [] }; e.nodes.push(n.label); gainBy.set(oid, e); }
   }
-  const where = (ns: string[]) => (ns.length <= 2 ? ns.map((x) => `«${x}»`).join(' و ') : `«${ns[0]}» و ${ns.length - 1} بخش دیگر`);
   const lost = [...lostBy.values()], gained = [...gainBy.values()];
-  const sentences = [
-    ...lost.map((l) => `${TYPE_WORD[l.object.type]} «${l.object.title}» دیگر به ${where(l.nodes)} نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`),
-    ...gained.map((g) => `${TYPE_WORD[g.object.type]} «${g.object.title}» حالا به ${where(g.nodes)} هم می‌رسد.`),
+  const said: Said[] = [
+    ...lost.map((l): Said => [`${TYPE_WORD[l.object.type]} «${l.object.title}» دیگر به `, { names: l.nodes }, ` نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`]),
+    ...gained.map((g): Said => [`${TYPE_WORD[g.object.type]} «${g.object.title}» حالا به `, { names: g.nodes }, ' هم می‌رسد.']),
   ];
+  const sentences = said.map(saidText);
   return {
     ok: true, mode, ...(target ? { target } : {}), removed, tree: preview,
     counts: { ...direct, archived: archivedCount, branchNodes: branch.length, ...(mode === 'archive' ? { objects: branchObjects.length, notes: notesFiles.notes, thoughts: notesFiles.thoughts, files: notesFiles.files } : {}) },
-    effect: { lost, gained, sentences },
+    effect: { lost, gained, said, sentences },
   };
 }
 

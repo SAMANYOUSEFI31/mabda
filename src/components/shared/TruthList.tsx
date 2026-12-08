@@ -5,7 +5,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
-import { persianFold } from '../../core/persianFold';
+import { findsAll, persianFold } from '../../core/persianFold';
 import { ancestorIds, flatten, labelOf } from '../../core/nodeTree';
 import { Checkbox, Icon, TextField, cx, formatNumber } from '../../ui';
 
@@ -52,13 +52,13 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
   const id = useId();
   const [q, setQ] = useState('');
   const needle = fold(q);
-  const flatNeedle = needle.replace(/\s+/g, '');
   const order = useMemo(() => new Map(flatten(nodes).map(({ node }, i) => [node.id, i])), [nodes]);
   const pathOf = (nodeId: string) => ancestorIds(nodes, nodeId).reverse().map((n) => labelOf(nodes, n, '')).filter(Boolean).join(' › ');
   const matches = useMemo(() => {
     if (!needle) return items;
-    return items.filter((o) => { const t = fold(`${o.title} ${o.content} ${labelOf(nodes, o.nodeId, '')}`); return t.includes(needle) || t.replace(/\s+/g, '').includes(flatNeedle); });
-  }, [items, nodes, needle, flatNeedle]);
+    // the row's whole section path, as its group head shows it: a parent's name finds every truth under it (persianFold.findsAll)
+    return items.filter((o) => findsAll(`${o.title} ${o.content} ${pathOf(o.nodeId)}`, q));
+  }, [items, nodes, needle]); // eslint-disable-line react-hooks/exhaustive-deps
   const groups = useMemo(() => {
     const leadIds = new Set(lead?.ids ?? []);
     const by = new Map<string, typeof matches>();

@@ -12,6 +12,7 @@ import { NodePickerField } from './NodePicker';
 import { nodeRemovalPlan } from '../../core/removal';
 import type { RemovalMode } from '../../core/removal';
 import { ClosedSection } from '../shared/ClosedSection';
+import { SaidText } from '../shared/Names';
 import { CoachPanel } from '../knowledge/CoachPanel';
 import { useAiStatus } from '../../services/aiStatus';
 import type { LedgerEntry } from '../../types';
@@ -170,7 +171,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
           {effect && effect.sentences.length > 0 && (
             <div data-testid="move-effect">
               <Alert intent="warning" title="بعد از جابه‌جایی چیزی عوض می‌شود">
-                <ul className="list-inside list-disc">{effect.sentences.map((x) => <li key={x}>{x}</li>)}</ul>
+                <ul className="list-inside list-disc">{effect.said.map((x, i) => <li key={effect.sentences[i]}><SaidText said={x} /></li>)}</ul>
               </Alert>
             </div>
           )}
@@ -244,7 +245,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         )}
         {plan.ok && plan.effect.sentences.length > 0 && (
           <Alert intent="warning" title="اثر روی آنچه به بخش‌ها می‌رسد">
-            <ul className="flex list-disc flex-col gap-stack-xs ps-inset-lg" data-testid="node-delete-effect">{plan.effect.sentences.map((t) => <li key={t}>{t}</li>)}</ul>
+            <ul className="flex list-disc flex-col gap-stack-xs ps-inset-lg" data-testid="node-delete-effect">{plan.effect.said.map((t, i) => <li key={plan.effect.sentences[i]}><SaidText said={t} /></li>)}</ul>
           </Alert>
         )}
         {!plan.ok && plan.reason && <Alert intent="warning">{plan.reason}</Alert>}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { persianFold } from './persianFold';
+import { findsAll, persianFold } from './persianFold';
 import { normalizeFa } from './contextEngine';
 import { normalizeText } from './retrieval';
 
@@ -21,4 +21,15 @@ test('restatesTitle: the same words (folded, end punctuation, spaces) count as a
   assert.equal(restatesTitle('آرین قرارداد را تمدید می‌کند', 'آرين قرارداد را  تمدید می‌کند.'), true);
   assert.equal(restatesTitle('اولویت امسال', 'سلامت و خواب منظم از کار اضافه مهم‌تر است'), false);
   assert.equal(restatesTitle('', ''), false);
+});
+
+test('findsAll: every word of the query, anywhere in the row (its section path included); spaces dropped still finds; folded', () => {
+  assert.equal(findsAll('برند › لحن  نوشتن پست', 'برند'), true, 'the parent section finds what is under it');
+  assert.equal(findsAll('برند › لحن  نوشتن پست', 'برند لحن'), true, 'words across levels');
+  assert.equal(findsAll('برند › لحن  نوشتن پست', 'لحن برند'), true, 'any order');
+  assert.equal(findsAll('برند › لحن', 'برندلحن'), true, 'typed without its space');
+  assert.equal(findsAll('مشتري هدف', 'مشتری'), true, 'Arabic ي folds');
+  assert.equal(findsAll('برند › لحن', 'قیمت'), false);
+  assert.equal(findsAll('برند › لحن', 'برند قیمت'), false, 'every word must be there');
+  assert.equal(findsAll('هرچه', '  '), true, 'an empty query finds all');
 });
