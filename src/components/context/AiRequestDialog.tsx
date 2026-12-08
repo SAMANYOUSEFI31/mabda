@@ -338,7 +338,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {/* a few lines tall: a ready request (§۸۰) or a saved one is several sentences, and all of what goes must be readable before
             the copy (a one-line field showed its first words only) */}
         <Textarea
-          id="ai-request-line" label="درخواستت (اختیاری)" rows={3} value={request} onChange={(e) => setRequest(e.target.value)}
+          id="ai-request-line" label="درخواستت (اختیاری)" rows={3} autoGrow value={request} onChange={(e) => setRequest(e.target.value)}
           placeholder={`مثلاً: ${meta.example}`} maxLength={500}
         />
         <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-scope-hint">
