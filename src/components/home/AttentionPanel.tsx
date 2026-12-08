@@ -72,10 +72,18 @@ export const AttentionPanel: React.FC<Props> = ({ waiting, structure = {}, flips
               <span className="label text-text-default">تصمیم همزمان</span>
               <ul className="flex flex-col gap-stack-xs">
                 {waiting.concurrent.map((u) => (
+                  // each one of the loop opens on its own row: the sentence asks her to read them side by side, so every one of
+                  // them is reachable here (only the first was). Nothing stops confirming one first, so the copy no longer says it can't
                   <li key={u.ids.join('+')} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
-                    <span className="body text-text-default">{names(u.ids)}</span>
-                    <span className="body-sm text-text-subtle">هرکدام روی دیگری سوار است، پس نمی‌شود اول یکی را قطعی کرد. این‌ها را با هم بررسی کن و با هم تأیید کن.{u.blockedBy.length ? ` فعلاً منتظر ${names(u.blockedBy)} هم هستند.` : ''}</span>
-                    <span><Button size="sm" variant="ghost" onClick={() => onOpenObject(u.ids[0])}>باز کردن</Button></span>
+                    <span className="body-sm text-text-subtle">هرکدام بر دیگری تکیه دارد؛ کنار هم بخوانشان و با هم تصمیم بگیر.{u.blockedBy.length ? ` فعلاً منتظر ${names(u.blockedBy)} هم هستند.` : ''}</span>
+                    <ul className="flex flex-col gap-stack-xs">
+                      {u.ids.map((id) => (
+                        <li key={id} className="flex flex-wrap items-center justify-between gap-inline-sm">
+                          <span className="body text-text-default">«{titleOf(id)}»</span>
+                          <Button size="sm" variant="ghost" aria-label={`باز کردن «${titleOf(id)}»`} onClick={() => onOpenObject(id)}>باز کردن</Button>
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ul>

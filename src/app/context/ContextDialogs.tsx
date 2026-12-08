@@ -5,7 +5,9 @@
 
 /** The dialogs of context: packs, AI request, answer import, the thread of a section. Each lazy dialog loads the first time it is opened. */
 
+import { useMemo } from 'react';
 import { contextDraftFromBlock } from '../../core/blocks';
+import { readyRequestsFor } from '../../core/readyRequests';
 import { dataApi } from '../../services/dataApi';
 import { ChatSession } from '../../types';
 import { Deferred, lazyNamed } from '../lazy';
@@ -21,11 +23,12 @@ const SavedPacksDialog = lazyNamed(() => import('../../components/context/SavedP
 export type ContextDialogsProps = Pick<ReadyScope, 'activeTab' | 'openThinkingSpace' | 'setActiveTab' | 'setPendingExternalWorkspace' | 'createSection' | 'ai' | 'aiRequest' | 'attempt' | 'data' | 'deliverables' | 'handleDraftFromImport' | 'handleIncrementChatCount' | 'handleProposeFromImport' | 'handleRecordChatUsage' | 'handleDeriveFrom' | 'handleSaveAiThought' | 'handleSaveThought' | 'isImportOpen' | 'importPackId' | 'setImportPackId' | 'isPacksOpen' | 'nodes' | 'openContext' | 'packTarget' | 'patch' | 'persistDeliverable' | 'setAiRequest' | 'openMemory' | 'setIsImportOpen' | 'setIsPacksOpen' | 'setPackTarget' | 'setThreadNodeId' | 'thinking' | 'threadNodeId' | 'wid' | 'workspaceContexts'>;
 
 export function ContextDialogs({ activeTab, openThinkingSpace, setActiveTab, setPendingExternalWorkspace, createSection, ai, aiRequest, attempt, data, deliverables, handleDraftFromImport, handleIncrementChatCount, handleProposeFromImport, handleRecordChatUsage, handleDeriveFrom, handleSaveAiThought, handleSaveThought, isImportOpen, importPackId, setImportPackId, isPacksOpen, nodes, openContext, packTarget, patch, persistDeliverable, setAiRequest, openMemory, setIsImportOpen, setIsPacksOpen, setPackTarget, setThreadNodeId, thinking, threadNodeId, wid, workspaceContexts }: ContextDialogsProps) {
+  const ready = useMemo(() => readyRequestsFor(data?.workspace.purpose, data?.workspace.startTemplate, nodes), [data?.workspace.purpose, data?.workspace.startTemplate, nodes]);
   return (
     <>
     <Deferred when={isPacksOpen}><SavedPacksDialog open={isPacksOpen} workspaceId={wid} nodes={nodes} objects={workspaceContexts} onClose={() => setIsPacksOpen(false)} onOpenObject={(o) => openContext(o)} onRequest={(packId) => { setIsPacksOpen(false); setAiRequest({ scopeNodeId: '', packId }); }} /></Deferred>
     <Deferred when={!!aiRequest}><AiRequestDialog
-      open={!!aiRequest} workspaceId={wid} nodes={nodes} scopeNodeId={aiRequest?.scopeNodeId} initialKind={aiRequest?.kind} initialRequest={aiRequest?.request} initialThoughtIds={aiRequest?.thoughtIds} initialScopes={aiRequest?.scopeNodeIds} initialWithChildren={aiRequest?.withChildren} initialFacets={aiRequest?.facets} initialPackId={aiRequest?.packId} initialExtraIds={aiRequest?.extraIds} replaces={aiRequest?.replaces} thoughts={thinking} onClose={() => setAiRequest(null)} initialExcludeIds={aiRequest?.excludeIds} basisIds={aiRequest?.basisIds} objects={workspaceContexts} onCopied={(packId) => setPendingExternalWorkspace({ wid, packId })} onOpenImport={(packId) => { setPendingExternalWorkspace(null); setImportPackId(packId ?? null); setIsImportOpen(true); }}
+      open={!!aiRequest} workspaceId={wid} nodes={nodes} scopeNodeId={aiRequest?.scopeNodeId} initialKind={aiRequest?.kind} initialRequest={aiRequest?.request} ready={ready} initialThoughtIds={aiRequest?.thoughtIds} initialScopes={aiRequest?.scopeNodeIds} initialWithChildren={aiRequest?.withChildren} initialFacets={aiRequest?.facets} initialPackId={aiRequest?.packId} initialExtraIds={aiRequest?.extraIds} replaces={aiRequest?.replaces} thoughts={thinking} onClose={() => setAiRequest(null)} initialExcludeIds={aiRequest?.excludeIds} basisIds={aiRequest?.basisIds} objects={workspaceContexts} onCopied={(packId) => setPendingExternalWorkspace({ wid, packId })} onOpenImport={(packId) => { setPendingExternalWorkspace(null); setImportPackId(packId ?? null); setIsImportOpen(true); }}
       sessions={data?.sessions ?? []}
       onSaveSession={(sess: ChatSession) => { void attempt(() => dataApi.saveSession(wid, sess)).then((r) => { if (r) patch((d) => ({ ...d, sessions: d.sessions.some((x) => x.id === sess.id) ? d.sessions.map((x) => (x.id === sess.id ? sess : x)) : [sess, ...d.sessions] })); }); }}
       onAnswered={(res) => { handleIncrementChatCount(); void handleRecordChatUsage(res, false); }}

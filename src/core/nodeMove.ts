@@ -5,6 +5,8 @@
  * (Global rules reach everywhere either way; a rule «only for this section» is the usual case that is lost.)
  */
 
+import { saidText } from './said';
+import type { Said } from './said';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
 import { movedNodeTree, subtreeIds , labelOf } from './nodeTree';
@@ -21,7 +23,8 @@ export interface MoveEffect {
   gained: Array<{ object: ContextObject; nodes: string[] }>;
   /** confirmed knowledge whose active override changes for one or more moved nodes */
   overrideChanges: OverrideChange[];
-  /** plain sentences for the confirm dialog */
+  /** the confirm dialog's sentences, their names whole (core/said.ts); `sentences` is the same in plain text, every name said */
+  said: Said[];
   sentences: string[];
 }
 
@@ -57,16 +60,17 @@ export function moveEffect(nodes: TreeNode[], objects: ContextObject[], relation
     }
   }
   const lost = [...lostBy.values()], gained = [...gainBy.values()], overrideChanges = [...overrideBy.values()];
-  const where = (ns: string[]) => (ns.length <= 2 ? ns.map((x) => `«${x}»`).join(' و ') : `«${ns[0]}» و ${ns.length - 1} بخش دیگر`);
-  const sentences = [
-    ...lost.map((l) => `${TYPE_WORD[l.object.type]} «${l.object.title}» (از «${label(l.object.nodeId)}») دیگر به ${where(l.nodes)} نمی‌رسد.`),
-    ...gained.map((g) => `${TYPE_WORD[g.object.type]} «${g.object.title}» (از «${label(g.object.nodeId)}») حالا به ${where(g.nodes)} هم می‌رسد.`),
-    ...overrideChanges.map((change) => {
+  const where = (ns: string[]) => ({ names: ns });
+  const said: Said[] = [
+    ...lost.map((l): Said => [`${TYPE_WORD[l.object.type]} «${l.object.title}» (از «${label(l.object.nodeId)}») دیگر به `, where(l.nodes), ' نمی‌رسد.']),
+    ...gained.map((g): Said => [`${TYPE_WORD[g.object.type]} «${g.object.title}» (از «${label(g.object.nodeId)}») حالا به `, where(g.nodes), ' هم می‌رسد.']),
+    ...overrideChanges.map((change): Said => {
       const byTitle = (object?: ContextObject) => object ? `«${object.title}»` : 'قاعدهٔ دیگری';
-      if (change.beforeBy && !change.afterBy) return `«${change.object.title}» در ${where(change.nodes)} دیگر به‌خاطر ${byTitle(change.beforeBy)} کنار گذاشته نیست.`;
-      if (!change.beforeBy && change.afterBy) return `«${change.object.title}» در ${where(change.nodes)} از این پس به‌خاطر ${byTitle(change.afterBy)} کنار گذاشته می‌شود.`;
-      return `قاعدهٔ کنارگذار «${change.object.title}» در ${where(change.nodes)} از ${byTitle(change.beforeBy)} به ${byTitle(change.afterBy)} تغییر می‌کند.`;
+      if (change.beforeBy && !change.afterBy) return [`«${change.object.title}» در `, where(change.nodes), ` دیگر به‌خاطر ${byTitle(change.beforeBy)} کنار گذاشته نیست.`];
+      if (!change.beforeBy && change.afterBy) return [`«${change.object.title}» در `, where(change.nodes), ` از این پس به‌خاطر ${byTitle(change.afterBy)} کنار گذاشته می‌شود.`];
+      return [`قاعدهٔ کنارگذار «${change.object.title}» در `, where(change.nodes), ` از ${byTitle(change.beforeBy)} به ${byTitle(change.afterBy)} تغییر می‌کند.`];
     }),
   ];
-  return { lost, gained, overrideChanges, sentences };
+  const sentences = said.map(saidText);
+  return { lost, gained, overrideChanges, said, sentences };
 }

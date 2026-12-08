@@ -30,3 +30,18 @@ export function restatesTitle(title: string, text: string): boolean {
   const k = (s: string) => persianFold(s).replace(/\s+/g, ' ').replace(/[\s.!?؟،,؛;:…«»"'()]+$/u, '').trim();
   return k(title) !== '' && k(title) === k(text);
 }
+
+/**
+ * One rule for every search box over a list (TruthList, the section pickers): what she typed is found when EVERY word of it is in
+ * the row's text, the row's text being what the row shows, its section's whole path included. So the name of a parent section finds
+ * everything under it (the group heads show the whole path, so the search reads it too), and «برند لحن» finds «لحن» under «برند».
+ * A query typed without its spaces («برندلحن») still finds it. Both sides folded the same way.
+ */
+export function findsAll(text: string, query: string): boolean {
+  const k = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
+  const hay = k(text), q = k(query);
+  if (!q) return true;
+  if (q.split(' ').every((w) => hay.includes(w))) return true;
+  const flat = (x: string) => x.replace(/[\s›/]/g, '');
+  return flat(hay).includes(flat(q));
+}

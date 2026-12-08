@@ -183,3 +183,20 @@ test('coveredDescendants and togglePickedSection reflect sub-section inheritance
   assert.deepEqual(togglePickedSection(nodes, ['offer'], 'prod', true, true), ['prod']);
   assert.deepEqual(togglePickedSection(nodes, ['prod'], 'prod', false, true), []);
 });
+
+test('«شروع از»: every choice sets the whole starting state; «از صفر» goes back to where the dialog opened and takes away only lines she did not type (Gemini, 1405/09/17)', async () => {
+  const { startState } = await import('./packScope');
+  const ids = new Set(['prod', 'offer', 'work']);
+  const base = { kind: 'question' as const, scopes: [] };
+  const ready = { kind: 'draft' as const, line: 'آماده', scopes: ['prod', 'gone'] };
+  const a = startState(ready, '', null, base, ids);
+  assert.deepEqual(a, { kind: 'draft', request: 'آماده', scopes: ['prod'], withChildren: true, facets: [], applied: 'آماده' });
+  // back to «از صفر»: the ready line, its kind and its sections all go
+  assert.deepEqual(startState(null, a.request, a.applied, base, ids), { kind: 'question', request: '', scopes: [], withChildren: true, facets: [], applied: null });
+  // a line she edited herself stays
+  assert.equal(startState(null, 'آماده، با ویرایش من', a.applied, base, ids).request, 'آماده، با ویرایش من');
+  // opened from a ready request on Home (applied = the line it opened with), then a saved pack with no line: the ready line goes
+  assert.equal(startState({ scopes: ['offer'], facets: ['قیمت'] }, 'آماده', 'آماده', base, ids).request, '');
+  // a pack's own settings come whole
+  assert.deepEqual(startState({ kind: 'audit', scopes: ['offer'], withChildren: false, facets: ['قیمت'] }, '', null, base, ids), { kind: 'audit', request: '', scopes: ['offer'], withChildren: false, facets: ['قیمت'], applied: null });
+});

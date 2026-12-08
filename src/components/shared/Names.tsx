@@ -5,6 +5,8 @@
 
 import React, { useState } from 'react';
 import { formatNumber } from '../../ui';
+import { joinNames } from '../../core/said';
+import type { Said } from '../../core/said';
 
 /**
  * Names said inside a sentence («در ۵ خروجی: «الف»، «ب»، «ج» و ۲ مورد دیگر»). A sentence names a few, so it stays a sentence; the
@@ -16,10 +18,16 @@ export const Names: React.FC<{ names: string[]; first?: number; quote?: boolean 
   const q = (n: string) => (quote ? `«${n}»` : n);
   const shown = all || names.length <= first + 1 ? names : names.slice(0, first);
   const rest = names.length - shown.length;
+  if (rest === 0) return <>{joinNames(shown, quote)}</>;
   return (
     <>
       {shown.map(q).join('، ')}
-      {rest > 0 && <> و <button type="button" className="mb-link" aria-expanded={false} onClick={() => setAll(true)}>{formatNumber(rest)} مورد دیگر</button></>}
+      {' و '}<button type="button" className="mb-link" aria-expanded={false} onClick={() => setAll(true)}>{formatNumber(rest)} مورد دیگر</button>
     </>
   );
 };
+
+/** a sentence of the engines (core/said.ts) on screen: its names through `Names` */
+export const SaidText: React.FC<{ said: Said }> = ({ said }) => (
+  <>{said.map((p, i) => (typeof p === 'string' ? <React.Fragment key={i}>{p}</React.Fragment> : <Names key={i} names={p.names} />))}</>
+);

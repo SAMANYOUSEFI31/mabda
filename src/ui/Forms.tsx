@@ -95,6 +95,8 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   label: ReactNode; hint?: ReactNode; error?: ReactNode; forceState?: ForceState; personal?: boolean;
   /** what sits right under the box, above the hint (the structure bar and its preview: MentionTextarea) */
   below?: ReactNode;
+  /** the box grows with what it holds (never below `rows`): a text filled in for her is read whole without scrolling inside it */
+  autoGrow?: boolean;
   /** a control for the whole field at the end of the label row («پیش‌نمایش»: MentionTextarea) */
   labelEnd?: ReactNode;
   ref?: Ref<HTMLTextAreaElement>;
@@ -103,15 +105,24 @@ export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaE
   pasteShape?: PasteShape;
 }
 
-export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, ...rest }: TextareaProps) {
+export function Textarea({ personal, label, hint, error, required, disabled, id, rows = 4, maxLength, value, defaultValue, onChange, forceState, className, below, labelEnd, pasteShape, onPaste, ref, autoGrow, ...rest }: TextareaProps) {
   const auto = useId();
   const fid = id || auto;
-  const [len, setLen] = useState(String(value ?? defaultValue ?? '').length);
+  const [typed, setLen] = useState(String(value ?? defaultValue ?? '').length);
+  // a controlled box counts its value (a text set from outside, e.g. a ready request, changed it without a keystroke)
+  const len = value !== undefined ? String(value).length : typed;
+  const own = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    const el = own.current; if (!autoGrow || !el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.max(el.scrollHeight, el.clientHeight)}px`;
+  }, [autoGrow, value]);
+  const setRef = (el: HTMLTextAreaElement | null) => { own.current = el; if (typeof ref === 'function') ref(el); else if (ref) (ref as { current: HTMLTextAreaElement | null }).current = el; };
   const counter = maxLength ? <span className="mb-field__count caption" aria-live="polite">{formatNumber(len)} / {formatNumber(maxLength)}</span> : null;
   return (
     <FieldShell id={fid} personal={personal} label={label} aria-required={required || undefined} hint={hint} error={error} disabled={disabled} className={className} counter={counter} labelEnd={labelEnd}>
       <textarea
-        ref={ref} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
+        ref={setRef} id={fid} rows={rows} maxLength={maxLength} value={value} defaultValue={defaultValue} disabled={disabled} aria-required={required || undefined}
         data-force={forceState} aria-invalid={error ? true : undefined} aria-describedby={describedBy(fid, hint, error)}
         onChange={(e) => { setLen(e.target.value.length); onChange?.(e); }}
         onPaste={(e) => { if (pasteShape && pasteShaped(e, pasteShape)) return; onPaste?.(e); }}
@@ -123,7 +134,8 @@ export function Textarea({ personal, label, hint, error, required, disabled, id,
 }
 
 /* ---------------- Select ---------------- */
-export interface SelectOption { value: string; label: ReactNode; disabled?: boolean }
+/** `group`: options that share it are listed under it (a native optgroup), in the order the groups first appear */
+export interface SelectOption { value: string; label: ReactNode; disabled?: boolean; group?: string }
 export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   label: ReactNode; size?: Size; options: SelectOption[]; placeholder?: string; personal?: boolean;
   hint?: ReactNode; error?: ReactNode; forceState?: ForceState;
@@ -142,7 +154,11 @@ export function Select({ personal, label, hint, error, required, disabled, id, o
           className={cx('mb-field__input', 'mb-select__input', 'body', SIZE_CLS[size])} {...rest}
         >
           {placeholder && <option value="" disabled>{placeholder}</option>}
-          {options.map((o) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>)}
+          {(() => {
+            const one = (o: SelectOption) => <option key={o.value} value={o.value} disabled={o.disabled}>{o.label}</option>;
+            const groups = [...new Set(options.map((o) => o.group).filter(Boolean) as string[])];
+            return [...options.filter((o) => !o.group).map(one), ...groups.map((g) => <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(one)}</optgroup>)];
+          })()}
         </select>
         <Icon name="ChevronDown" size="md" className="mb-select__chev" />
       </span>

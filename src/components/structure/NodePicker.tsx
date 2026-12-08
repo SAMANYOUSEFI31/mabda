@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TreeNode } from '../../types';
 import { ancestorIds, flatten, parentChain, placeOf , labelOf } from '../../core/nodeTree';
-import { persianFold } from '../../core/persianFold';
+import { findsAll, persianFold } from '../../core/persianFold';
 import { Alert, AnchoredPanel, Button, Dialog, FieldShell, Icon, Select, TextField, cx, formatNumber, useMedia } from '../../ui';
 import { reveal } from '../../ui/keyboard';
 
@@ -83,7 +83,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   const rows: Row[] = [
     ...(needle ? [] : extra.map((o) => ({ value: o.value, label: o.label, depth: 0, path: '', disabled: false, extra: true, kids: false, open: false }))),
     ...flat
-      .filter(({ node }) => needle ? fold(node.label).includes(needle) || (node.description ? fold(node.description).includes(needle) : false) : !folds || visible(node))
+      .filter(({ node }) => needle ? findsAll(`${pathOf(node)} ${node.label} ${node.description ?? ''}`, q) : !folds || visible(node))
       .map(({ node, depth }) => {
         const disabled = !!disabledIds?.has(node.id);
         return { value: node.id, label: node.label, depth, path: needle ? pathOf(node) : '', disabled, mark: disabled ? disabledReason ?? marks?.[node.id] : marks?.[node.id], extra: false, kids: !needle && folds && parents.has(node.id), open: expanded.has(node.id) };

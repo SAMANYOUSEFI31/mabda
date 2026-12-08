@@ -37,6 +37,7 @@ interface AssetLibraryProps {
   onLinkBasis?: (d: GeneratedDeliverable) => void;
   /** the empty page's one action (the page header carries it once there is something) */
   emptyAction?: React.ReactNode;
+  emptyDescription?: React.ReactNode;
   /** the global search points at one asset: show it among all and scroll to it */
   focus?: { id: string; n: number } | null;
 }
@@ -65,6 +66,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onDelete,
   onLinkBasis,
   emptyAction,
+  emptyDescription,
 }) => {
   const { managedEnabled } = useAiStatus();
   useEffect(() => {
@@ -110,7 +112,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       {live.length === 0 ? (
         <EmptyState
           title="هنوز خروجی‌ای نداری"
-          description="از حقیقت‌هایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار."
+          description={emptyDescription ?? 'از حقیقت‌هایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.'}
           action={emptyAction}
         />
       ) : staleLive.length === 0 ? (

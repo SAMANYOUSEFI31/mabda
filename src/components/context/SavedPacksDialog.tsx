@@ -6,7 +6,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ContextObject, PackSelection, SavedPack, TreeNode } from '../../types';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { flatten, labelOf } from '../../core/nodeTree';
+import { labelOf } from '../../core/nodeTree';
+import { SectionChecklist } from '../structure/SectionChecklist';
 import { coveredDescendants, togglePickedSection } from '../../core/packScope';
 import { KIND_LABEL } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
@@ -126,23 +127,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                 <Button size="sm" variant="ghost" onClick={() => setEditing({ ...editing, selection: { ...editing.selection, nodeIds: [] } })}>کل درخت</Button>
               )}
             </div>
-            <div className="flex max-h-overlay-xs flex-col overflow-y-auto rounded-control border border-border-default p-inset-sm">
-              {flatten(nodes).map(({ node, depth }) => {
-                const direct = editing.selection.nodeIds.includes(node.id);
-                const viaParent = coveredNodes.has(node.id);
-                return (
-                  <div key={node.id} className="flex items-center justify-between gap-inline-xs" style={depth ? { paddingInlineStart: `calc(var(--space-4) * ${Math.min(depth, 4)})` } : undefined}>
-                    <Checkbox
-                      label={node.label}
-                      checked={direct || viaParent}
-                      disabled={viaParent}
-                      onChange={(e) => setEditing((cur) => (cur ? { ...cur, selection: { ...cur.selection, nodeIds: togglePickedSection(nodes, cur.selection.nodeIds, node.id, e.target.checked, cur.selection.withChildren === true) } } : cur))}
-                    />
-                    {viaParent && <span className="caption text-text-subtle">با بخش بالاتر</span>}
-                  </div>
-                );
-              })}
-            </div>
+            <SectionChecklist nodes={nodes} picked={editing.selection.nodeIds} covered={coveredNodes}
+              onToggle={(id, on) => setEditing((cur) => (cur ? { ...cur, selection: { ...cur.selection, nodeIds: togglePickedSection(nodes, cur.selection.nodeIds, id, on, cur.selection.withChildren === true) } } : cur))} />
           </fieldset>
           {hasSelectedKids && <Checkbox label="زیربخش‌های بخش‌های انتخاب‌شده هم بیایند" checked={editing.selection.withChildren === true} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, withChildren: e.target.checked } })} />}
           <ClosedSection
