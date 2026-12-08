@@ -96,6 +96,8 @@ export function ThinkingPage({ canJudge, contradictions, handleCheckContradictio
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
         onAcceptReview={(id) => void handleAcceptReview(id)}
         reviews={reviewsOnly}
+        changes={data.changes ?? []}
+        allObjects={data.objects ?? []}
         onApproveDraft={handleApproveDraft}
         onRejectDraft={handleRejectDraft}
         proposals={{

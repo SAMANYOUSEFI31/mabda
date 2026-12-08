@@ -59,6 +59,11 @@ try {
     const deps = async (o, ids) => call('PUT', `/workspaces/${wid}/objects/${o.id}/dependencies`, { dependsOn: ids.map((x) => x.id) });
     await deps(price, [audience, pack]); await deps(pack, [hours]); await deps(hours, [cups]); await deps(cups, [price]);
     await deps(sign, [post, hours]); await deps(post, [sign]);
+    // a «قدیمی»: the review shows the change it asks about (decisions.md §81, sweep)
+    const cup = await add('قیمت فنجان', 'هر فنجان ۹۰ هزار تومان.', 'Confirmed', 'Fact');
+    const menu = await add('متن منو', 'قهوهٔ روز با قیمت روز، روی تابلو.', 'Confirmed', 'Decision');
+    await deps(menu, [cup]); await wait(1100);
+    await call('PATCH', `/workspaces/${wid}/objects/${cup.id}`, { content: 'هر فنجان ۱۱۰ هزار تومان، از اول دی.', expectedUpdatedAt: cup.updatedAt });
     await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
     const openOrder = async () => { const t = page.getByTestId('home-details-toggle').getByRole('button'); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); await page.locator('#home-all').waitFor(); await page.locator('#home-all').scrollIntoViewIfNeeded(); };
     await tryStep('stages', async () => { await openOrder(); await wait(500); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-1-stages-${suffix}.png` }); });
@@ -85,6 +90,7 @@ try {
       if (mobile) await page.locator('nav[aria-label="منوی پایینی موبایل"] button:has-text("فکر")').first().evaluate((n) => n.click()); else await page.locator('nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("فکر")').first().evaluate((n) => n.click());
       await wait(900); const card = page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
     });
+    await tryStep('review', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
     await tryStep('single', async () => {
       await page.locator('#thinking-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first().getByRole('button', { name: 'تأیید…' }).click();
       await page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).waitFor(); await shot('7-from-inbox', false);

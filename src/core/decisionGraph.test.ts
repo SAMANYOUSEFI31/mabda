@@ -153,3 +153,13 @@ test('needsReview is the ONE «قدیمی»: a stored «Needs Review» is in it 
   assert.equal(needsReview([o('X', 'Needs Review')], [], [marked, accepted]).size, 0, 'accepted after it was marked: no longer «قدیمی», even if the stored status was never put back');
   assert.equal(needsReview([o('X', 'Confirmed')], [], [marked]).size, 0, 'a mark in the history of a truth that is Confirmed now does not count');
 });
+
+test('dependencyChange: the dependency text when the item was last looked at, and now (or what replaced it); nothing when the text did not change', async () => {
+  const { dependencyChange } = await import('./decisionGraph');
+  const objs = [obj('P', { content: 'ماهی ۹۵۰' }), obj('Old', { status: 'Superseded', content: 'رایگان', supersededById: 'New' }), obj('New', { content: 'تا ۳ کیلومتر رایگان' })];
+  const ch = [chg('P', 'edited', '2026-02-01T00:00:00Z', { content: 'ماهی ۹۵۰' }), chg('Old', 'superseded', '2026-02-02T00:00:00Z', { status: 'Superseded', supersededById: 'New' })];
+  ch[0].before = { content: 'ماهی ۹۰۰' };
+  assert.deepEqual(dependencyChange('P', '2026-01-01T00:00:00Z', ch, objs), { before: 'ماهی ۹۰۰', after: 'ماهی ۹۵۰' });
+  assert.deepEqual(dependencyChange('Old', '2026-01-01T00:00:00Z', ch, objs), { before: 'رایگان', after: 'تا ۳ کیلومتر رایگان' });
+  assert.equal(dependencyChange('P', '2026-03-01T00:00:00Z', ch, objs), undefined, 'reviewed after the change');
+});

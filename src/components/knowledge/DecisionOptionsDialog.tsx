@@ -23,7 +23,7 @@ interface Props {
   relationships: ContextRelationship[];
   /** saves the changed note text (an option added or taken away) */
   onChangeNote: (content: string) => Promise<void>;
-  /** «این را انتخاب کن»: a PROPOSED decision with the record; the others stay with their reasons */
+  /** «انتخاب»: a PROPOSED decision with the record; the others stay with their reasons */
   onChoose: (p: { question: string; chosen: DecisionOption; others: Array<{ title: string; reason: string }> }) => Promise<void>;
   /** opens the AI request (kind: decision) with this text, for the person to read and edit first */
   onAskAi: (text: string) => void;
@@ -108,7 +108,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
             ))}
           </ul>
         )}
-        {!chosen && options.length > 0 && <p className="body-sm text-text-subtle">{formatNumber(options.length)} گزینه. با «این را انتخاب کن»، یک تصمیم پیشنهادی ساخته می‌شود و بقیه با دلیلشان در سابقهٔ تصمیم می‌مانند.</p>}
+        {!chosen && options.length > 0 && <p className="body-sm text-text-subtle">{formatNumber(options.length)} گزینه. با «انتخاب»، یک تصمیم پیشنهادی ساخته می‌شود و بقیه با دلیلشان در سابقهٔ تصمیم می‌مانند.</p>}
       </div>
     </Dialog>
   );

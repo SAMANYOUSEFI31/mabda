@@ -125,6 +125,8 @@ export interface ReviewNeed {
   changedDependencies: Array<{ id: string; at: string }>;
   /** when the newest of those changes happened */
   since: string;
+  /** when it was last written or reviewed: what changed in a dependency is measured from here (dependencyChange) */
+  baseline?: string;
   /** its stored status says «Needs Review» (not derived from a dependency): when that was set, and the reason given then */
   marked?: { at: string; reason?: string };
 }
@@ -173,7 +175,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
     if (hit.length || marked) {
       hit.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
       const last = hit.length ? hit[hit.length - 1].at : '';
-      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, ...(marked ? { marked } : {}) });
+      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, baseline: base, ...(marked ? { marked } : {}) });
     }
   }
   return out;
@@ -255,4 +257,23 @@ export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string):
   const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))].map((t) => `«${t}»`);
   if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
   return need.marked?.reason ? need.marked.reason : 'برای نگاه دوباره علامت خورده است.';
+}
+
+/**
+ * what a «قدیمی» item is asked to be checked against: the text of a dependency as it was when the item was last written or reviewed,
+ * and as it is now (or the text of what replaced it). The review is a judgement of one change, so the change itself is shown where
+ * the judgement is made; a sentence naming it («X عوض شده است») asked her to remember or go and look. Undefined when the text
+ * itself did not change (only its kind or section), so nothing is shown that is not a difference.
+ */
+export function dependencyChange(depId: string, baseline: string, changes: Array<Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'> & { before?: ContextChange['before'] }>, objects: ContextObject[]): { before: string; after: string } | undefined {
+  const dep = objects.find((o) => o.id === depId);
+  if (!dep) return undefined;
+  const after = changes.filter((c) => c.objectId === depId && c.at > baseline && isContentChange(c)).sort((a, b) => a.at.localeCompare(b.at));
+  if (!after.length) return undefined;
+  let now = dep;
+  for (let n = 0; now.supersededById && n < 20; n++) { const next = objects.find((o) => o.id === now.supersededById); if (!next) break; now = next; }
+  const first = after[0];
+  const was = typeof (first.before as { content?: unknown } | undefined)?.content === 'string' ? (first.before as { content: string }).content : dep.content;
+  const is = now.content;
+  return was.trim() === is.trim() ? undefined : { before: was, after: is };
 }
