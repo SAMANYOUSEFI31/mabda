@@ -66,6 +66,10 @@ try {
       // «شروع از» holds the ready ones in a group of their own
       const groups = await page.locator('select optgroup').evaluateAll((g) => g.map((x) => x.getAttribute('label')));
       check(`[${suffix}] «شروع از» has the ready groups`, groups.includes('آماده برای این فضا') && groups.includes('آماده برای هر فضا'));
+      // back to «از صفر»: the form follows the menu (the ready line, its kind and its section all go)
+      await page.locator('select').first().selectOption('');
+      await wait(300);
+      check(`[${suffix}] «از صفر» empties what the ready request filled`, (await line.inputValue()) === '' && (await page.locator('#ai-scope-hint').innerText()).trim() === 'کل فضا' && await page.getByRole('radio', { name: 'سؤال' }).getAttribute('aria-checked') === 'true');
       await page.keyboard.press('Escape'); await wait(400);
     });
     await tryStep('outputs', async () => {

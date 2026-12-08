@@ -13,6 +13,7 @@
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
+import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 import { formatJalaliDate } from '../ui/format';
 
@@ -161,4 +162,23 @@ export function addableThoughts<T extends { id?: string; status?: string; nodeId
 export function requestAfterPack(current: string, applied: string | null, template: string | undefined): string {
   if (template?.trim()) return template;
   return applied !== null && current === applied ? '' : current;
+}
+
+/** what a starting point gives a request: a ready request, a saved one, or nothing («از صفر») */
+export interface StartOption { kind?: RequestKind; line?: string; scopes: string[]; withChildren?: boolean; facets?: string[] }
+export interface StartState { kind: RequestKind; request: string; scopes: string[]; withChildren: boolean; facets: string[]; applied: string | null }
+
+/**
+ * Every «شروع از» choice through ONE rule, «از صفر» included (`option` null): the choice sets the whole starting state, so the form
+ * always matches what the menu says. «از صفر» goes back to where the dialog opened (`base`: its kind and sections) and takes away the
+ * line a starting point put there; a line she typed herself stays (requestAfterPack). `applied` is the line the field holds that she
+ * did not type: the dialog starts it from the line it was opened with, so a later switch clears that one too.
+ */
+export function startState(option: StartOption | null, current: string, applied: string | null, base: { kind: RequestKind; scopes: string[] }, nodeIds: Set<string>): StartState {
+  if (!option) return { kind: base.kind, request: requestAfterPack(current, applied, undefined), scopes: base.scopes, withChildren: true, facets: [], applied: null };
+  const request = requestAfterPack(current, applied, option.line);
+  return {
+    kind: option.kind ?? base.kind, request, scopes: option.scopes.filter((n) => nodeIds.has(n)),
+    withChildren: option.withChildren !== false, facets: option.facets ?? [], applied: option.line?.trim() ? option.line : null,
+  };
 }

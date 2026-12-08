@@ -11,7 +11,8 @@ import { SectionChecklist } from '../structure/SectionChecklist';
 import type { ReadyGroup } from '../../core/readyRequests';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
 import { labelOf } from '../../core/nodeTree';
-import { addableThoughts, coveredDescendants, requestAfterPack, togglePickedSection } from '../../core/packScope';
+import { addableThoughts, coveredDescendants, startState, togglePickedSection } from '../../core/packScope';
+import type { StartOption } from '../../core/packScope';
 import { MAX_TOKEN_BUDGET } from '../../core/aiRequest';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { track } from '../../services/usage';
@@ -133,33 +134,25 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
   const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; instruction?: string; selection: { nodeIds: string[]; withChildren?: boolean; facets?: string[] } }>>([]);
   useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
-  /** the line the last saved request put in the field (cleared by the next one only if she did not change it) */
-  const appliedTemplate = useRef<string | null>(null);
+  /** the line in the field that she did not type (a starting point's, or the one the dialog opened with): the next choice clears it */
+  const appliedTemplate = useRef<string | null>(initialRequest?.trim() ? initialRequest : null);
   /** what «شروع از» shows: the ready request it was opened with (its line is the one in the field), or the one she picked here */
   const [startedFrom, setStartedFrom] = useState(() => readyGroups.flatMap((g) => g.items).find((x) => initialRequest && readyLine(x) === initialRequest)?.id ?? '');
+  /** where «از صفر» goes back to: how the dialog opened, minus a ready request it was opened with (that was a starting point too) */
+  const openedAt = useMemo(() => (startedFrom && initialRequest ? { kind: 'question' as const, scopes: [] } : { kind: initialKind ?? 'question', scopes: scopeNodeId ? [scopeNodeId] : [] }), []); // eslint-disable-line react-hooks/exhaustive-deps
+  /** every choice, «از صفر» included, sets the whole starting state through one rule (core/packScope.startState) */
   const startFrom = (id: string) => {
-    setStartedFrom(id);
-    // a ready request fills the same three things a saved one does, all still editable; its sections only where they are its own
     const rd = readyRequestById(readyGroups, id);
-    if (rd) {
-      setKind(rd.kind);
-      const line = readyLine(rd);
-      setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, line));
-      appliedTemplate.current = line;
-      setScopes(rd.scopeNodeIds.filter((n) => nodes.some((x) => x.id === n)));
-      setWithChildren(true); setFacets([]); setExtraIds([]);
-      return;
-    }
-    const pk = packs.find((x) => x.id === id); if (!pk) return;
-    if (pk.kind) setKind(pk.kind);
-    // the pack's line: its request line, else its instruction (a pack made in «بسته‌های دانش» has only that)
-    const line = pk.template?.trim() ? pk.template : pk.instruction?.trim() ? pk.instruction : undefined;
-    setRequest((cur) => requestAfterPack(cur, appliedTemplate.current, line));
-    appliedTemplate.current = line ?? null;
-    setScopes(pk.selection.nodeIds.filter((n) => nodes.some((x) => x.id === n)));
-    setWithChildren(pk.selection.withChildren !== false);
-    setFacets(pk.selection.facets ?? []);
-    setExtraIds([]);
+    const pk = rd ? undefined : packs.find((x) => x.id === id);
+    if (id && !rd && !pk) return;
+    setStartedFrom(id);
+    const option: StartOption | null = rd ? { kind: rd.kind, line: readyLine(rd), scopes: rd.scopeNodeIds }
+      // a saved pack's line: its request line, else its instruction (a pack made in «بسته‌های دانش» has only that)
+      : pk ? { kind: pk.kind, line: pk.template?.trim() ? pk.template : pk.instruction?.trim() ? pk.instruction : undefined, scopes: pk.selection.nodeIds, withChildren: pk.selection.withChildren, facets: pk.selection.facets }
+      : null;
+    const next = startState(option, request, appliedTemplate.current, openedAt, new Set(nodes.map((n) => n.id)));
+    setKind(next.kind); setRequest(next.request); setScopes(next.scopes); setWithChildren(next.withChildren); setFacets(next.facets); setExtraIds([]);
+    appliedTemplate.current = next.applied;
   };
   // opened from «درخواست» on a saved pack: start from it once the list is here
   const startedOnce = useRef(false);
