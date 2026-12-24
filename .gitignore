@@ -19,3 +19,6 @@ docs/screens/gallery.html
 # تصویرهای سنگین در مخزن جدا نگه داشته می‌شوند (docs/screens/README.md)
 docs/screens/**/*.png
 docs/screens/**/*.jpg
+
+# ساختهٔ `bun run docs:pack`؛ منبعش docs/ است
+.pack/

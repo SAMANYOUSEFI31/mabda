@@ -9,7 +9,8 @@ UI: حالت اجرا و دلیلش (plan.reason)                       ← قب
 UI ── generate(plan) ► /api/ai/generate (NDJSON) ─► pipeline: single | cascade | critique ─► {blocks, markdown, usage, plan}
 UI ── chat ─────────► /api/ai/chat     (NDJSON) ─► stream بلوک‌به‌بلوک ─► {blocks, markdown, usage, plan}
 ```
-- هیچ پاسخ ساختگی وجود ندارد. خطا = `{kind, message فارسی, retryable}`؛ UI پیام + «دوباره» نشان می‌دهد.
+- هر خروجی بلوک‌های `{id,kind,markdown,proposal?}` است و Markdown ذخیره می‌شود. `Proposed` هرگز به‌عنوان واقعیت به مدل داده نمی‌شود، و آنچه از پاسخ به مبنا می‌رود پیش‌نویس `Proposed` است.
+- هیچ پاسخ ساختگی یا متن جایگزین وجود ندارد. خطا = `AiError` با `{kind, message فارسی, retryable}`؛ UI پیام + «دوباره» نشان می‌دهد.
 - نبود پیکربندی AI پلتفرم = پیام روشنِ در دسترس نبودن و امکان تلاش دوباره؛ UI هیچ جریان ثبت کلید ندارد.
 
 ## فایل‌ها (`server/ai/`)
@@ -64,7 +65,7 @@ AI مولد در این سند (`server/ai/`) فریز است. لایهٔ هوش
 
 ## ذخیره‌سازی، نسخه و اصالت (v3.1)
 
-- **SQLite** در `server/data/mabda.sqlite` (`MABDA_DB_PATH`)، مهاجرت‌های نسخه‌دار در `server/db/migrations.ts`؛ همهٔ جدول‌ها `user_id` و `workspace_id` دارند (بعداً Postgres). فرانت فقط از `/api` می‌خواند (`src/services/dataApi.ts`)؛ دادهٔ localStorage قدیمی یک‌بار با `POST /api/bootstrap` وارد می‌شود.
+- **پایگاه:** Postgres با `DATABASE_URL` (production)، وگرنه SQLite در `server/data/mabda.sqlite` (`MABDA_DB_PATH`)؛ مهاجرت‌های نسخه‌دار در `server/db/migrations.ts`؛ همهٔ جدول‌ها `user_id` و `workspace_id` دارند. فرانت فقط از `/api` می‌خواند (`src/services/dataApi.ts`)؛ دادهٔ localStorage قدیمی یک‌بار با `POST /api/bootstrap` وارد می‌شود.
 - **نسخه:** `ContextObject.version` با ویرایش عنوان/متن/نوع زیاد می‌شود (تغییر وضعیت یا جابه‌جایی گره نه). `supersede` شمارهٔ نسخه را ادامه می‌دهد و رابطهٔ `supersedes` می‌سازد.
 - **اصالت:** `GeneratedDeliverable.usedContext = [{id, version}]` دقیقاً همان چیزی است که در prompt تزریق شد (`injectedRefs` در `server/ai/context.ts`). برای خروجی‌ها = Contextهای مرتبط با گره هدف (زنجیرهٔ والدها) + همهٔ Constraintهای تأییدشده؛ برای گفتگو = همهٔ Contextهای محدودهٔ گفتگو.
 - **اثر تغییر:** `src/core/impactEngine.ts` (`computeStaleAssets`, `newlyStale`).
@@ -86,7 +87,7 @@ AI مولد در این سند (`server/ai/`) فریز است. لایهٔ هوش
 ## Change، گراف تصمیم و Asset (spine)
 
 - **`context_changes`** (migration v9): هر مسیر تغییر Object در `server/db/repo.ts` در همان تراکنش یک Change می‌نویسد؛ actor از `source` استنباط می‌شود (گفتگو/مربی/ورود یا یک برچسب تاریخی)، وگرنه کاربر. `reason` فقط در Change است و به هیچ prompt یا بستهٔ Context نمی‌رود. رکوردهای قدیمی از `context_object_versions` بازسازی و «[دلیل جایگزینی: …]» از متن‌ها جدا شد (migration مستقل از `src/core`).
-- **`ContextType`** فقط Fact/Decision/Constraint است (migration v8: Asset قدیمی → Fact). «پیشنهاد دانش از این خروجی» از `AiService.extract` Proposed با `provenance: Asset Derived` و نقل تأییدشده می‌سازد.
+- **`ContextType`** پنج نوع مبناست (`src/core/kinds.ts`) و Asset یکی از آن‌ها نیست (migration v8: Asset قدیمی → Fact). «پیشنهاد دانش از این خروجی» از `AiService.extract` Proposed با `provenance: Asset Derived` و نقل تأییدشده می‌سازد.
 - **`src/core/decisionGraph.ts`**: لایه‌ها/دستهٔ همزمان (SCC)/وابسته‌های تراگذری/`needsReview` (مشتق از Changeها؛ مبنا = آخرین نوشتن یا بازبینی خود مورد). `impactEngine` با دلیل `dependency_changed` فقط تغییرهایی را می‌شمرد که **بعد از ساخت دارایی** رخ داده‌اند (بازسازی آن را تسویه می‌کند).
 - مسیر/اعتبارسنج/اعتبار AI در این تغییر دست نخورده است.
 

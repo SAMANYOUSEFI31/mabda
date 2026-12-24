@@ -1,5 +1,5 @@
 /**
- * Fair-use limits: THE ONE PLACE for every number that caps what one person can use (CLAUDE.md rule 5).
+ * Fair-use limits: THE ONE PLACE for every number that caps what one person can use (docs/development.md rule 5).
  *
  * Goal: protect one shared server (its disk, and what the platform pays for non-generative models) so one person
  * cannot crowd out the others. These are NOT a plan: they are the same for everyone, carry no price and never ask

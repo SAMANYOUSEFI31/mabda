@@ -11,22 +11,56 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { UI_EVENTS } from '../src/core/activity';
+import { KIND_ORDER, kindWord } from '../src/core/kinds';
+import { buildPack, PACK_FILE } from './docs-pack';
+import { CORE, FOLDER_MAPS, linksOf, mapRows, packedDocs } from './docsMap';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const read = (f: string) => readFileSync(f, 'utf8');
 const docs = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md') && f !== 'docs/README.md');
-const linksOf = (f: string) => [...read(f).matchAll(/\]\((?![a-z]+:|#)([^)#\s]+\.[a-z]+)(?:#[^)]*)?\)/g)].map((m) => normalize(join(dirname(f), m[1])));
 
-const rows = [...read('docs/README.md').matchAll(/^\| \[[^\]]+\]\(([^)]+)\) \|.*\| (\S+) \|$/gm)].map((m) => ({ file: `docs/${m[1]}`, status: m[2] }));
+const rows = mapRows();
 const status = new Map(rows.map((r) => [r.file, r.status]));
-// two folders keep their own map, one row per file
-const inFolderMap = new Set(['docs/design-system/README.md', 'docs/decisions/README.md'].flatMap((f) => linksOf(f)));
+const inFolderMap = new Set(FOLDER_MAPS.flatMap(linksOf));
 const current = ['CLAUDE.md', 'README.md', 'docs/README.md', ...docs.filter((f) => status.get(f) === 'جاری' || f.startsWith('docs/design-system/'))];
 
 test('every doc is in the map once, with a known status', () => {
   assert.deepEqual(rows.filter((r) => !['جاری', 'دفتر', 'سابقه'].includes(r.status)), []);
   assert.equal(status.size, rows.length, 'a doc has two rows');
   assert.deepEqual(docs.filter((f) => !status.has(f) && !(/^docs\/(design-system|decisions)\//.test(f) && inFolderMap.has(f))), []);
+});
+
+// README.md still said the data was in SQLite after production moved to Postgres
+test('docs live in docs/: a Markdown file anywhere else only points there', () => {
+  const elsewhere: Record<string, string> = {
+    'README.md': 'what GitHub shows first', 'CLAUDE.md': 'what Claude Code loads by itself',
+    '.github/pull_request_template.md': 'GitHub reads it from here', 'scripts/eval-intelligence/audio/README.md': 'keeps the empty folder explained',
+    'src/ui/tokens/generated/reference.md': 'written by `bun run tokens`', 'server/files/fixtures/fa-source.md': 'test input',
+  };
+  assert.deepEqual(files.filter((f) => f.endsWith('.md') && !f.startsWith('docs/') && !(f in elsewhere)), []);
+  assert.ok(read('README.md').split('\n').filter((l) => l.trim()).length <= 12, 'README.md has grown: move it to docs/');
+});
+
+// CLAUDE.md repeats on purpose what every Claude Code session must know (user, 1405/10/03); the two may never disagree
+test('what CLAUDE.md repeats from docs/development.md is the same, word for word', () => {
+  const sections = (f: string) => new Map(read(f).split(/^## /m).slice(1).map((s) => [s.split('\n')[0], s.trim()]));
+  const [claude, dev] = [sections('CLAUDE.md'), sections('docs/development.md')];
+  assert.deepEqual(['اجرا و دستورها', 'قاعده‌های کد'].filter((name) => !dev.get(name) || claude.get(name) !== dev.get(name)), []);
+  const kinds = KIND_ORDER.map(kindWord).join('، ');
+  for (const f of ['CLAUDE.md', 'docs/product.md']) assert.ok(read(f).includes(kinds), `${f} should name the kinds: ${kinds}`);
+});
+
+test('the full pack holds every live doc, nothing from the archive; the core is a part of it, and both sizes are as README says', () => {
+  const packs = { core: buildPack('core', 'test'), full: buildPack('full', 'test') };
+  const packed = packedDocs();
+  assert.deepEqual(current.filter((f) => f.startsWith('docs/') && f !== 'docs/README.md' && !f.startsWith('docs/knowledge/') && !packed.includes(f)), []);
+  assert.deepEqual(packed.filter((f) => f.startsWith('docs/archive/') || !packs.full.includes(`<!-- file: ${f} -->`)), []);
+  assert.deepEqual(CORE.map((p) => p.file).filter((f) => !packed.includes(f)), []);
+  for (const size of ['core', 'full'] as const) {
+    assert.deepEqual([...packs[size].matchAll(/\]\((?!https?:|#|mailto:)[^)\s]+\)/g)].map((m) => m[0]), [], 'a link that opens only inside the repository');
+    const said = Number(latin(read('README.md').match(new RegExp(`${PACK_FILE[size]}\\)[^(]*\\(حدود ([۰-۹]+) هزار نویسه`))?.[1] ?? '')) * 1000;
+    assert.ok(Math.abs(packs[size].length - said) <= said * 0.1, `README says ${said} characters for ${PACK_FILE[size]}, it is ${packs[size].length}`);
+  }
 });
 
 test('the path alone tells history from what is live: docs/archive/ holds all of it and nothing else', () => {
@@ -93,10 +127,12 @@ test('every § cited from the decision ledger is in it', () => {
 });
 
 // the third destination was renamed twice while navigation.md still said «منبع»
-test('the navigation doc names the destinations as the app does', () => {
+test('the docs name the destinations as the app does', () => {
   const app = read('src/components/shell/AppNavigation.tsx');
   const names = ['home', 'thinking', 'context', 'assets'].map((id) => app.match(new RegExp(`id: '${id}', label: '([^']+)'`))?.[1]);
   assert.ok(read('docs/design-system/navigation.md').includes(`**${names.join(' · ')}**`), `navigation.md should say ${names.join(' · ')}`);
+  assert.ok(read('CLAUDE.md').includes(names.join(' · ')), `CLAUDE.md should say ${names.join(' · ')}`);
+  assert.ok(names.every((n) => read('docs/product.md').includes(`| **${n}** |`)), 'product.md should have a row for each destination');
 });
 
 // what is recorded about a person is a promise: #206 added four events and the doc kept listing the old ones

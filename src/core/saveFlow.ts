@@ -1,7 +1,7 @@
 /**
  * A form's save, in the order a person can trust: the dialog closes only once the server said yes. A failure (a 409 conflict
  * because the same item was changed in another tab or device, a dropped network) keeps the dialog open with everything she wrote,
- * so the error is followed by «try again», never by retyping (Nielsen 9; CLAUDE.md rule 3). docs/decisions §۵۳ ۲.
+ * so the error is followed by «try again», never by retyping (Nielsen 9; docs/development.md rule 3). docs/decisions §۵۳ ۲.
  */
 export type SaveOutcome<T> = { ok: true; value: T } | { ok: false };
 

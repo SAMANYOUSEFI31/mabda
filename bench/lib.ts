@@ -1,5 +1,5 @@
 /**
- * The scoring rules of the Mabda benchmark (bench/README.md). One case = one input with the answer a careful person would give.
+ * The scoring rules of the Mabda benchmark (docs/bench.md). One case = one input with the answer a careful person would give.
  * Every case ends in one of three outcomes:
  *   right — what it did or said is right (including staying quiet where nothing should be said)
  *   miss  — it stayed quiet (or did not match) where it could have helped: safe, but incomplete

@@ -1,6 +1,6 @@
 /*
  * Mabda's service worker (decisions §۵۳ PWA). It makes the app installable and opens it without a network, and it never pretends:
- * - /api is never cached: knowledge is always the server's latest (CLAUDE.md rule 3). Offline, the app shows its own error and «دوباره».
+ * - /api is never cached: knowledge is always the server's latest (docs/architecture.md §۱۳). Offline, the app shows its own error and «دوباره».
  * - the page: network first; offline, the last page that loaded (the app shell), which then says it cannot reach the server.
  * - built files (/assets/*, hashed names): cache first, they never change under one name. Fonts and icons: cache, refreshed in the background.
  * - one build's files at a time (§۵۳ پس از ممیزی): built files go into a cache named after the build (the hash of the entry script in the
