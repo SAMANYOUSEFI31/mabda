@@ -25,6 +25,10 @@ import { kindWord } from '../../core/kinds';
 type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 
 export interface WaitingDecisionsProps {
+  /** PROTOTYPE (Home comparison, two views): one row per group, each opening «بازبینی» on that group */
+  summary?: { onOpen: (group: WaitingGroup) => void };
+  /** PROTOTYPE (Home comparison, design C): no group open until she picks one, unless she was sent to one */
+  closedByDefault?: boolean;
   objects: ContextObject[];
   notes: Pick<Note, 'id' | 'nodeId' | 'content'>[];
   thoughts?: NoteThinkingItem[];
@@ -141,11 +145,27 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   // the open group: the one she was sent to, else the first by consequence; a new request (p.group with a new nonce) opens it again
   const [chosen, setOpen] = useState<WaitingGroup | undefined>(undefined);
   useEffect(() => { setOpen(undefined); setAll(false); }, [p.group, p.nodeId, p.own]);
-  const open = chosen && counts[chosen] > 0 ? chosen : openGroupOf(counts, chosen === undefined ? p.group?.id : undefined);
+  const open = chosen && counts[chosen] > 0 ? chosen : p.closedByDefault && !p.group ? undefined : openGroupOf(counts, chosen === undefined ? p.group?.id : undefined);
   const [all, setAll] = useState(false);
   const shown = groups.filter((g) => g.count > 0).sort((x, y) => WAITING_GROUPS.indexOf(x.id) - WAITING_GROUPS.indexOf(y.id));
   const current = shown.find((g) => g.id === open);
   if (count === 0 && !p.nodeId) return null;
+  if (p.summary) return (
+    <section className="flex flex-col gap-stack-sm" aria-labelledby="home-waiting" data-testid="waiting-summary">
+      <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
+      <ul className="flex flex-col divide-y divide-border-subtle">
+        {shown.map((g) => (
+          <li key={g.id} className="flex items-center justify-between gap-inline-md py-stack-xs">
+            <span className="flex min-w-space-0 flex-col">
+              <span className="body text-text-default">{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>
+              {g.note && <span className="body-sm line-clamp-1 text-text-subtle">{g.note}</span>}
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => p.summary!.onOpen(g.id)}>بازبینی</Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
   return (
     <section className="flex flex-col gap-stack-md" aria-labelledby="home-waiting" data-testid="waiting-decisions">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
