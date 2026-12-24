@@ -33,7 +33,7 @@ interface Props {
 export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [], heading = true }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
-  // her answer, in her words, kept as an «مشاهده» tied to the decision: on unless she turns it off (decisions.md §۸۳)
+  // her answer, in her words, kept as an «مشاهده» tied to the decision: only when she ticks it (nothing enters «مبنا» unasked; §۸۳)
   const [keep, setKeep] = useState<Record<string, boolean>>({});
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   if (assumptions.length === 0 && decisions.length === 0) return null;
@@ -78,11 +78,11 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                   </>
                 )}
                 <Textarea label={ex ? `${MX.verdictQuestion} (یادداشت اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
-                {note.trim() && <Checkbox label="مشاهده هم در مبنا بماند" checked={keep[o.id] !== false} onChange={(e) => setKeep((k) => ({ ...k, [o.id]: e.target.checked }))} />}
+                {note.trim() && <Checkbox label="این نتیجه به‌عنوان مشاهده هم ثبت شود" checked={keep[o.id] === true} onChange={(e) => setKeep((k) => ({ ...k, [o.id]: e.target.checked }))} />}
                 {ex ? (
                   <div className="flex flex-wrap gap-inline-xs" role="group" aria-label={MX.verdictQuestion}>
                     {(['met', 'partial', 'missed'] as const).map((v) => (
-                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] !== false); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
+                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
                     ))}
                     {/* three verdicts cover what can be concluded; what could not be concluded YET is not a fourth verdict but a later
                         look, like «هنوز فرض است» (decisions.md §۴۹) */}
@@ -91,7 +91,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-inline-xs">
-                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { await onOutcome(o.id, note.trim(), undefined, keep[o.id] !== false); setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
+                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { await onOutcome(o.id, note.trim(), undefined, keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
                     {onTooEarly && <Button size="sm" variant="ghost" loading={busy === `t${o.id}`} onClick={() => run(`t${o.id}`, () => onTooEarly(o.id))}>هنوز زود است</Button>}
                   </div>
                 )}

@@ -43,3 +43,14 @@ export const defaultReach = (t: string): 'global' | 'position' => (t === 'Constr
 export const isRecordOfEvent = (t: string): boolean => t === 'Observation';
 /** the kinds whose reach she chooses in the form («همه‌جا» / «فقط این بخش»); the rest apply where they sit */
 export const hasReachChoice = (t: string): boolean => t === 'Constraint' || t === 'Principle';
+
+/** the question and example of «افزودن» follow the kind (a decision is not «درست», a principle is not a fact): picking a kind
+ *  teaches what it is with no extra line; the default kind keeps the plain question */
+export const KIND_ASK: Record<ContextType, string> = { Fact: 'چه چیزی درست است؟', Observation: 'چه دیدی یا چه شد؟', Decision: 'چه تصمیمی گرفتی؟', Principle: 'چه چیزی راهنمای انتخاب‌هایت است؟', Constraint: 'چه کاری هرگز نباید بشود؟' };
+export const KIND_EXAMPLE: Record<ContextType, string> = {
+  Fact: 'مثلاً: جلسهٔ هفتگی دوشنبه‌هاست.',
+  Observation: 'مثلاً: سه مشتری این هفته از دیر رسیدن بسته گفتند.',
+  Decision: 'مثلاً: از ماه بعد، ارسال سفارش بالای یک میلیون رایگان است.',
+  Principle: 'مثلاً: کیفیت را فدای سرعت نمی‌کنیم، مگر دلیل روشنی باشد.',
+  Constraint: 'مثلاً: شمارهٔ مشتری را به هیچ‌کس نمی‌دهیم.',
+};

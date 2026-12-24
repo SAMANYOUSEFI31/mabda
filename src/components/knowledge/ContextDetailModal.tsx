@@ -50,7 +50,7 @@ import { useContinuous } from '../shared/continuousAdd';
 import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
-import { KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
+import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
 import { todayIso } from '../../core/tehranDate';
 
 interface ContextDetailModalProps {
@@ -582,7 +582,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           id="context-content"
           // the question opens a blank page; on an item that exists the field holds a text, so it is named like its neighbour
           // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions.md §۴۹)
-          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : 'چه چیزی درست است؟'}
+          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : KIND_ASK[type] ?? KIND_ASK.Fact}
           required
           error={contentError || undefined}
           rows={isEditing ? 5 : 6}
@@ -592,7 +592,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           selfId={object?.id}
           // heading, list, bold and a readable preview right at the box; the preview that sat under «جزئیات بیشتر» is gone (§۶۱)
           structure="full"
-          placeholder="مثلاً: جلسهٔ هفتگی دوشنبه‌هاست."
+          placeholder={KIND_EXAMPLE[type] ?? KIND_EXAMPLE.Fact}
         />
         <TextField
           label="عنوان"
@@ -611,6 +611,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
         {type === 'Observation' && <DateField label="کی؟" value={observedOn} onValueChange={(v) => setObservedOn(v || todayIso())} hint="روزی که این اتفاق افتاد یا دیده شد." />}
+        {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
+            said beside its section, never only inside «جزئیات بیشتر» */}
+        {hasReachChoice(type) && (
+          <div className="flex flex-col gap-stack-xs">
+            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: 'فقط این بخش و زیرشاخه‌ها' }]} />
+            <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach }, nodes)}</p>
+          </div>
+        )}
         {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
         {/* words in a sentence never set the kind (what a sentence means is an open world: knowledgeGuess.ts); they are ASKED, with
             the words said back, and one tap answers. Only a typed «تصمیم: …» sets it */}
@@ -666,20 +674,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[type === 'Constraint' ? 'محدوده و مثال' : type === 'Principle' ? 'محدوده' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد'].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد'].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
             {object?.status === 'Proposed' && <Select label="وضعیت" value={status} onChange={(e) => setStatus(e.target.value as ContextStatus)} options={PROPOSAL_STATUS_OPTIONS} />}
-        {hasReachChoice(type) && (
-          <div className="flex flex-col gap-stack-xs">
-            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: 'فقط این بخش و زیرشاخه‌ها' }]} />
-            <p className="body-sm text-text-subtle">{type === 'Principle'
-              ? (reach === 'global' ? 'در همهٔ بخش‌ها و همهٔ خروجی‌ها راهنماست.' : 'فقط برای این بخش و زیربخش‌هایش راهنماست؛ بخش‌های دیگر آن را نمی‌بینند.')
-              : (reach === 'global' ? 'در همهٔ بخش‌ها و همهٔ خروجی‌ها خط قرمز است.' : 'فقط برای این بخش و زیربخش‌هایش خط قرمز است؛ بخش‌های دیگر آن را نمی‌بینند.')}</p>
-            <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach }, nodes)}</p>
-          </div>
-        )}
         {canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && (
           <div className="flex flex-col gap-stack-sm" role="group" aria-label="مثال‌ها" data-testid="redline-examples">
             {examples.map((ex, i) => (
