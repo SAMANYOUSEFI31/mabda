@@ -5,7 +5,7 @@
  */
 import type { Repo } from './index.ts';
 import { withAssumptions } from '../../../src/core/assumptions.ts';
-import { CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
+import { CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanAlsoIn, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
 import { diffFields, recordSays, statusChangeKind } from '../../../src/core/changeLog.ts';
 import { objectLimitMessage } from '../../../src/core/limits.ts';
 import { computeStaleAssets, newlyStale } from '../../../src/core/impactEngine.ts';
@@ -103,8 +103,8 @@ export const objectsMethods = {
   },
 
   insertObject(this: Repo, s: Scope, o: ContextObject) {
-    this.db.prepare(`INSERT INTO context_objects (id, user_id, workspace_id, type, status, provenance, title, content, node_id, superseded_by_id, created_at, updated_at, version, source, slot_key, reach, valid_until, assumption, review_by, decision_record, facets, sample, examples, draft, observed_on)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(o.id, s.userId, s.workspaceId, o.type, o.status, o.provenance, o.title, o.content, o.nodeId, o.supersededById ?? null, o.createdAt, o.updatedAt, o.version, o.source ? JSON.stringify(o.source) : null, o.slotKey ?? null, o.reach ?? null, o.validUntil ?? null, o.assumption ? 1 : null, o.reviewBy ?? null, o.record ? JSON.stringify(o.record) : null, o.facets ? JSON.stringify(o.facets) : null, o.sample ? 1 : null, o.examples ? JSON.stringify(o.examples) : null, o.draft ? JSON.stringify(o.draft) : null, o.observedOn ?? null);
+    this.db.prepare(`INSERT INTO context_objects (id, user_id, workspace_id, type, status, provenance, title, content, node_id, superseded_by_id, created_at, updated_at, version, source, slot_key, reach, valid_until, assumption, review_by, decision_record, facets, sample, examples, draft, observed_on, also_in)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(o.id, s.userId, s.workspaceId, o.type, o.status, o.provenance, o.title, o.content, o.nodeId, o.supersededById ?? null, o.createdAt, o.updatedAt, o.version, o.source ? JSON.stringify(o.source) : null, o.slotKey ?? null, o.reach ?? null, o.validUntil ?? null, o.assumption ? 1 : null, o.reviewBy ?? null, o.record ? JSON.stringify(o.record) : null, o.facets ? JSON.stringify(o.facets) : null, o.sample ? 1 : null, o.examples ? JSON.stringify(o.examples) : null, o.draft ? JSON.stringify(o.draft) : null, o.observedOn ?? null, o.alsoIn?.length ? JSON.stringify(o.alsoIn) : null);
     this.snapshot(s, o, o.createdAt);
   },
 
@@ -198,7 +198,7 @@ export const objectsMethods = {
   },
 
   /** Edit in place. title / content / type changes bump `version`; status or node moves do not. */
-  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey' | 'reach' | 'validUntil'>> & { reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
+  updateObject(this: Repo, s: Scope, id: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey' | 'reach' | 'validUntil'>> & { reach?: unknown; validUntil?: unknown; observedOn?: unknown; assumption?: unknown; reviewBy?: unknown; record?: unknown; facets?: unknown; alsoIn?: unknown; examples?: unknown; /** keep a change of the text as a DRAFT (only for Confirmed knowledge); the approved text stays the truth */ asDraft?: boolean }, meta?: ChangeMeta): { object: ContextObject; impact: ImpactResult } {
     const cur = this.getObjectAny(s, id); // an example can be edited: writing over it makes it the user's own
     if (!cur) throw new RepoError('not_found', 'Context پیدا نشد.');
     noAssumption(patch);
@@ -233,6 +233,10 @@ export const objectsMethods = {
       delete next.assumption; delete next.reviewBy; delete next.record;
       const th = thinkingFields({ type: next.type, assumption: 'assumption' in patch ? patch.assumption : cur.assumption, reviewBy: 'reviewBy' in patch ? patch.reviewBy : cur.reviewBy, record: 'record' in patch ? patch.record : cur.record });
       Object.assign(next, th);
+      // «بخش‌های دیگر» (§۸۷): only when the patch mentions it (null / [] clears); never the home section, only sections of this space
+      delete next.alsoIn;
+      const ai = cleanAlsoIn('alsoIn' in patch ? patch.alsoIn : cur.alsoIn, next.nodeId, new Set(this.listNodes(s).map((n) => n.id)));
+      if (ai) next.alsoIn = ai;
       // facets: only when the patch mentions them (null / [] clears)
       delete next.facets;
       const fc = cleanFacets('facets' in patch ? patch.facets : cur.facets);
@@ -251,13 +255,13 @@ export const objectsMethods = {
       else if (cur.sample && this.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
       const contentChanged = (!!next.assumption !== !!cur.assumption) || recordSays(next.record) !== recordSays(cur.record) || next.title !== cur.title || next.content !== cur.content || next.type !== cur.type || JSON.stringify(next.examples ?? null) !== JSON.stringify(cur.examples ?? null) || next.reach !== cur.reach || next.validUntil !== cur.validUntil || next.observedOn !== cur.observedOn;
       if (contentChanged) next.version = cur.version + 1;
-      this.db.prepare('UPDATE context_objects SET type=?, status=?, provenance=?, title=?, content=?, node_id=?, version=?, updated_at=?, slot_key=?, reach=?, valid_until=?, assumption=?, review_by=?, decision_record=?, facets=?, sample=?, examples=?, observed_on=? WHERE id=? AND workspace_id=? AND user_id=?')
-        .run(next.type, next.status, next.provenance, next.title, next.content, next.nodeId, next.version, next.updatedAt, next.slotKey ?? null, next.reach ?? null, next.validUntil ?? null, next.assumption ? 1 : null, next.reviewBy ?? null, next.record ? JSON.stringify(next.record) : null, next.facets ? JSON.stringify(next.facets) : null, next.sample ? 1 : null, next.examples ? JSON.stringify(next.examples) : null, next.observedOn ?? null, id, s.workspaceId, s.userId);
+      this.db.prepare('UPDATE context_objects SET type=?, status=?, provenance=?, title=?, content=?, node_id=?, version=?, updated_at=?, slot_key=?, reach=?, valid_until=?, assumption=?, review_by=?, decision_record=?, facets=?, sample=?, examples=?, observed_on=?, also_in=? WHERE id=? AND workspace_id=? AND user_id=?')
+        .run(next.type, next.status, next.provenance, next.title, next.content, next.nodeId, next.version, next.updatedAt, next.slotKey ?? null, next.reach ?? null, next.validUntil ?? null, next.assumption ? 1 : null, next.reviewBy ?? null, next.record ? JSON.stringify(next.record) : null, next.facets ? JSON.stringify(next.facets) : null, next.sample ? 1 : null, next.examples ? JSON.stringify(next.examples) : null, next.observedOn ?? null, next.alsoIn?.length ? JSON.stringify(next.alsoIn) : null, id, s.workspaceId, s.userId);
       if (contentChanged) this.snapshot(s, next, next.updatedAt);
       // one record for a status transition, one for everything else that changed (edit / move / slot) — never silent
       const st = diffFields({ status: cur.status }, { status: next.status }, ['status']);
       if (st) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: cur.version, kind: statusChangeKind(cur.status, next.status), meta, before: st.before, after: st.after });
-      const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'examples']);
+      const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'alsoIn', 'examples']);
       // a reason belongs to an edit of CONFIRMED knowledge; a draft (Proposed / Needs Review …) carries none (src/core/versionHistory.ts)
       if (rest) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after });
       // a proposal made from a thought and REFUSED gives the thought back: «نه، این حقیقت نیست» is not «این فکر را دور بینداز»

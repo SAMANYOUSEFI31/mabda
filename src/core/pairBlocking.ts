@@ -21,10 +21,12 @@ export function blockedPairs(tokenSets: Array<Set<string>>, opts: { cap?: number
 }
 
 /** all pairs inside the groups of items that share a key (e.g. the same slot), each group capped */
-export function groupPairs(keys: Array<string | undefined>, maxGroup = 40): Array<[number, number]> {
+export function groupPairs(keys: Array<string | readonly string[] | undefined>, maxGroup = 40): Array<[number, number]> {
+  // an item may carry several keys (an item in more than one section, decisions §۸۷): it joins each group once
   const groups = new Map<string, number[]>();
-  keys.forEach((k, i) => { if (k) groups.set(k, [...(groups.get(k) ?? []), i]); });
+  keys.forEach((k, i) => { for (const key of new Set(typeof k === 'string' ? [k] : k ?? [])) if (key) groups.set(key, [...(groups.get(key) ?? []), i]); });
+  const seen = new Set<string>();
   const out: Array<[number, number]> = [];
-  for (const g of groups.values()) { const m = g.slice(0, maxGroup); for (let a = 0; a < m.length; a++) for (let b = a + 1; b < m.length; b++) out.push([m[a], m[b]]); }
+  for (const g of groups.values()) { const m = g.slice(0, maxGroup); for (let a = 0; a < m.length; a++) for (let b = a + 1; b < m.length; b++) { const k = `${m[a]}|${m[b]}`; if (!seen.has(k)) { seen.add(k); out.push([m[a], m[b]]); } } }
   return out;
 }

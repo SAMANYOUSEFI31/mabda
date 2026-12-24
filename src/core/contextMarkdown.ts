@@ -57,7 +57,7 @@ export interface DocOptions {
 const inDocument = (o: ContextObject, now: Date | string | number | undefined): boolean =>
   (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now ?? Date.now());
 
-interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean }
+interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string> }
 
 const quoted = (titles: string[]) => titles.map((t) => `«${t}»`).join('، ');
 
@@ -83,15 +83,25 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
   ctx.outline.push({ id: nodeAnchor(node.id), level: Math.min(6, level), text: node.label, kind: 'node', refId: node.id });
   if (node.description) out.push(`> ${node.description}`, '');
   const own = objects.filter((o) => o.nodeId === node.id && inDocument(o, ctx.now));
-  if (own.length === 0 && (!ctx.withChildren || childrenOf(nodes, node.id).length === 0)) out.push('_هنوز چیزی در این بخش ثبت نشده است._', '');
-  for (const o of own) {
+  // «بخش‌های دیگر» (decisions §۸۷): an item also in this section is ONE item. When its home is printed in this document too, it is
+  // named here and its text stays under its home (never twice, one anchor); when its home is outside, it is printed here, with its home
+  const also = objects.filter((o) => o.nodeId !== node.id && o.alsoIn?.includes(node.id) && inDocument(o, ctx.now));
+  ctx.printed ??= new Set();
+  const homeHere = (o: ContextObject) => !ctx.inDoc || ctx.inDoc.has(o.nodeId) || ctx.printed!.has(o.id);
+  const named = also.filter(homeHere);
+  const away = also.filter((x) => !homeHere(x));
+  for (const o of away) ctx.printed.add(o.id);
+  const nameOf = (id: string) => nodes.find((n) => n.id === id)?.label ?? '';
+  if (own.length === 0 && also.length === 0 && (!ctx.withChildren || childrenOf(nodes, node.id).length === 0)) out.push('_هنوز چیزی در این بخش ثبت نشده است._', '');
+  for (const o of [...own, ...away]) {
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
     const ap = ctx.approvals?.[o.id];
-    out.push(`_${kindWord(o.type)}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
+    out.push(`_${o.nodeId !== node.id ? `جای اصلی: «${nameOf(o.nodeId)}»، ` : ''}${kindWord(o.type)}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }
+  if (named.length) out.push(`از بخش‌های دیگر: ${named.map((o) => `«${o.title}» (جای اصلی: «${nameOf(o.nodeId)}»)`).join('، ')}`, '');
   if (ctx.withChildren) for (const child of childrenOf(nodes, node.id).sort(byOrder)) nodeSection(child, nodes, objects, level + 1, out, ctx);
 }
 
@@ -106,7 +116,8 @@ export function contextDoc(input: { nodes: TreeNode[]; objects: ContextObject[];
     const node = nodes.find((n) => n.id === nodeId);
     if (!node) return { markdown: '', outline: [] };
     const inScope = new Set(input.ownOnly ? [nodeId] : subtreeIds(nodes, nodeId));
-    nodeSection(node, nodes, objects.filter((o) => inScope.has(o.nodeId)), 1, out, ctx);
+    ctx.inDoc = inScope;
+    nodeSection(node, nodes, objects.filter((o) => inScope.has(o.nodeId) || !!o.alsoIn?.some((p) => inScope.has(p))), 1, out, ctx);
   } else {
     if (title) out.push(heading(1, title), '');
     for (const root of childrenOf(nodes, undefined).sort(byOrder)) nodeSection(root, nodes, objects, title ? 2 : 1, out, ctx);

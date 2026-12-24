@@ -909,6 +909,13 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE context_objects ADD COLUMN observed_on TEXT');
     },
   },
+  {
+    version: 38,
+    name: 'context_objects.also_in: the other sections an item belongs to, beside its one home section (decisions §۸۷). Additive (docs/architecture.md §۱۲): NULL on every existing row; a build before it ignores the column',
+    up(db) {
+      db.exec('ALTER TABLE context_objects ADD COLUMN also_in TEXT');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;
