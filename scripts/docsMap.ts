@@ -25,3 +25,32 @@ export function packedDocs(): string[] {
   const folder = 'docs/design-system/';
   return [...new Set(rows.flatMap((f) => (f === `${folder}README.md` ? [f, ...linksOf(f).filter((l) => l.startsWith(folder) && l.endsWith('.md'))] : [f])))];
 }
+
+/** which `## ` sections of a doc go in the core pack: all of them, only some, or all but some (named by how the heading starts) */
+export interface CorePart { file: string; only?: string[]; without?: string[] }
+/**
+ * What an AI needs in order to give sound advice on Mabda, in reading order: what it is and for whom, the rules advice is weighed by,
+ * how it is built (without the folder map and the code debts, which only someone writing the code needs), what was decided, and what is
+ * open, parked or rejected, so it is not proposed again.
+ */
+export const CORE: CorePart[] = [
+  { file: 'docs/product.md' },
+  { file: 'docs/product-scope.md' },
+  { file: 'docs/ux/audience.md' },
+  { file: 'docs/ux/identity.md' },
+  { file: 'docs/rules.md' },
+  { file: 'docs/design-principles.md' },
+  { file: 'docs/engines.md' },
+  { file: 'docs/architecture.md', without: ['۱۱. نقشهٔ پوشه‌ها', 'بدهی آگاهانه'] },
+  { file: 'docs/decisions/README.md' },
+  { file: 'docs/decisions/later.md', only: ['تصمیم باز', 'پارک‌شده', 'ردشده'] },
+];
+
+const headed = (section: string, names: string[]) => names.some((n) => section.startsWith(`## ${n}`));
+/** the doc's text with only the sections the core takes; what comes before the first section always stays */
+export function corePart({ file, only, without }: CorePart): string {
+  const [head, ...sections] = read(file).split(/^(?=## )/m);
+  const missing = [...(only ?? []), ...(without ?? [])].filter((n) => !sections.some((s) => headed(s, [n])));
+  if (missing.length) throw new Error(`${file} has no section «${missing.join('», «')}» (scripts/docsMap.ts → CORE)`);
+  return [head, ...sections.filter((s) => (only ? headed(s, only) : !headed(s, without ?? [])))].join('');
+}

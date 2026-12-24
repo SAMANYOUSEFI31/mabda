@@ -3,7 +3,7 @@
 از این‌جا شروع کن: پرسشت را پیدا کن، همان یک سند را بخوان. **همهٔ سندها همین‌جا، در `docs/`، زندگی می‌کنند**؛ `README.md` در ریشه فقط به این‌جا ارجاع می‌دهد، و `CLAUDE.md` آنچه را هر جلسهٔ Claude Code باید بداند از همین سندها تکرار می‌کند، نه چیزی که فقط آن‌جا باشد.
 
 - **خواندن در گوشی:** همین صفحه در GitHub، راست‌به‌چپ و با پیوند به هر سند.
-- **دادن به یک AI دیگر:** [mabda-docs.md](https://github.com/SAMANYOUSEFI31/mabda/releases/download/docs-latest/mabda-docs.md)، همهٔ سندهای جاری در یک فایل. با هر تغییر `main` از همین سندها ساخته می‌شود (`scripts/docs-pack.ts`) و ویرایش نمی‌شود.
+- **دادن به یک AI دیگر:** [هستهٔ سندها](https://github.com/SAMANYOUSEFI31/mabda/releases/download/docs-latest/mabda-core.md) برای مشورت دربارهٔ محصول، یا [همهٔ سندهای جاری](https://github.com/SAMANYOUSEFI31/mabda/releases/download/docs-latest/mabda-docs.md) برای کار با جزئیات. هر دو با هر تغییر `docs/` روی `main` از همین سندها ساخته می‌شوند (`scripts/docs-pack.ts`) و ویرایش نمی‌شوند.
 
 هر سند یک وضعیت دارد:
 

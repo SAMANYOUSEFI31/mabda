@@ -67,6 +67,6 @@ Node 22 و Bun لازم است: `bun install` و بعد `bun run dev`. بی هی
 | `bun run test:guards` | نگهبان‌های رفتار رابط در مرورگر واقعی |
 | `bun run tokens` | ساختن CSS و تم از توکن‌ها |
 | `bun run screens` | تصویر ۳۹۰ و ۱۲۸۰، روشن و تیره، با ممیزی خودکار (`docs/screens/README.md`) |
-| `bun run docs:pack` | همهٔ سندهای جاری در یک فایل، برای دادن به یک AI دیگر |
+| `bun run docs:pack` | سندهای جاری در یک فایل برای یک AI دیگر، در دو اندازه: هسته و کامل |
 
 CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` را روی هر PR اجرا می‌کند و تست‌ها را روی Postgres هم تکرار می‌کند. تست‌ها با `node:test` نوشته و با `tsx` اجرا می‌شوند.

@@ -12,8 +12,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { UI_EVENTS } from '../src/core/activity';
 import { KIND_ORDER, kindWord } from '../src/core/kinds';
-import { buildPack } from './docs-pack';
-import { FOLDER_MAPS, linksOf, mapRows, packedDocs } from './docsMap';
+import { buildPack, PACK_FILE } from './docs-pack';
+import { CORE, FOLDER_MAPS, linksOf, mapRows, packedDocs } from './docsMap';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const read = (f: string) => readFileSync(f, 'utf8');
@@ -50,12 +50,17 @@ test('what CLAUDE.md repeats from docs/development.md is the same, word for word
   for (const f of ['CLAUDE.md', 'docs/product.md']) assert.ok(read(f).includes(kinds), `${f} should name the kinds: ${kinds}`);
 });
 
-test('the one-file pack holds every live doc, nothing from the archive, and no link that only works inside the repository', () => {
-  const pack = buildPack('test');
+test('the full pack holds every live doc, nothing from the archive; the core is a part of it, and both sizes are as README says', () => {
+  const packs = { core: buildPack('core', 'test'), full: buildPack('full', 'test') };
   const packed = packedDocs();
   assert.deepEqual(current.filter((f) => f.startsWith('docs/') && f !== 'docs/README.md' && !f.startsWith('docs/knowledge/') && !packed.includes(f)), []);
-  assert.deepEqual(packed.filter((f) => f.startsWith('docs/archive/') || !pack.includes(`<!-- file: ${f} -->`)), []);
-  assert.deepEqual([...pack.matchAll(/\]\((?!https?:|#|mailto:)[^)\s]+\)/g)].map((m) => m[0]), []);
+  assert.deepEqual(packed.filter((f) => f.startsWith('docs/archive/') || !packs.full.includes(`<!-- file: ${f} -->`)), []);
+  assert.deepEqual(CORE.map((p) => p.file).filter((f) => !packed.includes(f)), []);
+  for (const size of ['core', 'full'] as const) {
+    assert.deepEqual([...packs[size].matchAll(/\]\((?!https?:|#|mailto:)[^)\s]+\)/g)].map((m) => m[0]), [], 'a link that opens only inside the repository');
+    const said = Number(latin(read('README.md').match(new RegExp(`${PACK_FILE[size]}\\)[^(]*\\(حدود ([۰-۹]+) هزار نویسه`))?.[1] ?? '')) * 1000;
+    assert.ok(Math.abs(packs[size].length - said) <= said * 0.1, `README says ${said} characters for ${PACK_FILE[size]}, it is ${packs[size].length}`);
+  }
 });
 
 test('the path alone tells history from what is live: docs/archive/ holds all of it and nothing else', () => {
