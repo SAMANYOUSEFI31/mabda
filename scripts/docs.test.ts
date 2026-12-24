@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { UI_EVENTS } from '../src/core/activity';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const read = (f: string) => readFileSync(f, 'utf8');
@@ -61,4 +62,10 @@ test('the navigation doc names the destinations as the app does', () => {
   const app = read('src/components/shell/AppNavigation.tsx');
   const names = ['home', 'thinking', 'context', 'assets'].map((id) => app.match(new RegExp(`id: '${id}', label: '([^']+)'`))?.[1]);
   assert.ok(read('docs/design-system/navigation.md').includes(`**${names.join(' · ')}**`), `navigation.md should say ${names.join(' · ')}`);
+});
+
+// what is recorded about a person is a promise: #206 added four events and the doc kept listing the old ones
+test('the test-data doc lists every event the browser may send', () => {
+  const doc = read('docs/test-data.md');
+  assert.deepEqual(UI_EVENTS.filter((e) => !doc.includes(`\`${e}\` |`) && !doc.includes(`\`${e}\` /`) && !doc.includes(`/ \`${e}\``)), []);
 });
