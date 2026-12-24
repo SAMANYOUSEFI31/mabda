@@ -4,6 +4,7 @@
  */
 import type { RouteContext } from './context.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
+import { keepStoredKind } from '../kindsCompat.ts';
 
 export function registerObjectsRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, metaOf, wrap, stale } = ctx;
@@ -25,7 +26,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...patch } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
-    const r = repo.updateObject(s, req.params.id, patch, metaOf(body(req)));
+    const r = repo.updateObject(s, req.params.id, res.locals.olderKinds ? keepStoredKind(patch, repo.getObjectAny(s, req.params.id)) : patch, metaOf(body(req)));
     // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
     res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
   }));
@@ -43,7 +44,8 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const { change: _c, reason: _r, expectedUpdatedAt, ...input } = body(req);
     expectFresh(s, req.params.id, expectedUpdatedAt);
-    const r = repo.supersedeObject(s, req.params.id, input as never, metaOf(body(req)));
+    const old = res.locals.olderKinds ? repo.getObjectAny(s, req.params.id) : undefined;
+    const r = repo.supersedeObject(s, req.params.id, (old && keepStoredKind(input, old).type === undefined && input.type !== undefined ? { ...input, type: old.type } : input) as never, metaOf(body(req)));
     res.json({ ...r, relationships: repo.listRelationships(s), stale: stale(s) });
   }));
   router.get('/workspaces/:wid/changes/log', wrap((req, res) => {

@@ -26,7 +26,7 @@
 | **بخش (Node)** | جایگاه در درخت؛ دامنه و ارث‌بری. ترتیب فقط نمایش است | `src/core/nodeTree.ts`، `nodeMove.ts`، `nodeFocus.ts`؛ repo: tree nodes | `tree_nodes` |
 | **ماده (Material)** | ورودی خام: یادداشت، فایل. **پاسخ AI واردشده و متن چسبانده‌شده هویت جدا ندارند** (تفاوت ۲) | `notes`: repo «notes & thoughts»؛ فایل: `server/files/*`، repo «files» | `notes`، `files`، `file_chunks` |
 | **فکر (Thought)** | واحد فکرِ حل‌نشده با هویت پایدار؛ ممکن است هرگز دانش نشود | `src/core/thinkingMarkers.ts`، `thoughts.ts`، `thinkingSpace.ts`؛ repo: `syncNoteThoughts`، `reviseThought`، … | `thoughts` |
-| **دانش (Context Object)** | Fact / Decision / Constraint («خط قرمز» در رابط) با وضعیت و نسخه | `src/core/contextEngine.ts`، `contextStatus.ts`؛ repo «context objects» | `context_objects`، `context_object_versions` |
+| **دانش (Context Object)** | Fact / Observation / Decision / Principle / Constraint (واقعیت، مشاهده، تصمیم، اصل، خط قرمز؛ نام‌ها و رفتار هر نوع در `src/core/kinds.ts`) با وضعیت و نسخه | `src/core/contextEngine.ts`، `contextStatus.ts`؛ repo «context objects» | `context_objects`، `context_object_versions` |
 | **خروجی (Deliverable)** | چیزی که از Context ساخته شده؛ نسخهٔ Contextهای مصرف‌شده را نگه می‌دارد | `src/core/impactEngine.ts`؛ repo «JSON collections» | `deliverables` |
 
 **Truth موجودیت نیست:** دانش با وضعیت `Confirmed` است. فرض دانش نیست: یک فکر است (`docs/ux/decisions.md` §۵۸). **Proposed نوع تازه‌ای نیست:** دانش تأییدنشده است. (`docs/spine.md → قرارداد Thinking`)
@@ -36,7 +36,7 @@
 | معنا | چیست | کد و جا |
 | --- | --- | --- |
 | **هویت** | شناسهٔ پایدار؛ ویرایش نمایشی همان هویت را نگه می‌دارد، بازنگری معنایی همان شناسه با یک ردّ، بازنگری یادداشت همان فکر را بازنگری می‌کند | `thoughts.id`، `reviseThought`، `syncNoteThoughts` |
-| **دسته‌بندی** | نوع فکر (ایده، سؤال، فرض، تصمیم باز)؛ نوع دانش (واقعیت، تصمیم، خط قرمز) | `ThinkingKind`، `ContextType`؛ `thinkingMarkers.ts` |
+| **دسته‌بندی** | نوع فکر (ایده، سؤال، فرض، تصمیم باز)؛ نوع دانش (واقعیت، مشاهده، تصمیم، اصل، خط قرمز) | `ThinkingKind`، `ContextType`؛ `thinkingMarkers.ts` |
 | **وضعیت و اقتدار** | `Proposed / Confirmed / Needs Review / Superseded / Archived`؛ فقط کاربر تأیید می‌کند؛ فکر: `open / resolved`؛ فرض: خام یا «رویش کار می‌کنم» (`working_since`، `review_by`)، و بازبینی‌شده («درست بود» ← `resolved_object_id`، «غلط بود» ← `refuted_at`) | `src/core/contextStatus.ts`؛ `thoughts.status`، `context_objects.status`؛ `src/core/assumptions.ts` |
 | **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / همین بخش)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
 | **رابطه** | «دربارهٔ» (فکر ← دانش یا بخش)؛ «تکیه دارد» (`depends_on`)؛ «جایگزین» (`supersedes`)؛ «اعمال نشود» (`overrides`)؛ «گزینهٔ» یک تصمیم باز | `thought_about`؛ `context_relationships`؛ گزینه‌ها = خطوط `- ` زیر خط تصمیم باز در یادداشت (`src/core/decisionOptions.ts`) |

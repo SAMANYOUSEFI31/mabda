@@ -6,6 +6,8 @@ import type { Lane } from '../../../src/core/canvasModel.ts';
 import type { RouteContext } from './context.ts';
 import { nowIso } from '../clock.ts';
 import type { Scope } from '../repo.ts';
+import { CONTEXT_TYPES } from '../repo/shared.ts';
+import type { ContextType } from '../../../src/types/index.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/canvasModel.ts';
 import { needsReview } from '../../../src/core/decisionGraph.ts';
@@ -103,7 +105,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const note = repo.getNote(s, req.params.id);
     if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     const first = note.content.split('\n').find((l) => l.trim())?.trim() ?? 'یادداشت';
-    const type = ['Fact', 'Decision', 'Constraint'].includes(String(body(req).type)) ? String(body(req).type) as 'Fact' | 'Decision' | 'Constraint' : 'Fact';
+    const type = (CONTEXT_TYPES as string[]).includes(String(body(req).type)) ? String(body(req).type) as ContextType : 'Fact';
     // her own act on one note → confirmed truth at once (decisions.md §۶۴; «واگرد» = POST /objects/:id/undo-create)
     const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content: note.content, nodeId: note.nodeId, source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
     res.json({ object, ...canvasBundle(s) });

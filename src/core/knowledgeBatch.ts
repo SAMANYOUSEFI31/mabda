@@ -24,7 +24,7 @@ export interface KnowledgeLine {
   rest: number[];
 }
 
-const LABELS: Array<[RegExp, ContextType]> = [[/^\[\s*(?:واقعیت|fact)\s*\]/i, 'Fact'], [/^\[\s*(?:تصمیم|decision)\s*\]/i, 'Decision'], [/^\[\s*(?:قید|خط\s*قرمز|constraint)\s*\]/i, 'Constraint']];
+const LABELS: Array<[RegExp, ContextType]> = [[/^\[\s*(?:واقعیت|fact)\s*\]/i, 'Fact'], [/^\[\s*(?:تصمیم|decision)\s*\]/i, 'Decision'], [/^\[\s*(?:قید|خط\s*قرمز|constraint)\s*\]/i, 'Constraint'], [/^\[\s*(?:مشاهده|observation)\s*\]/i, 'Observation'], [/^\[\s*(?:اصل|principle)\s*\]/i, 'Principle']];
 
 export function parseKnowledgeBatch(text: string, mode: SplitMode = 'line'): KnowledgeLine[] {
   const out: KnowledgeLine[] = [];

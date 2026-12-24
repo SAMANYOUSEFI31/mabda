@@ -31,19 +31,22 @@ const WORDS: Array<[string, TypedKind]> = [
   [`خط${SP}*قرمز|قید`, { family: 'truth', kind: 'Constraint' }],
   ['تصمیم', { family: 'truth', kind: 'Decision' }],
   ['واقعیت', { family: 'truth', kind: 'Fact' }],
+  ['مشاهده', { family: 'truth', kind: 'Observation' }],
+  ['اصل', { family: 'truth', kind: 'Principle' }],
 ];
 // a list bullet or number may come first («- فرض: …», «۱. سؤال: …»)
 const LEAD = `^${SP}*(?:(?:[-*•–—]|[\\d۰-۹٠-٩]+[.)])${SP}+)?`;
 const COLON = new RegExp(`${LEAD}(${WORDS.map(([w]) => `(?:${w})`).join('|')})${SP}*[:：]${SP}*`);
-const BRACKET = new RegExp(`${LEAD}\\[${SP}*(${WORDS.map(([w]) => `(?:${w})`).join('|')}|idea|question|assumption|open${SP}*decision|fact|decision|constraint)${SP}*\\]${SP}*[:：\\-–—]?${SP}*`, 'i');
+const BRACKET = new RegExp(`${LEAD}\\[${SP}*(${WORDS.map(([w]) => `(?:${w})`).join('|')}|idea|question|assumption|open${SP}*decision|fact|decision|constraint|observation|principle)${SP}*\\]${SP}*[:：\\-–—]?${SP}*`, 'i');
 const LATIN: Record<string, TypedKind> = {
   idea: { family: 'thought', kind: 'idea' }, question: { family: 'thought', kind: 'question' }, assumption: { family: 'thought', kind: 'assumption' },
   opendecision: { family: 'thought', kind: 'open_decision' }, fact: { family: 'truth', kind: 'Fact' }, decision: { family: 'truth', kind: 'Decision' }, constraint: { family: 'truth', kind: 'Constraint' },
+  observation: { family: 'truth', kind: 'Observation' }, principle: { family: 'truth', kind: 'Principle' },
 };
 
 const BY_WORD: Record<string, TypedKind> = {
   ...LATIN, 'تصمیمباز': { family: 'thought', kind: 'open_decision' }, 'ایده': LATIN.idea, 'سؤال': LATIN.question, 'سوال': LATIN.question, 'پرسش': LATIN.question,
-  'فرض': LATIN.assumption, 'خطقرمز': LATIN.constraint, 'قید': LATIN.constraint, 'تصمیم': LATIN.decision, 'واقعیت': LATIN.fact,
+  'فرض': LATIN.assumption, 'خطقرمز': LATIN.constraint, 'قید': LATIN.constraint, 'تصمیم': LATIN.decision, 'واقعیت': LATIN.fact, 'مشاهده': LATIN.observation, 'اصل': LATIN.principle,
 };
 const kindOfWord = (word: string): TypedKind | null => BY_WORD[word.replace(new RegExp(SP, 'g'), '').toLowerCase()] ?? null;
 

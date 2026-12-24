@@ -3,7 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type ContextType = 'Fact' | 'Decision' | 'Constraint';
+/**
+ * The kinds of «مبنا» (decisions.md §۸۳): a kind is its own only where it BEHAVES differently. Fact: how it is now (a new version
+ * when it changes). Observation: what happened on a day (dated, never «قدیمی», evidence for the rest). Decision: one choice
+ * (options, «نتیجه چه شد؟»). Principle: a standing guide that may be outweighed (a preference to the AI, not watched for
+ * contradictions). Constraint (خط قرمز): binding, the one kind the contradiction engine watches. Names: src/core/kinds.ts
+ */
+export type ContextType = 'Fact' | 'Observation' | 'Decision' | 'Principle' | 'Constraint';
 export type ContextStatus = 'Confirmed' | 'Proposed' | 'Needs Review' | 'Superseded' | 'Archived';
 /** `Sample`: written by Mabda as an example (first-run spaces, the showcase, the long-use sample), never by the person; only the server sets it */
 export type ContextProvenance = 'Onboarding' | 'User Input' | 'AI Suggested' | 'Asset Derived' | 'Imported' | 'Sample';
@@ -205,6 +211,8 @@ export interface ContextObject {
   draft?: ObjectDraft;
   /** ISO date after which the object no longer applies (never injected, kept in history). Absent = no end */
   validUntil?: string;
+  /** an Observation: the day it happened (YYYY-MM-DD). Absent on other kinds; on an Observation stored without one, its creation day */
+  observedOn?: string;
   /**
    * NEVER stored on an object (assumptions live in «فکر», docs/ux/decisions.md §۵۸). Set only on the engines' view of a working
    * assumption (`assumptionAsContext` in src/core/assumptions.ts: a Thought shown to the pack, contradiction and Context Replay

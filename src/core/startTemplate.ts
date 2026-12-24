@@ -14,6 +14,7 @@
 
 import type { ContextType, TreeNode } from '../types';
 import { defaultNodeId } from './nodeTree';
+import { KIND_ORDER } from './kinds';
 
 export const TEMPLATE_SCHEMA = 1;
 
@@ -32,7 +33,7 @@ export interface StartTemplate {
   suggested?: TemplateKnowledge[];
 }
 
-const TYPES: ContextType[] = ['Fact', 'Decision', 'Constraint'];
+const TYPES: ContextType[] = KIND_ORDER;
 const MAX_NODES = 200, MAX_SAMPLES = 400, MAX_DEPTH = 8, MAX_TEXT = 4000;
 const str = (v: unknown, max = 300) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 

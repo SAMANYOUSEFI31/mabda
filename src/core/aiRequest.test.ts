@@ -315,3 +315,19 @@ test('excludeIds: a truth she took off stays out as «برداشتی» (addable)
   // added back by hand: the hand wins over the earlier «برداشتن»
   assert.ok(buildAiRequest(base({ excludeIds: ['f_aud'], extraIds: ['f_aud'] })).included.some((i) => i.id === 'f_aud'));
 });
+
+test('«اصل» goes as a guide (its own group and rule), always when it applies everywhere; «مشاهده» goes with the facts with its day', () => {
+  const r = buildAiRequest(base({ objects: [
+    ...base().objects,
+    o('p_quality', { type: 'Principle', title: 'کیفیت پیش از سرعت', content: 'کیفیت را فدای سرعت نکن', nodeId: 'pricing' }),
+    o('s_late', { type: 'Observation', title: 'سه شکایت', content: 'سه مشتری از دیر رسیدن گفتند', nodeId: 'audience', observedOn: '2026-05-20' }),
+  ] }));
+  const md = r.markdown;
+  assert.ok(md.includes('## اصل‌ها (راهنما، نه الزام)'));
+  assert.ok(md.indexOf('کیفیت را فدای سرعت نکن') > md.indexOf('## اصل‌ها'), 'the principle sits under its own heading');
+  assert.ok(!/## خط قرمزها[^#]*کیفیت را فدای سرعت نکن/.test(md), 'a principle is never sent as a red line');
+  assert.equal(r.included.find((i) => i.id === 'p_quality')?.reason, 'global_principle', 'a principle applies everywhere by default');
+  assert.ok(/<document [^>]*type="Observation"[^>]*observed_on="2026-05-20"/.test(md));
+  assert.ok(md.indexOf('سه مشتری از دیر رسیدن گفتند') < md.indexOf('## خط قرمزها'), 'the observation is with the facts');
+  assert.equal(r.counts.principles, 1);
+});

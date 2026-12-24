@@ -10,6 +10,7 @@
 
 import type { ContextObject, RedlineExample } from '../types';
 import { reachOf } from './effectiveContext';
+import { isChoice } from './kinds';
 
 export const EXAMPLE_LIMIT = 3;
 export const EXAMPLE_MAX_CHARS = 280;
@@ -17,7 +18,7 @@ export const EXAMPLE_FA: Record<RedlineExample['kind'], string> = { good: 'در�
 
 /** only red lines can carry examples: a Constraint, or a Decision whose reach is «everywhere» */
 export const canHaveExamples = (o: Pick<ContextObject, 'type' | 'reach'>): boolean =>
-  o.type === 'Constraint' || (o.type === 'Decision' && reachOf(o) === 'global');
+  o.type === 'Constraint' || (isChoice(o.type) && reachOf(o) === 'global');
 
 /** client input → valid examples only (a bad kind or an empty text is dropped; text is one line, clipped; at most three) */
 export function cleanExamples(v: unknown): RedlineExample[] | undefined {

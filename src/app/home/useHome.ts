@@ -134,9 +134,9 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
       }
       return ok;
     },
-    onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict) => {
-      const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict));
-      if (r) { patch((d) => ({ ...d, changes: r.changes })); toast.show({ intent: 'success', message: 'نتیجه ثبت شد.' }); }
+    onOutcome: async (id: string, text: string, verdict?: ExpectationVerdict, asObservation = false) => {
+      const r = await attempt(() => dataApi.noteOutcome(wid, id, text, verdict, asObservation));
+      if (r) { patch((d) => ({ ...d, changes: r.changes, ...(r.object ? { objects: [r.object, ...d.objects], relationships: r.relationships ?? d.relationships } : {}) })); toast.show({ intent: 'success', message: r.object ? 'نتیجه ثبت شد و مشاهده‌ای در مبنا ماند.' : 'نتیجه ثبت شد.' }); }
       return !!r;
     },
     expectations: expRows,

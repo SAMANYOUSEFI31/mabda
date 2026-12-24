@@ -14,13 +14,13 @@ import { insertSoftBreak, joinToPrevious, splitFromPrevious, canSplit } from '..
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
-import { kindWord } from '../../core/kinds';
+import { KIND_ORDER, kindWord } from '../../core/kinds';
 
 const NO_SECTION = [{ value: '', label: 'بدون بخش مشخص' }];
 
 export interface BatchProposal { type: ContextType; title: string; content: string; nodeId: string }
 
-const TYPES: ContextType[] = ['Fact', 'Decision', 'Constraint'];
+const TYPES: ContextType[] = KIND_ORDER;
 
 /** the choices of «چند دانش با هم» over a text that lives in the caller (so it is never lost when the mode or the dialog changes) */
 export function useKnowledgeBatch(text: string, startNode = '') {

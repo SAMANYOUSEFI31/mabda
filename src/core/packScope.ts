@@ -16,6 +16,7 @@ import type { Origin } from './effectiveContext';
 import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 import { formatJalaliDate } from '../ui/format';
+import { kindWord } from './kinds';
 
 export interface ScopeSeeds {
   /** the nodes whose effective context is read */
@@ -140,8 +141,8 @@ export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'
   const name = label(nodes, o.nodeId);
   const subs = nodes.some((n) => n.parentId === o.nodeId);
   return reachOf(o) === 'global'
-    ? 'این خط قرمز همه‌جا می‌آید، در هر بسته و درخواستی.'
-    : `این خط قرمز فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
+    ? `این ${kindWord(o.type)} همه‌جا می‌آید، در هر بسته و درخواستی.`
+    : `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
 }
 
 /**

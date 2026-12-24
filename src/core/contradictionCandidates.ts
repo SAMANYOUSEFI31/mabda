@@ -19,6 +19,7 @@ import { blockedPairs, groupPairs } from './pairBlocking';
 import { detectContradictions, extractQuantities, jaccard, normalizeFa, titleTokens } from './contextEngine';
 import type { ContradictionContext } from './contextEngine';
 import { proposalContext } from './proposalContext';
+import { isChoice } from './kinds';
 
 export type CandidateReason = 'same_slot' | 'same_node' | 'linked' | 'same_node_same_type' | 'inherits_conflict' | 'number_differs' | 'qualifier_differs';
 
@@ -68,7 +69,7 @@ function inheritedPairs(active: ContextObject[], nodes: TreeNode[]): Array<[numb
   if (!nodes.length) return [];
   const byNode = new Map<string, number[]>();
   active.forEach((o, i) => byNode.set(o.nodeId, [...(byNode.get(o.nodeId) ?? []), i]));
-  const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : o.type === 'Decision' ? 1 : 2);
+  const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : isChoice(o.type) ? 1 : 2);
   for (const list of byNode.values()) list.sort((x, y) => weight(active[x]) - weight(active[y]) || x - y);
   const chains = new Map<string, string[]>();
   const out: Array<[number, number]> = [];

@@ -4,6 +4,8 @@ import { Icon } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import type { KnowledgeState } from './Display.tsx';
 import { Nuqta, type NuqtaState } from './Nuqta.tsx';
+import { reachOf } from '../core/effectiveContext';
+import { defaultReach, hasReachChoice } from '../core/kinds';
 
 /**
  * Mabda domain badges. Colors come ONLY from the mabda.* semantic aliases in src/ui/tokens/semantic.json
@@ -29,7 +31,9 @@ function MabdaLabel({ entry, className, iconOnly = false }: { entry: Entry; clas
 
 export const TYPE_META: Record<ContextType, Entry> = {
   Fact: { label: 'واقعیت', icon: 'FileText', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
+  Observation: { label: 'مشاهده', icon: 'Binoculars', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Decision: { label: 'تصمیم', icon: 'Target', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
+  Principle: { label: 'اصل', icon: 'Signpost', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Constraint: { label: 'خط قرمز', icon: 'Ban', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
 };
 /** a kind this build does not know (stored by a newer one): «مورد», with a neutral mark (src/core/kinds.ts) */
@@ -114,12 +118,12 @@ export const sampleMark = (o: Pick<ContextObject, 'provenance'>): string => (o.p
 export const CONTEXT_TYPE_OPTIONS = (Object.keys(TYPE_META) as ContextType[]).map((value) => ({ value, label: TYPE_META[value].label }));
 export const CONTEXT_STATUS_OPTIONS = (Object.keys(STATUS_META) as ContextStatus[]).map((value) => ({ value, label: STATUS_META[value].label }));
 
-/** where an object applies: a Constraint says «همه‌جا» or «فقط این بخش»; any other object is shown only when it was widened or ended */
+/** where an object applies: a kind whose reach she chooses (خط قرمز، اصل) always says it; any other only when it differs from its kind's */
 const REACH_GLOBAL: Entry = { label: 'همه‌جا', icon: 'Layers', cls: 'bg-surface-sunken text-text-default border-border-default' };
 const REACH_POSITION: Entry = { label: 'فقط این بخش', icon: 'MapPin', cls: 'bg-surface-sunken text-text-default border-border-default' };
 export function ReachBadge({ object, className }: { object: Pick<ContextObject, 'type' | 'reach'>; className?: string }) {
-  const reach = object.reach ?? (object.type === 'Constraint' ? 'global' : 'position');
-  if (object.type !== 'Constraint' && reach === 'position') return null;
+  const reach = reachOf(object);
+  if (!hasReachChoice(object.type) && reach === defaultReach(object.type)) return null;
   return <MabdaLabel entry={reach === 'global' ? REACH_GLOBAL : REACH_POSITION} className={className} />;
 }
 

@@ -10,6 +10,7 @@ import express from 'express';
 import type { NextFunction, Request, Response, Router } from 'express';
 
 import { LOCAL_USER, userIdOf } from '../../auth/http.ts';
+import { downgradeKinds, knowsKinds } from '../kindsCompat.ts';
 /** the one user of the local mode (server/auth/http.ts); in the invite mode every request carries its own signed-in user */
 export { LOCAL_USER };
 /** the words that must be typed to delete every piece of data (nothing is half-confirmed) */
@@ -28,6 +29,15 @@ export function makeRouteContext(deps: DataRouterDeps) {
   const clock = deps.clock ?? currentDate;
   const files = deps.files ?? new FileService(repo, (aiUser, req) => ai.extract(aiUser, req));
   const router = express.Router();
+  // a client that does not say it knows «اصل» and «مشاهده» (an older build still open) reads them as «تصمیم» and «واقعیت»
+  // (server/db/kindsCompat.ts); a backup always carries the real kind, since a server reads it, not a screen
+  router.use((req, res, next) => {
+    if (knowsKinds(req) || /\/backup(\/|$)/.test(req.path)) return next();
+    res.locals.olderKinds = true;
+    const json = res.json.bind(res);
+    res.json = (b?: unknown) => json(downgradeKinds(b));
+    next();
+  });
   const scopeOf = (req: Request): Scope => {
     const workspaceId = String(req.params.wid);
     const userId = userIdOf(req);

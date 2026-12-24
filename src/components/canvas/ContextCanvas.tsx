@@ -7,7 +7,8 @@ import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
 import { labelOf } from '../../core/nodeTree';
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../../types';
+import type { ContextObject, ContextRelationship, ContextType, GeneratedDeliverable, Note, TreeNode } from '../../types';
+import { KIND_ORDER, kindWord } from '../../core/kinds';
 import type { CanvasItem } from '../../types/state';
 import { LANE_FA, LANES, moveEffect } from '../../core/canvasModel';
 import type { Lane } from '../../core/canvasModel';
@@ -68,7 +69,7 @@ export interface CanvasProps {
   onMoveNote: (id: string, x: number, y: number) => void;
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
-  onNoteToKnowledge: (id: string, type: 'Fact' | 'Decision' | 'Constraint') => Promise<void>;
+  onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
   onPlaceObject: (id: string, x: number, y: number) => Promise<void>;
   onUnplaceObject: (id: string) => Promise<void>;
   onAutoLayout: () => Promise<void>;
@@ -1375,7 +1376,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
             <p className="body text-text-default">یادداشت هم می‌ماند.</p>
-            <div className="flex flex-wrap gap-inline-xs">{([['Fact', 'واقعیت'], ['Decision', 'تصمیم'], ['Constraint', 'خط قرمز']] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const id = toKnowledge; setToKnowledge(null); await p.onNoteToKnowledge(id, t); }}>{label}</Button>)}</div>
+            <div className="flex flex-wrap gap-inline-xs">{KIND_ORDER.map((t) => [t, kindWord(t)] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const id = toKnowledge; setToKnowledge(null); await p.onNoteToKnowledge(id, t); }}>{label}</Button>)}</div>
           </div>
         )}
       </Dialog>
