@@ -193,7 +193,7 @@ export interface WaitingDecisions {
   stages: DecisionUnit[][];
 }
 
-/** what the «تصمیم‌های منتظر» section shows: every unit that is not done yet, in the steps the order gives */
+/** what the «ترتیب تصمیم‌ها» section shows: every unit that is not done yet, in the steps the order gives */
 export function waitingDecisions(plan: DecisionPlan): WaitingDecisions {
   const stages: DecisionUnit[][] = [];
   for (const u of plan.layers.flat()) if (u.state !== 'done') (stages[u.stage ?? 0] ??= []).push(u);

@@ -74,10 +74,8 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   // than «حقیقت» shows only when there is one (no «۰ تناقض»: silence is not a promise that there is none, gate 2)
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
-    // a state that is one group of «منتظر تو» lands on that group
-    { state: 'conflict' as const, count: count.conflict, label: 'تناقض', onSelect: () => toWaiting('contradictions') },
-    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => toWaiting('reviews') },
-    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => toWaiting('proposals') },
+    // «تناقض»، «قدیمی» و «پیشنهاد» are not counted here: each is a group of «منتظر تو» on this same page, with its count (§۸۳,
+    // one thing, one place, one name). The census keeps what lives elsewhere: truths, open thoughts, outputs
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
@@ -122,8 +120,8 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                 title="اولین چیزی را که می‌دانی بنویس"
                 description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود عوض کرد.`}
                 action={(
-                  <span className="flex flex-col items-center gap-stack-md">
-                    <span className="flex flex-wrap items-center justify-center gap-inline-sm">
+                  <span className="flex flex-col items-start gap-stack-md">
+                    <span className="flex flex-wrap items-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
                       {/* the same name as the page menus' entry for the same box (one thing, one name): «چسباندن متن» promised her text would become
                           thoughts, the line above says «اول فکر می‌شود», but this box keeps a document as notes. Short lists go in «نوشتن
@@ -134,9 +132,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                       <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
                     </span>
                     {first.sections.length > 0 && (
-                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">
+                      <span className="flex flex-col items-start gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">
                         <span className="body-sm text-text-subtle">یا از یک بخش شروع کن:</span>
-                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                        <span className="flex flex-wrap gap-inline-xs">
                           {first.sections.map((s) => <Button personal key={s.id} size="sm" variant="secondary" onClick={() => requestAdd({ kind: 'thought', nodeId: s.id })}>{s.label}</Button>)}
                         </span>
                       </span>
@@ -144,9 +142,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                     {/* the other way to a first truth: her own AI asks her what the work needs and the answer comes back as suggestions
                         (§۸۰). The ready requests of this space, named for what she gets; each opens the request filled in, all editable */}
                     {ready.length > 0 && (
-                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از هوش مصنوعی خودت بخواه" data-testid="home-ready">
+                      <span className="flex flex-col items-start gap-stack-xs" role="group" aria-label="یا از هوش مصنوعی خودت بخواه" data-testid="home-ready">
                         <span className="body-sm text-text-subtle">یا از هوش مصنوعی خودت بخواه:</span>
-                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                        <span className="flex flex-wrap gap-inline-xs">
                           {ready.map((x) => <Button key={x.id} size="sm" variant="secondary" iconStart="PackageOpen" onClick={() => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })}>{x.title}</Button>)}
                         </span>
                       </span>

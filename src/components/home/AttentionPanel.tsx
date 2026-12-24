@@ -27,7 +27,7 @@ interface Props {
 export const hasDecisionOrder = (waiting: WaitingDecisions, flips: FlipFlop[]): boolean => openUnits(waiting).length + flips.length > 0;
 
 /**
- * «تصمیم‌های منتظر», Home's one disclosure (named for it, decisions.md §۷۹): the ORDER of what waits (what rests on what), the one
+ * «ترتیب تصمیم‌ها», Home's one disclosure (named for it, decisions.md §۷۹): the ORDER of what waits (what rests on what), the one
  * thing no other place shows. It is drawn as the order IS (decisions.md §۸۱): steps, first what can be decided now, then what waits
  * for it, then what waits for that; a concurrent unit is one item of its step (one decision with several members), opened as one.
  * The engine computed these steps all along (planDecisions); the panel used to pour them into three buckets (ready · blocked ·
@@ -48,9 +48,9 @@ export const AttentionPanel: React.FC<Props> = ({ waiting, structure = {}, flips
   };
 
   return (
-    <Card panel className="flex flex-col gap-stack-md" aria-label="تصمیم‌های منتظر">
+    <Card panel className="flex flex-col gap-stack-md" aria-label="ترتیب تصمیم‌ها">
         <div id="waiting-decisions" className="flex flex-col gap-stack-md">
-          {heading && <h2 className="title-3 text-text-default">تصمیم‌های منتظر</h2>}
+          {heading && <h2 className="title-3 text-text-default">ترتیب تصمیم‌ها</h2>}
           {stages.length > 0 && (
             <ol className="flex flex-col gap-stack-md" aria-label="ترتیب تصمیم‌ها">
               {stages.map((stage, i) => (

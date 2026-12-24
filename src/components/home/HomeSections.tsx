@@ -151,7 +151,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). the disclosure sits
   // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
   // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
-  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'تصمیم‌های منتظر'}</Button></div>;
+  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'ترتیب تصمیم‌ها'}</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
     <MarginList label="آنچه الان به تو نیاز دارد">
