@@ -8,13 +8,17 @@ import type { ContextChange, ContextObject, ContextRelationship, Contradiction, 
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { thinkingSpace } from '../../core/thinkingSpace';
-import { GROUP_FIRST, WAITING_GROUPS, WAITING_GROUP_FA, openGroupOf } from '../../core/homeActions';
+import { GROUP_FIRST, WAITING_GROUPS, WAITING_GROUP_FA, WAITING_GROUP_WHY, openGroupOf } from '../../core/homeActions';
 import type { WaitingGroup } from '../../core/homeActions';
 import { labelOf } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import type { AboutTarget } from '../../core/thoughtAbout';
-import { Button, Card, EmptyState, InfoTip, Menu, Tag, formatNumber, sampleMark } from '../../ui';
+import { Button, Card, EmptyState, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, sampleMark } from '../../ui';
+import type { NuqtaState } from '../../ui';
+
+/** each group's mark: the state its items are in (iconography.md: a nuqta says a state) */
+const GROUP_NUQTA: Record<WaitingGroup, NuqtaState> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'proposed', due: 'thought' };
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
@@ -25,10 +29,6 @@ import { kindWord } from '../../core/kinds';
 type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 
 export interface WaitingDecisionsProps {
-  /** PROTOTYPE (Home comparison, two views): one row per group, each opening «بازبینی» on that group */
-  summary?: { onOpen: (group: WaitingGroup) => void };
-  /** PROTOTYPE (Home comparison, design C): no group open until she picks one, unless she was sent to one */
-  closedByDefault?: boolean;
   objects: ContextObject[];
   notes: Pick<Note, 'id' | 'nodeId' | 'content'>[];
   thoughts?: NoteThinkingItem[];
@@ -133,39 +133,24 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       </Card>
     </li>
   );
-  const groups: Array<{ id: WaitingGroup; count: number; note?: string; render: (all: boolean) => React.ReactNode }> = [
+  const groups: Array<{ id: WaitingGroup; count: number; render: (all: boolean) => React.ReactNode }> = [
     { id: 'contradictions', count: conflictGroups.length, render: (all) => p.renderContradictions?.(conflictsOf(all)) },
     { id: 'due', count: view.due.length, render: (all) => <ThinkingList items={firstOf(view.due, all)} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
-    { id: 'drafts', count: drafts.length, note: 'متن تازه برای موردی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.', render: (all) => firstOf(drafts, all).map(draftCard) },
-    { id: 'proposals', count: proposalsHere.length, note: 'تا تأییدشان نکنی، به مبنا نمی‌روند و در هیچ خروجی به کار نمی‌روند.', render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
+    { id: 'drafts', count: drafts.length, render: (all) => firstOf(drafts, all).map(draftCard) },
+    { id: 'proposals', count: proposalsHere.length, render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
     // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
-    { id: 'reviews', count: reviews.length, note: 'چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.', render: (all) => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{firstOf(reviews, all).map(reviewCard)}</ul> },
+    { id: 'reviews', count: reviews.length, render: (all) => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{firstOf(reviews, all).map(reviewCard)}</ul> },
   ];
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
   // the open group: the one she was sent to, else the first by consequence; a new request (p.group with a new nonce) opens it again
-  const [chosen, setOpen] = useState<WaitingGroup | undefined>(undefined);
+  const [chosen, setOpen] = useState<WaitingGroup | null | undefined>(undefined);
   useEffect(() => { setOpen(undefined); setAll(false); }, [p.group, p.nodeId, p.own]);
-  const open = chosen && counts[chosen] > 0 ? chosen : p.closedByDefault && !p.group ? undefined : openGroupOf(counts, chosen === undefined ? p.group?.id : undefined);
+  // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one; an emptied group closes and the rows stay
+  const open = chosen === null ? undefined : chosen && counts[chosen] > 0 ? chosen : openGroupOf(counts, p.group?.id);
   const [all, setAll] = useState(false);
   const shown = groups.filter((g) => g.count > 0).sort((x, y) => WAITING_GROUPS.indexOf(x.id) - WAITING_GROUPS.indexOf(y.id));
   const current = shown.find((g) => g.id === open);
   if (count === 0 && !p.nodeId) return null;
-  if (p.summary) return (
-    <section className="flex flex-col gap-stack-sm" aria-labelledby="home-waiting" data-testid="waiting-summary">
-      <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
-      <ul className="flex flex-col divide-y divide-border-subtle">
-        {shown.map((g) => (
-          <li key={g.id} className="flex items-center justify-between gap-inline-md py-stack-xs">
-            <span className="flex min-w-space-0 flex-col">
-              <span className="body text-text-default">{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>
-              {g.note && <span className="body-sm line-clamp-1 text-text-subtle">{g.note}</span>}
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => p.summary!.onOpen(g.id)}>بازبینی</Button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
   return (
     <section className="flex flex-col gap-stack-md" aria-labelledby="home-waiting" data-testid="waiting-decisions">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -182,29 +167,34 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
         </div>
       )}
       {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
-      {/* ONE group open at a time (§۸۳): Home holds every decision now, and long groups one under another pushed «نگه‌داری» and
-          «چه چیزی کم است» screens down. Every group that has something is a chip with its count in one row at the top, so the whole
-          of what waits is read at a glance before any card (a closed group under an open one was a screen away); the chosen group
-          shows its first few and the rest in place, the same rule as every list on Home (GROUP_FIRST). Pressed state, not tabs:
-          the cards are the page's content, not a panel (Gmail's categories, GitHub's notification filters) */}
+      {/* decisions §۸۶: one row per group, by consequence, each with its count and why it matters; nothing is open until she picks
+          one, so the first screen holds the whole of what waits AND «نگه‌داری» under it (the open group of §۸۳ filled a phone with one
+          diff). The chosen group opens in place under its row with its first few; the rows after it follow its last card, so the next
+          group is one short step away, and when its last item is decided the group goes and the rows close up where she is */}
       {shown.length > 0 && (
-        <div className="flex flex-wrap gap-inline-xs" role="group" aria-label="گروه‌های منتظر تو">
+        <ul className="flex flex-col" aria-label="گروه‌های منتظر تو">
           {shown.map((g) => (
-            <Button key={g.id} size="sm" variant={g.id === open ? 'secondary' : 'ghost'} aria-pressed={g.id === open} aria-controls="waiting-body" data-testid={`waiting-group-${g.id}`} onClick={() => { setOpen(g.id); setAll(false); }}>
-              {`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}
-            </Button>
+            <React.Fragment key={g.id}>
+              <ListItem
+                leading={<Nuqta state={GROUP_NUQTA[g.id]} size="sm" label={false} />}
+                // a contradiction with a red line is the heaviest thing on the page: its row reads first even closed (§۸۶)
+                title={<span className={g.id === 'contradictions' ? 'headline' : undefined}>{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>}
+                description={WAITING_GROUP_WHY[g.id]}
+                expanded={g.id === open} controls={`waiting-body-${g.id}`}
+                onClick={() => { setOpen(g.id === open ? null : g.id); setAll(false); }}
+              />
+              {g.id === open && current && (
+                <li id={`waiting-body-${g.id}`} className="flex flex-col gap-stack-sm border-b border-border-subtle pb-stack-md" data-group={current.id} data-testid="waiting-body">
+                  <span id={`waiting-${current.id}`} />
+                  {current.render(all)}
+                  {current.count > GROUP_FIRST && (
+                    <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'کمتر' : `${formatNumber(current.count - GROUP_FIRST)} مورد دیگر`}</Button></div>
+                  )}
+                </li>
+              )}
+            </React.Fragment>
           ))}
-        </div>
-      )}
-      {current && (
-        <div id="waiting-body" className="flex flex-col gap-stack-sm" data-group={current.id}>
-          <span id={`waiting-${current.id}`} />
-          {current.note && <p className="body-sm text-text-subtle">{current.note}</p>}
-          {current.render(all)}
-          {current.count > GROUP_FIRST && (
-            <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} aria-controls="waiting-body" onClick={() => setAll((v) => !v)}>{all ? 'کمتر' : `${formatNumber(current.count - GROUP_FIRST)} مورد دیگر`}</Button></div>
-          )}
-        </div>
+        </ul>
       )}
     </section>
   );

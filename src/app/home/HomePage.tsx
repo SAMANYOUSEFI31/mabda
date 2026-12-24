@@ -29,8 +29,7 @@ import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
-import { Button, EmptyState, PageHead, SegmentedControl } from '../../ui';
-import { formatNumber } from '../../ui/format';
+import { Button, EmptyState, PageHead } from '../../ui';
 import { prefersReducedMotion } from '../../ui/motion';
 import type { ReadyScope } from '../shared';
 
@@ -57,26 +56,11 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
       onToKnowledge={handleConvertItem} onReviseThought={handleReviseThought} onCreateSection={createSection}
       assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
       onPreviewTruth={previewTruth} onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: waitScope.nodeId })}
-      closedByDefault={typeof location !== 'undefined' && new URLSearchParams(location.search).get('home') === 'chips'}
       proposals={{
         together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
         onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal,
         onOpenImport: () => setIsImportOpen(true), onOpenPack: () => setPackTarget({ title: currentWorkspace.name }), onOpenMemory: () => openMemory('memory'),
       }}
-    />
-  );
-  // PROTOTYPE (Home comparison, «?home=two»): a calm «امروز» with one row per waiting group, and «بازبینی» holding the decisions
-  const twoViews = typeof location !== 'undefined' && new URLSearchParams(location.search).get('home') === 'two';
-  const [homeMode, setHomeMode] = useState<'today' | 'review'>('today');
-  const waitCount = useMemo(() => spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewsOnly, contradictions: vf.contradictions ? contradictions : undefined })().waiting, [workspaceContexts, data?.notes, thinking, nodes, reviewsOnly, contradictions, vf.contradictions]);
-  const reviewMode = twoViews && waitCount > 0 && homeMode === 'review';
-  const waitingSummaryNode = (
-    <WaitingDecisions
-      objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
-      contradictions={vf.contradictions ? contradictions : undefined} reviews={reviewsOnly} workspaceId={currentWorkspace.id}
-      onOpenObject={(o) => openContext(o)} onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft} onToKnowledge={handleConvertItem}
-      proposals={{ onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal }}
-      summary={{ onOpen: (g) => { setWaitScope({ group: { id: g, n: Date.now() } }); setHomeMode('review'); window.scrollTo({ top: 0 }); } }}
     />
   );
   const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
@@ -170,14 +154,10 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               />
             );
           })()}
-          {twoViews && started && waitCount > 0 && (
-            <SegmentedControl label="نمای خانه" value={homeMode} onChange={(v) => setHomeMode(v as 'today' | 'review')} items={[{ id: 'today', label: 'امروز' }, { id: 'review', label: `بازبینی (${formatNumber(waitCount)})` }]} />
-          )}
-          {reviewMode && waitingDecisionsNode}
-          {started && !reviewMode && (
+          {started && (
             <HomeSections
               sections={homeView}
-              waiting={twoViews ? waitingSummaryNode : waitingDecisionsNode}
+              waiting={waitingDecisionsNode}
               waitingScoped={!!waitScope.nodeId}
               onAct={handleHomeAct}
               onHaveGap={(g) => setHaveGap({ ...g, nodeId: resolveNodeId(nodes, g.nodeId) })}
