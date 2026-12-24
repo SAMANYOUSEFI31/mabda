@@ -21,7 +21,8 @@ export type ThinkingKind = ThoughtKind;
 export const THINKING_FA: Record<ThinkingKind, string> = { idea: 'ایده', question: 'سؤال', assumption: 'فرض', open_decision: 'تصمیم باز' };
 
 export interface ThinkingItem {
-  kind: ThinkingKind;
+  /** null: a thought with no kind yet («[فکر]», §۸۴) */
+  kind: ThinkingKind | null;
   /** true when the kind was recognised from the line's ending (؟ / ?), not from a bracket marker */
   inferred?: boolean;
   /** the text after the marker (as the user wrote it, trimmed) */
@@ -72,13 +73,15 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
 
 const MARKS = '\\u200c\\u200d\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff';
 const LEAD = new RegExp(`^[\\s${MARKS}]*(?:[-*•–—]|[\\d۰-۹٠-٩]+[.)])?[\\s${MARKS}]*`);
-const MARKER = new RegExp(`^\\[[\\s${MARKS}]*(ایده|سؤال|سوال|فرض|تصمیم[\\s${MARKS}]*باز|idea|question|assumption|open[\\s${MARKS}]*decision)[\\s${MARKS}]*\\][\\s${MARKS}]*[:：\\-–—]?[\\s${MARKS}]*`, 'i');
+const MARKER = new RegExp(`^\\[[\\s${MARKS}]*(ایده|سؤال|سوال|فرض|تصمیم[\\s${MARKS}]*باز|فکر|idea|question|assumption|open[\\s${MARKS}]*decision|thought)[\\s${MARKS}]*\\][\\s${MARKS}]*[:：\\-–—]?[\\s${MARKS}]*`, 'i');
 
-const KIND_OF = (raw: string): ThinkingKind => {
+const KIND_OF = (raw: string): ThinkingKind | null => {
   const w = raw.replace(new RegExp(`[\\s${MARKS}]`, 'g'), '').toLowerCase();
   if (w === 'ایده' || w === 'idea') return 'idea';
   if (w === 'سؤال' || w === 'سوال' || w === 'question') return 'question';
   if (w === 'فرض' || w === 'assumption') return 'assumption';
+  // «[فکر]»: a thought she has not given a kind (decisions.md §۸۴): free writing is a thought, its kind is optional
+  if (w === 'فکر' || w === 'thought') return null;
   return 'open_decision';
 };
 
@@ -185,13 +188,16 @@ export const canSplit = (content: string) => headingSections(content).length >= 
 
 /** the marker written for each kind (Persian; the parser reads Latin too) */
 export const MARKER_OF: Record<ThinkingKind, string> = { idea: '[ایده]', question: '[سؤال]', assumption: '[فرض]', open_decision: '[تصمیم باز]' };
+/** the marker of a thought, also one with no kind yet: «[فکر]» (decisions.md §۸۴) */
+export const markerOf = (kind: ThinkingKind | null): string => (kind ? MARKER_OF[kind] : '[فکر]');
 
 /**
  * «علامت‌گذاری»: put (or replace, or with `null` remove) the marker of line `line` — the user never types a bracket.
  * Only that line changes; its bullet / number, its text and every other line stay exactly as written. A line that is already
  * recognised as that kind (explicitly, or as a question by its «؟») is left as is. Pure.
  */
-export function markLine(content: string, line: number, kind: ThinkingKind | null): string {
+/** `'untyped'`: a thought with no kind yet («[فکر]», decisions.md §۸۴), unlike `null`, which takes the marker off */
+export function markLine(content: string, line: number, kind: ThinkingKind | null | 'untyped'): string {
   const lines = content.split('\n');
   const raw = lines[line];
   if (raw === undefined) return content;
@@ -203,6 +209,7 @@ export function markLine(content: string, line: number, kind: ThinkingKind | nul
   const text = m ? rest.slice(m[0].length) : rest;
   if (!text.trim()) return content;
   if (kind === null) { if (!m) return content; lines[line] = `${lead}${text}${cr}`; return lines.join('\n'); }
+  if (kind === 'untyped') { if (m && KIND_OF(m[1]) === null) return content; lines[line] = `${lead}${markerOf(null)} ${text}${cr}`; return lines.join('\n'); }
   if (m && KIND_OF(m[1]) === kind) return content;
   if (!m && kind === 'question' && isQuestionLine(rest)) return content;
   lines[line] = `${lead}${MARKER_OF[kind]} ${text}${cr}`;

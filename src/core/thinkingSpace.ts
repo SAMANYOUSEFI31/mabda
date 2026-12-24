@@ -15,7 +15,7 @@
 import type { ContextObject, ContextRelationship, Contradiction, Note, TreeNode } from '../types';
 import { planDecisions } from './decisionGraph';
 import { layerIndex, orderByStructure } from './decisionOrder';
-import { subtreeIds } from './nodeTree';
+import { flatten, subtreeIds } from './nodeTree';
 import { thoughtInScope } from './thoughtAbout';
 import { contradictionGroups } from './contradictionGroups';
 import { tehranDay } from './tehranDate';
@@ -136,7 +136,7 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
     contradictions: has('waiting') ? contradictionsScoped : [],
     due: has('waiting') ? thoughtsScoped.filter(isDue).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!)) : [],
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
-    thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind) && !(isDue(t) && has('waiting'))),
+    thoughts: thoughtsAll.filter((t) => inScope(t) && (t.kind ? has(t.kind) : !ks) && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
     counts: spaceCounter(input)(filter.nodeId, filter.own),
   };
@@ -146,4 +146,26 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
 export function openThoughtCount(input: { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[] }, nodeId: string): number {
   const v = thinkingSpace({ ...input, nodes: [] });
   return v.waiting.filter((w) => w.object.nodeId === nodeId).length + v.due.filter((t) => t.nodeId === nodeId).length + v.thoughts.filter((t) => t.nodeId === nodeId).length;
+}
+
+/** what «فکر» can be filtered to: the kinds of thought, and the notes (raw text the thoughts come from; decisions.md §۸۴) */
+export type ThinkingFacet = SpaceKind | 'notes';
+
+/**
+ * The notes «فکر» shows (§۸۴: notes moved from the truth tab to «فکر», view only): with a section, that section (and its
+ * sub-sections unless `own`); without one, every section. One group per section that has notes, in the tree's order; the
+ * chosen section always has a group (empty too), so a note can be written to it from there.
+ */
+export function notesInScope(notes: Note[], nodes: TreeNode[], nodeId?: string, own = false): Array<{ nodeId: string; notes: Note[] }> {
+  const scope = nodeId ? new Set(own ? [nodeId] : subtreeIds(nodes, nodeId)) : null;
+  const byNode = new Map<string, Note[]>();
+  for (const n of notes) {
+    if (scope && !scope.has(n.nodeId)) continue;
+    byNode.set(n.nodeId, [...(byNode.get(n.nodeId) ?? []), n]);
+  }
+  if (nodeId && !byNode.has(nodeId)) byNode.set(nodeId, []);
+  const order = new Map(flatten(nodes).map((f, i) => [f.node.id, i]));
+  return [...byNode.entries()]
+    .sort(([a], [b]) => (order.get(a) ?? Infinity) - (order.get(b) ?? Infinity))
+    .map(([id, list]) => ({ nodeId: id, notes: list.slice().sort((x, y) => x.createdAt.localeCompare(y.createdAt)) }));
 }

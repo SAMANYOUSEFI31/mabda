@@ -735,6 +735,42 @@ try {
     await ctx.close();
   }
 
+  step('§۸۴ · notes live in «فکر»: a section of «مبنا» shows «N یادداشت» where they used to open, and it lands on exactly those notes');
+  await guard('«N یادداشت» opens «فکر» on that section\'s notes; «افزودن ← یادداشت» lands in the new note\'s field', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      // a note of its own in a known section, through the API (what is shown is checked, not how it got there)
+      const at = await page.evaluate(async () => {
+        const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+        const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces;
+        const w = ws.find((x) => x.name === 'قهوهٔ تخصصی آنلاین');
+        const st = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+        const node = st.nodes.find((n) => !n.parentId);
+        await fetch(`/api/workspaces/${w.id}/notes`, { method: 'POST', headers, body: JSON.stringify({ nodeId: node.id, content: 'یادداشت نگهبان ۸۴' }) });
+        return { label: node.label, count: st.notes.filter((n) => n.nodeId === node.id).length + 1 };
+      });
+      await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
+      await nav(page, 'مبنا');
+      const head = page.locator(`[aria-label="فکر و یادداشتِ ${at.label}"]`).first();
+      await head.getByTestId('open-notes').click();
+      await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
+      const notes = page.getByTestId('thinking-notes');
+      await notes.getByText('یادداشت نگهبان ۸۴').waitFor();
+      assert.equal(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count(), at.count, 'exactly that section\'s notes');
+      assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0, '«یادداشت‌ها» is a filter TO the notes');
+      await page.getByTestId('thinking-active-filters').getByText('یادداشت‌ها').waitFor();
+      // «فکر» itself shows that the notes are here: with no filter, one named row with their count (audit of #219)
+      await page.getByTestId('thinking-active-filters').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
+      await page.getByTestId('thinking-notes-link').waitFor();
+      // the section menu's «افزودن ← یادداشت»: «فکر», that section, the new note's field focused
+      await nav(page, 'مبنا');
+      await page.getByRole('button', { name: `کارهای بخش ${at.label}` }).first().click();
+      await page.getByRole('menuitem', { name: 'یادداشت', exact: true }).click();
+      await page.waitForFunction(() => document.activeElement?.closest('[data-notes-for]') && (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
+    } finally { await ctx.close(); }
+  });
+
   step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
   await guard('walk asked for while search is open shows only after search closes', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });

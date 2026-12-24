@@ -3,17 +3,19 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
-import type { SpaceKind } from '../../core/thinkingSpace';
+import { THOUGHT_SPACE_KINDS, notesInScope, thinkingSpace } from '../../core/thinkingSpace';
+import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
+import { NodeNotes } from './NodeNotes';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag } from '../../ui';
+import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
 import type { AssumptionHandlers } from './AssumptionActions';
@@ -40,7 +42,7 @@ interface Props {
   /** the empty space's one action: open «افزودن» on «فکر» (in this section when one is picked) */
   onNewThought?: () => void;
   /** the kinds to tick when «فکر» is opened from a count that names one (a new object = apply again) */
-  presetKinds?: { kinds: SpaceKind[] };
+  presetKinds?: { kinds: ThinkingFacet[]; write?: boolean };
   /** the preset was applied: the page forgets it, so a later visit (the bar's «فکر») starts unfiltered as before */
   onPresetUsed?: () => void;
   /** «دیدن این بخش در حقیقت»: the thought's section, in the truth */
@@ -48,20 +50,31 @@ interface Props {
   /** a thought becomes a SECTION of the tree */
   onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
-  onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
+  onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
-  onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
+  onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions.md §۵۸) */
   assumption?: AssumptionHandlers;
+  /** the notes (decisions.md §۸۴: raw text, the source of thoughts; they moved here from the truth tab) */
+  noteHandlers?: {
+    extractingId: string | null;
+    onAdd: (nodeId: string, content: string) => Promise<unknown>;
+    onUpdate: (noteId: string, content: string, base?: string) => Promise<boolean | void>;
+    onDelete: (noteId: string) => Promise<void>;
+    onExtract: (noteId: string) => Promise<void>;
+    onSplit?: (noteId: string) => Promise<void>;
+  };
 }
 
 /** what the list holds, one facet: the decisions waiting for her and the four kinds of thought. Several at once (OR), none = all */
-const KINDS: Array<{ id: SpaceKind; label: string }> = [
+const KINDS: Array<{ id: ThinkingFacet; label: string }> = [
   { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
+  // the raw text the thoughts come from: not a kind of thought, but the same «پیش از تعهد» (§۸۴), so one more value of «چه چیزی؟»
+  { id: 'notes', label: 'یادداشت‌ها' },
 ];
 
 /**
@@ -71,11 +84,23 @@ const KINDS: Array<{ id: SpaceKind; label: string }> = [
 export const ThinkingSpace: React.FC<Props> = (p) => {
   // a count that names kinds opens the list already filtered: the first frame showed everything and the rest faded out after it
   // the four kinds of thought at once are no filter at all (there is nothing else here since §۸۳); «منتظر تو» is Home's
-  const norm = (ks: SpaceKind[]): SpaceKind[] => { const t: SpaceKind[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) ? [] : t; };
-  const [kinds, setKinds] = useState<SpaceKind[]>(() => norm(p.presetKinds?.kinds ?? []));
+  const norm = (ks: ThinkingFacet[]): ThinkingFacet[] => { const t: ThinkingFacet[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) && !t.includes('notes') ? [] : t; };
+  const [kinds, setKinds] = useState<ThinkingFacet[]>(() => norm(p.presetKinds?.kinds ?? []));
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
-  useEffect(() => { if (p.presetKinds) { setKinds(norm(p.presetKinds.kinds)); p.onPresetUsed?.(); } }, [p.presetKinds]);
-  const toggleKind = (k: SpaceKind) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
+  // «افزودن ← یادداشت» of a section: its new note's field takes the focus once the list is drawn
+  const [writeTo, setWriteTo] = useState<string | null>(() => (p.presetKinds?.write && p.nodeId) || null);
+  useEffect(() => { if (p.presetKinds) { setKinds(norm(p.presetKinds.kinds)); if (p.presetKinds.write && p.nodeId) setWriteTo(p.nodeId); p.onPresetUsed?.(); } }, [p.presetKinds]);
+  useEffect(() => {
+    if (!writeTo) return;
+    const t = requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = document.querySelector<HTMLElement>(`[data-notes-for="${CSS.escape(writeTo)}"]`);
+      box?.scrollIntoView({ block: 'nearest' });
+      [...(box?.querySelectorAll<HTMLTextAreaElement>('textarea') ?? [])].pop()?.focus();
+      setWriteTo(null);
+    }));
+    return () => cancelAnimationFrame(t);
+  }, [writeTo]);
+  const toggleKind = (k: ThinkingFacet) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
   const [filtersOpen, setFiltersOpen] = useState(false);
   // the page's title row holds the filter button (PageHead `tools`); the slot is there once the head is on screen
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -84,16 +109,24 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // selecting is not a mode (§۵۴ ۱۵): each open thought has its own box, and the actions appear once one is ticked
   const selectMode = selectedIds.length > 0;
-  const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
+  const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind | null; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
   // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
   // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds: kinds.length ? kinds.filter((k) => k !== 'waiting') : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId, p.own]);
-  const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
+  const thoughtKinds = kinds.filter((k): k is SpaceKind => k !== 'waiting' && k !== 'notes');
+  // «یادداشت‌ها» alone is a filter TO the notes: no thought is shown. With no facet the page is the thoughts, and the notes are one
+  // named row above them («N یادداشت»): seen at once, without pushing the thoughts a screen down (audit of PR 219)
+  const showThoughts = !kinds.length || thoughtKinds.length > 0;
+  const showNotes = kinds.includes('notes');
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds: thoughtKinds.length ? thoughtKinds : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId, p.own]); // eslint-disable-line react-hooks/exhaustive-deps
+  const noteGroups = useMemo(() => notesInScope(p.notes, p.nodes, p.nodeId, p.own), [p.notes, p.nodes, p.nodeId, p.own]);
+  const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
+  const shownThoughts = showThoughts ? view.thoughts : [];
+  const selectedThoughts = shownThoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
   const tooMany = selectedThoughts.length > 12;
-  const selectableCount = view.thoughts.filter((t) => !!t.id).length;
+  const selectableCount = shownThoughts.filter((t) => !!t.id).length;
   const truthAnchors = useMemo(() => {
     if (!p.nodeId) return [];
     const anchors = new Map<string, ContextObject>();
@@ -108,7 +141,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const toggleSelection = (id: string, selected: boolean) => setSelectedIds((ids) => selected ? [...new Set([...ids, id])] : ids.filter((x) => x !== id));
   const startSynthesis = () => {
     if (selectedThoughts.length < 2) return;
-    setSynthesis({ text: '', kind: 'idea', nodeId: p.nodeId ?? selectedThoughts[0].nodeId });
+    setSynthesis({ text: '', kind: null, nodeId: p.nodeId ?? selectedThoughts[0].nodeId });
   };
   const saveSynthesis = async () => {
     if (!synthesis || !p.onSynthesizeThought || selectedThoughts.length < 2 || !synthesis.text.trim()) return;
@@ -125,10 +158,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // opened «فقط همین بخش» and a menu's «فکر کردن» that opened the whole branch must not look the same)
   const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
   const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
-  const empty = view.thoughts.length === 0;
-  const nothingYet = !p.nodeId && THOUGHT_SPACE_KINDS.every((k) => !view.counts[k]);
-  const count = (k: SpaceKind) => view.counts[k];
-  const shownCount = view.thoughts.length;
+  const empty = shownThoughts.length === 0 && (!showNotes || noteGroups.length === 0);
+  const nothingYet = !p.nodeId && THOUGHT_SPACE_KINDS.every((k) => !view.counts[k]) && p.notes.length === 0;
+  const count = (k: ThinkingFacet) => (k === 'notes' ? noteCount : view.counts[k]);
+  const shownCount = shownThoughts.length + (showNotes ? noteCount : 0);
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
   const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
@@ -195,13 +228,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         </div>
       )}
       {p.lead}
+      {!kinds.length && noteCount > 0 && p.noteHandlers && (
+        <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>
+      )}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
         : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
 
-      {view.thoughts.length > 0 && (
+      {shownThoughts.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(view.thoughts.length)})</h2>
+          <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
@@ -213,7 +249,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             </Card>
           )}
           <ThinkingList
-            items={view.thoughts}
+            items={shownThoughts}
             objects={p.objects}
             nodes={p.nodes}
             workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId}
@@ -232,6 +268,22 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
             assumption={p.assumption}
           />
+        </section>
+      )}
+
+      {/* the notes (§۸۴): the raw text the thoughts come from, after the thoughts, one group per section in the tree's order. A
+          section that is chosen always has its group, so a note is written to it here (the section's «افزودن ← یادداشت» lands on it) */}
+      {showNotes && p.noteHandlers && noteGroups.length > 0 && (
+        <section className="flex flex-col gap-stack-sm" aria-label="یادداشت‌ها" data-testid="thinking-notes">
+          <h2 className="title-3 text-text-default">یادداشت‌ها ({formatNumber(noteCount)})</h2>
+          {noteGroups.map((g) => (
+            <div key={g.nodeId} className="flex flex-col gap-stack-xs">
+              {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
+              {(noteGroups.length > 1 || g.nodeId !== p.nodeId) && <h3 className="label text-text-default">{nodeLabel(g.nodeId)}</h3>}
+              <NodeNotes nodeId={g.nodeId} notes={g.notes} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
+                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} />
+            </div>
+          ))}
         </section>
       )}
 
@@ -277,13 +329,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm" aria-label="فکرهای انتخاب‌شده">
                 {selectedThoughts.map((t) => (
                   <li key={t.key} className="body-sm whitespace-pre-wrap text-text-default">
-                    <span className="caption text-text-subtle">{THINKING_FA[t.kind]}{t.nodeId ? ` (${nodeLabel(t.nodeId)})` : ''}: </span>{t.text}
+                    <span className="caption text-text-subtle">{thinkingLabel(t.kind)}{t.nodeId ? ` (${nodeLabel(t.nodeId)})` : ''}: </span>{t.text}
                   </li>
                 ))}
               </ul>
             )}
             <Textarea label="نتیجهٔ تازه" rows={4} value={synthesis.text} onChange={(e) => setSynthesis({ ...synthesis, text: e.target.value })} />
-            <SegmentedControl label="نوع فکر" value={synthesis.kind} onChange={(value) => setSynthesis({ ...synthesis, kind: value as ThoughtKind })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
+            <ThoughtKindPicker value={synthesis.kind} onChange={(kind) => setSynthesis({ ...synthesis, kind })} />
             <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} onCreate={p.onCreateSection} />
           </div>
         </Dialog>

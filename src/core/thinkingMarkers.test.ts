@@ -132,3 +132,14 @@ test('lineHash: Persian and Latin digits are the same number, not a revision (al
   assert.equal(lineHash('قیمت ۵۰۰ هزار'), lineHash('قیمت 500 هزار'));
   assert.equal(lineHash('قیمت، ۵۰۰ هزار.'), lineHash('قیمت ۵۰۰ هزار'), 'other punctuation stays cosmetic');
 });
+
+test('§۸۴ a line marked «فکر» is a thought with no kind; the kind is a later tap; taking the mark off leaves the text', () => {
+  const c = 'مشتری گفت قیمت بالاست';
+  const t = markLine(c, 0, 'untyped');
+  assert.equal(t, '[فکر] مشتری گفت قیمت بالاست');
+  assert.deepEqual(parseThinking(t).map((i) => [i.kind, i.text]), [[null, 'مشتری گفت قیمت بالاست']]);
+  assert.equal(markLine(t, 0, 'untyped'), t, 'twice is once');
+  assert.equal(markLine(t, 0, 'idea'), '[ایده] مشتری گفت قیمت بالاست');
+  assert.equal(markLine(t, 0, null), c);
+  assert.equal(markLine('[ایده] x', 0, 'untyped'), '[فکر] x');
+});

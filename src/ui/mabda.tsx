@@ -145,10 +145,14 @@ const THINKING: Record<'idea' | 'question' | 'assumption' | 'open_decision', Ent
   assumption: { label: 'فرض', icon: 'FlaskConical', cls: 'bg-surface-sunken text-text-default border-border-default' },
   open_decision: { label: 'تصمیم باز', icon: 'Target', cls: 'bg-surface-sunken text-text-default border-border-default' },
 };
-export function ThinkingBadge({ kind, className }: { kind: keyof typeof THINKING; className?: string }) {
-  return <MabdaLabel entry={THINKING[kind]} className={className} />;
+/** a thought with no kind yet (decisions.md §۸۴): it is simply «فکر» */
+const UNTYPED: Entry = { label: 'فکر', icon: 'Pencil', cls: 'bg-surface-sunken text-text-default border-border-default' };
+export function ThinkingBadge({ kind, className }: { kind: keyof typeof THINKING | null; className?: string }) {
+  return <MabdaLabel entry={kind ? THINKING[kind] : UNTYPED} className={className} />;
 }
 export const THINKING_LABEL = Object.fromEntries(Object.entries(THINKING).map(([k, v]) => [k, v.label])) as Record<keyof typeof THINKING, string>;
+/** the word for a thought's kind; an untyped thought is just «فکر» */
+export const thinkingLabel = (kind: keyof typeof THINKING | null): string => (kind ? THINKING[kind].label : UNTYPED.label);
 
 /** an example that came with a starter / template: grey, «نمونه». It is never knowledge and no AI or engine sees it. */
 const SAMPLE: Entry = { label: 'نمونه', icon: 'Shapes', cls: 'bg-surface-sunken text-text-subtle border-border-default' };

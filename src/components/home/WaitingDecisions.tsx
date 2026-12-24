@@ -47,7 +47,7 @@ export interface WaitingDecisionsProps {
   onApproveDraft: (id: string) => Promise<unknown>;
   onRejectDraft: (id: string) => Promise<void>;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   assumption?: AssumptionHandlers;
   proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;

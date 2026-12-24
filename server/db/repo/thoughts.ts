@@ -236,7 +236,7 @@ export const thoughtsMethods = {
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
 
-  reclassifyThought(this: Repo, s: Scope, id: string, kind: ThoughtKind): Thought {
+  reclassifyThought(this: Repo, s: Scope, id: string, kind: ThoughtKind | null): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     const at = now();
@@ -301,7 +301,7 @@ export const thoughtsMethods = {
     });
   },
 
-  deriveThought(this: Repo, s: Scope, input: { parentIds: string[]; nodeId: string; kind: ThoughtKind; text: string }): { thought: Thought; derivedFrom: string[] } {
+  deriveThought(this: Repo, s: Scope, input: { parentIds: string[]; nodeId: string; kind: ThoughtKind | null; text: string }): { thought: Thought; derivedFrom: string[] } {
     const parents = [...new Set(input.parentIds)];
     if (!parents.length) throw new RepoError('invalid', 'فکر تازه باید دست‌کم یک فکر مبدأ داشته باشد.');
     const parentThoughts = parents.map((id) => this.getThought(s, id));

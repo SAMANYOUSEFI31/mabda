@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useEffect, useState } from 'react';
 import type { ContextObject, Thought, TreeNode } from '../../types';
 import { DuplicateNotice, kindNote } from '../shared/CaptureNotes';
@@ -50,7 +51,7 @@ interface Props {
  */
 export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, thoughts = [], nodeId = '', initialKind, initialAbout, initialText, onSave, onSaveMany, onCreateSection }) => {
   const [text, setText] = useState('');
-  const [kind, setKind] = useState<ThinkingKind>('idea');
+  const [kind, setKind] = useState<ThinkingKind | null>(null);
   const [touched, setTouched] = useState(false);
   const [node, setNode] = useState(nodeId);
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
   };
   const tokens = about.map((t) => aboutToken(t.label)).join(' ');
   // batch preview: the default kind for lines no rule decided, and per-line changes (kept by the line's position in the text)
-  const [defKind, setDefKind] = useState<ThinkingKind>('idea');
+  const [defKind, setDefKind] = useState<ThinkingKind | null>(null);
   const [edits, setEdits] = useState<ThoughtRowEdits>(NO_ROW_EDITS);
   const clearDropped = () => setEdits((e) => (e.dropped.size ? { ...e, dropped: new Set() } : e));
   const [mode, setMode] = useState<SplitMode | null>(null);
@@ -126,12 +127,12 @@ export const ThoughtDialog: React.FC<Props> = ({ open, onClose, nodes, objects, 
         if (e.shiftKey && splitMode === 'line' && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); }
       }}>
         <div ref={box} className="flex flex-col gap-stack-xs">
-        <MentionTextarea label="فکرت را بنویس" pasteShape="box" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر') : typed ? undefined : 'نوع با «فرض: …»، «سؤال: …»'} />
+        <MentionTextarea label="فکرت را بنویس" pasteShape="box" rows={batch ? 4 : 3} value={text} onValueChange={(v) => { setText(v); clearDropped(); }} objects={objects} placeholder="مثلاً: آیا این کار تا آخر ماه تمام می‌شود؟" hint={several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined} />
         </div>
         {several && <SplitChoice value={splitMode} onChange={(m) => { setMode(m); clearDropped(); }} text={text} unit="thought" />}
-        {!batch && <SegmentedControl label="این یک…" value={kind} onChange={(v) => { if (typed) { setText(relabel(text, THOUGHT_WORD[v as ThinkingKind])); setKind(v as ThinkingKind); return; } setKind(v as ThinkingKind); setTouched(true); }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
+        {!batch && <ThoughtKindPicker value={kind} onChange={(v) => { if (typed) { setText(relabel(text, v ? THOUGHT_WORD[v] : null)); setKind(v); return; } setKind(v); setTouched(true); }} />}
         {!batch && !touched && text.trim() && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
-        {batch && <SegmentedControl label="نوع بقیه" value={defKind} onChange={(v) => setDefKind(v as ThinkingKind)} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />}
+        {batch && <ThoughtKindPicker label="نوع بقیه (اختیاری)" value={defKind} onChange={setDefKind} />}
         <NodePickerField label={batch ? 'کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={node} onChange={setNode} extra={[{ value: '', label: 'بدون بخش مشخص' }]} onCreate={onCreateSection} />
         <AboutPicker objects={objects} nodes={nodes} value={about} onChange={setAbout} />
         <DuplicateNotice text={typed ? typed.rest : text} thoughts={thoughts} objects={objects} enabled={open && !batch} />

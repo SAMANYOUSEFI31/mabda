@@ -8,7 +8,7 @@
 
 import { splitGroups, thoughtLabel } from './typedKind';
 import type { SplitMode } from './typedKind';
-import { MARKER_OF, isQuestionLine, parseThinking } from './thinkingMarkers';
+import { isQuestionLine, markerOf, parseThinking } from './thinkingMarkers';
 import type { ThinkingKind } from './thinkingMarkers';
 
 export interface BatchLine {
@@ -19,12 +19,12 @@ export interface BatchLine {
   /** the source lines of the continuation lines (to «جدا کن» one of them) */
   rest: number[];
   /** what rules decided (marker → that kind; ؟ → question; otherwise the default) */
-  kind: ThinkingKind;
+  kind: ThinkingKind | null;
   how: 'marker' | 'question' | 'default';
 }
 
 /** the non-empty, non-heading items of a pasted text, each with its rule-decided kind */
-export function parseThoughtBatch(text: string, defaultKind: ThinkingKind = 'idea', mode: SplitMode = 'line'): BatchLine[] {
+export function parseThoughtBatch(text: string, defaultKind: ThinkingKind | null = null, mode: SplitMode = 'line'): BatchLine[] {
   const out: BatchLine[] = [];
   for (const g of splitGroups(text, mode)) {
     // «فرض: …» (typedKind.ts) or the old bracket «[فرض] …»
@@ -44,14 +44,14 @@ export function parseThoughtBatch(text: string, defaultKind: ThinkingKind = 'ide
 /** one thought (or none): the old single-thought behaviour; two or more: show the preview */
 export const isBatch = (text: string, mode: SplitMode = 'line') => mode !== 'one' && parseThoughtBatch(text, 'idea', mode).length > 1;
 
-export interface BatchPick { text: string; kind: ThinkingKind; nodeId: string }
+export interface BatchPick { text: string; kind: ThinkingKind | null; nodeId: string }
 export interface NotePayload { nodeId: string; content: string }
 
 /** the note lines of ONE thought: the marker on the first, a trailing `\` on every line but the last */
-export function thoughtLines(text: string, kind: ThinkingKind): string {
+export function thoughtLines(text: string, kind: ThinkingKind | null): string {
   const parts = text.split('\n').map((l) => l.replace(/\s+/g, ' ').replace(/\\\s*$/, '').trim()).filter(Boolean);
   if (!parts.length) return '';
-  return parts.map((l, i) => `${i === 0 ? `${MARKER_OF[kind]} ` : ''}${l}${i < parts.length - 1 ? '\\' : ''}`).join('\n');
+  return parts.map((l, i) => `${i === 0 ? `${markerOf(kind)} ` : ''}${l}${i < parts.length - 1 ? '\\' : ''}`).join('\n');
 }
 
 /** one note per section, one marked thought per item — every per-line feature (convertedTo, lineHash, markLine) keeps working */

@@ -27,7 +27,7 @@ test('چسباندن به قبلی / جدا کن، رفت‌وبرگشتی', () 
 
 test('پیش‌نمایش: فکر چندخطی یکی است؛ سؤال از آخرین خط؛ برچسب از اولین خط', () => {
   const r = parseThoughtBatch('[فرض] مشتری‌ها جوانند\n  ولی کم‌درآمدند\nقیمت چقدر باشد\n  برای سه ماهه؟\nساده');
-  assert.deepEqual(r.map((x) => [x.kind, x.how]), [['assumption', 'marker'], ['question', 'question'], ['idea', 'default']]);
+  assert.deepEqual(r.map((x) => [x.kind, x.how]), [['assumption', 'marker'], ['question', 'question'], [null, 'default']]);
   assert.equal(r[0].text, 'مشتری‌ها جوانند\nولی کم‌درآمدند');
   assert.equal(isBatch('یک فکر\n  با ادامه'), false, 'one thought over two lines is not a batch');
 });

@@ -24,7 +24,6 @@ import type { MenuItem } from '../../ui';
 import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
-import { NodeNotes } from '../thinking/NodeNotes';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
 
@@ -52,7 +51,6 @@ interface ContextTreeDocViewProps {
   onFocus?: (id: string | null) => void;
   notes: Note[];
   files: StoredFile[];
-  extractingNoteId: string | null;
   onSelectObject: (obj: ContextObject) => void;
   onAddNewToNode: (nodeId: string) => void;
   onNodeAction: (state: NonNullable<NodeDialogState>) => void;
@@ -68,23 +66,18 @@ interface ContextTreeDocViewProps {
   /** `own`: «فقط همین بخش» (a section's own counter); default the whole sub-tree */
   onOpenThinking: (nodeId: string, kinds?: SpaceKind[], own?: boolean) => void;
   onNewThought: (nodeId: string) => void;
-  onSplitNote: (noteId: string) => Promise<void>;
+  /** a section's notes, in «فکر» (decisions.md §۸۴); `write`: its new note's field takes the focus */
+  onOpenNotes: (nodeId: string, write?: boolean) => void;
   /** grey examples (starter / template): displayed, never part of knowledge */
   samples: ContextObject[];
   onDeleteSamples: (nodeIds?: string[]) => Promise<void>;
   onSaveAsTemplate: (nodeId: string) => void;
   onOpenThread: (nodeId: string) => void;
   onOpenAiRequest: (nodeId: string) => void;
-  /** the global search asks to show a node's notes (`n` makes a repeated request count) */
-  openNotesFor?: { nodeId: string; n: number } | null;
   /** adds a file to a node (it is processed later, from the files list) */
   onUploadFile: (file: File, nodeId: string) => Promise<void>;
   /** reorder among siblings: the node goes to this position under the same parent */
   onReorderNode: (nodeId: string, index: number) => Promise<void>;
-  onAddNote: (nodeId: string, content: string) => Promise<unknown>;
-  onUpdateNote: (noteId: string, content: string, base?: string) => Promise<boolean | void>;
-  onDeleteNote: (noteId: string) => Promise<void>;
-  onExtractNote: (noteId: string) => Promise<void>;
 }
 
 export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => {
@@ -98,8 +91,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const shownObjects = showPast ? objects.filter((o) => o.status !== 'Archived') : activeObjects;
   /** «پیش‌تر» → the two texts side by side */
   const [compare, setCompare] = useState<{ before: ContextObject; after: ContextObject } | null>(null);
-  const [openNotes, setOpenNotes] = useState<Set<string>>(new Set());
-  useEffect(() => { if (props.openNotesFor) setOpenNotes((s) => new Set(s).add(props.openNotesFor!.nodeId)); }, [props.openNotesFor]);
   // entering / leaving a section moves focus to its heading: keyboard and screen-reader users land IN the new place (Alt+↑ and the arrows keep working)
   useEffect(() => { if (!props.focusId) return; const t = requestAnimationFrame(() => document.getElementById(`node-${props.focusId}`)?.focus({ preventScroll: true })); return () => cancelAnimationFrame(t); }, [props.focusId]);
   // «حقیقت» answers at once: the first two main sections (what fills the first screen) are drawn with the page, the rest right after,
@@ -110,16 +101,6 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   useEffect(() => { const t = requestAnimationFrame(() => startTransition(() => setAllRoots(true))); return () => cancelAnimationFrame(t); }, []);
   const [showAllIn, setShowAllIn] = useState<Set<string>>(new Set());
   const toggleAll = (id: string) => setShowAllIn((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const toggleNotes = (id: string) => setOpenNotes((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  /** «افزودن یادداشت به این بخش»: the notes open (never toggled shut) and the new note's field takes the focus */
-  const writeNote = (id: string) => {
-    setOpenNotes((s) => (s.has(id) ? s : new Set(s).add(id)));
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      const box = document.querySelector<HTMLElement>(`[data-notes-for="${CSS.escape(id)}"]`);
-      box?.scrollIntoView({ block: 'nearest' });
-      [...(box?.querySelectorAll<HTMLTextAreaElement>('textarea') ?? [])].pop()?.focus();
-    }));
-  };
 
   // «مورد دانش» (components.md, patterns.md §۲): hanging nuqta · headline · reading text · one trace line. No box, no type colour.
   // What the engines say about it (needs review, where it applies) goes to the margin as one sentence, not a chip.
@@ -189,12 +170,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeNotes = props.notes.filter((n) => n.nodeId === node.id);
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
-    const notesOpen = openNotes.has(node.id);
     const open = props.openCount(node.id);
     // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
-    const invite = established.length === 0 && kids.length === 0 && !notesOpen;
+    const invite = established.length === 0 && kids.length === 0;
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
     const sources = [...nodeObjects.filter((o) => o.source).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
 
@@ -245,7 +225,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { divider: true, heading: 'افزودن' },
                 ...(narrow && !focused ? [{ label: 'افزودن به مبنا', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
-                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
+                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => props.onOpenNotes(node.id, true) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
                 { label: 'زیربخش', icon: 'SubSection', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
                 { divider: true, heading: 'مدیریت بخش' },
@@ -274,7 +254,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
                   own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
               {!focused && <Button variant="ghost" size="sm" iconStart="SubSection" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
-              {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" onClick={() => toggleNotes(node.id)}>یادداشت‌ها</Button>}
+              {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" aria-label={`افزودن یادداشت به ${node.label}`} onClick={() => props.onOpenNotes(node.id, true)}>افزودن یادداشت</Button>}
             </span>
           </div>
         )}
@@ -300,31 +280,18 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               </div>
             )}
 
-            {/* the truth stays clean: what is still a thought or a suggestion is NOT listed here — one calm counter opens it in the thinking space,
-                where it is already filtered to this node. The raw notes of the node are one closed click away. */}
-            {(open.thoughts > 0 || open.waiting > 0 || nodeNotes.length > 0 || notesOpen) && (
+            {/* the truth stays clean: what is still a thought, a suggestion or a raw note is NOT listed here — one calm counter each opens it
+                in «فکر» (notes since §۸۴), already filtered to this node: the counter sits where the notes used to open, so nothing is hunted for */}
+            {(open.thoughts > 0 || open.waiting > 0 || nodeNotes.length > 0) && (
               <section className="flex flex-col gap-stack-sm" aria-label={`فکر و یادداشتِ ${node.label}`}>
                 <div className="flex flex-wrap items-center gap-inline-xs">
                   {/* each number opens «فکر» on this section with exactly what it counted: «فکر باز» was the node's thoughts AND its
                       proposals, and opened the sub-tree with contradictions too (a root's «۱ فکر باز» listed 23 items) */}
-                  {/* the section ALONE, like «یادداشت‌ها (N)» beside it: its sub-sections have their own row right below (or their card) */}
+                  {/* the section ALONE, like «N یادداشت» beside it: its sub-sections have their own row right below (or their card) */}
                   {open.thoughts > 0 && <Button size="sm" variant="ghost" iconStart="Lightbulb" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id, THOUGHT_SPACE_KINDS, true)}>{formatNumber(open.thoughts)} فکر باز</Button>}
                   {open.waiting > 0 && <Button size="sm" variant="ghost" iconStart="Inbox" data-testid="open-waiting" onClick={() => props.onOpenThinking(node.id, ['waiting'], true)}>{formatNumber(open.waiting)} منتظر تو</Button>}
-                  {(nodeNotes.length > 0 || notesOpen) && <Button size="sm" variant="ghost" iconStart="StickyNote" aria-expanded={notesOpen} onClick={() => toggleNotes(node.id)}>یادداشت‌ها ({formatNumber(nodeNotes.length)})</Button>}
+                  {nodeNotes.length > 0 && <Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="open-notes" onClick={() => props.onOpenNotes(node.id)}>{formatNumber(nodeNotes.length)} یادداشت</Button>}
                 </div>
-                {notesOpen && (
-                  <NodeNotes
-                    nodeId={node.id}
-                    notes={nodeNotes}
-                    objects={activeObjects}
-                    extractingId={props.extractingNoteId}
-                    onAdd={props.onAddNote}
-                    onUpdate={props.onUpdateNote}
-                    onDelete={props.onDeleteNote}
-                    onExtract={props.onExtractNote}
-                    onSplit={props.onSplitNote}
-                  />
-                )}
               </section>
             )}
 

@@ -13,7 +13,7 @@ import type { ThinkingKind } from '../../core/thinkingMarkers';
 const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
 
 /** «سؤال» was read from a line that ends with «؟», or the kind came from a typed word; nothing when it is the plain default */
-export function kindNote(text: string, kind: ThinkingKind, typedWord?: string): string | null {
+export function kindNote(text: string, kind: ThinkingKind | null, typedWord?: string): string | null {
   if (typedWord) return `نوع از «${typedWord}:»؛ این واژه ذخیره نمی‌شود.`;
   if (kind === 'question' && text.split('\n').some((l) => isQuestionLine(l))) return 'سؤال، چون «؟» دارد.';
   return null;

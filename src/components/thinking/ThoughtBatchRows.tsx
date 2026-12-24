@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React from 'react';
 import type { TreeNode } from '../../types';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
@@ -16,7 +17,8 @@ import type { NodePickerOption } from '../structure/NodePicker';
 
 /** what she changed per row, kept by the row's source line (BatchLine.id) */
 export interface ThoughtRowEdits {
-  kind: Record<number, ThinkingKind>;
+  /** a row's own kind; null = she cleared it (no kind), absent = the kind the rules read */
+  kind: Record<number, ThinkingKind | null>;
   node: Record<number, string>;
   dropped: Set<number>;
 }
@@ -25,7 +27,7 @@ export const NO_ROW_EDITS: ThoughtRowEdits = { kind: {}, node: {}, dropped: new 
 /** the rows that are saved, with her changes applied: the one place both thought dialogs read them from */
 export const pickedRows = (lines: BatchLine[], edits: ThoughtRowEdits, sharedNode: string) => lines
   .filter((l) => !edits.dropped.has(l.id))
-  .map((l) => ({ id: l.id, text: l.text, kind: edits.kind[l.id] ?? l.kind, nodeId: edits.node[l.id] ?? sharedNode }));
+  .map((l) => ({ id: l.id, text: l.text, kind: l.id in edits.kind ? edits.kind[l.id] : l.kind, nodeId: edits.node[l.id] ?? sharedNode }));
 
 /**
  * Several thoughts at once, ONE shape in every «افزودن فکر» (the global «افزودن ← فکر» and a section's «افزودن فکر»; the same shape
@@ -53,7 +55,7 @@ export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, ext
                 {l.rest.length > 0 && canSplit(text, l.rest[l.rest.length - 1]) && <Button type="button" size="sm" variant="ghost" onClick={() => onText(splitFromPrevious(text, l.rest[l.rest.length - 1]))}>جدا کردن خط آخر</Button>}
               </div>
             )}
-            <SegmentedControl label="نوع" value={edits.kind[l.id] ?? l.kind} onChange={(v) => onEdits({ ...edits, kind: { ...edits.kind, [l.id]: v as ThinkingKind } })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
+            <ThoughtKindPicker label="نوع" value={l.id in edits.kind ? edits.kind[l.id] : l.kind} onChange={(v) => onEdits({ ...edits, kind: { ...edits.kind, [l.id]: v } })} />
             <NodePlaceChip nodes={nodes} value={edits.node[l.id] ?? sharedNode} extra={extra} onCreate={onCreateSection} onChange={(v) => onEdits({ ...edits, node: { ...edits.node, [l.id]: v } })} />
           </li>
         ))}
