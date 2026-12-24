@@ -62,7 +62,7 @@ try {
 
     step(`[${width}] home: what needs you (contradictions, review, waiting decisions, flip-flop warning)`);
     { const all = page.locator('button[aria-controls="home-all"]'); if ((await all.getAttribute('aria-expanded')) !== 'true') await all.click(); } // everything beyond the top three waits under «همه»
-    await page.getByText('تصمیم‌های منتظر').first().waitFor();
+    await page.getByText('ترتیب تصمیم‌ها').first().waitFor();
     await page.getByText('تصمیم همزمان').first().waitFor();
     await page.getByText(/بار عوض شده؛ شاید اطلاعات کم است/).first().waitFor();
     await page.getByText(/یک نگاه می‌خواه/).first().waitFor(); // «قدیمی» is one row of «منتظر تو» (one definition, decisionGraph.needsReview)

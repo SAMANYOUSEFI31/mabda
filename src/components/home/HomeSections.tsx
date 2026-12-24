@@ -5,6 +5,7 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownPlain } from '../../core/markdownPlain';
+import { GROUP_FIRST } from '../../core/homeActions';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
@@ -14,12 +15,16 @@ import { previewLine } from '../../core/knowledgeGuess';
 // their nuqta instead (below), so their entries here are only the fallbacks a type needs
 const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
-const FIRST = 3;
+const FIRST = GROUP_FIRST;
 
 type Gap = Sections['missing'][number];
 
 interface Props {
   sections: Sections;
+  /** «منتظر تو»: the decisions themselves, decided in place (WaitingDecisions; decisions.md §۸۳) */
+  waiting?: React.ReactNode;
+  /** opened on one section's waiting items: draw the decisions even when that section has none (its empty state says so) */
+  waitingScoped?: boolean;
   onAct: (a: HomeAction) => void;
   onAnswerGap: (gap: Gap) => void;
   /** «دارمش»: pick an existing truth for this slot */
@@ -116,7 +121,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, onlyFlips = false, onCompare, gapsFor }) => {
+export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, onlyFlips = false, onCompare, gapsFor }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -146,7 +151,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
   // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). the disclosure sits
   // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
   // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
-  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'تصمیم‌های منتظر'}</Button></div>;
+  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'ترتیب تصمیم‌ها'}</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
     <MarginList label="آنچه الان به تو نیاز دارد">
@@ -187,12 +192,7 @@ export const HomeSections: React.FC<Props> = ({ sections, onAct, onAnswerGap, on
             </section>
           ) : (
             <>
-              {/* §۷۶: the same name, the same set as «فکر › منتظر تو» (decided there); each row opens its own group there */}
-              <Section id="home-waiting" title="منتظر تو" info="تصمیم‌هایی که در «فکر» منتظر توست: پیشنهاد، تغییر، تناقض، حقیقت قدیمی و فرضی که موعدش رسیده." items={sections.waiting} render={(a) => (
-                // a row about a knowledge STATE wears that state's nuqta, in the colour it has everywhere (a contradiction, an old truth); a
-                // row about a step (an inbox, a question, a date) wears the step's icon in ink: colour says state, never category
-                <Row key={a.id} lead={a.kind === 'contradiction' ? dot('conflict') : a.kind === 'review' ? dot('stale') : a.kind === 'proposals' || a.kind === 'drafts' ? dot('proposed') : <Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
-              )} />
+              {(sections.waiting.length > 0 || waitingScoped) && waiting}
               {/* a truth's dated upkeep: no other list holds it, and each row is done where it opens (the truth, its number, its outcome) */}
               <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ حقیقت‌هایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />

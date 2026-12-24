@@ -15,7 +15,7 @@ export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' 
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 
 /**
- * ONE name, ONE set (decisions.md §۷۶): «منتظر تو» on Home is exactly the group «منتظر تو» in «فکر» (src/core/thinkingSpace.ts
+ * ONE name, ONE set (decisions.md §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
  * `waitingOf` + contradictions + due assumptions), kind for kind, so the same words never promise two different lists. What keeps a
  * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
  * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
@@ -43,7 +43,7 @@ export interface HomeInput {
   draftOne?: { id: string; title: string };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
-  /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
+  /** working assumptions whose review date has come: reviewed in Home's «منتظر تو» (§۸۳); a separate line so each count is what opens */
   dueAssumptions?: number;
   /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and assumptions) */
   monitors?: Array<{ objectId: string; title: string; cadence: 'week' | 'month'; never: boolean }>;
@@ -52,6 +52,20 @@ export interface HomeInput {
 }
 
 export const HOME_TOP = 3;
+/** every list on Home opens with its first few, the rest one tap away IN PLACE (nothing hidden without its count): one rule for
+ *  «نگه‌داری», «چه چیزی کم است» and each group of «منتظر تو» (decisions.md §۸۳) */
+export const GROUP_FIRST = 3;
+/** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, proposal 62,
+ *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
+export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts', 'due'] as const;
+export type WaitingGroup = typeof WAITING_GROUPS[number];
+/** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
+/** the group open when she arrives: the one she was sent to if it has anything, else the first that has anything */
+export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
+  if (asked && counts[asked] > 0) return asked;
+  return WAITING_GROUPS.find((g) => counts[g] > 0);
+}
 const RECENT_DAYS = 30;
 const q = (t: string) => `«${t}»`;
 const fa = (n: number) => formatNumber(n);
@@ -118,7 +132,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided in «فکر»: the same set), «نگه‌داری»
+ * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided right there, §۸۳), «نگه‌داری»
  * (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps), «خروجی‌هایی که به‌روز نیستند». Each list is
  * ranked best first; a section with nothing in it is not shown.
  */

@@ -72,7 +72,7 @@ try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
-  step('§۵۳ ۳ · Home: its one disclosure («تصمیم‌های منتظر») is the last thing; what it opens starts under it; nothing above it moves');
+  step('§۵۳ ۳ · Home: its one disclosure («ترتیب تصمیم‌ها») is the last thing; what it opens starts under it; nothing above it moves');
   for (const width of [390, 768, 1280]) {
     const { ctx, page } = await open(width);
     await sample(page);
@@ -620,12 +620,15 @@ try {
       for (const v of ['بوم', 'فهرست']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
     });
     await guard('[390] a page she comes back to from the bar opens where she left it; pressing the page she is on takes her to its top', async () => {
-      await scrollTo(page, 900);
+      // a place well inside the page, whatever its length (§۸۳ made «فکر» shorter: the decisions are on Home)
+      const at = await page.evaluate(() => Math.min(900, Math.floor((document.documentElement.scrollHeight - innerHeight) * 0.7)));
+      assert.ok(at > 200, `«فکر» in the sample is too short to scroll (${at})`);
+      await scrollTo(page, at);
       await nav(page, 'حقیقت'); await nav(page, 'فکر');
       // the same place, not the same number: the page is built in parts, and the browser's scroll anchoring keeps the content she was
       // reading still when a part above it settles a few px taller (a few px, never a screen)
-      await page.waitForFunction(() => Math.abs(scrollY - 900) < 8, null, { timeout: 2000 }).catch(() => {});
-      assert.ok(Math.abs(await page.evaluate(() => scrollY) - 900) < 8, `back on «فکر» at ${await page.evaluate(() => scrollY)}, left at 900`);
+      await page.waitForFunction((y) => Math.abs(scrollY - y) < 8, at, { timeout: 2000 }).catch(() => {});
+      assert.ok(Math.abs(await page.evaluate(() => scrollY) - at) < 8, `back on «فکر» at ${await page.evaluate(() => scrollY)}, left at ${at}`);
       await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('فکر')).click());
       await page.waitForFunction(() => scrollY < 2, null, { timeout: 3000 });
     });
@@ -633,7 +636,11 @@ try {
   }
   {
     const { ctx, page } = await open(1280); await sample(page);
-    await nav(page, 'فکر');
+    await nav(page, 'خانه'); // §۸۳: suggestions are decided on Home
+    // one group of «منتظر تو» is open at a time (§۸۳): open the suggestions
+    await page.locator('[data-testid=waiting-group-proposals]').first().click({ timeout: 1500 }).catch(() => {});
+    // and all of them: with the first few shown, the next one takes the place of the one that leaves and the count would not move
+    await page.locator('#waiting-body > div > button', { hasText: 'مورد دیگر' }).first().click({ timeout: 1500 }).catch(() => {});
     await guard('[1280] «تأیید» shows on the press; when the server refuses, the item is back and the reason is shown', async () => {
       const approve = page.locator('main button', { hasText: /^تأیید$/ });
       const before = await approve.count();

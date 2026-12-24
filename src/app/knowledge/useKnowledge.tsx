@@ -88,11 +88,11 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       const confirmed = r.object.status === 'Confirmed';
       toast.show({
         intent: 'success',
-        message: confirmed ? 'حقیقت ثبت شد؛ در «حقیقت» می‌بینی‌اش.' : 'پیشنهاد ثبت شد؛ در «فکر» منتظر تأیید توست.',
+        message: confirmed ? 'حقیقت ثبت شد؛ در «حقیقت» می‌بینی‌اش.' : 'پیشنهاد ثبت شد؛ در «خانه» منتظر تأیید توست.',
         duration: confirmed ? 7000 : 10000,
         action: confirmed
           ? { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) }
-          : activeTab !== 'thinking'
+          : activeTab !== 'home'
             ? { label: 'مرور', onClick: () => openThinkingSpace(r.object.nodeId, ['waiting']) }
             : { label: 'یکی دیگر', onClick: () => openContext(null, draft.nodeId) },
       });

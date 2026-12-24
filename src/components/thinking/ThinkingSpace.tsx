@@ -6,34 +6,21 @@
 import type { AboutTarget } from '../../core/thoughtAbout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { ContextChange, ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
-import { STRUCTURE_REASON } from '../../core/decisionOrder';
-import { ReviewEvidence } from '../knowledge/ReviewEvidence';
-import type { ReviewNeed } from '../../core/decisionGraph';
+import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
-import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, Menu, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, sampleMark, Popover, useMedia, PHONE, Tag } from '../../ui';
+import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
-import { BeforeAfter } from '../shared/BeforeAfter';
-import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from './ThinkingList';
 import type { AssumptionHandlers } from './AssumptionActions';
 
-type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 interface Props {
   /** what heads the reading column (the scope chip) */
   lead?: React.ReactNode;
-  /** unresolved contradictions: decisions that wait for her, so they sit in «منتظر تو» and obey the filters (src/core/thinkingSpace.ts) */
-  contradictions?: Contradiction[];
-  /** draws the contradictions the filters let through, inside «منتظر تو» */
-  renderContradictions?: (shown: Contradiction[]) => React.ReactNode;
-  /** «ببین چه عوض می‌شود»: the list of changes if everything waiting is approved (the same engine as the comparison) */
-  onCompareIfApproved?: () => void;
   onOptions?: (item: NoteThinkingItem) => void;
   optionCount?: (item: NoteThinkingItem) => number;
   optionTitles?: (item: NoteThinkingItem) => string[];
@@ -52,8 +39,6 @@ interface Props {
   onNodeChange: (nodeId: string | undefined) => void;
   /** the empty space's one action: open «افزودن» on «فکر» (in this section when one is picked) */
   onNewThought?: () => void;
-  /** the truth map with the suggestions shown: «اگر همه را تأیید کنم؟» */
-  onPreviewTruth?: () => void;
   /** the kinds to tick when «فکر» is opened from a count that names one (a new object = apply again) */
   presetKinds?: { kinds: SpaceKind[] };
   /** the preset was applied: the page forgets it, so a later visit (the bar's «فکر») starts unfiltered as before */
@@ -72,22 +57,11 @@ interface Props {
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions.md §۵۸) */
   assumption?: AssumptionHandlers;
-  /** «هنوز درست است»: a truth that was flagged for review stays as it is, recorded in its history */
-  onAcceptReview?: (id: string) => void;
-  /** THE «قدیمی» with its reason (decisionGraph.needsReview): the truths listed under «قدیمی‌ها», and why each one */
-  reviews?: Map<string, ReviewNeed>;
-  /** the change log: a review shows the change it asks about (decisionGraph.dependencyChange) */
-  changes?: ContextChange[];
-  /** every object, replaced ones too: what replaced a dependency is read from here */
-  allObjects?: ContextObject[];
-  onApproveDraft: (id: string) => Promise<unknown>;
-  onRejectDraft: (id: string) => Promise<void>;
-  proposals: Omit<ProposalProps, 'objects' | 'nodes' | 'keepOrder' | 'hints'>;
 }
 
 /** what the list holds, one facet: the decisions waiting for her and the four kinds of thought. Several at once (OR), none = all */
 const KINDS: Array<{ id: SpaceKind; label: string }> = [
-  { id: 'waiting', label: 'منتظر تو' }, { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
+  { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
 ];
 
 /**
@@ -96,9 +70,11 @@ const KINDS: Array<{ id: SpaceKind; label: string }> = [
  */
 export const ThinkingSpace: React.FC<Props> = (p) => {
   // a count that names kinds opens the list already filtered: the first frame showed everything and the rest faded out after it
-  const [kinds, setKinds] = useState<SpaceKind[]>(() => p.presetKinds?.kinds ?? []);
+  // the four kinds of thought at once are no filter at all (there is nothing else here since §۸۳); «منتظر تو» is Home's
+  const norm = (ks: SpaceKind[]): SpaceKind[] => { const t: SpaceKind[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) ? [] : t; };
+  const [kinds, setKinds] = useState<SpaceKind[]>(() => norm(p.presetKinds?.kinds ?? []));
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
-  useEffect(() => { if (p.presetKinds) { setKinds(p.presetKinds.kinds); p.onPresetUsed?.(); } }, [p.presetKinds]);
+  useEffect(() => { if (p.presetKinds) { setKinds(norm(p.presetKinds.kinds)); p.onPresetUsed?.(); } }, [p.presetKinds]);
   const toggleKind = (k: SpaceKind) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
   const [filtersOpen, setFiltersOpen] = useState(false);
   // the page's title row holds the filter button (PageHead `tools`); the slot is there once the head is on screen
@@ -110,7 +86,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const selectMode = selectedIds.length > 0;
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
-  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships, contradictions: p.contradictions, reviews: p.reviews }, { kinds, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, p.contradictions, p.reviews, kinds, p.nodeId, p.own]);
+  // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
+  // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
+  const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds: kinds.length ? kinds.filter((k) => k !== 'waiting') : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId, p.own]);
   const selectedThoughts = view.thoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
@@ -147,30 +125,15 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // opened «فقط همین بخش» and a menu's «فکر کردن» that opened the whole branch must not look the same)
   const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
   const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
-  const proposalsHere = view.waiting.filter((w) => w.type === 'proposal').map((w) => w.object);
-  const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
-  const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);
-  /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
-  const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
-  const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
-  // a contradiction counts once per thing that disagrees, as its own heading and the chip do (contradictionGroups.ts)
-  const waitingCount = view.waiting.length + contradictionGroups(view.contradictions).length + view.due.length;
-  const empty = waitingCount + view.thoughts.length === 0;
-  const nothingYet = !p.nodeId && Object.values(view.counts).every((n) => !n);
+  const empty = view.thoughts.length === 0;
+  const nothingYet = !p.nodeId && THOUGHT_SPACE_KINDS.every((k) => !view.counts[k]);
   const count = (k: SpaceKind) => view.counts[k];
-  const shownCount = waitingCount + view.thoughts.length;
+  const shownCount = view.thoughts.length;
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
   const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
-
-  // patterns.md «نماها و «…»»: nothing here hides behind «…». Choosing several thoughts is a plain button; «if I approve them all»
-  // sits on the «منتظر تصمیم تو» heading it is about, and only when something is waiting
-  const previewItems = [
-    ...(p.onPreviewTruth ? [{ label: 'نمای کلی حقیقت', icon: 'Workflow' as const, onSelect: p.onPreviewTruth }] : []),
-    ...(p.onCompareIfApproved ? [{ label: 'فهرست تغییرها', icon: 'GitCompareArrows' as const, onSelect: p.onCompareIfApproved }] : []),
-  ];
 
   const phone = useMedia(PHONE);
   // the button counts the filters the way the chips show them (all four kinds of thought are one: «فکرهای باز»)
@@ -235,91 +198,6 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
         : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
-
-      {waitingCount > 0 && (
-        <section className="flex flex-col gap-stack-md" aria-label="منتظر تو">
-          <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <h2 className="title-3 text-text-default">منتظر تو ({formatNumber(waitingCount)})</h2>
-            {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم">پیش‌نمایش تأیید</Button>} items={previewItems} />}
-          </div>
-          {/* two truths that do not agree come first: until one is chosen, whatever is approved next may rest on the wrong one */}
-          {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}
-          {/* a working assumption whose review date has come: the same three ways as on Home and in the weekly review (§۵۸) */}
-          {view.due.length > 0 && (
-            <div className="flex flex-col gap-stack-xs" id="thinking-due">
-              <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
-              <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview />
-            </div>
-          )}
-          {/* three kinds of decision wait here, each under its own sub-heading in the same style («پیشنهادها» had one, the
-              rewrites and the reviews did not; decisions.md §۴۹). The name «منتظر تو» stays: it holds more than proposals */}
-          {drafts.length > 0 && (
-            <div className="flex flex-col gap-stack-xs" id="thinking-drafts">
-              <h3 className="headline text-text-default">تغییرها ({formatNumber(drafts.length)})</h3>
-              <p className="body-sm text-text-subtle">متن تازه برای حقیقتی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.</p>
-            </div>
-          )}
-          {drafts.map((o) => (
-            <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
-              <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
-              </div>
-              {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
-              {o.draft!.title && o.draft!.title !== o.title && (
-                <div className="flex flex-col gap-stack-xs">
-                  <span className="label-sm text-text-subtle">تغییر عنوان</span>
-                  <BeforeAfter before={o.title} after={o.draft!.title} />
-                </div>
-              )}
-              <BeforeAfter before={o.content} after={o.draft!.content} />
-              {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
-              <div className="flex flex-wrap gap-inline-sm">
-                <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o.id)}>جایگزینی</Button>
-                {/* the same three, in the same order, as every waiting proposal: decide, change, refuse (§۳۸) */}
-                <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
-                <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد کردن</Button>
-              </div>
-            </Card>
-          ))}
-          {proposalsHere.length > 0 && <div id="thinking-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
-          {/* the two groups that both show a before/after say in one line whose text changed: «تغییرها» a new text for THIS truth,
-              «قدیمی‌ها» something it rests on (decisions.md §۸۲) */}
-          {reviews.length > 0 && (
-            <div className="flex flex-col gap-stack-xs">
-              <h3 id="thinking-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>
-              <p className="body-sm text-text-subtle">چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.</p>
-            </div>
-          )}
-          {reviews.length > 0 && (
-            <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">
-              {reviews.map((o) => (
-                <li key={o.id}>
-                  {/* a review waits for a DECISION, like a draft (decisions.md §۲۹): it says why and offers both ways out. A bare
-                      clickable card opened the truth and left it waiting, so acting on it seemed to change nothing */}
-                  <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
-                    <span className="headline text-text-default">{o.title}</span>
-                    {/* what is judged is this text against that change: both are on the card */}
-                    <span className="body line-clamp-3 whitespace-pre-wrap text-text-default">{o.content}</span>
-                    {/* why, from the evidence only: each changed dependency set off in its own block with ITS before/after */}
-                    {p.reviews?.get(o.id)
-                      ? <ReviewEvidence need={p.reviews.get(o.id)!} objects={p.allObjects ?? p.objects} changes={p.changes ?? []} titleOf={(id) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id} />
-                      : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
-                    {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
-                    <div className="flex flex-wrap gap-inline-sm">
-                      {/* a member of an open concurrent unit is settled with the others, on the surface that shows them all */}
-                      {p.proposals.together?.(o.id) && p.proposals.onTogether
-                        ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>
-                        : p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
-                      <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
-                    </div>
-                  </Card>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
 
       {view.thoughts.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">

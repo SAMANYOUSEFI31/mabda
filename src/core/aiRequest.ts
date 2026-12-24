@@ -257,7 +257,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   const whyOf = (o: ContextObject, reason: ExcludeReason): string => {
     if (reason === 'scope' || reason === 'child' || reason === 'expired' || reason === 'overridden') return leftWhy(reason, o, nodes, { overriddenByTitle: input.objects.find((x) => x.id === standing.get(o.id)?.overriddenBy)?.title });
-    if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ چیزی که به آن تکیه دارد عوض شده. اول در «فکر» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
+    if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ چیزی که به آن تکیه دارد عوض شده. اول در «خانه» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
     return EXCLUDE_REASON_FA[reason];
   };
   const leave = (o: ContextObject, reason: ExcludeReason) => excluded.push({ id: o.id, type: o.type, title: o.title, nodeLabel: path(o.nodeId), reason, tokens: itemTokens(o), canAdd: ADDABLE.has(reason), why: whyOf(o, reason) });

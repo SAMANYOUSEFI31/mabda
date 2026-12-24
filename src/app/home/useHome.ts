@@ -29,7 +29,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, openWaiting, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -99,11 +99,11 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     // a line about one group of «منتظر تو» lands on that group (the page holds the others too, above or below it)
-    else if (t.type === 'contradictions') openThinkingSpace(undefined, ['waiting']);
-    else if (t.type === 'reviews') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); }
-    else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); }
+    else if (t.type === 'contradictions') { openWaiting(undefined, false, 'contradictions'); revealWhenThere('waiting-contradictions'); }
+    else if (t.type === 'reviews') { openWaiting(undefined, false, 'reviews'); revealWhenThere('waiting-reviews'); }
+    else if (t.type === 'proposals') { openWaiting(undefined, false, 'proposals'); revealWhenThere('waiting-proposals'); }
     // «N تغییر» and «N فرض موعد بازبینی دارد» land on their group of «منتظر تو» in «فکر» (the same set, §۷۶)
-    else if (t.type === 'thinking') { openThinkingSpace(undefined, ['waiting']); revealWhenThere(a.kind === 'drafts' ? 'thinking-drafts' : 'thinking-due'); }
+    else if (t.type === 'thinking') { const g = a.kind === 'drafts' ? 'drafts' as const : 'due' as const; openWaiting(undefined, false, g); revealWhenThere(`waiting-${g}`); }
     // «N تصمیم موعد بازبینی دارد»: its «نتیجه چه شد؟» opens from the row itself, as every other «نگه‌داری» row does (2026-12-07: it
     // opened «جزئیات بیشتر» and scrolled to the page's end, the one row that sent her away from where she tapped)
     else setDueOpen(true);

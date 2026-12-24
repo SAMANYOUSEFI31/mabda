@@ -118,7 +118,7 @@ export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiv
     /></Deferred>
     <Deferred when={!!readNodeId}><NodeReaderDialog nodeId={readNodeId} nodes={nodes} objects={workspaceContexts} relationships={data?.relationships ?? []} onClose={() => setReadNodeId(null)} /></Deferred>
     <Deferred when={isBatchOpen}><KnowledgeBatchDialog open={isBatchOpen} onClose={() => setIsBatchOpen(false)} nodes={nodes} defaultNodeId={focusNodeId ?? ''} onCreateSection={createSection} onPropose={handleProposeBatch} /></Deferred>
-    <Deferred when={isMemoryOpen}><MemoryImportDialog open={isMemoryOpen} initialMode={memoryMode} workspaceId={wid} onClose={() => setIsMemoryOpen(false)} onDocumentImported={() => void reload(wid)} onShowNotes={(nodeId) => { setActiveTab('context'); setContextViewMode('doc'); setFocusNotes({ nodeId, n: Date.now() }); revealWhenThere(`node-${nodeId}`); }} onOpenThinking={activeTab !== 'thinking' ? () => openThinkingSpace(undefined, ['waiting']) : undefined} onImported={(created, ledger) => patch((d) => ({ ...d, objects: [...created.slice().reverse(), ...d.objects], ledger }))} /></Deferred>
+    <Deferred when={isMemoryOpen}><MemoryImportDialog open={isMemoryOpen} initialMode={memoryMode} workspaceId={wid} onClose={() => setIsMemoryOpen(false)} onDocumentImported={() => void reload(wid)} onShowNotes={(nodeId) => { setActiveTab('context'); setContextViewMode('doc'); setFocusNotes({ nodeId, n: Date.now() }); revealWhenThere(`node-${nodeId}`); }} onOpenThinking={activeTab !== 'home' ? () => openThinkingSpace(undefined, ['waiting']) : undefined} onImported={(created, ledger) => patch((d) => ({ ...d, objects: [...created.slice().reverse(), ...d.objects], ledger }))} /></Deferred>
     </>
   );
 }

@@ -31,6 +31,8 @@ interface Props {
   hints?: Record<string, string>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions.md §۳۸) */
   nested?: boolean;
+  /** inside a group that already names it with its full count and its line (Home's «منتظر تو», §۸۳): no head of its own */
+  bare?: boolean;
   /** every object of the space, when `objects` is only the proposals to list: what a proposal would replace or sits next to is
    *  found among these (core/proposalContext.ts). Without it, «فکر» passed only proposals and the before/after and «جایگزینی»
    *  never appeared there */
@@ -44,7 +46,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, context, conflicts, together, onTogether }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, bare, context, conflicts, together, onTogether }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -83,6 +85,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
 
   return (
     <section id="proposal-inbox" className="flex flex-col gap-stack-lg" aria-label="صندوق پیشنهادها">
+      {!bare && <>
       {/* the menu is level with the heading's line, not with the middle of heading + sentence (layout.md «تراز») */}
       <div className={`flex flex-col justify-between gap-inline-md md:flex-row md:items-start ${nested ? '' : 'border-b border-border-default pb-inset-lg'}`}>
         <div className="flex flex-col gap-stack-xs">
@@ -94,6 +97,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
         </div>
       </div>
 
+      </>}
       <ul className="flex flex-col gap-stack-md">
         {rows.map(({ item: o, key, leaving }) => (
           <li key={key} ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">

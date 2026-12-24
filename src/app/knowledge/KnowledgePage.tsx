@@ -182,7 +182,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
 
           {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete)
               is an occasional task, so it opens beside the page from «⋯ › فایل‌ها» instead of waiting at the end of a long page */}
-          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان حقیقت نیستند؛ از هرکدام دانش بیرون بکش و پیشنهادها را در «فکر» تأیید کن.' : 'فایل‌ها خودشان حقیقت نیستند؛ فقط کنار بخششان می‌مانند.'}>
+          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان حقیقت نیستند؛ از هرکدام دانش بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان حقیقت نیستند؛ فقط کنار بخششان می‌مانند.'}>
             {filesOpen && <div id="source-files"><PageSuspense><FilesPanel
             files={data.files}
             nodes={nodes}

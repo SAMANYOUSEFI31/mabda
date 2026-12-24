@@ -15,7 +15,13 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA } from '../../core/changeLog';
 import { compareRangeFor } from '../../core/truthCompare';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { WaitingDecisions } from '../../components/home/WaitingDecisions';
+import type { WaitingGroup } from '../../core/homeActions';
+import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
+import { reviewsOutsideConflict } from '../../core/displayState';
+import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
+import { LIMITS } from '../../core/limits';
 import { spaceTally } from '../../core/spaceTally';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { conflictPartners } from '../../core/displayState';
@@ -28,12 +34,36 @@ import { prefersReducedMotion } from '../../ui/motion';
 import type { ReadyScope } from '../shared';
 
 
-export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'wid' | 'workspaceContexts'>;
+export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'setFocusNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleReviseThought' | 'createSection' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, contradictions, currentWorkspace, data, deliverables,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, thinking,  vf, waiting, waitingOrdered, wid, workspaceContexts }: HomePageProps) {
+export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, contradictions, currentWorkspace, data, deliverables,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, setFocusNotes, setHomeAllOpen, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, thinking,  vf, waiting, waitingOrdered, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, createSection, previewTruth, openMemory, setPackTarget }: HomePageProps) {
+  const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+  // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
+  const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
+  // «منتظر تو» (decisions.md §۸۳): every waiting decision, decided here with its own buttons; nowhere else
+  const waitingDecisionsNode = (
+    <WaitingDecisions
+      objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
+      contradictions={vf.contradictions ? contradictions : undefined}
+      renderContradictions={(shown) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
+      reviews={reviewsOnly} changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
+      nodeId={waitScope.nodeId} own={waitScope.own} group={waitScope.group} onClearScope={() => setWaitScope({})}
+      onOpenObject={(o) => openContext(o)} onAcceptReview={(id) => void handleAcceptReview(id)}
+      onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft}
+      onToKnowledge={handleConvertItem} onReviseThought={handleReviseThought} onCreateSection={createSection}
+      assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
+      onPreviewTruth={previewTruth} onCompareIfApproved={() => setCompare({ mode: 'pending', scopeNodeId: waitScope.nodeId })}
+      proposals={{
+        together: (id) => { const u = togetherPlan.find((x) => x.includes(id)); return u?.filter((x) => x !== id); }, onTogether: openTogether,
+        onAccept: handleAcceptProposal, onReplace: handleReplaceWithProposal, onEdit: (o) => openContext(o), onReject: handleRejectProposal,
+        onOpenImport: () => setIsImportOpen(true), onOpenPack: () => setPackTarget({ title: currentWorkspace.name }), onOpenMemory: () => openMemory('memory'),
+      }}
+    />
+  );
+  const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
@@ -44,11 +74,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   // than «حقیقت» shows only when there is one (no «۰ تناقض»: silence is not a promise that there is none, gate 2)
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
-    // a state that is one group of «منتظر تو» lands on that group
-    { state: 'conflict' as const, count: count.conflict, label: 'تناقض', onSelect: () => openThinkingSpace(undefined, ['waiting']) },
-    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); } },
-    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); } },
-    { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace(undefined, ['idea', 'question', 'assumption', 'open_decision']) },
+    // «تناقض»، «قدیمی» و «پیشنهاد» are not counted here: each is a group of «منتظر تو» on this same page, with its count (§۸۳,
+    // one thing, one place, one name). The census keeps what lives elsewhere: truths, open thoughts, outputs
+    { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
@@ -92,8 +120,8 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                 title="اولین چیزی را که می‌دانی بنویس"
                 description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود عوض کرد.`}
                 action={(
-                  <span className="flex flex-col items-center gap-stack-md">
-                    <span className="flex flex-wrap items-center justify-center gap-inline-sm">
+                  <span className="flex flex-col items-start gap-stack-md">
+                    <span className="flex flex-wrap items-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
                       {/* the same name as the page menus' entry for the same box (one thing, one name): «چسباندن متن» promised her text would become
                           thoughts, the line above says «اول فکر می‌شود», but this box keeps a document as notes. Short lists go in «نوشتن
@@ -104,9 +132,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                       <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
                     </span>
                     {first.sections.length > 0 && (
-                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">
+                      <span className="flex flex-col items-start gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">
                         <span className="body-sm text-text-subtle">یا از یک بخش شروع کن:</span>
-                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                        <span className="flex flex-wrap gap-inline-xs">
                           {first.sections.map((s) => <Button personal key={s.id} size="sm" variant="secondary" onClick={() => requestAdd({ kind: 'thought', nodeId: s.id })}>{s.label}</Button>)}
                         </span>
                       </span>
@@ -114,9 +142,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
                     {/* the other way to a first truth: her own AI asks her what the work needs and the answer comes back as suggestions
                         (§۸۰). The ready requests of this space, named for what she gets; each opens the request filled in, all editable */}
                     {ready.length > 0 && (
-                      <span className="flex flex-col items-center gap-stack-xs" role="group" aria-label="یا از هوش مصنوعی خودت بخواه" data-testid="home-ready">
+                      <span className="flex flex-col items-start gap-stack-xs" role="group" aria-label="یا از هوش مصنوعی خودت بخواه" data-testid="home-ready">
                         <span className="body-sm text-text-subtle">یا از هوش مصنوعی خودت بخواه:</span>
-                        <span className="flex flex-wrap justify-center gap-inline-xs">
+                        <span className="flex flex-wrap gap-inline-xs">
                           {ready.map((x) => <Button key={x.id} size="sm" variant="secondary" iconStart="PackageOpen" onClick={() => setAiRequest({ scopeNodeId: '', kind: x.kind, request: readyLine(x), scopeNodeIds: x.scopeNodeIds, withChildren: true })}>{x.title}</Button>)}
                         </span>
                       </span>
@@ -129,6 +157,8 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
           {started && (
             <HomeSections
               sections={homeView}
+              waiting={waitingDecisionsNode}
+              waitingScoped={!!waitScope.nodeId}
               onAct={handleHomeAct}
               onHaveGap={(g) => setHaveGap({ ...g, nodeId: resolveNodeId(nodes, g.nodeId) })}
               onAnswerGap={(g) => { const at = { ...g, nodeId: resolveNodeId(nodes, g.nodeId) }; openContext(gapDraft(at, wid), at.nodeId); }}

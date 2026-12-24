@@ -68,6 +68,8 @@ interface Props {
   onSaveAsNotes?: () => void;
   /** jump to «فکر» when imported items wait there and the user is on another tab */
   onOpenThinking?: () => void;
+  /** where a suggestion or a draft is decided: «منتظر تو» on Home (decisions.md §۸۳) */
+  onOpenWaiting?: () => void;
   /** jump to «خروجی‌ها» when imported outputs were saved there and the user is on another tab */
   onOpenAssets?: () => void;
 }
@@ -89,7 +91,7 @@ const withoutTitleLine = (md: string, title: string) => {
 
 /** what became of an item once it was applied: kept in «فکر» / the proposals inbox, saved as an output, or set aside (nothing saved).
  *  The closing line reads this, never the wording of `done` */
-type Outcome = 'saved' | 'output' | 'skipped';
+type Outcome = 'saved' | 'output' | 'skipped' | 'waiting';
 type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited?: boolean };
 
 /**
@@ -101,7 +103,7 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
-const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenAssets }) => {
+const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
   const toast = useToast();
   // opened as «افزودن › وارد کردن»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
@@ -300,7 +302,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       const existing = objects.find((o) => o.id === tid);
       if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'دانشی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
       const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
-      if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «فکر» تأییدش کن`);
+      if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» تأییدش کن`, 'waiting');
       return ok;
     }
     const nodeId = await sectionOf(b.id, c);
@@ -308,7 +310,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     const closes = c.closes ? openThought(m.thoughtId) : undefined;
     const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(stripAbout(closes?.text ?? ''), b.title, m.rejected ?? []) : undefined;
     const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}) });
-    if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت');
+    if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت', 'waiting');
     return ok;
   };
 
@@ -350,6 +352,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   };
   const dirty = Boolean(text.trim()) && !allDone;
   const savedToThinking = allDone && blocks.some((b) => b.outcome === 'saved');
+  const savedToWaiting = allDone && blocks.some((b) => b.outcome === 'waiting');
   const savedToAssets = allDone && blocks.some((b) => b.outcome === 'output');
   const toggleDonePreview = (id: string) => setExpandedDone((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -365,7 +368,9 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       description={switchable ? undefined : 'تا تأیید نکنی چیزی ثبت نمی‌شود.'}
       footer={(
         <>
-          {savedToThinking && onOpenThinking ? (
+          {savedToWaiting && onOpenWaiting ? (
+            <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenWaiting(); }}>مرور در «خانه»</Button>
+          ) : savedToThinking && onOpenThinking ? (
             <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenThinking(); }}>مرور در «فکر»</Button>
           ) : savedToAssets && onOpenAssets ? (
             <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenAssets(); }}>دیدن خروجی‌ها</Button>
@@ -582,7 +587,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                           </div>
                         )}
                       </div>
-                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «فکر» تأیید کنی.</p>}
+                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «خانه» تأیید کنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
                         <Checkbox
                           label={`فکر «${thoughtText(m.thoughtId)}» با همین پیشنهاد بسته شود`}
