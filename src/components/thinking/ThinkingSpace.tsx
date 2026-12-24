@@ -10,7 +10,7 @@ import { createPortal } from 'react-dom';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { THOUGHT_SPACE_KINDS, notesInScope, thinkingSpace } from '../../core/thinkingSpace';
+import { THOUGHT_SPACE_KINDS, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
@@ -160,7 +160,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
   const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
   const empty = shownThoughts.length === 0 && (!showNotes || noteGroups.length === 0);
-  const nothingYet = !p.nodeId && THOUGHT_SPACE_KINDS.every((k) => !view.counts[k]) && p.notes.length === 0;
+  const nothingYet = !p.nodeId && !thoughtTotal(view.counts) && p.notes.length === 0;
   const count = (k: ThinkingFacet) => (k === 'notes' ? noteCount : view.counts[k]);
   const shownCount = shownThoughts.length + (showNotes ? noteCount : 0);
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);

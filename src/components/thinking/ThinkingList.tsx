@@ -266,9 +266,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                         {entry.kind === 'moved' && entry.details.beforeNodeId && entry.details.afterNodeId && (
                           <p className="body-sm text-text-subtle">از «{label(entry.details.beforeNodeId)}» به «{label(entry.details.afterNodeId)}»</p>
                         )}
-                        {entry.kind === 'reclassification' && entry.details.beforeKind && entry.details.afterKind && (
+                        {entry.kind === 'reclassification' && entry.details.beforeKind !== entry.details.afterKind && (
                           <p className="body-sm text-text-subtle">
-                            از {THINKING_FA[entry.details.beforeKind]} به {THINKING_FA[entry.details.afterKind]}
+                            از {thinkingLabel(entry.details.beforeKind ?? null)} به {thinkingLabel(entry.details.afterKind ?? null)}
                           </p>
                         )}
                         {entry.kind === 'created' && entry.details.sourceQuote && (

@@ -37,7 +37,7 @@ export interface SpaceView {
   /** waiting item id → how many waiting items of its sub-sections come after it (the «اول این را روشن کن» line; display order only) */
   structure: Record<string, number>;
   /** the counts of the chips: in the view's section (its whole sub-tree, the same scope as the lists), whatever kind is picked */
-  counts: Record<SpaceKind, number>;
+  counts: SpaceCounts;
 }
 
 const live = (o: ContextObject) => o.status !== 'Archived' && o.status !== 'Superseded' && !o.sample;
@@ -71,7 +71,8 @@ const dueTest = (now?: Date | string | number) => { const today = tehranDay(now 
  * counter counted the node alone and its proposals as «فکر», the page showed the sub-tree and the contradictions too).
  * Returns a counter for many sections at once (the lists are read once, not once per section).
  */
-export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => Record<SpaceKind, number> {
+export type SpaceCounts = Record<SpaceKind, number> & { /** thoughts with no kind (free writing, §۸۴): a thought like any other */ untyped: number };
+export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => SpaceCounts {
   const { objects, nodes } = input;
   const waitingAll = waitingOf(objects, input.reviews);
   const thoughtsAll = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects });
@@ -88,6 +89,7 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
       question: scoped.filter((t) => t.kind === 'question').length,
       assumption: scoped.filter((t) => t.kind === 'assumption').length,
       open_decision: scoped.filter((t) => t.kind === 'open_decision').length,
+      untyped: scoped.filter((t) => !t.kind).length,
     };
   };
 }
@@ -102,7 +104,7 @@ export function canvasWaiting(counter: ReturnType<typeof spaceCounter>): { count
 }
 /** the kinds that are a thought (not «منتظر تو»): what «N فکر باز» counts and opens */
 export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption', 'open_decision'];
-export const thoughtTotal = (c: Record<SpaceKind, number>): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], 0);
+export const thoughtTotal = (c: SpaceCounts): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], c.untyped);
 
 /** the three lists, filtered by kind and by node (a node's whole sub-tree) */
 export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): SpaceView {
@@ -136,7 +138,8 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
     contradictions: has('waiting') ? contradictionsScoped : [],
     due: has('waiting') ? thoughtsScoped.filter(isDue).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!)) : [],
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
-    thoughts: thoughtsAll.filter((t) => inScope(t) && (t.kind ? has(t.kind) : !ks) && !(isDue(t) && has('waiting'))),
+    // a thought with no kind is listed whenever the view is not narrowed to some kinds of thought (all four = no narrowing)
+    thoughts: thoughtsAll.filter((t) => inScope(t) && (t.kind ? has(t.kind) : THOUGHT_SPACE_KINDS.every(has)) && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
     counts: spaceCounter(input)(filter.nodeId, filter.own),
   };

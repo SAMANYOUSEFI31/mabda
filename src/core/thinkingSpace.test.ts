@@ -23,7 +23,7 @@ test('the thinking space: what is not truth yet, from the data that exists — s
   assert.deepEqual(v.waiting.map((w) => [w.type, w.object.id]), [['proposal', 'b'], ['review', 'c'], ['draft', 'd']], 'no archived, no sample');
   assert.deepEqual(v.thoughts.map((t) => t.kind).sort(), ['assumption', 'idea', 'question', 'question']);
   assert.deepEqual(v.due, [], 'nothing is worked on, nothing is due');
-  assert.deepEqual(v.counts, { waiting: 3, idea: 1, question: 2, assumption: 1, open_decision: 0 });
+  assert.deepEqual(v.counts, { waiting: 3, idea: 1, question: 2, assumption: 1, open_decision: 0, untyped: 0 });
   // a thought that became knowledge is not open any more
   const t = thinkingOf(notes).find((x) => x.kind === 'idea')!;
   const conv = o('h', { status: 'Proposed', source: { kind: 'note', noteId: t.noteId, lineKey: t.hash, quote: t.text, at: '' } });
@@ -51,7 +51,7 @@ test('NEW-08: the chips count what the section filter will show (not the whole s
   const objects = [o('b', { status: 'Proposed', nodeId: 'offer' }), o('c', { status: 'Proposed', nodeId: 'brand' })];
   const base = { objects, notes, nodes: DEFAULT_TREE_NODES };
   const brand = thinkingSpace(base, { nodeId: 'brand' });
-  assert.deepEqual(brand.counts, { waiting: 1, idea: 0, question: 1, assumption: 0, open_decision: 0 });
+  assert.deepEqual(brand.counts, { waiting: 1, idea: 0, question: 1, assumption: 0, open_decision: 0, untyped: 0 });
   assert.deepEqual(thinkingSpace(base, { nodeId: 'brand', kind: 'idea' }).counts, brand.counts);
   for (const k of ['waiting', 'idea', 'question', 'assumption', 'open_decision'] as const) {
     const shown = thinkingSpace(base, { nodeId: 'product', kind: k });
