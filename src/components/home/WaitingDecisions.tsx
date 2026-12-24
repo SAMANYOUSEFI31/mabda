@@ -8,7 +8,7 @@ import type { ContextChange, ContextObject, ContextRelationship, Contradiction, 
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { thinkingSpace } from '../../core/thinkingSpace';
-import { GROUP_FIRST, WAITING_GROUP_FA, openGroupOf } from '../../core/homeActions';
+import { GROUP_FIRST, WAITING_GROUPS, WAITING_GROUP_FA, openGroupOf } from '../../core/homeActions';
 import type { WaitingGroup } from '../../core/homeActions';
 import { labelOf } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
@@ -138,10 +138,12 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   ];
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
   // the open group: the one she was sent to, else the first by consequence; a new request (p.group with a new nonce) opens it again
-  const [chosen, setOpen] = useState<WaitingGroup | null | undefined>(undefined);
+  const [chosen, setOpen] = useState<WaitingGroup | undefined>(undefined);
   useEffect(() => { setOpen(undefined); setAll(false); }, [p.group, p.nodeId, p.own]);
-  const open = chosen === undefined ? openGroupOf(counts, p.group?.id) : chosen === null || counts[chosen] > 0 ? chosen : openGroupOf(counts);
+  const open = chosen && counts[chosen] > 0 ? chosen : openGroupOf(counts, chosen === undefined ? p.group?.id : undefined);
   const [all, setAll] = useState(false);
+  const shown = groups.filter((g) => g.count > 0).sort((x, y) => WAITING_GROUPS.indexOf(x.id) - WAITING_GROUPS.indexOf(y.id));
+  const current = shown.find((g) => g.id === open);
   if (count === 0 && !p.nodeId) return null;
   return (
     <section className="flex flex-col gap-stack-md" aria-labelledby="home-waiting" data-testid="waiting-decisions">
@@ -159,32 +161,30 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
         </div>
       )}
       {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
-      {/* ONE group open at a time (§۸۳): Home holds every decision now, and four long groups one under another pushed «نگه‌داری»
-          and «چه چیزی کم است» screens down. Each closed group stays a row with its name and count (nothing hidden without saying
-          so); the open one shows its first few and the rest in place, the same rule as every list on Home (GROUP_FIRST) */}
-      <div className="flex flex-col divide-y divide-border-subtle border-y border-border-subtle">
-        {groups.filter((g) => g.count > 0).map((g) => {
-          const isOpen = g.id === open;
-          return (
-            <div key={g.id} id={`waiting-${g.id}`} className="flex flex-col gap-stack-sm py-stack-sm" data-testid={`waiting-group-${g.id}`}>
-              <h3 className="m-space-0">
-                <Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={isOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={isOpen} aria-controls={`waiting-${g.id}-body`} onClick={() => { setOpen(isOpen ? null : g.id); setAll(false); }}>
-                  {`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}
-                </Button>
-              </h3>
-              {isOpen && (
-                <div id={`waiting-${g.id}-body`} className="flex flex-col gap-stack-sm">
-                  {g.note && <p className="body-sm text-text-subtle">{g.note}</p>}
-                  {g.render(all)}
-                  {g.count > GROUP_FIRST && (
-                    <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'کمتر' : `${formatNumber(g.count - GROUP_FIRST)} مورد دیگر`}</Button></div>
-                  )}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      {/* ONE group open at a time (§۸۳): Home holds every decision now, and long groups one under another pushed «نگه‌داری» and
+          «چه چیزی کم است» screens down. Every group that has something is a chip with its count in one row at the top, so the whole
+          of what waits is read at a glance before any card (a closed group under an open one was a screen away); the chosen group
+          shows its first few and the rest in place, the same rule as every list on Home (GROUP_FIRST). Pressed state, not tabs:
+          the cards are the page's content, not a panel (Gmail's categories, GitHub's notification filters) */}
+      {shown.length > 0 && (
+        <div className="flex flex-wrap gap-inline-xs" role="group" aria-label="گروه‌های منتظر تو">
+          {shown.map((g) => (
+            <Button key={g.id} size="sm" variant={g.id === open ? 'secondary' : 'ghost'} aria-pressed={g.id === open} aria-controls="waiting-body" data-testid={`waiting-group-${g.id}`} onClick={() => { setOpen(g.id); setAll(false); }}>
+              {`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}
+            </Button>
+          ))}
+        </div>
+      )}
+      {current && (
+        <div id="waiting-body" className="flex flex-col gap-stack-sm" data-group={current.id}>
+          <span id={`waiting-${current.id}`} />
+          {current.note && <p className="body-sm text-text-subtle">{current.note}</p>}
+          {current.render(all)}
+          {current.count > GROUP_FIRST && (
+            <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} aria-controls="waiting-body" onClick={() => setAll((v) => !v)}>{all ? 'کمتر' : `${formatNumber(current.count - GROUP_FIRST)} مورد دیگر`}</Button></div>
+          )}
+        </div>
+      )}
     </section>
   );
 };

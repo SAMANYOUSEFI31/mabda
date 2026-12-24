@@ -59,8 +59,8 @@ export const GROUP_FIRST = 3;
  *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
 export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts', 'due'] as const;
 export type WaitingGroup = typeof WAITING_GROUPS[number];
-/** the name of each group (a word table: the heading and its count read from here) */
-export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌هایی که وقت بازبینی‌شان رسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
+/** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
 /** the group open when she arrives: the one she was sent to if it has anything, else the first that has anything */
 export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
   if (asked && counts[asked] > 0) return asked;
