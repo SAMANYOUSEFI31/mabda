@@ -101,7 +101,7 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
   href?: string;
   onClick?: (e: React.SyntheticEvent) => void;
   selected?: boolean;
-  /** the knowledge state this card shows (edge, corner, surface change together; docs/ux/domain-patterns.md). Words still come from a badge. */
+  /** the knowledge state this card shows (edge, corner, surface change together; docs/design-system/patterns.md §۱). Words still come from a badge. */
   knowledge?: KnowledgeState;
   /** which line the nuqta is level with (layout.md «تراز»): the item's title (default), or its own text where it has no title line */
   lead?: 'headline' | 'body' | 'reading';
