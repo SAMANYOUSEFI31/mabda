@@ -1,7 +1,7 @@
 /**
  * Signing in with a phone number and a password, and signing up by oneself (docs/deploy.md → «ورود با شماره و رمز»).
  *
- * The decision and what it rejected: docs/ux/decisions.md → «ثبت‌نام و ورود».
+ * The decision and what it rejected: docs/decisions/README.md → «ثبت‌نام و ورود».
  * - One way in: the phone number first. The server says whether it has an account (sign in with the password) or not (make one).
  *   Iranian services all start from the mobile number (Snapp, Digikala, Divar); one field and «ادامه» means nobody has to pick
  *   between «ورود» and «ثبت‌نام» first, and a typo cannot silently make a second account.

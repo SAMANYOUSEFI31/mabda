@@ -116,13 +116,13 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <span className="label text-text-default">{ordinal}: {o.title}</span>
-        {/* a working assumption is a thought of «فکر», checked against the truth (decisions.md §۵۸): never shown with a truth's type */}
+        {/* a working assumption is a thought of «فکر», checked against the truth (decisions §۵۸): never shown with a truth's type */}
         <span className="flex items-center gap-inline-xs">{o.assumption ? <Badge intent="neutral" icon={false}>فرض، رویش کار می‌کنی</Badge> : <><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>}</span>
       </div>
       <span className="body-sm text-text-subtle">{o.assumption ? `در «فکر»، بخش: ${label(o.nodeId)}` : `بخش: ${label(o.nodeId)}، نسخهٔ ${formatNumber(o.version)}`}</span>
       {!restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
-          buttons share one line however long either text is (decisions.md §۴۹). Its own width at every size: the touch height already
+          buttons share one line however long either text is (decisions §۴۹). Its own width at every size: the touch height already
           meets Fitts on a phone, and full width is for a sheet's footer, not a button inside a card (research round 4: Divar, Digikala,
           GitHub, Wikipedia diff) */}
       <div className="mt-auto pt-stack-xs">

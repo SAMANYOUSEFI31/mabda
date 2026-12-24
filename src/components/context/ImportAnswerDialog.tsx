@@ -68,7 +68,7 @@ interface Props {
   onSaveAsNotes?: () => void;
   /** jump to «فکر» when imported items wait there and the user is on another tab */
   onOpenThinking?: () => void;
-  /** where a suggestion or a draft is decided: «منتظر تو» on Home (decisions.md §۸۳) */
+  /** where a suggestion or a draft is decided: «منتظر تو» on Home (decisions §۸۳) */
   onOpenWaiting?: () => void;
   /** jump to «خروجی‌ها» when imported outputs were saved there and the user is on another tab */
   onOpenAssets?: () => void;

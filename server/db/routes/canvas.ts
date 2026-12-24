@@ -106,7 +106,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     const first = note.content.split('\n').find((l) => l.trim())?.trim() ?? 'یادداشت';
     const type = (CONTEXT_TYPES as string[]).includes(String(body(req).type)) ? String(body(req).type) as ContextType : 'Fact';
-    // her own act on one note → confirmed truth at once (decisions.md §۶۴; «واگرد» = POST /objects/:id/undo-create)
+    // her own act on one note → confirmed truth at once (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create)
     const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content: note.content, nodeId: note.nodeId, source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
     res.json({ object, ...canvasBundle(s) });
   }));

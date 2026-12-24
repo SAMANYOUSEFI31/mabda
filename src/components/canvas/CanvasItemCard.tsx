@@ -136,7 +136,7 @@ interface NoteProps { item: SceneItem; selected: boolean; dimmed: boolean; lod: 
   onSelect: (id: string, additive: boolean) => void; onPointerDown: (e: React.PointerEvent, item: SceneItem) => void; onFocus: (item: SceneItem) => void; onKey: (e: React.KeyboardEvent, item: SceneItem) => void;
   onEdit: (item: SceneItem) => void; onContext?: (item: SceneItem, x: number, y: number) => void; onEditText: (text: string) => void; onSave: () => void; onCancel: () => void; onConvert: (item: SceneItem) => void; onDelete: (item: SceneItem) => void }
 
-/** a free note: it is never knowledge, and says so — «به حقیقت» makes CONFIRMED truth (her own act, decisions.md §۶۴; with «واگرد») */
+/** a free note: it is never knowledge, and says so — «به حقیقت» makes CONFIRMED truth (her own act, decisions §۶۴; with «واگرد») */
 export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
   const { item } = p;
   const style = { transform: `translate(${item.x}px, ${item.y}px)`, inlineSize: item.w, blockSize: item.h };

@@ -11,7 +11,7 @@ import { RepoError } from '../repo.ts';
 export function registerDemoRoutes(ctx: RouteContext): void {
   const { repo, clock, router, scopeOf, body, wrap, userOf } = ctx;
   router.post('/demo/reset', wrap((req, res) => {
-    // the sample is the owner's tool now that a new space starts from a template (decisions.md «فضاها و نمودار پایش»): a tester cannot build one
+    // the sample is the owner's tool now that a new space starts from a template (decisions §۶۵ب): a tester cannot build one
     if (req.mabdaUser?.role === 'tester') throw new RepoError('forbidden', 'فضای نمونه فقط برای صاحب محصول است.');
     const demo = applyDemo(repo, userOf(req), clock());
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), workspaceId: demo.id });

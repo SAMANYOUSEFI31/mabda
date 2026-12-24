@@ -4,7 +4,7 @@
  */
 
 /**
- * decisions.md §۸۳: every waiting decision (suggestion, rewrite, contradiction, «قدیمی», due assumption) is decided in ONE place,
+ * decisions §۸۳: every waiting decision (suggestion, rewrite, contradiction, «قدیمی», due assumption) is decided in ONE place,
  * Home's «منتظر تو». «فکر» holds her own thoughts only. Red = re-read the reason in §۸۳ before changing it.
  */
 import { test } from 'node:test';

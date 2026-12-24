@@ -273,7 +273,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
  * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
  * default; else the closest of the request's own thoughts it could close → offered, off by default (never another thought of the space).
  * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
- * her own «درست بود» (decisions.md §۵۸), so an answer that names one is set aside with that sentence.
+ * her own «درست بود» (decisions §۵۸), so an answer that names one is set aside with that sentence.
  */
 function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open: NonNullable<MapContext['thoughts']>, refThought: NonNullable<MapContext['thoughts']>[number] | undefined): BlockMapping {
   if (!isContextKind(block.kind)) return m;
@@ -346,7 +346,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   // the same title is not yet the same thing («تخفیف»، «قیمت»، «جلسه»، «نکته» name a kind of thing, and two of them are two things:
   // bench B4, 4 of 6 wrong). «به‌روزرسانی» is the default only where it is provable: the target is a single-valued slot of the space
   // (`slotKey`: a template's «قیمت اشتراک»). Until 1405/09/13 also «the same claim with another number» (valueClaim): not provable
-  // («۲ میلیون شد / ۳ میلیون شد» are two events), so not a default (decisions.md §۷۳). Otherwise the same title only names the
+  // («۲ میلیون شد / ۳ میلیون شد» are two events), so not a default (decisions §۷۳). Otherwise the same title only names the
   // look-alike, below, and «به‌روزرسانی» stays one choice away
   if (best && sameStatement(block.title, best.o.title) && best.o.slotKey) {
     if (best.o.status === 'Confirmed') return { ...base, action: 'update', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}عنوانش همان «${best.o.title}» است و متنش فرق دارد؛ برای همین به‌روزرسانی آن پیشنهاد شد.` };

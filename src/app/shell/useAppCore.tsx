@@ -255,7 +255,7 @@ export function useAppCore() {
   /** what «فکر» opens on: a section, and (from a count that names a kind, Home's «۳ پیشنهاد منتظر تأیید») that kind ticked in its
    *  filter, so the number she tapped is the list she lands on. A new object each time, so the same ask twice still applies */
   const [spaceKinds, setSpaceKinds] = useState<{ kinds: ThinkingFacet[]; write?: boolean } | undefined>(undefined);
-  // «منتظر تو» lives on Home (decisions.md §۸۳): a count that names it opens Home, scoped to the section it was counted in
+  // «منتظر تو» lives on Home (decisions §۸۳): a count that names it opens Home, scoped to the section it was counted in
   const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean; group?: { id: WaitingGroup; n: number } }>({});
   const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: Date.now() } }); setActiveTab('home'); };
   /** `write`: with «notes», the new note's field of that section takes the focus («افزودن ← یادداشت» of a section) */
@@ -263,7 +263,7 @@ export function useAppCore() {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
     setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], write }); setThinkingView('list'); setActiveTab('thinking');
   };
-  /** a section's notes, or every note: they live in «فکر» (decisions.md §۸۴), one way there from everywhere that shows a note */
+  /** a section's notes, or every note: they live in «فکر» (decisions §۸۴), one way there from everywhere that shows a note */
   const openNotes = (nodeId?: string, write = false) => openThinkingSpace(nodeId, ['notes'], true, write);
 
   // ── removal (docs/removal.md): archive comes back, delete for good does not ──

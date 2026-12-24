@@ -27,8 +27,8 @@ interface Props {
 export const hasDecisionOrder = (waiting: WaitingDecisions, flips: FlipFlop[]): boolean => openUnits(waiting).length + flips.length > 0;
 
 /**
- * «ترتیب تصمیم‌ها», Home's one disclosure (named for it, decisions.md §۷۹): the ORDER of what waits (what rests on what), the one
- * thing no other place shows. It is drawn as the order IS (decisions.md §۸۱): steps, first what can be decided now, then what waits
+ * «ترتیب تصمیم‌ها», Home's one disclosure (named for it, decisions §۷۹): the ORDER of what waits (what rests on what), the one
+ * thing no other place shows. It is drawn as the order IS (decisions §۸۱): steps, first what can be decided now, then what waits
  * for it, then what waits for that; a concurrent unit is one item of its step (one decision with several members), opened as one.
  * The engine computed these steps all along (planDecisions); the panel used to pour them into three buckets (ready · blocked ·
  * concurrent), so a group that waited sat beside one that did not, and «1, then 4 together, then 2 together» could not be seen.

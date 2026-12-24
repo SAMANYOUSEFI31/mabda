@@ -8,7 +8,7 @@ import { stripAbout } from '../../core/thoughtAbout';
 import { Button, DateField, Dialog, Menu, Textarea } from '../../ui';
 
 /**
- * An assumption in «فکر» (docs/ux/decisions.md §۵۸): two states and a review of three ways, none of them automatic.
+ * An assumption in «فکر» (docs/decisions §۵۸): two states and a review of three ways, none of them automatic.
  *   raw              → «رویش کار می‌کنم» (an optional review date)
  *   working          → «بازبینی»: «درست بود» (a fact in «حقیقت», with optional evidence) · «غلط بود» (closed, kept in history) ·
  *                      «هنوز زود است» (the next look when there can be new evidence)

@@ -1,5 +1,5 @@
 /**
- * «ورود یا ثبت‌نام» (server/auth/signin.ts; the decision: docs/ux/decisions.md → «ثبت‌نام و ورود»).
+ * «ورود یا ثبت‌نام» (server/auth/signin.ts; the decision: docs/decisions/README.md → «ثبت‌نام و ورود»).
  *
  * One way in, phone first (Snapp, Digikala, Divar): the number, then either the password (an account exists) or a name and a new
  * password (none yet). Nobody picks between «ورود» and «ثبت‌نام» before knowing which applies, and a mistyped number cannot quietly

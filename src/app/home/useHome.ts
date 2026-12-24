@@ -114,7 +114,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const expRows = useMemo(() => expectationRows(data?.objects ?? [], metrics, measurements, data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
     assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => labelOf(nodes, id, id),
-    // an assumption is a thought (decisions.md §۵۸): its review is the same three ways everywhere (components/thinking/AssumptionActions)
+    // an assumption is a thought (decisions §۵۸): its review is the same three ways everywhere (components/thinking/AssumptionActions)
     assumption: { onWork: handleAssumptionWork, onReview: handleReviewAssumption },
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)
     onTooEarly: async (id: string) => {

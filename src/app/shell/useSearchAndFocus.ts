@@ -29,7 +29,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [savedPackCount, setSavedPackCount] = useState(0);
   const [focusAsset, setFocusAsset] = useState<{ id: string; n: number } | null>(null);
   // UX-04: one list of unresolved contradictions for the whole app (home counter, panel, tree, table, detail, search)
-  // a working assumption of «فکر» is checked against the red lines and facts too (decisions.md §۵۸): the engines see it flagged
+  // a working assumption of «فکر» is checked against the red lines and facts too (decisions §۵۸): the engines see it flagged
   const contradictions = useMemo(() => unresolvedContradictions(withAssumptions(workspaceContexts, data?.thoughts), data?.pairJudgments ?? [], { nodes, relationships: data?.relationships ?? [] }), [workspaceContexts, data?.thoughts, data?.pairJudgments, nodes, data?.relationships]);
   // THE «قدیمی» (decisionGraph.needsReview): a changed dependency or a stored «Needs Review»; every count, list and marker reads this
   const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);

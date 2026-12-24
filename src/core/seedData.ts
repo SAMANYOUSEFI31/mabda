@@ -138,7 +138,7 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
     updatedAt: '2026-10-25T16:00:00Z',
   },
   // «زندگی من»: a personal sample (docs/ux/audience.md); every state shows once — truth, a red line, needs review, a proposal.
-  // Its assumption is a thought she works on, in «فکر» (INITIAL_ASSUMPTIONS below; decisions.md §۵۸), never a truth
+  // Its assumption is a thought she works on, in «فکر» (INITIAL_ASSUMPTIONS below; decisions §۵۸), never a truth
   {
     id: 'ctx_life_1',
     workspaceId: 'ws_course',
@@ -303,7 +303,7 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
 
 /**
  * Assumptions the first-run samples work on: thoughts of «فکر» in the state «رویش کار می‌کنم», with a review date (an assumption
- * is never a kind of truth; docs/product-scope.md → «هویت بخش‌ها», decisions.md §۵۸). Imported as thoughts (server/db/legacy.ts).
+ * is never a kind of truth; docs/product-scope.md → «هویت بخش‌ها», decisions §۵۸). Imported as thoughts (server/db/legacy.ts).
  */
 export interface SeedAssumption { id: string; workspaceId: string; nodeId: string; text: string; reviewBy?: string; createdAt: string }
 export const INITIAL_ASSUMPTIONS: SeedAssumption[] = [

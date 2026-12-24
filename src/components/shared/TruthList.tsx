@@ -10,7 +10,7 @@ import { ancestorIds, flatten, labelOf } from '../../core/nodeTree';
 import { Checkbox, Icon, TextField, cx, formatNumber } from '../../ui';
 
 /**
- * Choosing pieces of knowledge (not a section): ONE shape everywhere (decisions.md §۷۸, «انتخابگرها»).
+ * Choosing pieces of knowledge (not a section): ONE shape everywhere (decisions §۷۸, «انتخابگرها»).
  * - Role decides the shape. Choosing a SECTION is choosing a scope that its sub-sections inherit, so it is a tree (NodePicker, the
  *   request's «دربارهٔ کجا؟»). Choosing a TRUTH is finding a thing: the search finds it by name, and when she does not remember
  *   the name she finds it by where it lives, so the list is grouped by section, in the tree's order, each group headed by its

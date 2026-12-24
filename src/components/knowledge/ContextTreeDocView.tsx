@@ -30,7 +30,7 @@ import { defaultReach, kindWord } from '../../core/kinds';
 import { reachOf } from '../../core/effectiveContext';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
- *  sub-tree (a closed «زیربخش‌ها» card) — docs/ux/roots.md ر۷ */
+ *  sub-tree (a closed «زیربخش‌ها» card) — docs/decisions/roots.md ر۷ */
 export interface SectionCounts { thoughts: number; waiting: number }
 
 interface ContextTreeDocViewProps {
@@ -68,7 +68,7 @@ interface ContextTreeDocViewProps {
   /** `own`: «فقط همین بخش» (a section's own counter); default the whole sub-tree */
   onOpenThinking: (nodeId: string, kinds?: SpaceKind[], own?: boolean) => void;
   onNewThought: (nodeId: string) => void;
-  /** a section's notes, in «فکر» (decisions.md §۸۴); `write`: its new note's field takes the focus */
+  /** a section's notes, in «فکر» (decisions §۸۴); `write`: its new note's field takes the focus */
   onOpenNotes: (nodeId: string, write?: boolean) => void;
   /** grey examples (starter / template): displayed, never part of knowledge */
   samples: ContextObject[];
@@ -135,7 +135,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
-    // an observation is what happened ON A DAY: the day is part of what it says (decisions.md §۸۳)
+    // an observation is what happened ON A DAY: the day is part of what it says (decisions §۸۳)
     if (obj.type === 'Observation' && obj.observedOn) notes.push(<MarginNote key="o">{`دیده شد ${formatJalaliDate(obj.observedOn)}`}</MarginNote>);
     if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
@@ -175,7 +175,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
     const open = props.openCount(node.id);
-    // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions.md §۵۸)
+    // the truth: approved knowledge only (an assumption is never here: it lives in «فکر», decisions §۵۸)
     // what holds here now: the truth, and truth that needs a look (stale) — it is still what the tools see until it is reviewed
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
     const invite = established.length === 0 && kids.length === 0;
@@ -188,7 +188,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <div className="mb-section-head__title flex flex-wrap items-baseline gap-x-inline-sm">
             <span className="label tabular-nums text-text-subtlest">{path}</span>
             {/* the title opens its section, at every width, and is the ONLY way there: a «رفتن به بخش» button beside it (and a «⋯» row
-                on a phone) said the same thing twice on one line, to the eye and to a screen reader (decisions.md §۷۲). The section's
+                on a phone) said the same thing twice on one line, to the eye and to a screen reader (decisions §۷۲). The section's
                 own page, and an empty branch, are where «افزودن زیربخش» is a visible step. A real button in the heading, so the
                 heading stays the section's name and the jump target */}
             <h3 id={`node-${node.id}`} tabIndex={-1} className="doc-anchor title-3 text-text-default">
@@ -202,7 +202,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {/* one main action; everything else is under «⋯». On a phone even that one folds into «⋯» beside the title: it repeated
                 under every section (34 times in the full sample), two rows of the same buttons per section (root-cause audit, blind
                 spot 4: a step that is the same on every item and used now and then belongs once, in the item's «⋯») */}
-            {/* a scoped add: it says WHAT it adds (this list is truth) and opens locked to it, on this section (docs/ux/decisions.md §۲) */}
+            {/* a scoped add: it says WHAT it adds (this list is truth) and opens locked to it, on this section (docs/decisions §۲) */}
             {/* the section the page is about (focused) shows its main add on a phone too: its head is there ONCE, so the action is not
                 repeated per section (the reason it folds into «⋯» in the long tree) — one rule: a role's main action is visible once */}
             <span className={cx('mb-section-head__wide', focused && 'mb-section-head__wide--page')}>
@@ -391,7 +391,7 @@ const OUTLINE_FROM = 4;
 const nodeAnchor = (id: string) => `node-${id}`;
 
 /**
- * «فهرست» and the scrubber over the structure (decisions.md §۵۱, §۵۲, §۵۳ ۶): pinned under the page bar at every width, whenever the
+ * «فهرست» and the scrubber over the structure (decisions §۵۱, §۵۲, §۵۳ ۶): pinned under the page bar at every width, whenever the
  * whole tree is on the page (not focused into one section). Three answers to «where am I»:
  * - «اکنون» names the section being read at ANY depth, as its path from the main sections: «محصول و خدمت › اشتراک ماهانه › ارسال».
  *   A name alone did not say which branch it belonged to.

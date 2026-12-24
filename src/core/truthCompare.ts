@@ -76,7 +76,7 @@ export function truthAt(input: { objects: ContextObject[]; changes: ContextChang
 }
 
 /** why a piece of knowledge is NOT truth at a moment though it existed then: archived, or its «معتبر تا» had passed. A permanently
- *  deleted item is absent from `objects` (nothing to rebuild), so «حذف» is never a reason this engine can prove (decisions.md §۷۴) */
+ *  deleted item is absent from `objects` (nothing to rebuild), so «حذف» is never a reason this engine can prove (decisions §۷۴) */
 export type OutReason = 'archived' | 'expired';
 export function outReasons(input: { objects: ContextObject[]; changes: ContextChange[] }, at: Date | string | number): Map<string, OutReason> {
   const atMs = ms(at);

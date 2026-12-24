@@ -234,7 +234,7 @@ export interface Kpis {
 }
 
 /**
- * How each measure is computed, in words the owner reads beside the number (decisions.md §۵۴ ۱۶): a measure she cannot check is a
+ * How each measure is computed, in words the owner reads beside the number (decisions §۵۴ ۱۶): a measure she cannot check is a
  * number she cannot decide by. One entry per summary field; activity.test.ts fails when a measure has no definition.
  */
 const fa = (n: number) => String(n).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);

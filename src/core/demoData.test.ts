@@ -201,7 +201,7 @@ test('thinking: marked note lines give open questions / decisions / ideas / assu
   const by = (k: string) => items.filter((i) => i.kind === k);
   assert.deepEqual(items.filter((i) => i.noteId === 'dnote_7').map((i) => i.kind), ['question', 'open_decision', 'idea', 'assumption'], 'the line with [فرض] in the middle is not a marker');
   assert.ok(by('question').length >= 2 && by('open_decision').length >= 1 && by('idea').length >= 1);
-  assert.deepEqual(items.filter((i) => convertedTo(i, d.objects)).map((i) => i.text), [], 'an assumption is never converted into knowledge: it stays a thought (decisions.md §۵۸)');
+  assert.deepEqual(items.filter((i) => convertedTo(i, d.objects)).map((i) => i.text), [], 'an assumption is never converted into knowledge: it stays a thought (decisions §۵۸)');
   assert.ok(d.notes.some((n) => canSplit(n.content)), 'a note with several ## headings suggests «تبدیل به بخش»');
 });
 

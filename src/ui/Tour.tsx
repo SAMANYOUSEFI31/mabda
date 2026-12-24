@@ -5,7 +5,7 @@ import { formatNumber } from './format.ts';
 import { UI_WORDS } from './privacy.tsx';
 
 /**
- * A short guided walk over the real interface (decisions.md §۴۸): a spotlight on one control, one or two sentences beside it,
+ * A short guided walk over the real interface (decisions §۴۸): a spotlight on one control, one or two sentences beside it,
  * «بعدی» / «قبلی» / «بستن». Never more than a handful of steps, always skippable (Esc, «بستن»), shown once per device and again
  * on request from the account menu. The interface must stand without it: every step names something that is already labelled
  * on screen, the walk only says what it is FOR.

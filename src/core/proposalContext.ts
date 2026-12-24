@@ -5,7 +5,7 @@
  *    i.e. it ACTS (algorithm gate 3), so nothing guessed may set it. Until 1405/09/13 «the same claim with another amount» set it too
  *    (valueClaim: «اجارهٔ دفتر ماهی ۱۸ میلیون» → «… ۲۲ میلیون»); B10 round 5 showed that the same sentence with a new number is not
  *    the same thing renewed («کرایه ۲ میلیون شد / ۳ میلیون شد»: two events; «شاید ۱۰٪ / شاید ۲۰٪»: two options), and the word lists
- *    that held it were exceptions (decisions.md §۷۳). Such a proposal is now `sameTitle`: replacing stays one explicit tap.
+ *    that held it were exceptions (decisions §۷۳). Such a proposal is now `sameTitle`: replacing stays one explicit tap.
  *  • `sameTitle`: a live object in the same node, of the same type, with the same title that is NOT provably the same thing («تخفیف»،
  *    «جلسه» name a kind of thing; bench B4: same title = same thing was 4 of 6 wrong). Said in a neutral line; replacing it stays her
  *    explicit choice, never the default (algorithm gates 3 and 5, 2026-12-02)
@@ -40,7 +40,7 @@ export function proposalContext(proposal: ContextObject, objects: ContextObject[
 /**
  * The PROVABLE contradictions a proposal brings: the rule engine's pairs (one number said two ways, a sentence said and denied, a
  * red line), from the same list «تناقض‌ها» shows. A model's verdict is not proof, so it is not said here. Shown on the card, where
- * the proposal is approved (decisions.md §۷۱); having none is never said as «no contradiction» (gate 2).
+ * the proposal is approved (decisions §۷۱); having none is never said as «no contradiction» (gate 2).
  */
 export function proposalConflicts(proposal: Pick<ContextObject, 'id'>, contradictions: readonly Contradiction[]): Array<{ other: ContextObject; reason: string }> {
   return contradictions

@@ -35,7 +35,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
-  // when shown), so the number is what the page it opens lists. TWO scopes, by what the number sits on (docs/ux/roots.md ر۷):
+  // when shown), so the number is what the page it opens lists. TWO scopes, by what the number sits on (docs/decisions/roots.md ر۷):
   //   - a section's own row (its sub-sections are open right below it, with their own rows): the section ALONE, and it opens «فکر»
   //     on «فقط همین بخش». Counting the sub-tree there said «۸» above a child's «۷» (15 on screen for 8) beside «یادداشت‌ها (۱)», which
   //     counts the section alone;
@@ -80,7 +80,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
                 ];
   return (
         <div className="space-y-stack-lg">
-          {/* the page frame every page shares (decisions.md §۵۳ ۹; only «نمای کلی», a canvas, takes the whole main area); the four views are one choice, all visible (patterns.md «نماها»);
+          {/* the page frame every page shares (decisions §۵۳ ۹; only «نمای کلی», a canvas, takes the whole main area); the four views are one choice, all visible (patterns.md «نماها»);
               the page's occasional tasks under «⋯», at the end of the title's row on a phone (PageHead) */}
           <div className="mb-page-frame"><PageHead
             title="مبنا" context={currentWorkspace.name}

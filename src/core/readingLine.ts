@@ -1,5 +1,5 @@
 /**
- * Which section is «اکنون» on a long page (decisions.md §۵۲, revised §۵۳ ۵). One rule for «سند» and «ساختار», at every width.
+ * Which section is «اکنون» on a long page (decisions §۵۲, revised §۵۳ ۵). One rule for «سند» and «ساختار», at every width.
  *
  * The reading line sits a QUARTER of the way down the readable part of the window (the window minus the bars pinned at the top).
  * That is where the eye is after a scroll: the heading of what she is reading has just entered the upper quarter; the line right

@@ -34,7 +34,7 @@ export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focus
     : undefined;
   return (
         <div className="space-y-stack-lg">
-          {/* the page frame every page shares (decisions.md §۵۳ ۹): the header spans the frame like Home's; the list keeps the 680px
+          {/* the page frame every page shares (decisions §۵۳ ۹): the header spans the frame like Home's; the list keeps the 680px
               reading column (§۵۱) with the filters in the margin beside it. Only the canvas takes the whole main area; the header stays
               in the frame in both views so «فهرست / بوم» does not move under the pointer */}
           <div className="mb-page-frame"><PageHead

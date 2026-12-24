@@ -4,7 +4,7 @@
  * Goal: protect one shared server (its disk, and what the platform pays for non-generative models) so one person
  * cannot crowd out the others. These are NOT a plan: they are the same for everyone, carry no price and never ask
  * anyone to upgrade. The subscription model was removed (user decision, 2026-11-16); its economics are an open
- * question in docs/later.md. Every number is an assumption [فرض] until real use calibrates it; change them here only.
+ * question in docs/decisions/later.md. Every number is an assumption [فرض] until real use calibrates it; change them here only.
  * Check: `limits.test.ts` (readers follow the config, messages name the cap and a way out that is not a purchase).
  */
 import { formatNumber } from '../ui/format';

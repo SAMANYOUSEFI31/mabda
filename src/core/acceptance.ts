@@ -1,6 +1,6 @@
 /**
  * What an acceptance reaches: how many outputs were built from a piece of knowledge, and the sentence that closes «هنوز درست است» /
- * «تأیید» with it. Pure. (It lived in the weekly review, removed in decisions.md §۷۴; the sentence is said wherever she accepts.)
+ * «تأیید» with it. Pure. (It lived in the weekly review, removed in decisions §۷۴; the sentence is said wherever she accepts.)
  */
 
 import type { GeneratedDeliverable } from '../types';

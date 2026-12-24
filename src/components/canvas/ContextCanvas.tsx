@@ -159,7 +159,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
   // «docked» takes its own column; «floating» hovers over the canvas so the canvas does not resize; «closed» hides it
-  // below 1280 a docked column leaves the stage ~1.5 columns wide (docs/ux/decisions.md §۴۵د): start closed there; selecting still
+  // below 1280 a docked column leaves the stage ~1.5 columns wide (docs/decisions §۴۵د): start closed there; selecting still
   // lights up what is connected, and «جزئیات» (or I) docks the column. A floating panel was tried: it covered the selected card
   const [inspectorMode, setInspectorMode] = useState<'docked' | 'floating' | 'closed'>(() => (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 1279px)').matches ? 'closed' : 'docked'));
   const inspectorOpen = inspectorMode !== 'closed';
@@ -906,7 +906,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const rotateHint = compact && isPortrait && !rotateSeen && scene.width > scene.height * 1.2;
   const dismissRotateHint = () => { setRotateSeen(true); try { localStorage.setItem('mabda.canvas.rotateHint', '1'); } catch { /* the hint simply comes back */ } };
   // desktop, not full screen: the board reaches from where it starts to the bottom of the window, so the page itself never
-  // scrolls up and down and a long «جزئیات» scrolls inside its own column (one scroll per region; decisions.md §۴۵)
+  // scrolls up and down and a long «جزئیات» scrolls inside its own column (one scroll per region; decisions §۴۵)
   useLayoutEffect(() => {
     if (fullscreen) { setFitH(null); return; }
     let raf = 0;
@@ -964,7 +964,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </span>
   );
   const moreItems: MenuItem[] = [
-          // grouped like a well-made menu (decisions.md §۳۲): an unnamed first group of what is made here, then named groups
+          // grouped like a well-made menu (decisions §۳۲): an unnamed first group of what is made here, then named groups
           // for arranging and for files, and help last; zoom joins on a phone, where its buttons are not in the bar
           ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
           { divider: true, heading: 'چیدمان' },
@@ -1058,7 +1058,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {!isMobile && <span className="caption whitespace-nowrap px-inset-xs tabular-nums text-text-subtle" data-testid="canvas-zoom-label">{overviewFar ? 'نمای دور، همهٔ بخش‌ها' : `${lod === 'far' ? 'نمای دور' : lod === 'mid' ? 'نمای متوسط' : 'نمای نزدیک'}، ${formatNumber(Math.round(view.k * 100))}٪`}</span>}
       </span>
       <IconButton id="canvas-fs" icon={fullscreen ? 'Minimize2' : 'Maximize'} label={fullscreen ? 'خروج از تمام‌صفحه (ESC)' : 'تمام‌صفحه (F)'} aria-pressed={fullscreen} onClick={() => setFullscreen((v) => !v)} />
-      {/* the canvas's own add, in its own kind, only in full screen (decisions.md §۱۸, re-decided in §۲۸): there the layer covers the
+      {/* the canvas's own add, in its own kind, only in full screen (decisions §۱۸, re-decided in §۲۸): there the layer covers the
           sidebar's «افزودن» and the phone bar; in the normal view that one is beside it, and two adds side by side ask «which one?».
           A free note (double-click where it should go, or «⋯») is the canvas's own scratch, so it is not the first thing offered */}
       {fullscreen && <Button size="sm" variant="secondary" iconStart="Plus" onClick={addHere}>{addLabel}</Button>}

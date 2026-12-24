@@ -19,7 +19,7 @@ export function registerBootstrapRoutes(ctx: RouteContext): void {
       // is dropped with it (importLegacy reads only what belongs to the spaces it is given)
       if (fresh && legacy?.workspaces) legacy.workspaces = legacy.workspaces.filter((w) => !w.isDemo);
       const hasLegacy = !!legacy?.workspaces?.length;
-      // an invited tester (decisions.md §۳۷، §۴۸، decisions.md «فضاها و نمودار پایش») starts with nothing written by anyone else: no space at all, and the first-run
+      // an invited tester (decisions §۳۷، §۴۸، decisions §۶۵ب) starts with nothing written by anyone else: no space at all, and the first-run
       // screen asks what their own space is for and which template it starts from (a sample beside it taught what a template now
       // shows). The local install and the owner keep the old seed, which the screenshots and the audits are written against
       imported = importLegacy(repo, userOf(req), hasLegacy ? legacy! : fresh ? { workspaces: [] } : seedPayload(userOf(req)), hasLegacy ? 'localStorage' : fresh ? 'fresh' : 'seed');

@@ -110,7 +110,7 @@ export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پا
 export type IncludeReason = 'constraint' | 'global_decision' | 'global_principle' | 'rank' | 'small' | 'manual' | 'changed';
 export type ExcludeReason = 'removed' | 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
 
-/** a principle guides, a red line binds (decisions.md §۸۳): the other tool may set one aside, but must say so and why */
+/** a principle guides, a red line binds (decisions §۸۳): the other tool may set one aside, but must say so and why */
 const PRINCIPLE_RULE = 'این‌ها اصل‌اند: راهنمای ترجیح، نه قاعدهٔ الزامی. تا جایی که می‌شود به آن‌ها پایبند بمان؛ اگر جایی کنارشان گذاشتی، صریح بگو کدام و چرا.';
 
 export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
@@ -363,7 +363,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const rejected = rejectedOptions(inc);
   const order = (list: ContextObject[]) => [...list].sort((a, b) => path(a.nodeId).localeCompare(path(b.nodeId)) || a.id.localeCompare(b.id));
   // what each document rests on, but only among the documents that are here: the reader (the other tool, and she in the preview)
-  // sees why two items belong together; nothing outside the pack is named, so no unrelated text comes in (decisions.md §۴۹)
+  // sees why two items belong together; nothing outside the pack is named, so no unrelated text comes in (decisions §۴۹)
   const here = new Map(inc.map((o) => [o.id, o]));
   const restsOn = (o: ContextObject) => rels.filter((r) => r.type === 'depends_on' && r.sourceId === o.id && here.has(r.targetId)).map((r) => refOf(here.get(r.targetId)!));
   // an exception («در این بخش اعمال نشود»): when the rule it sets aside is in the pack too (a scope over several sections), the

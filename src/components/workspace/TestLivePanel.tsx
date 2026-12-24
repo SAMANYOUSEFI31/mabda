@@ -1,5 +1,5 @@
 /**
- * The owner's live panel for the user test (decisions.md §۵۴ ۱۶): what the testers are doing now, the measures with HOW each is
+ * The owner's live panel for the user test (decisions §۵۴ ۱۶): what the testers are doing now, the measures with HOW each is
  * computed, and the raw record, filterable and downloadable. Owner only: it lives inside «افراد آزمون», and every call behind it
  * answers 404 to anyone else (server/auth/owner.ts).
  *

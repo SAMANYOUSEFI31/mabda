@@ -194,7 +194,7 @@ test('needsReview: a dependency reached through others carries the shortest path
   assert.equal(reviewReason(r.get('B')!, t), '«قیمت» عوض شده است، و این به آن تکیه دارد.');
 });
 
-test('needsReview: an observation records a day, so a change in what it rests on does not make it stale (decisions.md §۸۳)', () => {
+test('needsReview: an observation records a day, so a change in what it rests on does not make it stale (decisions §۸۳)', () => {
   const objects = [obj('A'), obj('O', { type: 'Observation', observedOn: '2026-01-10' }), obj('B')];
   const rels = [dep('O', 'A'), dep('B', 'O')];
   const r = needsReview(objects, rels, [chg('A', 'edited', '2026-02-01T00:00:00Z', { content: 'new' })]);

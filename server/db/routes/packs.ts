@@ -59,7 +59,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
       thoughtIds,
       facets: Array.isArray(b.facets) ? b.facets.filter((x): x is string => typeof x === 'string' && !!x.trim()).slice(0, 20) : undefined,
     }, clock());
-    // the line is optional (decisions.md §۲۴): without it the record is named by where it is about, like a saved pack is
+    // the line is optional (decisions §۲۴): without it the record is named by where it is about, like a saved pack is
     const scopeIds = Array.isArray(b.scopeNodeIds) ? b.scopeNodeIds.filter((x): x is string => typeof x === 'string').slice(0, 40) : typeof b.scopeNodeId === 'string' && b.scopeNodeId ? [b.scopeNodeId] : [];
     const where = scopeIds.length ? scopeIds.map((id) => repo.listNodes(s).find((n) => n.id === id)?.label ?? '').filter(Boolean).join('، ').slice(0, 60) : `کل ${ws.name}`;
     // what was asked, kept with the record so «درخواست دوباره» opens the same request (kind, line, sections), not an empty one

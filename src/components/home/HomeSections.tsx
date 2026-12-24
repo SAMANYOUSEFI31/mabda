@@ -21,7 +21,7 @@ type Gap = Sections['missing'][number];
 
 interface Props {
   sections: Sections;
-  /** «منتظر تو»: the decisions themselves, decided in place (WaitingDecisions; decisions.md §۸۳) */
+  /** «منتظر تو»: the decisions themselves, decided in place (WaitingDecisions; decisions §۸۳) */
   waiting?: React.ReactNode;
   /** opened on one section's waiting items: draw the decisions even when that section has none (its empty state says so) */
   waitingScoped?: boolean;
@@ -127,7 +127,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const host = useRef<HTMLDivElement>(null);
   const beside = useBeside(host);
   // each block of the margin under a hairline rule (a sidebar's rule in print): the eye finds where one ends and the next begins
-  // without a heading louder than the text it sits beside; the rows inside keep no lines of their own (decisions.md §۴۹)
+  // without a heading louder than the text it sits beside; the rows inside keep no lines of their own (decisions §۴۹)
   const margin = (
     <div className="mb-home-margin__blocks">
       <div className="mb-home-margin__block"><StateTally rows={tally} /></div>
@@ -214,7 +214,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
     </MarginList>
     {/* narrow: the margin comes BEFORE the toggle, so the disclosure is the last thing on the page and what it opens starts right
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
-        under content she had not asked for (decisions.md §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
+        under content she had not asked for (decisions §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     {hasMore && toggle}
     {hasMore && more}

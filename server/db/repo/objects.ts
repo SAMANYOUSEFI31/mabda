@@ -136,7 +136,7 @@ export const objectsMethods = {
 
   /** `opts.reviewedAssumption`: the fact an assumption became with «درست بود» (reviewAssumption) — Confirmed by her review, it keeps
    *  «از فرض آمد» (source.thoughtId) and the caller resolves the thought.
-   *  `opts.byHand`: her own explicit act on ONE thought («به حقیقت», decisions.md §۶۴) — it becomes Confirmed truth at once (with
+   *  `opts.byHand`: her own explicit act on ONE thought («به حقیقت», decisions §۶۴) — it becomes Confirmed truth at once (with
    *  «واگرد»). Anything else made from a thought (bulk input, an AI answer, the plain objects API) stays a suggestion. */
   createObject(this: Repo, s: Scope, input: ObjectInput & { id?: string }, meta?: ChangeMeta, opts: { reviewedAssumption?: boolean; byHand?: boolean } = {}): ContextObject {
     this.assertWorkspace(s);
@@ -332,7 +332,7 @@ export const objectsMethods = {
   },
 
   /**
-   * The loop closed (decisions.md §۸۳): her answer to «نتیجه چه شد؟», in her own words, kept as an «مشاهده» of today in the
+   * The loop closed (decisions §۸۳): her answer to «نتیجه چه شد؟», in her own words, kept as an «مشاهده» of today in the
    * decision's section, tied to the decision (`derived_from`: the observation came out of it). Only on her pick, never a guess.
    */
   outcomeObservation(this: Repo, s: Scope, decisionId: string, text: string, meta?: ChangeMeta): ContextObject {

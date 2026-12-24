@@ -165,7 +165,7 @@ export function movedNodeTree(nodes: TreeNode[], id: string, parentId: string, i
 
 /**
  * the indent before a section's name in a native picker (<select> cannot pad its options): two em-spaces per level and one dash,
- * so each level steps in by the same, clearly visible amount; a dash per level («— — ») read as one flat column (decisions.md §۳۵)
+ * so each level steps in by the same, clearly visible amount; a dash per level («— — ») read as one flat column (decisions §۳۵)
  */
 /** what a history line says for a section that no longer exists (never its raw id) */
 export const DELETED_SECTION = 'بخش حذف‌شده';
@@ -215,7 +215,7 @@ export function defaultTransferTarget(nodes: TreeNode[], id: string): string | u
 }
 
 /**
- * The level a person thinks in (decisions.md §۵۳ ۷). A tree with ONE root that has children (the work tree «کسب‌وکار») is a wrapper:
+ * The level a person thinks in (decisions §۵۳ ۷). A tree with ONE root that has children (the work tree «کسب‌وکار») is a wrapper:
  * its children are the main sections. With several roots (the personal tree) the roots are. One rule for every place that shows
  * «the main sections»: the sidebar under «حقیقت», the document's tabs, the structure's «فهرست» and scrubber, the overview's rows.
  * Before, the outline and the overview counted from the wrapper, so in a one-root space the scrubber had 3 parts and did not show

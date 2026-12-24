@@ -13,7 +13,7 @@ export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 
 export { THINKING_FA };
 
 export function promotionTypesForThought(kind: ThinkingKind | null): ContextType[] {
-  // an assumption reaches «حقیقت» one way only: its review «درست بود» (docs/ux/decisions.md §۵۸), never a plain proposal
+  // an assumption reaches «حقیقت» one way only: its review «درست بود» (docs/decisions §۵۸), never a plain proposal
   if (kind === 'assumption') return [];
   if (kind === 'open_decision') return ['Decision'];
   return [...KIND_ORDER];
@@ -27,7 +27,7 @@ export function promotionTypesForThought(kind: ThinkingKind | null): ContextType
 export function guessThoughtKind(text: string): ThinkingKind | null {
   const lines = text.trim().split('\n').filter((l) => l.trim());
   // only «؟» is read (a closed, provable sign); anything else has NO kind until she gives it one: calling every line an «ایده»
-  // claimed what she never said («مشتری گفت قیمت بالاست» is not an idea; decisions.md §۸۴, ق۲)
+  // claimed what she never said («مشتری گفت قیمت بالاست» is not an idea; decisions §۸۴, ق۲)
   return lines.length && (isQuestionLine(lines[0]) || isQuestionLine(lines[lines.length - 1])) ? 'question' : null;
 }
 
@@ -51,7 +51,7 @@ export function composeThought(text: string, kind: ThinkingKind | null): string 
 }
 
 /**
- * The target meaning is chosen explicitly. A raw assumption is suggested as a plain fact; one she works on reaches «حقیقت» only by its review (decisions.md §۵۸).
+ * The target meaning is chosen explicitly. A raw assumption is suggested as a plain fact; one she works on reaches «حقیقت» only by its review (decisions §۵۸).
  * Always PROPOSED, with the stable Thought identity and its original Material reference.
  */
 export function thoughtToDraft(item: NoteThinkingItem, workspaceId: string, now: string, type: ContextType): ContextDraft {

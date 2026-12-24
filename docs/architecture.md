@@ -29,7 +29,7 @@
 | **دانش (Context Object)** | Fact / Observation / Decision / Principle / Constraint (واقعیت، مشاهده، تصمیم، اصل، خط قرمز؛ نام‌ها و رفتار هر نوع در `src/core/kinds.ts`) با وضعیت و نسخه | `src/core/contextEngine.ts`، `contextStatus.ts`؛ repo «context objects» | `context_objects`، `context_object_versions` |
 | **خروجی (Deliverable)** | چیزی که از Context ساخته شده؛ نسخهٔ Contextهای مصرف‌شده را نگه می‌دارد | `src/core/impactEngine.ts`؛ repo «JSON collections» | `deliverables` |
 
-**Truth موجودیت نیست:** دانش با وضعیت `Confirmed` است. فرض دانش نیست: یک فکر است (`docs/ux/decisions.md` §۵۸). **Proposed نوع تازه‌ای نیست:** دانش تأییدنشده است. (`docs/spine.md → قرارداد Thinking`)
+**Truth موجودیت نیست:** دانش با وضعیت `Confirmed` است. فرض دانش نیست: یک فکر است (`docs/decisions` §۵۸). **Proposed نوع تازه‌ای نیست:** دانش تأییدنشده است. (`docs/spine.md → قرارداد Thinking`)
 
 ## ۳. معناها (روی بنیادی‌ها می‌نشینند)
 
@@ -50,7 +50,7 @@
 | --- | --- | --- |
 | تاریخچه و تغییر | هر تغییر یک رکورد با قبل/بعد و دلیل (دلیل فقط برای آدم‌ها) | `repo.recordChange`، `changeLog.ts`، `versionHistory.ts` |
 | بازنگری | متن/نوع فکر عوض می‌شود، همان شناسه | `repo.reviseThought`، `reclassifyThought` |
-| ارتقا (فکر ← پیشنهاد) | فقط `Proposed` می‌سازد، هرگز Truth | `repo.createObject` با `source.thoughtId`، `resolveThought` |
+| ارتقا (فکر ← مبنا) | کار صریح خود کاربر `Confirmed` با «واگرد» می‌سازد؛ گزینهٔ تصمیم باز، ورودی گروهی، ابزار و API فقط `Proposed` (`decisions` §۶۴) | `repo.createObject` با `source.thoughtId`، `resolveThought` |
 | بازبینی فرض | «درست بود» (واقعیت تأییدشده با «از فرض آمد»)، «غلط بود» (بسته)، «هنوز زود است» (تاریخ تازه)؛ هیچ‌کدام خودکار نیست | `repo.reviewAssumption`، `repo.setAssumptionWork` |
 | نمای موتورها از فرض | فرضِ در دست کار، با همان شناسه، واقعیتی با پرچم `assumption` برای بسته، درخواست، تناقض و Replay؛ یک نما برای همه | `assumptions.ts` (`assumptionAsContext`، `withAssumptions`)، `repo.engineObjects` |
 | تأیید | تغییر صریح وضعیت توسط کاربر | `repo.updateObject`، `src/core/contextStatus.ts` |
@@ -61,7 +61,7 @@
 | ساخت Context | بسته و درخواست برای AI: دامنه + «چه آمد / چه نیامد» | `contextPack.ts`، `packScope.ts`، `scopeExplain.ts`، `server/db/packs.ts`، `aiContext.ts` |
 | نگاشت ورودی | پاسخ بیرونی ← مقصد درست، فقط با نشانهٔ صریح و قاعده | `answerParser.ts`، `answerMapping.ts`، `knowledgeBatch.ts`، `thoughtBatch.ts`، `batchLines.ts` |
 | گسترهٔ تضاد و کمبود | Gap، Readiness، تناقض | `contextEngine.ts`، `contradictionCandidates.ts`، `pairBlocking.ts`، `judgePolicy.ts` |
-| مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions.md` §۷۴) | `truthCompare.ts`، `changeDigest.ts` |
+| مقایسه | حقیقت در دو لحظه، «اگر تأیید کنم» (بازبینی هفتگی حذف شد، `decisions` §۷۴) | `truthCompare.ts`، `changeDigest.ts` |
 
 ## ۵. قابلیت‌ها (به اسم کار)
 
@@ -95,7 +95,7 @@
 
 **چرا:** تصمیم قبلی محصول «کف پایین» است؛ کاربر نباید پیش از شروع بپرسد «در کدام حالت هستم؟». هر حالتِ جدا یعنی یک رابط دیگر برای آموختن و یک مسیر دیگر برای نگه‌داشتن. چیز بنیادی تازه هم نمی‌سازد (آزمون جنس).
 
-**لایهٔ «تجربهٔ ویژه» نداریم:** آنچه پیش‌تر با این نام فکر می‌شد همان کاربرد است و با آن ادغام شد؛ اگر روزی چیزی از آن کم آمد، با «آزمون جنس» در `docs/later.md` می‌آید.
+**لایهٔ «تجربهٔ ویژه» نداریم:** آنچه پیش‌تر با این نام فکر می‌شد همان کاربرد است و با آن ادغام شد؛ اگر روزی چیزی از آن کم آمد، با «آزمون جنس» در `docs/decisions/later.md` می‌آید.
 
 ## ۸. محورهای کناری
 
@@ -106,7 +106,7 @@
 کد: `server/intelligence/`. قراردادش:
 - **فقط می‌خواند، و فقط از راه «پیشنهاد ← تأیید» می‌نویسد.** هیچ پیشنهادی حقیقت، رابطه یا ساختار نمی‌سازد؛ بی‌لمس کاربر اعمال نمی‌شود. تنها جاهایی که این لایه می‌نویسد جدول‌های خودش است: `intelligence_embeddings`، `intelligence_suggestions`، `intelligence_reactions` (migration 25).
 - **موتورهای قطعی از آن خبر ندارند** (Gap، Readiness، تناقض، اثر، `effectiveFor`، `decisionGraph`)؛ جهت وابستگی فقط از لایهٔ هوش به `src/core` است (مثلاً BM25). بدون کلید (`LIARA_BASE_URL` و `LIARA_API_KEY`) خاموش است و محصول دقیقاً مثل قبل کار می‌کند؛ هیچ مسیر یا رابطی هنوز آن را صدا نمی‌زند.
-- AI مولد و گفتگویی فعلاً در محصول نیست (`docs/later.md`)؛ این لایه فقط مدل‌های **غیرمولد** دارد. AI مدیریت‌شده **فریز** است و این لایه به آن وصل نیست (مدل اشتراک و اعتبار حذف شد).
+- AI مولد و گفتگویی فعلاً در محصول نیست (`docs/decisions/later.md`)؛ این لایه فقط مدل‌های **غیرمولد** دارد. AI مدیریت‌شده **فریز** است و این لایه به آن وصل نیست (مدل اشتراک و اعتبار حذف شد).
 
 **ترکیب** (هر چهار تنظیم‌محورند: داده، نه کد):
 
@@ -132,13 +132,13 @@
 
 ## ۹. تفاوت‌ها با پیشنهاد اولیه (کد و spine مقدم)
 
-1. **فکر دو لایه دارد:** `thinkingMarkers.ts` خط‌ها را می‌خواند، ولی هویت فکر در **جدول `thoughts`** است و رابط از آن می‌خواند (`data.thoughts`). خط یادداشت «لنگر» است نه خود فکر. تا پیش از این کار، **فهرست فکر** هنوز از خط‌های یادداشت می‌خواند (به `ThinkingSpace` پروپ `thoughts` داده نمی‌شد، پس شناسهٔ فکر در آن فهرست نبود و فکرِ یادداشتِ حذف‌شده ناپدید می‌شد)؛ حالا از `thoughts` می‌خواند. **هنوز از خط‌ها می‌خوانند:** سینی «تازه‌ها» در بوم فکر (`canvasScene.ts`) و شمارندهٔ هر بخش؛ باید به همین جدول وصل شوند (`docs/later.md`).
+1. **فکر دو لایه دارد:** `thinkingMarkers.ts` خط‌ها را می‌خواند، ولی هویت فکر در **جدول `thoughts`** است و رابط از آن می‌خواند (`data.thoughts`). خط یادداشت «لنگر» است نه خود فکر. تا پیش از این کار، **فهرست فکر** هنوز از خط‌های یادداشت می‌خواند (به `ThinkingSpace` پروپ `thoughts` داده نمی‌شد، پس شناسهٔ فکر در آن فهرست نبود و فکرِ یادداشتِ حذف‌شده ناپدید می‌شد)؛ حالا از `thoughts` می‌خواند. **هنوز از خط‌ها می‌خوانند:** سینی «تازه‌ها» در بوم فکر (`canvasScene.ts`) و شمارندهٔ هر بخش؛ باید به همین جدول وصل شوند (`docs/decisions/later.md`).
 2. **«پاسخ واردشده» ماده‌ای با هویت نیست:** فقط یک `source` روی دانش پیشنهادی و (برای بستهٔ خروجی) `context_packs` است. اگر روزی باید دوباره بازبینی شود، باید به‌عنوان Material بنیادی تصمیم‌گیری شود.
 3. **«گزینه» جدول ندارد:** خطوط زیر یک تصمیم باز در یادداشت‌اند.
 4. **Truth و Proposed جدول یا نوع ندارند:** وضعیت‌اند.
 5. **«ارتقا» یک سازوکار است نه موجودیت:** `createObject` + `resolveThought`.
 6. **«پنج خانوادهٔ product-inspiration» در آن سند نیست:** آن‌جا پنج محصول‌اند (بالا).
-7. **پایش** (جدول‌های `metrics`، `measurements`) سازوکاری روی حقیقت است، نه مفهوم جدا: یک شاخص می‌تواند به «واقعیتی» که پایش می‌کند اشاره کند (`metrics.object_id`، مهاجرت ۳۲) و آهنگ تازه شدن داشته باشد (`cadence`). عدد نسخهٔ حقیقت نیست و خروجی را قدیمی نمی‌کند؛ عدد پیشنهادی تا تأیید واقعیت نیست (`docs/product-scope.md`، `docs/ux/decisions.md` §۴۲).
+7. **پایش** (جدول‌های `metrics`، `measurements`) سازوکاری روی حقیقت است، نه مفهوم جدا: یک شاخص می‌تواند به «واقعیتی» که پایش می‌کند اشاره کند (`metrics.object_id`، مهاجرت ۳۲) و آهنگ تازه شدن داشته باشد (`cadence`). عدد نسخهٔ حقیقت نیست و خروجی را قدیمی نمی‌کند؛ عدد پیشنهادی تا تأیید واقعیت نیست (`docs/product-scope.md`، `docs/decisions` §۴۲).
 8. **نمودارِ «لایه‌ها و ستون‌ها» (بوم)** نمایش است، نه جنس: `swimlane.ts`، `lineage.ts` فقط صحنه می‌سازند.
 
 ## ۱۰. آزمون جنس (برای ایدهٔ تازه)
@@ -154,7 +154,7 @@
 7. **فنی و نامرئی برای کاربر است؟** ← **زیرساخت**.
 8. **با مدل کار می‌کند؟** ← **لایهٔ هوش**: فقط پیشنهاد، هرگز نوشتن مستقیم.
 
-نمونه‌ها: **پروژه** = کاربرد (یک بخش + دانش‌های آماده). **«پشتیبانی می‌کند»** = رابطه (معنا؛ یک ردیف رابطه یا `depends_on`، نه جدول). **بسته** = خروجی. **`lineHash`** = زیرساخت. **«فکر دربارهٔ قیمت»** = بنیادی (فکر) + معنا («دربارهٔ»). **«اگر تأیید کنم»** = قابلیت از سازوکار مقایسه. **دستیار پیشنهاد نوع** = لایهٔ هوش. **«رویش کار می‌کنم» روی فرض** = معنا (حالتی روی فکر: `working_since`، `review_by`)، نه بنیادی تازه؛ «فرض» نوعی از فکر است، پس جدول جدا ندارد (§۵۸ در `decisions.md`).
+نمونه‌ها: **پروژه** = کاربرد (یک بخش + دانش‌های آماده). **«پشتیبانی می‌کند»** = رابطه (معنا؛ یک ردیف رابطه یا `depends_on`، نه جدول). **بسته** = خروجی. **`lineHash`** = زیرساخت. **«فکر دربارهٔ قیمت»** = بنیادی (فکر) + معنا («دربارهٔ»). **«اگر تأیید کنم»** = قابلیت از سازوکار مقایسه. **دستیار پیشنهاد نوع** = لایهٔ هوش. **«رویش کار می‌کنم» روی فرض** = معنا (حالتی روی فکر: `working_since`، `review_by`)، نه بنیادی تازه؛ «فرض» نوعی از فکر است، پس جدول جدا ندارد (`decisions` §۵۸).
 
 ## ۱۱. نقشهٔ پوشه‌ها (اجراشده — «۰ب»: تقسیم بدون تغییر رفتار)
 
@@ -183,7 +183,7 @@
 | `packs.ts` | بستهٔ Context ثبت‌شده و بستهٔ ذخیره‌شده |
 | `templates.ts` | قالب‌های خود کاربر |
 | `metrics.ts` | پایش: شاخص (با `object_id`، `cadence`) و عددها |
-| `usage.ts` / `state.ts` | شمارنده‌ها؛ وضعیت کل فضا، نشان بازبینی هفتگی و واردسازی قدیمی |
+| `usage.ts` / `state.ts` | شمارنده‌ها؛ وضعیت کل فضا، نشان قدیمی بازبینی هفتگی و واردسازی قدیمی |
 
 **تراکنش‌های چنددامنه‌ای** (هنوز یک تراکنش؛ ببین هر کدام به چه چیزی دست می‌زند):
 
@@ -202,7 +202,7 @@
 | `saveWorkspace`، `resetWorkspaceData` (workspaces) | Workspace + بخش‌های شروع |
 
 ### `server/db/routes/` (قبلاً یک فایل ۸۹۰ خطی)
-`routes.ts` (۷۲ خط) فقط `makeRouteContext(deps)` را می‌سازد و `registerXRoutes(ctx)` هر حوزه را **به همان ترتیب قبلی** روی **یک** Router ثبت می‌کند (Express به ترتیب تطبیق می‌دهد، پس ترتیب بخشی از قرارداد است). `routes.manifest.test.ts` فهرست (متد، مسیر، middleware، ترتیب) ۱۱۰ مسیر + middleware خطا را با `routes.manifest.json` مقایسه می‌کند؛ پیش از تقسیم از کد اصلی ثبت شد و پس از آن عوض نشد.
+`routes.ts` (۷۲ خط) فقط `makeRouteContext(deps)` را می‌سازد و تابع ثبت هر حوزه را **به همان ترتیب قبلی** روی **یک** Router ثبت می‌کند (Express به ترتیب تطبیق می‌دهد، پس ترتیب بخشی از قرارداد است). `routes.manifest.test.ts` فهرست (متد، مسیر، middleware، ترتیب) ۱۱۰ مسیر + middleware خطا را با `routes.manifest.json` مقایسه می‌کند؛ پیش از تقسیم از کد اصلی ثبت شد و پس از آن عوض نشد.
 
 `context.ts` (کمکی‌های مشترک: `stale`، `today`، …) · `bootstrap.ts` · `demo.ts` · `nodes.ts` · `archive.ts` · `account.ts` · `objects.ts` · `canvas.ts` (بوم و رابطه‌ها) · `notes-thoughts.ts` · `metrics.ts` · `outputs.ts` (Asset، دفتر، گفتگو، spec) · `judgments.ts` · `memory.ts` · `threads.ts` · `contradictions.ts` · `starters.ts` · `saved-packs.ts` · `packs.ts` · `usage.ts` · `files.ts`.
 
@@ -242,18 +242,20 @@
 ### `src/components/` (قبلاً ۷۵ فایل در یک پوشه)
 **انتخاب: `src/components/<حوزه>/`، نه `src/app/<حوزه>/components`.** دلیل: `src/app` «سیم‌کشی» است (هوک، صفحه، دیالوگ‌ها) و `src/components` «رابط» است؛ جزءها از هوک خبر ندارند و فقط props می‌گیرند. با پوشهٔ جدا این مرز دیده می‌شود، و `language.test` و `noFixedNodes.test` هر دو را می‌گردند. حوزه‌ها همان‌های `src/app` هستند. **نام و export هیچ جزئی عوض نشد؛ فقط مسیر.**
 
-| پوشه | جزءها |
+فهرست فایل‌ها این‌جا نمی‌آید، چون خود پوشه آن را می‌گوید؛ جدول می‌گوید چه چیزی جایش کجاست.
+
+| پوشه | چه چیزی جایش این‌جاست |
 | --- | --- |
-| `shared/` | `AiNotices`، `BeforeAfter`، `BlockView`، `ClosedSection`، `MentionTextarea`، `Removal` (بیش از یک حوزه استفاده می‌کند) |
-| `shell/` | `AppNavigation`، `CommandPalette`، `TopStatusBar` |
-| `home/` | `HomeTodo`، `DueItems`، `AttentionPanel`، `WeeklyReviewDialog`، `InheritNoticeList` |
-| `knowledge/` | جزئیات، جدول، سند، تاریخچهٔ نسخه، تغییرات، ورود گروهی و حافظه، بایگانی، مقایسهٔ منبع، گزینه‌های تصمیم، خواننده و اثر بخش، صندوق پیشنهاد، تناقض، Coach، موتور Gap، منشأ، تأثیر، انتخابگر رابطه |
-| `thinking/` | `ThinkingSpace`، `ThinkingList`، `ThoughtDialog`، `NodeNotes`، `NoteLines`، `AboutPicker` |
-| `structure/` | `NodeDialogs`، `QuickStartDialog`، `SectionTemplatesDialog` |
-| `context/` | `ContextPackDialog`، `AiRequestDialog`، `ImportAnswerDialog`، `SavedPacksDialog`، `ScopeExplain`، `NodeThreadPanel` (`SmartChat` حذف شد، ۱۴۰۵/۰۹/۱۱: هیچ‌جا وارد نمی‌شد) |
-| `outputs/` | `AssetLibrary`، `WorkstreamStudio`، `SpecEditorModal`، `SpecLibraryDialog`، `ContextReplayCard` |
-| `canvas/` | `ContextCanvas` و اجزایش (لبه، بازرس، کارت، نقشهٔ کوچک، لایهٔ نمای کلی، اتصال)، `usePanZoom` |
-| `metrics/`، `files/`، `workspace/` | `Monitor` (فیلدها و پنل پایش)، `MetricChart`، `MetricQuickEntry`؛ `FilesPanel`؛ حساب، مصرف و دفتر |
+| `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
+| `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
+| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، نگه‌داری، جای خالی، ترتیب تصمیم‌ها |
+| `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
+| `thinking/` | فکر، یادداشت و فرض |
+| `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |
+| `context/` | بستهٔ دانش، درخواست برای ابزار دیگر، وارد کردن پاسخ |
+| `outputs/` | خروجی‌ها، مبنایشان و جریان‌های کار |
+| `canvas/` | بوم و اتصال |
+| `metrics/`، `files/`، `workspace/` | پایش؛ فایل‌ها؛ حساب، افراد، مصرف و دادهٔ آزمون |
 
 هشدار «import دوگانه»ی `AccountModal` (هم lazy هم static) با جدا کردن ثابت `WIPE_WORDS` در `workspace/wipeWords.ts` رفع شد.
 
@@ -325,7 +327,7 @@
 | بخش | `node` (`TreeNode`) | `section` در نام‌های رابط |
 | درخواست برای ابزار دیگر | `aiRequest` | `pack` (`SavedPacksDialog`، «بسته‌های دانش») |
 | نوار چسبان | `data-sticky` («app» یا «secondary»)، `--sticky-top`، `--sticky-secondary`، `--fixed-bottom-inset` | `data-pin`، `--pin-*` (عوض شد؛ «pin» در محصول یعنی سنجاق کردن) |
-| جلوگیری از کلیکِ ضربهٔ بستن | `preventClickThrough()` | `swallowClick` (عوض شد) |
+| جلوگیری از کلیکِ ضربهٔ بستن | `preventClickThrough()` | یک تابع محلی قدیمی (عوض شد) |
 
 ### طبقه‌بندی اصلاحات ممیزی ۱۴۰۵/۰۹/۱۳
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The showcase workspace on a REAL server + temp SQLite: one click builds it, a second click resets it to the same state, and
- * every view of docs/case-study.md has content. Counts come from the API, states are read from the page.
+ * every view of docs/archive/case-study.md has content. Counts come from the API, states are read from the page.
  * Screenshots → docs/screens/casestudy-*.png (1280) and casestudy-m-*.png (390).
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-casestudy.mjs
  */
@@ -69,7 +69,7 @@ try {
     await shot('1-home');
 
     step(`[${width}] contradictions panel`);
-    // contradictions and proposals wait in «فکر» (one thing, one place; decisions.md §۷۰), not on Home
+    // contradictions and proposals wait in «فکر» (one thing, one place; decisions §۷۰), not on Home
     await nav('فکر', 'فکر');
     await page.getByRole('heading', { name: /تناقض/ }).first().waitFor();
     assert.ok((await page.getByText(/قیمت اشتراک ماهانه/).count()) >= 2);
@@ -80,7 +80,7 @@ try {
     await page.getByText(/دلیل پیشنهاد/).first().waitFor();
     await page.getByText(/^منبع: /).first().waitFor();
 
-    // (the weekly review was removed, decisions.md §۷۴: each of its steps has its own place on Home and in «فکر»)
+    // (the weekly review was removed, decisions §۷۴: each of its steps has its own place on Home and in «فکر»)
     await nav('خانه', 'خانه');
 
     step(`[${width}] map, board, history`);

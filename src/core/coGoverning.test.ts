@@ -18,7 +18,7 @@ const NODES: TreeNode[] = [
 ];
 const NOW = new Date('2026-11-15T09:00:00Z');
 const o = (id: string, p: Partial<ContextObject>): ContextObject => ({ id, workspaceId: 'w', type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'تخفیف', content: '', nodeId: 'shop', version: 1, createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z', ...p });
-// a red line: since 1405/09/13 only a red line is set against another item (decisions.md §۷۳)
+// a red line: since 1405/09/13 only a red line is set against another item (decisions §۷۳)
 const noDiscount = (p: Partial<ContextObject> = {}) => o('nd', { type: 'Constraint', content: 'تخفیف نداریم', ...p });
 const discount = (p: Partial<ContextObject> = {}) => o('d', { content: '۲۰٪ تخفیف داریم', ...p });
 const keys = (cs: Array<{ itemA: ContextObject; itemB: ContextObject }>) => cs.map((c) => pairKey(c.itemA.id, c.itemB.id));
