@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { thinkingSpace } from '../../core/thinkingSpace';
+import { GROUP_FIRST, WAITING_GROUP_FA, openGroupOf } from '../../core/homeActions';
+import type { WaitingGroup } from '../../core/homeActions';
 import { labelOf } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -38,6 +40,8 @@ export interface WaitingDecisionsProps {
   nodeId?: string;
   own?: boolean;
   onClearScope?: () => void;
+  /** the group she was sent to (a count that names one); `n` makes the same request open it again */
+  group?: { id: WaitingGroup; n: number };
   onOpenObject: (o: ContextObject) => void;
   onAcceptReview?: (id: string) => void;
   onApproveDraft: (id: string) => Promise<unknown>;
@@ -81,6 +85,63 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     ...(p.onPreviewTruth ? [{ label: 'نمای کلی حقیقت', icon: 'Workflow' as const, onSelect: p.onPreviewTruth }] : []),
     ...(p.onCompareIfApproved ? [{ label: 'فهرست تغییرها', icon: 'GitCompareArrows' as const, onSelect: p.onCompareIfApproved }] : []),
   ];
+  const firstOf = <T,>(xs: T[], all: boolean) => (all ? xs : xs.slice(0, GROUP_FIRST));
+  // a contradiction is ONE thing to decide however many pairs it holds (contradictionGroups): the first few groups, with all their pairs
+  const conflictGroups = contradictionGroups(view.contradictions);
+  const conflictsOf = (all: boolean) => { const keep = new Set(firstOf(conflictGroups, all).flatMap((g) => g.members.map((o) => o.id))); return view.contradictions.filter((c) => keep.has(c.itemA.id) || keep.has(c.itemB.id)); };
+  const draftCard = (o: ContextObject) => (
+    <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
+      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
+      {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
+      {o.draft!.title && o.draft!.title !== o.title && (
+        <div className="flex flex-col gap-stack-xs">
+          <span className="label-sm text-text-subtle">تغییر عنوان</span>
+          <BeforeAfter before={o.title} after={o.draft!.title} />
+        </div>
+      )}
+      <BeforeAfter before={o.content} after={o.draft!.content} />
+      {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
+      <div className="flex flex-wrap gap-inline-sm">
+        <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o.id)}>جایگزینی</Button>
+        {/* the same three, in the same order, as every waiting proposal: decide, change, refuse (§۳۸) */}
+        <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
+        <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد کردن</Button>
+      </div>
+    </Card>
+  );
+  const reviewCard = (o: ContextObject) => (
+    <li key={o.id}>
+      <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
+        <span className="headline text-text-default">{o.title}</span>
+        <span className="body line-clamp-3 whitespace-pre-wrap text-text-default">{o.content}</span>
+        {p.reviews?.get(o.id)
+          ? <ReviewEvidence need={p.reviews.get(o.id)!} objects={p.allObjects ?? p.objects} changes={p.changes ?? []} titleOf={(id) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id} />
+          : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
+        {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
+        <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+        <div className="flex flex-wrap gap-inline-sm">
+          {p.proposals.together?.(o.id) && p.proposals.onTogether
+            ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>
+            : p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
+          <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
+        </div>
+      </Card>
+    </li>
+  );
+  const groups: Array<{ id: WaitingGroup; count: number; note?: string; render: (all: boolean) => React.ReactNode }> = [
+    { id: 'contradictions', count: conflictGroups.length, render: (all) => p.renderContradictions?.(conflictsOf(all)) },
+    { id: 'due', count: view.due.length, render: (all) => <ThinkingList items={firstOf(view.due, all)} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
+    { id: 'drafts', count: drafts.length, note: 'متن تازه برای حقیقتی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.', render: (all) => firstOf(drafts, all).map(draftCard) },
+    { id: 'proposals', count: proposalsHere.length, note: 'تا تأییدشان نکنی، حقیقت نمی‌شوند و در هیچ خروجی به کار نمی‌روند.', render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
+    // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions.md §۸۲)
+    { id: 'reviews', count: reviews.length, note: 'چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.', render: (all) => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{firstOf(reviews, all).map(reviewCard)}</ul> },
+  ];
+  const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
+  // the open group: the one she was sent to, else the first by consequence; a new request (p.group with a new nonce) opens it again
+  const [chosen, setOpen] = useState<WaitingGroup | null | undefined>(undefined);
+  useEffect(() => { setOpen(undefined); setAll(false); }, [p.group, p.nodeId, p.own]);
+  const open = chosen === undefined ? openGroupOf(counts, p.group?.id) : chosen === null || counts[chosen] > 0 ? chosen : openGroupOf(counts);
+  const [all, setAll] = useState(false);
   if (count === 0 && !p.nodeId) return null;
   return (
     <section className="flex flex-col gap-stack-md" aria-labelledby="home-waiting" data-testid="waiting-decisions">
@@ -98,72 +159,32 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
         </div>
       )}
       {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
-      {/* two truths that do not agree come first: until one is chosen, whatever is approved next may rest on the wrong one */}
-      {view.contradictions.length > 0 && p.renderContradictions?.(view.contradictions)}
-      {view.due.length > 0 && (
-        <div className="flex flex-col gap-stack-xs" id="waiting-due">
-          <h3 className="headline text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده ({formatNumber(view.due.length)})</h3>
-          <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview />
-        </div>
-      )}
-      {drafts.length > 0 && (
-        <div className="flex flex-col gap-stack-xs" id="waiting-drafts">
-          <h3 className="headline text-text-default">تغییرها ({formatNumber(drafts.length)})</h3>
-          <p className="body-sm text-text-subtle">متن تازه برای حقیقتی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.</p>
-        </div>
-      )}
-      {drafts.map((o) => (
-        <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
-          <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
-          {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
-          {o.draft!.title && o.draft!.title !== o.title && (
-            <div className="flex flex-col gap-stack-xs">
-              <span className="label-sm text-text-subtle">تغییر عنوان</span>
-              <BeforeAfter before={o.title} after={o.draft!.title} />
-            </div>
-          )}
-          <BeforeAfter before={o.content} after={o.draft!.content} />
-          {o.draft!.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{o.draft!.reason}</p>}
-          <div className="flex flex-wrap gap-inline-sm">
-            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onApproveDraft(o.id)}>جایگزینی</Button>
-            {/* the same three, in the same order, as every waiting proposal: decide, change, refuse (§۳۸) */}
-            <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
-            <Button size="sm" variant="ghost" iconStart="X" onClick={() => void p.onRejectDraft(o.id)}>رد کردن</Button>
-          </div>
-        </Card>
-      ))}
-      {proposalsHere.length > 0 && <div id="waiting-proposals"><ProposalInbox {...p.proposals} objects={proposalsHere} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested hints={proposalHints} /></div>}
-      {/* the two groups that both show a before/after say in one line whose text changed: «تغییرها» a new text for THIS truth,
-          «قدیمی‌ها» something it rests on (decisions.md §۸۲) */}
-      {reviews.length > 0 && (
-        <div className="flex flex-col gap-stack-xs">
-          <h3 id="waiting-reviews" className="headline text-text-default">قدیمی‌ها ({formatNumber(reviews.length)})</h3>
-          <p className="body-sm text-text-subtle">چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.</p>
-        </div>
-      )}
-      {reviews.length > 0 && (
-        <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">
-          {reviews.map((o) => (
-            <li key={o.id}>
-              <Card padding="md" knowledge="stale" className="flex flex-col gap-stack-xs">
-                <span className="headline text-text-default">{o.title}</span>
-                <span className="body line-clamp-3 whitespace-pre-wrap text-text-default">{o.content}</span>
-                {p.reviews?.get(o.id)
-                  ? <ReviewEvidence need={p.reviews.get(o.id)!} objects={p.allObjects ?? p.objects} changes={p.changes ?? []} titleOf={(id) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id} />
-                  : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
-                {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
-                <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
-                <div className="flex flex-wrap gap-inline-sm">
-                  {p.proposals.together?.(o.id) && p.proposals.onTogether
-                    ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>
-                    : p.onAcceptReview && <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.onAcceptReview!(o.id)}>هنوز درست است</Button>}
-                  <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => p.onOpenObject(o)}>ویرایش</Button>
+      {/* ONE group open at a time (§۸۳): Home holds every decision now, and four long groups one under another pushed «نگه‌داری»
+          and «چه چیزی کم است» screens down. Each closed group stays a row with its name and count (nothing hidden without saying
+          so); the open one shows its first few and the rest in place, the same rule as every list on Home (GROUP_FIRST) */}
+      <div className="flex flex-col divide-y divide-border-subtle border-y border-border-subtle">
+        {groups.filter((g) => g.count > 0).map((g) => {
+          const isOpen = g.id === open;
+          return (
+            <div key={g.id} id={`waiting-${g.id}`} className="flex flex-col gap-stack-sm py-stack-sm" data-testid={`waiting-group-${g.id}`}>
+              <h3 className="m-space-0">
+                <Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={isOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={isOpen} aria-controls={`waiting-${g.id}-body`} onClick={() => { setOpen(isOpen ? null : g.id); setAll(false); }}>
+                  {`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}
+                </Button>
+              </h3>
+              {isOpen && (
+                <div id={`waiting-${g.id}-body`} className="flex flex-col gap-stack-sm">
+                  {g.note && <p className="body-sm text-text-subtle">{g.note}</p>}
+                  {g.render(all)}
+                  {g.count > GROUP_FIRST && (
+                    <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll((v) => !v)}>{all ? 'کمتر' : `${formatNumber(g.count - GROUP_FIRST)} مورد دیگر`}</Button></div>
+                  )}
                 </div>
-              </Card>
-            </li>
-          ))}
-        </ul>
-      )}
+              )}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 };

@@ -17,6 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useToast } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
 import { errText } from '../shared';
+import type { WaitingGroup } from '../../core/homeActions';
 import type { SpaceKind } from '../../core/thinkingSpace';
 
 export type AppCoreScope = ReturnType<typeof useAppCore>;
@@ -255,8 +256,8 @@ export function useAppCore() {
    *  filter, so the number she tapped is the list she lands on. A new object each time, so the same ask twice still applies */
   const [spaceKinds, setSpaceKinds] = useState<{ kinds: SpaceKind[] } | undefined>(undefined);
   // «منتظر تو» lives on Home (decisions.md §۸۳): a count that names it opens Home, scoped to the section it was counted in
-  const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean }>({});
-  const openWaiting = (nodeId?: string, own = false) => { setWaitScope({ nodeId, own }); setActiveTab('home'); };
+  const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean; group?: { id: WaitingGroup; n: number } }>({});
+  const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: Date.now() } }); setActiveTab('home'); };
   const openThinkingSpace = (nodeId?: string, kinds?: SpaceKind[], own = false) => {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
     setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [] }); setThinkingView('list'); setActiveTab('thinking');

@@ -25,6 +25,8 @@ interface Props {
   check?: { busy: boolean; onCheck: () => void; used: number | null; cap: number };
   /** one group of «منتظر تو» in «فکر»: a sub-heading like its neighbours («تغییرها»، «قدیمی‌ها»), not a panel of its own */
   nested?: boolean;
+  /** inside a group that already names it with its full count (Home's «منتظر تو», §۸۳): no heading of its own */
+  bare?: boolean;
 }
 
 /**
@@ -41,7 +43,7 @@ const CheckBar: React.FC<{ check: NonNullable<Props['check']> }> = ({ check }) =
   </div>
 );
 
-export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check, nested }) => {
+export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onKeep, onSeparate, check, nested, bare }) => {
   if (contradictions.length === 0) {
     return check ? <Card padding="lg" id="contradictions" aria-label="تناقض‌ها"><CheckBar check={check} /></Card> : null;
   }
@@ -56,7 +58,7 @@ export const ContradictionPanel: React.FC<Props> = ({ contradictions, nodes, onK
   if (nested) {
     return (
       <div id="contradictions" className="flex flex-col gap-stack-md" role="group" aria-label="تناقض‌ها">
-        <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(groups.length)})</h3>
+        {!bare && <h3 className="headline text-text-default">تناقض‌ها ({formatNumber(groups.length)})</h3>}
         {check && <CheckBar check={check} />}
         {items}
       </div>

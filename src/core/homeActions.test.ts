@@ -200,3 +200,24 @@ test('a single review keeps its own sentence; one marked by hand gives its reaso
   assert.match(ex.upkeep[0].text, /اعتبار «قیمت تابستان» گذشته است/);
 });
 
+
+test('«منتظر تو» opens one group: the one she was sent to when it has items, else the first by consequence (§۸۳)', async () => {
+  const { openGroupOf } = await import('./homeActions');
+  const z = { contradictions: 0, due: 0, drafts: 0, proposals: 0, reviews: 0 };
+  assert.equal(openGroupOf(z), undefined);
+  assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }), 'reviews');
+  assert.equal(openGroupOf({ ...z, proposals: 9 }), 'proposals');
+  assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }, 'proposals'), 'proposals');
+  assert.equal(openGroupOf({ ...z, proposals: 9 }, 'reviews'), 'proposals', 'an empty group asked for opens the first that has items');
+  assert.equal(openGroupOf({ ...z, contradictions: 1, proposals: 9 }), 'contradictions');
+});
+
+test('the groups of «منتظر تو» follow the same consequence scores as the rest of Home (one order, §۸۳)', async () => {
+  const { WAITING_GROUPS } = await import('./homeActions');
+  const kindOf = { contradictions: 'contradiction', reviews: 'review', proposals: 'proposals', drafts: 'drafts', due: 'due-assumptions' } as const;
+  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueAssumptions: 1 } as HomeInput);
+  const all = [...r.top, ...r.rest];
+  const score = (k: string) => all.find((a) => a.kind === k)!.score;
+  const scores = WAITING_GROUPS.map((g) => score(kindOf[g]));
+  assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+});

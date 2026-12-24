@@ -52,6 +52,20 @@ export interface HomeInput {
 }
 
 export const HOME_TOP = 3;
+/** every list on Home opens with its first few, the rest one tap away IN PLACE (nothing hidden without its count): one rule for
+ *  «نگه‌داری», «چه چیزی کم است» and each group of «منتظر تو» (decisions.md §۸۳) */
+export const GROUP_FIRST = 3;
+/** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, proposal 62,
+ *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
+export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts', 'due'] as const;
+export type WaitingGroup = typeof WAITING_GROUPS[number];
+/** the name of each group (a word table: the heading and its count read from here) */
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌هایی که وقت بازبینی‌شان رسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
+/** the group open when she arrives: the one she was sent to if it has anything, else the first that has anything */
+export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
+  if (asked && counts[asked] > 0) return asked;
+  return WAITING_GROUPS.find((g) => counts[g] > 0);
+}
 const RECENT_DAYS = 30;
 const q = (t: string) => `«${t}»`;
 const fa = (n: number) => formatNumber(n);

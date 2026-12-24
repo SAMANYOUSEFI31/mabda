@@ -17,6 +17,7 @@ import { compareRangeFor } from '../../core/truthCompare';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useMemo, useState } from 'react';
 import { WaitingDecisions } from '../../components/home/WaitingDecisions';
+import type { WaitingGroup } from '../../core/homeActions';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
 import { reviewsOutsideConflict } from '../../core/displayState';
 import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
@@ -47,9 +48,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
     <WaitingDecisions
       objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
       contradictions={vf.contradictions ? contradictions : undefined}
-      renderContradictions={(shown) => <ContradictionPanel nested contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
+      renderContradictions={(shown) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
       reviews={reviewsOnly} changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
-      nodeId={waitScope.nodeId} own={waitScope.own} onClearScope={() => setWaitScope({})}
+      nodeId={waitScope.nodeId} own={waitScope.own} group={waitScope.group} onClearScope={() => setWaitScope({})}
       onOpenObject={(o) => openContext(o)} onAcceptReview={(id) => void handleAcceptReview(id)}
       onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft}
       onToKnowledge={handleConvertItem} onReviseThought={handleReviseThought} onCreateSection={createSection}
@@ -62,7 +63,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
       }}
     />
   );
-  const toWaiting = (id?: string) => { setWaitScope({}); revealWhenThere(id ?? 'home-waiting'); };
+  const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
@@ -74,9 +75,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   const stateRows = [
     { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
     // a state that is one group of «منتظر تو» lands on that group
-    { state: 'conflict' as const, count: count.conflict, label: 'تناقض', onSelect: () => toWaiting() },
-    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => toWaiting('waiting-reviews') },
-    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => toWaiting('waiting-proposals') },
+    { state: 'conflict' as const, count: count.conflict, label: 'تناقض', onSelect: () => toWaiting('contradictions') },
+    { state: 'stale' as const, count: count.stale, label: 'قدیمی', onSelect: () => toWaiting('reviews') },
+    { state: 'proposed' as const, count: count.proposed, label: 'پیشنهاد منتظر تأیید', onSelect: () => toWaiting('proposals') },
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];

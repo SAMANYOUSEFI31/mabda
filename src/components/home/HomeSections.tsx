@@ -5,6 +5,7 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownPlain } from '../../core/markdownPlain';
+import { GROUP_FIRST } from '../../core/homeActions';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
@@ -14,7 +15,7 @@ import { previewLine } from '../../core/knowledgeGuess';
 // their nuqta instead (below), so their entries here are only the fallbacks a type needs
 const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
-const FIRST = 3;
+const FIRST = GROUP_FIRST;
 
 type Gap = Sections['missing'][number];
 

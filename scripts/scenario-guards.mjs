@@ -637,6 +637,10 @@ try {
   {
     const { ctx, page } = await open(1280); await sample(page);
     await nav(page, 'خانه'); // §۸۳: suggestions are decided on Home
+    // one group of «منتظر تو» is open at a time (§۸۳): open the suggestions
+    await page.locator('[data-testid=waiting-group-proposals] button[aria-expanded=false]').first().click({ timeout: 1500 }).catch(() => {});
+    // and all of them: with the first few shown, the next one takes the place of the one that leaves and the count would not move
+    await page.locator('[data-testid=waiting-group-proposals] button', { hasText: 'مورد دیگر' }).first().click({ timeout: 1500 }).catch(() => {});
     await guard('[1280] «تأیید» shows on the press; when the server refuses, the item is back and the reason is shown', async () => {
       const approve = page.locator('main button', { hasText: /^تأیید$/ });
       const before = await approve.count();
