@@ -799,6 +799,37 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('promise: an untyped paragraph from «وارد کردن متن» is saved as a thought with no kind and is listed in «فکر»', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      const text = `بند بی‌نوع نگهبان ${Date.now()} که فقط یک جمله است`;
+      await page.getByRole('button', { name: 'افزودن' }).first().click();
+      const dialog = page.getByRole('dialog').first();
+      await dialog.waitFor();
+      await dialog.locator('[role=radio]').filter({ hasText: /^وارد کردن$/ }).first().click();
+      const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
+      await box.waitFor(); await box.fill(text);
+      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
+      const kind = page.getByRole('dialog').getByLabel('چیست؟').first();
+      await kind.waitFor();
+      assert.equal(await kind.inputValue(), 'thought', 'an untyped paragraph claims no kind («فکر (بدون نوع)»), not «ایده»');
+      await page.getByRole('dialog').getByRole('button', { name: /^(ثبت |فرستادن به فکر)/ }).first().click();
+      await page.getByRole('dialog').getByText('به «فکر» رفت').first().waitFor();
+      await page.keyboard.press('Escape'); await settled(page);
+      await nav(page, 'فکر');
+      await page.locator('main').getByText(text).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error('the block says «به «فکر» رفت» but the thought is not listed in «فکر»'); });
+      const stored = await page.evaluate(async (t) => {
+        const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+        const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces;
+        const w = ws.find((x) => x.name === 'قهوهٔ تخصصی آنلاین');
+        const st = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+        return st.thoughts.find((x) => x.text.includes(t))?.kind;
+      }, text);
+      assert.equal(stored, null, 'stored with no kind');
+    } finally { await ctx.close(); }
+  });
+
   step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
   await guard('walk asked for while search is open shows only after search closes', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });

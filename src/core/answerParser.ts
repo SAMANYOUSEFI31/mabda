@@ -6,7 +6,8 @@
 
 /** knowledge (decision / fact / constraint), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
  *  truth, docs/decisions §۵۸); a paragraph is text outside every heading */
-export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
+/** `thought`: a thought with no kind (free writing, decisions §۸۴); `paragraph`: prose not yet given a kind at all */
+export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
 
 export interface ParsedBlock {
   id: string;
@@ -77,5 +78,7 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
 /** Context proposals live in the Context tree; the rest are assets / questions / plain text */
 export const isContextKind = (k: ParsedKind): k is 'decision' | 'fact' | 'constraint' => k === 'decision' || k === 'fact' || k === 'constraint';
 /** what goes to «فکر» (hers, no approval): a paragraph only if she picks it, as an idea */
-export const isThoughtKind = (k: ParsedKind): k is 'question' | 'idea' | 'assumption' | 'open_decision' => k === 'question' || k === 'idea' || k === 'assumption' || k === 'open_decision';
+export const isThoughtKind = (k: ParsedKind): k is 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' => k === 'thought' || k === 'question' || k === 'idea' || k === 'assumption' || k === 'open_decision';
+/** the stored kind of a thought block: «فکر» alone is a thought with no kind */
+export const thoughtKindOf = (k: 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision'): 'question' | 'idea' | 'assumption' | 'open_decision' | null => (k === 'thought' ? null : k);
 export const contextTypeOf = (k: 'decision' | 'fact' | 'constraint'): 'Decision' | 'Fact' | 'Constraint' => (k === 'decision' ? 'Decision' : k === 'fact' ? 'Fact' : 'Constraint');
