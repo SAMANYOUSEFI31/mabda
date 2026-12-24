@@ -160,7 +160,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
               onOpenAiRequest={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
               openNotesFor={focusNotes}
               onReorderNode={async (nodeId, index) => { await nodeOp(() => dataApi.moveNode(wid, nodeId, nodes.find((n) => n.id === nodeId)?.parentId ?? '', index)); }}
-              onUploadFile={async (file, nodeId) => { const r = await handleUploadFile(file, nodeId); if (r) toast.show({ intent: 'success', message: managedEnabled ? 'فایل اضافه شد؛ برای بیرون کشیدن دانش از آن، در «⋯ › فایل‌ها» پردازشش کن.' : 'فایل کنار این بخش نگه داشته شد؛ در «⋯ › فایل‌ها» پیدایش می‌کنی.', action: { label: 'فایل‌ها', onClick: () => setFilesOpen(true) } }); }}
+              onUploadFile={async (file, nodeId) => { const r = await handleUploadFile(file, nodeId); if (r) toast.show({ intent: 'success', message: managedEnabled ? 'فایل اضافه شد؛ برای بیرون کشیدن مورد از آن، در «⋯ › فایل‌ها» پردازشش کن.' : 'فایل کنار این بخش نگه داشته شد؛ در «⋯ › فایل‌ها» پیدایش می‌کنی.', action: { label: 'فایل‌ها', onClick: () => setFilesOpen(true) } }); }}
               onAddNote={handleAddNote}
               onUpdateNote={handleUpdateNote}
               onDeleteNote={askDeleteNote}
@@ -182,7 +182,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
 
           {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete)
               is an occasional task, so it opens beside the page from «⋯ › فایل‌ها» instead of waiting at the end of a long page */}
-          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان در مبنا نیستند؛ از هرکدام دانش بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان در مبنا نیستند؛ فقط کنار بخششان می‌مانند.'}>
+          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان در مبنا نیستند؛ از هرکدام مورد بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان در مبنا نیستند؛ فقط کنار بخششان می‌مانند.'}>
             {filesOpen && <div id="source-files"><PageSuspense><FilesPanel
             files={data.files}
             nodes={nodes}

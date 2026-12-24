@@ -332,7 +332,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {nodeSamples.length > 0 && (
               <section className="flex flex-col gap-stack-sm" aria-label="نمونه‌ها">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
+                  <h4 className="label text-text-subtle">نمونه‌ها (جزو مبنا نیستند)</h4>
                   <Button size="sm" variant="ghost" iconStart="Trash2" onClick={() => props.onDeleteSamples([node.id])}>حذف نمونه‌ها</Button>
                 </div>
                 <div className="grid grid-cols-1 gap-inline-lg md:grid-cols-2">{nodeSamples.map(sampleCard)}</div>
@@ -535,7 +535,7 @@ const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOp
           <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
             <span className="flex min-w-space-0 flex-col gap-stack-xs">
               <span className="headline text-text-default">{s.node.label}</span>
-              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
+              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} مورد{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
             </span>
             <Icon name="ChevronLeft" size="md" className="shrink-0 text-icon-subtle" />
           </button>

@@ -244,7 +244,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               </section>
             )}
             {ai.managedEnabled && <section className="flex flex-col gap-stack-sm" aria-label="خروجی نمونه">
-              <h3 className="headline text-text-default">یک خروجی نمونه از همین دانش</h3>
+              <h3 className="headline text-text-default">یک خروجی نمونه از همین مبنا</h3>
               {!ai.available && <AiErrorNotice error={{ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست؛ بستهٔ بالا همچنان آماده است.', retryable: false }} />}
               {sampleError && <AiErrorNotice error={sampleError} onRetry={makeSample} retrying={sampling} />}
               {sample ? (

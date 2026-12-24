@@ -735,6 +735,24 @@ try {
     await ctx.close();
   }
 
+  step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
+  await guard('walk asked for while search is open shows only after search closes', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });
+    // a first visit as a person makes it (automation is otherwise never offered the walk)
+    await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (!sessionStorage.getItem('g')) { localStorage.removeItem('mabda:tour'); sessionStorage.setItem('g', '1'); } });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.getByText(/^خانه: /).waitFor();
+      await page.keyboard.press('Control+KeyK');
+      await page.locator('[role=dialog]').first().waitFor();
+      await wait(1600); // the walk is due 900 ms after load
+      assert.equal(await page.locator('[aria-labelledby=mb-tour-title]').count(), 0, 'the walk opened over the open search');
+      await page.keyboard.press('Escape');
+      await page.locator('[aria-labelledby=mb-tour-title]').waitFor({ timeout: 2000 });
+    } finally { await ctx.close(); }
+  });
+
   step('§۵۳ PWA · installable');
   await guard('manifest and icons are served', async () => {
     const m = await (await fetch(`${BASE}/manifest.webmanifest`)).json();

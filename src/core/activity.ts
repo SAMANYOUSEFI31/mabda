@@ -55,7 +55,7 @@ export const DIALOG_ACTIVITY = {
   quickstart: 'شروع سریع',
   section_templates: 'قالب‌های بخش',
   node_manage: 'مدیریت بخش',
-  batch: 'چند دانش با هم',
+  batch: 'چند مورد با هم',
   people: 'افراد آزمون',
   live_panel: 'دادهٔ آزمون، زنده',
   demo_reset: 'بازنشانی فضای نمونه',

@@ -288,7 +288,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 return (
                   <li key={id} className="border-b border-border-subtle py-stack-xs last:border-b-0">
                     <Checkbox label={title} checked={!!inc} disabled={!result || fixed}
-                      hint={inc ? inc.nodeLabel : left ? left.why : o?.status === 'Archived' ? 'بایگانی شده؛ نمی‌آید' : result ? 'دیگر در دانشت نیست؛ نمی‌آید' : undefined}
+                      hint={inc ? inc.nodeLabel : left ? left.why : o?.status === 'Archived' ? 'بایگانی شده؛ نمی‌آید' : result ? 'دیگر در مبنایت نیست؛ نمی‌آید' : undefined}
                       onChange={(e) => (e.target.checked ? addItem(id) : dropItem(id))} />
                   </li>
                 );
@@ -382,7 +382,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {error && <Alert intent="danger">{error}</Alert>}
         {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
         {result && (
-          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از دانشت — جزئیات</>}>
+          <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از مبنایت — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">
               <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(result.markdown))} واژه</Badge>

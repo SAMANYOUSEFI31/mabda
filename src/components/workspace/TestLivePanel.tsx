@@ -15,7 +15,7 @@ import { DIALOG_ACTIVITY, KPI_DEFINITIONS, actionCategoryOf, isDialogActivityKey
 
 const POLL_MS = 10_000;
 const KEEP = 300;
-const CATEGORY_FA: Record<string, string> = { capture: 'افزودن', knowledge: 'ساخت دانش', confirm: 'تأیید', edit: 'ویرایش', remove: 'حذف', organize: 'سازمان‌دهی', output: 'خروجی', review: 'بازبینی', preview: 'پیش‌نمایش', other: 'دیگر' };
+const CATEGORY_FA: Record<string, string> = { capture: 'افزودن', knowledge: 'ساخت مورد', confirm: 'تأیید', edit: 'ویرایش', remove: 'حذف', organize: 'سازمان‌دهی', output: 'خروجی', review: 'بازبینی', preview: 'پیش‌نمایش', other: 'دیگر' };
 const time = (iso: string) => new Date(iso).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Tehran' });
 const value = (k: keyof Kpis['summary'], s: Kpis['summary']) => {
   const v = s[k];

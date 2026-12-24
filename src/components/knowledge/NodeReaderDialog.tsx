@@ -28,14 +28,14 @@ export const NodeReaderDialog: React.FC<Props> = ({ nodeId, nodes, objects, rela
       onClose={onClose}
       size="xl"
       title={node ? `سند: ${node.label}` : 'سند'}
-      description="همهٔ دانش این بخش و زیربخش‌هایش، همان‌طور که در خروجی‌ها می‌رود."
+      description="همهٔ مبنای این بخش و زیربخش‌هایش، همان‌طور که در خروجی‌ها می‌رود."
       footer={<Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>}
     >
       <DocReader
         markdown={markdown}
         fileName={node?.label ?? 'context'}
         refs={{ checked: refs, onChange: setRefs }}
-        empty={<EmptyState title="این بخش هنوز دانشی ندارد" />}
+        empty={<EmptyState title="این بخش هنوز چیزی در مبنا ندارد" />}
       />
     </Dialog>
   );

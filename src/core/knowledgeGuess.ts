@@ -119,7 +119,7 @@ export function guessType(text: string): ContextType {
 }
 
 const TITLE_MAX = 60;
-export const FALLBACK_TITLE = 'دانش تازه';
+export const FALLBACK_TITLE = 'مورد تازه';
 
 /** the words of a line without its Markdown: «**پررنگ**» → «پررنگ»، «[متن](نشانی)» → «متن»، «`کد`» → «کد» */
 export const plainLine = (line: string): string => line

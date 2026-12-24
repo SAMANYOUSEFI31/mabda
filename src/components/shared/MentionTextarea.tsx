@@ -113,7 +113,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   return (
     <div className="flex flex-col gap-stack-xs">
       <Textarea
-        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ از دانشی نام ببر'}
+        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ از موردی نام ببر'}
         onChange={(e) => {
           const el = e.target;
           // the text before THIS change, as the box last had it: the prop can be a render behind when keys come faster than frames
@@ -201,7 +201,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
         )}
       />
       {open && (
-        <div id={`${uid}-l`} role="listbox" aria-label="دانش‌هایی که می‌شود نام برد" className="flex flex-col rounded-control border border-border-default bg-surface-raised p-inset-xs">
+        <div id={`${uid}-l`} role="listbox" aria-label="موردهایی که می‌شود نام برد" className="flex flex-col rounded-control border border-border-default bg-surface-raised p-inset-xs">
           {list.map((o, i) => (
             <div
               key={o.id} id={optId(i)} role="option" aria-selected={i === pos} onMouseDown={(e) => e.preventDefault() /* keeps the caret in the box */} onClick={() => choose(o)} onMouseMove={() => setPos(i)}

@@ -329,7 +329,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const scored = pool.map((o) => ({ o, t: jaccard(tt, titleTokens(o.title)), c: jaccard(ct, titleTokens(o.content)) }))
     .map((x) => ({ ...x, score: x.t + x.c * 0.5 })).filter((x) => x.t >= 0.3 || x.c >= 0.25).sort((a, b) => b.score - a.score || a.o.title.localeCompare(b.o.title));
   const best = scored[0];
-  const scope = packIds ? 'در دانشی که این بسته از آن ساخته شد' : 'در دانش موجود';
+  const scope = packIds ? 'در مبنایی که این بسته از آن ساخته شد' : 'در مبنای موجود';
   // a default that ACTS (skips the item, or makes a draft over a truth) needs certainty: the same text or the same words for
   // «تکراری», the same title for «به‌روزرسانی». A likeness only names the look-alike and leaves the item «تازه»; «به‌روزرسانی» and
   // «تکراری» of it stay one choice away. Before, 85% shared words skipped «۳۰ میلیون» as a copy of «۲۰ میلیون», and a 60%-similar

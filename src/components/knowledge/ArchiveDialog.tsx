@@ -99,14 +99,14 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
         footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
         <div className="flex flex-col gap-stack-md">
           <SegmentedControl label="بخش بایگانی" value={section} onChange={(v) => setSection(v as ArchiveSection)} items={[
-            { id: 'knowledge', label: label('knowledge', 'دانش') }, { id: 'removals', label: label('removals', 'بخش‌ها') },
+            { id: 'knowledge', label: label('knowledge', 'موردها') }, { id: 'removals', label: label('removals', 'بخش‌ها') },
             { id: 'outputs', label: label('outputs', 'خروجی‌ها') }, { id: 'workspaces', label: label('workspaces', 'فضاها') },
           ]} />
           {error && <Alert intent="danger">{error}</Alert>}
           {!data && !error && <div className="flex justify-center p-inset-xl"><Spinner /></div>}
           {data && section === 'knowledge' && (data.objects.length === 0
-            ? <EmptyState title="بایگانی دانش خالی است" description="دانشی که بایگانی کنی با همهٔ تاریخچه‌اش این‌جا می‌ماند." />
-            : <ul className="flex flex-col gap-stack-xs" aria-label="دانش بایگانی‌شده" data-testid="archive-knowledge">
+            ? <EmptyState title="بایگانی خالی است" description="هر موردی که بایگانی کنی با همهٔ تاریخچه‌اش این‌جا می‌ماند." />
+            : <ul className="flex flex-col gap-stack-xs" aria-label="موردهای بایگانی‌شده" data-testid="archive-knowledge">
               {data.objects.map((o) => {
                 const sup = data.supersededBy?.[o.id];
                 const isOpen = !!expanded[o.id];
@@ -151,7 +151,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
               {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <>
                   <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`پاک کردن از فهرست: ${r.label}`} onClick={() => setDropRem({ id: r.id, label: r.label })}>پاک کردن…</Button>
-                  <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} disabled={busy !== null} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و دانش‌شان همان‌طور که بودند.')}>برگرداندن</Button>
+                  <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === r.id} disabled={busy !== null} onClick={() => run(r.id, () => dataApi.undoRemoval(workspaceId, r.id), 'برگشت؛ بخش‌ها و موردهایشان همان‌طور که بودند.')}>برگرداندن</Button>
                 </>))}
             </ul>)}
           {data && section === 'outputs' && (data.deliverables.length === 0
@@ -193,7 +193,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
       />
       <Dialog
         open={!!dropRem} onClose={() => setDropRem(null)} size="sm" alert activityKey="archive" personal title="این ردیف از فهرست پاک شود؟"
-        description={`${dropRem?.label ?? ''}. دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. دانش و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند.`}
+        description={`${dropRem?.label ?? ''}. دیگر نمی‌شود این بخش‌ها را یک‌جا برگرداند. موردها و یادداشت‌هایشان هر جا هستند همان‌جا می‌مانند.`}
         footer={<><Button variant="ghost" onClick={() => setDropRem(null)}>بماند</Button><Button variant="danger" loading={!!dropRem && busy === `d${dropRem.id}`} onClick={async () => { const r = dropRem!; await run(`d${r.id}`, () => dataApi.dismissRemoval(workspaceId, r.id), 'از فهرست پاک شد.'); setDropRem(null); }}>پاک کردن</Button></>}
       />
       <PurgeDialog workspaceId={workspaceId} object={purge} onClose={() => setPurge(null)} onDone={(r) => { setPurge(null); toast.show({ intent: 'success', message: `برای همیشه حذف شد${r.scrubbed.thoughts ? `؛ ${formatNumber(r.scrubbed.thoughts)} فکر هم پاک شد` : ''}.` }); void load(); onChanged(); }} />

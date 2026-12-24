@@ -1069,7 +1069,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   );
 
   if (!hasContent) {
-    return <EmptyState title="بوم هنوز خالی است" description="با اولین دانش، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
+    return <EmptyState title="بوم هنوز خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
   }
 
   const stageEmpty = scene.items.length === 0;
@@ -1236,7 +1236,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {layoutEff === 'overview' && scene.overview && (
             <div className="sr-only" data-testid="overview-text">
               <h3>خلاصهٔ ردیف‌ها</h3>
-              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} دانش، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز، {formatNumber(r.counts.waiting)} منتظر تو</li>)}</ul>
+              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} مورد، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز، {formatNumber(r.counts.waiting)} منتظر تو</li>)}</ul>
               <ul aria-label="وابستگی‌های بین ردیف‌ها">{scene.overview.rowEdges.map((e) => <li key={e.id}>{formatNumber(e.count)} مورد از «{scene.overview!.rows.find((r) => r.nodeId === e.to)?.label}» به «{scene.overview!.rows.find((r) => r.nodeId === e.from)?.label}» وابسته است</li>)}</ul>
             </div>
           )}

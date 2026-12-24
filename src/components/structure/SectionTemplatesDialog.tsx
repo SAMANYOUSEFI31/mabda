@@ -55,7 +55,7 @@ export const SectionTemplatesDialog: React.FC<Props> = ({ open, samplesCount, on
             />
             <div className="flex flex-col gap-stack-md">
               <TreePreview t={asSection(chosen)} compact={false} />
-              {chosen.samples.length > 0 && <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه دانش تو." />}
+              {chosen.samples.length > 0 && <Checkbox checked={withSamples} onChange={(e) => setWithSamples(e.target.checked)} label={`با ${formatNumber(chosen.samples.length)} نمونهٔ خاکستری`} hint="مثال‌اند، نه مبنای تو." />}
               <div><Button variant="primary" iconStart="Plus" loading={adding} onClick={async () => { setAdding(true); try { await templates.onApplyReady(chosen.id, place || undefined, withSamples); } finally { setAdding(false); } }}>افزودن «{chosen.title}»</Button></div>
             </div>
           </div>

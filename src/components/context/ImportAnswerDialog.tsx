@@ -300,7 +300,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (c.action === 'update' && !tid) { setBlockError(b.id, 'موردی را که باید به‌روز شود انتخاب کن.'); return false; }
     if (c.action === 'update' && tid && onUpdateDraft) {
       const existing = objects.find((o) => o.id === tid);
-      if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'دانشی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
+      if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'موردی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
       const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» تأییدش کن`, 'waiting');
       return ok;

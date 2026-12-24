@@ -142,7 +142,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
               {!done && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
-                  label="انتقال فکر به دانش"
+                  label="انتقال فکر به مبنا"
                   align="end"
                   trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به مبنا</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
@@ -306,7 +306,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
 
               {historyReport?.proposedObject && (
                 <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-                  <span className="label-xs text-text-subtle">دانش پیشنهادی ایجادشده:</span>
+                  <span className="label-xs text-text-subtle">پیشنهادهای ایجادشده:</span>
                   <span className="body text-text-default">{historyReport.proposedObject.title}</span>
                 </div>
               )}

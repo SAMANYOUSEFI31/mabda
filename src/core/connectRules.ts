@@ -61,7 +61,7 @@ export function connectOptions(a: ContextObject, b: ContextObject, nodes: TreeNo
   };
   const replaces: ConnectOption = (() => {
     let blocked = base();
-    if (!blocked && b.status !== 'Confirmed') blocked = 'فقط دانش تأییدشده را می‌شود جایگزین کرد.';
+    if (!blocked && b.status !== 'Confirmed') blocked = 'فقط موردهای تأییدشده را می‌شود جایگزین کرد.';
     if (!blocked && a.type !== b.type) blocked = 'جایگزین باید از همان نوع باشد.';
     if (!blocked && relationships.some((r) => r.type === 'supersedes' && r.sourceId === a.id && r.targetId === b.id)) blocked = 'لازم نیست؛ این جایگزینی از قبل هست.';
     return { choice: 'replaces', label: `${A} جایگزین ${B} است`, type: 'supersedes', fromId: a.id, toId: b.id, ...(blocked ? { blocked } : { note: `«${short(b.title)}» در تاریخچه می‌ماند ولی دیگر به کار نمی‌رود.` }) };
