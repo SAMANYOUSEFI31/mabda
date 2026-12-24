@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useState } from 'react';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import type { ContextObject, ThoughtHistoryReport, ThoughtKind, TreeNode } from '../../types';
@@ -16,7 +17,7 @@ import { AboutPicker } from './AboutPicker';
 import { NodePickerField } from '../structure/NodePicker';
 import { AssumptionActions } from './AssumptionActions';
 import type { AssumptionHandlers } from './AssumptionActions';
-import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, THINKING_LABEL, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
+import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, thinkingLabel, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
 import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
@@ -35,9 +36,9 @@ interface Props {
   /** «ساخت بخش»: the thought becomes a section of the tree (she picks the name and the parent) */
   onToSection?: (item: NoteThinkingItem) => void;
   /** `about`: what the thought is about, when she changed it (§۵۳ ۱۱: it was set only when the thought was made) */
-  onRevise?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onRevise?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
-  onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
+  onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
   onSetAside?: (item: NoteThinkingItem) => void;
   selectedIds?: string[];
@@ -62,7 +63,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
-  const [draftKind, setDraftKind] = useState<ThoughtKind>('idea');
+  const [draftKind, setDraftKind] = useState<ThoughtKind | null>(null);
   const [draftAbout, setDraftAbout] = useState<AboutTarget[]>([]);
   const [draftNodeId, setDraftNodeId] = useState('');
   const [historyItem, setHistoryItem] = useState<NoteThinkingItem | null>(null);
@@ -118,7 +119,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                 ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
                 : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
               <span className="body-sm text-text-subtle">
-                {THINKING_LABEL[it.kind]}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، به مبنا رفت' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {thinkingLabel(it.kind)}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، به مبنا رفت' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
                 {it.kind === 'assumption' && it.workingSince && it.reviewBy ? `، بازبینی ${formatJalaliDate(it.reviewBy)}` : ''}
                 {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
               </span>
@@ -162,7 +163,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     // a short menu: two groups told apart by a line only, then the quiet way out (overlays.md «منو»); the words are what it does,
                     // the thought is the menu's own context. First what changes the thought or makes something from it
                     ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
-                    ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind('idea'); setManage({ item: it, mode: 'derive' }); } }] : []),
+                    ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
                     // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
@@ -202,7 +203,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               </div>
             )}
             <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
-            <SegmentedControl label="نوع فکر" value={draftKind} onChange={(value) => setDraftKind(value as ThoughtKind)} items={THOUGHT_KINDS.map((kind) => ({ id: kind, label: THINKING_FA[kind] }))} />
+            <ThoughtKindPicker value={draftKind} onChange={setDraftKind} />
             {manage.mode === 'revise' && nodes && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={onCreateSection} />}
             {manage.mode === 'revise' && manage.item.id && nodes && <AboutPicker objects={objects} nodes={nodes} value={draftAbout} onChange={setDraftAbout} />}
           </div>

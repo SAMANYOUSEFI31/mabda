@@ -30,7 +30,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const made = r.object;
     toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
   };
-  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
+  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
     if (!item.id) return false;
     // «دربارهٔ» after the fact (§۵۳ ۱۱): the durable link (thought_about), not the text, so the words she wrote stay hers
     let seen = (data?.thoughts ?? []).find((t) => t.id === item.id)?.updatedAt; // the thought as she saw it (409 if another tab changed it)
@@ -80,7 +80,7 @@ export function useThinkingItems(p: AppCoreScope) {
     }
     return true;
   };
-  const handleDeriveThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind): Promise<boolean> => {
+  const handleDeriveThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null): Promise<boolean> => {
     if (!item.id) return false;
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds: [item.id!], nodeId: item.nodeId, kind, text }));
     if (!r) return false;
@@ -88,7 +88,7 @@ export function useThinkingItems(p: AppCoreScope) {
     toast.show({ intent: 'success', message: 'فکر تازه ساخته شد؛ فکر قبلی دست نخورد.' });
     return true;
   };
-  const handleSynthesizeThought = async (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string): Promise<boolean> => {
+  const handleSynthesizeThought = async (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string): Promise<boolean> => {
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text }));
     if (!r) return false;
     patch((d) => ({ ...d, thoughts: [...d.thoughts, r.thought] }));

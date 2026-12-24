@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -13,7 +14,7 @@ import { THOUGHT_SPACE_KINDS, thinkingSpace } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag } from '../../ui';
+import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
 import type { AssumptionHandlers } from './AssumptionActions';
@@ -48,11 +49,11 @@ interface Props {
   /** a thought becomes a SECTION of the tree */
   onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
+  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
-  onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind) => Promise<boolean>;
+  onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
-  onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
+  onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions.md §۵۸) */
@@ -84,7 +85,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   // selecting is not a mode (§۵۴ ۱۵): each open thought has its own box, and the actions appear once one is ticked
   const selectMode = selectedIds.length > 0;
-  const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind; nodeId: string } | null>(null);
+  const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind | null; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
   // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
   // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
@@ -277,13 +278,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-sm" aria-label="فکرهای انتخاب‌شده">
                 {selectedThoughts.map((t) => (
                   <li key={t.key} className="body-sm whitespace-pre-wrap text-text-default">
-                    <span className="caption text-text-subtle">{THINKING_FA[t.kind]}{t.nodeId ? ` (${nodeLabel(t.nodeId)})` : ''}: </span>{t.text}
+                    <span className="caption text-text-subtle">{thinkingLabel(t.kind)}{t.nodeId ? ` (${nodeLabel(t.nodeId)})` : ''}: </span>{t.text}
                   </li>
                 ))}
               </ul>
             )}
             <Textarea label="نتیجهٔ تازه" rows={4} value={synthesis.text} onChange={(e) => setSynthesis({ ...synthesis, text: e.target.value })} />
-            <SegmentedControl label="نوع فکر" value={synthesis.kind} onChange={(value) => setSynthesis({ ...synthesis, kind: value as ThoughtKind })} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
+            <ThoughtKindPicker value={synthesis.kind} onChange={(kind) => setSynthesis({ ...synthesis, kind })} />
             <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} onCreate={p.onCreateSection} />
           </div>
         </Dialog>

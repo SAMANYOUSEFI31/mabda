@@ -5,13 +5,13 @@
 
 import type { ContextDraft, ContextType, ObjectSource } from '../types';
 import { guessTitle } from './knowledgeGuess';
-import { MARKER_OF, THINKING_FA, isQuestionLine, parseThinking } from './thinkingMarkers';
+import { MARKER_OF, THINKING_FA, isQuestionLine, markerOf, parseThinking } from './thinkingMarkers';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
 
 export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 'open_decision'];
 export { THINKING_FA };
 
-export function promotionTypesForThought(kind: ThinkingKind): ContextType[] {
+export function promotionTypesForThought(kind: ThinkingKind | null): ContextType[] {
   // an assumption reaches «حقیقت» one way only: its review «درست بود» (docs/ux/decisions.md §۵۸), never a plain proposal
   if (kind === 'assumption') return [];
   if (kind === 'open_decision') return ['Decision'];
@@ -23,13 +23,15 @@ export function promotionTypesForThought(kind: ThinkingKind): ContextType[] {
  * lines of guesses is still the question it opens with (it was read as an idea when only the last line counted). The chip says
  * why («با «؟» …») and she can change it.
  */
-export function guessThoughtKind(text: string): ThinkingKind {
+export function guessThoughtKind(text: string): ThinkingKind | null {
   const lines = text.trim().split('\n').filter((l) => l.trim());
-  return lines.length && (isQuestionLine(lines[0]) || isQuestionLine(lines[lines.length - 1])) ? 'question' : 'idea';
+  // only «؟» is read (a closed, provable sign); anything else has NO kind until she gives it one: calling every line an «ایده»
+  // claimed what she never said («مشتری گفت قیمت بالاست» is not an idea; decisions.md §۸۴, ق۲)
+  return lines.length && (isQuestionLine(lines[0]) || isQuestionLine(lines[lines.length - 1])) ? 'question' : null;
 }
 
 /** the note text to save: the marker of the chosen kind on the first line, the rest of the lines as typed */
-export function composeThought(text: string, kind: ThinkingKind): string {
+export function composeThought(text: string, kind: ThinkingKind | null): string {
   const lines = text.replace(/\r/g, '').split('\n').map((l, i) => (i === 0 ? l : l.trim()));
   const first = lines.findIndex((l) => l.trim());
   if (first < 0) return '';
@@ -41,7 +43,7 @@ export function composeThought(text: string, kind: ThinkingKind): string {
     if (idx > 0 && /^\s*\|.*\|\s*$/.test(l) && withTableGap[withTableGap.length - 1]?.trim() !== '' && !/^\s*\|.*\|\s*$/.test(withTableGap[withTableGap.length - 1] ?? '')) withTableGap.push('');
     withTableGap.push(l);
   });
-  const body = withTableGap.map((l, i) => (i === 0 ? `${MARKER_OF[kind]} ${l.replace(/^\s*\[[^\]]*\]\s*/, '').trim()}` : l.trim()));
+  const body = withTableGap.map((l, i) => (i === 0 ? `${markerOf(kind)} ${l.replace(/^\s*\[[^\]]*\]\s*/, '').trim()}` : l.trim()));
   // one thought over several lines: every line but the last ends with a hard break, so the note keeps them together (a blank line
   // is written as a lone `\`, which parseThinking reads back as an empty line of the same thought)
   return body.map((l, i) => (i < body.length - 1 ? `${l.replace(/\\\s*$/, '')}\\` : l)).join('\n');

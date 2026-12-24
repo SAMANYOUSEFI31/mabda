@@ -31,14 +31,16 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/thoughts/:id/reclassify', wrap((req, res) => {
     const b = body(req);
-    if (!['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
-    res.json({ thought: repo.reclassifyThought(scopeOf(req), req.params.id, b.kind as import('../../../src/types/index.ts').ThoughtKind) });
+    // null: a thought with no kind (decisions.md §۸۴)
+    if (b.kind !== null && !['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
+    res.json({ thought: repo.reclassifyThought(scopeOf(req), req.params.id, b.kind as import('../../../src/types/index.ts').ThoughtKind | null) });
   }));
   router.post('/workspaces/:wid/thoughts/derive', wrap((req, res) => {
     const b = body(req);
     const parentIds = Array.isArray(b.parentIds) ? b.parentIds.filter((id): id is string => typeof id === 'string') : [];
-    if (!['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
-    res.json(repo.deriveThought(scopeOf(req), { parentIds, nodeId: String(b.nodeId ?? ''), kind: b.kind as import('../../../src/types/index.ts').ThoughtKind, text: String(b.text ?? '') }));
+    // null: a thought with no kind (decisions.md §۸۴)
+    if (b.kind !== null && !['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
+    res.json(repo.deriveThought(scopeOf(req), { parentIds, nodeId: String(b.nodeId ?? ''), kind: b.kind as import('../../../src/types/index.ts').ThoughtKind | null, text: String(b.text ?? '') }));
   }));
   router.post('/workspaces/:wid/thoughts/:id/resolve', wrap((req, res) => {
     const b = body(req);

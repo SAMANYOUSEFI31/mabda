@@ -62,7 +62,10 @@ test('NEW-08: the chips count what the section filter will show (not the whole s
 test('guessThoughtKind / composeThought: the marker is written for the user; a question mark makes a question; brackets typed by hand are not doubled', () => {
   assert.equal(guessThoughtKind('قیمت را چقدر بگذاریم؟'), 'question');
   assert.equal(guessThoughtKind('Should we?'), 'question');
-  assert.equal(guessThoughtKind('یک جعبهٔ هدیه'), 'idea');
+  assert.equal(guessThoughtKind('یک جعبهٔ هدیه'), null, 'no kind unless provable (§۸۴): a plain line is not called «ایده»');
+  // a thought with no kind is written «[فکر]» and read back as a thought with kind null
+  assert.equal(composeThought('مشتری گفت قیمت بالاست', null), '[فکر] مشتری گفت قیمت بالاست');
+  assert.deepEqual(parseThinking(composeThought('مشتری گفت قیمت بالاست', null)).map((b) => [b.kind, b.text]), [[null, 'مشتری گفت قیمت بالاست']]);
   assert.equal(composeThought('  جعبهٔ هدیه ', 'idea'), '[ایده] جعبهٔ هدیه');
   assert.equal(composeThought('[ایده] قیمت؟', 'question'), '[سؤال] قیمت؟');
   // a thought of several lines keeps its lines together with a trailing hard break (the old output left line 2 as a separate, unmarked line)

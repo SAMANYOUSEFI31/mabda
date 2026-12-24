@@ -7,6 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, Thought, ThoughtKind, TreeNode } from '../../types';
 import { Button, Checkbox, Dialog, SegmentedControl, formatNumber } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
+import { ThoughtKindPicker } from './ThoughtKindPicker';
 import { THINKING_FA, THOUGHT_KINDS, composeThought, guessThoughtKind } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { composeThoughtBatch, parseThoughtBatch } from '../../core/thoughtBatch';
@@ -77,8 +78,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   // several thoughts: her changes per row (kind, place, removed), the same rows as a section's «افزودن فکر» (ThoughtBatchRows)
   const [edits, setEdits] = useState<ThoughtRowEdits>(NO_ROW_EDITS);
   const write = (t: string) => { onTextChange(t); if (edits.dropped.size) setEdits((e) => ({ ...e, dropped: new Set() })); };
-  // the kind is guessed from the text (؟ → سؤال, otherwise ایده) and SHOWN, like the type of new knowledge: she sees it and can change it
-  const [kind, setKind] = useState<ThinkingKind>('idea');
+  // the kind is read from the text only where it is provable (؟ → سؤال), otherwise none (§۸۴), and SHOWN, like the type of new knowledge: she sees it and can change it
+  const [kind, setKind] = useState<ThinkingKind | null>(null);
   const [kindTouched, setKindTouched] = useState(false);
   // «فرض: …» at the start says the kind by typing (typedKind.ts); it wins over the «؟» guess, and her own tap wins over both
   const typed = thoughtLabel(text);
@@ -206,15 +207,13 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
         {split && lines.length > 0 && <ThoughtBatchRows lines={lines} edits={edits} onEdits={setEdits} sharedNode={shownNode} nodes={nodes} mode={splitMode} text={text} onText={write} />}
         {!split && (
                     <div className="flex flex-col gap-stack-xs">
-            {/* «what kind is this?» is a choice in a form: one shape everywhere, a segmented control (4 options, HIG: up to 5), as
-                the same choice already was when editing or combining thoughts (ThinkingList, ThinkingSpace). Chips with a tick read
-                as a filter of several (root-cause audit: one role, one shape) */}
-            <SegmentedControl label="نوع فکر" fullWidth="phone" value={kind} onChange={(v) => {
-              // a label she typed follows her tap («فرض:» → «سؤال:»): the box and the control never say two kinds. The label now says
-              // the kind, so it stays «read from the text»; with no label typed nothing is written into the box (typedKind.ts relabel)
-              if (typed || truthTyped) { onTextChange(relabel(text, THOUGHT_WORD[v as ThoughtKind])); setKind(v as ThoughtKind); return; }
-              setKind(v as ThoughtKind); setKindTouched(true);
-            }} items={THOUGHT_KINDS.map((k) => ({ id: k, label: THINKING_FA[k] }))} />
+            {/* the kind is optional (§۸۴): toggle chips, none on = a thought with no kind (ThoughtKindPicker) */}
+            <ThoughtKindPicker value={kind} onChange={(v) => {
+              // a label she typed follows her tap («فرض:» → «سؤال:», or gone when she clears it): the box and the chips never say two
+              // kinds. The label now says the kind, so it stays «read from the text» (typedKind.ts relabel)
+              if (typed || truthTyped) { onTextChange(relabel(text, v ? THOUGHT_WORD[v] : null)); setKind(v); return; }
+              setKind(v); setKindTouched(true);
+            }} />
             {!kindTouched && text.trim() && !(truthTyped && onWriteAsTruth) && kindNote(text, kind, typed?.word) && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{kindNote(text, kind, typed?.word)}</p>}
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (

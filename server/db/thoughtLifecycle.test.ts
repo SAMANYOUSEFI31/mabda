@@ -89,3 +89,15 @@ test('reviseThought can move a thought to another section atomically, recording 
   assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: 'missing_node' }), /بخش مقصد وجود ندارد/);
   assert.throws(() => repo.reviseThought(s, t.id, t.text, { nodeId: '' }), /بخش مقصد وجود ندارد/);
 });
+
+test('§۸۴ free writing: a note line «[فکر] …» is a thought with no kind; it can be given a kind and cleared again; the note text is untouched', () => {
+  const { repo, s, nodeId } = fresh();
+  const n = repo.createNote(s, nodeId, '[فکر] مشتری گفت قیمت بالاست');
+  const t = repo.listThoughts(s).find((x) => x.sourceNoteId === n.id);
+  assert.ok(t, 'the line became a thought');
+  assert.equal(t!.kind, null);
+  assert.equal(t!.text, 'مشتری گفت قیمت بالاست');
+  assert.equal(repo.reclassifyThought(s, t!.id, 'idea').kind, 'idea');
+  assert.equal(repo.reclassifyThought(s, t!.id, null).kind, null);
+  assert.equal(repo.listNotes(s).find((x) => x.id === n.id)!.content, '[فکر] مشتری گفت قیمت بالاست', 'her note is never rewritten');
+});

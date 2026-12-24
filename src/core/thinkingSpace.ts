@@ -136,7 +136,7 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
     contradictions: has('waiting') ? contradictionsScoped : [],
     due: has('waiting') ? thoughtsScoped.filter(isDue).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!)) : [],
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
-    thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind) && !(isDue(t) && has('waiting'))),
+    thoughts: thoughtsAll.filter((t) => inScope(t) && (t.kind ? has(t.kind) : !ks) && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
     counts: spaceCounter(input)(filter.nodeId, filter.own),
   };
