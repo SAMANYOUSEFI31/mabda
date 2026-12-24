@@ -143,3 +143,20 @@ test('§۸۴ a line marked «فکر» is a thought with no kind; the kind is a l
   assert.equal(markLine(t, 0, null), c);
   assert.equal(markLine('[ایده] x', 0, 'untyped'), '[فکر] x');
 });
+
+test('thoughtItem: a stored thought with no kind is listed (before: dropped, so «فکر ثبت شد» led nowhere)', async () => {
+  const { thoughtItem } = await import('./thinkingMarkers');
+  const item = thoughtItem({ id: 't1', workspaceId: 'w', nodeId: 'n', text: 'شاید بسته‌بندی کاغذی بهتر باشد', kind: null, status: 'open', createdAt: '2026-12-24T00:00:00Z', updatedAt: '2026-12-24T00:00:00Z' } as never);
+  assert.equal(item?.kind, null);
+  assert.equal(item?.text, 'شاید بسته‌بندی کاغذی بهتر باشد');
+});
+
+test('«فکر» lists and counts a thought with no kind with every kind of thought (before: the list asked for the four kinds and dropped it)', async () => {
+  const { thoughtItem } = await import('./thinkingMarkers');
+  const { thinkingSpace, THOUGHT_SPACE_KINDS, thoughtTotal } = await import('./thinkingSpace');
+  const t = thoughtItem({ id: 't1', workspaceId: 'w', nodeId: 'n', text: 'شاید', kind: null, status: 'open', createdAt: '2026-12-24T00:00:00Z', updatedAt: '2026-12-24T00:00:00Z' } as never)!;
+  const v = thinkingSpace({ objects: [], notes: [], nodes: [], thoughts: [t] }, { kinds: THOUGHT_SPACE_KINDS });
+  assert.equal(v.thoughts.length, 1);
+  assert.equal(thoughtTotal(v.counts), 1);
+  assert.equal(thinkingSpace({ objects: [], notes: [], nodes: [], thoughts: [t] }, { kinds: ['idea'] }).thoughts.length, 0); // narrowed to ideas
+});

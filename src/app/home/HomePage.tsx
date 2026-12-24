@@ -64,7 +64,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
     />
   );
   const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
-  const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open' && !!t.kind); // the latest few, for the margin
+  const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open'); // a thought with no kind is a thought too (§۸۴) // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
   const thoughtCount = thoughtTotal(spaceCounter({ objects: workspaceContexts, notes: data?.notes ?? [], thoughts: thinking, nodes, reviews: reviewNeeds })());
   // the census by the rule that draws each item's nuqta (spaceTally.ts): «قدیمی» is THE one (needsReview), «تناقض» is counted the
