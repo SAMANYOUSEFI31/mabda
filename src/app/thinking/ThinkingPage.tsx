@@ -21,9 +21,9 @@ const ThinkingSpace = lazyNamed(() => import('../../components/thinking/Thinking
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'reviewNeeds' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleDeriveThought' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'createSection' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'reviewNeeds' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleDeriveThought' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'createSection' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting' | 'extractingNoteId' | 'handleAddNote' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote'>;
 
-export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleDeriveThought, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts, openWaiting }: ThinkingPageProps) {
+export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleDeriveThought, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
   // §۷۶/§۸۳: the canvas is for arranging thoughts; what waits for a decision is decided on Home. The canvas names that group with
@@ -39,7 +39,7 @@ export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focus
               in the frame in both views so «فهرست / بوم» does not move under the pointer */}
           <div className="mb-page-frame"><PageHead
             title="فکر" context={currentWorkspace.name}
-            info={{ term: 'فکر', text: 'هرچه هنوز مطمئن نیستی این‌جاست: ایده، سؤال، فرض و تصمیم باز. فقط با تأیید خودت به مبنا می‌رود.' }}
+            info={{ term: 'فکر', text: 'هرچه هنوز مطمئن نیستی این‌جاست: فکرهایت (ایده، سؤال، فرض، تصمیم باز یا بی‌نوع) و یادداشت‌های خامی که از آن‌ها می‌آیند. فقط با تأیید خودت به مبنا می‌رود.' }}
             // the list's «فیلترها (n)» (ThinkingSpace puts it here: its state is the list's); the canvas has its own tools
             tools={thinkingView === 'list' ? <span id="thinking-filter-slot" className="contents" /> : toWaiting}
             toolsEnd
@@ -82,6 +82,7 @@ export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focus
         onThinkWithAi={startThoughtAi}
         onOpenObject={(o) => openContext(o)}
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
+        noteHandlers={{ extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote }}
               onToSection={(item) => startSectionFromThought(item)}
               // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
               onGoToNode={(nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); }}

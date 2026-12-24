@@ -196,7 +196,8 @@ export const markerOf = (kind: ThinkingKind | null): string => (kind ? MARKER_OF
  * Only that line changes; its bullet / number, its text and every other line stay exactly as written. A line that is already
  * recognised as that kind (explicitly, or as a question by its «؟») is left as is. Pure.
  */
-export function markLine(content: string, line: number, kind: ThinkingKind | null): string {
+/** `'untyped'`: a thought with no kind yet («[فکر]», decisions.md §۸۴), unlike `null`, which takes the marker off */
+export function markLine(content: string, line: number, kind: ThinkingKind | null | 'untyped'): string {
   const lines = content.split('\n');
   const raw = lines[line];
   if (raw === undefined) return content;
@@ -208,6 +209,7 @@ export function markLine(content: string, line: number, kind: ThinkingKind | nul
   const text = m ? rest.slice(m[0].length) : rest;
   if (!text.trim()) return content;
   if (kind === null) { if (!m) return content; lines[line] = `${lead}${text}${cr}`; return lines.join('\n'); }
+  if (kind === 'untyped') { if (m && KIND_OF(m[1]) === null) return content; lines[line] = `${lead}${markerOf(null)} ${text}${cr}`; return lines.join('\n'); }
   if (m && KIND_OF(m[1]) === kind) return content;
   if (!m && kind === 'question' && isQuestionLine(rest)) return content;
   lines[line] = `${lead}${MARKER_OF[kind]} ${text}${cr}`;

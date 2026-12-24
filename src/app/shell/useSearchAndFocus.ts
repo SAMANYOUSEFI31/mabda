@@ -27,7 +27,6 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [homeAllOpen, setHomeAllOpen] = useState(false);
   const [canvasReveal, setCanvasReveal] = useState<{ id: string; n: number } | null>(null);
   const [savedPackCount, setSavedPackCount] = useState(0);
-  const [focusNotes, setFocusNotes] = useState<{ nodeId: string; n: number } | null>(null);
   const [focusAsset, setFocusAsset] = useState<{ id: string; n: number } | null>(null);
   // UX-04: one list of unresolved contradictions for the whole app (home counter, panel, tree, table, detail, search)
   // a working assumption of «فکر» is checked against the red lines and facts too (decisions.md §۵۸): the engines see it flagged
@@ -122,5 +121,5 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string } | null>(null);
-  return { contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, homeAllOpen, setHomeAllOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusNotes, setFocusNotes, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waitingOrdered, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  return { contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, homeAllOpen, setHomeAllOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waitingOrdered, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

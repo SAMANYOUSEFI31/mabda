@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canvasWaiting, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
+import { canvasWaiting, notesInScope, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
 import { composeThought, guessThoughtKind, promotionTypesForThought, thoughtToDraft } from './thoughts';
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
@@ -163,4 +163,21 @@ test('canvas «منتظر تو»: counts the whole space and opens exactly that 
   assert.equal(open.nodeId, undefined);
   assert.equal(open.own, false);
   assert.equal(thinkingSpace(input, open).waiting.length, count, 'the list it opens holds exactly that many');
+});
+
+test('§۸۴ notes in «فکر»: grouped by section in tree order; a chosen section has its group even when empty; nothing lost or changed', () => {
+  const nodes = [
+    { id: 'a', label: 'الف', description: '', order: 0 }, { id: 'a1', label: 'الف ۱', parentId: 'a', description: '', order: 0 },
+    { id: 'b', label: 'ب', description: '', order: 1 },
+  ];
+  const note = (id: string, nodeId: string, createdAt: string) => ({ id, workspaceId: 'w', nodeId, content: `متن ${id}`, createdAt, updatedAt: createdAt });
+  const notes = [note('n3', 'b', '2026-01-03'), note('n2', 'a1', '2026-01-02'), note('n1', 'a', '2026-01-04'), note('n0', 'a', '2026-01-01')];
+  const all = notesInScope(notes, nodes);
+  assert.deepEqual(all.map((g) => [g.nodeId, g.notes.map((n) => n.id)]), [['a', ['n0', 'n1']], ['a1', ['n2']], ['b', ['n3']]]);
+  assert.equal(all.flatMap((g) => g.notes).length, notes.length, 'every note is shown once');
+  assert.deepEqual(all.flatMap((g) => g.notes).find((n) => n.id === 'n2'), notes[1], 'the note itself is untouched');
+  assert.deepEqual(notesInScope(notes, nodes, 'a').map((g) => g.nodeId), ['a', 'a1'], 'a section and its sub-sections');
+  assert.deepEqual(notesInScope(notes, nodes, 'a', true).map((g) => g.nodeId), ['a'], '«فقط همین بخش»');
+  assert.deepEqual(notesInScope([], nodes, 'b'), [{ nodeId: 'b', notes: [] }], 'a section with no note still has a place to write one');
+  assert.deepEqual(notesInScope([], nodes), []);
 });

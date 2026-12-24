@@ -33,7 +33,9 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
         // the 2nd, 3rd… line of ONE thought: it is part of the thought above, so no badge and no marker menu of its own
         if (continued.has(i)) return <p key={i} data-line={i} className="body ps-inset-lg whitespace-pre-wrap text-text-default">{raw.replace(/\\\s*$/, '')}</p>;
         const kind = kindOfLine(raw);
-        const explicit = !!items.get(i) && !items.get(i)!.inferred;
+        // a line that is a thought carries its badge, a thought with no kind too («فکر», §۸۴): a bare line is not a thought yet
+        const isThought = items.has(i);
+        const explicit = isThought && !items.get(i)!.inferred;
         const shown = (explicit ? displayLine(raw) : raw).replace(/\\\s*$/, '');
         return (
           <div
@@ -46,7 +48,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
             onPointerCancel={() => window.clearTimeout(press.current)}
           >
             <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">
-              {kind && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
+              {isThought && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
               {shown}
             </p>
             <Menu
@@ -54,6 +56,8 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
               align="end"
               trigger={<IconButton icon="TagIcon" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
               items={[
+                // «فکر»: a thought, no kind chosen (the default of free writing, §۸۴); a kind is one tap more
+                { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: isThought && !kind ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, 'untyped')) },
                 ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: kind === k ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, k)) })),
                 ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', onSelect: () => void onChange(markLine(content, i, null)) }] : []),
               ]}
