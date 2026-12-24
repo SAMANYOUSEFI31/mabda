@@ -115,7 +115,7 @@ export function SessionGate({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (state.status === 'in') rememberIn(true); else if (state.status === 'out') forget(); }, [state.status, forget]);
   const user = state.status === 'in' ? state.session.user : null;
   const clarityId = state.status === 'in' ? state.session.clarityId : undefined;
-  // session analytics: only a tester who has accepted the notice (it names Clarity), never the owner or the local person
+  // session analytics: only a tester who has accepted the notice (what it says and does not say: docs/security.md), never the owner or the local person
   useEffect(() => {
     if (clarityId && user?.role === 'tester' && user.consented) startClarity(clarityId, { tester: testerCode(user.id), visit: visitId(), build: import.meta.env.VITE_MABDA_BUILD as string | undefined });
   }, [clarityId, user?.role, user?.consented, user?.id]);

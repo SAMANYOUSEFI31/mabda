@@ -1,8 +1,8 @@
 /**
  * The Mabda benchmark: `bun run bench` (or `npx tsx bench/run.ts`). Prints a score per family and aspect, and every false claim.
  * `--json <file>` also writes the full result. Exit code 1 when any family has a false claim (✗); a miss (~) is reported, never gated
- * (the product's rule: precise or silent; bench/README.md «آستانه»).
- * Principles and scoring: bench/README.md.
+ * (the product's rule: precise or silent; docs/bench.md «آستانه»).
+ * Principles and scoring: docs/bench.md.
  */
 import fs from 'node:fs';
 import { aspectScore, familyScore, type FamilyResult } from './lib';

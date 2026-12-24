@@ -1,0 +1,38 @@
+# All live docs in one file at one fixed address, so they can be handed to another AI from a phone:
+# https://github.com/SAMANYOUSEFI31/mabda/releases/download/docs-latest/mabda-docs.md
+# The file is built from docs/ on every change of main (scripts/docs-pack.ts) and replaces the last one; nobody edits it.
+name: docs-pack
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'scripts/docs-pack.ts', 'scripts/docsMap.ts', '.github/workflows/docs-pack.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: docs-pack
+  cancel-in-progress: true
+
+permissions:
+  contents: write  # the release that carries the file
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4  # the same as the Dockerfile
+      - run: bun install --frozen-lockfile
+      - run: bun run docs:pack
+      - name: replace the file in the «docs-latest» release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view docs-latest >/dev/null 2>&1 || gh release create docs-latest --latest=false --title 'سندهای مبدأ در یک فایل' --notes 'از docs/ ساخته می‌شود و با هر تغییر main تازه می‌شود. ویرایش نمی‌شود.'
+          gh release upload docs-latest .pack/mabda-docs.md --clobber
