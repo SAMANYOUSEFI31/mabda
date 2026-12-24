@@ -50,7 +50,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
       plan: del.plan,
       id: clientId('led'),
     }));
-    if (kind === 'rebuild') toast.show({ intent: 'success', message: 'خروجی با آخرین دانش به‌روز شد.' });
+    if (kind === 'rebuild') toast.show({ intent: 'success', message: 'خروجی با آخرین مبنا به‌روز شد.' });
   };
 
   /** A finished chat turn: ledger row with real provider usage. */

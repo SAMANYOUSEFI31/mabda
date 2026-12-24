@@ -238,14 +238,14 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {/* the section's truth, for reference only: it is NOT part of «فکر», so it is not counted in the chips, sits after the lists
           and stays folded until asked for (with «همهٔ بخش‌ها» it would be the whole source, so it is offered for one section only) */}
       {p.nodeId && kind === 'all' && truthAnchors.length > 0 && (
-        <section className="flex flex-col gap-stack-sm border-t border-border-subtle pt-stack-md" aria-label="حقیقتِ این بخش، برای مرجع">
+        <section className="flex flex-col gap-stack-sm border-t border-border-subtle pt-stack-md" aria-label="مبنای این بخش، برای مرجع">
           <div>
             <Button size="sm" variant="ghost" iconEnd={anchorsOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={anchorsOpen} aria-controls="thinking-anchors" onClick={() => setAnchorsOpen((v) => !v)}>
-              حقیقتِ این بخش، برای مرجع ({formatNumber(truthAnchors.length)})
+              مبنای این بخش، برای مرجع ({formatNumber(truthAnchors.length)})
             </Button>
           </div>
           {anchorsOpen && <div id="thinking-anchors" className="flex flex-col gap-stack-sm">
-            <p className="body-sm text-text-subtle">حقیقت‌های این بخش و آنچه از بالا به آن می‌رسد، فقط برای این‌که موقع فکر کردن دم دستت باشد.</p>
+            <p className="body-sm text-text-subtle">مبنای این بخش و آنچه از بالا به آن می‌رسد، فقط برای این‌که موقع فکر کردن دم دستت باشد.</p>
             <ul className="flex flex-col gap-stack-xs">
               {truthAnchors.map((o) => (
                 <li key={o.id}>

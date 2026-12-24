@@ -132,7 +132,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
 
       <DangerDialog
         open={!!pendingDelete} onClose={() => setPendingDelete(null)} title={`حذف «${pendingDelete?.name ?? ''}»`}
-        description="فایل پاک می‌شود و برنمی‌گردد، ولی دانشی که از آن ساخته‌ای می‌ماند. اگر باز لازم شد، دوباره بارگذاری‌اش کن."
+        description="فایل پاک می‌شود و برنمی‌گردد، ولی موردهایی که از آن ساخته‌ای می‌مانند. اگر باز لازم شد، دوباره بارگذاری‌اش کن."
         confirmLabel="حذف فایل"
         onConfirm={async () => { const f = pendingDelete; if (!f) return; setPendingDelete(null); await run(f.id, () => onDelete(f.id)); }}
       />

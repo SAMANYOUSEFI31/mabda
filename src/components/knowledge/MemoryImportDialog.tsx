@@ -66,7 +66,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
       dirty={!result && Boolean(text.trim())}
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
-      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."
+      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، در مبنا نیستند."
       footer={result
         ? result.created.length > 0 && onOpenThinking
           ? <><Button variant="ghost" onClick={onClose}>بستن</Button><Button variant="primary" iconEnd="ChevronLeft" onClick={() => { onClose(); onOpenThinking(); }}>مرور پیشنهادها</Button></>
@@ -87,7 +87,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
           <div className="flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge icon={false}>{formatNumber(result.created.length)} پیشنهاد در صندوق</Badge>
-              {result.skipped > 0 && <Caution>{formatNumber(result.skipped)} مورد به‌خاطر سقف دانش این فضا ثبت نشد</Caution>}
+              {result.skipped > 0 && <Caution>{formatNumber(result.skipped)} مورد به‌خاطر سقف موردهای این فضا ثبت نشد</Caution>}
               {result.truncated && <Caution>فقط بخش ابتدایی متن خوانده شد</Caution>}
             </div>
             {result.created.length === 0 && <p className="body text-text-subtle">در این متن چیزی پیدا نشد.</p>}

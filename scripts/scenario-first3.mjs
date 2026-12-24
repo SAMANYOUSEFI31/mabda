@@ -100,7 +100,7 @@ try {
     step(`[${width}] the first knowledge in ONE box: kind and title are guessed, Ctrl+Enter saves`);
     await page.getByRole('button', { name: 'افزودن' }).first().click();
     // «خانه» opens «فکر» (patterns.md §۳: the default follows the page); one tap on «حقیقت», the text kept
-    await page.getByRole('dialog').getByRole('radio', { name: 'حقیقت' }).click();
+    await page.getByRole('dialog').getByRole('radio', { name: 'مبنا' }).click();
     const box = page.getByRole('dialog').getByLabel(/^(چه چیزی درست است؟|متن|متن پیش‌نویس)$/);
     await box.fill('تخفیف نداریم.');
     assert.equal(await page.getByRole('dialog').getByRole('radio', { name: 'خط قرمز' }).getAttribute('aria-checked'), 'true', 'a red line was guessed');

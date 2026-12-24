@@ -126,7 +126,7 @@ test('selected Thoughts stay outside Truth documents and precede rules and the u
   assert.ok(at('## قواعد این کار') < at('## درخواست من'));
   assert.ok(at('## درخواست من') < at('## قالب پاسخ'));
   assert.ok(!r.markdown.slice(0, at('</documents>')).includes('فرض-تأییدنشده-یکتا'));
-  assert.ok(md.includes('تأییدنشده؛ حقیقت نیستند'));
+  assert.ok(md.includes('تأییدنشده؛ در مبنا نیستند'));
   assert.equal(r.counts.thoughts, 1);
   // the answer can be tied back: the thought's id is in the list and in the marker, and the rule asks for «Ref:» to it
   assert.ok(md.includes('`thought_1` فرض-تأییدنشده-یکتا'));

@@ -73,7 +73,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   // «در این فضا»: each state once, with the word «منبع حقیقت» and «فکر» use for it, and a way to where those things are; a row other
   // than «حقیقت» shows only when there is one (no «۰ تناقض»: silence is not a promise that there is none, gate 2)
   const stateRows = [
-    { state: 'truth' as const, count: count.truth, label: 'حقیقت', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
+    { state: 'truth' as const, count: count.inMabna, label: 'مورد در مبنا', always: true, onSelect: () => { setActiveTab('context'); setContextViewMode('doc'); } },
     // «تناقض»، «قدیمی» و «پیشنهاد» are not counted here: each is a group of «منتظر تو» on this same page, with its count (§۸۳,
     // one thing, one place, one name). The census keeps what lives elsewhere: truths, open thoughts, outputs
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },

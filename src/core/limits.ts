@@ -58,7 +58,7 @@ const meter = (key: Meter['key'], label: string, unit: string, used: number, lim
 /** The four meters the usage panel shows, in a stable order. */
 export function meters(u: UsageNumbers): Meter[] {
   return [
-    meter('objects', 'دانش', 'مورد', u.objects, LIMITS.maxObjects),
+    meter('objects', 'مبنا', 'مورد', u.objects, LIMITS.maxObjects),
     meter('fileTokens', 'پردازش فایل این ماه', 'توکن', u.fileTokens, LIMITS.fileTokensPerMonth),
     meter('judgments', 'قضاوت‌های امروز (لایهٔ تصمیم)', 'قضاوت', u.judgmentsToday, LIMITS.decisionJudgmentsPerDay),
     meter('coach', 'مربی دانش امروز', 'جلسه', u.coachToday, LIMITS.coachPerDay),
@@ -76,7 +76,7 @@ export const storageAllows = (stored: number, added: number): boolean => added <
 export const localFileLimitMessage = () => `این فایل از ${formatNumber(Math.round(LIMITS.localFileBytes / 1024 / 1024))} مگابایت بزرگ‌تر است؛ آن را در چند فایل کوچک‌تر جدا کن.`;
 export const documentLimitMessage = () => `متن این سند از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش وارد کن.`;
 export const importTextLimitMessage = () => `این متن از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش جدا بچسبان و هر بار یکی را وارد کن.`;
-export const objectLimitMessage = () => `این فضا ${formatNumber(LIMITS.maxObjects)} دانش فعال دارد و این سقف است؛ موارد قدیمی را بایگانی کن.`;
+export const objectLimitMessage = () => `این فضا ${formatNumber(LIMITS.maxObjects)} مورد فعال دارد و این سقف است؛ موارد قدیمی را بایگانی کن.`;
 
 /** Today's chat count: a count recorded on another day is yesterday's, i.e. zero. `today` = YYYY-MM-DD (Tehran). */
 export function chatCountToday(todayChatCount: number, chatCountDay: string | undefined, today: string): number {

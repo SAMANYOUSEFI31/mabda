@@ -83,14 +83,14 @@ const keepDescription = ({ keep, other, otherOrdinal }: { keep: ContextObject; o
   other.assumption
     ? `فرض «${other.title}» (${otherOrdinal}) «غلط بود» می‌شود و بسته می‌شود، ولی در تاریخچه می‌ماند.`
     : keep.assumption
-      ? `فرض «${keep.title}» «درست بود» می‌شود و به «حقیقت» می‌رود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
+      ? `فرض «${keep.title}» «درست بود» می‌شود و به «مبنا» می‌رود. «${other.title}» (${otherOrdinal}) «جایگزین‌شده» می‌شود و در تاریخچه می‌ماند.`
       : `«${other.title}» (${otherOrdinal}) جایش را به این می‌دهد؛ پاک نمی‌شود و در تاریخچه می‌ماند.`;
 
 const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKeep']; onSeparate: Props['onSeparate'] }> = ({ c, nodes, onKeep, onSeparate }) => {
   const globalRule = [c.itemA, c.itemB].find((o) => o.type === 'Constraint' && reachOf(o) === 'global');
   const excepting = globalRule ? (globalRule.id === c.itemA.id ? c.itemB : c.itemA) : null;
   const separationNote = excepting?.assumption
-    ? 'برای کنار گذاشتن خط قرمز در این بخش، ابتدا فرض را به حقیقت تبدیل کن.'
+    ? 'برای کنار گذاشتن خط قرمز در این بخش، ابتدا فرض را به مبنا ببر.'
     : globalRule && (globalRule.status === 'Proposed' || excepting?.status === 'Proposed')
       ? 'برای تغییر کاربرد خط قرمز، ابتدا پیشنهادها را تأیید کن.'
       : excepting && reachOf(excepting) === 'global'

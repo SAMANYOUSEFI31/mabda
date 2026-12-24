@@ -219,7 +219,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             {/* «تصمیم: …» here: that kind is a truth, not a thought. Said once, with the move; never switched for her */}
             {truthTyped && onWriteAsTruth && (
               <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
-                <span>«{truthTyped.word}» حقیقت است، نه فکر.</span>
+                <span>«{truthTyped.word}» برای مبناست، نه فکر.</span>
                 <Button type="button" size="sm" variant="secondary" onClick={() => onWriteAsTruth(text)}>افزودن به‌عنوان {TYPE_CHIP_FA[truthTyped.label.kind]}</Button>
               </p>
             )}

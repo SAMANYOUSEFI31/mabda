@@ -91,7 +91,7 @@ for (const size of SIZES) {
   };
   await page.waitForTimeout(800);
   await check('home');
-  for (const tab of ['فکر', 'حقیقت', 'خروجی‌ها']) {
+  for (const tab of ['فکر', 'مبنا', 'خروجی‌ها']) {
     if (!(await nav(tab))) continue;
     await check(tab);
     for (const v of (await views()).slice(0, 4)) {

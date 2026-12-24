@@ -50,7 +50,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       onClose={onClose}
       size="lg"
       title={`کپی دانش — ${target?.title ?? ''}`}
-      description="متنی کوتاه با حقیقت‌ها، جاهای خالی و خط قرمزها، و شکل جوابی که می‌خواهی."
+      description="متنی کوتاه با مبنایت، جاهای خالی و خط قرمزها، و شکل جوابی که می‌خواهی."
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
@@ -66,7 +66,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
           <div className="flex flex-wrap items-center gap-inline-sm">
             <Badge intent="neutral" icon="Hash">{formatNumber(wordCount(pack.markdown))} واژه</Badge>
             <Badge intent="neutral" icon={false}>{formatNumber(pack.chars)} نویسه</Badge>
-            <Badge icon={false}>{formatNumber(pack.counts.confirmed)} حقیقت</Badge>
+            <Badge icon={false}>{formatNumber(pack.counts.confirmed)} مورد</Badge>
             {pack.counts.proposed > 0 && <Caution>{formatNumber(pack.counts.proposed)} پیشنهادی (تأییدنشده)</Caution>}
             {pack.counts.gaps > 0 && <Caution>{formatNumber(pack.counts.gaps)} جای خالی</Caution>}
             {pack.counts.guardrails > 0 && <Badge intent="neutral" icon={false}>{formatNumber(pack.counts.guardrails)} خط قرمز</Badge>}

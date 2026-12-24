@@ -130,7 +130,7 @@ test('explicit Thought chat resolves only selected open Thoughts and keeps them 
   assert.deepEqual(result.excerpts, [], 'file excerpts are not silently included in explicit Thought work');
   assert.throws(() => t.source.forChat('w1', { message: 'درخواست یکتا', thoughtIds: ['missing_thought'] }), /فکرهای انتخاب‌شده/);
   const prompt = renderAiRequest(t.repo, t.s, { kind: 'audit', request: 'درخواست یکتا', scopeNodeId: t.n22, thoughtIds: [selected.id] }, NOW);
-  assert.ok(prompt.markdown.includes('فکرهای انتخاب‌شده (تأییدنشده؛ حقیقت نیستند)'));
+  assert.ok(prompt.markdown.includes('فکرهای انتخاب‌شده (تأییدنشده؛ در مبنا نیستند)'));
   assert.ok(!prompt.refs.some((x) => x.id === selected.id), 'Thoughts are not Truth/context refs');
   assert.equal(prompt.counts.thoughts, 1);
   assert.throws(() => renderAiRequest(t.repo, t.s, { kind: 'audit', request: 'درخواست یکتا', thoughtIds: ['missing_thought'] }, NOW), /فکرهای انتخاب‌شده/);

@@ -222,7 +222,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {/* the section the page is about (focused) shows its main add on a phone too: its head is there ONCE, so the action is not
                 repeated per section (the reason it folds into «⋯» in the long tree) — one rule: a role's main action is visible once */}
             <span className={cx('mb-section-head__wide', focused && 'mb-section-head__wide--page')}>
-            <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>
+            <Button size="sm" variant="ghost" iconStart="Plus" aria-label={`افزودن به مبنا در ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن به مبنا</Button>
             </span>
             <span className="mb-section-head__more">
             <Menu
@@ -243,7 +243,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 // starts here, without a trip to «فکر» and back. The heading says «to this section», so each row is one word, and the
                 // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
                 { divider: true, heading: 'افزودن' },
-                ...(narrow && !focused ? [{ label: 'حقیقت', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
+                ...(narrow && !focused ? [{ label: 'افزودن به مبنا', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => writeNote(node.id) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
@@ -266,11 +266,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
-            <p className="body-sm text-text-subtle">هنوز حقیقتی در این شاخه نیست.</p>
+            <p className="body-sm text-text-subtle">هنوز چیزی از مبنا در این شاخه نیست.</p>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}
-              {!focused && <Button variant="ghost" size="sm" iconStart="Plus" className="md:hidden" aria-label={`افزودن حقیقت به ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن حقیقت</Button>}
+              {!focused && <Button variant="ghost" size="sm" iconStart="Plus" className="md:hidden" aria-label={`افزودن به مبنا در ${node.label}`} onClick={() => props.onAddNewToNode(node.id)}>افزودن به مبنا</Button>}
               {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
                   own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
               {!focused && <Button variant="ghost" size="sm" iconStart="SubSection" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
@@ -290,7 +290,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>هنوز حقیقتی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>هنوز چیزی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map(card)}</MarginList></div>
@@ -332,7 +332,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {nodeSamples.length > 0 && (
               <section className="flex flex-col gap-stack-sm" aria-label="نمونه‌ها">
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <h4 className="label text-text-subtle">نمونه‌ها (جزو دانش نیستند)</h4>
+                  <h4 className="label text-text-subtle">نمونه‌ها (جزو مبنا نیستند)</h4>
                   <Button size="sm" variant="ghost" iconStart="Trash2" onClick={() => props.onDeleteSamples([node.id])}>حذف نمونه‌ها</Button>
                 </div>
                 <div className="grid grid-cols-1 gap-inline-lg md:grid-cols-2">{nodeSamples.map(sampleCard)}</div>
@@ -399,10 +399,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   }
   return (
     // no frame around the tree: the knowledge cards are the only raised surface, so «raised = recorded» reads at a glance
-    <section className="flex flex-col gap-stack-lg" aria-label="ساختار حقیقت">
+    <section className="flex flex-col gap-stack-lg" aria-label="ساختار مبنا">
       {/* one toolbar row, no second title: «ساختار» is already the chosen view in the switch above it, and its explanation moved to
           the page title's «؟» (docs/ux/research/headers-trees-persian-type.md §۲). The heading stays for screen readers' heading list */}
-      <h2 className="sr-only">ساختار حقیقت</h2>
+      <h2 className="sr-only">ساختار مبنا</h2>
       {/* no page tally in the title row: how many truths and how many are stale is Home's summary (and clickable there), each card
           carries its own mark and the outline counts each section. A third copy in the header was the same signal again (user, 2026-11-28) */}
       <OutlineBar nodes={nodes} counts={activeObjects.reduce((m, o) => (o.nodeId ? m.set(o.nodeId, (m.get(o.nodeId) ?? 0) + 1) : m), new Map<string, number>())} />
@@ -535,7 +535,7 @@ const SubSections: React.FC<{ summaries: ReturnType<typeof childSummaries>; onOp
           <button type="button" data-testid="sub-section" onClick={() => onOpen(s.node.id)} className="flex min-h-touch-comfortable w-full items-center justify-between gap-inline-md rounded-control border border-border-default bg-surface-raised p-inset-lg text-start transition-colors hover:bg-interaction-hover active:bg-interaction-pressed">
             <span className="flex min-w-space-0 flex-col gap-stack-xs">
               <span className="headline text-text-default">{s.node.label}</span>
-              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} دانش{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
+              <span className="caption text-text-subtle">{formatNumber(s.knowledge)} مورد{s.openThoughts ? `، ${formatNumber(s.openThoughts)} فکر باز` : ''}{s.stale ? `، ${formatNumber(s.stale)} قدیمی` : ''}{s.subSections ? `، ${formatNumber(s.subSections)} زیربخش` : ''}</span>
             </span>
             <Icon name="ChevronLeft" size="md" className="shrink-0 text-icon-subtle" />
           </button>

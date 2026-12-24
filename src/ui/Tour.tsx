@@ -19,13 +19,27 @@ export interface TourStep {
   body: string;
 }
 
+/** another dialog (or search, a popover panel) is open: the walk's own card and anything already inert do not count */
+const dialogOpen = () => [...document.querySelectorAll('[role="dialog"],[role="alertdialog"]')].some((d) => !d.closest('[inert]') && !d.closest('.mb-tour'));
+
 const visible = (el: Element | null) => {
   if (!el) return null;
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight ? r : null;
 };
 
-export function Tour({ steps, open, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
+export function Tour({ steps, open: asked, onClose }: { steps: TourStep[]; open: boolean; onClose: () => void }) {
+  // one layer at a time (same rule as «افزودن» and the shortcuts): a walk asked for while another dialog or search is open
+  // waits until it closes, instead of covering it (seen: the first-visit walk over an open search, 2026-12-24)
+  const [held, setHeld] = useState(false);
+  useLayoutEffect(() => { // before paint, so a held walk never flashes
+    if (!asked) { setHeld(false); return; }
+    if (!dialogOpen()) return;
+    setHeld(true);
+    const t = window.setInterval(() => { if (!dialogOpen()) { setHeld(false); window.clearInterval(t); } }, 400);
+    return () => window.clearInterval(t);
+  }, [asked]);
+  const open = asked && !held;
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<DOMRect | null>(null);
   const card = useRef<HTMLDivElement>(null);

@@ -22,7 +22,7 @@ import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
 
 /** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions.md §۵۸) */
-const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «حقیقت» به «فکر» آمد' };
+const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
 
 interface Props {
   items: NoteThinkingItem[];
@@ -118,7 +118,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                 ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
                 : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
               <span className="body-sm text-text-subtle">
-                {THINKING_LABEL[it.kind]}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، حقیقت شد' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
+                {THINKING_LABEL[it.kind]}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، به مبنا رفت' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
                 {it.kind === 'assumption' && it.workingSince && it.reviewBy ? `، بازبینی ${formatJalaliDate(it.reviewBy)}` : ''}
                 {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
               </span>
@@ -142,9 +142,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
               {!done && promotionTypesForThought(it.kind).length > 0 && (
                 <Menu
-                  label="انتقال فکر به دانش"
+                  label="انتقال فکر به مبنا"
                   align="end"
-                  trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به حقیقت</Button>}
+                  trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به مبنا</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // her pick IS the confirmation (decisions.md §۶۴), so where it lands is said, not assumed: the thought's section
                     label: `${type === 'Fact' ? 'واقعیت' : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
@@ -167,7 +167,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
                     // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
                     { divider: true },
-                    ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در حقیقت', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
+                    ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در مبنا', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
                     ...(!done && it.id && onThinkWithAi ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => { if (it.id) onThinkWithAi([it.id]); } }] : []),
                     ...(it.id ? [{ label: 'تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
                     // the quiet way out of the list for a thought that no longer matters (an assumption has its own: «غلط بود»)
@@ -251,7 +251,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                               : entry.kind === 'review_date' ? 'تاریخ بازبینی'
                               : entry.kind === 'confirmed' ? 'بازبینی: درست بود'
                               : entry.kind === 'refuted' ? 'بازبینی: غلط بود'
-                              : entry.kind === 'truth_history' ? 'از وقتی در «حقیقت» نگه داشته می‌شد'
+                              : entry.kind === 'truth_history' ? 'از وقتی در «مبنا» نگه داشته می‌شد'
                               : entry.kind === 'set_aside' ? 'کنار گذاشته شد'
                               : entry.kind === 'reopened' ? 'دوباره باز شد'
                               : 'به‌روزرسانی'}
@@ -277,7 +277,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                         )}
                         {(entry.kind === 'working' || entry.kind === 'review_date') && entry.details.reviewBy && <p className="body-sm text-text-subtle">بازبینی {formatJalaliDate(entry.details.reviewBy)}</p>}
                         {(entry.kind === 'confirmed' || entry.kind === 'refuted') && entry.details.note && <p className="body-sm text-text-subtle">{entry.kind === 'confirmed' ? 'شاهد' : 'چرا'}: {entry.details.note}</p>}
-                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا در «حقیقت» است.</p>}
+                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا در «مبنا» است.</p>}
                         {entry.kind === 'truth_history' && entry.details.change && <p className="body-sm text-text-subtle">{entry.details.change.reason ?? TRUTH_HISTORY_FA[entry.details.change.kind] ?? 'تغییر'}</p>}
                         {entry.kind === 'resolved' && (
                           <p className="body-sm text-text-subtle">
@@ -306,7 +306,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
 
               {historyReport?.proposedObject && (
                 <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-                  <span className="label-xs text-text-subtle">دانش پیشنهادی ایجادشده:</span>
+                  <span className="label-xs text-text-subtle">پیشنهادهای ایجادشده:</span>
                   <span className="body text-text-default">{historyReport.proposedObject.title}</span>
                 </div>
               )}

@@ -99,7 +99,7 @@ try {
     const { ctx, page } = await open(width);
     await sample(page);
     const edges = {};
-    for (const [tab, view] of [['خانه'], ['فکر'], ['حقیقت', 'سند'], ['حقیقت', 'ساختار'], ['خروجی‌ها']]) {
+    for (const [tab, view] of [['خانه'], ['فکر'], ['مبنا', 'سند'], ['مبنا', 'ساختار'], ['خروجی‌ها']]) {
       await nav(page, tab); if (view) await radio(page, view);
       edges[tab + (view ?? '')] = await page.evaluate(() => { const f = document.querySelector('main h1').closest('.mb-page-frame').getBoundingClientRect(); const m = document.querySelector('main'); const cs = getComputedStyle(m); const mr = m.getBoundingClientRect(); return { l: Math.round(f.left), r: Math.round(f.right), gapL: Math.round(f.left - mr.left - parseFloat(cs.paddingLeft)), gapR: Math.round(mr.right - parseFloat(cs.paddingRight) - f.right) }; });
     }
@@ -117,7 +117,7 @@ try {
   for (const width of [390, 768, 1280]) {
     const { ctx, page } = await open(width);
     await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'ساختار');
+    await nav(page, 'مبنا'); await radio(page, 'ساختار');
     await guard(`[${width}] «فهرست / اکنون» is pinned over the whole structure`, async () => {
       await page.locator('[data-testid=structure-outline]').waitFor({ timeout: 3000 });
       await scrollTo(page, 2400);
@@ -142,7 +142,7 @@ try {
     // under the pinned bars (at the very end of the page, any section whose heading is on screen, so the last one can be reached)
     const { ctx, page } = await open(1280, 900);
     await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'سند');
+    await nav(page, 'مبنا'); await radio(page, 'سند');
     // with no section chosen («بخش: همهٔ بخش‌ها») the document is the whole source of truth
     await settled(page);
     for (const y of [1200, 2600, 4000]) {
@@ -176,7 +176,7 @@ try {
   for (const [w, h] of [[390, 844], [844, 390]]) {
     const { ctx, page } = await open(w, h);
     await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'نمای کلی');
+    await nav(page, 'مبنا'); await radio(page, 'نمای کلی');
     const root = page.locator('[data-testid=canvas-root]');
     await root.waitFor();
     await page.locator('#canvas-fs').evaluate((b) => b.click());
@@ -197,7 +197,7 @@ try {
   {
     const { ctx, page } = await open(390, 844);
     await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'نمای کلی');
+    await nav(page, 'مبنا'); await radio(page, 'نمای کلی');
     const root = page.locator('[data-testid=canvas-root]');
     await root.waitFor();
     await guard('[390] back closes the full screen and stays on the canvas; «بستن» leaves no extra step', async () => {
@@ -221,9 +221,9 @@ try {
   {
     const { ctx, page } = await open(390, 844);
     await sample(page);
-    await nav(page, 'حقیقت');
+    await nav(page, 'مبنا');
     const dlg = page.getByRole('dialog', { name: 'قالب‌های بخش' });
-    const openIt = async () => { await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click(); await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click(); await dlg.waitFor({ timeout: 3000 }); };
+    const openIt = async () => { await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).click(); await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click(); await dlg.waitFor({ timeout: 3000 }); };
     await guard('[390] back closes the dialog and stays on the page; × leaves no extra step', async () => {
       const url = page.url();
       const before = await page.evaluate(() => history.length);
@@ -231,7 +231,7 @@ try {
       await page.goBack();
       await dlg.waitFor({ state: 'detached', timeout: 3000 });
       assert.equal(page.url(), url, 'back left the page');
-      assert.ok(await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).isVisible(), 'back left «حقیقت»');
+      assert.ok(await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).isVisible(), 'back left «حقیقت»');
       await openIt();
       await dlg.getByRole('button', { name: 'بستن' }).first().click();
       await dlg.waitFor({ state: 'detached', timeout: 3000 });
@@ -245,7 +245,7 @@ try {
   {
     const { ctx, page } = await open(1280);
     await sample(page);
-    await nav(page, 'حقیقت');
+    await nav(page, 'مبنا');
     await radio(page, 'سند');
     await guard('[1280] choosing a section keeps #node= and the entry\'s state', async () => {
       await page.getByRole('button', { name: /^بخش: / }).click();
@@ -268,7 +268,7 @@ try {
     // a second tab of the same browser: the same person, the same space
     const bp = await a.ctx.newPage(); await bp.goto(BASE, { waitUntil: 'networkidle' }); await bp.getByText(/^خانه: /).waitFor();
     if (!(await bp.getByText('خانه: قهوهٔ تخصصی آنلاین').count())) { await bp.getByRole('button', { name: /^فضا: / }).first().click(); await bp.getByRole('menuitem', { name: /قهوهٔ تخصصی آنلاین/ }).first().click(); await bp.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor(); }
-    for (const p of [a.page, bp]) { await nav(p, 'حقیقت'); await radio(p, 'ساختار'); await p.getByRole('button', { name: /لحن پاسخ به مشتری/ }).first().click(); await p.locator('#context-content').waitFor(); }
+    for (const p of [a.page, bp]) { await nav(p, 'مبنا'); await radio(p, 'ساختار'); await p.getByRole('button', { name: /لحن پاسخ به مشتری/ }).first().click(); await p.locator('#context-content').waitFor(); }
     await a.page.locator('#context-content').fill('متن تب اول');
     await a.page.locator('button[form=context-detail-form]').click();
     await a.page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 });
@@ -284,9 +284,9 @@ try {
   step('§۵۳ ۱۱ · a saved template has a way back');
   {
     const { ctx, page } = await open(1280); await sample(page);
-    await nav(page, 'حقیقت');
+    await nav(page, 'مبنا');
     await guard('Truth ⋯ opens «قالب‌های بخش»', async () => {
-      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click();
+      await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).click();
       await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click();
       await page.getByRole('dialog', { name: 'قالب‌های بخش' }).waitFor({ timeout: 3000 });
     });
@@ -296,7 +296,7 @@ try {
   step('§۵۴ ۱۳ · the scrubber: one part per MAIN section (goal: a calm line that says «section k of n»), nothing after the content');
   {
     const { ctx, page } = await open(390); await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'ساختار');
+    await nav(page, 'مبنا'); await radio(page, 'ساختار');
     await guard('[390] structure: parts = main sections', async () => {
       await page.locator('[data-testid=section-scrubber]').waitFor({ timeout: 3000 });
       const parts = await page.locator('[data-testid=section-scrubber] [data-part]').count();
@@ -311,10 +311,10 @@ try {
   step('§۵۴ ۱۴ · the files list is an occasional task: opened from «⋯ › فایل‌ها», never a tail under the page');
   {
     const { ctx, page } = await open(1280); await sample(page);
-    await nav(page, 'حقیقت');
+    await nav(page, 'مبنا');
     await guard('no files list on the page; ⋯ › فایل‌ها opens it beside the page', async () => {
       assert.equal(await page.locator('main #source-files').count(), 0);
-      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click();
+      await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).click();
       const item = page.getByRole('menuitem', { name: /^فایل‌ها/ });
       if (await item.count()) { await item.click(); await page.getByRole('dialog', { name: /فایل‌ها/ }).waitFor({ timeout: 3000 }); }
       else await page.keyboard.press('Escape');
@@ -470,16 +470,16 @@ try {
     };
     await guard('[1280] Home, Thinking, Truth (document, structure, canvas), Outputs: only the app\'s words are readable', async () => {
       let readable = 0;
-      for (const tab of ['خانه', 'فکر', 'حقیقت', 'خروجی‌ها']) {
+      for (const tab of ['خانه', 'فکر', 'مبنا', 'خروجی‌ها']) {
         await nav(page, tab);
         readable += (await check(tab)).readable;
-        if (tab === 'حقیقت') for (const view of ['سند', 'ساختار', 'بوم']) { if (await page.locator('[role=radio]').filter({ hasText: new RegExp(`^${view}$`) }).count()) { await radio(page, view); await check(`${tab} › ${view}`); } }
+        if (tab === 'مبنا') for (const view of ['سند', 'ساختار', 'بوم']) { if (await page.locator('[role=radio]').filter({ hasText: new RegExp(`^${view}$`) }).count()) { await radio(page, view); await check(`${tab} › ${view}`); } }
       }
       // the point of it: the app's own words ARE readable (buttons, navigation, titles)
       assert.ok(readable > 40, `too little is readable (${readable}): the app's own words should be`);
     });
     await guard('[1280] the add dialog, the space menu and the account menu: only the app\'s words', async () => {
-      await nav(page, 'حقیقت');
+      await nav(page, 'مبنا');
       await page.getByRole('button', { name: 'افزودن' }).first().click();
       await page.getByRole('dialog').first().waitFor();
       await check('add dialog');
@@ -547,9 +547,9 @@ try {
           for (const p of await covered()) found.push(`${where} @${y}: ${p}`);
         }
       };
-      for (const tab of ['خانه', 'فکر', 'حقیقت', 'خروجی‌ها']) {
+      for (const tab of ['خانه', 'فکر', 'مبنا', 'خروجی‌ها']) {
         await nav(page, tab);
-        if (tab === 'حقیقت') for (const view of ['ساختار', 'سند']) { await radio(page, view); await at(`${tab} › ${view}`); }
+        if (tab === 'مبنا') for (const view of ['ساختار', 'سند']) { await radio(page, view); await at(`${tab} › ${view}`); }
         else await at(tab);
       }
       const uniq = [...new Set(found.map((f) => f.replace(/ @\d+:/, ':')))];
@@ -561,7 +561,7 @@ try {
   step('layout.md «چه چیزی بالا می‌ماند» · the phone\'s top bar steps aside while reading down and is back on the first move up (goal: reading height; the space and search one small scroll away)');
   {
     const { ctx, page } = await open(390, 740); await sample(page);
-    await nav(page, 'حقیقت'); await radio(page, 'ساختار');
+    await nav(page, 'مبنا'); await radio(page, 'ساختار');
     const read = () => page.evaluate(() => ({ away: document.querySelector('header[data-sticky=app]').hasAttribute('data-away'), bar: Math.round(document.querySelector('header[data-sticky=app]').getBoundingClientRect().bottom), outline: Math.round(document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().top) }));
     await guard('[390×740] down: the top bar is away and «فهرست» takes its place; up: the bar is back and «فهرست» is under it', async () => {
       await page.mouse.wheel(0, 1400);
@@ -585,13 +585,13 @@ try {
     const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); // a mid-range phone
     await guard('[390, CPU ×4] the bottom bar marks «حقیقت» on the press (≤150ms in the dev build), before the page is built', async () => {
       const r = await page.evaluate(() => new Promise((done) => {
-        const b = [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('حقیقت'));
+        const b = [...document.querySelectorAll('nav[aria-label="منوی پایینی موبایل"] button')].find((x) => x.textContent.includes('مبنا'));
         const t0 = performance.now(); let marked = null; let page = null;
         b.click();
         const tick = () => {
           const t = performance.now() - t0;
           if (marked === null && b.getAttribute('aria-current') === 'page') marked = t;
-          if (page === null && (document.querySelector('main h1')?.textContent ?? '').startsWith('حقیقت:')) page = t;
+          if (page === null && (document.querySelector('main h1')?.textContent ?? '').startsWith('مبنا:')) page = t;
           if ((marked === null || page === null) && t < 4000) requestAnimationFrame(tick); else done({ marked, page });
         };
         requestAnimationFrame(tick);
@@ -602,7 +602,7 @@ try {
       assert.ok(r.page !== null && r.marked <= r.page, `the page (${Math.round(r.page)}ms) came before the mark (${Math.round(r.marked)}ms)`);
     });
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-    await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('حقیقت:'));
+    await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('مبنا:'));
     await guard('[390] the views of «حقیقت» and «فکر», each opened for the first time: no frame with «در حال بار شدن» and never an empty page', async () => {
       const watch = (label) => page.evaluate((label) => new Promise((done) => {
         const btn = [...document.querySelectorAll('main .mb-seg [role=radio]')].find((x) => x.textContent.trim() === label);
@@ -624,7 +624,7 @@ try {
       const at = await page.evaluate(() => Math.min(900, Math.floor((document.documentElement.scrollHeight - innerHeight) * 0.7)));
       assert.ok(at > 200, `«فکر» in the sample is too short to scroll (${at})`);
       await scrollTo(page, at);
-      await nav(page, 'حقیقت'); await nav(page, 'فکر');
+      await nav(page, 'مبنا'); await nav(page, 'فکر');
       // the same place, not the same number: the page is built in parts, and the browser's scroll anchoring keeps the content she was
       // reading still when a part above it settles a few px taller (a few px, never a screen)
       await page.waitForFunction((y) => Math.abs(scrollY - y) < 8, at, { timeout: 2000 }).catch(() => {});
@@ -682,8 +682,8 @@ try {
       assert.equal(st.nodes.find((n) => n.id === ship.nodeId)?.label, 'ارسال و پرداخت');
     });
     await guard('[390] §۵۹ب «قالب‌های بخش»: a ready template of another kind comes in as ONE new top section, not under the first one', async () => {
-      await nav(page, 'حقیقت');
-      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click();
+      await nav(page, 'مبنا');
+      await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).click();
       await page.getByRole('menuitem', { name: 'قالب‌های بخش' }).click();
       const td = page.getByRole('dialog', { name: 'قالب‌های بخش' });
       await td.waitFor({ timeout: 3000 });
@@ -704,7 +704,7 @@ try {
   {
     const { ctx, page } = await open(1280, 720);
     await sample(page);
-    await nav(page, 'حقیقت');
+    await nav(page, 'مبنا');
     await radio(page, 'سند');
     await guard('scrolling the page lights the page\'s bar only, not the document outline\'s', async () => {
       await page.waitForFunction(() => { const o = document.querySelector('.doc-outline'); return o && !o.hasAttribute('data-scrolling'); }, null, { timeout: 4000 });
@@ -734,6 +734,24 @@ try {
     });
     await ctx.close();
   }
+
+  step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
+  await guard('walk asked for while search is open shows only after search closes', async () => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });
+    // a first visit as a person makes it (automation is otherwise never offered the walk)
+    await ctx.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); if (!sessionStorage.getItem('g')) { localStorage.removeItem('mabda:tour'); sessionStorage.setItem('g', '1'); } });
+    const page = await ctx.newPage();
+    try {
+      await page.goto(BASE, { waitUntil: 'domcontentloaded' });
+      await page.getByText(/^خانه: /).waitFor();
+      await page.keyboard.press('Control+KeyK');
+      await page.locator('[role=dialog]').first().waitFor();
+      await wait(1600); // the walk is due 900 ms after load
+      assert.equal(await page.locator('[aria-labelledby=mb-tour-title]').count(), 0, 'the walk opened over the open search');
+      await page.keyboard.press('Escape');
+      await page.locator('[aria-labelledby=mb-tour-title]').waitFor({ timeout: 2000 });
+    } finally { await ctx.close(); }
+  });
 
   step('§۵۳ PWA · installable');
   await guard('manifest and icons are served', async () => {

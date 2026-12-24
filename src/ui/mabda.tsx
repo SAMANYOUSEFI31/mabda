@@ -37,7 +37,7 @@ export function TypeBadge({ value, className, iconOnly }: { value: ContextType; 
 }
 
 export const STATUS_META: Record<ContextStatus, Entry> = {
-  Confirmed: { label: 'حقیقت', icon: 'CircleCheck', cls: 'bg-mabda-status-confirmed-bg text-mabda-status-confirmed-fg border-mabda-status-confirmed-border' },
+  Confirmed: { label: 'تأییدشده', icon: 'CircleCheck', cls: 'bg-mabda-status-confirmed-bg text-mabda-status-confirmed-fg border-mabda-status-confirmed-border' },
   Proposed: { label: 'پیشنهاد', icon: 'CircleDashed', cls: 'bg-mabda-status-proposed-bg text-mabda-status-proposed-fg border-mabda-status-proposed-border' },
   'Needs Review': { label: 'قدیمی', icon: 'Clock', cls: 'bg-mabda-status-needs-review-bg text-mabda-status-needs-review-fg border-mabda-status-needs-review-border' },
   Superseded: { label: 'گذشته (جایگزین شد)', icon: 'Replace', cls: 'bg-mabda-status-superseded-bg text-mabda-status-superseded-fg border-mabda-status-superseded-border' },

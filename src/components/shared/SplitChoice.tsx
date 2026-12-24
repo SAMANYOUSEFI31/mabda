@@ -9,14 +9,14 @@ import type { SplitMode } from '../../core/typedKind';
 
 const WORDS = {
   thought: { gap: 'بین فکرها یک خط خالی بگذار.' },
-  knowledge: { gap: 'بین دانش‌ها یک خط خالی بگذار.' },
+  knowledge: { gap: 'بین موردها یک خط خالی بگذار.' },
 } as const;
 
 export const SplitChoice: React.FC<{ value: SplitMode; onChange: (m: SplitMode) => void; text: string; unit: keyof typeof WORDS; /** «چند دانش» is always several: no «یک» */ withOne?: boolean }> = ({ value, onChange, text, unit, withOne = true }) => (
   <div className="flex flex-col gap-stack-xs" data-testid="split-choice">
     <SegmentedControl
       label="چطور جدا شود؟" fullWidth="phone" value={value} onChange={(v) => onChange(v as SplitMode)}
-      items={[...(withOne ? [{ id: 'one', label: unit === 'thought' ? 'یک فکر' : 'یک دانش' }] : []), { id: 'line', label: unit === 'thought' ? 'هر خط یک فکر' : 'هر خط یک دانش' }, { id: 'paragraph', label: unit === 'thought' ? 'هر بند یک فکر' : 'هر بند یک دانش' }]}
+      items={[...(withOne ? [{ id: 'one', label: unit === 'thought' ? 'یک فکر' : 'یک مورد' }] : []), { id: 'line', label: unit === 'thought' ? 'هر خط یک فکر' : 'هر خط یک مورد' }, { id: 'paragraph', label: unit === 'thought' ? 'هر بند یک فکر' : 'هر بند یک مورد' }]}
     />
     {/* what «بند» means, said where it is chosen: the blank line is the separator any keyboard types with no extra button */}
     {value === 'paragraph' && !hasParagraphs(text) && <p className="body-sm text-text-subtle">{WORDS[unit].gap}</p>}

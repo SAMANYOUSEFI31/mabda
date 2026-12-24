@@ -261,7 +261,7 @@ for (const { width: w0, height, touch, rail } of SIZES) {
     await grip.dblclick().catch(() => {}); await settle();
     base = null; // the sidebar's own width moves main by design; measure sideways moves from here
   }
-  const PAGES = [['home', 'خانه'], ['thinking', 'فکر'], ['context', 'حقیقت'], ['assets', 'خروجی‌ها']];
+  const PAGES = [['home', 'خانه'], ['thinking', 'فکر'], ['context', 'مبنا'], ['assets', 'خروجی‌ها']];
   for (const [id, label] of PAGES) {
     const nav = width < 768 ? page.getByRole('navigation', { name: 'منوی پایینی موبایل' }) : page.getByRole('navigation', { name: 'بخش‌های اصلی نرم‌افزار' });
     await nav.getByRole('button', { name: label, exact: true }).first().click().catch(() => {});
@@ -306,7 +306,7 @@ for (const { width: w0, height, touch, rail } of SIZES) {
   // inside a section of the structure view: its path bar pins under the app's bar
   {
     const nav = width < 768 ? page.getByRole('navigation', { name: 'منوی پایینی موبایل' }) : page.getByRole('navigation', { name: 'بخش‌های اصلی نرم‌افزار' });
-    await nav.getByRole('button', { name: 'حقیقت', exact: true }).first().click().catch(() => {}); await settle();
+    await nav.getByRole('button', { name: 'مبنا', exact: true }).first().click().catch(() => {}); await settle();
     await page.locator('main .mb-seg [role=radio]').filter({ hasText: 'ساختار' }).first().click().catch(() => {}); await settle();
     await (async (pg) => { const b = pg.locator('main').getByRole('button', { name: /^رفتن به بخش/ }).locator('visible=true').first(); if (await b.count()) return b.click(); await pg.locator('main').getByRole('button', { name: /^کارهای بخش / }).locator('visible=true').first().click(); return pg.getByRole('menuitem', { name: 'رفتن به بخش' }).first().click(); })(page).catch(() => {}); await settle();
     // when the section is already open the menu has no «رفتن به بخش»: the click times out and the menu would stay open over everything after it
@@ -314,13 +314,13 @@ for (const { width: w0, height, touch, rail } of SIZES) {
     if (await page.getByTestId('focus-bar').count()) { await check('context › section'); await pinCheck('context › section'); } else note(`${label} context › section`, ['walk could not enter a section']);
     // away and back: the section comes back as it was, without the page slipping
     await nav.getByRole('button', { name: 'فکر', exact: true }).first().click().catch(() => {}); await settle(); await check('thinking (from a section)');
-    await nav.getByRole('button', { name: 'حقیقت', exact: true }).first().click().catch(() => {}); await settle(); await check('context › section (back)');
+    await nav.getByRole('button', { name: 'مبنا', exact: true }).first().click().catch(() => {}); await settle(); await check('context › section (back)');
     await page.getByTestId('focus-bar').getByRole('button', { name: /^برگشت/ }).first().click().catch(() => {}); await settle();
   }
   // the knowledge edit dialog (it has tabs: «ویرایش · نسخه‌ها · اطراف این مورد»), opened from the first row of the table view
   {
     const nav = width < 768 ? page.getByRole('navigation', { name: 'منوی پایینی موبایل' }) : page.getByRole('navigation', { name: 'بخش‌های اصلی نرم‌افزار' });
-    await nav.getByRole('button', { name: 'حقیقت', exact: true }).first().click().catch(() => {}); await settle();
+    await nav.getByRole('button', { name: 'مبنا', exact: true }).first().click().catch(() => {}); await settle();
     await page.locator('main .mb-seg [role=radio]').filter({ hasText: 'جدول' }).first().click().catch(() => {}); await settle();
     // wide: the row's «ویرایش»; phone: the rows are cards, each one opens its knowledge
     const edit = width < 768 ? page.locator('main .md\\:hidden [role=button][data-knowledge]') : page.locator('main').getByRole('button', { name: 'ویرایش', exact: true });
@@ -372,7 +372,7 @@ for (const KB of [{ width: 390, height: 844, vis: 450 }, { width: 1180, height: 
   const k = (where, list) => note(`${KB.width} keyboard ${where}`, list);
   await page.getByRole('button', { name: 'جستجو' }).first().click(); await page.waitForTimeout(700); k('search', await seen('search'));
   await page.keyboard.press('Escape'); await page.waitForTimeout(400);
-  for (const kind of ['فکر', 'حقیقت']) {
+  for (const kind of ['فکر', 'مبنا']) {
     if (KB.width < 768) await page.locator('.mb-bottomnav__item.is-action').click(); else await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
     await page.waitForTimeout(700);
     await page.locator('[role=dialog] [role=radio], [role=dialog] [role=tab]').filter({ hasText: new RegExp(`^${kind}$`) }).first().click().catch(() => {});

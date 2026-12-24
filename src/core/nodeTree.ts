@@ -134,7 +134,7 @@ export function canDelete(
 ): DeleteCheck {
   const node = nodes.find((n) => n.id === id);
   if (!node) return no('این بخش وجود ندارد.');
-  if (!node.parentId && nodes.filter((n) => !n.parentId).length <= 1) return no('این آخرین بخش اصلی است؛ دانش باید جایی بماند. اول یک بخش دیگر بساز.');
+  if (!node.parentId && nodes.filter((n) => !n.parentId).length <= 1) return no('این آخرین بخش اصلی است؛ موردها باید جایی بمانند. اول یک بخش دیگر بساز.');
   const content = contentOf(nodes, id, objects, notes, files, thoughts);
   const empty = content.objects + content.notes + content.thoughts + content.files + content.children === 0;
   if (empty) return { ok: true };

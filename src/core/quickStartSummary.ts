@@ -46,7 +46,7 @@ const PROJECT: QuickStartQuestion[] = [
 ];
 const EMPTY: QuickStartQuestion[] = [
   { key: 'what', label: 'این فضا برای چیست؟', type: 'Fact', title: 'این فضا برای چیست', nodeId: 'notes' },
-  { key: 'truth', label: 'مهم‌ترین چیزی که درست است و نباید فراموش شود؟', type: 'Fact', title: 'مهم‌ترین حقیقت', nodeId: 'notes', multiline: true },
+  { key: 'truth', label: 'مهم‌ترین چیزی که درست است و نباید فراموش شود؟', type: 'Fact', title: 'مهم‌ترین نکته', nodeId: 'notes', multiline: true },
   { key: 'decided', label: 'چه تصمیمی گرفته‌ای که باید یادت بماند؟', type: 'Decision', title: 'تصمیم مهم', nodeId: 'notes' },
   { key: 'never', label: 'چه کاری را نباید کرد؟', type: 'Constraint', title: 'خط قرمز', nodeId: 'notes' },
 ];

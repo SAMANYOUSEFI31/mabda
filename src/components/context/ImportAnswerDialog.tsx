@@ -101,7 +101,7 @@ type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی حقیقتی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
+interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
 
 const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
   const toast = useToast();
@@ -297,10 +297,10 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (!m || !c || !isContextKind(b.kind)) return false;
     if (c.action === 'ignore' || c.action === 'duplicate') { mark(b.id, c.action === 'duplicate' ? 'تکراری بود؛ چیزی ثبت نشد' : 'نادیده گرفته شد', 'skipped'); return false; }
     const tid = c.pick ? c.targetId : m.targetId;
-    if (c.action === 'update' && !tid) { setBlockError(b.id, 'حقیقتی را که باید به‌روز شود انتخاب کن.'); return false; }
+    if (c.action === 'update' && !tid) { setBlockError(b.id, 'موردی را که باید به‌روز شود انتخاب کن.'); return false; }
     if (c.action === 'update' && tid && onUpdateDraft) {
       const existing = objects.find((o) => o.id === tid);
-      if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'دانشی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
+      if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'موردی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
       const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» تأییدش کن`, 'waiting');
       return ok;
@@ -336,7 +336,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   ] : [
     { value: 'new', label: 'پیشنهاد تازه' },
     ...(m.targetId ? [{ value: 'update', label: `${ACTION_FA.update} «${titleOf(m.targetId)}»` }, { value: 'duplicate', label: `${ACTION_FA.duplicate} با «${titleOf(m.targetId)}» (ثبت نشود)` }] : []),
-    ...(onUpdateDraft && truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? `${ACTION_FA.update} حقیقتی دیگر…` : `${ACTION_FA.update} یک حقیقت…` }] : []),
+    ...(onUpdateDraft && truths.length ? [{ value: UPDATE_OTHER, label: m.targetId ? `${ACTION_FA.update} موردی دیگر…` : `${ACTION_FA.update} یک مورد…` }] : []),
     ...(m.action === 'ignore' || choice[b.id]?.action === 'ignore' ? [{ value: 'ignore', label: ACTION_FA.ignore }] : []),
   ];
   /** the truths an item can update, by section then title (a draft goes on a CONFIRMED one only) */
@@ -430,7 +430,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>یکی کردن</Button>}
                 {beforeMerge && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن ادغام</Button>}
                 {removed.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
-                {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} حقیقت</Badge> : null}
+                {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} مورد</Badge> : null}
               </div>
               <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditingSource(true)}>ویرایش متن</Button>
             </div>
@@ -565,7 +565,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                     {isAsset && (
                       <p className="body-sm text-text-subtle">
-                        {target ? `جایگزین متن خروجی «${clip(target.title, 40)}» می‌شود و سابقهٔ بازسازی‌اش می‌ماند.` : 'در تب «خروجی‌ها» ذخیره می‌شود و به حقیقت‌های این بسته وصل می‌ماند.'}
+                        {target ? `جایگزین متن خروجی «${clip(target.title, 40)}» می‌شود و سابقهٔ بازسازی‌اش می‌ماند.` : 'در تب «خروجی‌ها» ذخیره می‌شود و به موردهای این بسته وصل می‌ماند.'}
                       </p>
                     )}
 

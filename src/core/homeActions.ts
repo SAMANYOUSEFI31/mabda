@@ -87,7 +87,7 @@ function allActions(input: HomeInput): HomeAction[] {
   if (input.contradictions.length === 1) { const c = input.contradictions[0]; all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: `${claimsPhrase(c.titles)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 }); }
   else if (input.contradictions.length > 1) all.push({ id: 'contradictions', kind: 'contradiction', text: `${fa(input.contradictions.length)} تناقض منتظر توست.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
   if (input.reviews.length === 1) { const r = input.reviews[0]; all.push({ id: `review:${r.id}`, kind: 'review', text: r.because.length ? `${q(r.title)} به‌خاطر تغییر ${r.because.map(q).join('، ')} یک نگاه می‌خواهد.` : `${q(r.title)} یک نگاه می‌خواهد${r.reason ? `: ${r.reason.replace(/[.。]$/, '')}` : ''}.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 }); }
-  else if (input.reviews.length > 1) all.push({ id: 'reviews', kind: 'review', text: `${fa(input.reviews.length)} حقیقت یک نگاه می‌خواهند.`, button: 'مرور', target: { type: 'reviews' }, score: 80 });
+  else if (input.reviews.length > 1) all.push({ id: 'reviews', kind: 'review', text: `${fa(input.reviews.length)} مورد یک نگاه می‌خواهند.`, button: 'مرور', target: { type: 'reviews' }, score: 80 });
   // a proposal whose prerequisites are all confirmed is still ONE proposal: «تصمیم X آماده است» was a second row for an item this
   // line already counts (and opened the editor instead of the inbox). «فکر» lists the ready ones first (decisionOrder.ts)
   if (input.proposedCount > 0) all.push({ id: 'proposals', kind: 'proposals', text: `${fa(input.proposedCount)} پیشنهاد منتظر تأیید توست.`, button: 'مرور', target: { type: 'proposals' }, score: 62 });
@@ -96,7 +96,7 @@ function allActions(input: HomeInput): HomeAction[] {
   for (const e of input.expired ?? []) all.push({ id: `expired:${e.id}`, kind: 'expired', text: `اعتبار ${q(e.title)} گذشته است؛ دیگر در خروجی‌ها به کار نمی‌رود.`, button: 'باز کردن', target: { type: 'object', id: e.id }, score: 52 });
   // a waiting rewrite of a truth is a decision like a proposal; its only place to decide is «فکر» (that is where the before and after are)
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `تغییر ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کردن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
-  else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی حقیقت‌هایت منتظر تأیید توست.`, button: 'مرور', target: { type: 'thinking' }, score: 61 });
+  else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} تغییر روی مبنایت منتظر تأیید توست.`, button: 'مرور', target: { type: 'thinking' }, score: 61 });
   if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
   if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 
@@ -105,8 +105,8 @@ function allActions(input: HomeInput): HomeAction[] {
   // batch entry that lived in the weekly review, now where the need is said, at its own cadence; decisions.md §۷۴)
   const mons = input.monitors ?? [];
   if (mons.length === 1) { const m = mons[0]; all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 }); }
-  else if (mons.length > 1) all.push({ id: 'monitors', kind: 'monitor', text: `عدد ${fa(mons.length)} حقیقت پایش‌شده هنوز ثبت نشده.`, button: 'ثبت عددها', target: { type: 'monitors' }, score: 48 });
-  for (const m of input.unlinked ?? []) all.push({ id: `unlinked:${m.id}`, kind: 'unlinked', text: `عددهای ${q(m.name)} هنوز به حقیقتی وصل نیستند.`, button: 'وصل کردن', target: { type: 'link-metric', id: m.id }, score: 40 });
+  else if (mons.length > 1) all.push({ id: 'monitors', kind: 'monitor', text: `عدد ${fa(mons.length)} مورد پایش‌شده هنوز ثبت نشده.`, button: 'ثبت عددها', target: { type: 'monitors' }, score: 48 });
+  for (const m of input.unlinked ?? []) all.push({ id: `unlinked:${m.id}`, kind: 'unlinked', text: `عددهای ${q(m.name)} هنوز به موردی وصل نیستند.`, button: 'وصل کردن', target: { type: 'link-metric', id: m.id }, score: 40 });
 
   all.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   return all;

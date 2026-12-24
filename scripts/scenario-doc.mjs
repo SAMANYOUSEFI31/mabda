@@ -51,7 +51,7 @@ try {
     // the page's one «بخش» control chooses what the document shows (the tabs that repeated it are gone, round 4)
     const scope = async (name) => { await page.getByRole('button', { name: /^بخش:/ }).click(); await page.getByLabel('جستجوی بخش').fill(name); await page.getByRole('treeitem').filter({ hasText: name }).first().click(); await page.waitForTimeout(400); };
     step(`[${width}] the document: the whole source, or the section chosen with «بخش»`);
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await radio('سند');
     await page.locator('article h2').first().waitFor();
     await scope('محصول و خدمت');

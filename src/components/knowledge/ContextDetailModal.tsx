@@ -166,7 +166,7 @@ const TYPE_OPTIONS = [
  */
 const PROPOSAL_STATUS_OPTIONS = [
   { value: 'Proposed', label: 'پیشنهاد (هنوز وارد خروجی‌ها نمی‌شود)' },
-  { value: 'Confirmed', label: 'حقیقت (تأییدش می‌کنم)' },
+  { value: 'Confirmed', label: 'در مبنا (تأییدش می‌کنم)' },
 ];
 /** what is SETTLED (docs/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
  *  of truth; it lives in «فکر» (decisions.md §۵۸), and the form offers the way there instead of a fourth kind */
@@ -423,7 +423,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
   };
 
-  const addLabel = 'افزودن حقیقت';
+  const addLabel = 'افزودن به مبنا';
   const proposeMany = async () => {
     if (!onProposeBatch || !batch.lines.length || saving) return;
     setSaving(true);
@@ -434,7 +434,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     } finally { setSaving(false); }
   };
   const title_ = isEditing
-    ? 'ویرایش دانش'
+    ? `ویرایش ${TYPE_CHIP_FA[type]}`
     : switchable ? 'افزودن' : addLabel;
   // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
   // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
@@ -461,7 +461,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <>
             {isEditing && object && (
               <Menu
-                label="کارهای دیگر با این دانش"
+                label="کارهای دیگر با این مورد"
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={[
@@ -528,7 +528,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           // «چند حقیقت با هم», in the same «افزودن»: the same text, the switch still on top, one way back (decisions §۶۳)
           <div className="flex flex-col gap-stack-md" data-testid="truth-many">
             {/* no note that these are proposals: the button that adds them already says «افزودن N پیشنهاد» */}
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک حقیقت</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک مورد</Button></div>
             <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths onCreateSection={onCreateSection} />
           </div>
         )}
@@ -603,7 +603,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             items={KIND_CHIPS} />
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
-          {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این دانش در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
+          {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
         {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
         {/* words in a sentence never set the kind (what a sentence means is an open world: knowledgeGuess.ts); they are ASKED, with
@@ -628,7 +628,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {dup && (
           <p className="body-sm text-text-subtle" data-testid="truth-dup">{normalizedSame(dup, body) ? `همین را پیش‌تر ثبت کرده‌ای: «${clip(dup.text)}».` : `همین واژه‌ها را پیش‌تر نوشته‌ای: «${clip(dup.text)}».`}</p>
         )}
-        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند حقیقت</Button></div>}
+        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند مورد</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (
@@ -692,7 +692,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />
         <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">
-          <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی دانش هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
+          <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی مورد هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
           {facets.length > 0 && <div className="flex flex-wrap gap-inline-xs">{facets.map((f) => <Button personal key={f} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`حذف بُعد ${f}`} onClick={() => setFacets((l) => l.filter((x) => x !== f))}>{f}</Button>)}</div>}
           {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
         </div>
@@ -744,7 +744,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               const reachChanges = promote.to === 'global' || object.reach === 'global';
               return (
                 <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا به کار برود">
-                  <NodePickerField label="این دانش مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
+                  <NodePickerField label="این مورد مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : <SaidText said={eff.said} />}</p>
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
                   <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال</Button></div>
@@ -766,15 +766,15 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           );
         })()}
         {onSetDependencies && candidates.length > 0 && (
-          <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" role="group" aria-label="ارتباط با دانش دیگر" data-testid="relations">
+          <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" role="group" aria-label="ارتباط با مورد دیگر" data-testid="relations">
             <RelationPicker
               label="بر چه تکیه دارد؟"
-              hint="اگر این به دانش دیگری بسته است، آن را بگذار تا با تغییرش خبردار شوی."
+              hint="اگر این به مورد دیگری بسته است، آن را بگذار تا با تغییرش خبردار شوی."
               options={candidates} nodes={nodes} selected={deps} onChange={setDeps} titleOf={(id) => titleOf?.(id) ?? id}
             />
             <RelationPicker
               label="روی چه اثر دارد؟"
-              hint="دانش‌هایی که به این بسته‌اند؛ اگر این عوض شود، باید دوباره نگاهشان کنی."
+              hint="موردهایی که به این بسته‌اند؛ اگر این عوض شود، باید دوباره نگاهشان کنی."
               options={candidates} nodes={nodes} selected={effects} onChange={setEffects} titleOf={(id) => titleOf?.(id) ?? id}
             />
             {isEditing && object && redundantLinks(allObjects, [...relationships.filter((r) => !(r.type === 'depends_on' && r.sourceId === object.id)), ...deps.map((d) => ({ id: `tmp_${d}`, type: 'depends_on', sourceId: object.id, targetId: d }) as ContextRelationship)]).filter((l) => l.from === object.id && deps.includes(l.to)).map((l) => (

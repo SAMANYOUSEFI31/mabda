@@ -140,13 +140,13 @@ for (const size of SIZES) {
 
   await triggers('home');
   // the compare dialog (under Home's «آخرین تغییرها»): a picker under a field as wide as the dialog, «کجا؟»
-  const cmp = page.getByRole('main').getByRole('button', { name: 'مقایسهٔ حقیقت', exact: true }).locator('visible=true').first();
+  const cmp = page.getByRole('main').getByRole('button', { name: 'مقایسهٔ مبنا', exact: true }).locator('visible=true').first();
   if (await cmp.count()) {
     await cmp.evaluate((e) => e.scrollIntoView({ block: 'center' })); await cmp.click(); await page.waitForTimeout(800);
     await record('compare dialog'); await triggers('compare dialog', true); await closeAll();
-  } else findings.push(`[${size.name}] Home shows no «مقایسهٔ حقیقت» to open the compare dialog from`);
+  } else findings.push(`[${size.name}] Home shows no «مقایسهٔ مبنا» to open the compare dialog from`);
   if (await nav('فکر')) { await triggers('thinking'); if (await view('بوم')) { await cards('thinking canvas'); await triggers('thinking canvas'); } }
-  if (await nav('حقیقت')) { await triggers('truth'); if (await view('نمای کلی')) { await cards('truth overview'); await triggers('truth overview'); } }
+  if (await nav('مبنا')) { await triggers('truth'); if (await view('نمای کلی')) { await cards('truth overview'); await triggers('truth overview'); } }
   if (await nav('خروجی‌ها')) await triggers('outputs');
   // the add dialog from the bottom bar / header
   const add = page.getByRole('button', { name: 'افزودن', exact: true }).locator('visible=true').first();

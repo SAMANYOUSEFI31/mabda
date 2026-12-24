@@ -38,7 +38,7 @@ export interface NodeRemovalPlan {
   effect: RemovalEffect;
 }
 
-const TYPE_WORD = { Constraint: 'خط قرمز', Decision: 'تصمیم', Fact: 'دانش' } as const;
+const TYPE_WORD = { Constraint: 'خط قرمز', Decision: 'تصمیم', Fact: 'واقعیت' } as const;
 const isLive = (o: ContextObject) => isActiveContext(o) && !o.sample;
 
 export function nodeRemovalPlan(input: {
@@ -74,7 +74,7 @@ export function nodeRemovalPlan(input: {
     if (!check.ok) return fail(check.reason);
   } else {
     // The branch's knowledge stays archived; its raw material, Thoughts and files need a home.
-    if (!here.parentId && nodes.filter((n) => !n.parentId).length <= 1) return fail('این آخرین بخش اصلی است؛ دانش باید جایی بماند. اول یک بخش دیگر بساز.');
+    if (!here.parentId && nodes.filter((n) => !n.parentId).length <= 1) return fail('این آخرین بخش اصلی است؛ موردها باید جایی بمانند. اول یک بخش دیگر بساز.');
     if (target && (!nodes.some((n) => n.id === target) || inBranch.has(target))) return fail(inBranch.has(target) ? 'مقصد نمی‌تواند خودِ بخش یا زیرشاخه‌اش باشد.' : 'بخش مقصد وجود ندارد.');
   }
   if (needsPlace && !target) return fail('این بخش خالی نیست؛ محتوایش باید به جایی برود.');

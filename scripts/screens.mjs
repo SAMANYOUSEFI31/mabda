@@ -21,7 +21,7 @@ const SIZES_ALL = process.env.ALL_WIDTHS
 const SIZES = process.env.ALL_WIDTHS && process.env.ONLY ? SIZES_ALL.filter((s) => process.env.ONLY.split(',').includes(s.name)) : SIZES_ALL;
 const TABS = [
   { id: 'home', label: 'خانه' },
-  { id: 'context', label: 'حقیقت', desktopLabel: 'حقیقت' },
+  { id: 'context', label: 'مبنا', desktopLabel: 'مبنا' },
   { id: 'assets', label: 'خروجی‌ها' },
   { id: 'thinking', label: 'فکر' },
 ];
@@ -302,7 +302,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
 
   await goTab(TABS[0]); await shoot('home');
   // truth compare (the weekly review was removed, decisions.md §۷۴): «۷ روز اخیر», then «این ماه»
-  await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'مقایسهٔ حقیقت' }).click(); await page.waitForTimeout(300); await shoot('compare-week');
+  await page.getByRole('button', { name: 'بیشتر', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'مقایسهٔ مبنا' }).click(); await page.waitForTimeout(300); await shoot('compare-week');
   await page.getByRole('dialog').getByRole('radio', { name: 'این ماه' }).click(); await page.waitForTimeout(200); await shoot('compare-month');
   await closeDialog();
   await goTab(TABS[1]); await shoot('context-doc');
@@ -428,7 +428,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await shoot('dialog-request'); await closeDialog();
   // «بسته‌های دانش»: a pack being built, with the live preview (what comes, from where, what did not and why)
   await goTab(TABS[1]);
-  await page.getByRole('button', { name: 'کارهای دیگر حقیقت', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
+  await page.getByRole('button', { name: 'کارهای دیگر مبنا', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
   await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
   await page.getByRole('dialog').getByLabel('نام بسته').fill('پاسخ به مشتری');
   await page.getByRole('dialog').getByRole('checkbox', { name: /^[\u2003– ]*پشتیبانی و پس از فروش$/ }).evaluate((n) => n.click());

@@ -14,7 +14,7 @@ export const ANSWERS = new Set([
   'درست بود', 'درست بود…', 'غلط بود', 'غلط بود…', 'هنوز زود است', 'دیگر رویش کار نمی‌کنم', 'رویش کار می‌کنم', // «فرض چه شد؟»
   'فرض درست بود', 'فرض غلط بود', // the same verdict on a contradiction's claim
   'شروع کنم', // the tour's closing answer to «آماده‌ای؟»
-  'اگر همه را تأیید کنم', 'اگر همه را تأیید کنم، نمای کلی حقیقت', // the question the preview answers (its dialog title), not an action
+  'اگر همه را تأیید کنم', 'اگر همه را تأیید کنم، نمای کلی مبنا', // the question the preview answers (its dialog title), not an action
   'دارمش', 'فهمیدم', 'دیدم', 'تمام شد', 'بماند', // «چیزی داری؟»، «فهمیدی؟»، the end of a guided step, the answer to «حذف شود؟»
 ]);
 

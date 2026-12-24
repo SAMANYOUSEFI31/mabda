@@ -42,20 +42,20 @@ export const BlockView: React.FC<BlockViewProps> = ({ block, variant = 'compact'
       {block.proposal && onApproveProposal && (
         <Card padding="md" className="flex flex-col gap-stack-sm">
           <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-            <span className="label text-text-default">پیشنهاد افزودن به حقیقت: {block.proposal.title}</span>
+            <span className="label text-text-default">پیشنهاد افزودن به مبنا: {block.proposal.title}</span>
             <TypeBadge value={block.proposal.type} />
           </div>
           <p className="body-sm text-text-subtle">{block.proposal.content}</p>
           {block.proposal.reason && <p className="caption text-text-subtle">{block.proposal.reason}</p>}
           <div className="flex flex-wrap items-center gap-inline-sm">
-            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => onApproveProposal(block)}>افزودن به حقیقت</Button>
+            <Button size="sm" variant="secondary" iconStart="Check" onClick={() => onApproveProposal(block)}>افزودن به مبنا</Button>
             {onDismissProposal && <Button size="sm" variant="ghost" onClick={() => onDismissProposal(block)}>رد کردن</Button>}
           </div>
         </Card>
       )}
 
       <div className="flex flex-wrap items-center gap-inline-xs">
-        {onAddToContext && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAddToContext(block)}>افزودن به دانش</Button>}
+        {onAddToContext && <Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAddToContext(block)}>افزودن به مبنا</Button>}
         {onSaveAsAsset && <Button size="sm" variant="ghost" iconStart="Package" onClick={() => onSaveAsAsset(block)}>ذخیره به‌عنوان خروجی</Button>}
         <Button size="sm" variant="ghost" iconStart={copied ? 'Check' : 'Copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی'}</Button>
       </div>

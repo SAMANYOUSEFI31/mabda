@@ -25,7 +25,7 @@ const start = async () => {
   return base;
 };
 const OUT = process.env.SCREENS_OUT || 'docs/screens';
-const VIEWS = [['home', 'خانه', 'خانه'], ['context', 'حقیقت', 'حقیقت'], ['thinking', 'فکر', 'فکر'], ['assets', 'خروجی‌ها', 'خروجی‌ها']];
+const VIEWS = [['home', 'خانه', 'خانه'], ['context', 'مبنا', 'مبنا'], ['thinking', 'فکر', 'فکر'], ['assets', 'خروجی‌ها', 'خروجی‌ها']];
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 const STATE = /\/api\/workspaces\/[^/]+\/state/;
 
@@ -54,7 +54,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   // full: the sample space
   await views('full');
   // floating layers (overlays.md «جای لایه‌های شناور»): the canvas «گزینه‌ها» popover, and a section's «…» menu opened low on the page
-  await go('حقیقت', 'حقیقت');
+  await go('مبنا', 'مبنا');
   await page.locator('main .mb-seg [role=radio]', { hasText: 'نمای کلی' }).first().click(); await page.waitForTimeout(900);
   await page.locator('main').getByRole('button', { name: /^گزینه‌ها/ }).first().click().catch(() => {}); await shot('canvas-options');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
@@ -65,7 +65,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
   // a section, away to «فکر», and back: the page is where it was (layout.md «بی‌جابه‌جایی»)
   await (async (pg) => { const b = pg.locator('main').getByRole('button', { name: /^رفتن به بخش/ }).locator('visible=true').first(); if (await b.count()) return b.click(); await pg.locator('main').getByRole('button', { name: /^کارهای بخش / }).locator('visible=true').first().click(); return pg.getByRole('menuitem', { name: 'رفتن به بخش' }).first().click(); })(page).catch(() => {}); await page.waitForTimeout(700);
-  await go('فکر', 'فکر'); await page.waitForTimeout(500); await go('حقیقت', 'حقیقت'); await shot('section-back');
+  await go('فکر', 'فکر'); await page.waitForTimeout(500); await go('مبنا', 'مبنا'); await shot('section-back');
   await go('خانه', 'خانه');
 
   // empty: a new space
@@ -78,7 +78,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   await views('empty');
 
   // partial: the same space with one truth
-  await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox').fill('افزودن حقیقت'); await page.waitForTimeout(250);
+  await page.keyboard.press('Control+KeyK'); await page.getByRole('combobox').fill('افزودن به مبنا'); await page.waitForTimeout(250);
   await page.getByRole('option').first().click(); await page.waitForTimeout(600);
   await page.getByRole('dialog').getByLabel(/^(چه چیزی درست است؟|متن|متن پیش‌نویس)$/).fill('جلسهٔ هفتگی تیم دوشنبه‌ها ساعت ده است.');
   await page.getByRole('dialog').getByRole('button', { name: 'افزودن', exact: true }).evaluate((b) => b.click());
@@ -93,7 +93,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   await page.getByLabel('چه چیزی به ذهنت رسید؟').fill('شاید جلسه را به سه‌شنبه ببریم؟', { timeout: 6000 }).catch(async (e) => { await page.screenshot({ path: `${OUT}/fail.png` }); throw e; });
   await shot('add-thought');
   await kind('فایل'); await shot('add-file');
-  await kind('حقیقت'); await shot('add-truth');
+  await kind('مبنا'); await shot('add-truth');
   await page.getByRole('dialog').getByRole('button', { name: /جزئیات بیشتر/ }).first().click().catch(() => {}); await page.waitForTimeout(300);
   await page.getByRole('dialog').getByRole('button', { name: 'تقویم' }).first().click(); await page.waitForTimeout(500);
   await page.locator('.mb-cal').scrollIntoViewIfNeeded().catch(() => {});

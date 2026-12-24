@@ -42,21 +42,21 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, no
       onClose={onClose}
       size="md"
       title={`وصل کردن «${metric.name}»`}
-      description="عددهایش با همهٔ تاریخچه به حقیقتی که انتخاب کنی وصل می‌شوند."
+      description="عددهایش با همهٔ تاریخچه به موردی که انتخاب کنی وصل می‌شوند."
       footer={(
         <>
           {candidates.length > 0 && <Button variant="primary" disabled={!value} loading={busy} onClick={() => { setBusy(true); void onLink(metric.id, value).finally(() => setBusy(false)); }} data-testid="link-metric-existing">وصل کردن</Button>}
           {/* with nothing to pick, the new truth is the one step of this view */}
-          <Button variant={candidates.length > 0 ? 'ghost' : 'primary'} onClick={() => onNew(metric.id)} data-testid="link-metric-new">حقیقت تازه</Button>
+          <Button variant={candidates.length > 0 ? 'ghost' : 'primary'} onClick={() => onNew(metric.id)} data-testid="link-metric-new">مورد تازه</Button>
         </>
       )}
     >
       {candidates.length > 0 ? (
         // one truth, found by name or by its section, the ones named like the number first (as their own group, said why):
         // the same list as every other choice of a truth (TruthList), not a dropdown of every title
-        <TruthList items={candidates.map((c) => c.object)} nodes={nodes} label="کدام حقیقت؟" mode="single" selected={value ? [value] : []} onToggle={setPicked} autoFocus
+        <TruthList items={candidates.map((c) => c.object)} nodes={nodes} label="کدام مورد؟" mode="single" selected={value ? [value] : []} onToggle={setPicked} autoFocus
           lead={like.length ? { label: 'نامشان شبیه این عدد است', ids: like.map((c) => c.object.id) } : undefined} empty="" />
-      ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ حقیقت تازه‌ای با همین نام بساز.</p>}
+      ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ مورد تازه‌ای با همین نام بساز.</p>}
     </Dialog>
   );
 };

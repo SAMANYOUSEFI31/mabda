@@ -92,7 +92,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const rebuildLabel = sample ? 'ساخت از این دانش' : 'بازسازی';
+  const rebuildLabel = sample ? 'ساخت از این مورد' : 'بازسازی';
   const failed = (deliverable.checks ?? []).filter((c) => !c.passed).length;
   const passedAll = !!deliverable.checks?.length && failed === 0;
   const traceId = `trace-${deliverable.id}`;
@@ -118,7 +118,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </p>
           </div>
           <div className="flex shrink-0 items-center gap-inline-xs">
-            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از دانش</Button>}
+            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
             <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
             <Menu
               label="بیشتر دربارهٔ این خروجی"
@@ -178,7 +178,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
         {usedObjects.length === 0 && !hasChecks ? (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
-            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.` : 'به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.'}</span>
+            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.` : 'به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.'}</span>
             {onLinkBasis && <Button variant="ghost" size="sm" iconStart="Link2" onClick={() => onLinkBasis(deliverable)}>وصل کردن</Button>}
           </div>
         ) : (
@@ -191,7 +191,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         )}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: <Names names={missing} />.
+            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
           </p>
         )}
         {traceOpen && (
@@ -203,7 +203,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                   variant="secondary"
                   size="sm"
                   className="h-auto min-h-touch-comfortable max-w-full flex-wrap whitespace-normal py-inset-xs text-start"
-                  title="دیدن و اصلاح این دانش"
+                  title="دیدن و اصلاح این مورد"
                   onClick={() => onOpenContextObject(ctx)}
                 >
                   {ctx.title}
@@ -274,7 +274,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 </div>
               </div>
             )}
-            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این دانش» از همین دانش یک خروجی واقعی بساز.' : ''}</p>}
+            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این مورد» از همین مورد یک خروجی واقعی بساز.' : ''}</p>}
           </div>
         )}
       </div>

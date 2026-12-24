@@ -30,10 +30,10 @@ export const metricsMethods = {
 
   cleanMetricFields(this: Repo, s: Scope, i: { name?: unknown; unit?: unknown; direction?: unknown; target?: unknown; objectId?: unknown; cadence?: unknown }, cur?: Metric) {
     // «پایش» lives on a truth: the object must be this workspace's own, and one truth carries at most one live monitor
-    const objectId = i.objectId === undefined ? cur?.objectId : i.objectId === null || i.objectId === '' ? undefined : typeof i.objectId === 'string' ? i.objectId : (() => { throw new RepoError('invalid', 'حقیقت معتبر نیست.'); })();
+    const objectId = i.objectId === undefined ? cur?.objectId : i.objectId === null || i.objectId === '' ? undefined : typeof i.objectId === 'string' ? i.objectId : (() => { throw new RepoError('invalid', 'این مورد معتبر نیست.'); })();
     const object = objectId ? this.getObject(s, objectId) : undefined;
-    if (objectId && !object) throw new RepoError('not_found', 'حقیقتی که پایش روی آن است پیدا نشد.');
-    if (objectId && objectId !== cur?.objectId && this.listMetrics(s).some((m) => !m.archived && m.id !== cur?.id && m.objectId === objectId)) throw new RepoError('invalid', 'این حقیقت همین حالا پایش دارد.');
+    if (objectId && !object) throw new RepoError('not_found', 'موردی که پایش روی آن است پیدا نشد.');
+    if (objectId && objectId !== cur?.objectId && this.listMetrics(s).some((m) => !m.archived && m.id !== cur?.id && m.objectId === objectId)) throw new RepoError('invalid', 'این مورد همین حالا پایش دارد.');
     const rawName = i.name === undefined ? cur?.name ?? object?.title : i.name;
     const name = typeof rawName === 'string' ? rawName.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
     if (!name) throw new RepoError('invalid', 'نام عدد لازم است.');
@@ -87,7 +87,7 @@ export const metricsMethods = {
     const fits = !!to && to.type === 'Fact' && !to.assumption && !this.listMetrics(s).some((x) => !x.archived && x.objectId === toId);
     const next = fits ? toId : null;
     this.db.prepare('UPDATE metrics SET object_id=?, name=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?').run(next, fits ? to!.title : m.name, now(), m.id, s.workspaceId, s.userId);
-    this.recordChange(s, { objectId: `metric:${m.id}`, fromVersion: 1, toVersion: 1, kind: 'metric_edited', meta: { actor: 'system', reason: fits ? 'حقیقتش جایگزین شد؛ پایش همراهش آمد' : 'حقیقتش جایگزین شد؛ تا وصل کنی بی‌حقیقت می‌ماند' }, before: { objectId: fromId }, after: { objectId: next } });
+    this.recordChange(s, { objectId: `metric:${m.id}`, fromVersion: 1, toVersion: 1, kind: 'metric_edited', meta: { actor: 'system', reason: fits ? 'موردش جایگزین شد؛ پایش همراهش آمد' : 'موردش جایگزین شد؛ تا وصل کنی بی‌مورد می‌ماند' }, before: { objectId: fromId }, after: { objectId: next } });
   },
 
   /** archived, never deleted: its numbers and the decisions that pointed at it stay readable */

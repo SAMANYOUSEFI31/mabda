@@ -280,7 +280,7 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const type: ContextType = contextTypeOf(block.kind);
   const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
   if (refThought) {
-    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی حقیقت می‌شود که خودت در «فکر» بگویی «درست بود».` };
+    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی به مبنا می‌رود که خودت در «فکر» بگویی «درست بود».` };
     if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است.` };
     return m;
   }
@@ -329,7 +329,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const scored = pool.map((o) => ({ o, t: jaccard(tt, titleTokens(o.title)), c: jaccard(ct, titleTokens(o.content)) }))
     .map((x) => ({ ...x, score: x.t + x.c * 0.5 })).filter((x) => x.t >= 0.3 || x.c >= 0.25).sort((a, b) => b.score - a.score || a.o.title.localeCompare(b.o.title));
   const best = scored[0];
-  const scope = packIds ? 'در دانشی که این بسته از آن ساخته شد' : 'در دانش موجود';
+  const scope = packIds ? 'در مبنایی که این بسته از آن ساخته شد' : 'در مبنای موجود';
   // a default that ACTS (skips the item, or makes a draft over a truth) needs certainty: the same text or the same words for
   // «تکراری», the same title for «به‌روزرسانی». A likeness only names the look-alike and leaves the item «تازه»; «به‌روزرسانی» and
   // «تکراری» of it stay one choice away. Before, 85% shared words skipped «۳۰ میلیون» as a copy of «۲۰ میلیون», and a 60%-similar

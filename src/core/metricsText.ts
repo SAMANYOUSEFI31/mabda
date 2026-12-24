@@ -9,7 +9,7 @@ export const MX = {
   // «پایش»: an option on a truth (docs/product-scope.md). Words fit «وزن», «پس‌انداز» and «پیشرفت پایان‌نامه» as well as «فروش ماهانه»
   monitorToggle: 'پایش این عدد (اختیاری)',
   monitorTitle: 'پایش',
-  monitorHint: 'عدد را اینجا ثبت کن، نه در متن حقیقت؛ نمودار، تاریخچهٔ همین عدد است.',
+  monitorHint: 'عدد را اینجا ثبت کن، نه در متن مورد؛ نمودار، تاریخچهٔ همین عدد است.',
   linkFrom: 'از عددهایی که قبلاً ثبت کرده‌ای',
   linkNone: 'عدد تازه',
   unit: 'واحد',
@@ -45,7 +45,7 @@ export const MX = {
   expectationBy: 'تا تاریخ',
   expectationTarget: 'مقدار هدف (اختیاری)',
   expectationNone: 'بدون انتظار عددی',
-  expectationEmpty: 'هنوز هیچ حقیقتی پایش ندارد؛ روی یک حقیقت، در «جزئیات بیشتر»، «پایش این عدد» را روشن کن.',
+  expectationEmpty: 'هنوز هیچ موردی پایش ندارد؛ روی یک مورد، در «جزئیات بیشتر»، «پایش این عدد» را روشن کن.',
   homeTitle: 'انتظار در برابر نتیجه',
 } as const;
 

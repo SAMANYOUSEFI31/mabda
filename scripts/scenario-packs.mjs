@@ -41,12 +41,12 @@ try {
     const wid = (await api('/workspaces')).workspaces[0].id;
 
     step(`[${width}] an example starter: grey «نمونه» cards appear, never knowledge`);
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.getByRole('button', { name: 'ساخت دانش' }).count(); // (no-op: keeps the nav settled)
     const before = (await api(`/workspaces/${wid}/state`)).objects.length;
     await api(`/workspaces/${wid}/starters/services/apply`, 'POST', {});
     await page.reload({ waitUntil: 'networkidle' });
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.getByText('نمونه‌ها (جزو دانش نیستند)').first().waitFor();
     assert.ok((await page.getByText('نمونه', { exact: true }).count()) >= 1, 'the «نمونه» badge is visible');
     const st = await api(`/workspaces/${wid}/state`);
@@ -57,8 +57,8 @@ try {
     step(`[${width}] a real fact with a facet, then build a pack and copy it in one click`);
     await api(`/workspaces/${wid}/objects`, 'POST', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: FACT, content: `${FACT}: ۵۰ سفارش`, nodeId: 'offer', facets: ['مشتری ماهانه'] });
     await page.reload({ waitUntil: 'networkidle' });
-    await nav('حقیقت', 'حقیقت');
-    await page.getByRole('button', { name: 'کارهای دیگر حقیقت', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
+    await nav('مبنا', 'مبنا');
+    await page.getByRole('button', { name: 'کارهای دیگر مبنا', exact: true }).first().click(); await page.getByRole('menuitem', { name: 'بسته‌های دانش' }).click();
     await page.getByRole('button', { name: 'بستهٔ تازه' }).click();
     await page.getByLabel('نام بسته').fill('برای متن تبلیغ');
     await page.getByLabel('دستور کوتاه همراه بسته (اختیاری)').fill('فقط از همین بسته کار کن.');
@@ -77,9 +77,9 @@ try {
     await page.keyboard.press('Escape');
 
     step(`[${width}] map: the overview has rows = sections; «بُعد» makes the rows facets; colouring by facet shows the name`);
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first().evaluate((n) => n.click());
-    await page.getByRole('application', { name: /نمای کلی حقیقت/ }).waitFor();
+    await page.getByRole('application', { name: /نمای کلی مبنا/ }).waitFor();
     await page.getByRole('button', { name: /^گزینه‌ها/ }).click();
     await page.getByRole('radio', { name: /^بُعد/ }).check({ force: true });
     await page.keyboard.press('Escape');

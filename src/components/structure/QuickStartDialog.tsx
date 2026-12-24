@@ -174,7 +174,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
           <div className="flex flex-col gap-stack-md">
             {path === 'memory' && <Select label="این حافظه از کجاست؟" value={source} onChange={(e) => setSource(e.target.value)} options={SOURCES.map((s) => ({ value: s, label: s }))} />}
             {path === 'memory' && <p className="body-sm text-text-subtle">در آن ابزار بنویس: «هر چیزی که دربارهٔ من یاد گرفته‌ای را به‌صورت فهرست مرتب بنویس؛ حدس نزن.» و پاسخش را اینجا بچسبان.</p>}
-            <Textarea label={path === 'memory' ? 'حافظه' : 'متن'} rows={9} value={text} onChange={(e) => setText(e.target.value)} error={need === 'text' && text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه لازم است؛ حالا ${formatNumber(text.trim().length)} است.` : undefined} hint={text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه بنویس یا بچسبان. هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی حقیقت نیست.` : "هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی حقیقت نیست."} />
+            <Textarea label={path === 'memory' ? 'حافظه' : 'متن'} rows={9} value={text} onChange={(e) => setText(e.target.value)} error={need === 'text' && text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه لازم است؛ حالا ${formatNumber(text.trim().length)} است.` : undefined} hint={text.trim().length < 20 ? `دست‌کم ${formatNumber(20)} نویسه بنویس یا بچسبان. هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی در مبنا نیست.` : "هرچه پیدا شود پیشنهاد است و تا تأییدش نکنی در مبنا نیست."} />
           </div>
         )}
 
@@ -183,7 +183,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
             {QUESTIONS.map((q) => (q.multiline
               ? <Textarea key={q.key} label={q.label} rows={2} value={answers[q.key] ?? ''} onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })} />
               : <TextField key={q.key} label={q.label} value={answers[q.key] ?? ''} onChange={(e) => setAnswers({ ...answers, [q.key]: e.target.value })} />))}
-            <p className={need === 'answers' && answered.length < 2 ? 'body-sm text-text-danger' : 'body-sm text-text-subtle'} role={need === 'answers' && answered.length < 2 ? 'alert' : undefined}>به دست‌کم دو سؤال جواب بده؛ بقیه را هر وقت خواستی در «حقیقت» بنویس.</p>
+            <p className={need === 'answers' && answered.length < 2 ? 'body-sm text-text-danger' : 'body-sm text-text-subtle'} role={need === 'answers' && answered.length < 2 ? 'alert' : undefined}>به دست‌کم دو سؤال جواب بده؛ بقیه را هر وقت خواستی در «مبنا» بنویس.</p>
           </div>
         )}
 
@@ -223,7 +223,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                 </ul>
                 {made.proposed > 0 && (
                   <Alert intent="info" title={`${formatNumber(made.proposed)} مورد پیشنهادی است`} action={<Button size="sm" variant="secondary" onClick={() => { onClose(); onOpenThinking(); }}>فضای فکر</Button>}>
-                    پیشنهادی‌ها هنوز حقیقت نیستند؛ در «خانه» هرکدام را تأیید یا رد کن.
+                    پیشنهادی‌ها هنوز در مبنا نیستند؛ در «خانه» هرکدام را تأیید یا رد کن.
                   </Alert>
                 )}
               </section>
@@ -232,7 +232,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               <section className="flex flex-col gap-stack-sm" aria-label="بستهٔ دانش">
                 <h3 className="headline text-text-default">بستهٔ دانش تو آماده است</h3>
                 <div className="flex flex-wrap items-center gap-inline-sm">
-                  <Badge icon={false}>{formatNumber(pack.counts.confirmed)} حقیقت</Badge>
+                  <Badge icon={false}>{formatNumber(pack.counts.confirmed)} مورد</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(wordCount(pack.markdown))} واژه</Badge>
                 </div>
                 <ol className="body flex list-persian list-decimal flex-col gap-stack-xs ps-inset-xl text-text-default">
@@ -244,13 +244,13 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               </section>
             )}
             {ai.managedEnabled && <section className="flex flex-col gap-stack-sm" aria-label="خروجی نمونه">
-              <h3 className="headline text-text-default">یک خروجی نمونه از همین دانش</h3>
+              <h3 className="headline text-text-default">یک خروجی نمونه از همین مبنا</h3>
               {!ai.available && <AiErrorNotice error={{ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست؛ بستهٔ بالا همچنان آماده است.', retryable: false }} />}
               {sampleError && <AiErrorNotice error={sampleError} onRetry={makeSample} retrying={sampling} />}
               {sample ? (
                 <div className="flex flex-col gap-stack-sm">
                   <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{sample.content}</Markdown></div>
-                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} حقیقت ساخته شد؛ اگر یکی را عوض کنی، خروجی دیگر به‌روز نیست.</p>
+                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} مورد ساخته شد؛ اگر یکی را عوض کنی، خروجی دیگر به‌روز نیست.</p>
                 </div>
               ) : (
                 <div><Button variant="secondary" iconStart="Shapes" loading={sampling} disabled={!ai.available || !pack} onClick={makeSample}>ساخت جملهٔ موقعیت‌یابی</Button></div>

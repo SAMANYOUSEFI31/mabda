@@ -175,7 +175,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
               </Alert>
             </div>
           )}
-          {effect && effect.sentences.length === 0 && <p className="body-sm text-text-subtle" data-testid="move-effect">دانشی از بیرون روی این بخش‌ها عوض نمی‌شود.</p>}
+          {effect && effect.sentences.length === 0 && <p className="body-sm text-text-subtle" data-testid="move-effect">چیزی از بیرون روی این بخش‌ها عوض نمی‌شود.</p>}
           {effect && check.ok && target && <p className="body-sm text-text-subtle" data-testid="move-effect-boundary">چیزی «قدیمی» نمی‌شود؛ فقط ممکن است خط قرمزها و تصمیم‌هایی که از بالا به این بخش‌ها می‌رسند عوض شوند.</p>}
           {check.ok && target && <TextField label="دلیل (اختیاری)" value={moveReason} onChange={(e) => setMoveReason(e.target.value)} hint="در تاریخچه می‌ماند." />}
         </div>
@@ -191,7 +191,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   const empty = content.objects + content.notes + content.thoughts + content.files + content.children === 0;
   const plan = nodeRemovalPlan({ nodes, objects, notes, files, thoughts, relationships, id: node.id, mode: delMode, transferTo: empty ? undefined : chosen || undefined });
   const dest = labelOf(nodes, chosen, '');
-  const parts = [[content.objects, 'دانش'], [content.notes, 'یادداشت'], [content.thoughts, 'فکر'], [content.files, 'فایل'], [content.children, 'زیربخش']].filter(([n]) => (n as number) > 0).map(([n, w]) => `${formatNumber(n as number)} ${w}`).join('، ');
+  const parts = [[content.objects, 'مورد'], [content.notes, 'یادداشت'], [content.thoughts, 'فکر'], [content.files, 'فایل'], [content.children, 'زیربخش']].filter(([n]) => (n as number) > 0).map(([n, w]) => `${formatNumber(n as number)} ${w}`).join('، ');
   const archiveMode = delMode === 'archive';
   return (
     <Dialog
@@ -223,10 +223,10 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
                   { value: 'archive', label: 'همهٔ این شاخه بایگانی شود' },
                 ]}
                 hint={archiveMode
-                  ? `${formatNumber(plan.counts.archived || content.objects)} دانش بایگانی می‌شود (برمی‌گردد)؛ ${hasBranch ? `${formatNumber(plan.counts.branchNodes)} بخش برداشته می‌شود؛ ` : ''}یادداشت‌ها، فکرها و فایل‌ها به «${dest || 'جای دیگر'}» می‌روند.`
+                  ? `${formatNumber(plan.counts.archived || content.objects)} مورد بایگانی می‌شود (برمی‌گردد)؛ ${hasBranch ? `${formatNumber(plan.counts.branchNodes)} بخش برداشته می‌شود؛ ` : ''}یادداشت‌ها، فکرها و فایل‌ها به «${dest || 'جای دیگر'}» می‌روند.`
                   : `${parts} می‌روند؛ چیزی پاک یا بایگانی نمی‌شود.`}
               />
-            ) : <Alert intent="info" title={`${parts} در این بخش هست`}>همه به «{dest || 'جای دیگر'}» می‌روند و برای هر دانش در تاریخچه می‌ماند چرا و کجا رفت.</Alert>}
+            ) : <Alert intent="info" title={`${parts} در این بخش هست`}>همه به «{dest || 'جای دیگر'}» می‌روند و برای هر مورد در تاریخچه می‌ماند چرا و کجا رفت.</Alert>}
             {(plan.counts.notes + plan.counts.thoughts + plan.counts.files > 0 || !archiveMode) && (chosen || nodes.length > 1) ? <NodePickerField label={archiveMode ? 'یادداشت‌ها، فکرها و فایل‌ها کجا بروند؟' : 'کجا برود؟'} nodes={nodes} value={chosen} onChange={setTarget} disabledIds={new Set(subtreeIds(nodes, node.id))} disabledReason="همین بخش یا زیرش" /> : null}
           </>
         )}

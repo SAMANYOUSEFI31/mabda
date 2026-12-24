@@ -64,8 +64,8 @@ try {
     await page.getByText(/^خانه: /).waitFor();
 
     step(`[${width}] «حقیقت › ساختار»: the section's own row says ۱, its open sub-section ۳ (15 on screen for 8 was the bug)`);
-    if (mobile) await page.getByRole('navigation').getByRole('link', { name: 'حقیقت' }).or(page.getByRole('navigation').getByRole('button', { name: 'حقیقت' })).first().click();
-    else await page.getByRole('navigation').getByText('حقیقت', { exact: true }).first().click();
+    if (mobile) await page.getByRole('navigation').getByRole('link', { name: 'مبنا' }).or(page.getByRole('navigation').getByRole('button', { name: 'مبنا' })).first().click();
+    else await page.getByRole('navigation').getByText('مبنا', { exact: true }).first().click();
     const homeSection = page.locator('section.mb-section').filter({ has: page.getByRole('heading', { name: 'خانه', exact: true }) }).first();
     await homeSection.waitFor();
     const counts = await page.getByTestId('open-thoughts').allInnerTexts();

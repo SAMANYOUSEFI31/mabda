@@ -92,7 +92,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const thought = repo.getThought(s, req.params.id);
     if (!thought || !thought.kind) throw new RepoError('not_found', 'فکر قابل تبدیل پیدا نشد.');
-    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
+    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
     const type = b.type as import('../../../src/types/index.ts').ContextType;
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
@@ -135,7 +135,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!item) throw new RepoError('not_found', 'این خط دیگر در یادداشت نیست.');
     const thought = repo.listThoughts(s, { includeResolved: true }).find((t) => t.sourceNoteId === note.id && t.sourceLine === item.line && t.sourceLineKey === item.hash);
     if (!thought) throw new RepoError('not_found', 'این فکر پیدا نشد؛ صفحه را تازه کن و دوباره امتحان کن.');
-    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
+    if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
     if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {

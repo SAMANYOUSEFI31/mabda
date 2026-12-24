@@ -85,9 +85,9 @@ try {
     await account(wsName); await page.getByText(`خانه: ${wsName}`).waitFor();
 
     await tryStep('past', async () => {
-      await nav('حقیقت', 'حقیقت'); await radio('ساختار');
+      await nav('مبنا', 'مبنا'); await radio('ساختار');
       // «گذشته‌ها» is a view option in the page's «⋯» (root-cause audit: the role table)
-      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).locator('visible=true').first().click();
+      await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).locator('visible=true').first().click();
       await page.getByRole('menuitem', { name: /^نمایش گذشته‌ها/ }).click();
       await page.getByText('دورهٔ پایه ۲ میلیون تومان است.').first().scrollIntoViewIfNeeded();
       await shot('past');
@@ -103,7 +103,7 @@ try {
       await shot('file-orphan');
     });
     await tryStep('archive-dest', async () => {
-      await page.getByRole('button', { name: 'کارهای دیگر حقیقت' }).click(); await page.getByRole('menuitem', { name: 'بایگانی و حذف‌های اخیر' }).click();
+      await page.getByRole('button', { name: 'کارهای دیگر مبنا' }).click(); await page.getByRole('menuitem', { name: 'بایگانی و حذف‌های اخیر' }).click();
       await page.getByTestId('archive-knowledge').waitFor();
       await page.getByLabel('برگرداندن به').first().waitFor();
       await shot('archive-dest');

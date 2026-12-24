@@ -39,7 +39,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const after = r.objects.find((o) => o.id === m.objectId);
     if (before?.status === 'Proposed' && after?.status === 'Confirmed') {
       const used = deliverables.filter((d) => d.usedContext?.some((u) => u.id === m.objectId)).length;
-      toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا حقیقت است.` });
+      toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا در مبناست.` });
     }
   };
   const handleCanvasConnect = async (c: Parameters<typeof dataApi.canvasConnect>[1]) => {
@@ -72,7 +72,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     applyBundle(r);
     // her own act on one note is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» حقیقت شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
     const a = await attempt(() => dataApi.canvasReset(wid));
@@ -220,7 +220,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
     // two truths: one tap, «واگرد» puts both back and opens the pair again (patterns.md §۴). With an assumption it is the assumption's
     // review, asked first in the panel like «درست بود» / «غلط بود» everywhere
-    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا حقیقتی است که جای آن یکی را گرفت.' : done.length > 1 ? `«${kept.title}» ماند؛ ${formatNumber(done.length)} مورد دیگر در تاریخچه است.` : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
+    toast.show({ intent: 'success', message: lost.assumption ? 'تناقض حل شد؛ فرض «غلط بود» و در تاریخچه می‌ماند.' : kept.assumption ? 'تناقض حل شد؛ فرض «درست بود» و حالا در مبناست و جای آن یکی را گرفت.' : done.length > 1 ? `«${kept.title}» ماند؛ ${formatNumber(done.length)} مورد دیگر در تاریخچه است.` : `«${kept.title}» ماند؛ آن یکی در تاریخچه است.`,
       ...(undoIds.length ? { action: { label: 'واگرد', onClick: () => {
         void (async () => {
           for (const { c: p, undoId } of [...undoIds].reverse()) {

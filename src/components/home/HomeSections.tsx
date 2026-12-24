@@ -143,7 +143,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرها</p>
           {recent.map((c) => <MarginNote key={c.id} icon="History"><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
-          {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ حقیقت</Button></div>}
+          {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ مبنا</Button></div>}
         </div>
       )}
     </div>
@@ -160,7 +160,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
           {sections.empty && truthCount === 0 && openThoughtCount === 0 && !!notes?.count ? (
             // only notes (a pasted text, a document): «رفتن به فکرها» led to an empty page, the notes are under their section in «حقیقت»
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی حقیقت نشده است.`}</h2>
+              <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی به مبنا نرفته است.`}</h2>
               <p className="body text-text-subtle">از هر خط یادداشت می‌شود فکر ساخت.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
             </section>
@@ -168,8 +168,8 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام حقیقت نشده است.` : 'هنوز چیزی حقیقت نشده است.'}</h2>
-              <p className="body text-text-subtle">هر فکری که از آن مطمئن شدی، در «فکر» تأییدش کن تا حقیقت شود.</p>
+              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.` : 'هنوز چیزی به مبنا نرفته است.'}</h2>
+              <p className="body text-text-subtle">هر فکری که از آن مطمئن شدی، در «فکر» تأییدش کن تا به مبنا برود.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
             </section>
           ) : sections.empty ? (
@@ -186,7 +186,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                       </li>
                     ))}
                   </ul>
-                  {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ حقیقت</Button></div>}
+                  {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ مبنا</Button></div>}
                 </>
               )}
             </section>
@@ -194,16 +194,16 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             <>
               {(sections.waiting.length > 0 || waitingScoped) && waiting}
               {/* a truth's dated upkeep: no other list holds it, and each row is done where it opens (the truth, its number, its outcome) */}
-              <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ حقیقت‌هایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
+              <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ مبنایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `جاهایی که «${gapsFor}» لازم دارد و هنوز حقیقتی ندارند؛ یک جملهٔ کوتاه کافی است.` : 'جاهایی که هنوز حقیقتی ندارند؛ یک جملهٔ کوتاه کافی است.'} items={sections.missing} render={(g) => (
+              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `جاهایی که «${gapsFor}» لازم دارد و هنوز چیزی در مبنا ندارند؛ یک جملهٔ کوتاه کافی است.` : 'جاهایی که هنوز چیزی در مبنا ندارند؛ یک جملهٔ کوتاه کافی است.'} items={sections.missing} render={(g) => (
                 // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از حقیقت‌ها`, onClick: () => onHaveGap(g) } : undefined} />
+                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
               )} />
               {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
                   uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}
-              <Section id="home-stale" title="خروجی‌هایی که به‌روز نیستند" info="خروجی‌هایی که حقیقتِ پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
+              <Section id="home-stale" title="خروجی‌هایی که به‌روز نیستند" info="خروجی‌هایی که مبنای پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
                 <Row key={a.id} lead={<Icon name="Package" size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
             </>

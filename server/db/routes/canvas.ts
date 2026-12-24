@@ -29,7 +29,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     if (!LANES.includes(lane)) throw new RepoError('invalid', 'ستون نامعتبر است.');
     const toNode = typeof b.nodeId === 'string' && b.nodeId ? b.nodeId : obj.nodeId;
     const eff = moveEffect(obj, reviewIdsOf(s), lane, toNode);
-    if (eff.needsConfirm && b.confirmBackward !== true) throw new RepoError('forbidden', 'برای برگرداندن یک حقیقت به پیشنهاد، اول تأییدش کن.');
+    if (eff.needsConfirm && b.confirmBackward !== true) throw new RepoError('forbidden', 'برای برگرداندن یک مورد به پیشنهاد، اول تأییدش کن.');
     const meta = metaOf(b);
     if (eff.kind === 'accept_review') {
       repo.acceptReview(s, obj.id, meta);

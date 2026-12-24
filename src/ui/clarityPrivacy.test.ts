@@ -42,7 +42,7 @@ export const TRUSTED: Array<{ file: string; expr: string; why: string }> = [
   { file: 'src/app/home/HomePage.tsx', expr: '{x.title}', why: 'x is a ready request: READY_BY_TEMPLATE / READY_FOR_ALL, literal titles in core/readyRequests.ts' },
   { file: 'src/components/canvas/ContextCanvas.tsx', expr: '{label}', why: 'from the literal list [[\'Fact\', \'واقعیت\'], …] just before it' },
   { file: 'src/components/context/AiRequestDialog.tsx', expr: '{k.label}', why: 'k is an entry of REQUEST_KINDS (literal labels, checked below)' },
-  { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('knowledge', 'دانش')", why: 'label(k, t) = t, or t with a count' },
+  { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('knowledge', 'موردها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('removals', 'بخش‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('outputs', 'خروجی‌ها')", why: 'label(k, t) = t, or t with a count' },
   { file: 'src/components/knowledge/ArchiveDialog.tsx', expr: "label: label('workspaces', 'فضاها')", why: 'label(k, t) = t, or t with a count' },

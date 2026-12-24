@@ -64,7 +64,7 @@ try {
     await tbox.fill('');
 
     step(`[${tag}] truth: words never set the kind, they ask with the words; a bare negative says nothing`);
-    await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).click();
+    await dlg.getByRole('radio', { name: 'مبنا', exact: true }).click();
     const box = page.locator('#context-content');
     await box.waitFor();
     dlg = page.getByRole('dialog').filter({ has: box });
@@ -95,7 +95,7 @@ try {
     const cont = dlg.getByRole('checkbox', { name: 'ثبت پشت‌سرهم' });
     await press(cont);
     await box.fill('ساعت کاری دفتر از ۹ تا ۵ است.');
-    await press(page.getByRole('button', { name: 'افزودن حقیقت' }));
+    await press(page.getByRole('button', { name: 'افزودن به مبنا' }));
     await page.getByText('۱ مورد ثبت شد.').waitFor();
     assert.equal(await box.inputValue(), '', 'a fresh box for the next one');
     assert.equal(await page.getByRole('dialog').filter({ has: box }).count(), 1, 'still open');
@@ -110,7 +110,7 @@ try {
     await many.waitFor();
     assert.equal(await many.locator('textarea').inputValue(), 'لحن ما گرم و محترمانه است\nخط قرمز: تخفیف بیش از ۲۰٪ مجاز نیست');
     assert.equal(await many.getByTestId('knowledge-batch-preview').locator('li').count(), 2);
-    assert.equal(await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).getAttribute('aria-checked'), 'true', 'still inside «افزودن»');
+    assert.equal(await dlg.getByRole('radio', { name: 'مبنا', exact: true }).getAttribute('aria-checked'), 'true', 'still inside «افزودن»');
     await page.getByRole('button', { name: 'افزودن ۲ پیشنهاد' }).waitFor();
     await shot('4-truth-many');
     await press(dlg.getByRole('button', { name: 'یک حقیقت' }));
@@ -143,10 +143,10 @@ try {
 
     step(`[${tag}] a truth saved, then written again: said once`);
     await box.fill('جلسهٔ هفتگی دوشنبه‌ها ساعت ۱۰ است.');
-    await press(page.getByRole('button', { name: 'افزودن حقیقت' }));
+    await press(page.getByRole('button', { name: 'افزودن به مبنا' }));
     await page.getByRole('dialog').filter({ has: box }).waitFor({ state: 'detached' });
     dlg = await openAdd();
-    await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).click();
+    await dlg.getByRole('radio', { name: 'مبنا', exact: true }).click();
     await box.waitFor();
     dlg = page.getByRole('dialog').filter({ has: box });
     await box.fill('جلسه هفتگی دوشنبه ها ساعت ۱۰ است');

@@ -27,7 +27,7 @@ const MBIT = Number(process.env.MBIT ?? 1.6), RTT = Number(process.env.RTT ?? 15
 try {
   for (const width of (process.env.WIDTHS ?? '390,1280').split(',').map(Number)) {
     const mobile = width < 768, res = { cold: { nav: [], page: [], kb: [] }, return: { nav: [], page: [], kb: [] } }, order = {};
-    const navSel = mobile ? 'nav[aria-label="منوی پایینی موبایل"] button:has-text("حقیقت")' : '.mb-sidebar__nav button:has-text("حقیقت"), .mb-rail__nav button:has-text("حقیقت")';
+    const navSel = mobile ? 'nav[aria-label="منوی پایینی موبایل"] button:has-text("مبنا")' : '.mb-sidebar__nav button:has-text("مبنا"), .mb-rail__nav button:has-text("مبنا")';
     for (let run = 0; run < Number(process.env.RUNS ?? 3); run++) {
       const ctx = await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, locale: 'fa-IR' });
       for (const visit of ['cold', 'return']) {

@@ -105,7 +105,7 @@ const TIPS_THINKING = [
 const TIPS_THINKING_TOUCH = [
   'نگه دار و بکش تا جابه‌جا شود؛ نگه داشتن تنها، منو را باز می‌کند.',
 ];
-const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کردن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی حقیقت)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
+const SHORTCUTS: Array<[string, string]> = [['F', 'تمام‌صفحه (ESC خروج)'], ['C', 'وصل کردن (مبدأ، بعد مقصد)'], ['L', 'دور کارت انتخاب‌شده (نمای کلی مبنا)'], ['I', 'باز و بسته کردن بازرس'], ['؟', 'این راهنما'], ['/  یا  Ctrl+K', 'جستجوی کارت'], ['Ctrl+Z / Ctrl+Shift+Z', 'واگرد / از نو'], ['پیکان‌ها', 'رفتن به کارت کناری (روی یک کارت) یا جابه‌جایی بوم'], ['Enter', 'انتخاب کارت'], ['+  /  −  /  0', 'بزرگ‌نمایی / کوچک‌نمایی / متناسب‌سازی'], ['Shift + کلیک', 'انتخاب چندتایی (در بوم فکر: «ساخت بخش از این موارد»)'], ['دابل‌کلیک روی فضای خالی', 'یادداشت آزاد تازه'], ['کلیک راست یا نگه‌داشتن (لمس: نگه دار و بکش = جابه‌جا)', 'منوی کارت']];
 
 // three looks, one engine: the overview and «دور یک مورد» (the truth canvas), the free canvas (thinking). «تابلو» is gone: see docs/canvas-design.md
 const MODE_LAYOUTS: Record<'truth' | 'thinking', CanvasLayout[]> = { truth: ['overview'], thinking: ['free'] };
@@ -965,7 +965,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const moreItems: MenuItem[] = [
           // grouped like a well-made menu (decisions.md §۳۲): an unnamed first group of what is made here, then named groups
           // for arranging and for files, and help last; zoom joins on a phone, where its buttons are not in the bar
-          ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت حقیقت…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
+          ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
           { divider: true, heading: 'چیدمان' },
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
           ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی بخش…', icon: 'FolderTree' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
@@ -981,7 +981,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           { label: 'میان‌برها (؟)', icon: 'Keyboard', onSelect: () => setHelpOpen(true) },
           ...(fullscreen ? [{ label: 'تمام‌صفحهٔ مرورگر', icon: 'Maximize' as const, onSelect: browserFullscreen }] : []),
   ];
-  const addLabel = mode === 'thinking' ? 'افزودن فکر' : 'افزودن حقیقت';
+  const addLabel = mode === 'thinking' ? 'افزودن فکر' : 'افزودن به مبنا';
   const addHere = () => requestAdd({ kind: mode === 'thinking' ? 'thought' : 'truth', scoped: true });
   // full screen on a phone (upright or on its side): ONE row at the top, the way a full-screen modal is on iOS and Android: a named
   // way out at the start, the view's name, then the few actions that act on the whole board; everything else under «⋯» (§۵۳ ۸).
@@ -1069,7 +1069,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   );
 
   if (!hasContent) {
-    return <EmptyState title="بوم هنوز خالی است" description="با اولین دانش، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
+    return <EmptyState title="بوم هنوز خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
   }
 
   const stageEmpty = scene.items.length === 0;
@@ -1100,7 +1100,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   );
 
   const rootClass = fullscreen ? 'fixed top-space-0 bottom-space-0 start-space-0 end-space-0 z-dialog flex flex-col gap-stack-sm bg-surface-page p-inset-md' : isMobile ? 'flex flex-col gap-stack-sm' /* a phone: one container level, the stage itself (no card around a card) */ : 'flex flex-col gap-stack-md rounded-container border border-border-default bg-surface-raised p-inset-lg';
-  const viewLabel = mode === 'truth' ? 'نمای کلی حقیقت' : 'بوم فکر';
+  const viewLabel = mode === 'truth' ? 'نمای کلی مبنا' : 'بوم فکر';
   const body = (
     <div ref={root} onKeyDown={onRootKey} className={rootClass} role={fullscreen ? 'dialog' : 'region'} aria-modal={fullscreen || undefined} data-add-host={fullscreen ? '' : undefined} aria-label={viewLabel} data-fullscreen={fullscreen ? 'true' : 'false'} data-testid="canvas-root">
       {(!sheet || compact) && toolbar}
@@ -1126,7 +1126,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               since a standing sentence is read once and takes a row every time (research س۱) */}
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
           {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: بُعد' : ''].filter(Boolean).join('، ')}</span>}
-          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی حقیقت" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
+          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی مبنا" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
         </div>
       )}
 
@@ -1236,7 +1236,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {layoutEff === 'overview' && scene.overview && (
             <div className="sr-only" data-testid="overview-text">
               <h3>خلاصهٔ ردیف‌ها</h3>
-              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} دانش، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز، {formatNumber(r.counts.waiting)} منتظر تو</li>)}</ul>
+              <ul aria-label="ردیف‌ها">{scene.overview.rows.map((r) => <li key={r.nodeId}>{r.label}: {formatNumber(r.counts.knowledge)} مورد، {formatNumber(r.counts.redLines)} خط قرمز، {formatNumber(r.counts.stale)} قدیمی، {formatNumber(r.counts.openThoughts)} فکر باز، {formatNumber(r.counts.waiting)} منتظر تو</li>)}</ul>
               <ul aria-label="وابستگی‌های بین ردیف‌ها">{scene.overview.rowEdges.map((e) => <li key={e.id}>{formatNumber(e.count)} مورد از «{scene.overview!.rows.find((r) => r.nodeId === e.to)?.label}» به «{scene.overview!.rows.find((r) => r.nodeId === e.from)?.label}» وابسته است</li>)}</ul>
             </div>
           )}
@@ -1254,7 +1254,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                 ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جایی به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
                 ...(mctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(mctx.item.objectId!)]] as Array<[string, () => void]> : []),
                 ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'برداشتن از بوم' : 'گذاشتن روی بوم', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
-                ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به حقیقت', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
+                ...(mctx.item.kind === 'note' && mctx.item.noteId ? [['به مبنا', () => setToKnowledge(mctx.item.noteId!)], ...(p.onNoteToSection ? [['ساخت بخش', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
               ] as Array<[string, () => void]>).map(([label, fn]) => ({ label, onSelect: fn })) : []} />
           {inspectorOpen && (floating || phoneSheet) && inspector}
         </div>
@@ -1275,8 +1275,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       <input ref={fileInput} type="file" accept=".canvas,application/json" className="sr-only" aria-label="انتخاب فایل بوم" tabIndex={-1} onChange={(e) => void importCanvas(e.target.files?.[0])} />
 
       {mode === 'thinking' && (
-        <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت حقیقت را کنار فکرها بیاور"
-          description="خودِ کارت حقیقت است، نه کپی."
+        <Dialog open={anchorOpen} onClose={() => setAnchorOpen(false)} size="sm" title="کارت مبنا را کنار فکرها بیاور"
+          description="خودِ کارت مبنا است، نه کپی."
           footer={<><Button variant="ghost" data-cancel onClick={() => setAnchorOpen(false)}>انصراف</Button><Button variant="primary" disabled={!anchorId} onClick={() => { void p.onPlaceObject(anchorId, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); setAnchorOpen(false); }}>گذاشتن روی بوم</Button></>}>
           <Select label="کدام کارت؟" value={anchorId} onChange={(e) => setAnchorId(e.target.value)} options={[{ value: '', label: 'یکی را انتخاب کن' }, ...placeable(p.objects.filter((o) => o.status === 'Confirmed' && !o.sample), p.canvas.free).map((o) => ({ value: o.id, label: o.title }))]} />
         </Dialog>
@@ -1310,7 +1310,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       >
         {pending && (
           <div className="flex flex-col gap-stack-md">
-            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» حقیقت می‌شود و در خروجی‌ها می‌آید.` : `«${pending.title}» دیگر حقیقت نیست و در خروجی‌های بعدی نمی‌آید.`}</p>
+            <p className="body text-text-default">{pending.kind === 'accept' ? `«${pending.title}» به مبنا می‌رود و در خروجی‌ها می‌آید.` : `«${pending.title}» دیگر در مبنا نیست و در خروجی‌های بعدی نمی‌آید.`}</p>
             <TextField label="دلیل (اختیاری)" hint="در تاریخچه ثبت می‌شود، نه در متن." value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
@@ -1371,7 +1371,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         )}
       </Dialog>
 
-      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="به حقیقت">
+      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="به مبنا">
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
             <p className="body text-text-default">یادداشت هم می‌ماند.</p>

@@ -47,7 +47,7 @@ export const OutputBasisDialog: React.FC<{
   };
   return (
     <Dialog open={!!output} onClose={busy ? undefined : close} size="md"
-      title={output ? `«${output.title}» بر پایهٔ کدام حقیقت‌هاست؟` : ''}
+      title={output ? `«${output.title}» بر پایهٔ کدام موردهاست؟` : ''}
       activityKey="output_basis"
       description={editing ? undefined : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی «به‌روز نیست» می‌شود.'}
       footer={<>
@@ -56,9 +56,9 @@ export const OutputBasisDialog: React.FC<{
       </>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
-        <TruthList items={list} nodes={nodes} label="حقیقت‌ها" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="هنوز حقیقتی نداری." />
+        <TruthList items={list} nodes={nodes} label="مبنا" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="هنوز چیزی در مبنا نداری." />
         {/* said at the moment it matters: only once a truth it rests on is taken off */}
-        {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این حقیقت' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
+        {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این مورد' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
       </div>
     </Dialog>
   );

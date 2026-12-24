@@ -82,9 +82,9 @@ export function withAssumptions(objects: ContextObject[], thoughts: Thought[] | 
 export function builtFromSentence(items: Array<Pick<ContextObject, 'assumption'>>): string {
   const m = items.filter((o) => o.assumption === true).length;
   const n = items.length - m;
-  if (!m) return `بر پایهٔ ${formatNumber(n)} حقیقت ساخته شد.`;
+  if (!m) return `بر پایهٔ ${formatNumber(n)} مورد ساخته شد.`;
   if (!n) return `بر پایهٔ ${formatNumber(m)} فرض ساخته شد.`;
-  return `بر پایهٔ ${formatNumber(n)} حقیقت و ${formatNumber(m)} فرض ساخته شد.`;
+  return `بر پایهٔ ${formatNumber(n)} مورد و ${formatNumber(m)} فرض ساخته شد.`;
 }
 
 /** working assumptions whose review date has come (inclusive) — «منتظر تو», Home and the weekly review */
