@@ -15,7 +15,7 @@ import { reveal } from '../../ui/keyboard';
  * Each row is a full-width touch target with its real indent (main sections in the label weight). It is a tree for assistive
  * technology (role tree, aria-level, aria-selected): ↑↓ Home End move, Enter picks, typing goes to the search. A search
  * folds Persian keyboard variants (ي/ی، ك/ک، نیم‌فاصله) and shows each match with its path. A section that may not be
- * chosen looks it and says why. docs/ux/research/headers-trees-persian-type.md «انتخاب‌گرها».
+ * chosen looks it and says why. docs/archive/ux/research/headers-trees-persian-type.md «انتخاب‌گرها».
  */
 export interface NodePickerOption { value: string; label: string }
 

@@ -84,7 +84,7 @@
 - [ ] واژه‌ای که به کاربر برگردانده می‌شود نیم‌فاصله‌اش درست است.
 - [ ] PDF: ترتیب خواندن از جای تکه‌ها، و رد متن وارونه یا نگاشت‌نشده (`server/files/pdfText.ts`).
 - [ ] جداکنندهٔ فهرست ویرگول فارسی، نه نقطهٔ میانی.
-- [ ] فونت و تایپ با پژوهش فارسی (`docs/ux/research/headers-trees-persian-type.md`).
+- [ ] فونت و تایپ با پژوهش فارسی (`docs/archive/ux/research/headers-trees-persian-type.md`).
 
 ---
 

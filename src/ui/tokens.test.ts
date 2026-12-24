@@ -117,7 +117,7 @@ test('every nuqta size is large enough to tell its seven shapes apart (≥ 12px)
   for (const [, name, px] of sizes) assert.ok(Number(px) >= 12, `--nuqta-size-${name} is ${px}px; under 12 the state shapes cannot be told apart`);
 });
 
-// Persian type floor (docs/ux/research/headers-trees-persian-type.md ت۱، ت۲): dots and teeth fall above and below the baseline, so
+// Persian type floor (docs/archive/ux/research/headers-trees-persian-type.md ت۱، ت۲): dots and teeth fall above and below the baseline, so
 // no text style may sit under 1.4 (six Iranian products measured: none sets a title under 1.4), and running text (body, caption)
 // not under 1.6. Digits (numeric-*) and code carry no dots and are exempt. The tokens once drifted to 1.3 for display while
 // typography.md said 1.44, with nothing to catch it

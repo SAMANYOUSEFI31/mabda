@@ -21,12 +21,16 @@ const rows = [...read('docs/README.md').matchAll(/^\| \[[^\]]+\]\(([^)]+)\) \|.*
 const status = new Map(rows.map((r) => [r.file, r.status]));
 // the design system's folder keeps its own map, one row per file
 const system = new Set(linksOf('docs/design-system/README.md'));
-const current = ['CLAUDE.md', 'README.md', 'docs/README.md', ...docs.filter((f) => status.get(f) === 'جاری' || (f.startsWith('docs/design-system/') && f !== 'docs/design-system/implementation-plan.md'))];
+const current = ['CLAUDE.md', 'README.md', 'docs/README.md', ...docs.filter((f) => status.get(f) === 'جاری' || f.startsWith('docs/design-system/'))];
 
 test('every doc is in the map once, with a known status', () => {
   assert.deepEqual(rows.filter((r) => !['جاری', 'دفتر', 'سابقه'].includes(r.status)), []);
   assert.equal(status.size, rows.length, 'a doc has two rows');
-  assert.deepEqual(docs.filter((f) => !status.has(f) && !system.has(f)), []);
+  assert.deepEqual(docs.filter((f) => !status.has(f) && !(f.startsWith('docs/design-system/') && system.has(f))), []);
+});
+
+test('the path alone tells history from what is live: docs/archive/ holds all of it and nothing else', () => {
+  assert.deepEqual(rows.filter((r) => (r.status === 'سابقه') !== r.file.startsWith('docs/archive/')).map((r) => r.file), []);
 });
 
 test('every link in a doc, and every docs path named in code, opens a file', () => {
