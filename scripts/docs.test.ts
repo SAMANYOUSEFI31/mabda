@@ -51,6 +51,16 @@ test('a current doc names only files and commands that exist', () => {
   assert.deepEqual(gone, []);
 });
 
+// spine.md still named functions and constants that had left the code months before (synthesizeThoughts, NODE_ORDER, HomeTodo)
+test('a current doc names only functions, components and constants that are in the code', () => {
+  const words = new Set(files.filter((f) => f === '.env.example' || /^(src|server|scripts|bench)\/.*\.(tsx?|mjs|json|css|py)$/.test(f) && f !== 'scripts/docs.test.ts').flatMap((f) => [...read(f).match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [], f.split('/').pop()!.split('.')[0]]));
+  // two humps or CONSTANT_CASE: a plain word in backticks may be a value, a package or English
+  const isName = /^(?:[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|[A-Z]+(?:_[A-Z]+)+)$/;
+  const vendor = 'docs/intelligence-providers.md'; // what an outside service's own API is called
+  const gone = current.filter((f) => f !== vendor).flatMap((f) => [...read(f).matchAll(/`([^`\n]+)`/g)].flatMap((m) => m[1].match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).filter((w) => isName.test(w) && !words.has(w)).map((w) => `${f} → ${w}`));
+  assert.deepEqual([...new Set(gone)], []);
+});
+
 const ledger = 'docs/decisions/README.md';
 const numbered = files.filter((f) => /^docs\/decisions\/\d{3}/.test(f) && !f.includes('/000-'));
 const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));

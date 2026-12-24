@@ -183,7 +183,7 @@
 | `packs.ts` | بستهٔ Context ثبت‌شده و بستهٔ ذخیره‌شده |
 | `templates.ts` | قالب‌های خود کاربر |
 | `metrics.ts` | پایش: شاخص (با `object_id`، `cadence`) و عددها |
-| `usage.ts` / `state.ts` | شمارنده‌ها؛ وضعیت کل فضا، نشان بازبینی هفتگی و واردسازی قدیمی |
+| `usage.ts` / `state.ts` | شمارنده‌ها؛ وضعیت کل فضا، نشان قدیمی بازبینی هفتگی و واردسازی قدیمی |
 
 **تراکنش‌های چنددامنه‌ای** (هنوز یک تراکنش؛ ببین هر کدام به چه چیزی دست می‌زند):
 
@@ -202,7 +202,7 @@
 | `saveWorkspace`، `resetWorkspaceData` (workspaces) | Workspace + بخش‌های شروع |
 
 ### `server/db/routes/` (قبلاً یک فایل ۸۹۰ خطی)
-`routes.ts` (۷۲ خط) فقط `makeRouteContext(deps)` را می‌سازد و `registerXRoutes(ctx)` هر حوزه را **به همان ترتیب قبلی** روی **یک** Router ثبت می‌کند (Express به ترتیب تطبیق می‌دهد، پس ترتیب بخشی از قرارداد است). `routes.manifest.test.ts` فهرست (متد، مسیر، middleware، ترتیب) ۱۱۰ مسیر + middleware خطا را با `routes.manifest.json` مقایسه می‌کند؛ پیش از تقسیم از کد اصلی ثبت شد و پس از آن عوض نشد.
+`routes.ts` (۷۲ خط) فقط `makeRouteContext(deps)` را می‌سازد و تابع ثبت هر حوزه را **به همان ترتیب قبلی** روی **یک** Router ثبت می‌کند (Express به ترتیب تطبیق می‌دهد، پس ترتیب بخشی از قرارداد است). `routes.manifest.test.ts` فهرست (متد، مسیر، middleware، ترتیب) ۱۱۰ مسیر + middleware خطا را با `routes.manifest.json` مقایسه می‌کند؛ پیش از تقسیم از کد اصلی ثبت شد و پس از آن عوض نشد.
 
 `context.ts` (کمکی‌های مشترک: `stale`، `today`، …) · `bootstrap.ts` · `demo.ts` · `nodes.ts` · `archive.ts` · `account.ts` · `objects.ts` · `canvas.ts` (بوم و رابطه‌ها) · `notes-thoughts.ts` · `metrics.ts` · `outputs.ts` (Asset، دفتر، گفتگو، spec) · `judgments.ts` · `memory.ts` · `threads.ts` · `contradictions.ts` · `starters.ts` · `saved-packs.ts` · `packs.ts` · `usage.ts` · `files.ts`.
 
@@ -242,18 +242,20 @@
 ### `src/components/` (قبلاً ۷۵ فایل در یک پوشه)
 **انتخاب: `src/components/<حوزه>/`، نه `src/app/<حوزه>/components`.** دلیل: `src/app` «سیم‌کشی» است (هوک، صفحه، دیالوگ‌ها) و `src/components` «رابط» است؛ جزءها از هوک خبر ندارند و فقط props می‌گیرند. با پوشهٔ جدا این مرز دیده می‌شود، و `language.test` و `noFixedNodes.test` هر دو را می‌گردند. حوزه‌ها همان‌های `src/app` هستند. **نام و export هیچ جزئی عوض نشد؛ فقط مسیر.**
 
-| پوشه | جزءها |
+فهرست فایل‌ها این‌جا نمی‌آید، چون خود پوشه آن را می‌گوید؛ جدول می‌گوید چه چیزی جایش کجاست.
+
+| پوشه | چه چیزی جایش این‌جاست |
 | --- | --- |
-| `shared/` | `AiNotices`، `BeforeAfter`، `BlockView`، `ClosedSection`، `MentionTextarea`، `Removal` (بیش از یک حوزه استفاده می‌کند) |
-| `shell/` | `AppNavigation`، `CommandPalette`، `TopStatusBar` |
-| `home/` | `HomeTodo`، `DueItems`، `AttentionPanel`، `WeeklyReviewDialog`، `InheritNoticeList` |
-| `knowledge/` | جزئیات، جدول، سند، تاریخچهٔ نسخه، تغییرات، ورود گروهی و حافظه، بایگانی، مقایسهٔ منبع، گزینه‌های تصمیم، خواننده و اثر بخش، صندوق پیشنهاد، تناقض، Coach، موتور Gap، منشأ، تأثیر، انتخابگر رابطه |
-| `thinking/` | `ThinkingSpace`، `ThinkingList`، `ThoughtDialog`، `NodeNotes`، `NoteLines`، `AboutPicker` |
-| `structure/` | `NodeDialogs`، `QuickStartDialog`، `SectionTemplatesDialog` |
-| `context/` | `ContextPackDialog`، `AiRequestDialog`، `ImportAnswerDialog`، `SavedPacksDialog`، `ScopeExplain`، `NodeThreadPanel` (`SmartChat` حذف شد، ۱۴۰۵/۰۹/۱۱: هیچ‌جا وارد نمی‌شد) |
-| `outputs/` | `AssetLibrary`، `WorkstreamStudio`، `SpecEditorModal`، `SpecLibraryDialog`، `ContextReplayCard` |
-| `canvas/` | `ContextCanvas` و اجزایش (لبه، بازرس، کارت، نقشهٔ کوچک، لایهٔ نمای کلی، اتصال)، `usePanZoom` |
-| `metrics/`، `files/`، `workspace/` | `Monitor` (فیلدها و پنل پایش)، `MetricChart`، `MetricQuickEntry`؛ `FilesPanel`؛ حساب، مصرف و دفتر |
+| `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
+| `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
+| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، نگه‌داری، جای خالی، ترتیب تصمیم‌ها |
+| `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
+| `thinking/` | فکر، یادداشت و فرض |
+| `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |
+| `context/` | بستهٔ دانش، درخواست برای ابزار دیگر، وارد کردن پاسخ |
+| `outputs/` | خروجی‌ها، مبنایشان و جریان‌های کار |
+| `canvas/` | بوم و اتصال |
+| `metrics/`، `files/`، `workspace/` | پایش؛ فایل‌ها؛ حساب، افراد، مصرف و دادهٔ آزمون |
 
 هشدار «import دوگانه»ی `AccountModal` (هم lazy هم static) با جدا کردن ثابت `WIPE_WORDS` در `workspace/wipeWords.ts` رفع شد.
 
@@ -325,7 +327,7 @@
 | بخش | `node` (`TreeNode`) | `section` در نام‌های رابط |
 | درخواست برای ابزار دیگر | `aiRequest` | `pack` (`SavedPacksDialog`، «بسته‌های دانش») |
 | نوار چسبان | `data-sticky` («app» یا «secondary»)، `--sticky-top`، `--sticky-secondary`، `--fixed-bottom-inset` | `data-pin`، `--pin-*` (عوض شد؛ «pin» در محصول یعنی سنجاق کردن) |
-| جلوگیری از کلیکِ ضربهٔ بستن | `preventClickThrough()` | `swallowClick` (عوض شد) |
+| جلوگیری از کلیکِ ضربهٔ بستن | `preventClickThrough()` | یک تابع محلی قدیمی (عوض شد) |
 
 ### طبقه‌بندی اصلاحات ممیزی ۱۴۰۵/۰۹/۱۳
 
