@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * The showcase workspace on a REAL server + temp SQLite: one click builds it, a second click resets it to the same state, and
- * every view of docs/case-study.md has content. Counts come from the API, states are read from the page.
+ * every view of docs/archive/case-study.md has content. Counts come from the API, states are read from the page.
  * Screenshots → docs/screens/casestudy-*.png (1280) and casestudy-m-*.png (390).
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-casestudy.mjs
  */

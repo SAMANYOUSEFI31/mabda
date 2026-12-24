@@ -3,7 +3,7 @@
  * workshop). Pure: `buildDemo(now)` returns everything that is stored — nodes, objects with their version history, relations,
  * the change log, notes, a text file with its summary, custom workstreams, three hand-written sample assets, and the boards.
  *
- * Rules of the data (docs/case-study.md): every date is relative to `now` (Tehran time); no AI output and no AI judgement is
+ * Rules of the data (docs/archive/case-study.md): every date is relative to `now` (Tehran time); no AI output and no AI judgement is
  * invented — the sample assets are labelled as hand-made, «ambiguous» comes from a Needs Review status, contradictions are
  * found by the same deterministic engines as everywhere else.
  */

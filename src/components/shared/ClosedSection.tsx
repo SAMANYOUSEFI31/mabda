@@ -17,7 +17,7 @@ interface Props {
 }
 
 /**
- * THE shared «closed section» (docs/design-principles.md → الگوهای مشترک): a full-width row, title at the start, a chevron at the end,
+ * THE shared «closed section» (docs/design-principles.md → قاعده‌های نما): a full-width row, title at the start, a chevron at the end,
  * ≥ 44px tall; the content only when asked for. Everywhere the app hides a detail behind «بیشتر / جزئیات» it uses this.
  */
 export const ClosedSection: React.FC<Props> = ({ title, count, defaultOpen = false, keepMounted = false, children }) => {
