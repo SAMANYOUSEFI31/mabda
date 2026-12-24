@@ -28,7 +28,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
 const step = (m) => console.log('•', m);
 const failures = [];
-const guard = async (name, fn) => { try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', e.message.split('\n')[0]); } };
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', e.message.split('\n')[0]); } };
 
 let browser;
 const open = async (width, height) => {
@@ -332,7 +332,8 @@ try {
       // the floor is the context's own touch target (tokens: 44 on touch/coarse, 32 with a fine pointer, Fluent/GitHub): a phone is held to 44
       const floor = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--touch-target-min')));
       assert.ok(floor === 44 || width >= 768, `[${width}] a phone's touch target is ${floor}px, not 44`);
-      assert.ok(hit >= floor, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
+      // layout is in 1/64 px: a box laid out at 32 can measure 31.99998 at a fractional offset, so compare in layout units
+      assert.ok(Math.round(hit * 64) >= floor * 64, `the box's hit area is ${hit}px, under the ${floor}px touch floor`);
       await box.evaluate((b) => b.click());
       await page.getByLabel('کار با فکرهای انتخاب‌شده').waitFor({ timeout: 2000 });
       // «درخواست برای ابزار دیگر» is on the bar itself (it was under ⋯), and the bar stays ONE row with nothing cut, a phone too
@@ -768,6 +769,32 @@ try {
       await page.getByRole('button', { name: `کارهای بخش ${at.label}` }).first().click();
       await page.getByRole('menuitem', { name: 'یادداشت', exact: true }).click();
       await page.waitForFunction(() => document.activeElement?.closest('[data-notes-for]') && (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
+    } finally { await ctx.close(); }
+  });
+
+  step('a save keeps its promise · what «افزودن» saves, with every kind of thought and with none, is in the place its message names');
+  await guard('promise: every thought saved through «افزودن» (no kind and each kind) is listed in «فکر»', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      for (const kind of [null, 'ایده', 'سؤال', 'فرض', 'تصمیم باز']) {
+        const text = `نگهبان وعده ${kind ?? 'بی‌نوع'} ${Date.now()}`;
+        await nav(page, 'خانه');
+        await page.getByRole('button', { name: 'افزودن' }).first().click();
+        const dialog = page.getByRole('dialog').first();
+        await dialog.waitFor();
+        const thoughtTab = dialog.locator('[role=radio], [role=tab]').filter({ hasText: /^فکر$/ }).first();
+        if (await thoughtTab.count()) await thoughtTab.click();
+        await dialog.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
+        if (kind) await dialog.getByTestId('thought-kind').getByText(kind, { exact: true }).click();
+        await dialog.getByRole('button', { name: 'افزودن فکر' }).click();
+        const toast = page.getByText('فکر ثبت شد؛ در «فکر» می‌بینی‌اش.').first();
+        await toast.waitFor();
+        await page.keyboard.press('Escape'); await settled(page);
+        await nav(page, 'فکر');
+        await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
+        await page.locator('main').getByText(text).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error(`«${kind ?? 'بدون نوع'}»: the message names «فکر» but the thought is not listed there`); });
+      }
     } finally { await ctx.close(); }
   });
 
