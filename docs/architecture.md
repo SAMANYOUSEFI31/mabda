@@ -50,7 +50,7 @@
 | --- | --- | --- |
 | تاریخچه و تغییر | هر تغییر یک رکورد با قبل/بعد و دلیل (دلیل فقط برای آدم‌ها) | `repo.recordChange`، `changeLog.ts`، `versionHistory.ts` |
 | بازنگری | متن/نوع فکر عوض می‌شود، همان شناسه | `repo.reviseThought`، `reclassifyThought` |
-| ارتقا (فکر ← پیشنهاد) | فقط `Proposed` می‌سازد، هرگز Truth | `repo.createObject` با `source.thoughtId`، `resolveThought` |
+| ارتقا (فکر ← مبنا) | کار صریح خود کاربر `Confirmed` با «واگرد» می‌سازد؛ گزینهٔ تصمیم باز، ورودی گروهی، ابزار و API فقط `Proposed` (`decisions` §۶۴) | `repo.createObject` با `source.thoughtId`، `resolveThought` |
 | بازبینی فرض | «درست بود» (واقعیت تأییدشده با «از فرض آمد»)، «غلط بود» (بسته)، «هنوز زود است» (تاریخ تازه)؛ هیچ‌کدام خودکار نیست | `repo.reviewAssumption`، `repo.setAssumptionWork` |
 | نمای موتورها از فرض | فرضِ در دست کار، با همان شناسه، واقعیتی با پرچم `assumption` برای بسته، درخواست، تناقض و Replay؛ یک نما برای همه | `assumptions.ts` (`assumptionAsContext`، `withAssumptions`)، `repo.engineObjects` |
 | تأیید | تغییر صریح وضعیت توسط کاربر | `repo.updateObject`، `src/core/contextStatus.ts` |
