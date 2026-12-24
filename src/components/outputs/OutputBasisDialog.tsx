@@ -47,7 +47,7 @@ export const OutputBasisDialog: React.FC<{
   };
   return (
     <Dialog open={!!output} onClose={busy ? undefined : close} size="md"
-      title={output ? `«${output.title}» بر پایهٔ کدام موردهای مبناست؟` : ''}
+      title={output ? `«${output.title}» بر پایهٔ کدام موردهاست؟` : ''}
       activityKey="output_basis"
       description={editing ? undefined : 'از این به بعد اگر یکی از این‌ها عوض شود، این خروجی «به‌روز نیست» می‌شود.'}
       footer={<>

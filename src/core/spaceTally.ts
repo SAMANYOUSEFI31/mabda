@@ -13,6 +13,9 @@ import { isExpired } from './validity';
 export interface SpaceTally {
   /** valid confirmed knowledge that nothing is wrong with (a confirmed assumption is truth too: it is used, in its own «فرض» part) */
   truth: number;
+  /** every approved item in «مبنا», whatever state its nuqta shows (in a conflict, «قدیمی»): Home's one count of «مبنا» now that
+   *  conflicts, «قدیمی» and suggestions are counted by the groups of «منتظر تو» (decisions.md §۸۳). Not suggestions, not expired */
+  inMabna: number;
   /** things that disagree, counted as «فکر» and Home count them: one per thing to decide (contradictionGroups.ts), not one per item */
   conflict: number;
   /** confirmed knowledge that needs a look («قدیمی»): something it rests on changed, or it was marked */
@@ -35,6 +38,7 @@ export function spaceTally(
   const state = (o: (typeof mine)[number]) => displayState(o, opts.partners, opts.reviews, now);
   return {
     truth: mine.filter((o) => state(o) === 'truth' && o.status !== 'Proposed' && !isExpired(o, now)).length,
+    inMabna: mine.filter((o) => o.status !== 'Proposed' && !isExpired(o, now)).length,
     conflict: Math.max(0, opts.conflictGroups ?? 0),
     stale: mine.filter((o) => state(o) === 'stale').length,
     proposed: mine.filter((o) => state(o) === 'proposed').length,
