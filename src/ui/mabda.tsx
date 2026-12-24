@@ -33,7 +33,7 @@ export const TYPE_META: Record<ContextType, Entry> = {
   Constraint: { label: 'خط قرمز', icon: 'Ban', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
 };
 /** a kind this build does not know (stored by a newer one): «مورد», with a neutral mark (src/core/kinds.ts) */
-const UNKNOWN_KIND: Entry = { label: 'مورد', icon: 'CircleDashed', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' };
+const UNKNOWN_KIND: Entry = { label: 'مورد', icon: 'Circle', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' };
 export const typeMeta = (t: string): Entry => (Object.prototype.hasOwnProperty.call(TYPE_META, t) ? TYPE_META[t as ContextType] : UNKNOWN_KIND);
 export function TypeBadge({ value, className, iconOnly }: { value: ContextType; className?: string; iconOnly?: boolean }) {
   return <MabdaLabel entry={typeMeta(value)} className={className} iconOnly={iconOnly} />;
