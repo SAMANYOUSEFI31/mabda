@@ -613,6 +613,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
+        {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
+        {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`این‌جا هم هست: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
         {type === 'Observation' && <DateField label="کی؟" value={observedOn} onValueChange={(v) => setObservedOn(v || todayIso())} hint="روزی که این اتفاق افتاد یا دیده شد." />}
         {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
             said beside its section, never only inside «جزئیات بیشتر» */}
@@ -679,7 +681,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
           {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'این‌جا هم هست' : null].filter(Boolean).join('، ')}</span>}
         </div>
-        {!moreOpen && isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`این‌جا هم هست: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
             {object?.status === 'Proposed' && <Select label="وضعیت" value={status} onChange={(e) => setStatus(e.target.value as ContextStatus)} options={PROPOSAL_STATUS_OPTIONS} />}
