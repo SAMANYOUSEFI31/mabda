@@ -26,16 +26,16 @@ export function rawImportTitle(text: string): string {
   return first ? clipTitle(first) : 'متن چسبانده‌شده';
 }
 
-/** turns untyped «paragraph» blocks into guessed «idea» so «چیست؟» always matches what saving actually does */
+/** turns untyped «paragraph» blocks into a thought with no kind (§۸۴), so «چیست؟» matches what saving does and claims no kind she never gave */
 export function normalizeParsedBlocks<T extends ParsedBlock>(blocks: T[]): T[] {
-  return blocks.map((b) => (b.kind === 'paragraph' ? { ...b, kind: 'idea' as ParsedKind, kindGuessed: true } : b));
+  return blocks.map((b) => (b.kind === 'paragraph' ? { ...b, kind: 'thought' as ParsedKind } : b));
 }
 
 /** merges all current blocks into ONE block, keeping the shared kind when every block agrees */
 export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: string, method: ParsedBlock['method']): ParsedBlock {
   const whole = rawText.replace(PACK_MARKER_RE, '').replace(new RegExp(THOUGHTS_MARKER_RE.source, 'g'), '').trim();
-  const kinds = [...new Set(blocks.map((b) => (b.kind === 'paragraph' ? 'idea' : b.kind)))];
-  const sharedKind: ParsedKind = kinds.length === 1 ? kinds[0] : 'idea';
+  const kinds = [...new Set(blocks.map((b) => (b.kind === 'paragraph' ? 'thought' : b.kind)))];
+  const sharedKind: ParsedKind = kinds.length === 1 ? kinds[0] : 'thought';
   const kindGuessed = kinds.length === 1 ? blocks.every((b) => Boolean(b.kindGuessed)) : true;
   const title = blocks[0]?.title?.trim() || rawImportTitle(whole);
   return { id: `m_${Date.now()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };

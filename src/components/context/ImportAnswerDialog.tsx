@@ -9,7 +9,7 @@ import { logUi } from '../../services/activity';
 import type { ContextObject, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
-import { contextTypeOf, isContextKind, isThoughtKind } from '../../core/answerParser';
+import { contextTypeOf, isContextKind, isThoughtKind, thoughtKindOf } from '../../core/answerParser';
 import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
@@ -29,11 +29,11 @@ import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
-const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
+const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', thought: 'فکر', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
 /** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, an output goes to outputs) */
 const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
   { value: 'fact', label: 'واقعیت (پیشنهاد)' }, { value: 'decision', label: 'تصمیم (پیشنهاد)' }, { value: 'constraint', label: 'خط قرمز (پیشنهاد)' },
-  { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
+  { value: 'thought', label: 'فکر (بدون نوع)' }, { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
   { value: 'asset', label: 'خروجی' },
 ];
 const METHOD_FA = { headings: 'بر اساس سرتیترها', structure: 'بر اساس ساختار خود متن', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
@@ -63,7 +63,7 @@ interface Props {
   /** her thoughts: an answer is checked against the open ones (the same thought is not written twice; an answer can close one) */
   thoughts?: Thought[];
   /** a thought that continues the thoughts the request was made from: a NEW thought derived from them (they stay as they are) */
-  onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind, text: string) => Promise<boolean>;
+  onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   /** quiet path for a file or long document that the user only wants to keep as raw notes */
   onSaveAsNotes?: () => void;
   /** jump to «فکر» when imported items wait there and the user is on another tab */
@@ -290,7 +290,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       if (dest === null) return false;
       const parents = (m.parentIds ?? []).filter((id) => openThought(id));
       const home = dest || openThought(parents[0])?.nodeId || '';
-      const ok = parents.length && onDeriveThought && home ? await onDeriveThought(parents, home, b.kind, words.trim()) : await onSaveThought(dest, composeThought(words.trim(), b.kind), true);
+      const ok = parents.length && onDeriveThought && home ? await onDeriveThought(parents, home, thoughtKindOf(b.kind), words.trim()) : await onSaveThought(dest, composeThought(words.trim(), thoughtKindOf(b.kind)), true);
       if (ok) mark(b.id, 'به «فکر» رفت');
       return ok;
     }
@@ -547,7 +547,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                   <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                     <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
-                      <Select label="چیست؟" value={b.kind === 'paragraph' ? 'idea' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
+                      <Select label="چیست؟" value={b.kind === 'paragraph' ? 'thought' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
                       {ctx && m && c && actOpts.length > 1 && <Select label="چه شود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { clearBlockError(b.id); const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actOpts} />}
                       {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker options={truths} nodes={nodes} value={c.targetId} onChange={(id) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } })); }} /></div>}
                       {ctx && m && c && c.action === 'new' && (
