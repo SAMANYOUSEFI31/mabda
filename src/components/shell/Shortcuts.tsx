@@ -56,6 +56,8 @@ export const Shortcuts: React.FC<Props> = ({ onGoTab, onGoSpace }) => {
             </div>
           ))}
         </dl>
+        {/* the typed kind of a thought: a shortcut, so it is taught with the shortcuts, not on the writing screen (§۸۴) */}
+        <p className="body-sm text-text-default">نوع فکر را می‌توانی با نوشتنش در آغاز متن هم بدهی: «فرض: …»، «سؤال: …»، «ایده: …».</p>
         <p className="body-sm text-text-subtle">در مک به‌جای Ctrl کلید ⌘ است. میان‌برها با چیدمان فارسی صفحه‌کلید هم کار می‌کنند.</p>
       </div>
     </Dialog>

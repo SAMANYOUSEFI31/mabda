@@ -760,6 +760,9 @@ try {
       assert.equal(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count(), at.count, 'exactly that section\'s notes');
       assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0, '«یادداشت‌ها» is a filter TO the notes');
       await page.getByTestId('thinking-active-filters').getByText('یادداشت‌ها').waitFor();
+      // «فکر» itself shows that the notes are here: with no filter, one named row with their count (audit of #219)
+      await page.getByTestId('thinking-active-filters').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
+      await page.getByTestId('thinking-notes-link').waitFor();
       // the section menu's «افزودن ← یادداشت»: «فکر», that section, the new note's field focused
       await nav(page, 'مبنا');
       await page.getByRole('button', { name: `کارهای بخش ${at.label}` }).first().click();

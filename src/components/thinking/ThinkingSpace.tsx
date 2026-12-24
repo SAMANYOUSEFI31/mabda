@@ -114,9 +114,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
   // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
   const thoughtKinds = kinds.filter((k): k is SpaceKind => k !== 'waiting' && k !== 'notes');
-  // «یادداشت‌ها» alone is a filter TO the notes: no thought is shown; no facet at all is everything, thoughts and notes
+  // «یادداشت‌ها» alone is a filter TO the notes: no thought is shown. With no facet the page is the thoughts, and the notes are one
+  // named row above them («N یادداشت»): seen at once, without pushing the thoughts a screen down (audit of PR 219)
   const showThoughts = !kinds.length || thoughtKinds.length > 0;
-  const showNotes = !kinds.length || kinds.includes('notes');
+  const showNotes = kinds.includes('notes');
   const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: p.thoughts, nodes: p.nodes, relationships: p.relationships }, { kinds: thoughtKinds.length ? thoughtKinds : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, p.thoughts, p.nodes, p.relationships, kinds, p.nodeId, p.own]); // eslint-disable-line react-hooks/exhaustive-deps
   const noteGroups = useMemo(() => notesInScope(p.notes, p.nodes, p.nodeId, p.own), [p.notes, p.nodes, p.nodeId, p.own]);
   const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
@@ -227,6 +228,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         </div>
       )}
       {p.lead}
+      {!kinds.length && noteCount > 0 && p.noteHandlers && (
+        <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>
+      )}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
         ? <EmptyState title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
         : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}

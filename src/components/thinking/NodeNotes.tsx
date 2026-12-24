@@ -47,8 +47,8 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
   const { rows, rowRef } = useLeaving(notes, (n) => n.id);
   return (
     <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" data-notes-for={nodeId}>
+      {/* one name, «یادداشت» (§۸۴: free writing is a thought with no kind; a note is raw text): the section above names it */}
       <div className="flex flex-wrap items-center gap-inline-sm">
-        <span className="label text-text-default">یادداشت آزاد</span>
         <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge>
       </div>
 

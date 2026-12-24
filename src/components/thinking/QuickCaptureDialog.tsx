@@ -190,9 +190,9 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
             // a hint only for what the design cannot show: the typed kind (hidden until taught) and, where a line is a thought, how
             // to break a line inside one. Ctrl/⌘+Enter lives on the button it presses (its tooltip and aria-keyshortcuts)
-            hint={several ? (touch || splitMode !== 'line' ? undefined : 'Shift+Enter: خط در همین فکر')
-              : typed || truthTyped ? undefined // the label is already in use: no need to teach it again
-              : 'نوع با «فرض: …»، «سؤال: …»'}
+            // the typed kind («فرض: …») still works, but is not taught here: the optional kind chips right below are the one way shown
+            // on the screen for free writing (§۸۴); the typed form is a shortcut, listed with the others («میان‌برهای صفحه‌کلید»)
+            hint={several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined}
           />
         </div>
         {structured && (
