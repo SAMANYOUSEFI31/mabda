@@ -484,7 +484,7 @@ test('position overrides: child-node → ancestor-node, a recorded reason, live 
   assert.deepEqual(repo.listChanges(s, { objectId: exc.id }).filter((c) => c.after && 'overrides' in c.after).map((c) => c.after!.overrides), [[rule.id], []]);
 });
 
-test('decision record (migration 12 leaves old rows alone); an object is never an assumption any more: asking for one is refused with the way to «فکر» (decisions.md §۵۸)', () => {
+test('decision record (migration 12 leaves old rows alone); an object is never an assumption any more: asking for one is refused with the way to «فکر» (decisions §۵۸)', () => {
   const db = new Database(':memory:');
   migrate(db, 11);
   new Repo(db).saveWorkspace(U, ws('w1'));
@@ -1020,7 +1020,7 @@ test('Thought promotion creates only Proposed Knowledge with provenance; user co
   assert.throws(() => repo.createObject(s, { ...input, status: 'Confirmed' }), RepoError, 'a Thought cannot create Truth directly');
   const proposal = repo.createObject(s, input);
   assert.equal(proposal.status, 'Proposed');
-  assert.equal(proposal.assumption, undefined, 'a raw assumption suggested to «حقیقت» is a plain fact suggestion (decisions.md §۵۸)');
+  assert.equal(proposal.assumption, undefined, 'a raw assumption suggested to «حقیقت» is a plain fact suggestion (decisions §۵۸)');
   assert.deepEqual([proposal.source?.thoughtId, proposal.source?.noteId, proposal.source?.quote], [thought.id, note.id, thought.text]);
   assert.equal(repo.getThought(s, thought.id)?.status, 'resolved');
   repo.updateObject(s, proposal.id, { status: 'Confirmed' });

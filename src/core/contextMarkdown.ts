@@ -138,7 +138,7 @@ export function pendingInTab(tab: DocTab, nodes: TreeNode[], objects: ContextObj
 /**
  * Tabs = the first-level sections. With one root (the usual tree) they are the root's children; the root's own objects get a
  * leading tab, named as the root is named everywhere else (the outline, the overview, the structure heading), only if it has any.
- * One thing, one name (Nielsen 4, decisions.md §۵۳ پس از ممیزی): an invented «کلیات» here and the user's own label there read as two places.
+ * One thing, one name (Nielsen 4, decisions §۵۳ پس از ممیزی): an invented «کلیات» here and the user's own label there read as two places.
  * With several roots, each root is a tab.
  */
 export function docTabs(nodes: TreeNode[], objects: ContextObject[], now?: Date | string | number): DocTab[] {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { SqlDatabase } from './sql/types.ts';
 
 /**
- * «فرض» moves from «حقیقت» to «فکر» (docs/ux/decisions.md §۵۸; docs/product-scope.md → «هویت بخش‌ها»). Every assumption that was
+ * «فرض» moves from «حقیقت» to «فکر» (docs/decisions §۵۸; docs/product-scope.md → «هویت بخش‌ها»). Every assumption that was
  * kept as a Fact with `assumption = 1` becomes ONE thought of kind 'assumption', with:
  *   • the same id — every output that carried it (`usedContext`), every relation, recorded request and judgement still points at it
  *   • the same text (title and content joined once), section, review date, version and dates

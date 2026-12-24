@@ -18,4 +18,4 @@ AI داخلی Mabda فقط با پیکربندی پلتفرم اجرا می‌ش
 
 ## ساختار
 
-نقشهٔ همهٔ سندها: [`docs/README.md`](docs/README.md). مهم‌ترین‌ها: `CLAUDE.md` و `docs/rules.md` قاعده‌های ثابت، `docs/ux/identity.md` هویت، `docs/ux/audience.md` مخاطب، `docs/design-system/` سیستم طراحی، `docs/ai-architecture.md` معماری AI و ذخیره‌سازی، `docs/ux/decisions.md` تصمیم‌ها، `docs/product-scope.md` دامنهٔ محصول و `docs/later.md` تصمیم‌های باز.
+نقشهٔ همهٔ سندها: [`docs/README.md`](docs/README.md). مهم‌ترین‌ها: `CLAUDE.md` و `docs/rules.md` قاعده‌های ثابت، `docs/ux/identity.md` هویت، `docs/ux/audience.md` مخاطب، `docs/design-system/` سیستم طراحی، `docs/ai-architecture.md` معماری AI و ذخیره‌سازی، `docs/decisions/README.md` تصمیم‌ها، `docs/product-scope.md` دامنهٔ محصول و `docs/decisions/later.md` تصمیم‌های باز.

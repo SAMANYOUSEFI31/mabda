@@ -12,7 +12,7 @@
  * Not View Transitions: while one runs the browser hit-tests its picture of the page, so every click and tap was lost for
  * 300–500ms (audit round 2).
  *
- * Provisional (docs/ux/taste-review.md «حرکت گذر صفحه»): fade-in only, chosen over «fade through» (an 80ms exit before the new page).
+ * Provisional (docs/decisions/taste-review.md «حرکت گذر صفحه»): fade-in only, chosen over «fade through» (an 80ms exit before the new page).
  */
 import { startTransition, useEffect, useRef } from 'react';
 

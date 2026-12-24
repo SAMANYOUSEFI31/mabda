@@ -14,7 +14,7 @@ import { BeforeAfter } from '../shared/BeforeAfter';
 import { kindWord } from '../../core/kinds';
 
 // every field a Change can carry has a name here: a field without one used to print its raw key and value («overrides: ← dm_…»,
-// decisions.md §۴۹). A value is always said in words (a title, a date, a label), never as an id
+// decisions §۴۹). A value is always said in words (a title, a date, a label), never as an id
 const FIELD_FA: Record<string, string> = {
   type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', provenance: 'منشأ', status: 'وضعیت', dependsOn: 'وابسته به',
   supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',

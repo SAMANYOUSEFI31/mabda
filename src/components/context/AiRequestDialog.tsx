@@ -91,7 +91,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [past, setPast] = useState<string | null>(null);
   const [kind, setKind] = useState<RequestKind>(initialKind ?? 'question');
   const [request, setRequest] = useState(initialRequest ?? '');
-  /** «درباره کجا؟»: one or more sections (none = the whole space). A saved pack is this same selection with a name (decisions.md §۲۴) */
+  /** «درباره کجا؟»: one or more sections (none = the whole space). A saved pack is this same selection with a name (decisions §۲۴) */
   const [scopes, setScopes] = useState<string[]>(() => initialScopes?.length ? initialScopes.filter((id) => nodes.some((n) => n.id === id)) : scopeNodeId ? [scopeNodeId] : []);
   const [scopesExpanded, setScopesExpanded] = useState<boolean>(() => Boolean(initialScopes?.length || initialPackId));
   /** the same switch as a saved pack's: the sub-sections of the section are read too (src/core/packScope.ts) */
@@ -171,7 +171,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds, packId]);
 
-  // the line is optional (decisions.md §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
+  // the line is optional (decisions §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
   const ready = !hasMissingThoughts;
   const copy = async () => {
     setBusy('copy');

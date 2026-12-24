@@ -3,7 +3,7 @@
  * workshop). Pure: `buildDemo(now)` returns everything that is stored — nodes, objects with their version history, relations,
  * the change log, notes, a text file with its summary, custom workstreams, three hand-written sample assets, and the boards.
  *
- * Rules of the data (docs/case-study.md): every date is relative to `now` (Tehran time); no AI output and no AI judgement is
+ * Rules of the data (docs/archive/case-study.md): every date is relative to `now` (Tehran time); no AI output and no AI judgement is
  * invented — the sample assets are labelled as hand-made, «ambiguous» comes from a Needs Review status, contradictions are
  * found by the same deterministic engines as everywhere else.
  */
@@ -41,7 +41,7 @@ export interface DemoData {
   relationships: ContextRelationship[];
   changes: ContextChange[];
   notes: Note[];
-  /** assumptions she works on («رویش کار می‌کنم»): thoughts of «فکر», never knowledge (decisions.md §۵۸). One was written as a
+  /** assumptions she works on («رویش کار می‌کنم»): thoughts of «فکر», never knowledge (decisions §۵۸). One was written as a
    *  thought (`id`); the other is a note's line (`noteId`: the thought that line already is gets «رویش کار می‌کنم») */
   assumptions: Array<{ id?: string; noteId?: string; nodeId: string; text: string; createdAt: string; reviewBy?: string }>;
   file: DemoFile;

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «ساختار متن» (decisions.md §۶۱) on a REAL server + temp SQLite, at 1280 (mouse + keys) and 390 (touch), light and dark:
+ * «ساختار متن» (decisions §۶۱) on a REAL server + temp SQLite, at 1280 (mouse + keys) and 390 (touch), light and dark:
  *   • the truth box: heading / bullet / number / bold write clean Markdown; Enter continues a list, Enter on an empty item ends it;
  *   • a press never takes the focus from the box (the phone keyboard stays up); Ctrl+Z takes a press back like typing;
  *   • a marker she types herself on a line the list began stays one marker;

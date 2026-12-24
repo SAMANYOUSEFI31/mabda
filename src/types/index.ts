@@ -4,7 +4,7 @@
  */
 
 /**
- * The kinds of «مبنا» (decisions.md §۸۳): a kind is its own only where it BEHAVES differently. Fact: how it is now (a new version
+ * The kinds of «مبنا» (decisions §۸۳): a kind is its own only where it BEHAVES differently. Fact: how it is now (a new version
  * when it changes). Observation: what happened on a day (dated, never «قدیمی», evidence for the rest). Decision: one choice
  * (options, «نتیجه چه شد؟»). Principle: a standing guide that may be outweighed (a preference to the AI, not watched for
  * contradictions). Constraint (خط قرمز): binding, the one kind the contradiction engine watches. Names: src/core/kinds.ts
@@ -214,7 +214,7 @@ export interface ContextObject {
   /** an Observation: the day it happened (YYYY-MM-DD). Absent on other kinds; on an Observation stored without one, its creation day */
   observedOn?: string;
   /**
-   * NEVER stored on an object (assumptions live in «فکر», docs/ux/decisions.md §۵۸). Set only on the engines' view of a working
+   * NEVER stored on an object (assumptions live in «فکر», docs/decisions §۵۸). Set only on the engines' view of a working
    * assumption (`assumptionAsContext` in src/core/assumptions.ts: a Thought shown to the pack, contradiction and Context Replay
    * engines as a Fact flagged «not knowledge»), so every engine keeps one rule for it
    */
@@ -299,7 +299,7 @@ export interface UsedContextRef {
    *  elsewhere changes it even though `nodeId` stays: the pack's «node» path changed, so the output is stale too */
   place?: string;
   /** a monitored truth whose number went into the text (the pack's «اندازه‌گیری‌ها»): which monitor and which recorded number it
-   *  carried. A newer confirmed number with another value makes only these outputs «به‌روز نیست» (docs/ux/decisions.md §۴۲) */
+   *  carried. A newer confirmed number with another value makes only these outputs «به‌روز نیست» (docs/decisions §۴۲) */
   number?: NumberRef;
 }
 

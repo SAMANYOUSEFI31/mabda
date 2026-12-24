@@ -342,7 +342,7 @@ export function extractQuantities(text: string): Quantity[] {
 }
 
 /**
- * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions.md §۷۳, docs/engines.md).
+ * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions §۷۳, docs/engines.md).
  * A RED LINE («what you never do», type Constraint: universal by what it IS, not by how it is worded) and a sentence, in a place it
  * governs, that says the same thing without the «نه»: the same words in the same order (the sameStatement rule, nothing dropped but
  * the copula's spelling), the verb or the copula said instead of denied. A red line that names no amount is broken by the sentence
@@ -452,7 +452,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
     contradictions.push({ id: `contra_${a.id}_${b.id}`, itemA: a, itemB: b, reason, suggestedResolution });
   };
 
-  // ONE rule (1405/09/13, decisions.md §۷۳): a RED LINE (by what it is, «what you never do»: universal by its type, not by its
+  // ONE rule (1405/09/13, decisions §۷۳): a RED LINE (by what it is, «what you never do»: universal by its type, not by its
   // wording) and a sentence in a place it governs that says the same thing without the «نه». Two facts are never set against each
   // other here: whether two facts disagree is a fact about their MEANING (when each was true, who says it, under which condition),
   // and B10 round 5 found 15 wrong of 33 on that question with the form alone (tense «بود/شد»، a person the verb hides, reported
@@ -487,7 +487,7 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
       // the tree and its reach, the structure she set; its title is its name, never read as a hidden scope (a name and a condition
       // look the same: «مرز قیمت‌گذاری»، «رمضان»). A red line meant for one place says so by structure: «همین بخش» in that section,
       // or the one-tap «اینجا اعمال نشود». One in the third person («شیرینی نمی‌خورند») hides its subject, so the title names it:
-      // only the same title meets it (decisions.md §۷۵)
+      // only the same title meets it (decisions §۷۵)
       if (!n.personal && n.scope !== y.scope) continue;
       if (!n.amounts.length && y.amounts.some((q) => q.value === 0)) continue;
       push(n.o, y.o, `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».`, 'یا خط قرمز را درست کن یا آن مورد را.');

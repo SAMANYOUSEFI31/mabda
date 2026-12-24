@@ -53,13 +53,13 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     if (!t) throw new Error(`life sample: no ${status} thought containing «${snippet}»`);
     return t;
   };
-  /** an assumption she works on is a thought of «فکر» (decisions.md §۵۸): written as one, then «رویش کار می‌کنم» with its review date */
+  /** an assumption she works on is a thought of «فکر» (decisions §۵۸): written as one, then «رویش کار می‌کنم» with its review date */
   const assume = async (node: string, text: string, reviewBy: string) => {
     await api.post<AnyJson>(`${b}/notes`, { nodeId: N[node], content: `[فرض] ${text}` });
     const t = await thought(text);
     await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy });
   };
-  // a SUGGESTION made from a thought: since «به حقیقت» on one thought is her confirmation (decisions.md §۶۴), suggestions come from
+  // a SUGGESTION made from a thought: since «به حقیقت» on one thought is her confirmation (decisions §۶۴), suggestions come from
   // bulk input and AI answers — the objects API keeps them Proposed and remembers the thought (source.thoughtId)
   const suggest = async (t: AnyJson, type: 'Fact' | 'Decision' | 'Constraint') =>
     (await api.post<AnyJson>(`${b}/objects`, { type, status: 'Proposed', provenance: 'User Input', title: t.text.length > 70 ? `${t.text.slice(0, 70)}…` : t.text, content: t.text, nodeId: t.nodeId, source: { kind: 'note', thoughtId: t.id, at: t.createdAt } })).object;
@@ -259,7 +259,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
 
   at(39, 22, 10);
   await promote('hourlyRate', 'نرخ ساعتی را از سال بعد', 'Decision');
-  // an assumption reaches «حقیقت» only by «درست بود» (decisions.md §۵۸): she works on it, with the day to look again
+  // an assumption reaches «حقیقت» only by «درست بود» (decisions §۵۸): she works on it, with the day to look again
   { const t = await thought('آرین قرارداد را همین شرایط تمدید می‌کند'); await api.post(`${b}/thoughts/${t.id}/working`, { working: true, reviewBy: day(9).slice(0, 10) }); }
   const sat = await thought('وقت آزاد شنبه‌ها را به اپ شخصی');
   await api.post(`${b}/thoughts/${sat.id}/about`, { targets: [{ kind: 'object', id: O.saturday }, { kind: 'object', id: O.habitHours }] });

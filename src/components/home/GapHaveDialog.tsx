@@ -11,7 +11,7 @@ import { Alert, Button, Dialog } from '../../ui';
 import { TruthList } from '../shared/TruthList';
 
 /**
- * «دارمش»: a slot «چه چیزی کم است» names that she already wrote under ANOTHER title. A title match is never guessed (decisions.md
+ * «دارمش»: a slot «چه چیزی کم است» names that she already wrote under ANOTHER title. A title match is never guessed (decisions
  * §۷۱: «همان نام» only when the name says more than the kind), so the binding is her explicit one-tap choice (gate 5): she picks the
  * truth, and it fills exactly this slot (`slotKey`, contextEngine.findForRequired). The section's own truths come first, as their own
  * group; every other truth is listed by its section (TruthList), none behind a search.

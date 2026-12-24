@@ -229,7 +229,7 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     assert.equal(derived.json.derivedFrom[0], thought.id);
     assert.notEqual(derived.json.thought.id, thought.id);
 
-    // «به حقیقت» on one thought is her own act, so it is the confirmation (decisions.md §۶۴)
+    // «به حقیقت» on one thought is her own act, so it is the confirmation (decisions §۶۴)
     const promoted = await t.call('POST', `/workspaces/ws_studio/thoughts/${thought.id}/promote`, { type: 'Decision' });
     assert.equal(promoted.json.object.status, 'Confirmed');
     assert.equal(promoted.json.object.source.thoughtId, thought.id);

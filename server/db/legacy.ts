@@ -19,7 +19,7 @@ export interface LegacyPayload {
   sessions?: Record<string, ChatSession[]>;
   /** raw notes (only the first-run sample sends them) */
   notes?: Note[];
-  /** assumptions the first-run sample works on: thoughts of «فکر» («رویش کار می‌کنم»; decisions.md §۵۸) */
+  /** assumptions the first-run sample works on: thoughts of «فکر» («رویش کار می‌کنم»; decisions §۵۸) */
   assumptions?: SeedAssumption[];
 }
 

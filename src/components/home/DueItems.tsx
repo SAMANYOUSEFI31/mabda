@@ -13,7 +13,7 @@ import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/m
 import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
 interface Props {
-  /** working assumptions of «فکر» whose review date has come (decisions.md §۵۸) */
+  /** working assumptions of «فکر» whose review date has come (decisions §۵۸) */
   assumptions: Thought[];
   decisions: ContextObject[];
   titleOfNode: (nodeId: string) => string;
@@ -85,7 +85,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                       <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
                     ))}
                     {/* three verdicts cover what can be concluded; what could not be concluded YET is not a fourth verdict but a later
-                        look, like «هنوز فرض است» (decisions.md §۴۹) */}
+                        look, like «هنوز فرض است» (decisions §۴۹) */}
                     {onTooEarly && <Button size="sm" variant="ghost" loading={busy === `t${o.id}`} onClick={() => run(`t${o.id}`, () => onTooEarly(o.id))}>هنوز زود است</Button>}
                     {suggested && <p className="body-sm w-full text-text-subtle">حساب عددها: «{VERDICT_FA[suggested]}»؛ داوری با خودت.</p>}
                   </div>

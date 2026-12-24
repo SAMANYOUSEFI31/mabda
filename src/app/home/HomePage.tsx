@@ -44,7 +44,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
   // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
   const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
-  // «منتظر تو» (decisions.md §۸۳): every waiting decision, decided here with its own buttons; nowhere else
+  // «منتظر تو» (decisions §۸۳): every waiting decision, decided here with its own buttons; nowhere else
   const waitingDecisionsNode = (
     <WaitingDecisions
       objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
@@ -101,7 +101,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   // the ORDER of the decisions that wait (what rests on what) and the decisions that keep changing: the one thing on Home that is an
   // analysis, not a step, so it waits behind a disclosure named for what it holds, at the page's end, opening right under itself
   // (§۴۴). It used to be «جزئیات بیشتر», a drawer that also held the due decisions (now opened by their own «نگه‌داری» row) and a
-  // second disclosure, «تغییرهای ۷ روز اخیر», that opened below the card under it and repeated «آخرین تغییرها» (decisions.md §۷۹)
+  // second disclosure, «تغییرهای ۷ روز اخیر», that opened below the card under it and repeated «آخرین تغییرها» (decisions §۷۹)
   const order = vf.waitingDecisions && hasDecisionOrder(waiting, []);
   const hasDetails = order || flips.length > 0;
   const homeAll = homeAllOpen && hasDetails && (
@@ -110,7 +110,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
     </div>
   );
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
-  // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions.md §۴۹)
+  // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
   const recent = (data?.changes ?? []).slice().sort((a, b) => b.at.localeCompare(a.at)).filter((c, i, all) => workspaceContexts.some((o) => o.id === c.objectId) && all.findIndex((x) => x.objectId === c.objectId) === i).slice(0, 3).map((c) => ({ id: c.id, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
   // «مقایسهٔ حقیقت» sits under «آخرین تغییرها», the list it continues (as «همهٔ فکرها» under «آخرین فکرها»), not alone in the title's
   // «⋯»; it opens on a range that holds every change shown there (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹)
@@ -120,7 +120,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
           <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
           {/* «خانه» answers «what needs me now» (patterns.md §۸): no main button of its own; «افزودن» is the top bar's (and the phone
               bar's). The one outward step of the loop (truth → another tool) is visible where there is room; the rest are occasional
-              (decisions.md §۴, §۲۶: grouped by job). PageHead puts all of it in the title's «⋯» on a phone */}
+              (decisions §۴, §۲۶: grouped by job). PageHead puts all of it in the title's «⋯» on a phone */}
           <PageHead
             title="خانه" context={currentWorkspace.name}
             actions={started ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => setAiRequest({ scopeNodeId: '' }) }] : []}
@@ -187,7 +187,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               thoughts={openThoughts.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 3).map((t) => ({ id: t.id, text: t.text, at: t.createdAt }))}
               openThoughtCount={thoughtCount}
               notes={(() => {
-                // every note, in «فکر» (decisions.md §۸۴), the same place search opens a note in
+                // every note, in «فکر» (decisions §۸۴), the same place search opens a note in
                 const list = data?.notes ?? [];
                 return list.length ? { count: list.length, onOpen: () => openNotes() } : undefined;
               })()}

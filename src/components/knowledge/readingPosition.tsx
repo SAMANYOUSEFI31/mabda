@@ -1,5 +1,5 @@
 /**
- * Where she is in a long page, and how to get anywhere in it: one rule for «ساختار» and «سند» (docs/ux/decisions.md §۵۲).
+ * Where she is in a long page, and how to get anywhere in it: one rule for «ساختار» and «سند» (docs/decisions §۵۲).
  *
  * - The reading line is a quarter of the way down the READABLE part of the window (under --sticky-top + --sticky-secondary), sliding to the
  *   bottom on the last screen: src/core/readingLine.ts (§۵۳ ۵). A fraction of the whole window ignored the pinned bars (a third of a
@@ -80,7 +80,7 @@ const progressIn = (items: ReadingItem[], k: number, anchorOf: (id: string) => s
 /**
  * «اکنون: …» over the scrubber line, as one control the height of a touch target: the name says where she is, the line shows where
  * that is in the whole. No extra height on a phone, no edge strip (a drag from a phone's edge is the system's «back»).
- * The line (decisions.md §۵۴ ۱۳): one EQUAL part per main section, like a segmented progress bar. Parts as long as their sections
+ * The line (decisions §۵۴ ۱۳): one EQUAL part per main section, like a segmented progress bar. Parts as long as their sections
  * made a crowded, uneven line (a short section was a sliver, the last one swallowed everything under the content); equal parts read
  * as «section 3 of 7» at a glance, and the part being read fills as she reads through it, so the shape of progress is still there.
  * Past 12 parts the gaps close (each part keeps a hairline), so a large tree stays one calm line.

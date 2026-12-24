@@ -1,5 +1,5 @@
 /**
- * «قالب‌های بخش» (docs/ux/decisions.md §۵۹ب): a template comes in where she says, a new top section when she says nothing; a READY
+ * «قالب‌های بخش» (docs/decisions §۵۹ب): a template comes in where she says, a new top section when she says nothing; a READY
  * template (one a space can start from) comes into a space that already has its tree as ONE section, its examples only if asked.
  */
 import test from 'node:test';

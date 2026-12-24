@@ -143,7 +143,7 @@
 
 - **نصب و همهٔ دستورها با Bun** (`bun install`، `bun run test|build|start`)؛ تنها lockfile `bun.lock` است و Dockerfile همان را با `--frozen-lockfile` نصب می‌کند. هدف: نسخهٔ وابستگی‌ها روی لپ‌تاپ و سرور یکی باشد (روش؛ سنجه: build در Docker با `--frozen-lockfile` اگر lockfile ناهمخوان باشد می‌شکند).
 - **خود سرور روی Node 22 با `tsx`** اجرا می‌شود (`bun run start` → `tsx server.ts`)، نه روی Bun: درایور SQLite (`better-sqlite3`) ماژول بومی Node است (و پل هم‌زمان Postgres از worker thread و `Atomics.wait` در Node استفاده می‌کند) و همهٔ ۸۰۰ تست روی Node اجرا می‌شوند؛ سرور باید روی همان چیزی اجرا شود که تست شده. `node server.ts` خالی کار نمی‌کند (کد از قابلیت‌هایی از TypeScript استفاده می‌کند که Node خودش حذف نمی‌کند)، برای همین `start` حالا `tsx` است.
-- کامپایل سرور (INFRA-06) لازم نشد؛ در `docs/later.md`.
+- کامپایل سرور (INFRA-06) لازم نشد؛ در `docs/decisions/later.md`.
 
 ## محلی (روی لپ‌تاپ)
 
