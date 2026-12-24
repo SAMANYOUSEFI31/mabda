@@ -16,7 +16,7 @@
 | نام، واژه یا برچسب رابط | `design-system/content.md` و هر سند جاری که نام قدیم را دارد (`grep`) |
 | مقصد، منو یا میان‌بر | `design-system/navigation.md` |
 | جزء، الگو، آیکن، رنگ یا حرکت | سند همان موضوع در `design-system/` |
-| جدول، ستون، نوع یا رابطهٔ داده | `spine.md` و `architecture.md` |
+| جدول، ستون، نوع یا رابطهٔ داده | `spine.md` و `architecture.md`. **پیش از کد:** آیا اصلاً نوع تازه است: `architecture.md` §۱۰؛ روش عوض کردن دادهٔ ذخیره‌شده: §۱۲ (نوع تازه: بند ۵ب) |
 | حدس، هشدار یا موتور | `engines.md` |
 | بایگانی و حذف | `removal.md` |
 | متغیر محیطی، ورود، پشتیبان یا استقرار | `deploy.md` و `.env.example` |
@@ -74,7 +74,6 @@
 | [deploy.md](deploy.md) | چطور مستقر، پشتیبان‌گیری و بازیابی کنم؟ | جاری |
 | [test-data.md](test-data.md) | از آزمون کاربران چه ثبت می‌شود؟ | جاری |
 | [beta-manual-tests.md](beta-manual-tests.md) | چه چیزی را باید روی دستگاه واقعی آزمود؟ | جاری |
-| [case-study.md](case-study.md) | فضای نمونهٔ قهوه چه دارد؟ | جاری |
 | [life-sample.md](life-sample.md) | نمونهٔ «زندگی من» چطور ساخته می‌شود؟ | جاری |
 
 ## دانش قابل‌حمل
@@ -102,6 +101,7 @@
 | [spine-history.md](archive/spine-history.md) | ممیزی‌ها و مرحله‌های قدیم `spine.md` | سابقه |
 | [removal-audit.md](archive/removal-audit.md) | ممیزی حذف، پیش از ساخت | سابقه |
 | [audience-copy-list.md](archive/audience-copy-list.md) | متن‌هایی که از «کسب‌وکار» به شخصی و کاری رفتند | سابقه |
+| [case-study.md](archive/case-study.md) | فضای نمونهٔ قهوه و گام‌های بررسی‌اش، پیش از آذر | سابقه |
 | [product-scope-map.md](archive/product-scope-map.md) | نقشهٔ بازبینی پایش و خروجی‌ها | سابقه |
 | [flows.md](archive/flows.md) | نقشهٔ جریان‌ها پیش و پس از تغییر آبان | سابقه |
 | [jtbd.md](archive/jtbd.md) | کارهای کاربر و وضعیتشان در آبان | سابقه |
