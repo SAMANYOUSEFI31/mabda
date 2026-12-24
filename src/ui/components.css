@@ -734,7 +734,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-knowledge{transition:background-color var(--duration-base) var(--ease-standard)}
 .mb-knowledge[data-knowledge=sample]{padding-inline-start:var(--space-4)!important}
 .mb-knowledge[data-knowledge=past]{color:var(--text-subtle)}
-/* «نقطه و قلم» (ui-audit.md, card study 1405/08/26): the passage's extent is the stroke the reed pen draws on from its dot, a
+/* «نقطه و قلم» (docs/archive/ui-audit.md, card study 1405/08/26): the passage's extent is the stroke the reed pen draws on from its dot, a
    hairline under the hanging nuqta down to the passage's last line. No box (identity.md: truth is text), yet each passage reads as
    one unit and the break in the stroke is the boundary. A border, not a background, so forced colours keep it. */
 .mb-knowledge:has(>.mb-knowledge__nuqta)::before{content:"";position:absolute;inset-inline-start:calc(var(--space-3) + var(--nuqta-size-md) / 2 - var(--border-width-thin) / 2);inset-block:calc(var(--knowledge-dot) + var(--nuqta-size-md) / 2 + var(--space-1)) var(--card-pad, var(--space-3));border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
@@ -1004,7 +1004,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-tour__card{position:fixed;z-index:var(--layer-popover)}
 @media (prefers-reduced-motion: reduce){.mb-tour__spot{transition:none}} /* structural: it travels by measured geometry */
 /* a page's «⋯»: beside the actions where they sit beside the title; in the title's row (end edge) where the actions wrap under it,
-   so a full-width view switch keeps its row and «⋯» never sits alone (docs/ux/research/headers-trees-persian-type.md س۴) */
+   so a full-width view switch keeps its row and «⋯» never sits alone (docs/archive/ux/research/headers-trees-persian-type.md س۴) */
 @layer components{
 .mb-page-head__overflow--narrow{display:inline-flex}
 }

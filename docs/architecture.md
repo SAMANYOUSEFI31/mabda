@@ -76,7 +76,7 @@
 | **فهم و تصمیم** | ببین چه به چه تکیه دارد، اگر عوض کنم چه می‌شود، حقیقت در دو لحظه | `ContextCanvas`، `TruthCompareDialog`، `DecisionOptionsDialog`؛ `lineage.ts`، `truthCompare.ts`، `decisionGraph.ts` |
 | **نگهداری و بازبینی** | بایگانی، حذف، خبر ارث‌بری، آنچه یک تأیید به آن می‌رسد | `ArchiveDialog`، `Removal.tsx`، `AttentionPanel`؛ `removal.ts`، `acceptance.ts`، `inheritNotice.ts` |
 
-> `docs/product-inspiration.md` **پنج محصول** (Loop، Heptabase، Obsidian Canvas، Tana، Notion) را بررسی می‌کند، نه «پنج خانواده». نام‌های بالا از همین نقشه‌اند (تفاوت ۶).
+> `docs/archive/product-inspiration.md` **پنج محصول** (Loop، Heptabase، Obsidian Canvas، Tana، Notion) را بررسی می‌کند، نه «پنج خانواده». نام‌های بالا از همین نقشه‌اند (تفاوت ۶).
 
 ## ۶. خروجی‌ها (Artifact)
 

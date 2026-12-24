@@ -1,6 +1,6 @@
 # مأموریت: هویت، تجربهٔ کاربری و سیستم طراحی اختصاصی Mabda
 
-> **سابقه، نه وضع امروز.** دستور کار مرحلهٔ طراحی آبان ۱۴۰۵. نتیجه‌اش: [identity.md](./identity.md) و [سیستم طراحی](../design-system/README.md).
+> **سابقه، نه وضع امروز.** دستور کار مرحلهٔ طراحی آبان ۱۴۰۵. نتیجه‌اش: [identity.md](../../ux/identity.md) و [سیستم طراحی](../../design-system/README.md).
 
 > این سند دستور کار یک مرحلهٔ کامل است. رهبر اجرا (Claude Code) آن را از اول تا آخر می‌خواند و مالک نتیجه است.
 
@@ -68,10 +68,10 @@ Mabda از نظر تجربهٔ کاربری و طراحی در سطح محصول
   یافته‌ها را یا رفع کن، یا با دلیل رد کن. تا رسیدن به «عالی» تکرار کن.
 
 ## ۵. پیش از شروع بخوان
-- **قاعده‌ها و تصمیم‌ها:** `CLAUDE.md`، `docs/PRD.md`، `docs/decisions-v3.1.md`، `docs/architecture.md`، `docs/later.md`
-- **محصول و کاربر:** `docs/spine.md`، `docs/jtbd.md`، `docs/flows.md`، `docs/product-inspiration.md`، `docs/case-study.md`
-- **طراحی فعلی:** `docs/design-principles.md`، `docs/ui-audit.md` (به‌ویژه ۱۰ ایراد مرحلهٔ ۰ب)، `docs/canvas-design.md`
-- **ورودی این مرحله:** `docs/ux/identity-brief.md`
+- **قاعده‌ها و تصمیم‌ها:** `CLAUDE.md`، `docs/archive/PRD.md`، `docs/archive/decisions-v3.1.md`، `docs/architecture.md`، `docs/later.md`
+- **محصول و کاربر:** `docs/spine.md`، `docs/archive/jtbd.md`، `docs/archive/flows.md`، `docs/archive/product-inspiration.md`، `docs/case-study.md`
+- **طراحی فعلی:** `docs/design-principles.md`، `docs/archive/ui-audit.md` (به‌ویژه ۱۰ ایراد مرحلهٔ ۰ب)، `docs/canvas-design.md`
+- **ورودی این مرحله:** `docs/archive/ux/identity-brief.md`
 - **ساختار کد:** `src/ui`، `src/components` و `src/app`
 
 ## ۶. مرحله‌ها
@@ -118,7 +118,7 @@ Mabda از نظر تجربهٔ کاربری و طراحی در سطح محصول
 **و. نقد مستقل، تکرار و پایان**
 - `bun run screens` با ممیزی خودکار. سنجه‌های ممیزی را با سیستم جدید به‌روز کن.
 - `typecheck`، کل `test` و `build` سبز. هیچ رفتار داده‌ای نباید بشکند.
-- `docs/ui-audit.md`: برای هر تصمیم مهم، راه‌های سنجیده و دلیل انتخاب.
+- `docs/archive/ui-audit.md`: برای هر تصمیم مهم، راه‌های سنجیده و دلیل انتخاب.
 
 ## ۷. جای سیستم طراحی در مخزن
 پیشنهاد؛ اگر بهتر دیدی، با دلیل عوضش کن:
