@@ -663,6 +663,24 @@ try {
       await page.waitForFunction((n) => [...document.querySelectorAll('main button')].filter((b) => b.textContent.trim() === 'تأیید' && !b.closest('[inert]')).length === n, before, { timeout: 2000 });
       await page.unroute(/\/objects\/[^/]+$/);
     });
+    // a segmented control's raised key rests on its choice: measured while a dialog still opens from 96% (`mb-pop`), it rested short
+    // and off its choice (2–8px, growing with the distance) until the next change
+    await guard('[1280] the kind control in an item\'s form: the raised key rests exactly on the chosen kind after the dialog opens', async () => {
+      await nav(page, 'مبنا');
+      await page.locator('main .mb-items-host [class*=mb-card]').first().click();
+      const off = () => page.evaluate(() => {
+        const g = document.querySelector('[role=dialog] [role=radiogroup][aria-label="نوع"] > .mb-tab-glide');
+        const c = document.querySelector('[role=dialog] [role=radiogroup][aria-label="نوع"] > [aria-checked=true]');
+        if (!g || !c) return null;
+        const a = g.getBoundingClientRect(), b = c.getBoundingClientRect();
+        return Math.max(Math.abs(a.left - b.left), Math.abs(a.right - b.right));
+      });
+      await page.locator('[role=dialog] [role=radiogroup][aria-label="نوع"]').waitFor({ timeout: 3000 });
+      await wait(1200); // the opening has ended: what is measured now is where it rests
+      const d = await off();
+      assert.ok(d !== null && d < 1, `the key rests ${d}px off the chosen kind`);
+      await page.keyboard.press('Escape');
+    });
     await ctx.close();
   }
 
