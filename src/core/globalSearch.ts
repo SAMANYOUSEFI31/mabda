@@ -15,6 +15,7 @@ import type { ContextObject, Contradiction, Note, TreeNode } from '../types';
 import type { StoredFile, Thought } from '../types';
 import { ancestorIds } from './nodeTree';
 import { normalizeText, tokenize } from './retrieval';
+import { kindWord } from './kinds';
 
 export type SearchKind = 'command' | 'node' | 'object' | 'thought' | 'note' | 'asset' | 'file';
 export const SEARCH_GROUP_LABEL: Record<SearchKind, string> = { command: 'فرمان‌ها', node: 'بخش‌ها', object: 'مبنا', thought: 'فکرها', note: 'یادداشت‌ها', asset: 'خروجی‌ها', file: 'فایل‌ها' };
@@ -84,7 +85,6 @@ export interface SearchIndex { docs: Doc[]; vocab: string[]; df: Map<string, num
 /** Okapi BM25 (same formula and constants as `retrieval.bm25Rank`) over the pre-counted words of the index */
 const K1 = 1.5, B = 0.75;
 
-const TYPE_FA: Record<ContextObject['type'], string> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
 
@@ -111,7 +111,7 @@ export function buildSearchIndex(input: {
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     const state = displayState(o, partners, input.reviews);
-    const sub = [TYPE_FA[o.type], state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
+    const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
     raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state });
   }
   for (const t of input.thoughts ?? []) {

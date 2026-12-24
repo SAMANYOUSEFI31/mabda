@@ -14,12 +14,13 @@ import { labelOf } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import type { AboutTarget } from '../../core/thoughtAbout';
-import { Button, Card, EmptyState, InfoTip, Menu, Tag, TYPE_META, formatNumber, sampleMark } from '../../ui';
+import { Button, Card, EmptyState, InfoTip, Menu, Tag, formatNumber, sampleMark } from '../../ui';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from '../thinking/ThinkingList';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
+import { kindWord } from '../../core/kinds';
 
 type ProposalProps = React.ComponentProps<typeof ProposalInbox>;
 
@@ -91,7 +92,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const conflictsOf = (all: boolean) => { const keep = new Set(firstOf(conflictGroups, all).flatMap((g) => g.members.map((o) => o.id))); return view.contradictions.filter((c) => keep.has(c.itemA.id) || keep.has(c.itemB.id)); };
   const draftCard = (o: ContextObject) => (
     <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
-      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
+      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {kindWord(o.type)}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
       {o.draft!.title && o.draft!.title !== o.title && (
         <div className="flex flex-col gap-stack-xs">
@@ -118,7 +119,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
           ? <ReviewEvidence need={p.reviews.get(o.id)!} objects={p.allObjects ?? p.objects} changes={p.changes ?? []} titleOf={(id) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id} />
           : <span className="body-sm text-text-default">برای نگاه دوباره علامت خورده است.</span>}
         {reasonOf(o.id) && <span className="body-sm text-text-subtle">{reasonOf(o.id)}</span>}
-        <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
+        <span className="body-sm text-text-subtle">{kindWord(o.type)}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span>
         <div className="flex flex-wrap gap-inline-sm">
           {p.proposals.together?.(o.id) && p.proposals.onTogether
             ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => p.proposals.onTogether!(o.id)}>هنوز درست است…</Button>

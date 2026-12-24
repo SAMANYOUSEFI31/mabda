@@ -15,10 +15,11 @@ import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, TYPE_META, Popover, useMedia, PHONE, Tag, thinkingLabel } from '../../ui';
+import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl,  Textarea, formatNumber, Nuqta, Popover, useMedia, PHONE, Tag, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
 import type { AssumptionHandlers } from './AssumptionActions';
+import { kindWord } from '../../core/kinds';
 
 interface Props {
   /** what heads the reading column (the scope chip) */
@@ -304,7 +305,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   <Card padding="md" knowledge="truth" onClick={() => p.onOpenObject(o)} className="flex flex-col gap-stack-xs">
                     <span className="headline text-text-default">{o.title}</span>
                     <TextBody text={o.content} />
-                    <span className="body-sm text-text-subtle">{TYPE_META[o.type].label}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
+                    <span className="body-sm text-text-subtle">{kindWord(o.type)}{o.nodeId !== p.nodeId ? `، از بخش «${nodeLabel(o.nodeId)}»` : ''}</span>
                   </Card>
                 </li>
               ))}

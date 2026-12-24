@@ -15,6 +15,7 @@ import type { ContextType } from '../types';
 import type { ThinkingKind } from './thinkingMarkers';
 import { groupLines } from './batchLines';
 import type { LineGroup } from './batchLines';
+import { KIND_WORD } from './kinds';
 
 export type TypedKind = { family: 'thought'; kind: ThinkingKind } | { family: 'truth'; kind: ContextType };
 export interface ReadLabel { label: TypedKind; /** the word as she wrote it, for «نوع از «فرض:» خوانده شد» */ word: string; /** the item without its label */ rest: string }
@@ -110,7 +111,7 @@ export function splitGroups(text: string, mode: SplitMode): LineGroup[] {
 
 /** the word that says each kind by typing (the first of its spellings); a truth kind with no word has none */
 export const THOUGHT_WORD: Record<ThinkingKind, string> = { idea: 'ایده', question: 'سؤال', assumption: 'فرض', open_decision: 'تصمیم باز' };
-export const TRUTH_WORD: Partial<Record<ContextType, string>> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
+export const TRUTH_WORD: Partial<Record<ContextType, string>> = KIND_WORD;
 
 /**
  * She wrote «فرض: …» and then tapped another kind: the label she typed follows her tap («سؤال: …»), so the box never says one kind

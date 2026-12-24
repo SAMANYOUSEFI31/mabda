@@ -10,6 +10,7 @@ import type { Said } from './said';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
 import { movedNodeTree, subtreeIds , labelOf } from './nodeTree';
+import { kindWord } from './kinds';
 
 export interface OverrideChange {
   object: ContextObject;
@@ -28,7 +29,6 @@ export interface MoveEffect {
   sentences: string[];
 }
 
-const TYPE_WORD = { Constraint: 'خط قرمز', Decision: 'تصمیم', Fact: 'واقعیت' } as const;
 
 export function moveEffect(nodes: TreeNode[], objects: ContextObject[], relationships: ContextRelationship[], id: string, newParentId: string, now: Date | string | number): MoveEffect {
   const moved = movedNodeTree(nodes, id, newParentId);
@@ -62,8 +62,8 @@ export function moveEffect(nodes: TreeNode[], objects: ContextObject[], relation
   const lost = [...lostBy.values()], gained = [...gainBy.values()], overrideChanges = [...overrideBy.values()];
   const where = (ns: string[]) => ({ names: ns });
   const said: Said[] = [
-    ...lost.map((l): Said => [`${TYPE_WORD[l.object.type]} «${l.object.title}» (از «${label(l.object.nodeId)}») دیگر به `, where(l.nodes), ' نمی‌رسد.']),
-    ...gained.map((g): Said => [`${TYPE_WORD[g.object.type]} «${g.object.title}» (از «${label(g.object.nodeId)}») حالا به `, where(g.nodes), ' هم می‌رسد.']),
+    ...lost.map((l): Said => [`${kindWord(l.object.type)} «${l.object.title}» (از «${label(l.object.nodeId)}») دیگر به `, where(l.nodes), ' نمی‌رسد.']),
+    ...gained.map((g): Said => [`${kindWord(g.object.type)} «${g.object.title}» (از «${label(g.object.nodeId)}») حالا به `, where(g.nodes), ' هم می‌رسد.']),
     ...overrideChanges.map((change): Said => {
       const byTitle = (object?: ContextObject) => object ? `«${object.title}»` : 'قاعدهٔ دیگری';
       if (change.beforeBy && !change.afterBy) return [`«${change.object.title}» در `, where(change.nodes), ` دیگر به‌خاطر ${byTitle(change.beforeBy)} کنار گذاشته نیست.`];

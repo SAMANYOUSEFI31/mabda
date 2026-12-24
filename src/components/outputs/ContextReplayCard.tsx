@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextBody, TextField, Menu, ModeBadge, TYPE_META, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextBody, TextField, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
 import { useAiStatus } from '../../services/aiStatus';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -16,6 +16,7 @@ import { BlockView } from '../shared/BlockView';
 import { contextDraftFromBlock } from '../../core/blocks';
 import { copyText } from '../../services/clipboard';
 import { builtFromSentence } from '../../core/assumptions';
+import { kindWord } from '../../core/kinds';
 
 interface ContextReplayCardProps {
   deliverable: GeneratedDeliverable;
@@ -208,7 +209,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 >
                   {ctx.title}
                   <span className="caption ms-inline-xs text-text-subtle">
-                    ({ctx.assumption ? 'فرض' : TYPE_META[ctx.type].label}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
+                    ({ctx.assumption ? 'فرض' : kindWord(ctx.type)}، نسخهٔ {formatNumber(ref.version)}{ctx.version !== ref.version ? `، اکنون ${formatNumber(ctx.version)}` : ''})
                   </span>
                 </Button>
               ))}

@@ -19,7 +19,7 @@ import type { ContextType } from '../types';
 import { normalizeFa } from './contextEngine';
 import { foldList } from './persianFold';
 
-export const TYPE_CHIP_FA: Record<ContextType, string> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
+export { KIND_WORD as TYPE_CHIP_FA } from './kinds'; // the chip word of a kind: the one table (src/core/kinds.ts)
 
 const PROHIBITION = foldList(['ممنوع است', 'ممنوع اند', 'ممنوع هستند', 'ممنوعه است', 'ممنوعه اند', 'ممنوع می باشد', 'مجاز نیست', 'مجاز نیستند', 'مجاز نیستیم', 'مجاز نمی باشد', 'اجازه نداریم', 'اجازه نمی دهیم', 'اجازه نمیدهیم', 'قدغن است', 'قدغن اند', 'غدغن است']);
 const DECISION = foldList(['تصمیم گرفتیم', 'تصمیم گرفته ایم', 'تصمیم گرفتم', 'تصمیم گرفته ام', 'تصمیم این است', 'انتخاب کردیم', 'انتخاب کرده ایم', 'برگزیدیم', 'قرار شد', 'قرار گذاشتیم', 'قرار بر این شد', 'ترجیح دادیم', 'بنا شد', 'بنا گذاشتیم', 'توافق کردیم', 'توافق کرده ایم', 'به توافق رسیدیم', 'مقرر شد', 'تصویب کردیم']);

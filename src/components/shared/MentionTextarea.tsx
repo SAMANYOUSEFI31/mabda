@@ -6,12 +6,13 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ContextObject } from '../../types';
 import { activeMention, applyMention, mentionCandidates } from '../../core/mentions';
-import { Button, IconButton, Markdown, Menu, TYPE_META, Textarea } from '../../ui';
+import { Button, IconButton, Markdown, Menu, Textarea } from '../../ui';
 import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
 import { activeFormats, applyEdit, canIndent, doubleMarker, formatEdit, listEnter, pasteLink } from '../../ui/markdownEdit';
 import type { PasteShape } from '../../ui/pasteShape';
 import type { FormatOp, TextEdit } from '../../ui/markdownEdit';
+import { kindWord } from '../../core/kinds';
 
 interface Props {
   label: string;
@@ -208,7 +209,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
               className={`flex min-h-touch cursor-pointer items-center justify-between gap-inline-sm rounded-control-sm px-inset-sm ${i === pos ? 'bg-bg-neutral-subtle' : ''}`}
             >
               <span className="body text-text-default">{o.title}</span>
-              <span className="caption text-text-subtle">{TYPE_META[o.type].label}</span>
+              <span className="caption text-text-subtle">{kindWord(o.type)}</span>
             </div>
           ))}
         </div>
