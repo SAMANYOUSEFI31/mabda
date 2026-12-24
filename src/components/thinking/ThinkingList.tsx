@@ -17,7 +17,8 @@ import { AboutPicker } from './AboutPicker';
 import { NodePickerField } from '../structure/NodePicker';
 import { AssumptionActions } from './AssumptionActions';
 import type { AssumptionHandlers } from './AssumptionActions';
-import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, thinkingLabel, formatNumber, Nuqta, cx, useLeaving } from '../../ui';
+import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, thinkingLabel, formatNumber, Nuqta, cx, useLeaving, typeMeta } from '../../ui';
+import { kindWord } from '../../core/kinds';
 import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
@@ -148,8 +149,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به مبنا</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // her pick IS the confirmation (decisions.md §۶۴), so where it lands is said, not assumed: the thought's section
-                    label: `${type === 'Fact' ? 'واقعیت' : type === 'Decision' ? 'تصمیم' : 'خط قرمز'}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
-                    icon: type === 'Fact' ? 'FileText' : type === 'Decision' ? 'Target' : 'Ban',
+                    label: `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    icon: typeMeta(type).icon,
                     onSelect: () => void run(it, type),
                   }))}
                 />

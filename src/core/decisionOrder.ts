@@ -12,10 +12,11 @@
 import type { ContextObject, TreeNode } from '../types';
 import type { DecisionPlan, WaitingDecisions } from './decisionGraph';
 import { ancestorIds } from './nodeTree';
+import { isBinding } from './kinds';
 
 export const STRUCTURE_REASON = 'زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن.';
 
-const BINDING = (o: ContextObject) => o.type === 'Decision' || o.type === 'Constraint';
+const BINDING = (o: ContextObject) => isBinding(o.type);
 
 /** which layer of the plan an object sits in (objects with no `depends_on` edge are layer 0) */
 export function layerIndex(plan: DecisionPlan): Map<string, number> {

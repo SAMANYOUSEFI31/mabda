@@ -10,7 +10,7 @@ import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import type { ExpectationRow } from '../../core/metrics';
 import { suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
+import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
 interface Props {
   /** working assumptions of «فکر» whose review date has come (decisions.md §۵۸) */
@@ -20,7 +20,7 @@ interface Props {
   /** the review of an assumption, three ways: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed), «هنوز زود است» (a new date) */
   assumption: AssumptionHandlers;
   /** «نتیجه چه شد؟» → a Change (`outcome_noted`) */
-  onOutcome: (id: string, text: string, verdict?: ExpectationVerdict) => Promise<void | boolean>;
+  onOutcome: (id: string, text: string, verdict?: ExpectationVerdict, asObservation?: boolean) => Promise<void | boolean>;
   /** «هنوز زود است»: not judged yet; the decision is looked at again later (its review date moves). Not a verdict */
   onTooEarly?: (id: string) => Promise<void | boolean>;
   /** expectation of a metric, read against the numbers (decisions that carry one get the three-button verdict) */
@@ -33,6 +33,8 @@ interface Props {
 export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [], heading = true }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
+  // her answer, in her words, kept as an «مشاهده» tied to the decision: on unless she turns it off (decisions.md §۸۳)
+  const [keep, setKeep] = useState<Record<string, boolean>>({});
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
   if (assumptions.length === 0 && decisions.length === 0) return null;
   return (
@@ -76,10 +78,11 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                   </>
                 )}
                 <Textarea label={ex ? `${MX.verdictQuestion} (یادداشت اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
+                {note.trim() && <Checkbox label="مشاهده هم در مبنا بماند" checked={keep[o.id] !== false} onChange={(e) => setKeep((k) => ({ ...k, [o.id]: e.target.checked }))} />}
                 {ex ? (
                   <div className="flex flex-wrap gap-inline-xs" role="group" aria-label={MX.verdictQuestion}>
                     {(['met', 'partial', 'missed'] as const).map((v) => (
-                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
+                      <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] !== false); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>
                     ))}
                     {/* three verdicts cover what can be concluded; what could not be concluded YET is not a fourth verdict but a later
                         look, like «هنوز فرض است» (decisions.md §۴۹) */}
@@ -88,7 +91,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-inline-xs">
-                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { await onOutcome(o.id, note.trim()); setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
+                    <Button size="sm" variant="secondary" loading={busy === `o${o.id}`} disabled={!note.trim()} onClick={() => run(`o${o.id}`, async () => { await onOutcome(o.id, note.trim(), undefined, keep[o.id] !== false); setText((tt) => ({ ...tt, [o.id]: '' })); })}>افزودن نتیجه</Button>
                     {onTooEarly && <Button size="sm" variant="ghost" loading={busy === `t${o.id}`} onClick={() => run(`t${o.id}`, () => onTooEarly(o.id))}>هنوز زود است</Button>}
                   </div>
                 )}

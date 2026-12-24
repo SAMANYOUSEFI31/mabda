@@ -7,6 +7,7 @@ import type { ContextDraft, ContextType, ObjectSource } from '../types';
 import { guessTitle } from './knowledgeGuess';
 import { MARKER_OF, THINKING_FA, isQuestionLine, markerOf, parseThinking } from './thinkingMarkers';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
+import { KIND_ORDER } from './kinds';
 
 export const THOUGHT_KINDS: ThinkingKind[] = ['idea', 'question', 'assumption', 'open_decision'];
 export { THINKING_FA };
@@ -15,7 +16,7 @@ export function promotionTypesForThought(kind: ThinkingKind | null): ContextType
   // an assumption reaches «حقیقت» one way only: its review «درست بود» (docs/ux/decisions.md §۵۸), never a plain proposal
   if (kind === 'assumption') return [];
   if (kind === 'open_decision') return ['Decision'];
-  return ['Fact', 'Decision', 'Constraint'];
+  return [...KIND_ORDER];
 }
 
 /**

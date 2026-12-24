@@ -3,6 +3,7 @@ import { isIsoDate } from '../../../src/core/metrics.ts';
 import type { ContextChangeActor, ContextChangeKind, ContextObject, ContextProvenance, ContextStatus, ContextType, DecisionRecord, FileStatus, Metric, MetricExpectation, Note, ObjectDraft, ObjectSource, RedlineExample, StoredFile, Thought, ThoughtKind, TreeNode } from '../../../src/types/index.ts';
 import crypto from 'node:crypto';
 import { nowIso } from '../clock.ts';
+import { tehranDay } from '../../../src/core/tehranDate.ts';
 
 export interface Scope { userId: string; workspaceId: string }
 
@@ -30,10 +31,10 @@ export interface ChangeMeta { actor?: ContextChangeActor; label?: string; reason
 
 export interface ImpactResult { count: number; assets: Array<{ id: string; title: string; reasons: string[] }> }
 
-export const CONTEXT_TYPES: ContextType[] = ['Fact', 'Decision', 'Constraint'];
+export const CONTEXT_TYPES: ContextType[] = ['Fact', 'Observation', 'Decision', 'Principle', 'Constraint'];
 
 export interface ObjectInput {
-  type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; assumption?: boolean; reviewBy?: string; record?: DecisionRecord; facets?: string[]; examples?: unknown;
+  type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; source?: ObjectSource; slotKey?: string; reach?: ContextObject['reach']; validUntil?: string; observedOn?: string; assumption?: boolean; reviewBy?: string; record?: DecisionRecord; facets?: string[]; examples?: unknown;
 }
 
 /** reach / validUntil from client input: only valid values survive (anything else = the default) */
@@ -43,6 +44,10 @@ export const scopeFields = (i: { reach?: unknown; validUntil?: unknown }): Pick<
 });
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** an Observation's day (YYYY-MM-DD); on any other kind nothing (decisions.md §۸۳) */
+/** an observation always has its day: the one given, else the Tehran day it was written (`at`); any other kind has none */
+export const observedFields = (i: { type?: unknown; observedOn?: unknown }, at: string): Pick<ContextObject, 'observedOn'> =>
+  (i.type !== 'Observation' ? {} : { observedOn: typeof i.observedOn === 'string' && DATE.test(i.observedOn) ? i.observedOn : tehranDay(new Date(at)) });
 export const str = (v: unknown, max = 600) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : undefined);
 /** a decision's expectation of a Metric: a metric id, a direction, an optional finite target and the date it is looked at */
 export function cleanExpectation(v: unknown): MetricExpectation | undefined {
@@ -83,7 +88,7 @@ export const thinkingFields = (i: { type?: unknown; assumption?: unknown; review
 export const rowToObject = (r: Record<string, unknown>): ContextObject => ({
   id: r.id as string, workspaceId: r.workspace_id as string, type: r.type as ContextType, status: r.status as ContextStatus,
   provenance: r.provenance as ContextProvenance, title: r.title as string, content: r.content as string, nodeId: r.node_id as string,
-  version: r.version as number, ...(r.source ? { source: JSON.parse(r.source as string) as ObjectSource } : {}), ...(r.slot_key ? { slotKey: r.slot_key as string } : {}), ...(r.facets ? { facets: JSON.parse(r.facets as string) as string[] } : {}), ...(r.sample ? { sample: true } : {}), ...(r.assumption ? { assumption: true } : {}), ...(r.review_by ? { reviewBy: r.review_by as string } : {}), ...(r.decision_record ? { record: JSON.parse(r.decision_record as string) as DecisionRecord } : {}), ...(r.reach ? { reach: r.reach as ContextObject['reach'] } : {}), ...(r.valid_until ? { validUntil: r.valid_until as string } : {}), ...(r.examples ? { examples: JSON.parse(r.examples as string) as RedlineExample[] } : {}), ...(r.draft ? { draft: JSON.parse(r.draft as string) as ObjectDraft } : {}), ...(r.superseded_by_id ? { supersededById: r.superseded_by_id as string } : {}),
+  version: r.version as number, ...(r.source ? { source: JSON.parse(r.source as string) as ObjectSource } : {}), ...(r.slot_key ? { slotKey: r.slot_key as string } : {}), ...(r.facets ? { facets: JSON.parse(r.facets as string) as string[] } : {}), ...(r.sample ? { sample: true } : {}), ...(r.assumption ? { assumption: true } : {}), ...(r.review_by ? { reviewBy: r.review_by as string } : {}), ...(r.decision_record ? { record: JSON.parse(r.decision_record as string) as DecisionRecord } : {}), ...(r.reach ? { reach: r.reach as ContextObject['reach'] } : {}), ...(r.valid_until ? { validUntil: r.valid_until as string } : {}), ...(r.observed_on ? { observedOn: r.observed_on as string } : {}), ...(r.examples ? { examples: JSON.parse(r.examples as string) as RedlineExample[] } : {}), ...(r.draft ? { draft: JSON.parse(r.draft as string) as ObjectDraft } : {}), ...(r.superseded_by_id ? { supersededById: r.superseded_by_id as string } : {}),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
 });
 export const rowToNode = (r: Record<string, unknown>): TreeNode => ({

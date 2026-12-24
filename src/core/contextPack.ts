@@ -15,6 +15,7 @@ import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { guardrailText } from './redlineExamples';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
+import { isChoice } from './kinds';
 
 export interface PackInput {
   packId: string;
@@ -146,7 +147,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     ...guardObjects.map((o): ExplainItem => ({ id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId), group: 'guardrail', from: fromText(o, scope, nodes), editable: true, ...(o.validUntil ? { note: `معتبر تا ${o.validUntil}` } : {}) })),
     ...relevant.filter((o) => !guardIds.has(o.id)).map((o): ExplainItem => ({
       id: o.id, title: o.title, type: o.type, nodeLabel: nodeLabel(o.nodeId),
-      group: isAssumption(o) ? 'assumption' : stateOf(o) !== 'Confirmed' ? 'unconfirmed' : o.type === 'Decision' ? 'decision' : 'fact',
+      group: isAssumption(o) ? 'assumption' : stateOf(o) !== 'Confirmed' ? 'unconfirmed' : isChoice(o.type) ? 'decision' : 'fact',
       from: fromText(o, scope, nodes), ...(stateOf(o) !== 'Confirmed' && !isAssumption(o) ? { note: o.status === 'Proposed' ? 'پیشنهادی' : 'قدیمی' } : {}),
     })),
   ];

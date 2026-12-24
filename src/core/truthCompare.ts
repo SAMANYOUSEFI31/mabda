@@ -22,6 +22,7 @@ import { recentSince } from './changeDigest';
 import { subtreeIds , labelOf } from './nodeTree';
 import { diffWords, isSame } from './textDiff';
 import type { DiffSegment } from './textDiff';
+import { isChoice } from './kinds';
 
 export interface TruthItem { id: string; title: string; content: string; type: ContextObject['type']; nodeId: string; reach: 'global' | 'position'; version: number; assumption: boolean }
 export type TruthSet = Map<string, TruthItem>;
@@ -190,7 +191,7 @@ export function reasonFor(ids: string[], changes: ContextChange[], from: Date | 
 
 /** the most telling change: a guardrail or a global decision that changed or went away, else the first changed one */
 export function mostImportant(c: TruthComparison): TruthDelta | undefined {
-  const weight = (d: TruthDelta) => { const i = d.after ?? d.before!; return (i.type === 'Constraint' ? 0 : i.reach === 'global' ? 1 : i.type === 'Decision' ? 2 : 3) * 10 + (isOut(d) ? 0 : d.kinds.includes('changed') ? 1 : d.kinds.includes('added') ? 2 : 3); };
+  const weight = (d: TruthDelta) => { const i = d.after ?? d.before!; return (i.type === 'Constraint' ? 0 : i.reach === 'global' ? 1 : isChoice(i.type) ? 2 : 3) * 10 + (isOut(d) ? 0 : d.kinds.includes('changed') ? 1 : d.kinds.includes('added') ? 2 : 3); };
   return [...c.deltas].sort((p, q) => weight(p) - weight(q) || (p.after ?? p.before!).title.localeCompare((q.after ?? q.before!).title))[0];
 }
 

@@ -21,12 +21,13 @@ import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
-import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
+import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { kindWord } from '../../core/kinds';
+import { defaultReach, kindWord } from '../../core/kinds';
+import { reachOf } from '../../core/effectiveContext';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
  *  sub-tree (a closed «زیربخش‌ها» card) — docs/ux/roots.md ر۷ */
@@ -110,7 +111,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const nodeName = (id: string) => labelOf(nodes, id, '');
   const usedBy = useMemo(() => outputsByObject(props.deliverables ?? [], objects, nodes), [props.deliverables, objects, nodes]);
   const marginFor = (obj: ContextObject) => {
-    const reach = obj.reach ?? (obj.type === 'Constraint' ? 'global' : 'position');
+    const reach = reachOf(obj);
     const notes: React.ReactNode[] = [];
     const need = props.reviews?.get(obj.id);
     // the reason is the one every place gives (decisionGraph.reviewReason): what changed under it, or why it was marked by hand
@@ -134,7 +135,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>در ساختن {formatNumber(used.count)} خروجی به کار رفته؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
-    if (reach !== (obj.type === 'Constraint' ? 'global' : 'position')) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
+    // an observation is what happened ON A DAY: the day is part of what it says (decisions.md §۸۳)
+    if (obj.type === 'Observation' && obj.observedOn) notes.push(<MarginNote key="o">{`دیده شد ${formatJalaliDate(obj.observedOn)}`}</MarginNote>);
+    if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   const card = (obj: ContextObject) => {

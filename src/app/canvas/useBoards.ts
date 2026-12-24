@@ -6,7 +6,7 @@
 import type { CanvasBundle } from '../../services/dataApi';
 import type { MovePayload } from '../../components/canvas/ContextCanvas';
 import type { VersionBaseline } from '../../core/judgePolicy';
-import { ContextDraft, ContextObject, Contradiction } from '../../types';
+import { ContextDraft, ContextObject, ContextType, Contradiction } from '../../types';
 import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../../core/judgePolicy';
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
@@ -66,7 +66,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.freeObjectRemove(wid, id));
     if (r) patch((d) => ({ ...d, canvas: r.canvas }));
   };
-  const handleNoteToKnowledge = async (id: string, type: 'Fact' | 'Decision' | 'Constraint') => {
+  const handleNoteToKnowledge = async (id: string, type: ContextType) => {
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
     if (!r) return;
     applyBundle(r);

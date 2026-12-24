@@ -1,4 +1,5 @@
 [
+ "use:<anonymous>:3",
  "POST /bootstrap",
  "POST /demo/reset",
  "POST /demo/life/reset",

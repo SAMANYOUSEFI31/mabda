@@ -62,7 +62,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
   const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }): Promise<ContextObject | undefined> => {
     const existing = draft.id ? workspaceContexts.find((o) => o.id === draft.id) : undefined;
     if (existing) {
-      const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
+      const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
       if (!r) return undefined;
       patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
       // one line that says what the save DID (decisions.md §۶۰): a draft kept aside, the text replaced, or just saved. The button
@@ -78,7 +78,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       toast.show(effect ? { intent: 'warning', message: `${said} ${effect}`, duration: 7000 } : { intent: 'success', message: said });
       return r.object;
     }
-    const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, record: draft.record, facets: draft.facets, examples: draft.examples }));
+    const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples }));
     if (!r) return undefined;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
     track('action.record');

@@ -902,6 +902,13 @@ export const MIGRATIONS: Migration[] = [
       db.exec("UPDATE accounts SET invite_hash = NULL WHERE role = 'tester' AND password_hash IS NOT NULL");
     },
   },
+  {
+    version: 37,
+    name: 'context_objects.observed_on: the day an Observation happened (decisions.md §۸۳). Additive (docs/architecture.md §۱۲): NULL on every existing row, no text touched; a build before it ignores the column',
+    up(db) {
+      db.exec('ALTER TABLE context_objects ADD COLUMN observed_on TEXT');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

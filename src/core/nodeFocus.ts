@@ -9,6 +9,7 @@ import { effectiveFor } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { childrenOf, subtreeIds , labelOf } from './nodeTree';
 import { isActiveContext } from './contextStatus';
+import { isChoice } from './kinds';
 
 export interface Crumb { id: string; label: string }
 
@@ -50,7 +51,7 @@ export interface FromAbove { item: EffectiveItem; fromLabel: string }
 /** what reaches a section from outside it (inherited from a parent, or «همه‌جا»): the strongest first, with the section it comes from */
 export function fromAbove(nodes: TreeNode[], objects: ContextObject[], relationships: ContextRelationship[], nodeId: string, now: Date | string | number): FromAbove[] {
   const label = (id: string) => labelOf(nodes, id, '');
-  const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : o.type === 'Decision' ? 1 : 2);
+  const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : isChoice(o.type) ? 1 : 2);
   return effectiveFor(nodeId, objects.filter((o) => o.status === 'Confirmed' && !o.sample), nodes, relationships, now)
     .filter((i) => i.origin === 'inherited' || i.origin === 'global')
     .map((item) => ({ item, fromLabel: label(item.fromNodeId) }))

@@ -5,6 +5,7 @@
 import type { RouteContext } from './context.ts';
 import { nowIso } from '../clock.ts';
 import type { ThinkingKind } from '../../../src/core/thinkingMarkers.ts';
+import { CONTEXT_TYPES } from '../repo/shared.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { findItem, headingSections, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
@@ -91,7 +92,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/thoughts/:id/promote', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
-    if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
+    if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
     const thought = repo.getThought(s, req.params.id);
     if (!thought || !thought.kind) throw new RepoError('not_found', 'فکر قابل تبدیل پیدا نشد.');
     if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
@@ -138,7 +139,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const thought = repo.listThoughts(s, { includeResolved: true }).find((t) => t.sourceNoteId === note.id && t.sourceLine === item.line && t.sourceLineKey === item.hash);
     if (!thought) throw new RepoError('not_found', 'این فکر پیدا نشد؛ صفحه را تازه کن و دوباره امتحان کن.');
     if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
-    if (!['Fact', 'Decision', 'Constraint'].includes(String(b.type))) throw new RepoError('invalid', 'نوع دانش مقصد را انتخاب کن.');
+    if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
       type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
@@ -157,7 +158,10 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/objects/:id/outcome', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);
-    const change = repo.noteOutcome(s, req.params.id, typeof b.text === 'string' ? b.text : '', metaOf(b), b.verdict as never);
-    res.json({ change, changes: repo.listChanges(s) });
+    const text = typeof b.text === 'string' ? b.text : '';
+    const change = repo.noteOutcome(s, req.params.id, text, metaOf(b), b.verdict as never);
+    // her words kept as an observation too, when she asked (the checkbox under the answer)
+    const object = b.asObservation === true && text.trim() ? repo.outcomeObservation(s, req.params.id, text, metaOf(b)) : undefined;
+    res.json({ change, changes: repo.listChanges(s), ...(object ? { object, relationships: repo.listRelationships(s) } : {}) });
   }));
 }

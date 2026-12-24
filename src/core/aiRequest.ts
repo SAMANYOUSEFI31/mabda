@@ -29,6 +29,7 @@ import { ancestorIds, placeOf, subtreeIds, labelOf } from './nodeTree';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { bm25Rank } from './retrieval';
 import { estimateTokens } from './tokens';
+import { isChoice } from './kinds';
 
 export type RequestKind = 'question' | 'audit' | 'draft' | 'decision' | 'change_review' | 'free';
 
@@ -106,12 +107,16 @@ export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا �
 /** the answer template: the same headings ImportAnswerDialog reads (answerParser.ts) */
 export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
 
-export type IncludeReason = 'constraint' | 'global_decision' | 'rank' | 'small' | 'manual' | 'changed';
+export type IncludeReason = 'constraint' | 'global_decision' | 'global_principle' | 'rank' | 'small' | 'manual' | 'changed';
 export type ExcludeReason = 'removed' | 'scope' | 'child' | 'facet' | 'expired' | 'overridden' | 'unconfirmed' | 'sample' | 'kind' | 'budget' | 'unranked';
+
+/** a principle guides, a red line binds (decisions.md §۸۳): the other tool may set one aside, but must say so and why */
+const PRINCIPLE_RULE = 'این‌ها اصل‌اند: راهنمای ترجیح، نه قاعدهٔ الزامی. تا جایی که می‌شود به آن‌ها پایبند بمان؛ اگر جایی کنارشان گذاشتی، صریح بگو کدام و چرا.';
 
 export const INCLUDE_REASON_FA: Record<IncludeReason, string> = {
   constraint: 'خط قرمز؛ همیشه می‌آید',
   global_decision: 'تصمیم «همه‌جا»؛ همیشه می‌آید',
+  global_principle: 'اصل «همه‌جا»؛ همیشه می‌آید',
   rank: 'مرتبط با درخواست',
   small: 'همه جا شد',
   manual: 'افزودهٔ تو',
@@ -196,7 +201,7 @@ export interface AiRequestResult {
   /** the scope that was read (the sections picked, with or without their sub-sections) */
   scope: Explain['scope'];
   refs: UsedContextRef[];
-  counts: { facts: number; assumptions: number; constraints: number; decisions: number; rejected: number; changes: number; gaps: number; metrics: number; thoughts: number };
+  counts: { facts: number; assumptions: number; constraints: number; decisions: number; principles: number; rejected: number; changes: number; gaps: number; metrics: number; thoughts: number };
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -274,7 +279,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
     else if (facetSet.size && o.type !== 'Constraint' && !isAssumption(o) && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
-    else if (removed.has(o.id) && o.type !== 'Constraint' && !(o.type === 'Decision' && reachOf(o) === 'global')) leave(o, 'removed');
+    else if (removed.has(o.id) && o.type !== 'Constraint' && !(isChoice(o.type) && reachOf(o) === 'global')) leave(o, 'removed');
     else candidates.push(o);
   }
 
@@ -316,6 +321,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   for (const o of sorted) {
     if (o.type === 'Constraint') take(o, 'constraint');
     else if (o.type === 'Decision' && reachOf(o) === 'global') take(o, 'global_decision');
+    else if (o.type === 'Principle' && reachOf(o) === 'global') take(o, 'global_principle');
   }
   for (const id of [...changedIds].sort()) { const o = byId.get(id); if (o && !takenIds.has(id)) take(o, 'changed'); }
   const extra = new Set(input.extraIds ?? []);
@@ -348,10 +354,12 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
   // 4) render
   const inc = included.map((x) => x.o);
-  const facts = inc.filter((o) => o.type === 'Fact' && !isAssumption(o));
+  // an observation is a fact with its day (what happened then), so it goes with the facts and says its date (`observed_on`)
+  const facts = inc.filter((o) => (o.type === 'Fact' || o.type === 'Observation') && !isAssumption(o));
   const assumptions = inc.filter((o) => isAssumption(o));
   const constraints = inc.filter((o) => o.type === 'Constraint');
   const decisions = inc.filter((o) => o.type === 'Decision');
+  const principles = inc.filter((o) => o.type === 'Principle');
   const rejected = rejectedOptions(inc);
   const order = (list: ContextObject[]) => [...list].sort((a, b) => path(a.nodeId).localeCompare(path(b.nodeId)) || a.id.localeCompare(b.id));
   // what each document rests on, but only among the documents that are here: the reader (the other tool, and she in the preview)
@@ -369,6 +377,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   data.push(`## واقعیت‌های تأییدشده\n${facts.length ? docs(facts) : 'هنوز واقعیت تأییدشده‌ای در این دامنه نیست.'}`);
   if (constraints.length) data.push(`## خط قرمزها (نباید نقض شوند)\n${docs(constraints)}`);
   if (decisions.length) data.push(`## تصمیم‌ها\n${docs(decisions)}`);
+  if (principles.length) data.push([`## اصل‌ها (راهنما، نه الزام)`, PRINCIPLE_RULE, docs(principles)].join('\n'));
   if (rejected.length) data.push([`## گزینه‌های بررسی‌شده و ردشده`, REJECTED_RULE, ...rejected.map((r) => `- «${safe(r.title)}» (در تصمیم «${safe(r.objectTitle)}», \`${r.objectId}\`): ${safe(r.reason)}`)].join('\n'));
   if (assumptions.length) data.push([`## فرض‌های فعال، تأییدنشده (واقعیت نیست)`, ASSUMPTION_RULE, docs(assumptions)].join('\n'));
   if (metricsSection) data.push(metricsSection);
@@ -412,7 +421,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     refs: (metricsSection && input.metrics
       ? withNumberRefs(inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) })), input.metrics.metrics, input.metrics.measurements, candidates)
       : inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) }))).sort((a, b) => a.id.localeCompare(b.id)),
-    counts: { facts: facts.length, assumptions: assumptions.length, constraints: constraints.length, decisions: decisions.length, rejected: rejected.length, changes: changes.length, gaps: gaps.length, metrics: metricsSection ? packedMetrics(input.metrics!.metrics, candidates).length : 0, thoughts: selectedThoughts.length },
+    counts: { facts: facts.length, assumptions: assumptions.length, constraints: constraints.length, decisions: decisions.length, principles: principles.length, rejected: rejected.length, changes: changes.length, gaps: gaps.length, metrics: metricsSection ? packedMetrics(input.metrics!.metrics, candidates).length : 0, thoughts: selectedThoughts.length },
   };
 }
 
@@ -424,7 +433,7 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
   // a title made from the first sentence is that sentence again: said once, not twice in a row
   const titleIsFirstLine = content.split('\n')[0].replace(/[.!؟?…:;؛،]+$/, '').trim() === o.title.trim();
   const body = [titleIsFirstLine ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
-  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}" source="${SOURCE_FA[o.provenance]}"${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
+  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}" source="${SOURCE_FA[o.provenance]}"${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }
 
@@ -450,7 +459,7 @@ function changesSection(changes: NonNullable<AiRequestInput['changes']>, find: (
 export function explainOfRequest(r: Pick<AiRequestResult, 'included' | 'excluded' | 'scope'>): Explain {
   const items: ExplainItem[] = r.included.map((i) => ({
     id: i.id, title: i.title, type: i.type, nodeLabel: i.nodeLabel, from: i.from,
-    group: i.assumption ? 'assumption' : i.type === 'Constraint' ? 'guardrail' : i.type === 'Decision' ? 'decision' : 'fact',
+    group: i.assumption ? 'assumption' : i.type === 'Constraint' ? 'guardrail' : isChoice(i.type) ? 'decision' : 'fact',
     ...(i.type === 'Constraint' ? { editable: true } : {}), note: INCLUDE_REASON_FA[i.reason],
   }));
   const skipped: ExplainSkipped[] = [];

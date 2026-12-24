@@ -14,6 +14,7 @@ import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
+import { defaultReach } from './kinds';
 
 export type Origin = 'own' | 'inherited' | 'global' | 'overridden' | 'expired';
 
@@ -30,7 +31,7 @@ export const ORIGIN_FA: Record<Origin, string> = { own: 'مال این بخش', 
 /** origins that are in force */
 export const IN_FORCE: ReadonlySet<Origin> = new Set<Origin>(['own', 'inherited', 'global']);
 
-export const reachOf = (o: Pick<ContextObject, 'type' | 'reach'>): 'global' | 'position' => o.reach ?? (o.type === 'Constraint' ? 'global' : 'position');
+export const reachOf = (o: Pick<ContextObject, 'type' | 'reach'>): 'global' | 'position' => o.reach ?? defaultReach(o.type);
 
 export { isExpired } from './validity';
 

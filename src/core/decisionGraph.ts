@@ -15,6 +15,7 @@ import { isBaselineChange, isContentChange } from './changeLog';
 import { stronglyConnected } from './graphAlgo';
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
+import { isRecordOfEvent } from './kinds';
 
 export interface DepEdge { from: string; to: string }
 
@@ -160,7 +161,8 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
     if ((y.status !== 'Confirmed' && y.status !== 'Needs Review') || isExpired(y, now)) continue;
     const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
     const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
-    if (!deps.has(y.id)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }
+    // an observation records what happened that day: a change in what it rests on does not make it stale (only her own mark does)
+    if (!deps.has(y.id) || isRecordOfEvent(y.type)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }
     const base = baselineAt.get(y.id) ?? y.createdAt ?? '';
     // breadth first: each dependency is first reached by a shortest path, whose middle is kept as `via`
     const from = new Map<string, string>();
