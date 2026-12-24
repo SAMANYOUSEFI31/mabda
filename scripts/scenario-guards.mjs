@@ -328,7 +328,8 @@ try {
     await nav(page, 'فکر');
     await guard(`[${width}] a tick on an open thought shows the actions, and «لغو انتخاب» clears`, async () => {
       const box = page.getByRole('checkbox', { name: /^انتخاب فکر/ }).first();
-      const hit = await box.evaluate((b) => { const r = b.closest('label').getBoundingClientRect(); return Math.min(r.width, r.height); });
+      const hit = await box.evaluate((b) => { const r = b.closest('label').getBoundingClientRect(); return Math.round(Math.min(r.width, r.height) * 64) / 64; });
+      // (read in the browser's own layout step, 1/64px: a 32px box at a fractional offset measured 31.99998 and went red)
       // the floor is the context's own touch target (tokens: 44 on touch/coarse, 32 with a fine pointer, Fluent/GitHub): a phone is held to 44
       const floor = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--touch-target-min')));
       assert.ok(floor === 44 || width >= 768, `[${width}] a phone's touch target is ${floor}px, not 44`);
