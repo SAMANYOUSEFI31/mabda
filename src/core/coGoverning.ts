@@ -9,7 +9,7 @@
  * The overlap of two places is the deeper item's section (or, when one is everywhere, the other's section): they conflict iff the
  * other one is in force there. Two «همه‌جا» items always meet. Two sibling sections never govern the same place.
  *
- * An item in more than one section («این‌جا هم هست», decisions §۸۷) stands in each of them: two items meet if any of their places do.
+ * An item in more than one section («بخش‌های دیگر», decisions §۸۷) stands in each of them: two items meet if any of their places do.
  */
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';

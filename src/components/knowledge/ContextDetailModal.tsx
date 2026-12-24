@@ -275,7 +275,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
   const [facetDraft, setFacetDraft] = useState('');
-  // «این‌جا هم هست» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
+  // «بخش‌های دیگر» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
   const [alsoIn, setAlsoIn] = useState<string[]>(object?.alsoIn ?? []);
   const [recordOpen, setRecordOpen] = useState(false);
   const [question, setQuestion] = useState(object?.record?.question ?? '');
@@ -447,7 +447,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
   // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
   // first letter, and the choice appeared out of nowhere; decisions §۶۰). A waiting draft is decided in its own box, above
-  const saveLabel = confirmedEdit ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
+  // «پیش‌نویس بماند» keeps only a NEW TEXT aside: a save that changes no text, or changes its place, reach or other sections, makes no
+  // draft, so the button says «ذخیره», true in every case (decisions §۸۷; it said «ذخیرهٔ پیش‌نویس» over a save that applied at once)
+  const saveLabel = confirmedEdit ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیره') : 'ذخیرهٔ تغییرات';
 
   return (
     <Dialog activityKey="truth"
@@ -492,7 +494,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
               <div className="mb-dialog__foot-row flex flex-col gap-stack-xs" data-testid="draft-choice">
                 <SegmentedControl label="متن تازه" fullWidth value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
-                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.'}</p>
+                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'متن تازه پیش‌نویس می‌ماند و تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود. بقیهٔ تغییرها همین حالا ثبت می‌شوند.'}</p>
               </div>
             )}
           </>
@@ -614,14 +616,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
         {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
-        {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`این‌جا هم هست: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
+        {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
         {type === 'Observation' && <DateField label="کی؟" value={observedOn} onValueChange={(v) => setObservedOn(v || todayIso())} hint="روزی که این اتفاق افتاد یا دیده شد." />}
         {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
             said beside its section, never only inside «جزئیات بیشتر» */}
         {hasReachChoice(type) && (
           <div className="flex flex-col gap-stack-xs">
-            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: 'فقط این بخش و زیرشاخه‌ها' }]} />
-            <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach }, nodes)}</p>
+            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: alsoIn.some((x) => x !== nodeId) ? 'فقط بخش‌های خودش' : 'فقط این بخش و زیرشاخه‌ها' }]} />
+            <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach, alsoIn: alsoIn.filter((x) => x !== nodeId) }, nodes)}</p>
           </div>
         )}
         {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
@@ -679,7 +681,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'این‌جا هم هست' : null].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'بخش‌های دیگر' : null].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
@@ -704,11 +706,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {type !== 'Observation' && <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />}
         {isEditing && (
-          <div className="flex flex-col gap-stack-xs" role="group" aria-label="این‌جا هم هست" data-testid="also-in">
+          <div className="flex flex-col gap-stack-xs" role="group" aria-label="بخش‌های دیگر" data-testid="also-in">
             {/* one item in more than one section, never a copy: its home stays where it is; here it is also listed, and what holds in
                 these sections (their red lines, a request for them) reaches it. Picking a section adds it; × takes it off */}
-            <NodePickerField label="این‌جا هم هست (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} hint="همین مورد در آن بخش هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد؛ رونوشت ساخته نمی‌شود." />
+            <NodePickerField label="بخش‌های دیگر (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} />
             {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, x)}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
+            <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد.</p>
           </div>
         )}
         <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">

@@ -233,7 +233,7 @@ export const objectsMethods = {
       delete next.assumption; delete next.reviewBy; delete next.record;
       const th = thinkingFields({ type: next.type, assumption: 'assumption' in patch ? patch.assumption : cur.assumption, reviewBy: 'reviewBy' in patch ? patch.reviewBy : cur.reviewBy, record: 'record' in patch ? patch.record : cur.record });
       Object.assign(next, th);
-      // «این‌جا هم هست» (§۸۷): only when the patch mentions it (null / [] clears); never the home section, only sections of this space
+      // «بخش‌های دیگر» (§۸۷): only when the patch mentions it (null / [] clears); never the home section, only sections of this space
       delete next.alsoIn;
       const ai = cleanAlsoIn('alsoIn' in patch ? patch.alsoIn : cur.alsoIn, next.nodeId, new Set(this.listNodes(s).map((n) => n.id)));
       if (ai) next.alsoIn = ai;

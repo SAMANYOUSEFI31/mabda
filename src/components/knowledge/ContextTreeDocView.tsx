@@ -137,7 +137,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     // an observation is what happened ON A DAY: the day is part of what it says (decisions §۸۳)
     if (obj.type === 'Observation' && obj.observedOn) notes.push(<MarginNote key="o">{`دیده شد ${formatJalaliDate(obj.observedOn)}`}</MarginNote>);
-    if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
+    if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : obj.alsoIn?.length ? 'فقط در بخش‌های خودش به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   // `here`: the section the card is listed under. An item that is ALSO in this section (decisions §۸۷) is the same item, never a copy:

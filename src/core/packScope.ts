@@ -146,12 +146,17 @@ export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 't
 }
 
 /** where a rule is going to apply, in plain words (the line under «محدودهٔ اثر» in the knowledge form and in the pack's preview) */
-export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, nodes: TreeNode[]): string {
+export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[]): string {
+  if (reachOf(o) === 'global') return `این ${kindWord(o.type)} همه‌جا می‌آید، در هر بسته و درخواستی.`;
+  // «فقط همین بخش» of an item in more than one section (§۸۷) is each of its sections: all of them are named
+  const places = placesOf(o).filter((p) => nodes.some((n) => n.id === p));
+  if (places.length > 1) {
+    const names = places.map((p) => `«${label(nodes, p)}»`);
+    return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان ${names.slice(0, -1).join('، ')} یا ${names[names.length - 1]}، یا زیربخشی از آن‌ها را بخواند.`;
+  }
   const name = label(nodes, o.nodeId);
   const subs = nodes.some((n) => n.parentId === o.nodeId);
-  return reachOf(o) === 'global'
-    ? `این ${kindWord(o.type)} همه‌جا می‌آید، در هر بسته و درخواستی.`
-    : `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
+  return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
 }
 
 /**

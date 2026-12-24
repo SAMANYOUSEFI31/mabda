@@ -67,7 +67,7 @@ export function cleanRecord(r: unknown): DecisionRecord | undefined {
   const out: DecisionRecord = { ...(str(x.question) ? { question: str(x.question)! } : {}), ...(options.length ? { options } : {}), ...(str(x.expectation) ? { expectation: str(x.expectation)! } : {}), ...(typeof x.reviewOn === 'string' && DATE.test(x.reviewOn) ? { reviewOn: x.reviewOn } : {}), ...(cleanExpectation(x.metricExpectation) ? { metricExpectation: cleanExpectation(x.metricExpectation)! } : {}) };
   return Object.keys(out).length ? out : undefined;
 }
-/** «این‌جا هم هست» (decisions §۸۷): sections of this space other than the home one, de-duplicated, at most 8; unknown ids dropped */
+/** «بخش‌های دیگر» (decisions §۸۷): sections of this space other than the home one, de-duplicated, at most 8; unknown ids dropped */
 export function cleanAlsoIn(v: unknown, home: string, nodeIds: ReadonlySet<string>): string[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== home && nodeIds.has(x)))].slice(0, 8);

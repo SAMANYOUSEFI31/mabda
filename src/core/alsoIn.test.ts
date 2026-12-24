@@ -1,5 +1,5 @@
 /**
- * «این‌جا هم هست» (decisions §۸۷): an item has ONE home section and may also belong to others. The real case that failed before: a
+ * «بخش‌های دیگر» (decisions §۸۷): an item has ONE home section and may also belong to others. The real case that failed before: a
  * pricing decision written under «فروش» that is also marketing's. A red line of «بازاریابی», a request for «بازاریابی» and the
  * marketing section itself did not see it (the cases marked «before» fail on main without `alsoIn`).
  */
@@ -9,7 +9,7 @@ import { detectContradictions } from './contextEngine';
 import { pairKey } from './contradictionCandidates';
 import { effectiveFor, placesOf } from './effectiveContext';
 import { contextDoc } from './contextMarkdown';
-import { fromText, relationOf, scopeSeeds, standingOver } from './packScope';
+import { fromText, reachSentence, relationOf, scopeSeeds, standingOver } from './packScope';
 import { groupPairs } from './pairBlocking';
 import type { ContextObject, TreeNode } from '../types';
 
@@ -62,7 +62,7 @@ test('a request for the second section takes the item, and says it is that secti
 test('the whole document prints the item once, under its home, and names it in the other section', () => {
   const md = contextDoc({ nodes: NODES, objects: [price({ alsoIn: ['mkt'] })], title: 'همه', now: NOW }).markdown;
   assert.equal(md.split('تخفیف می‌دهیم').length - 1, 1, 'the text is printed once');
-  assert.match(md, /این‌جا هم هست: «تخفیف» \(جای اصلی: «فروش»\)/);
+  assert.match(md, /از بخش‌های دیگر: «تخفیف» \(جای اصلی: «فروش»\)/);
 });
 
 test('the second section\'s own document prints the item, with its home', () => {
@@ -74,4 +74,13 @@ test('the second section\'s own document prints the item, with its home', () => 
 
 test('blocking: an item with two keys joins both groups, and a pair is listed once', () => {
   assert.deepEqual(groupPairs([['a', 'b'], ['a', 'b'], 'b']), [[0, 1], [0, 2], [1, 2]]);
+});
+
+test('a red line «only here» in two sections says both: it applies in each (its sentence stays true)', () => {
+  const rl = { ...redLine, alsoIn: ['sales'] };
+  const s = reachSentence(rl, NODES);
+  assert.match(s, /«بازاریابی»/); assert.match(s, /«فروش»/);
+  assert.match(reachSentence(redLine, NODES), /«بازاریابی»/);
+  assert.doesNotMatch(reachSentence(redLine, NODES), /«فروش»/);
+  assert.deepEqual(effectiveFor('sales', [rl], NODES, [], NOW).map((i) => i.origin), ['own']);
 });

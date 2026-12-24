@@ -213,7 +213,7 @@ export interface ContextObject {
   validUntil?: string;
   /** an Observation: the day it happened (YYYY-MM-DD). Absent on other kinds; on an Observation stored without one, its creation day */
   observedOn?: string;
-  /** «این‌جا هم هست» (decisions §۸۷): other sections this item belongs to, beside its one home (`nodeId`); one item, never a copy */
+  /** «بخش‌های دیگر» (decisions §۸۷): other sections this item belongs to, beside its one home (`nodeId`); one item, never a copy */
   alsoIn?: string[];
   /**
    * NEVER stored on an object (assumptions live in «فکر», docs/decisions §۵۸). Set only on the engines' view of a working

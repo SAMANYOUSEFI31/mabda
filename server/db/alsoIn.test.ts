@@ -1,4 +1,4 @@
-/** «این‌جا هم هست» (decisions §۸۷) in storage: one item, one home, other places beside it. An older build's write keeps them, a
+/** «بخش‌های دیگر» (decisions §۸۷) in storage: one item, one home, other places beside it. An older build's write keeps them, a
  *  removed section leaves them with a Change and comes back with «برگرداندن», and a backup carries them to the restored space. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,4 +59,17 @@ test('a backup carries the places, with the new ids of the restored space; a bac
   for (const r of old.tables.context_objects) delete r.also_in;
   const s3 = { userId: U, workspaceId: restoreWorkspace(repo, U, old).id };
   assert.equal(repo.listObjects(s3).find((x) => x.title === o.title)?.alsoIn, undefined);
+});
+
+test('«پیش‌نویس بماند» keeps only new text aside: other sections alone make no draft; with new text, the text waits and the sections apply', () => {
+  const { repo, s, mkt, o } = fresh();
+  const only = repo.updateObject(s, o.id, { title: o.title, content: o.content, alsoIn: [mkt.id], asDraft: true }).object;
+  assert.deepEqual(only.alsoIn, [mkt.id], 'the place applies now');
+  assert.equal(only.draft, undefined, 'no draft: nothing in the text changed');
+  assert.equal(only.version, o.version);
+  repo.updateObject(s, o.id, { alsoIn: [] });
+  const both = repo.updateObject(s, o.id, { title: o.title, content: 'قیمت پایه ۶۰۰ هزار تومان است', alsoIn: [mkt.id], asDraft: true }).object;
+  assert.deepEqual(both.alsoIn, [mkt.id], 'the place applies now');
+  assert.equal(both.content, o.content, 'the approved text is still the truth');
+  assert.equal(both.draft?.content, 'قیمت پایه ۶۰۰ هزار تومان است', 'the new text waits as a draft');
 });

@@ -114,7 +114,7 @@ export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES,
       const reasons: CandidateReason[] = [];
 
       if (a.slotKey && a.slotKey === b.slotKey) reasons.push('same_slot');
-      const together = placesOf(a).some((p) => placesOf(b).includes(p)); // in one section (home or «این‌جا هم هست», §۸۷)
+      const together = placesOf(a).some((p) => placesOf(b).includes(p)); // in one section (home or «بخش‌های دیگر», §۸۷)
       const nested = !together && placesOf(a).some((pa) => placesOf(b).some((pb) => ancestors(pb).includes(pa) || ancestors(pa).includes(pb)));
       if (together && sim >= SAME_NODE_TITLE_SIMILARITY) reasons.push('same_node');
       if (linkedSet.has(`${index.get(a.id)}|${index.get(b.id)}`)) reasons.push('linked');

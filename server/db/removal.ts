@@ -344,7 +344,7 @@ interface NodeBatch {
   /** direct children that were reparented (move mode): id → previous parent & order */
   children: Array<{ id: string; parentId?: string; order: number }>;
   samples: Array<Record<string, unknown>>;
-  /** «این‌جا هم هست» (§۸۷): items that were also in a removed section → the sections they were also in before; older batches lack it */
+  /** «بخش‌های دیگر» (§۸۷): items that were also in a removed section → the sections they were also in before; older batches lack it */
   alsoIn?: Record<string, string[]>;
 }
 
@@ -370,7 +370,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
   const objects = repo.listObjects(s), notes = repo.listNotes(s), thoughts = repo.listThoughts(s, { includeResolved: true }), files = repo.listFiles(s);
   const ownNodes = mode === 'archive' ? branch : new Set([id]);
   return repo.db.transaction(() => {
-    // «این‌جا هم هست» (decisions §۸۷): a removed section is no longer one of an item's other places. Never silent (a Change on the item)
+    // «بخش‌های دیگر» (decisions §۸۷): a removed section is no longer one of an item's other places. Never silent (a Change on the item)
     // and never moved to the target (that would be a claim she did not make); «برگرداندن» brings it back
     const gone = mode === 'archive' ? branch : new Set([id]);
     for (const x of objects.filter((x) => x.alsoIn?.some((p) => gone.has(p)))) {
@@ -467,7 +467,7 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
       repo.updateObject(s, oid, { status: r.status }, { actor: 'user', reason: r.slotTaken ? 'حذف بخش برگردانده شد؛ چون دانش تازه‌تری همین جا را گرفته، پیشنهاد شد' : 'حذف بخش برگردانده شد' });
     }
     for (const smp of b.samples) repo.createSample(s, smp as never);
-    // «این‌جا هم هست» comes back for the sections that are back; a place she added since stays, her home is never an «also»
+    // «بخش‌های دیگر» comes back for the sections that are back; a place she added since stays, her home is never an «also»
     const live = new Set(repo.listNodes(s).map((n) => n.id));
     for (const [oid, before] of Object.entries(b.alsoIn ?? {})) {
       const cur = repo.getObjectAny(s, oid);

@@ -83,7 +83,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
   ctx.outline.push({ id: nodeAnchor(node.id), level: Math.min(6, level), text: node.label, kind: 'node', refId: node.id });
   if (node.description) out.push(`> ${node.description}`, '');
   const own = objects.filter((o) => o.nodeId === node.id && inDocument(o, ctx.now));
-  // «این‌جا هم هست» (decisions §۸۷): an item also in this section is ONE item. When its home is printed in this document too, it is
+  // «بخش‌های دیگر» (decisions §۸۷): an item also in this section is ONE item. When its home is printed in this document too, it is
   // named here and its text stays under its home (never twice, one anchor); when its home is outside, it is printed here, with its home
   const also = objects.filter((o) => o.nodeId !== node.id && o.alsoIn?.includes(node.id) && inDocument(o, ctx.now));
   ctx.printed ??= new Set();
@@ -101,7 +101,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(...refLines(o, ctx));
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }
-  if (named.length) out.push(`این‌جا هم هست: ${named.map((o) => `«${o.title}» (جای اصلی: «${nameOf(o.nodeId)}»)`).join('، ')}`, '');
+  if (named.length) out.push(`از بخش‌های دیگر: ${named.map((o) => `«${o.title}» (جای اصلی: «${nameOf(o.nodeId)}»)`).join('، ')}`, '');
   if (ctx.withChildren) for (const child of childrenOf(nodes, node.id).sort(byOrder)) nodeSection(child, nodes, objects, level + 1, out, ctx);
 }
 

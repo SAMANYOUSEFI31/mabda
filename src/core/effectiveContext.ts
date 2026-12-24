@@ -58,7 +58,7 @@ export function overrideProblem(by: ContextObject | undefined, target: ContextOb
   return undefined;
 }
 
-/** every section an item stands in: its one home first, then «این‌جا هم هست» (decisions §۸۷). Never a copy: the same id */
+/** every section an item stands in: its one home first, then «بخش‌های دیگر» (decisions §۸۷). Never a copy: the same id */
 export const placesOf = (o: Pick<ContextObject, 'nodeId' | 'alsoIn'>): string[] => [o.nodeId, ...(o.alsoIn ?? []).filter((x) => x !== o.nodeId)];
 
 /**
@@ -75,7 +75,7 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
   const out: EffectiveItem[] = [];
   for (const o of objects) {
     if (!isActiveContext(o)) continue;
-    // «این‌جا هم هست» (§۸۷): an item stands in each of its places; it reaches this node from the nearest one (one item, listed once)
+    // «بخش‌های دیگر» (§۸۷): an item stands in each of its places; it reaches this node from the nearest one (one item, listed once)
     const at = placesOf(o).filter((p) => inChain.has(p)).sort((x, y) => chain.indexOf(x) - chain.indexOf(y))[0];
     const here = at !== undefined;
     if (!here && reachOf(o) !== 'global') continue;
