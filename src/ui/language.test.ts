@@ -1,5 +1,5 @@
 /**
- * The language test (docs/design-principles.md → «واژه‌های ممنوع»): no screen shows the machinery's words. It reads every string
+ * The language test (docs/design-principles.md, principle 6): no screen shows the machinery's words. It reads every string
  * and JSX text of src/App.tsx, src/components and src/ui with the TypeScript parser and fails on a banned word.
  * A word that must stay somewhere goes to EXCEPTIONS with the reason — the list is short on purpose.
  */
@@ -10,7 +10,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface Banned { re: RegExp; word: string; say: string }
-/** the banned words and what to say instead (src/ui/bannedWords.json: shared with scripts/scenario-first3.mjs; the same table is in docs/design-principles.md) */
+/** the banned words and what to say instead (src/ui/bannedWords.json: shared with scripts/scenario-first3.mjs) */
 export const BANNED: Banned[] = (JSON.parse(readFileSync('src/ui/bannedWords.json', 'utf8')) as Array<{ pattern: string; flags: string; word: string; say: string }>).map((b) => ({ re: new RegExp(b.pattern, b.flags), word: b.word, say: b.say }));
 
 /** where a banned word may stay, and why. Keep it short. */
