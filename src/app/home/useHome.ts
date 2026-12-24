@@ -100,10 +100,10 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
     // a line about one group of «منتظر تو» lands on that group (the page holds the others too, above or below it)
     else if (t.type === 'contradictions') openThinkingSpace(undefined, ['waiting']);
-    else if (t.type === 'reviews') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-reviews'); }
-    else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('thinking-proposals'); }
+    else if (t.type === 'reviews') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('waiting-reviews'); }
+    else if (t.type === 'proposals') { openThinkingSpace(undefined, ['waiting']); revealWhenThere('waiting-proposals'); }
     // «N تغییر» and «N فرض موعد بازبینی دارد» land on their group of «منتظر تو» in «فکر» (the same set, §۷۶)
-    else if (t.type === 'thinking') { openThinkingSpace(undefined, ['waiting']); revealWhenThere(a.kind === 'drafts' ? 'thinking-drafts' : 'thinking-due'); }
+    else if (t.type === 'thinking') { openThinkingSpace(undefined, ['waiting']); revealWhenThere(a.kind === 'drafts' ? 'waiting-drafts' : 'waiting-due'); }
     // «N تصمیم موعد بازبینی دارد»: its «نتیجه چه شد؟» opens from the row itself, as every other «نگه‌داری» row does (2026-12-07: it
     // opened «جزئیات بیشتر» and scrolled to the page's end, the one row that sent her away from where she tapped)
     else setDueOpen(true);

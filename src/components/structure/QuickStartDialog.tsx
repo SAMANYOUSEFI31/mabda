@@ -223,7 +223,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                 </ul>
                 {made.proposed > 0 && (
                   <Alert intent="info" title={`${formatNumber(made.proposed)} مورد پیشنهادی است`} action={<Button size="sm" variant="secondary" onClick={() => { onClose(); onOpenThinking(); }}>فضای فکر</Button>}>
-                    پیشنهادی‌ها هنوز حقیقت نیستند؛ در «فکر» هرکدام را تأیید یا رد کن.
+                    پیشنهادی‌ها هنوز حقیقت نیستند؛ در «خانه» هرکدام را تأیید یا رد کن.
                   </Alert>
                 )}
               </section>

@@ -1,7 +1,7 @@
 /**
  * «فضای فکر»: everything that is NOT truth yet, in one place — persisted Thoughts plus the existing proposal/review records:
  *   • waiting      : suggestions (Proposed), knowledge that needs a look (Needs Review) and unapproved rewrites of confirmed
- *                    knowledge (a draft) — «منتظر تصمیم تو»; this is a passage, not a place, so it lives here, on top
+ *                    knowledge (a draft) — «منتظر تو»; drawn on Home since §۸۳ (WaitingDecisions asks this engine for the waiting kind only)
  *   • due          : working assumptions («رویش کار می‌کنم») whose review date has come — they wait for her too
  *   • thoughts     : open Thoughts that have not become Knowledge. An assumption is one of them, raw or worked on; it is never
  *                    knowledge, so it never shows in «حقیقت» (docs/product-scope.md → «هویت بخش‌ها», decisions.md §۵۸)

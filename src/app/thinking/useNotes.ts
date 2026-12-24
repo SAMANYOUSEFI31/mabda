@@ -87,7 +87,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     }));
     if (!r) throw new Error('create failed');
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «فکر» منتظر تأیید توست.`, ...(activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
+    toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «خانه» منتظر تأیید توست.`, ...(activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
@@ -150,7 +150,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       if (!r) return;
       patch((d) => ({ ...d, objects: [...r.created, ...d.objects], ledger: [r.ledger, ...d.ledger] }));
       const noteNodeId = data?.notes.find((n) => n.id === id)?.nodeId;
-      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «فکر» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
+      toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «خانه» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }
   };
   return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };

@@ -26,7 +26,7 @@ export function useFiles(p: AppCoreScope) {
     setQuota(r.quota);
     const ledger = await dataApi.state(wid).then((s) => s.ledger).catch(() => null);
     if (ledger) patch((d) => ({ ...d, ledger }));
-    toast.show({ intent: 'success', message: r.created.length ? `فایل پردازش شد: ${formatNumber(r.created.length)} مورد پیشنهادی در «فکر» و ${formatNumber(r.file.chunkCount)} قطعه.` : `فایل پردازش شد (${formatNumber(r.file.chunkCount)} قطعه)؛ مورد پیشنهادی تازه‌ای پیدا نشد.`, ...(r.created.length > 0 && activeTab !== 'thinking' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(r.file.nodeId, ['waiting']) } } : {}) });
+    toast.show({ intent: 'success', message: r.created.length ? `فایل پردازش شد: ${formatNumber(r.created.length)} مورد پیشنهادی در «خانه» و ${formatNumber(r.file.chunkCount)} قطعه.` : `فایل پردازش شد (${formatNumber(r.file.chunkCount)} قطعه)؛ مورد پیشنهادی تازه‌ای پیدا نشد.`, ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(r.file.nodeId, ['waiting']) } } : {}) });
   };
   const handleDeleteFile = async (fileId: string) => {
     const r = await attempt(() => dataApi.deleteFile(wid, fileId));

@@ -176,10 +176,10 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       toast.show({
         intent: 'success',
         message: nodeName
-          ? `${formatNumber(done)} پیشنهاد برای «${nodeName}» در «فکر» منتظر تأیید توست.`
-          : `${formatNumber(done)} پیشنهاد در «فکر» منتظر تأیید توست.`,
+          ? `${formatNumber(done)} پیشنهاد برای «${nodeName}» در «خانه» منتظر تأیید توست.`
+          : `${formatNumber(done)} پیشنهاد در «خانه» منتظر تأیید توست.`,
         duration: 10000,
-        ...(activeTab !== 'thinking' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
+        ...(activeTab !== 'home' ? { action: { label: 'مرور', onClick: () => openThinkingSpace(onlyNode, ['waiting']) } } : {}),
       });
     }
   };

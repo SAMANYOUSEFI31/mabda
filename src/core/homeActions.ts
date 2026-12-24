@@ -15,7 +15,7 @@ export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' 
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 
 /**
- * ONE name, ONE set (decisions.md §۷۶): «منتظر تو» on Home is exactly the group «منتظر تو» in «فکر» (src/core/thinkingSpace.ts
+ * ONE name, ONE set (decisions.md §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
  * `waitingOf` + contradictions + due assumptions), kind for kind, so the same words never promise two different lists. What keeps a
  * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
  * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
@@ -43,7 +43,7 @@ export interface HomeInput {
   draftOne?: { id: string; title: string };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
-  /** working assumptions whose review date has come: reviewed in «فکر» («منتظر تو»); a separate line so each count is what opens */
+  /** working assumptions whose review date has come: reviewed in Home's «منتظر تو» (§۸۳); a separate line so each count is what opens */
   dueAssumptions?: number;
   /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and assumptions) */
   monitors?: Array<{ objectId: string; title: string; cadence: 'week' | 'month'; never: boolean }>;
@@ -118,7 +118,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided in «فکر»: the same set), «نگه‌داری»
+ * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided right there, §۸۳), «نگه‌داری»
  * (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps), «خروجی‌هایی که به‌روز نیستند». Each list is
  * ranked best first; a section with nothing in it is not shown.
  */

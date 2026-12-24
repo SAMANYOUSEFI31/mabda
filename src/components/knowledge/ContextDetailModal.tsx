@@ -498,7 +498,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             // no margin column in a dialog: the contradiction is one short inline sentence beside its dot (meaning-map.md)
             <p className="inline-flex items-start gap-inline-xs body-sm text-text-default">
               <span className="mb-lead"><Nuqta state="conflict" size="sm" /></span>
-              <span>تناقض: {rivalsPhrase(conflictWith, object?.title)}{conflictWith.length === 1 && conflictWith[0].nodeId !== object?.nodeId ? ` در بخش «${labelOf(nodes, conflictWith[0].nodeId, '—')}»` : ''} نمی‌خواند؛ در «فکر» یکی را نگه دار.</span>
+              <span>تناقض: {rivalsPhrase(conflictWith, object?.title)}{conflictWith.length === 1 && conflictWith[0].nodeId !== object?.nodeId ? ` در بخش «${labelOf(nodes, conflictWith[0].nodeId, '—')}»` : ''} نمی‌خواند؛ در «خانه» یکی را نگه دار.</span>
             </p>
           ) : null}
           <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(history.entries.length)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
