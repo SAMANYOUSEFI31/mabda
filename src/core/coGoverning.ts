@@ -8,10 +8,12 @@
  *
  * The overlap of two places is the deeper item's section (or, when one is everywhere, the other's section): they conflict iff the
  * other one is in force there. Two «همه‌جا» items always meet. Two sibling sections never govern the same place.
+ *
+ * An item in more than one section («این‌جا هم هست», decisions §۸۷) stands in each of them: two items meet if any of their places do.
  */
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
-import { overrideProblem, reachOf } from './effectiveContext';
+import { overrideProblem, placesOf, reachOf } from './effectiveContext';
 import { isValidKnowledge } from './validity';
 
 export interface GovernanceInput { objects: ContextObject[]; nodes?: TreeNode[]; relationships?: ContextRelationship[]; now?: Date | string | number }
@@ -35,7 +37,7 @@ export function governanceOf(input: GovernanceInput): (a: ContextObject, b: Cont
   /** is `o` in force at section `nodeId`? */
   const governs = (o: ContextObject, nodeId: string) => {
     const here = chain(nodeId);
-    if (!here.has(o.nodeId) && reachOf(o) !== 'global') return false;
+    if (!placesOf(o).some((p) => here.has(p)) && reachOf(o) !== 'global') return false;
     return !(offIn.get(o.id) ?? []).some((n) => here.has(n));
   };
   return (a, b) => {
@@ -43,11 +45,13 @@ export function governanceOf(input: GovernanceInput): (a: ContextObject, b: Cont
     if (!nodes.length) return true; // without the tree nothing is known about places: every valid pair may meet
     const ga = reachOf(a) === 'global', gb = reachOf(b) === 'global';
     if (ga && gb) return true;
-    if (ga) return governs(a, b.nodeId);
-    if (gb) return governs(b, a.nodeId);
-    if (a.nodeId === b.nodeId) return true;
-    if (chain(b.nodeId).has(a.nodeId)) return governs(a, b.nodeId); // a is in an ancestor section of b
-    if (chain(a.nodeId).has(b.nodeId)) return governs(b, a.nodeId);
-    return false; // sibling sections
+    if (ga) return placesOf(b).some((p) => governs(a, p));
+    if (gb) return placesOf(a).some((p) => governs(b, p));
+    for (const pa of placesOf(a)) for (const pb of placesOf(b)) {
+      if (pa === pb) return true;
+      if (chain(pb).has(pa) && governs(a, pb)) return true; // a is in an ancestor section of b
+      if (chain(pa).has(pb) && governs(b, pa)) return true;
+    }
+    return false; // sibling sections only
   };
 }

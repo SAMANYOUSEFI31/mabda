@@ -18,7 +18,7 @@ import { kindWord } from '../../core/kinds';
 const FIELD_FA: Record<string, string> = {
   type: 'نوع', title: 'عنوان', content: 'متن', nodeId: 'بخش', slotKey: 'جایگاه', provenance: 'منشأ', status: 'وضعیت', dependsOn: 'وابسته به',
   supersededById: 'جایگزین', supersedes: 'جایگزین‌کنندهٔ', overrides: 'در بخش خودش کنار می‌گذارد', reach: 'کجا به کار برود', validUntil: 'اعتبار تا',
-  assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'بُعدها', examples: 'مثال‌ها', verdict: 'داوری',
+  assumption: 'فرض', reviewBy: 'بازبینی فرض در', record: 'روند تصمیم', facets: 'بُعدها', examples: 'مثال‌ها', verdict: 'داوری', observedOn: 'تاریخ مشاهده', alsoIn: 'این‌جا هم هست',
 };
 const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 const TEXT_FIELDS = new Set(['title', 'content']);
@@ -34,6 +34,7 @@ function shown(field: string, v: unknown, l: Lookups): string {
   const title = (id: string) => `«${l.titleOf?.(id) ?? 'موردی که دیگر نیست'}»`;
   if (field === 'dependsOn' || field === 'overrides') return ids(v).length ? ids(v).map(title).join('، ') : 'هیچ‌چیز';
   if (field === 'supersededById' || field === 'supersedes') return title(String(v));
+  if (field === 'alsoIn') return ids(v).length ? ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION).join('، ') : 'هیچ بخش دیگری';
   if (field === 'reach') return v === 'global' ? 'همه‌جا' : 'همین بخش و زیربخش‌ها';
   if (field === 'validUntil' || field === 'reviewBy') return formatJalaliDate(String(v));
   if (field === 'assumption') return v ? 'بله' : 'نه';

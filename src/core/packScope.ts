@@ -11,7 +11,7 @@
  */
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
-import { effectiveFor, reachOf } from './effectiveContext';
+import { effectiveFor, placesOf, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
 import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
@@ -86,20 +86,29 @@ export function standingOver(scope: ScopeSeeds, objects: ContextObject[], nodes:
 /** how an object relates to the picked sections: where it was written, in words the user knows */
 export type Relation = 'global' | 'own' | 'above' | 'below' | 'whole';
 
-export function relationOf(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, scope: ScopeSeeds, nodes: TreeNode[]): Relation {
-  if (reachOf(o) === 'global') return 'global';
-  if (scope.whole) return 'whole';
-  if (scope.picked.includes(o.nodeId)) return 'own';
-  if (scope.picked.some((p) => ancestorIds(nodes, p).includes(o.nodeId))) return 'above';
-  return 'below';
+export function relationOf(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): Relation {
+  return relationAt(o, scope, nodes).relation;
+}
+
+/** the relation and the one place of the item it comes from: an item in more than one section (§۸۷) relates by its nearest place */
+function relationAt(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): { relation: Relation; place: string } {
+  if (reachOf(o) === 'global') return { relation: 'global', place: o.nodeId };
+  if (scope.whole) return { relation: 'whole', place: o.nodeId };
+  const places = placesOf(o);
+  const own = places.find((p) => scope.picked.includes(p));
+  if (own) return { relation: 'own', place: own };
+  const above = places.find((x) => scope.picked.some((p) => ancestorIds(nodes, p).includes(x)));
+  if (above) return { relation: 'above', place: above };
+  return { relation: 'below', place: o.nodeId };
 }
 
 const label = (nodes: TreeNode[], id: string) => labelOf(nodes, id, id);
 
 /** «از "برند"، همه‌جا» · «از بخش بالاتر ("برند")» · «مال "محصول"» · «از زیربخش "قیمت"» — one phrase, never a code */
-export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'>, scope: ScopeSeeds, nodes: TreeNode[]): string {
-  const name = label(nodes, o.nodeId);
-  switch (relationOf(o, scope, nodes)) {
+export function fromText(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, scope: ScopeSeeds, nodes: TreeNode[]): string {
+  const at = relationAt(o, scope, nodes);
+  const name = label(nodes, at.place);
+  switch (at.relation) {
     case 'global': return `از «${name}»، همه‌جا`;
     case 'own': return `مال «${name}»`;
     case 'above': return `از بخش بالاتر («${name}»)`;

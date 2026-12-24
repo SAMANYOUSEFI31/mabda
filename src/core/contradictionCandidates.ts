@@ -14,6 +14,7 @@
 import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { governanceOf } from './coGoverning';
+import { placesOf } from './effectiveContext';
 import { isValidKnowledge } from './validity';
 import { blockedPairs, groupPairs } from './pairBlocking';
 import { detectContradictions, extractQuantities, jaccard, normalizeFa, titleTokens } from './contextEngine';
@@ -68,15 +69,17 @@ function linkedPairs(active: ContextObject[], relationships: ContextRelationship
 function inheritedPairs(active: ContextObject[], nodes: TreeNode[]): Array<[number, number]> {
   if (!nodes.length) return [];
   const byNode = new Map<string, number[]>();
-  active.forEach((o, i) => byNode.set(o.nodeId, [...(byNode.get(o.nodeId) ?? []), i]));
+  active.forEach((o, i) => { for (const p of placesOf(o)) byNode.set(p, [...(byNode.get(p) ?? []), i]); });
   const weight = (o: ContextObject) => (o.type === 'Constraint' ? 0 : isChoice(o.type) ? 1 : 2);
   for (const list of byNode.values()) list.sort((x, y) => weight(active[x]) - weight(active[y]) || x - y);
   const chains = new Map<string, string[]>();
   const out: Array<[number, number]> = [];
   active.forEach((o, j) => {
-    let chain = chains.get(o.nodeId);
-    if (!chain) { chain = ancestorIds(nodes, o.nodeId).slice(1); chains.set(o.nodeId, chain); }
-    for (const a of chain) for (const i of (byNode.get(a) ?? []).slice(0, ANCESTOR_FANOUT)) out.push([Math.min(i, j), Math.max(i, j)]);
+    for (const p of placesOf(o)) {
+      let chain = chains.get(p);
+      if (!chain) { chain = ancestorIds(nodes, p).slice(1); chains.set(p, chain); }
+      for (const a of chain) for (const i of (byNode.get(a) ?? []).slice(0, ANCESTOR_FANOUT)) if (i !== j) out.push([Math.min(i, j), Math.max(i, j)]);
+    }
   });
   return out;
 }
@@ -98,7 +101,7 @@ export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES,
   const chains = new Map<string, string[]>();
   const ancestors = (nodeId: string) => { let c = chains.get(nodeId); if (!c) { c = chainOf(nodeId); chains.set(nodeId, c); } return c; };
   const excepted = new Set(relationships.filter((r) => r.type === 'overrides').map((r) => pairKey(r.sourceId, r.targetId)));
-  const pairs = blockedPairs(active.map((o) => tokens.get(o.id)!), { extra: [...groupPairs(active.map((o) => o.slotKey)), ...groupPairs(active.map((o) => `${o.nodeId}|${o.type}`)), ...linked, ...inheritedPairs(active, nodes)] });
+  const pairs = blockedPairs(active.map((o) => tokens.get(o.id)!), { extra: [...groupPairs(active.map((o) => o.slotKey)), ...groupPairs(active.map((o) => placesOf(o).map((p) => `${p}|${o.type}`))), ...linked, ...inheritedPairs(active, nodes)] });
   {
     for (const [i, j] of pairs) {
       const a = active[i];
@@ -111,10 +114,12 @@ export function candidatePairs(objects: ContextObject[], limit = MAX_CANDIDATES,
       const reasons: CandidateReason[] = [];
 
       if (a.slotKey && a.slotKey === b.slotKey) reasons.push('same_slot');
-      if (a.nodeId === b.nodeId && sim >= SAME_NODE_TITLE_SIMILARITY) reasons.push('same_node');
+      const together = placesOf(a).some((p) => placesOf(b).includes(p)); // in one section (home or «این‌جا هم هست», §۸۷)
+      const nested = !together && placesOf(a).some((pa) => placesOf(b).some((pb) => ancestors(pb).includes(pa) || ancestors(pa).includes(pb)));
+      if (together && sim >= SAME_NODE_TITLE_SIMILARITY) reasons.push('same_node');
       if (linkedSet.has(`${index.get(a.id)}|${index.get(b.id)}`)) reasons.push('linked');
-      if (a.nodeId === b.nodeId && a.type === b.type && jaccard(contentTokens.get(a.id)!, contentTokens.get(b.id)!) >= SAME_TYPE_CONTENT_OVERLAP) reasons.push('same_node_same_type');
-      if (a.nodeId !== b.nodeId && !excepted.has(pairKey(a.id, b.id)) && (ancestors(b.nodeId).includes(a.nodeId) || ancestors(a.nodeId).includes(b.nodeId))
+      if (together && a.type === b.type && jaccard(contentTokens.get(a.id)!, contentTokens.get(b.id)!) >= SAME_TYPE_CONTENT_OVERLAP) reasons.push('same_node_same_type');
+      if (nested && !excepted.has(pairKey(a.id, b.id))
         && (sim >= TOPIC_SIMILARITY || jaccard(contentTokens.get(a.id)!, contentTokens.get(b.id)!) >= SAME_TYPE_CONTENT_OVERLAP)) reasons.push('inherits_conflict');
       if (sim >= TOPIC_SIMILARITY) {
         const qa = quantities.get(a.id)!;

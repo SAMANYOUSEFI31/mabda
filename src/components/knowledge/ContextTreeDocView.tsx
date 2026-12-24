@@ -140,7 +140,10 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
-  const card = (obj: ContextObject) => {
+  // `here`: the section the card is listed under. An item that is ALSO in this section (decisions §۸۷) is the same item, never a copy:
+  // its line names its home section first, and it opens the one item
+  const card = (obj: ContextObject, here?: string) => {
+    const away = here !== undefined && obj.nodeId !== here;
     const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
     // «گذشته» says WHY by what is stored, never by the field alone: a date still ahead on an archived or replaced item is not «اعتبارش گذشته»
@@ -152,7 +155,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           {/* its lines as written (a multi-line truth was run into one paragraph); a table or a list from an answer, as one */}
           {hasMarkdown(obj.content) ? <Markdown>{obj.content}</Markdown> : <p className="body-reading whitespace-pre-line text-pretty text-text-default">{obj.content}</p>}
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{kindWord(obj.type)}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{away && <span data-testid="home-section">{`جای اصلی: «${nodeName(obj.nodeId)}»، `}</span>}{kindWord(obj.type)}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );
@@ -170,7 +173,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   );
 
   const renderNode = (node: TreeNode, path: string, depth: number, focused = false): React.ReactNode => {
-    const nodeObjects = shownObjects.filter((o) => o.nodeId === node.id);
+    // its own items, then the ones that are also here (§۸۷): one item each, its home first in the list of its home section
+    const nodeObjects = [...shownObjects.filter((o) => o.nodeId === node.id), ...shownObjects.filter((o) => o.nodeId !== node.id && o.alsoIn?.includes(node.id))];
     const nodeNotes = props.notes.filter((n) => n.nodeId === node.id);
     const nodeFiles = props.files.filter((f) => f.nodeId === node.id);
     const kids = childrenOf(nodes, node.id);
@@ -180,7 +184,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const established = nodeObjects.filter((o) => o.status === 'Confirmed' || o.status === 'Needs Review');
     const invite = established.length === 0 && kids.length === 0;
     const nodeSamples = props.samples.filter((o) => o.nodeId === node.id);
-    const sources = [...nodeObjects.filter((o) => o.source).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
+    const sources = [...nodeObjects.filter((o) => o.source && o.nodeId === node.id).reduce((m, o) => m.set(o.source!.label ?? 'ورودی', (m.get(o.source!.label ?? 'ورودی') ?? 0) + 1), new Map<string, number>())];
 
     return (
       <section key={node.id} className={`mb-section flex flex-col gap-stack-md ${depth > 0 ? 'mb-section--sub border-s border-border-subtle' : ''}`} aria-labelledby={`node-${node.id}`}>
@@ -277,7 +281,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                   <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>هنوز چیزی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
-                    <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map(card)}</MarginList></div>
+                    <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map((o) => card(o, node.id))}</MarginList></div>
                     {established.length > 4 && <div><Button size="sm" variant="ghost" iconStart={showAllIn.has(node.id) ? 'ChevronUp' : 'ChevronDown'} aria-expanded={showAllIn.has(node.id)} onClick={() => toggleAll(node.id)}>{showAllIn.has(node.id) ? 'فقط چند مورد' : `همهٔ ${formatNumber(established.length)} مورد`}</Button></div>}
                   </>
                 )}

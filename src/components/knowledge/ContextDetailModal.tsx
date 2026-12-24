@@ -275,6 +275,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
   const [facetDraft, setFacetDraft] = useState('');
+  // «این‌جا هم هست» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
+  const [alsoIn, setAlsoIn] = useState<string[]>(object?.alsoIn ?? []);
   const [recordOpen, setRecordOpen] = useState(false);
   const [question, setQuestion] = useState(object?.record?.question ?? '');
   const [options, setOptions] = useState<Array<{ title: string; rejectedReason: string }>>((object?.record?.options ?? []).map((o) => ({ title: o.title, rejectedReason: o.rejectedReason ?? '' })));
@@ -384,6 +386,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       ...(validUntil && type !== 'Observation' ? { validUntil } : {}),
       ...(type === 'Observation' ? { observedOn: observedOn || todayIso() } : {}),
       ...(facetsFinal().length ? { facets: facetsFinal() } : {}),
+      ...(isEditing ? { alsoIn: alsoIn.filter((x) => x !== nodeId) } : {}),
       ...(canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && cleanExamples(examples) ? { examples: cleanExamples(examples) } : {}),
       ...(type === 'Decision' && (question.trim() || options.some((o) => o.title.trim()) || expectation.trim() || reviewOn || (expMetric && expBy))
         ? { record: { ...(question.trim() ? { question: question.trim() } : {}), ...(options.some((o) => o.title.trim()) ? { options: options.filter((o) => o.title.trim()).map((o) => ({ title: o.title.trim(), ...(o.rejectedReason.trim() ? { rejectedReason: o.rejectedReason.trim() } : {}) })) } : {}), ...(expectation.trim() ? { expectation: expectation.trim() } : {}), ...(reviewOn ? { reviewOn } : {}), ...(expMetric && expBy ? { metricExpectation: { metricId: expMetric, direction: expDir, ...(expTargetNum !== null ? { targetValue: expTargetNum } : {}), by: expBy } } : {}) } }
@@ -674,8 +677,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد'].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'این‌جا هم هست' : null].filter(Boolean).join('، ')}</span>}
         </div>
+        {!moreOpen && isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`این‌جا هم هست: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
             {object?.status === 'Proposed' && <Select label="وضعیت" value={status} onChange={(e) => setStatus(e.target.value as ContextStatus)} options={PROPOSAL_STATUS_OPTIONS} />}
@@ -698,6 +702,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچهٔ نسخه‌ها می‌ماند، نه در متن." />
         )}
         {type !== 'Observation' && <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />}
+        {isEditing && (
+          <div className="flex flex-col gap-stack-xs" role="group" aria-label="این‌جا هم هست" data-testid="also-in">
+            {/* one item in more than one section, never a copy: its home stays where it is; here it is also listed, and what holds in
+                these sections (their red lines, a request for them) reaches it. Picking a section adds it; × takes it off */}
+            <NodePickerField label="این‌جا هم هست (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} hint="همین مورد در آن بخش هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد؛ رونوشت ساخته نمی‌شود." />
+            {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, x)}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
+          </div>
+        )}
         <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">
           <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی مورد هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
           {facets.length > 0 && <div className="flex flex-wrap gap-inline-xs">{facets.map((f) => <Button personal key={f} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`حذف بُعد ${f}`} onClick={() => setFacets((l) => l.filter((x) => x !== f))}>{f}</Button>)}</div>}
