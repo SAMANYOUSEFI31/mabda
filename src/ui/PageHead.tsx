@@ -12,7 +12,7 @@ import type { IconName } from './Icon.tsx';
 export interface PageAction { label: string; icon: IconName; onSelect: () => void }
 
 /**
- * A page's head, one grammar for every page (docs/ux/research/headers-trees-persian-type.md §۸ «جای کارها»):
+ * A page's head, one grammar for every page (docs/archive/ux/research/headers-trees-persian-type.md §۸ «جای کارها»):
  * - The title is one line where it fits. Its explanation is ⓘ right after the last word, in the flow of the text, never a
  *   standing sentence under it.
  * - A view switch (`views`) is navigation, so it is always visible.

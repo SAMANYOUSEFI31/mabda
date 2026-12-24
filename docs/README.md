@@ -4,7 +4,7 @@
 
 - **جاری:** می‌گوید امروز چه هست یا چه قاعده‌ای برقرار است. PRی که آن را نادرست می‌کند، در همان PR درستش می‌کند.
 - **دفتر:** ردیف‌های تاریخ‌دار. ردیف تازه افزوده می‌شود؛ ردیف قدیم پاک نمی‌شود، «عوض شد، ببین §…» می‌گیرد.
-- **سابقه:** کار تمام‌شده یا نقشهٔ اجراشده. دلیل قدیم را نگه می‌دارد، وضع امروز را نمی‌گوید و به‌روز نمی‌شود.
+- **سابقه:** کار تمام‌شده یا نقشهٔ اجراشده. دلیل قدیم را نگه می‌دارد، وضع امروز را نمی‌گوید و به‌روز نمی‌شود. جایش فقط `docs/archive/` است، با همان مسیر پیشین (`ux/brief.md` شد `archive/ux/brief.md`).
 
 `scripts/docs.test.ts` در CI نگه می‌دارد: هر سند در این جدول هست، هر پیوند و هر مسیر فایل درست است، هر `§` در دفتر تصمیم وجود دارد، نام مقصدهای اصلی با خود برنامه یکی است، و هر رویداد آزمون در سندش آمده. معنای جمله‌ها را هیچ آزمونی نمی‌سنجد؛ آن با نویسنده و بازبین همان PR است.
 
@@ -21,6 +21,7 @@
 | بایگانی و حذف | `removal.md` |
 | متغیر محیطی، ورود، پشتیبان یا استقرار | `deploy.md` و `.env.example` |
 | رویداد یا شاخص آزمون | `test-data.md` |
+| درس تازه (از ایراد، آزمون کاربر یا ممیزی) | ریشه و شاهدش در `ux/roots.md`؛ اگر در هر محصولی درست است، قاعده‌اش در `knowledge/universal/` |
 
 **پیش از هر PR سه گام:**
 
@@ -88,25 +89,28 @@
 | [knowledge/universal/templates.md](knowledge/universal/templates.md) | قالب سندها | جاری |
 | [knowledge/universal/field-kit.md](knowledge/universal/field-kit.md) | جعبهٔ آزمون میدانی | جاری |
 | [knowledge/universal/project-starter.md](knowledge/universal/project-starter.md) | شروع پروژهٔ تازه | جاری |
-| [knowledge/mabda/lessons.md](knowledge/mabda/lessons.md) | درس‌ها با شاهد، تا #185 | سابقه |
-| [knowledge/mabda/timeline.md](knowledge/mabda/timeline.md) | هشت دورهٔ ساخت، تا #185 | سابقه |
-| [knowledge/mabda/decision-index.md](knowledge/mabda/decision-index.md) | تصمیم‌ها بر اساس جنبه، تا #185 | سابقه |
-| [knowledge/mabda/inventory.md](knowledge/mabda/inventory.md) | شاخه‌ها و PRها در ۲۰۲۶-۱۲-۰۲ | سابقه |
-| [knowledge/mabda/branches-removed.md](knowledge/mabda/branches-removed.md) | شاخه‌های پاک‌شده و راه برگرداندنشان | سابقه |
 
-## سابقه
+## سابقه (`docs/archive/`)
+
+سندی که کارش تمام شد در همان PR به این‌جا می‌آید. تنها ویرایش مجاز، درست کردن پیوند است.
 
 | سند | چه بود | وضعیت |
 | --- | --- | --- |
-| [PRD.md](PRD.md) | PRD پایهٔ MVP؛ گروه هدف عرضه هنوز از این‌جا خوانده می‌شود (`rules.md` ق۴) | سابقه |
-| [decisions-v3.1.md](decisions-v3.1.md) | تصمیم‌های v3.1 | سابقه |
-| [ui-audit.md](ui-audit.md) | راه‌های سنجیدهٔ رابط تا ۱۴۰۵/۰۹/۱۳؛ جایش را `ux/decisions.md` گرفت | سابقه |
-| [flows.md](flows.md) | نقشهٔ جریان‌ها پیش و پس از تغییر آبان | سابقه |
-| [jtbd.md](jtbd.md) | کارهای کاربر و وضعیتشان در آبان | سابقه |
-| [product-inspiration.md](product-inspiration.md) | پژوهش محصول‌های دیگر | سابقه |
-| [ux/brief.md](ux/brief.md) | دستور کار مرحلهٔ طراحی | سابقه |
-| [ux/identity-brief.md](ux/identity-brief.md) | ورودی کار هویت | سابقه |
-| [ux/audit-goals.md](ux/audit-goals.md) | ممیزی هدف‌محور ۱۴۰۵/۰۸/۲۹ | سابقه |
-| [ux/review-inbox.md](ux/review-inbox.md) | نقدهای طراحی ۱۴۰۵/۰۸/۲۵ | سابقه |
-| [ux/research/headers-trees-persian-type.md](ux/research/headers-trees-persian-type.md) | پژوهش سربرگ، درخت و تایپ فارسی | سابقه |
-| [ux/research/typing-commands.md](ux/research/typing-commands.md) | پژوهش دستورهای نوشتاری | سابقه |
+| [PRD.md](archive/PRD.md) | PRD پایهٔ MVP | سابقه |
+| [decisions-v3.1.md](archive/decisions-v3.1.md) | تصمیم‌های v3.1 | سابقه |
+| [ui-audit.md](archive/ui-audit.md) | راه‌های سنجیدهٔ رابط تا ۱۴۰۵/۰۹/۱۳؛ جایش را `ux/decisions.md` گرفت | سابقه |
+| [flows.md](archive/flows.md) | نقشهٔ جریان‌ها پیش و پس از تغییر آبان | سابقه |
+| [jtbd.md](archive/jtbd.md) | کارهای کاربر و وضعیتشان در آبان | سابقه |
+| [product-inspiration.md](archive/product-inspiration.md) | پژوهش محصول‌های دیگر | سابقه |
+| [ux/brief.md](archive/ux/brief.md) | دستور کار مرحلهٔ طراحی | سابقه |
+| [ux/identity-brief.md](archive/ux/identity-brief.md) | ورودی کار هویت | سابقه |
+| [ux/audit-goals.md](archive/ux/audit-goals.md) | ممیزی هدف‌محور ۱۴۰۵/۰۸/۲۹ | سابقه |
+| [ux/review-inbox.md](archive/ux/review-inbox.md) | نقدهای طراحی ۱۴۰۵/۰۸/۲۵ | سابقه |
+| [ux/research/headers-trees-persian-type.md](archive/ux/research/headers-trees-persian-type.md) | پژوهش سربرگ، درخت و تایپ فارسی | سابقه |
+| [ux/research/typing-commands.md](archive/ux/research/typing-commands.md) | پژوهش دستورهای نوشتاری | سابقه |
+| [design-system/implementation-plan.md](archive/design-system/implementation-plan.md) | برنامهٔ اجرای سیستم طراحی، PR #51 (آبان ۱۴۰۵) | سابقه |
+| [knowledge/lessons.md](archive/knowledge/lessons.md) | درس‌ها با شاهد، تا #185 | سابقه |
+| [knowledge/timeline.md](archive/knowledge/timeline.md) | هشت دورهٔ ساخت، تا #185 | سابقه |
+| [knowledge/decision-index.md](archive/knowledge/decision-index.md) | تصمیم‌ها بر اساس جنبه، تا #185 | سابقه |
+| [knowledge/inventory.md](archive/knowledge/inventory.md) | شاخه‌ها و PRها در ۲۰۲۶-۱۲-۰۲ | سابقه |
+| [knowledge/branches-removed.md](archive/knowledge/branches-removed.md) | شاخه‌های پاک‌شده و راه برگرداندنشان | سابقه |

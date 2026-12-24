@@ -372,7 +372,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // no frame around the tree: the knowledge cards are the only raised surface, so «raised = recorded» reads at a glance
     <section className="flex flex-col gap-stack-lg" aria-label="ساختار مبنا">
       {/* one toolbar row, no second title: «ساختار» is already the chosen view in the switch above it, and its explanation moved to
-          the page title's «؟» (docs/ux/research/headers-trees-persian-type.md §۲). The heading stays for screen readers' heading list */}
+          the page title's «؟» (docs/archive/ux/research/headers-trees-persian-type.md §۲). The heading stays for screen readers' heading list */}
       <h2 className="sr-only">ساختار مبنا</h2>
       {/* no page tally in the title row: how many truths and how many are stale is Home's summary (and clickable there), each card
           carries its own mark and the outline counts each section. A third copy in the header was the same signal again (user, 2026-11-28) */}

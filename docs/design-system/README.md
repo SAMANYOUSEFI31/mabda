@@ -21,7 +21,6 @@
 | [content.md](./content.md) | لحن، واژه‌نامه، قاعده‌های نوشتن |
 | [accessibility.md](./accessibility.md) | کف دسترس‌پذیری و آزمون‌ها |
 | [tokens.md](./tokens.md) | معماری توکن و جدول کامل |
-| [implementation-plan.md](./implementation-plan.md) | سابقه: برنامهٔ اجرای PR #51 (آبان ۱۴۰۵) |
 
 ## ده اصل
 

@@ -10,7 +10,7 @@
     "and the FIRST candidate that exists and supports generateContent is used; a warning is logged if it is not the first one.",
     "The ids below were NOT verifiable in the authoring sandbox (no outbound access to the Gemini API) — the startup check is what makes them trustworthy.",
     "Prices are public LIST prices per 1M tokens (USD), used only for the ledger. Free-tier calls cost the user nothing but are still recorded at list price",
-    "so unit economics can be measured before paid providers are added. Re-verify at every pricing review (see docs/PRD.md, review dates)."
+    "so unit economics can be measured before paid providers are added. Re-verify at every pricing review (see docs/archive/PRD.md, review dates)."
   ],
   "pricedAt": "2026-10-31",
   "timeoutsMs": { "chat": 30000, "deliverable": 120000, "decision": 15000, "validator": 30000 },
