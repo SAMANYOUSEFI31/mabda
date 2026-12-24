@@ -349,11 +349,17 @@ export function useNavGlide<T extends HTMLElement>(
       const rtl = getComputedStyle(nav).direction === 'rtl';
       const n = nav.getBoundingClientRect(); const c = cur.getBoundingClientRect();
       const edge = parseFloat(getComputedStyle(nav).borderInlineStartWidth) || 0;
-      const start = rtl ? (n.x + n.width) - edge - (c.x + c.width) : c.x - n.x - edge;
+      // boxes on screen include any scale on the way up (a dialog opens from 96%, `mb-pop`): measured then, the key rested short and
+      // off its choice until the next change, since the end of a scale moves nothing an observer sees. Screen sizes are turned back
+      // into layout sizes by the control's own ratio, so it rests on its choice whatever moves around it
+      const css = getComputedStyle(nav); // used width, unrounded (offsetWidth rounds to whole pixels); border-box everywhere (preflight)
+      const layout = css.boxSizing === 'border-box' ? parseFloat(css.width) : nav.offsetWidth;
+      const k = layout > 0 ? n.width / layout : 1;
+      const start = (rtl ? (n.x + n.width) - (c.x + c.width) : c.x - n.x) / k - edge;
       g.style.opacity = '1';
-      g.style.inlineSize = `${c.width}px`;
-      g.style.blockSize = `${c.height}px`;
-      g.style.transform = `translate(${rtl ? -start : start}px, ${c.top - n.top - nav.clientTop + nav.scrollTop}px)`;
+      g.style.inlineSize = `${c.width / k}px`;
+      g.style.blockSize = `${c.height / k}px`;
+      g.style.transform = `translate(${rtl ? -start : start}px, ${(c.top - n.top) / k - nav.clientTop + nav.scrollTop}px)`;
     };
     place();
     // the first place is set still; only a change of place moves
