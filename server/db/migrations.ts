@@ -904,7 +904,7 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     version: 37,
-    name: 'context_objects.observed_on: the day an Observation happened (decisions §۸۳). Additive (docs/architecture.md §۱۲): NULL on every existing row, no text touched; a build before it ignores the column',
+    name: 'context_objects.observed_on: the day an Observation happened (decisions.md §۸۳). Additive (docs/architecture.md §۱۲): NULL on every existing row, no text touched; a build before it ignores the column',
     up(db) {
       db.exec('ALTER TABLE context_objects ADD COLUMN observed_on TEXT');
     },

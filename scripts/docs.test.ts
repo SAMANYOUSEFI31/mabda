@@ -78,7 +78,7 @@ test('what a later decision changed is said in both places: under the old title 
 
 test('every § cited from the decision ledger is in it', () => {
   const heads = new Set(numbered.flatMap(sectionsOf));
-  const cites = files.filter((f) => /\.(md|tsx?|mjs|css|js)$/.test(f)).flatMap((f) => [...read(f).matchAll(/decisions`?\)?,?[ \n*]*§([۰-۹0-9]+)/g)].filter((m) => !heads.has(latin(m[1]))).map((m) => `${f} → §${m[1]}`));
+  const cites = files.filter((f) => /\.(md|tsx?|mjs|css|js)$/.test(f)).flatMap((f) => [...read(f).matchAll(/decisions(?:\.md)?`?\)?,?[ \n*]*§([۰-۹0-9]+)/g)].filter((m) => !heads.has(latin(m[1]))).map((m) => `${f} → §${m[1]}`));
   assert.deepEqual(cites, []);
 });
 
