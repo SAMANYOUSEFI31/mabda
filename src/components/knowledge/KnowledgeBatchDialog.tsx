@@ -53,7 +53,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
   return (
     <div className="flex flex-col gap-stack-md" onKeyDown={(e) => { if (e.key === 'Enter' && e.shiftKey && mode === 'line' && !e.nativeEvent.isComposing && box.current?.contains(e.target as Node)) { e.preventDefault(); softBreak(); } }}>
       <div ref={box} className="flex flex-col gap-stack-xs">
-        <Textarea label={truths ? 'حقیقت‌ها را بنویس یا بچسبان' : 'دانش‌ها را بنویس یا بچسبان'} rows={5} value={text} onChange={(e) => { onText(e.target.value); setDropped(new Set()); }} placeholder={'لحن ما گرم و محترمانه است\nخط قرمز: تخفیف بیش از ۲۰٪ مجاز نیست'} hint="نوع با «تصمیم: …»، «خط قرمز: …»" />
+        <Textarea label={truths ? 'موردها را بنویس یا بچسبان' : 'دانش‌ها را بنویس یا بچسبان'} rows={5} value={text} onChange={(e) => { onText(e.target.value); setDropped(new Set()); }} placeholder={'لحن ما گرم و محترمانه است\nخط قرمز: تخفیف بیش از ۲۰٪ مجاز نیست'} hint="نوع با «تصمیم: …»، «خط قرمز: …»" />
       </div>
       {hasSeveralLines(text) && <SplitChoice value={mode} onChange={(m) => { setMode(m); setDropped(new Set()); }} text={text} unit="knowledge" withOne={false} />}
       <NodePickerField label="کجا بروند؟" nodes={nodes} value={node} onChange={setNode} extra={NO_SECTION} onCreate={onCreateSection} />

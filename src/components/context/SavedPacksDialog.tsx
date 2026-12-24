@@ -97,7 +97,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
   return (
     <Dialog
       open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" activityKey="packs" title="بسته‌های دانش"
-      description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط حقیقت‌ها به‌عنوان حقیقت می‌روند؛ فرض‌ها جدا و با برچسب خودشان."
+      description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط مبنا به‌عنوان واقعیت می‌رود؛ فرض‌ها جدا و با برچسب خودشان."
       footer={editing
         ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
         : <><Button variant="secondary" iconStart="Plus" onClick={() => startEdit({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
@@ -143,7 +143,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                   <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
                 </fieldset>
               )}
-              <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از حقیقت‌ها، چه چیز دیگری بیاید؟</legend>
+              <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از مبنا، چه چیز دیگری بیاید؟</legend>
                 <Checkbox label="فرض‌هایی که رویشان کار می‌کنی (جدا، با برچسب «فرض»)" checked={editing.selection.includeAssumptions} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, includeAssumptions: e.target.checked } })} />
                 <Checkbox label="پیشنهادی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Proposed')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Proposed' as const])] : editing.selection.statuses.filter((x) => x !== 'Proposed') } })} />
                 <Checkbox label="قدیمی‌ها (برچسب «تأییدنشده»)" checked={editing.selection.statuses.includes('Needs Review')} onChange={(e) => setEditing({ ...editing, selection: { ...editing.selection, statuses: e.target.checked ? [...new Set([...editing.selection.statuses, 'Needs Review' as const])] : editing.selection.statuses.filter((x) => x !== 'Needs Review') } })} />

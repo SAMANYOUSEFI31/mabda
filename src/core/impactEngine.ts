@@ -63,7 +63,7 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   // a working assumption the output carried (it lives in «فکر»; the engines see it flagged), reviewed since: say which way
   if (obj.assumption && obj.status === 'Superseded' && obj.supersededById) {
     const head = headOf(obj, byId);
-    return { kind: 'superseded', objectId: obj.id, currentId: head.id, title: head.title, usedVersion: used.version, currentVersion: head.version, message: `فرض «${obj.title}» درست بود و حالا حقیقتِ «${head.title}» است.` };
+    return { kind: 'superseded', objectId: obj.id, currentId: head.id, title: head.title, usedVersion: used.version, currentVersion: head.version, message: `فرض «${obj.title}» درست بود و حالا «${head.title}» در مبناست.` };
   }
   if (obj.assumption && obj.status === 'Archived') {
     return { kind: 'archived', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `فرض «${obj.title}» غلط بود.` };

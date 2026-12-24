@@ -80,8 +80,8 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
       <List label="قیف چرخهٔ اصلی">{k.coreFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
       <List label="قیف خردِ صفحهٔ اول">{k.firstRunFunnel.map((f) => <ListItem key={f.key} title={f.label} trailing={`${formatNumber(f.people)} از ${formatNumber(k.summary.people)}`} />)}</List>
       <List label="زمان تا اولین ارزش (موبایل و دسکتاپ)">
-        <ListItem title="موبایل" description={`${formatNumber(k.ttvByDevice.phone.people)} نفر، اولین ثبت: ${k.ttvByDevice.phone.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.phone.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
-        <ListItem title="دسکتاپ" description={`${formatNumber(k.ttvByDevice.desktop.people)} نفر، اولین ثبت: ${k.ttvByDevice.desktop.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین حقیقت: ${k.ttvByDevice.desktop.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+        <ListItem title="موبایل" description={`${formatNumber(k.ttvByDevice.phone.people)} نفر، اولین ثبت: ${k.ttvByDevice.phone.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین تأیید: ${k.ttvByDevice.phone.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.phone.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
+        <ListItem title="دسکتاپ" description={`${formatNumber(k.ttvByDevice.desktop.people)} نفر، اولین ثبت: ${k.ttvByDevice.desktop.medianMinutesToFirstCapture !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstCapture, 1)} دقیقه` : '—'}، اولین تأیید: ${k.ttvByDevice.desktop.medianMinutesToFirstConfirm !== undefined ? `${formatNumber(k.ttvByDevice.desktop.medianMinutesToFirstConfirm, 1)} دقیقه` : '—'}`} />
       </List>
       <List label="تشخیص اصطکاک و مرورگر داخلی">
         <ListItem title="مرورگر داخلی" description={`اینستاگرام: ${formatNumber(k.diagnostics.inAppBrowsers.instagram)}، تلگرام: ${formatNumber(k.diagnostics.inAppBrowsers.telegram)}، مرورگر اصلی: ${formatNumber(k.diagnostics.inAppBrowsers.none)}`} />
@@ -106,7 +106,7 @@ export const TestLivePanel: React.FC<{ open: boolean; onClose: () => void }> = (
             { key: 'lastAt', label: 'آخرین بار', render: (p) => (p.lastAt ? <span className="whitespace-nowrap">{formatJalaliDate(p.lastAt)} {time(p.lastAt)}</span> : '—') },
             { key: 'activeDays', label: 'روز', numeric: true, render: (p) => formatNumber(p.activeDays) },
             { key: 'activeMinutes', label: 'دقیقه', numeric: true, render: (p) => formatNumber(p.activeMinutes, 1) },
-            { key: 'minutesToFirstConfirm', label: 'تا اولین حقیقت', numeric: true, render: (p) => (p.minutesToFirstConfirm === undefined ? '—' : formatNumber(p.minutesToFirstConfirm, 1)) },
+            { key: 'minutesToFirstConfirm', label: 'تا اولین تأیید', numeric: true, render: (p) => (p.minutesToFirstConfirm === undefined ? '—' : formatNumber(p.minutesToFirstConfirm, 1)) },
             { key: 'captures', label: 'افزوده', numeric: true, render: (p) => formatNumber(p.captures) },
             { key: 'confirms', label: 'تأیید', numeric: true, render: (p) => formatNumber(p.confirms) },
             { key: 'edits', label: 'ویرایش', numeric: true, render: (p) => formatNumber(p.edits) },

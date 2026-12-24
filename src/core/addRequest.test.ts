@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { ADD_KINDS, defaultAddKind, carryAddText, setPendingDocText, pendingDocText, clearPendingDocText } from './addRequest';
 
 test('«افزودن»: four kinds in order, and the global entry opens on «فکر» on every page', () => {
-  assert.deepEqual(ADD_KINDS.map((k) => k.label), ['فکر', 'حقیقت', 'فایل', 'وارد کردن']);
+  assert.deepEqual(ADD_KINDS.map((k) => k.label), ['فکر', 'مبنا', 'فایل', 'وارد کردن']);
   for (const page of ['context', 'thinking', 'home', 'files', 'workstreams']) assert.equal(defaultAddKind(page), 'thought');
 });
 

@@ -28,7 +28,7 @@ export function useThinkingItems(p: AppCoreScope) {
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
     // her own act on one thought is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» حقیقت شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
   };
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
     if (!item.id) return false;
@@ -145,7 +145,7 @@ export function useThinkingItems(p: AppCoreScope) {
         action: { label: 'واگرد', onClick: () => void handleAssumptionWork(thoughtId, { reviewBy: prevReviewBy }) },
       });
     } else {
-      toast.show({ intent: 'success', message: verdict === 'right' ? 'درست بود: حالا در «حقیقت» است.' : 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.' });
+      toast.show({ intent: 'success', message: verdict === 'right' ? 'درست بود: حالا در «مبنا» است.' : 'غلط بود: فرض بسته شد و در تاریخچه می‌ماند.' });
     }
     return true;
   };

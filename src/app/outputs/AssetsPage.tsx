@@ -55,7 +55,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
     const used = basisRefs(d.usedContext, ids, workspaceContexts, (n) => placeOf(nodes, n));
     const ok = await persistDeliverable({ ...d, usedContext: used });
-    if (ok) toast.show({ intent: 'success', message: used.length ? `به ${formatNumber(used.length)} حقیقت وصل شد.` : 'به حقیقتی وصل نیست.' });
+    if (ok) toast.show({ intent: 'success', message: used.length ? `به ${formatNumber(used.length)} مورد وصل شد.` : 'به موردی وصل نیست.' });
     return ok;
   };
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
@@ -108,7 +108,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           could not be found (decisions.md §۴۹), so both are visible, with their words, at every width (PageHead) */}
       <PageHead
         title="خروجی‌ها" context={currentWorkspace.name}
-        info={{ term: 'خروجی‌ها', text: 'هرچه از حقیقت‌هایت ساختی این‌جا می‌ماند؛ اگر حقیقتی که در آن هست عوض شود، خبرت می‌کند.' }}
+        info={{ term: 'خروجی‌ها', text: 'هرچه از مبنایت ساختی این‌جا می‌ماند؛ اگر موردی که در آن هست عوض شود، خبرت می‌کند.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
         actions={[
           // the page's two main steps, with their words at every width (PageHead: a row of their own on a phone); the answer's way

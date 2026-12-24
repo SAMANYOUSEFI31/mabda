@@ -11,7 +11,7 @@ export interface FeatureInfo { key: string; label: string; level: FeatureLevel }
 /** every feature that is counted, with its level in docs/design-principles.md */
 export const FEATURES: FeatureInfo[] = [
   { key: 'view.home', label: 'خانه', level: 1 },
-  { key: 'view.context', label: 'حقیقت', level: 1 },
+  { key: 'view.context', label: 'مبنا', level: 1 },
   { key: 'view.workstreams', label: 'جریان‌های کار', level: 1 },
   { key: 'view.assets', label: 'دارایی‌ها', level: 1 },
   { key: 'view.ledger', label: 'مصرف', level: 3 },
@@ -19,7 +19,7 @@ export const FEATURES: FeatureInfo[] = [
   { key: 'context.read', label: 'نمای سند', level: 1 },
   { key: 'context.canvas', label: 'نمای بوم', level: 1 },
   { key: 'context.table', label: 'نمای جدول', level: 3 },
-  { key: 'dialog.record', label: 'افزودن حقیقت', level: 1 },
+  { key: 'dialog.record', label: 'افزودن به مبنا', level: 1 },
   { key: 'dialog.ai-request', label: 'درخواست برای ابزار دیگر', level: 1 },
   { key: 'dialog.search', label: 'جستجوی سراسری', level: 1 },
   { key: 'dialog.quickstart', label: 'شروع سریع', level: 1 },

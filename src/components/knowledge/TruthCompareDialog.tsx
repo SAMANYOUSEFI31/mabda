@@ -34,7 +34,7 @@ interface Props {
 
 // what the record proves, never more: an item that left the truth was archived, or its «معتبر تا» passed (it is «گذشته»), or its status
 // changed; a permanently deleted one cannot be rebuilt, so «حذف شد» was never true here (decisions.md §۷۴)
-const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'از حقیقت بیرون رفت', archived: 'بایگانی شد', expired: 'اعتبارش گذشت', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
+const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'از مبنا بیرون رفت', archived: 'بایگانی شد', expired: 'اعتبارش گذشت', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
 const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'neutral', archived: 'neutral', expired: 'neutral', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
 
@@ -83,7 +83,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   const top = counted ? mostImportant(counted) : undefined;
   const byId = useMemo(() => new Map(p.objects.map((o) => [o.id, o])), [p.objects]);
   const scopeLabel = scope ? labelOf(p.nodes, scope) : '';
-  const title = `مقایسهٔ حقیقت${scopeLabel ? ` — ${scopeLabel}` : ''}: ${range?.label ?? ''}`;
+  const title = `مقایسهٔ مبنا${scopeLabel ? ` — ${scopeLabel}` : ''}: ${range?.label ?? ''}`;
 
   const copy = async () => {
     if (!counted) return;
@@ -109,8 +109,8 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
 
   return (
     <Dialog activityKey="compare"
-      open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ حقیقت'}
-      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، حقیقت چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه آمد، چه رفت و چه عوض شد.'}
+      open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ مبنا'}
+      description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، مبنا چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه آمد، چه رفت و چه عوض شد.'}
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
@@ -144,7 +144,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
           <div className="flex flex-col gap-stack-lg" aria-live="polite">
             {result.counts.total === 0 ? (
               <div className="rounded-control border border-border-subtle bg-surface-sunken p-inset-lg" data-testid="compare-empty">
-                <p className="body text-text-default">{mode === 'pending' ? 'چیزی منتظر تأیید نیست؛ حقیقت همین است که می‌بینی.' : 'در این بازه چیزی عوض نشده است.'}</p>
+                <p className="body text-text-default">{mode === 'pending' ? 'چیزی منتظر تأیید نیست؛ مبنا همین است که می‌بینی.' : 'در این بازه چیزی عوض نشده است.'}</p>
               </div>
             ) : (
               <>
@@ -166,7 +166,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                     return (
                       <section key={g.nodeId} className="flex flex-col gap-stack-sm" aria-label={g.label}>
                         <Button personal size="sm" variant="ghost" className="self-start" iconStart={isClosed ? 'ChevronDown' : 'ChevronUp'} aria-expanded={!isClosed} onClick={() => setFold((f) => ({ ...f, [g.nodeId]: isClosed }))}>{g.label} ({formatNumber(g.deltas.length)})</Button>
-                        {!p.nodes.some((n) => n.id === g.nodeId) && <p className="body-sm text-text-subtle">بخشِ این نسخهٔ تاریخی در درخت فعلی نیست؛ متن حقیقت و تاریخچه‌اش حفظ شده است.</p>}
+                        {!p.nodes.some((n) => n.id === g.nodeId) && <p className="body-sm text-text-subtle">بخشِ این نسخهٔ تاریخی در درخت فعلی نیست؛ متن مورد و تاریخچه‌اش حفظ شده است.</p>}
                         {!isClosed && (
                           <>
                             <ul className="flex flex-col gap-stack-sm">

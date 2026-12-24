@@ -53,7 +53,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     let exception: { byId: string; targetId: string; added: boolean } | undefined;
     if (globalRule && b.action === 'separate') {
       const by = globalRule.id === a.id ? o : a;
-      if (by.assumption) throw new RepoError('invalid', 'ابتدا فرض را به حقیقت تبدیل کن.');
+      if (by.assumption) throw new RepoError('invalid', 'ابتدا فرض را به مبنا ببر.');
       if (by.status === 'Proposed' || globalRule.status === 'Proposed') throw new RepoError('invalid', 'برای تغییر کاربرد خط قرمز، ابتدا پیشنهادها را تأیید کن.');
       if (reachOf(by) === 'global') throw new RepoError('invalid', 'ابتدا کاربرد مورد دیگر را به همین بخش تغییر بده؛ دو مورد همه‌جا با جابه‌جایی جدا نمی‌شوند.');
       if (String(b.moveId ?? '') !== by.id) throw new RepoError('invalid', 'خط قرمز همه‌جا با جابه‌جایی جدا نمی‌شود؛ مشخص کن در کدام بخش اعمال نشود.');

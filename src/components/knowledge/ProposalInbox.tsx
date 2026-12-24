@@ -93,7 +93,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
           {nested
             ? <h3 className="headline text-text-default">پیشنهادها ({formatNumber(pending.length)})</h3>
             : <h2 className="title-3 text-text-default">صندوق پیشنهادها ({formatNumber(pending.length)})</h2>}
-          <p className="body-sm text-text-subtle">تا تأییدشان نکنی، حقیقت نمی‌شوند و در هیچ خروجی به کار نمی‌روند.</p>
+          <p className="body-sm text-text-subtle">تا تأییدشان نکنی، به مبنا نمی‌روند و در هیچ خروجی به کار نمی‌روند.</p>
         </div>
       </div>
 

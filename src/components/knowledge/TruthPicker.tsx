@@ -25,16 +25,16 @@ export const TruthPicker: React.FC<Props> = ({ options, nodes, value, onChange }
   const chosen = value ? options.find((o) => o.id === value) : undefined;
   if (chosen) {
     return (
-      <div className="flex flex-col gap-stack-xs" role="group" aria-label="کدام حقیقت؟">
-        <span className="label text-text-default">کدام حقیقت؟</span>
+      <div className="flex flex-col gap-stack-xs" role="group" aria-label="کدام مورد؟">
+        <span className="label text-text-default">کدام مورد؟</span>
         <div><Button personal type="button" size="sm" variant="secondary" iconStart="BookOpen" iconEnd="X" aria-label={`برداشتن ${chosen.title}`} onClick={() => onChange(undefined)}>{chosen.title}</Button></div>
       </div>
     );
   }
   return (
     <div className="flex flex-col gap-stack-xs">
-      <span className="label text-text-default">کدام حقیقت؟</span>
-      <TruthList bounded items={options} nodes={nodes} label="کدام حقیقت؟" mode="single" selected={[]} onToggle={(id) => onChange(id)} empty="حقیقتی نیست." />
+      <span className="label text-text-default">کدام مورد؟</span>
+      <TruthList bounded items={options} nodes={nodes} label="کدام مورد؟" mode="single" selected={[]} onToggle={(id) => onChange(id)} empty="موردی نیست." />
     </div>
   );
 };

@@ -89,7 +89,7 @@ try {
   await shot('3-imported');
   await page.keyboard.press('Escape');
 
-  await nav('حقیقت');
+  await nav('مبنا');
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByText(/[2۲] پیشنهاد منتظر تأیید توست/).first().waitFor(); // the home says it in one line…
   await page.getByRole('button', { name: 'مرور', exact: true }).first().click(); // …and the inbox itself is in «فکر» («منتظر تو»)
@@ -99,7 +99,7 @@ try {
   step('confirm one suggestion: it becomes a fact; reject another');
   const item = (t) => page.locator('li', { has: page.getByText(t, { exact: true }) }).first();
   await item('بدون وعدهٔ درآمد').getByRole('button', { name: 'تأیید' }).click();
-  await page.getByText(/تأیید شد و حالا حقیقت است/).waitFor();
+  await page.getByText(/تأیید شد و حالا در مبناست/).waitFor();
   await item('بودجهٔ ماهانه').getByRole('button', { name: 'رد' }).click();
   assert.equal(await page.getByText(/پیشنهاد منتظر تأیید توست/).count(), 0, 'both pasted proposals were resolved');
 

@@ -39,12 +39,12 @@ export const GapHaveDialog: React.FC<{
     catch (e) { setError(e instanceof Error ? e.message : 'ثبت نشد؛ دوباره امتحان کن.'); } finally { setBusy(null); }
   };
   return (
-    <Dialog open={!!gap} onClose={busy ? undefined : () => { setError(''); onClose(); }} activityKey="gap" personal size="md" title={gap ? `«${gap.label}» را داری؟` : ''} description="حقیقتی را که همین را می‌گوید انتخاب کن؛ از این به بعد جای خالی را پر می‌کند."
+    <Dialog open={!!gap} onClose={busy ? undefined : () => { setError(''); onClose(); }} activityKey="gap" personal size="md" title={gap ? `«${gap.label}» را داری؟` : ''} description="موردی را که همین را می‌گوید انتخاب کن؛ از این به بعد جای خالی را پر می‌کند."
       footer={<Button variant="ghost" disabled={!!busy} data-cancel onClick={() => { setError(''); onClose(); }}>بستن</Button>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
         {/* the section's own truths first, as their own open group (the likeliest answer, named by why); every other truth by its section */}
-        <TruthList items={list} nodes={nodes} label="حقیقت‌ها" mode="action" autoFocus lead={near.length ? { label: `در «${labelOf(nodes, gap?.nodeId, '')}»`, ids: near } : undefined} empty="هنوز حقیقتی نیست که این‌جا بنشیند."
+        <TruthList items={list} nodes={nodes} label="مبنا" mode="action" autoFocus lead={near.length ? { label: `در «${labelOf(nodes, gap?.nodeId, '')}»`, ids: near } : undefined} empty="هنوز چیزی در مبنا نیست که این‌جا بنشیند."
           action={(o) => <Button size="sm" variant="secondary" className="whitespace-nowrap" disabled={!!busy} loading={busy === o.id} aria-label={`همین است: ${o.title}`} onClick={() => void pick(list.find((x) => x.id === o.id)!)}>همین است</Button>} />
       </div>
     </Dialog>

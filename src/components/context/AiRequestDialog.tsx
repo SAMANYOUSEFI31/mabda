@@ -230,7 +230,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
 
   return (
     <Dialog activityKey="request"
-      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'حقیقت‌ها جدا می‌آیند؛ فکرهایی که انتخاب کنی با برچسب «تأییدنشده» می‌آیند.' : 'از حقیقت‌هایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
+      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'مبنا جدا می‌آید؛ فکرهایی که انتخاب کنی با برچسب «تأییدنشده» می‌آیند.' : 'از مبنایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
@@ -276,13 +276,13 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           // «وصل کردن» edits (one source, core/rerequest.ts), each as it is today; a tick off leaves it out of this request only
           <fieldset className="flex flex-col gap-stack-xs" data-testid="request-basis">
             <legend className="label text-text-default">بر پایهٔ همین خروجی ({formatNumber(basisIds.filter((id) => result?.included.some((i) => i.id === id)).length)} از {formatNumber(basisIds.length)})</legend>
-            <p className="body-sm text-text-subtle">همان حقیقت‌های «از چه ساخته شد»، با نسخهٔ امروزشان.</p>
+            <p className="body-sm text-text-subtle">همان موردهای «از چه ساخته شد»، با نسخهٔ امروزشان.</p>
             <ul className="flex flex-col rounded-control border border-border-default px-inset-md" aria-label="بر پایهٔ همین خروجی">
               {basisIds.map((id) => {
                 const inc = result?.included.find((i) => i.id === id);
                 const left = result?.excluded.find((e) => e.id === id);
                 const o = objects.find((x) => x.id === id);
-                const title = inc?.title ?? left?.title ?? o?.title ?? 'حقیقتی که دیگر نیست';
+                const title = inc?.title ?? left?.title ?? o?.title ?? 'موردی که دیگر نیست';
                 // gone from the space (deleted, archived): not a choice any more, said in place
                 const fixed = !!result && !inc && !left?.canAdd;
                 return (
@@ -300,7 +300,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
               <h3 className="label text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
-              <p className="body-sm text-text-subtle">این فکرها با برچسب «تأییدنشده» می‌روند، نه به‌عنوان حقیقت. فقط همین‌هایی که انتخاب کردی می‌روند.</p>
+              <p className="body-sm text-text-subtle">این فکرها با برچسب «تأییدنشده» می‌روند، نه به‌عنوان مبنا. فقط همین‌هایی که انتخاب کردی می‌روند.</p>
             </div>
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
               <ul className="flex flex-col gap-stack-xs">{selectedThoughts.map((t) => (
@@ -456,7 +456,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </ul>
           </ClosedSection>
         )}
-        <p className="body-sm text-text-subtle">پیشنهادها و نمونه‌ها هیچ‌وقت به‌عنوان حقیقت نمی‌روند.</p>
+        <p className="body-sm text-text-subtle">پیشنهادها و نمونه‌ها هیچ‌وقت به‌عنوان مبنا نمی‌روند.</p>
       </div>
     </Dialog>
   );

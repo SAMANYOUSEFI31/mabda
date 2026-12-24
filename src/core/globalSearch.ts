@@ -48,18 +48,18 @@ export type SearchGroups = Record<SearchKind, SearchHit[]>;
 export interface SearchCommand { id: string; title: string; keywords?: string[]; /** a command registered from outside (`registerPaletteCommand`) carries its own action */ run?: () => void }
 /** the shortcuts of the palette; the UI binds each id to an action */
 export const COMMANDS: SearchCommand[] = [
-  { id: 'compare', title: 'مقایسهٔ حقیقت', keywords: ['دو لحظه', 'چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
+  { id: 'compare', title: 'مقایسهٔ مبنا', keywords: ['مقایسهٔ حقیقت', 'دو لحظه', 'چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
   { id: 'thought', title: 'افزودن فکر', keywords: ['فکر تازه', 'ایده', 'سؤال', 'فرض', 'تصمیم باز', 'یادداشت', 'فکر خام', 'فوری', 'Ctrl+J'] },
   { id: 'go-thinking', title: 'رفتن به فکر', keywords: ['فضای فکر', 'فکرها', 'پیشنهاد', 'منتظر', 'ایده', 'سؤال'] },
   { id: 'go-thinking-canvas', title: 'رفتن به بوم فکر', keywords: ['فکر', 'بوم', 'آزاد', 'تابلو', 'چیدن'] },
   { id: 'batch-knowledge', title: 'چند دانش با هم', keywords: ['چندتایی', 'لیست', 'بچسبان', 'پیشنهاد'] },
-  { id: 'record', title: 'افزودن حقیقت', keywords: ['ثبت', 'ثبت دانش', 'افزودن', 'تازه', 'جدید', 'واقعیت', 'تصمیم', 'خط قرمز', 'قید'] },
+  { id: 'record', title: 'افزودن به مبنا', keywords: ['ثبت', 'ثبت دانش', 'افزودن', 'تازه', 'جدید', 'واقعیت', 'تصمیم', 'خط قرمز', 'قید'] },
   { id: 'ai-request', title: 'درخواست برای ابزار دیگر', keywords: ['پرامپت', 'ممیزی', 'سؤال', 'کپی', 'ابزار'] },
   { id: 'go-archive', title: 'رفتن به بایگانی', keywords: ['بایگانی', 'حذف', 'برگرداندن', 'حذف دائمی', 'سطل'] },
   { id: 'go-home', title: 'رفتن به خانه', keywords: ['خانه', 'شروع'] },
-  { id: 'go-context', title: 'رفتن به حقیقت', keywords: ['منبع حقیقت', 'دانش', 'درخت', 'ساختار'] },
+  { id: 'go-context', title: 'رفتن به مبنا', keywords: ['حقیقت', 'منبع حقیقت', 'دانش', 'درخت', 'ساختار'] },
   { id: 'go-doc', title: 'رفتن به سند', keywords: ['خواندن', 'متن'] },
-  { id: 'go-canvas', title: 'رفتن به نمای کلی حقیقت', keywords: ['نمای کلی', 'نقشه', 'رابطه', 'وابستگی', 'بوم'] },
+  { id: 'go-canvas', title: 'رفتن به نمای کلی مبنا', keywords: ['نمای کلی حقیقت', 'نمای کلی', 'نقشه', 'رابطه', 'وابستگی', 'بوم'] },
   { id: 'go-assets', title: 'رفتن به خروجی‌ها', keywords: ['دارایی', 'خروجی', 'قدیمی', 'ردپا', 'به‌روز'] },
   { id: 'packs', title: 'بسته‌های دانش', keywords: ['کپی', 'بسته'] },
   { id: 'import', title: 'وارد کردن متن', keywords: ['چسباندن', 'پاسخ', 'ابزار', 'صفحه', 'سایت', 'جواب', 'سند', 'فایل', 'word', 'pdf', 'متن بلند', 'حافظه'] },

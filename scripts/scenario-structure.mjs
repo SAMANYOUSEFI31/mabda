@@ -46,7 +46,7 @@ try {
     let dlg = page.getByRole('dialog', { name: 'افزودن' });
     await dlg.getByRole('radio', { name: 'فکر', exact: true }).waitFor();
     assert.equal(await dlg.getByRole('group', { name: 'ساختار متن' }).count(), 0, 'the quick thought box stays plain');
-    await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).click();
+    await dlg.getByRole('radio', { name: 'مبنا', exact: true }).click();
     const box = page.locator('#context-content');
     await box.waitFor();
     dlg = page.getByRole('dialog').filter({ has: box });
@@ -177,15 +177,15 @@ try {
 
     step(`[${tag}] saved as the same clean Markdown`);
     const text = await val();
-    await dlg.getByRole('button', { name: 'افزودن حقیقت' }).click();
+    await dlg.getByRole('button', { name: 'افزودن به مبنا' }).click();
     await page.getByText(/ذخیره شد|اضافه شد/).first().waitFor();
     const st = await (await fetch(`${BASE}/api/workspaces/ws_studio/state`)).json();
     assert.ok(st.objects.some((o) => o.content === text.trim() || o.content === text), 'stored exactly as written');
     await page.keyboard.press('Escape').catch(() => {});
 
     step(`[${tag}] a note: bullet and number only, Enter continues the list`);
-    await page.evaluate(() => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes('حقیقت')); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); });
-    await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('حقیقت:'));
+    await page.evaluate(() => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes('مبنا')); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); });
+    await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('مبنا:'));
     // a section's notes: its own button when it has some, else «⋯ → … یادداشت …» of the first section (the label may get shorter)
     await page.waitForLoadState('networkidle');
     const notesBtn = page.getByRole('main').getByRole('button', { name: /^یادداشت‌ها/ }).first();

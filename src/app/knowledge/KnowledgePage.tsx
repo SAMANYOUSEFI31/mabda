@@ -83,16 +83,16 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
           {/* the page frame every page shares (decisions.md §۵۳ ۹; only «نمای کلی», a canvas, takes the whole main area); the four views are one choice, all visible (patterns.md «نماها»);
               the page's occasional tasks under «⋯», at the end of the title's row on a phone (PageHead) */}
           <div className="mb-page-frame"><PageHead
-            title="حقیقت" context={currentWorkspace.name}
-            info={{ term: 'حقیقت', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ حقیقت: تأییدشده. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.' }}
+            title="مبنا" context={currentWorkspace.name}
+            info={{ term: 'مبنا', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ تأییدشده: تأییدشده. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
             tools={scope}
             // saved requests are reused now and then, not a step of reading or writing truth: «⋯» at every width, as on Outputs and
             // Home (buttons.md «پیدا یا زیر ⋯»; it was a button on a computer and in «⋯» on a phone, the place decided by the room)
-            moreLabel="کارهای دیگر حقیقت"
+            moreLabel="کارهای دیگر مبنا"
             more={moreItems}
             views={<SegmentedControl
-              label="نمای حقیقت"
+              label="نمای مبنا"
               fullWidth="phone"
               value={contextViewMode}
               onChange={(id) => switchPage(() => setContextViewMode(id as 'doc' | 'read' | 'table' | 'canvas'))}
@@ -119,7 +119,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
                 approvals={approvals}
                 reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
-                empty={<EmptyState title="هنوز حقیقتی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
+                empty={<EmptyState title="هنوز چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
                 onShowAll={() => goFocus(null)}
@@ -182,7 +182,7 @@ export function KnowledgePage({ approvals, askDeleteNote, contextViewMode, contr
 
           {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete)
               is an occasional task, so it opens beside the page from «⋯ › فایل‌ها» instead of waiting at the end of a long page */}
-          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان حقیقت نیستند؛ از هرکدام دانش بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان حقیقت نیستند؛ فقط کنار بخششان می‌مانند.'}>
+          <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان در مبنا نیستند؛ از هرکدام دانش بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان در مبنا نیستند؛ فقط کنار بخششان می‌مانند.'}>
             {filesOpen && <div id="source-files"><PageSuspense><FilesPanel
             files={data.files}
             nodes={nodes}

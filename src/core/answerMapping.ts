@@ -280,7 +280,7 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const type: ContextType = contextTypeOf(block.kind);
   const fits = (t: { kind: Thought['kind'] }) => promotionTypesForThought(t.kind ?? 'idea').includes(type);
   if (refThought) {
-    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی حقیقت می‌شود که خودت در «فکر» بگویی «درست بود».` };
+    if (refThought.kind === 'assumption') return { ...m, action: 'ignore', targetId: undefined, thoughtId: refThought.id, basis: 'explicit', reason: `پاسخ می‌گوید این دربارهٔ فرض «${clipT(refThought.text)}» است. فرض فقط وقتی به مبنا می‌رود که خودت در «فکر» بگویی «درست بود».` };
     if (fits(refThought)) return { ...m, action: m.action === 'duplicate' ? m.action : 'new', ...(m.action === 'duplicate' ? {} : { targetId: undefined }), nodeId: m.basis === 'explicit' && m.nodeId ? m.nodeId : refThought.nodeId, basis: 'explicit', thoughtId: refThought.id, closesThought: m.action !== 'duplicate', reason: `پاسخ می‌گوید این جواب فکر «${clipT(refThought.text)}» است.` };
     return m;
   }

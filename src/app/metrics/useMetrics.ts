@@ -50,7 +50,7 @@ export function useMetrics(p: AppCoreScope) {
       applyMetrics(r);
       const first = d.first.trim() ? parseNumber(d.first) : null;
       if (first !== null && !d.linkId) { const m = await attempt(() => dataApi.addMeasurements(wid, [{ metricId: r.metric.id, value: first }])); if (m) applyMetrics(m); }
-      toast.show({ intent: 'success', message: d.linkId ? 'عددهای قبلی به این حقیقت وصل شد.' : 'پایش این حقیقت روشن شد.' });
+      toast.show({ intent: 'success', message: d.linkId ? 'عددهای قبلی به این مورد وصل شد.' : 'پایش این مورد روشن شد.' });
     },
     // «قطع پایش» at once from a menu (one tap): «واگرد» puts the same monitor back on its truth (patterns.md §۴)
     onStopMonitor: async (id: string) => { const r = await attempt(() => dataApi.archiveMetric(wid, id)); if (r) { applyMetrics(r); toast.show({ intent: 'success', message: 'پایش قطع شد؛ عددهای ثبت‌شده می‌مانند.', action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreMetric(wid, id)).then((u) => { if (u) applyMetrics(u); }); } } }); } },

@@ -67,7 +67,7 @@ try {
       if (!(await title(`دنیا ${width}`).count())) await account(`دنیا ${width}`);
       await title(`دنیا ${width}`).first().waitFor({ timeout: 8000 });
     };
-    const toTruth = async () => { await nav('حقیقت', 'حقیقت'); await click(page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first()); await stage.waitFor(); await page.waitForTimeout(500); };
+    const toTruth = async () => { await nav('مبنا', 'مبنا'); await click(page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first()); await stage.waitFor(); await page.waitForTimeout(500); };
     const toolbar = page.getByTestId('canvas-toolbar');
     const lod = () => stage.getAttribute('data-lod');
     const zoomOnce = async (name) => {
@@ -315,7 +315,7 @@ try {
     for (let i = 20; i < 300; i += 3) await call('PUT', `/workspaces/${wid}/objects/${made[i].id}/dependencies`, { dependsOn: [made[(i * 7) % i].id] });
     await enter();
     const t0 = Date.now();
-    await nav('حقیقت', 'حقیقت'); await click(page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first());
+    await nav('مبنا', 'مبنا'); await click(page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first());
     await stage.locator('[data-testid=row-rail], [data-testid=row-summary]').first().waitFor({ timeout: 20000 });
     const opened = Date.now() - t0;
     const t1 = Date.now();

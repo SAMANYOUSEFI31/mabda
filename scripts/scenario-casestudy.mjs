@@ -84,16 +84,16 @@ try {
     await nav('خانه', 'خانه');
 
     step(`[${width}] map, board, history`);
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first().evaluate((n) => n.click()); await page.waitForTimeout(400);
     const layoutTab = async (n) => { await page.locator('[role=radio]').filter({ hasText: new RegExp(`^${n}$`) }).first().evaluate((x) => x.click()); await page.waitForTimeout(450); };
-    await page.getByRole('application', { name: /نمای کلی حقیقت/ }).waitFor();
+    await page.getByRole('application', { name: /نمای کلی مبنا/ }).waitFor();
     await shot('3-map');
     await nav('فکر', 'فکر');
     await page.locator('[role=radio]').filter({ hasText: /^بوم$/ }).first().evaluate((n) => n.click()); await page.waitForTimeout(400);
     await shot('4-free');
     assert.ok((await api('/workspaces/ws_demo/state')).notes.some((n) => /شاید یک اشتراک هدیه/.test(n.content)), 'the free notes are in the showcase');
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await radio('ساختار');
     await page.getByRole('heading', { name: 'اشتراک ماهانه' }).first().waitFor();
     await page.getByText('بستهٔ اشتراک', { exact: true }).first().waitFor().catch(() => {});
@@ -122,7 +122,7 @@ try {
 
     step(`[${width}] reset twice = the same state`);
     const a = JSON.stringify(await api('/workspaces/ws_demo/state'));
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await account('بازسازی فضای نمونه');
     await page.getByRole('dialog').getByText('بازنشانی فضای نمونه؟').waitFor();
     await page.getByRole('dialog').getByRole('button', { name: 'بازنشانی' }).click();

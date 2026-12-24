@@ -178,7 +178,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
         {usedObjects.length === 0 && !hasChecks ? (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
-            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.` : 'به حقیقتی وصل نیست؛ اگر حقیقتی عوض شود خبرت نمی‌کند.'}</span>
+            <span className="body-sm text-text-subtle">{deliverable.removedSources ? `${formatNumber(deliverable.removedSources)} منبعش حذف شده و به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.` : 'به موردی وصل نیست؛ اگر موردی عوض شود خبرت نمی‌کند.'}</span>
             {onLinkBasis && <Button variant="ghost" size="sm" iconStart="Link2" onClick={() => onLinkBasis(deliverable)}>وصل کردن</Button>}
           </div>
         ) : (
@@ -191,7 +191,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         )}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} حقیقت لازم هنوز کم است: <Names names={missing} />.
+            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
           </p>
         )}
         {traceOpen && (

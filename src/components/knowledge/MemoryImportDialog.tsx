@@ -66,7 +66,7 @@ const Importer: React.FC<Props & { onSwitch: () => void }> = ({ workspaceId, onC
       dirty={!result && Boolean(text.trim())}
       size="lg"
       title="وارد کردن حافظه از ابزار دیگر"
-      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، حقیقت نیستند."
+      description="حافظهٔ ChatGPT یا Claude (یا هر متنی که داری) را بچسبان تا به پیشنهاد تبدیل شود؛ تا تأییدشان نکنی، در مبنا نیستند."
       footer={result
         ? result.created.length > 0 && onOpenThinking
           ? <><Button variant="ghost" onClick={onClose}>بستن</Button><Button variant="primary" iconEnd="ChevronLeft" onClick={() => { onClose(); onOpenThinking(); }}>مرور پیشنهادها</Button></>

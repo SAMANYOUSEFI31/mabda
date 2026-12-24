@@ -130,7 +130,7 @@ try {
       assert.ok(free.some((i) => i.itemRef.startsWith('note:')), 'the dragged thought now has a place of its own');
     }
     await shot('2-thinking-canvas');
-    await page.getByRole('button', { name: /اگر همه را تأیید کنم، نمای کلی حقیقت/ }).click();
+    await page.getByRole('button', { name: /اگر همه را تأیید کنم، نمای کلی مبنا/ }).click();
     await page.getByTestId('canvas-stage').waitFor();
     await page.waitForTimeout(600);
     await page.getByRole('button', { name: 'متناسب‌سازی' }).click(); await page.waitForTimeout(500);
@@ -145,7 +145,7 @@ try {
     const objs = (await state()).objects;
     assert.equal(objs.find((o) => o.id === a.id).status, 'Confirmed');
     assert.equal(objs.find((o) => o.id === b.id).status, 'Confirmed');
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await radio('بوم');
     await page.getByTestId('canvas-stage').waitFor();
     await page.waitForTimeout(600);
@@ -166,8 +166,8 @@ try {
     await page.getByRole('button', { name: 'باز کردن' }).first().click();
     const sp = page.getByTestId('thinking-space');
     await sp.waitFor();
-    // «به حقیقت» + the type: her own act is the confirmation (decisions.md §۶۴), 2 taps
-    await sp.locator('li', { hasText: 'قیمت پایهٔ کارگاه' }).getByRole('button', { name: 'به حقیقت' }).click();
+    // «به مبنا» + the type: her own act is the confirmation (decisions.md §۶۴), 2 taps
+    await sp.locator('li', { hasText: 'قیمت پایهٔ کارگاه' }).getByRole('button', { name: 'به مبنا' }).click();
     await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
     assert.ok((await state()).objects.some((o) => o.title.includes('قیمت پایهٔ کارگاه') || o.content.includes('قیمت پایهٔ کارگاه')), 'decided: it is knowledge now');

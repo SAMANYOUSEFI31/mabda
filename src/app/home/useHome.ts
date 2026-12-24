@@ -83,7 +83,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     if (!r) return;
     patch((d) => ({ ...d, metrics: r.metrics, measurements: r.measurements, ...(r.stale ? { stale: r.stale } : {}) }));
     setLinkingMetricId('');
-    toast.show({ intent: 'success', message: 'عددها روی این حقیقت آمدند.' });
+    toast.show({ intent: 'success', message: 'عددها روی این مورد آمدند.' });
     const o = workspaceContexts.find((x) => x.id === objectId);
     if (o) openContext(o);
   };

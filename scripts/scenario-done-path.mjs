@@ -58,11 +58,11 @@ try {
     step(`[${width}] a truth with a leading number keeps it in its title; the toast says what was made`);
     if (mobile) await page.getByTestId('quick-capture-fab').click(); else await page.keyboard.press('Control+KeyJ');
     const dlg = page.getByRole('dialog', { name: 'افزودن' });
-    await dlg.getByRole('radio', { name: 'حقیقت', exact: true }).click();
+    await dlg.getByRole('radio', { name: 'مبنا', exact: true }).click();
     await dlg.locator('textarea').first().fill('۲۰ درصد درآمد ماهانه را پس‌انداز می‌کنم.');
     assert.equal(await dlg.getByLabel('عنوان').inputValue(), '۲۰ درصد درآمد ماهانه را پس‌انداز می‌کنم');
-    await dlg.getByRole('button', { name: 'افزودن حقیقت' }).click();
-    await page.getByText('حقیقت ثبت شد؛ در «حقیقت» می‌بینی‌اش.').first().waitFor();
+    await dlg.getByRole('button', { name: 'افزودن به مبنا' }).click();
+    await page.getByText('در مبنا ثبت شد.').first().waitFor();
     await wait(400);
     assert.equal(await page.getByText(/بازبینی هفتگی:/).count(), 0, 'a space made minutes ago does not ask for a weekly review');
 

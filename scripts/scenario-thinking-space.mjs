@@ -91,8 +91,8 @@ try {
     await space.getByRole('radio', { name: /^سؤال/ }).click();
     assert.equal(await space.getByText('یک بستهٔ هدیه با قیمت ثابت').count(), 0, 'the filter shows only questions');
     await space.getByRole('radio', { name: /^همه/ }).click();
-    // «به حقیقت» + the type: her own act is the confirmation (decisions.md §۶۴), with «واگرد» on the toast
-    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به حقیقت' }).click();
+    // «به مبنا» + the type: her own act is the confirmation (decisions.md §۶۴), with «واگرد» on the toast
+    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به مبنا' }).click();
     await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
     let objs = (await state()).objects;
@@ -102,12 +102,12 @@ try {
     await page.getByRole('button', { name: 'واگرد' }).first().click();
     await page.waitForTimeout(700);
     assert.equal((await state()).objects.length, 0, '«واگرد» takes it back');
-    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به حقیقت' }).click();
+    await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به مبنا' }).click();
     await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);
     objs = (await state()).objects;
     assert.equal(objs[0].status, 'Confirmed');
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await radio('ساختار');
     await page.getByText('قیمت اشتراک سه‌ماهه ۱٫۱ میلیون تومان است.').first().waitFor();
     assert.equal(await page.getByTestId('open-thoughts').count() >= 1, true, 'the node says «N فکر باز» (the idea is still open)');
@@ -142,7 +142,7 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     await account(`فکر ${width}`);
     await page.getByText(`خانه: فکر ${width}`).waitFor();
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.getByRole('button', { name: 'کارهای بخش کارگاه' }).first().evaluate((n) => n.click());
     await page.getByRole('menuitem', { name: 'جابه‌جایی و ترتیب…' }).click();
     await page.getByRole('dialog').getByLabel('کجا برود؟').click(); await page.getByRole('dialog', { name: 'کجا برود؟' }).getByRole('button', { name: 'سطح اصلی (بخش اصلی)' }).click();
@@ -157,7 +157,7 @@ try {
     await page.reload({ waitUntil: 'networkidle' });
     await account(`فکر ${width}`);
     await page.getByText(`خانه: فکر ${width}`).waitFor();
-    await nav('حقیقت', 'حقیقت');
+    await nav('مبنا', 'مبنا');
     await page.locator('[role=radio]').filter({ hasText: /^بوم$/ }).first().evaluate((n) => n.click());
     await page.getByTestId('canvas-stage').waitFor();
     await page.waitForTimeout(500);

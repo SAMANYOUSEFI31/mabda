@@ -76,7 +76,7 @@ export function moveAssumptionsToThinking(db: SqlDatabase, scope?: { userId: str
     const last: Record<string, unknown> = { title: o.title, content: o.content, status, provenance: o.provenance, version: o.version };
     for (const [k, col] of [['facets', 'facets'], ['examples', 'examples'], ['draft', 'draft']] as const) if (o[col]) last[k] = parseJson(o[col]);
     for (const [k, col] of [['reach', 'reach'], ['validUntil', 'valid_until'], ['slotKey', 'slot_key'], ['reviewBy', 'review_by'], ['source', 'source']] as const) if (o[col]) last[k] = col === 'source' ? parseJson(o[col]) : o[col];
-    insEvent.run(eventId(), id, u, w, 'truth_history', null, JSON.stringify({ kind: 'moved_to_thinking', reason: 'فرض از «حقیقت» به «فکر» رفت', before: last }), 'system', updatedAt);
+    insEvent.run(eventId(), id, u, w, 'truth_history', null, JSON.stringify({ kind: 'moved_to_thinking', reason: 'فرض از «مبنا» به «فکر» رفت', before: last }), 'system', updatedAt);
     if (working) insEvent.run(eventId(), id, u, w, 'working', null, (o.review_by as string | null) ?? null, 'system', createdAt);
     if (status === 'Archived') insEvent.run(eventId(), id, u, w, 'refuted', null, null, 'system', updatedAt);
     // the raw thought it was made from: kept, linked as the parent

@@ -163,7 +163,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
                   <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => p.onEdit(item)} />
                   {/* «به حقیقت» is the note's way into the loop and its book-with-arrow is Mabda's own sign, not one a person knows: it keeps its
                       words (buttons.md «آیکن تنها»); edit and delete are the universal pencil and bin. The word «یادداشت» steps aside for it */}
-                  <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به حقیقت</Button>
+                  <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به مبنا</Button>
                   <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => p.onDelete(item)} />
                 </span>
               )}

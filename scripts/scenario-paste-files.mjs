@@ -85,7 +85,7 @@ try {
     await fresh();
 
     step(`[${tag}] «حقیقت»: همان صفحه با تیتر دو پله، و جدول در پیش‌نمایش`);
-    dlg = await open('حقیقت');
+    dlg = await open('مبنا');
     const truth = dlg.getByLabel('چه چیزی درست است؟');
     await truth.waitFor();
     await paste(truth);

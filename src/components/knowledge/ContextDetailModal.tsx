@@ -166,7 +166,7 @@ const TYPE_OPTIONS = [
  */
 const PROPOSAL_STATUS_OPTIONS = [
   { value: 'Proposed', label: 'پیشنهاد (هنوز وارد خروجی‌ها نمی‌شود)' },
-  { value: 'Confirmed', label: 'حقیقت (تأییدش می‌کنم)' },
+  { value: 'Confirmed', label: 'در مبنا (تأییدش می‌کنم)' },
 ];
 /** what is SETTLED (docs/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
  *  of truth; it lives in «فکر» (decisions.md §۵۸), and the form offers the way there instead of a fourth kind */
@@ -423,7 +423,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
   };
 
-  const addLabel = 'افزودن حقیقت';
+  const addLabel = 'افزودن به مبنا';
   const proposeMany = async () => {
     if (!onProposeBatch || !batch.lines.length || saving) return;
     setSaving(true);
@@ -528,7 +528,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           // «چند حقیقت با هم», in the same «افزودن»: the same text, the switch still on top, one way back (decisions §۶۳)
           <div className="flex flex-col gap-stack-md" data-testid="truth-many">
             {/* no note that these are proposals: the button that adds them already says «افزودن N پیشنهاد» */}
-            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک حقیقت</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart="ArrowRight" onClick={() => setMany(false)}>یک مورد</Button></div>
             <KnowledgeBatchBody text={content} onText={setContent} nodes={nodes} state={batch} truths onCreateSection={onCreateSection} />
           </div>
         )}
@@ -628,7 +628,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {dup && (
           <p className="body-sm text-text-subtle" data-testid="truth-dup">{normalizedSame(dup, body) ? `همین را پیش‌تر ثبت کرده‌ای: «${clip(dup.text)}».` : `همین واژه‌ها را پیش‌تر نوشته‌ای: «${clip(dup.text)}».`}</p>
         )}
-        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند حقیقت</Button></div>}
+        {!object && onProposeBatch && <div><Button type="button" size="sm" variant="ghost" iconStart="ListPlus" onClick={() => setMany(true)}>چند مورد</Button></div>}
         {linkSuggestions.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="پیشنهاد رابطه">
             {linkSuggestions.map((sg) => (

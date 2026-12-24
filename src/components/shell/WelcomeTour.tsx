@@ -25,7 +25,7 @@ const firstShown = (selector: string) => () => [...document.querySelectorAll(sel
 export const WELCOME_STEPS: TourStep[] = [
   { find: firstShown('[aria-keyshortcuts="N"], [data-testid="quick-capture-fab"]'), title: 'افزودن', body: 'هرچه به ذهنت رسید با «افزودن» بنویس؛ لازم نیست کامل یا درست باشد.' },
   { find: navButton('فکر'), title: 'فکر', body: 'چیزهایی که هنوز از آن‌ها مطمئن نیستی این‌جا می‌مانند: ایده، سؤال، فرض.' },
-  { find: navButton('حقیقت'), title: 'حقیقت', body: 'هر فکری که مطمئن شدی، تأییدش کن تا حقیقت شود و این‌جا بیاید.' },
+  { find: navButton('مبنا'), title: 'حقیقت', body: 'هر فکری که مطمئن شدی، تأییدش کن تا حقیقت شود و این‌جا بیاید.' },
   { find: navButton('خروجی'), title: 'خروجی‌ها', body: 'از حقیقت‌هایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.' },
 ];
 

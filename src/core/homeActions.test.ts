@@ -132,7 +132,7 @@ test('«پایش» in «نگه‌داری»: one due number is one quiet sentenc
 
 test('§۷۴: several due numbers are ONE row that opens their fields together (one row per kind), not a row per truth', () => {
   const two = homeActions(base({ monitors: [{ objectId: 'w', title: 'وزن من', cadence: 'week', never: false }, { objectId: 'p', title: 'پیشرفت پایان‌نامه', cadence: 'month', never: true }] }));
-  assert.deepEqual(two.top.map((a) => [a.kind, a.text, a.button, a.target]), [['monitor', 'عدد ۲ حقیقت پایش‌شده هنوز ثبت نشده.', 'ثبت عددها', { type: 'monitors' }]]);
+  assert.deepEqual(two.top.map((a) => [a.kind, a.text, a.button, a.target]), [['monitor', 'عدد ۲ مورد پایش‌شده هنوز ثبت نشده.', 'ثبت عددها', { type: 'monitors' }]]);
   assert.equal(two.total, 1);
 });
 
@@ -188,7 +188,7 @@ test('one row per kind of decision, each opening what it counted: many contradic
   assert.deepEqual(r.waiting[0].target, { type: 'contradictions' });
   assert.match(r.waiting[0].text, /۳ تناقض/);
   assert.deepEqual(r.waiting[1].target, { type: 'reviews' });
-  assert.match(r.waiting[1].text, /۳ حقیقت یک نگاه می‌خواهند/);
+  assert.match(r.waiting[1].text, /۳ مورد یک نگاه می‌خواهند/);
 });
 
 test('a single review keeps its own sentence; one marked by hand gives its reason; an expired truth is said, never dropped silently', () => {

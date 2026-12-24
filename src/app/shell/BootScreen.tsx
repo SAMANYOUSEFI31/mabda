@@ -58,12 +58,12 @@ export function ShellSkeleton({ activeTab }: { activeTab: string }) {
       {docked ? (
         <aside aria-hidden="true" className="sticky top-space-0 hidden h-screen w-sidebar shrink-0 flex-col gap-stack-lg border-e border-border-default bg-surface-sunken p-inset-lg md:flex" style={width ? { inlineSize: `${width}px` } : undefined}>
           <Skeleton width="70%" /><Skeleton variant="rect" width="100%" height="var(--space-10)" />
-          <nav inert aria-hidden="true" className="mb-sidebar__nav flex flex-col gap-stack-xs"><NavItem icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem icon="BookOpen" label="حقیقت" selected={here === 'context'} onClick={noop} /><NavItem icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
+          <nav inert aria-hidden="true" className="mb-sidebar__nav flex flex-col gap-stack-xs"><NavItem icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem icon="BookOpen" label="مبنا" selected={here === 'context'} onClick={noop} /><NavItem icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
         </aside>
       ) : (
         <aside aria-hidden="true" className="mb-rail sticky top-space-0 hidden h-screen shrink-0 flex-col items-center gap-stack-md border-e border-border-default bg-surface-sunken py-inset-lg md:flex">
           <Skeleton variant="circle" width="var(--space-8)" height="var(--space-8)" />
-          <nav inert aria-hidden="true" className="mb-rail__nav flex w-full flex-col"><NavItem compact icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem compact icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem compact icon="BookOpen" label="حقیقت" selected={here === 'context'} onClick={noop} /><NavItem compact icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
+          <nav inert aria-hidden="true" className="mb-rail__nav flex w-full flex-col"><NavItem compact icon="House" label="خانه" selected={here === 'home'} onClick={noop} /><NavItem compact icon="Lightbulb" label="فکر" selected={here === 'thinking'} onClick={noop} /><NavItem compact icon="BookOpen" label="مبنا" selected={here === 'context'} onClick={noop} /><NavItem compact icon="Package" label="خروجی‌ها" selected={here === 'assets'} onClick={noop} /></nav>
         </aside>
       )}
       <div className="flex-1 flex flex-col min-w-space-0">
@@ -78,7 +78,7 @@ export function ShellSkeleton({ activeTab }: { activeTab: string }) {
         <BottomNav fixed label="منوی پایینی موبایل" className="md:hidden" value={here} onChange={noop} items={[
           { id: 'home', label: 'خانه', icon: 'House' }, { id: 'thinking', label: 'فکر', icon: 'Lightbulb' },
           { id: 'capture', label: 'افزودن', icon: 'Plus', action: true },
-          { id: 'context', label: 'حقیقت', icon: 'BookOpen' }, { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
+          { id: 'context', label: 'مبنا', icon: 'BookOpen' }, { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
         ]} />
       </div>
     </div>

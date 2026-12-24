@@ -24,7 +24,7 @@ test('dialog records accept only fixed activity keys, never personal titles or f
     ev('a', '2026-12-03T08:00:00Z', 'dialog_open', { props: { dialogKey: 'truth' }, sessionId: 's' }),
     ev('a', '2026-12-03T08:00:10Z', 'dialog_close', { props: { dialogKey: 'truth' }, ms: 10_000, sessionId: 's' }),
   ], persons);
-  assert.ok(k.dialogs.some((d) => d.title === 'افزودن یا ویرایش حقیقت'));
+  assert.ok(k.dialogs.some((d) => d.title === 'افزودن یا ویرایش در مبنا'));
 });
 
 test('routes map to what they mean', () => {

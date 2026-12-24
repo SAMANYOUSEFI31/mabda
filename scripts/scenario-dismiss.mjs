@@ -64,7 +64,7 @@ await guard('a sheet pulled down from its body closes; a small pull settles back
 
 await guard('every sheet that shows a grab handle closes by a pull (the truth table «فیلترها», a side panel on a phone)', async () => {
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.locator('.mb-bottomnav button', { hasText: 'حقیقت' }).first().tap(); await page.waitForTimeout(600);
+  await page.locator('.mb-bottomnav button', { hasText: 'مبنا' }).first().tap(); await page.waitForTimeout(600);
   await page.getByRole('radio', { name: 'جدول' }).or(page.getByRole('tab', { name: 'جدول' })).or(page.getByRole('button', { name: 'جدول', exact: true })).first().tap(); await page.waitForTimeout(600);
   await page.getByRole('button', { name: /^فیلترها/ }).first().tap();
   await page.locator('.mb-dialog-layer.is-side .mb-dialog').waitFor();
@@ -83,14 +83,14 @@ await guard('back from any page goes to «خانه»; a sheet first; from «خا
   const navTo = async (label) => { await pg.locator('.mb-bottomnav button', { hasText: label }).first().tap(); await pg.waitForTimeout(500); };
   const len = () => pg.evaluate(() => history.length);
   const start = await len();
-  await navTo('فکر'); await navTo('حقیقت');
-  assert.equal(await at(), 'حقیقت');
+  await navTo('فکر'); await navTo('مبنا');
+  assert.equal(await at(), 'مبنا');
   assert.equal(await len(), start + 1, 'moving between pages stacked entries');
   await pg.locator('header[data-sticky=app] button[aria-label="حساب کاربری"]').tap();
   await pg.locator('.mb-dialog').waitFor();
   await pg.goBack(); await pg.waitForTimeout(500);
   assert.equal(await pg.locator('.mb-dialog-layer:not(.is-inline)[data-state=open]').count(), 0, 'back did not close the sheet');
-  assert.equal(await at(), 'حقیقت', 'back with a sheet open left the page');
+  assert.equal(await at(), 'مبنا', 'back with a sheet open left the page');
   await pg.goBack(); await pg.waitForTimeout(500);
   assert.equal(await at(), 'خانه', 'back from a page did not land on «خانه»');
   await navTo('فکر'); await navTo('خانه');

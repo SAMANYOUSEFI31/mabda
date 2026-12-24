@@ -287,7 +287,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <NavItem icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
           {/* places only (navigation.md). «حقیقت» lists no sections under it: the page's own «بخش» control chooses one, on every
               device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
-          <NavItem icon="BookOpen" label="حقیقت" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
+          <NavItem icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
           <NavItem icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
       </nav>
 
@@ -345,7 +345,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
             {railGlide.glide}
             <NavItem compact icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
             <NavItem compact icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
-            <NavItem compact icon="BookOpen" label="حقیقت" selected={activeTab === 'context'} onClick={() => go('context')} />
+            <NavItem compact icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => go('context')} />
             <NavItem compact icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
           </nav>
           <Menu label="حساب کاربری" side="top" trigger={<IconButton icon="User" label={accountLine ? `حساب کاربری، ${accountLine}` : 'حساب کاربری'} variant="ghost" />} items={accountItems} />
@@ -400,7 +400,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           { id: 'thinking', label: 'فکر', icon: 'Lightbulb' },
           // capture lives in the bar itself: always reachable, and it never floats over the page
           { id: 'capture', label: 'افزودن', icon: 'Plus', action: true, testId: 'quick-capture-fab' },
-          { id: 'context', label: 'حقیقت', icon: 'BookOpen' },
+          { id: 'context', label: 'مبنا', icon: 'BookOpen' },
           { id: 'assets', label: 'خروجی‌ها', icon: 'Package' },
         ]}
       />

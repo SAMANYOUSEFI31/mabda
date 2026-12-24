@@ -136,8 +136,8 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                       <TextBody text={o.content || 'متنی ثبت نشده است.'} />
                       {o.status === 'Superseded' && sup?.active && (
                         <p className="caption text-text-subtle">{sup.draft
-                          ? `«${sup.title}» حالا حقیقت است. «برگرداندن» این متن را پیش‌نویسِ آن می‌کند تا کنار متن فعلی ببینی و تأیید کنی.`
-                          : `«${sup.title}» حالا حقیقت است. «برگرداندن» این را پیشنهاد می‌کند تا دوباره میان این دو تصمیم بگیری.`}</p>
+                          ? `«${sup.title}» حالا در مبناست. «برگرداندن» این متن را پیش‌نویسِ آن می‌کند تا کنار متن فعلی ببینی و تأیید کنی.`
+                          : `«${sup.title}» حالا در مبناست. «برگرداندن» این را پیشنهاد می‌کند تا دوباره میان این دو تصمیم بگیری.`}</p>
                       )}
                     </div>
                   ) : undefined,
@@ -161,7 +161,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                 const isOpen = !!expanded[d.id];
                 return row(d.id,
                   <span className="body text-text-default">{d.title}</span>,
-                  <>{formatJalaliDate(d.archivedAt ?? d.createdAt)}{d.usedContext?.length ? `، بر پایهٔ ${formatNumber(d.usedContext.length)} حقیقت` : ''}</>,
+                  <>{formatJalaliDate(d.archivedAt ?? d.createdAt)}{d.usedContext?.length ? `، بر پایهٔ ${formatNumber(d.usedContext.length)} مورد` : ''}</>,
                   <>
                     <Button size="sm" variant="ghost" iconStart="Trash2" disabled={busy !== null} aria-label={`حذف دائمی «${d.title}»`} onClick={() => setDropOut(d)}>حذف دائمی…</Button>
                     <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === d.id} disabled={busy !== null} onClick={() => run(d.id, () => dataApi.restoreDeliverable(workspaceId, d.id), `«${d.title}» برگشت.`)}>برگرداندن</Button>

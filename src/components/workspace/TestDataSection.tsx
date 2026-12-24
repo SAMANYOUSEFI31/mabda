@@ -42,15 +42,15 @@ export const TestDataSection: React.FC<{ open: boolean; refreshKey?: number }> =
         : (
           <>
             <List label="شاخص‌های این مرحله">
-              <ListItem title="به ارزش رسیدند" description="دست‌کم یک ثبت واقعی و یک حقیقت تأییدشده در فضای خودشان دارند" trailing={of(s.activated, s.people)} />
+              <ListItem title="به ارزش رسیدند" description="دست‌کم یک ثبت واقعی و یک مورد تأییدشده در فضای خودشان دارند" trailing={of(s.activated, s.people)} />
               <ListItem title="زمان تا اولین ثبت" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstCapture)} />
-              <ListItem title="زمان تا اولین حقیقت" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstConfirm)} />
-              <ListItem title="چرخهٔ اصلی" description="چیزی افزودند، حقیقتی تأیید کردند و روز دیگری برگشتند" trailing={of(s.coreLoop, s.people)} />
+              <ListItem title="زمان تا اولین تأیید" description="میانه، از اولین ورود" trailing={mins(s.medianMinutesToFirstConfirm)} />
+              <ListItem title="چرخهٔ اصلی" description="چیزی افزودند، چیزی تأیید کردند و روز دیگری برگشتند" trailing={of(s.coreLoop, s.people)} />
               <ListItem title="برگشت پس از ۶ ساعت" description="حداقل ۶ ساعت بعد از اولین ورود برگشتند" trailing={of(s.returnedAfter6h, s.people)} />
               <ListItem title="برگشت فردا" description="روز بعد از اولین روز دوباره آمدند" trailing={of(s.returnedD1, s.people)} />
               <ListItem title="برگشت از روز سوم" description="روز سوم یا بعدتر هنوز می‌آمدند" trailing={of(s.returnedD3plus, s.people)} />
               <ListItem title="زمان استفاده" description={`میانهٔ دقیقه‌های فعال هر نفر در صفحهٔ باز (فاصلهٔ بیش از ${formatNumber(IDLE_MS / 60_000)} دقیقه حساب نمی‌شود)`} trailing={mins(s.medianActiveMinutes)} />
-              <ListItem title="پایش" description="روی یک حقیقت پایش ساختند یا عددی قدیمی را وصل کردند؛ و چند نفر روز دیگری هم عدد ثبت کردند (برای تصمیم ماندن یا «بعداً»)" trailing={`${of(s.monitoring, s.people)}، ${of(s.monitoringKept, s.people)}`} />
+              <ListItem title="پایش" description="روی یک مورد پایش ساختند یا عددی قدیمی را وصل کردند؛ و چند نفر روز دیگری هم عدد ثبت کردند (برای تصمیم ماندن یا «بعداً»)" trailing={`${of(s.monitoring, s.people)}، ${of(s.monitoringKept, s.people)}`} />
               <ListItem title="خطا" description={`در هر ۱۰۰ کار: ${formatNumber(s.brokePer100, 1)} خرابی سرور، ${formatNumber(s.refusedPer100, 1)} درخواست ردشده، ${formatNumber(s.clientErrors)} خطای دستگاه`} />
             </List>
 

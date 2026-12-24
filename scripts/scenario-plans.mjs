@@ -50,7 +50,7 @@ async function run(managed, port, fakePort) {
       console.log('• run A: managed AI OFF');
       assert.equal(await page.getByText(CREDIT_TEXT).count(), 0, 'no credit number on the first screen');
       // a subscription-included judgement on OUR key: Context Coach (no user key at all)
-      await nav('حقیقت');
+      await nav('مبنا');
       await page.getByRole('button', { name: 'کارهای بخش برند و پیام' }).click();
       await page.getByRole('menuitem', { name: 'مربی دانش' }).click();
       await page.getByRole('button', { name: 'پرسیدن از مربی دانش' }).click();

@@ -10,7 +10,7 @@ import { isExpired } from './validity';
  */
 export type DisplayState = 'truth' | 'proposed' | 'stale' | 'conflict' | 'past';
 
-export const DISPLAY_LABEL: Record<DisplayState, string> = { truth: 'حقیقت', proposed: 'پیشنهاد', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته' };
+export const DISPLAY_LABEL: Record<DisplayState, string> = { truth: 'تأییدشده', proposed: 'پیشنهاد', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته' };
 
 /**
  * each object in an unresolved contradiction → EVERY claim it disagrees with (three rents that differ: each names the other two;

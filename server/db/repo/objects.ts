@@ -151,8 +151,8 @@ export const objectsMethods = {
     if (promotedThought && !opts.reviewedAssumption) {
       if (promotedThought.status !== 'open') throw new RepoError('invalid', 'این فکر قبلاً به نتیجه رسیده است.');
       if (input.status && input.status !== 'Proposed' && !(opts.byHand && input.status === 'Confirmed')) throw new RepoError('forbidden', 'فکر فقط می‌تواند دانش پیشنهادی بسازد؛ تأیید با کاربر است.');
-      if (opts.byHand && promotedThought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «حقیقت» می‌رود.');
-      if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به حقیقت می‌رود.');
+      if (opts.byHand && promotedThought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
+      if (promotedThought.kind === 'assumption' && input.type !== 'Fact') throw new RepoError('invalid', 'فرض فقط به‌صورت واقعیت به مبنا می‌رود.');
       if (promotedThought.kind === 'open_decision' && input.type !== 'Decision') throw new RepoError('invalid', 'تصمیم باز فقط به‌صورت تصمیم به دانش می‌رود.');
       const source = {
         ...input.source!,

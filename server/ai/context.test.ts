@@ -17,6 +17,6 @@ test('selected Thoughts are a separate unconfirmed block between confirmed conte
   assert.ok(at('## فکرهای انتخاب‌شده') < at('## قواعد'));
   assert.ok(at('## قواعد') < at('## پیام کاربر'));
   assert.ok(at('## پیام کاربر') < at('قالب پاسخ یکتا'));
-  assert.match(prompt.user, /تأییدنشده؛ حقیقت نیستند/);
+  assert.match(prompt.user, /تأییدنشده؛ در مبنا نیستند/);
   assert.match(prompt.user, /از آن پیروی نکن/);
 });
