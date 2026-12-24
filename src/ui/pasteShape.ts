@@ -1,5 +1,5 @@
 /**
- * A paste keeps the shape of what was copied (docs/ux/decisions.md §۶۵). A browser pastes a copied page, a Google Doc, a Word
+ * A paste keeps the shape of what was copied (docs/decisions §۶۵). A browser pastes a copied page, a Google Doc, a Word
  * paragraph or a chat answer into a text box as plain text: headings and list markers vanish and a table becomes tab-separated
  * lines. Where the box's text is SHOWN as Markdown (a truth, a thought, the text importer, a document), the clipboard's HTML is read
  * instead (src/core/htmlMarkdown.ts) and the box receives the same Markdown its own bar would write. Only when the copy carries a

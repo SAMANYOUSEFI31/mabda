@@ -98,7 +98,7 @@ interface ContextDetailModalProps {
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
-  /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions.md §۵۸) */
+  /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions §۵۸) */
   onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
@@ -163,7 +163,7 @@ const TYPE_OPTIONS = [
 /**
  * The state of a piece of knowledge is a LIFECYCLE moved by actions (approve, replace, archive, restore), not a field to pick:
  * «گذشته» without a successor or an archive entry was a broken state, and «قدیمی» is set by the engines. The only choice the form
- * still offers is the one that has no other door: turning a proposal into truth (docs/ux/decisions.md §۱). Where it came from
+ * still offers is the one that has no other door: turning a proposal into truth (docs/decisions §۱). Where it came from
  * («منبع») is a record, shown on the card, never an input.
  */
 const PROPOSAL_STATUS_OPTIONS = [
@@ -171,7 +171,7 @@ const PROPOSAL_STATUS_OPTIONS = [
   { value: 'Confirmed', label: 'در مبنا (تأییدش می‌کنم)' },
 ];
 /** what is SETTLED (docs/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
- *  of truth; it lives in «فکر» (decisions.md §۵۸), and the form offers the way there instead of a fourth kind */
+ *  of truth; it lives in «فکر» (decisions §۵۸), and the form offers the way there instead of a fourth kind */
 const KIND_CHIPS: Array<{ id: ContextType; label: string }> = KIND_ORDER.map((id) => ({ id, label: kindWord(id) }));
 
 const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
@@ -225,7 +225,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   useEffect(() => () => markAddSwitchable(false), []);
 
   // opening a knowledge that has a waiting draft shows what she clicked: the CONFIRMED text, the same as the card. The draft is shown
-  // against it in the notice below, with «ادامهٔ ویرایش پیش‌نویس» to bring it into the editor (docs/ux/decisions.md §۱۲)
+  // against it in the notice below, with «ادامهٔ ویرایش پیش‌نویس» to bring it into the editor (docs/decisions §۱۲)
   // a NEW truth keeps its unsent text across a refresh, like «ثبت سریع» (sessionStorage: it goes with the tab; one per space). It is
   // dropped once saved, discarded («دور ریختن») or carried to the other side of «افزودن»
   const keepsUnsent = !object;
@@ -264,7 +264,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     object?.provenance || 'User Input'
   );
   const [reach, setReach] = useState<'global' | 'position'>(object?.reach ?? (!object ? 'global' : defaultReach(object.type)));
-  // an observation says the day it happened (decisions.md §۸۳): today unless she says another day
+  // an observation says the day it happened (decisions §۸۳): today unless she says another day
   const [observedOn, setObservedOn] = useState(object?.observedOn ?? todayIso());
   const [validUntil, setValidUntil] = useState(object?.validUntil ?? '');
   const [facets, setFacets] = useState<string[]>(object?.facets ?? []);
@@ -362,7 +362,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
 
   // editing the TEXT of confirmed knowledge: the user chooses — keep it as a draft (nothing downstream sees it) or replace the text now.
   // There is ONE way to change a truth's text: «جایگزین کردن» in «بیشتر» was a second door to the same result (the new text in use,
-  // the old one in «نسخه‌ها»), so it went (decisions.md §۶۰)
+  // the old one in «نسخه‌ها»), so it went (decisions §۶۰)
   const confirmedEdit = isEditing && !!object && object.status === 'Confirmed' && !object.sample;
   // the examples are part of a red line's text: changing them is a change of the text (draft or replace, like the rest)
   const examplesChanged = JSON.stringify(cleanExamples(examples) ?? null) !== JSON.stringify(cleanExamples(object?.examples ?? []) ?? null);
@@ -410,7 +410,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     };
 
     // the dependency set is saved after the object itself (a new object only has an id once it exists)
-    // the dialog closes only when the server said yes (decisions.md §۵۳ ۲): a 409 (the same item changed in another tab) or a
+    // the dialog closes only when the server said yes (decisions §۵۳ ۲): a 409 (the same item changed in another tab) or a
     // dropped network keeps it open with her text, under the error, ready to save again. Before, it closed first and the text was lost
     const asDraft = confirmedEdit && !applyNow && (textChanged || !!object?.draft);
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
@@ -443,7 +443,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     : switchable ? 'افزودن' : addLabel;
   // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
   // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
-  // first letter, and the choice appeared out of nowhere; decisions.md §۶۰). A waiting draft is decided in its own box, above
+  // first letter, and the choice appeared out of nowhere; decisions §۶۰). A waiting draft is decided in its own box, above
   const saveLabel = confirmedEdit ? (applyNow ? 'ذخیره و جایگزینی' : 'ذخیرهٔ پیش‌نویس') : 'ذخیرهٔ تغییرات';
 
   return (
@@ -581,7 +581,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         <MentionTextarea
           id="context-content"
           // the question opens a blank page; on an item that exists the field holds a text, so it is named like its neighbour
-          // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions.md §۴۹)
+          // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions §۴۹)
           label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : KIND_ASK[type] ?? KIND_ASK.Fact}
           required
           error={contentError || undefined}
@@ -630,7 +630,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
         {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
-        {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions.md §۵۸) */}
+        {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
         {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
             or when she typed a thought's word («فرض: …») */}
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (

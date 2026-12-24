@@ -1,4 +1,4 @@
-/** decisions.md §۷۲: one item, one state — an expired truth is «گذشته», «قدیمی» is one definition everywhere, «۷ روز» is a calendar week */
+/** decisions §۷۲: one item, one state — an expired truth is «گذشته», «قدیمی» is one definition everywhere, «۷ روز» is a calendar week */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { displayState, reviewsOutsideConflict } from './displayState';

@@ -41,7 +41,7 @@ export interface DemoData {
   relationships: ContextRelationship[];
   changes: ContextChange[];
   notes: Note[];
-  /** assumptions she works on («رویش کار می‌کنم»): thoughts of «فکر», never knowledge (decisions.md §۵۸). One was written as a
+  /** assumptions she works on («رویش کار می‌کنم»): thoughts of «فکر», never knowledge (decisions §۵۸). One was written as a
    *  thought (`id`); the other is a note's line (`noteId`: the thought that line already is gets «رویش کار می‌کنم») */
   assumptions: Array<{ id?: string; noteId?: string; nodeId: string; text: string; createdAt: string; reviewBy?: string }>;
   file: DemoFile;

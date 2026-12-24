@@ -58,9 +58,9 @@ interface Props {
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
-  /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions.md §۵۸) */
+  /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
-  /** the notes (decisions.md §۸۴: raw text, the source of thoughts; they moved here from the truth tab) */
+  /** the notes (decisions §۸۴: raw text, the source of thoughts; they moved here from the truth tab) */
   noteHandlers?: {
     extractingId: string | null;
     onAdd: (nodeId: string, content: string) => Promise<unknown>;
@@ -166,7 +166,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const activeFilters = kinds.length + (p.nodeId ? 1 : 0);
   const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
   const clearFilters = () => { setKinds([]); p.onNodeChange(undefined); };
-  // a kind with nothing in it is not offered (decisions.md §۳۰); a chosen one stays even at zero, so she can see where she is
+  // a kind with nothing in it is not offered (decisions §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
 
   const phone = useMedia(PHONE);
@@ -184,7 +184,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
     </div>
   );
   return (
-    // the list fills the page frame, like every page's content (decisions.md §۵۳ ۹): a 680 column at the start of a wide frame left
+    // the list fills the page frame, like every page's content (decisions §۵۳ ۹): a 680 column at the start of a wide frame left
     // the other half of the page empty and the page lopsided (the user, round 4). The reading measure belongs to blocks of running
     // text, not to a list of short rows and side-by-side pairs. Its filters are the title row's «فیلترها (n)»
     <div className="flex flex-col gap-stack-lg" data-testid="thinking-space">

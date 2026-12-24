@@ -65,7 +65,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       const r = await attempt(() => dataApi.updateObject(wid, existing.id, { type: draft.type, title: draft.title, content: draft.content, nodeId: draft.nodeId, status: draft.status, provenance: draft.provenance, slotKey: draft.slotKey, reach: draft.reach ?? null, validUntil: draft.validUntil ?? null, record: draft.record ?? null, facets: draft.facets ?? null, examples: draft.examples ?? null, ...(draft.type === 'Observation' ? { observedOn: draft.observedOn ?? null } : {}), expectedUpdatedAt: existing.updatedAt, ...(opts?.reason ? { reason: opts.reason } : {}), ...(opts?.asDraft ? { asDraft: true } : {}) }));
       if (!r) return undefined;
       patch((d) => ({ ...d, objects: d.objects.map((o) => (o.id === r.object.id ? r.object : o)), stale: r.stale, changes: mergeChanges(d.changes, r.object.id, r.changes) }));
-      // one line that says what the save DID (decisions.md §۶۰): a draft kept aside, the text replaced, or just saved. The button
+      // one line that says what the save DID (decisions §۶۰): a draft kept aside, the text replaced, or just saved. The button
       // named the choice before the press; this names the result after it, with the outputs it touched in the same line
       const sameDraft = !!existing.draft && !!r.object.draft && r.object.draft.content === existing.draft.content && r.object.draft.title === existing.draft.title;
       const replaced = !opts?.asDraft && existing.status === 'Confirmed' && (r.object.content !== existing.content || r.object.title !== existing.title);

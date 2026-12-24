@@ -39,7 +39,7 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
       onLink={linkToTruth}
       onNew={newLinkedTruth}
     /></Deferred>
-    {/* «ثبت عددها»: the row «عدد N حقیقت پایش‌شده هنوز ثبت نشده» opens exactly those fields (decisions.md §۷۴: the batch entry of the
+    {/* «ثبت عددها»: the row «عدد N حقیقت پایش‌شده هنوز ثبت نشده» opens exactly those fields (decisions §۷۴: the batch entry of the
         removed weekly review, now where the need is said). Recorded, it closes; a pasted table with unread lines stays open */}
     <Dialog open={monitorsOpen} onClose={busy ? undefined : close} dirty={dirty} size="md" activityKey="numbers" title="ثبت عددها" description={MX.thisWeekHint} footer={<Button variant="ghost" disabled={busy} data-cancel onClick={close}>بستن</Button>}>
       {monitorsOpen && <MetricQuickEntry
@@ -54,7 +54,7 @@ export function HomeDialogs({ linkToTruth, linkingMetricId, newLinkedTruth, meas
       />}
     </Dialog>
     {/* «نتیجه چه شد؟»: the «نگه‌داری» row «N تصمیم موعد بازبینی دارد» opens exactly those decisions, where it was tapped (as «ثبت عددها»
-        does); they had waited at the end of the page inside «جزئیات بیشتر» (decisions.md §۷۹) */}
+        does); they had waited at the end of the page inside «جزئیات بیشتر» (decisions §۷۹) */}
     <Dialog open={dueOpen} onClose={() => setDueOpen(false)} size="md" title="بازبینی تصمیم‌ها" footer={<Button variant="ghost" data-cancel onClick={() => setDueOpen(false)}>بستن</Button>}>
       {dueOpen && <DueItems {...dueProps} assumptions={[]} heading={false} />}
     </Dialog>

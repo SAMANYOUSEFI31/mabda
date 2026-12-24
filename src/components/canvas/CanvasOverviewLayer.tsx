@@ -70,7 +70,7 @@ export const RowRail: React.FC<{ scene: Scene; view: View; size: Size; opened: S
 /** drawn INSIDE the transformed stage: text is scaled back so it reads at about 15px whatever the zoom */
 
 /**
- * The FAR level of the overview (decisions.md §۵۰، بازبینی): every row as one line of a list, in SCREEN space, at a readable size.
+ * The FAR level of the overview (decisions §۵۰، بازبینی): every row as one line of a list, in SCREEN space, at a readable size.
  * Drawn on the board (the earlier OverviewFar) a row kept the height of its cards, about 216px on screen at 25٪ for 9 stacked cards,
  * so a 216-item space showed 3 of its 23 rows: the far level did not show the whole. What a far view is for is the whole: every
  * section, how much is in it, what is wrong in it, and which sections lean on which; a row's height carries none of that, so here

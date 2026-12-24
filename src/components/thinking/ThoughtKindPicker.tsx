@@ -9,7 +9,7 @@ import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 
 /**
- * A thought's kind, which is OPTIONAL (decisions.md §۸۴): free writing is a thought with no kind, and she gives it one when she
+ * A thought's kind, which is OPTIONAL (decisions §۸۴): free writing is a thought with no kind, and she gives it one when she
  * wants. An optional single choice is a row of toggle chips, where none selected is a real answer and pressing the selected one
  * clears it (Material filter chips, Apple's toggle buttons). A segmented control always has one segment on, so it had to call
  * every untyped line «ایده», which claimed what she never said.

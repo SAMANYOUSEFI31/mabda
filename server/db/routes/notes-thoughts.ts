@@ -32,14 +32,14 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/thoughts/:id/reclassify', wrap((req, res) => {
     const b = body(req);
-    // null: a thought with no kind (decisions.md §۸۴)
+    // null: a thought with no kind (decisions §۸۴)
     if (b.kind !== null && !['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
     res.json({ thought: repo.reclassifyThought(scopeOf(req), req.params.id, b.kind as import('../../../src/types/index.ts').ThoughtKind | null) });
   }));
   router.post('/workspaces/:wid/thoughts/derive', wrap((req, res) => {
     const b = body(req);
     const parentIds = Array.isArray(b.parentIds) ? b.parentIds.filter((id): id is string => typeof id === 'string') : [];
-    // null: a thought with no kind (decisions.md §۸۴)
+    // null: a thought with no kind (decisions §۸۴)
     if (b.kind !== null && !['idea', 'question', 'assumption', 'open_decision'].includes(String(b.kind))) throw new RepoError('invalid', 'نوع فکر معتبر نیست.');
     res.json(repo.deriveThought(scopeOf(req), { parentIds, nodeId: String(b.nodeId ?? ''), kind: b.kind as import('../../../src/types/index.ts').ThoughtKind | null, text: String(b.text ?? '') }));
   }));
@@ -62,7 +62,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const r = repo.anchorDecisionNote(s, req.params.id);
     res.json({ ...r, notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
-  /** an assumption: «رویش کار می‌کنم» on / off and its review date (docs/ux/decisions.md §۵۸) */
+  /** an assumption: «رویش کار می‌کنم» on / off and its review date (docs/decisions §۵۸) */
   router.post('/workspaces/:wid/thoughts/:id/working', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     const reviewBy = b.reviewBy === null || b.reviewBy === '' ? null : typeof b.reviewBy === 'string' ? b.reviewBy : undefined;
@@ -125,7 +125,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   /** «استخراج»: the note becomes Proposed objects (provenance AI Suggested) — the user confirms them later. */
   /**
    * A thinking item of a note (src/core/thinkingMarkers.ts) becomes knowledge — her own act on one line, so CONFIRMED at once
-   * (decisions.md §۶۴; «واگرد» = POST /objects/:id/undo-create), with the line as its quote.
+   * (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create), with the line as its quote.
    *   assumption → never (only its review «درست بود», §۵۸) · open_decision → Decision · idea → Fact or Decision
    * A question stays a question. The note itself is never rewritten.
    */

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «نوشتن و وارد کردن متن در همه‌جا» (docs/ux/decisions.md §۶۵) on a REAL server + temp SQLite, 1280 and 390, light and dark:
+ * «نوشتن و وارد کردن متن در همه‌جا» (docs/decisions §۶۵) on a REAL server + temp SQLite, 1280 and 390, light and dark:
  *   • a page copied in a browser (text/html: heading, list, table, link) pasted into «افزودن › وارد کردن», «حقیقت» and «فکر» keeps its
  *     shape as Markdown; the plain text the browser would paste is not used;
  *   • a Persian PDF made by Chromium (server/files/fixtures) read through «از فایل» comes in reading order, with its table;

@@ -117,7 +117,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
   const split = splitMode !== 'one';
   const lines = split ? parseThoughtBatch(text, 'idea', splitMode) : [];
   // there is no «no place» in the data: a thought with no section chosen lands in the default section (the first one). The list says so
-  // by name instead of promising a «تازه‌ها» that does not exist (docs/ux/decisions.md §۷)
+  // by name instead of promising a «تازه‌ها» that does not exist (docs/decisions §۷)
   const fallback = defaultNodeId(nodes);
   const shownNode = node || fallback;
   const rows = split ? pickedRows(lines, edits, shownNode) : [];

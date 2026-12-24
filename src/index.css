@@ -113,17 +113,17 @@
 
 /* The reading document: a heading reached from the outline or a permalink stops below the top edge and shows where it landed. */
 /* no margin of its own: html's scroll-padding already stops a jump under the pinned bars. Both together stopped it twice as low
-   (a phone: 266px instead of 129px, under a third of the screen of empty top) — decisions.md §۵۲ */
+   (a phone: 266px instead of 129px, under a third of the screen of empty top) — decisions §۵۲ */
 .doc-anchor { scroll-margin-block-start: 0; }
 /* the outline rail stays in view while the long document scrolls (desktop); on phones it is a menu instead.
    It is a column of its own, closed on the text's side by a hairline (a column rule in print), and when it is longer than the
    window it scrolls INSIDE that column: its bar sits against the rule, on the side facing the text (inline-end: the left in RTL),
    and shows only while the pointer is over the outline. Before, the bar floated with no edge between outline and text and read as
-   the document's own scroll bar (decisions.md §۵۳ ۵) */
+   the document's own scroll bar (decisions §۵۳ ۵) */
 .doc-outline { position: sticky; inset-block-start: calc(var(--sticky-top, 0px) + var(--space-4)); max-block-size: calc(100dvh - var(--sticky-top, 0px) - var(--space-8)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border-inline-end: var(--border-width-thin) solid var(--border-subtle); padding-inline-end: var(--space-2); }
 /* on phones the outline is a menu: it stays under the app bar while a long document scrolls */
 .doc-bar { position: sticky; inset-block-start: var(--sticky-top, 0px); z-index: var(--layer-sticky); padding-block: var(--space-2); background: var(--surface-page); }
-/* the section being read inks its own start rule (decisions.md §۵۲): the page says where she is, beside the bar's line */
+/* the section being read inks its own start rule (decisions §۵۲): the page says where she is, beside the bar's line */
 section[data-reading] { border-inline-start-color: var(--icon-subtle); }
 .doc-bar .mb-menu { max-block-size: calc(100dvh - var(--space-40)); overflow-y: auto; }
 
@@ -171,7 +171,7 @@ html { scroll-padding-block-end: calc(var(--fixed-bottom-inset, 0px) + var(--spa
    (layout.md «چرخش و قد کوتاه»: what orients her stays, only spacing gives way) */
 @media (max-height: 559px) { #main { padding-block-start: var(--inset-md); } }
 
-/* a thought's selection box (decisions.md §۵۴ ۱۵): quiet on a desk until its row is pointed at or focused, or something is ticked;
+/* a thought's selection box (decisions §۵۴ ۱۵): quiet on a desk until its row is pointed at or focused, or something is ticked;
    always there on touch and in forced colours. opacity, not display: it keeps its place, so nothing moves when it appears */
 .think-pick .mb-check { min-inline-size: var(--touch-target-min); justify-content: center; gap: 0; } /* the box stays small; its hit area is a full touch target (44 × 44) */
 .think-pick { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }

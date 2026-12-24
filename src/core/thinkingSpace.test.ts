@@ -88,7 +88,7 @@ test('thoughtToDraft: promotion is explicit and proposed, with stable Thought pr
   const dq = thoughtToDraft(q, 'w', '2026-01-01', 'Decision');
   assert.deepEqual([dq.type, dq.status, dq.nodeId, dq.assumption], ['Decision', 'Proposed', 'offer', undefined]);
   assert.deepEqual([dq.source?.kind, dq.source?.thoughtId, dq.source?.noteId, dq.source?.lineKey, dq.source?.quote], ['note', 'thought-q', 'n1', q.hash, q.text]);
-  // an assumption has one way to «حقیقت»: its review «درست بود» (decisions.md §۵۸); it is never suggested like other thoughts
+  // an assumption has one way to «حقیقت»: its review «درست بود» (decisions §۵۸); it is never suggested like other thoughts
   assert.deepEqual(promotionTypesForThought('assumption'), []);
   assert.throws(() => thoughtToDraft(a, 'w', '2026-01-01', 'Fact'));
 });

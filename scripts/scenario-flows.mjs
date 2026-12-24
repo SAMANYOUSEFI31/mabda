@@ -166,7 +166,7 @@ try {
     await page.getByRole('button', { name: 'باز کردن' }).first().click();
     const sp = page.getByTestId('thinking-space');
     await sp.waitFor();
-    // «به مبنا» + the type: her own act is the confirmation (decisions.md §۶۴), 2 taps
+    // «به مبنا» + the type: her own act is the confirmation (decisions §۶۴), 2 taps
     await sp.locator('li', { hasText: 'قیمت پایهٔ کارگاه' }).getByRole('button', { name: 'به مبنا' }).click();
     await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);

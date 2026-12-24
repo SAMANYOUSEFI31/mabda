@@ -69,7 +69,7 @@ test('two testers: each sees only their own data; ids from someone else answer �
     const a = t.browser(); await a.join((await owner.call('POST', '/owner/people', { name: 'A' })).json.link.split('#join=')[1]);
     const b = t.browser(); await b.join((await owner.call('POST', '/owner/people', { name: 'B' })).json.link.split('#join=')[1]);
 
-    // §۳۷، §۴۸، decisions.md «فضاها و نمودار پایش»: a tester starts with nothing: no space and no sample (a template teaches what the sample did); only the owner builds one
+    // §۳۷، §۴۸، decisions §۶۵ب: a tester starts with nothing: no space and no sample (a template teaches what the sample did); only the owner builds one
     const wa = (await a.call('POST', '/bootstrap', {})).json.workspaces;
     const wb = (await b.call('POST', '/bootstrap', {})).json.workspaces;
     assert.equal(wa.length, 0); assert.equal(wb.length, 0);

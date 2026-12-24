@@ -8,7 +8,7 @@ import type React from 'react';
 import { clampView, zoomRange } from '../../core/canvasLod';
 
 export interface View { x: number; y: number; k: number }
-// zoom range and what each range shows: src/core/canvasLod.ts (`zoomRange`), docs/ux/decisions.md §۵۰
+// zoom range and what each range shows: src/core/canvasLod.ts (`zoomRange`), docs/decisions §۵۰
 const READABLE_K = 0.85;
 const CARD_W = 220;
 

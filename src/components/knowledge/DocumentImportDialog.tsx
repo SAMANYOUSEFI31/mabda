@@ -21,7 +21,7 @@ interface Props {
   onClose: () => void;
   /** the notes are saved: the page reloads what it shows */
   onImported: () => void;
-  /** «دیدن یادداشت‌ها»: the section the notes went to, with them shown (raw material, listed in «فکر» since decisions.md §۸۴) */
+  /** «دیدن یادداشت‌ها»: the section the notes went to, with them shown (raw material, listed in «فکر» since decisions §۸۴) */
   onShowNotes?: (nodeId: string) => void;
   /** the other way in of this dialog (memory of another tool) */
   onSwitch: () => void;

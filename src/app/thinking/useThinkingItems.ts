@@ -26,7 +26,7 @@ export function useThinkingItems(p: AppCoreScope) {
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
-    // her own act on one thought is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
+    // her own act on one thought is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
     toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
   };
@@ -122,7 +122,7 @@ export function useThinkingItems(p: AppCoreScope) {
     patch((d) => ({ ...d, nodes: r.nodes, notes: r.notes, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: `${formatNumber(r.created.length)} بخش ساخته شد؛ یادداشت اصلی همان‌جا ماند.` });
   };
-  // ── an assumption: two states and a three-way review, all in «فکر» (decisions.md §۵۸) ──
+  // ── an assumption: two states and a three-way review, all in «فکر» (decisions §۵۸) ──
   const handleAssumptionWork = async (thoughtId: string, input: { working?: boolean; reviewBy?: string | null }): Promise<boolean> => {
     const r = await attempt(() => dataApi.setAssumptionWork(wid, thoughtId, input));
     if (!r) return false;
@@ -150,7 +150,7 @@ export function useThinkingItems(p: AppCoreScope) {
     return true;
   };
   // due: assumptions to look at again, decisions that ask «نتیجه چه شد؟»
-  // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions.md §۵۸)
+  // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions §۵۸)
   const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
   return { thinking, handleSetAsideThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };

@@ -139,7 +139,7 @@ export function OriginBadge({ value, className }: { value: keyof typeof ORIGIN_M
   return <MabdaLabel entry={ORIGIN_META[value]} className={className} />;
 }
 
-/** an assumption she works on («رویش کار می‌کنم»): it is a thought, never a fact (decisions.md §۵۸). Label + icon, never colour alone. */
+/** an assumption she works on («رویش کار می‌کنم»): it is a thought, never a fact (decisions §۵۸). Label + icon, never colour alone. */
 const WORKING: Entry = { label: 'رویش کار می‌کنم', icon: 'CircleDot', cls: 'bg-surface-sunken text-text-default border-border-default' };
 export function WorkingAssumptionBadge({ thought, className }: { thought: { workingSince?: string }; className?: string }) {
   return thought.workingSince ? <MabdaLabel entry={WORKING} className={className} /> : null;
@@ -152,7 +152,7 @@ const THINKING: Record<'idea' | 'question' | 'assumption' | 'open_decision', Ent
   assumption: { label: 'فرض', icon: 'FlaskConical', cls: 'bg-surface-sunken text-text-default border-border-default' },
   open_decision: { label: 'تصمیم باز', icon: 'Target', cls: 'bg-surface-sunken text-text-default border-border-default' },
 };
-/** a thought with no kind yet (decisions.md §۸۴): it is simply «فکر» */
+/** a thought with no kind yet (decisions §۸۴): it is simply «فکر» */
 const UNTYPED: Entry = { label: 'فکر', icon: 'Pencil', cls: 'bg-surface-sunken text-text-default border-border-default' };
 export function ThinkingBadge({ kind, className }: { kind: keyof typeof THINKING | null; className?: string }) {
   return <MabdaLabel entry={kind ? THINKING[kind] : UNTYPED} className={className} />;

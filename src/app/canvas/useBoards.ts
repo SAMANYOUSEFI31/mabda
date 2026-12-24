@@ -70,7 +70,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
     if (!r) return;
     applyBundle(r);
-    // her own act on one note is the confirmation itself (decisions.md §۶۴); «واگرد» takes it back as if never made
+    // her own act on one note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
     toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
@@ -128,7 +128,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
 
 
   // the status changes on the version she saw: confirming a proposal another tab rewrote meanwhile is a 409, never a silent «yes»
-  // to a text she did not read (the same rule as edit / replace / supersede, decisions.md §۵۳ ۲)
+  // to a text she did not read (the same rule as edit / replace / supersede, decisions §۵۳ ۲)
   // Optimistic (motion.md «علت پیش از نتیجه»: the answer to a press within 100ms): the new status shows on the press, the server's
   // copy replaces it when it arrives, and a failure puts the item back as it was (the error says why, «دوباره» is the same press).
   // On a slow mobile network the press used to show nothing for a whole round trip (236ms at 150ms RTT, audit round 4)
@@ -215,7 +215,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts ?? d.thoughts, relationships: r.relationships, pairJudgments: r.pairJudgments, stale: r.stale }));
     showImpact(r.impact);
     const done = pairs.slice(0, Math.max(undoIds.length, 1));
-    // one side may be an assumption of «فکر» (decisions.md §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود» (always one pair)
+    // one side may be an assumption of «فکر» (decisions §۵۸): kept = «درست بود» (a fact), not kept = «غلط بود» (always one pair)
     const c = done[0];
     const lost = keepId === c.itemA.id ? c.itemB : c.itemA, kept = keepId === c.itemA.id ? c.itemA : c.itemB;
     // two truths: one tap, «واگرد» puts both back and opens the pair again (patterns.md §۴). With an assumption it is the assumption's

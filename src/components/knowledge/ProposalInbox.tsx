@@ -30,7 +30,7 @@ interface Props {
   keepOrder?: boolean;
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
   hints?: Record<string, string>;
-  /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions.md §۳۸) */
+  /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions §۳۸) */
   nested?: boolean;
   /** inside a group that already names it with its full count and its line (Home's «منتظر تو», §۸۳): no head of its own */
   bare?: boolean;
@@ -129,7 +129,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   {ctx.sameTitle && (
                     <p className="body-sm text-text-subtle">با همین عنوان این را هم داری: <span className="text-text-default">{ctx.sameTitle.content.length > 140 ? `${ctx.sameTitle.content.slice(0, 140)}…` : ctx.sameTitle.content}</span></p>
                   )}
-                  {/* what approving it would contradict, by the rule's own evidence, where she decides (decisions.md §۷۱) */}
+                  {/* what approving it would contradict, by the rule's own evidence, where she decides (decisions §۷۱) */}
                   {proposalConflicts(o, conflicts ?? []).map(({ other, reason }) => (
                     <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
                   ))}

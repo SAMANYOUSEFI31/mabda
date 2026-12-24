@@ -187,7 +187,7 @@ export const ROUND3: ConflictCase[] = [
   [['وام', 'وام نمی‌گیرم'], ['وام', 'وام می‌گیرم'], true, 'یک جمله، دو قطب (کنترل)'],
   // after the title rule, to break it (1405/09/12)
   [['مرز قیمت‌گذاری', 'تخفیف نداریم', 'Constraint'], ['کمپین پاییز', '۵۰٪ تخفیف داریم'], true, 'نام خط قرمز قید آن نیست؛ جایش در درخت است'],
-  // decisions.md §۷۵: the title is a name; a scope is written («در رمضان:»، a heading) or set by structure (section + «همین بخش»)
+  // decisions §۷۵: the title is a name; a scope is written («در رمضان:»، a heading) or set by structure (section + «همین بخش»)
   [['رمضان', 'قهوه نمی‌خورم', 'Constraint'], ['صبحانه', 'قهوه می‌خورم'], true, 'عنوان نام است، نه دامنه'],
   [['رمضان', 'در رمضان:\nقهوه نمی‌خورم', 'Constraint'], ['صبحانه', 'قهوه می‌خورم'], false, 'دامنهٔ نوشته‌شده در متن'],
   [['تخفیف', 'تخفیف نداریم', 'Constraint'], ['کمپین', '۰٪ تخفیف داریم'], false, 'صفر درصد یعنی بی‌تخفیف'],

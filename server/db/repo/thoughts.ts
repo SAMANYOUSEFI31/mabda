@@ -452,7 +452,7 @@ export const thoughtsMethods = {
     };
   },
 
-  /** `byHand`: the truth she made from this very thought with «به حقیقت» (createObject, decisions.md §۶۴) — Confirmed is right there */
+  /** `byHand`: the truth she made from this very thought with «به حقیقت» (createObject, decisions §۶۴) — Confirmed is right there */
   resolveThought(this: Repo, s: Scope, id: string, resolution: { objectId?: string; nodeId?: string; byHand?: boolean }): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
@@ -553,7 +553,7 @@ export const thoughtsMethods = {
   },
 
   /**
-   * An assumption's state (docs/ux/decisions.md §۵۸): `working: true` = «رویش کار می‌کنم» (with an optional review date),
+   * An assumption's state (docs/decisions §۵۸): `working: true` = «رویش کار می‌کنم» (with an optional review date),
    * `working: false` = back to a raw assumption (an undo, or she stopped working on it); `reviewBy` alone moves the date.
    * Never on another kind, never on a closed thought.
    */
@@ -583,7 +583,7 @@ export const thoughtsMethods = {
   },
 
   /**
-   * The review of an assumption, three ways, none of them automatic (docs/ux/decisions.md §۵۸):
+   * The review of an assumption, three ways, none of them automatic (docs/decisions §۵۸):
    *   • 'right'  «درست بود»: it becomes a fact in «حقیقت» (Confirmed: she just said so), in the same section, with her optional
    *              evidence or note under the text; the fact keeps «از فرض آمد» (source.thoughtId) and the thought is resolved to it
    *   • 'wrong'  «غلط بود»: closed and kept in history (refuted_at), with her optional note

@@ -33,7 +33,7 @@ export function applyDemo(repo: Repo, userId: string, now: Date): Workspace {
     for (const r of data.relationships) repo.importRelationship(s, r);
     for (const c of data.changes) repo.importChange(s, c);
     for (const n of data.notes) repo.importNote(s, n);
-    // an assumption she works on is a thought of «فکر» (decisions.md §۵۸), never an object
+    // an assumption she works on is a thought of «فکر» (decisions §۵۸), never an object
     for (const a of data.assumptions) {
       if (a.id) { repo.insertThought(s, { id: a.id, nodeId: a.nodeId, kind: 'assumption', text: a.text, at: a.createdAt, working: true, ...(a.reviewBy ? { reviewBy: a.reviewBy } : {}) }); continue; }
       const line = repo.listThoughts(s).find((t) => t.sourceNoteId === a.noteId && t.kind === 'assumption' && t.text === a.text);

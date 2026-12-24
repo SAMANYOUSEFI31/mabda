@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «Does each number and label keep its promise?» (2026-12-01, docs/ux/roots.md ر۷–ر۱۲), on a REAL server in invite mode + temp
+ * «Does each number and label keep its promise?» (2026-12-01, docs/decisions/roots.md ر۷–ر۱۲), on a REAL server in invite mode + temp
  * SQLite, 390 and 1280, light and dark:
  *   • a section's own «N فکر باز» counts the section ALONE (its open sub-section has its own row right below): no number counted twice
  *     on one screen; tapping it opens «فکر» on «فقط …» with exactly that many;

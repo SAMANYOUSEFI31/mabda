@@ -39,7 +39,7 @@ test('8000 items cluster fast and every item is in exactly one cluster', () => {
   assert.equal(new Set(cl.flatMap((c) => c.ids)).size, 8000);
 });
 
-// ── semantic zoom (docs/ux/decisions.md §۵۰) ──
+// ── semantic zoom (docs/decisions §۵۰) ──
 import { clampView, FAR_MIN_K, FIRST_VIEW_K, MID_MARKS_FROM, MIN_SCREEN_TEXT, midLayout, readablePx, readableScale, ZOOM_MAX, zoomRange } from './canvasLod.ts';
 
 test('text inside the stage never reads under the floor on screen, and is never shrunk under its natural size', () => {

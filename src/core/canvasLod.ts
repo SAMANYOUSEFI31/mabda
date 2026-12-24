@@ -1,5 +1,5 @@
 /**
- * Semantic zoom of the canvas (docs/ux/decisions.md §۵۰). Every range is defined by what can be READ on screen, in CSS pixels, so the
+ * Semantic zoom of the canvas (docs/decisions §۵۰). Every range is defined by what can be READ on screen, in CSS pixels, so the
  * same rule holds on every device; only the stage size (fit-all, the card's share of the width) differs between devices.
  *   far  — a card is too narrow on screen for a title (< ~100px): the overview draws one summary per row, the free canvas the section
  *          frames with their names; cards are shapes (and, with many in view, a cluster with a count)

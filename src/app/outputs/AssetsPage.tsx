@@ -7,7 +7,7 @@
  * «خروجی‌ها»: using the truth elsewhere and staying in step with it — the last loop of the cycle (docs/product-scope.md).
  * What she sent to another tool (a request, a pack), the text she brought back, which truths it rests on, and whether it is still
  * up to date. The production workshop (workstreams, specs, the library, generation) is no longer reachable from here; its code and
- * data stay (docs/later.md «نامزدهای محصول خانواده»), and its gap engine still says what each output needs and lacks.
+ * data stay (docs/decisions/later.md «نامزدهای محصول خانواده»), and its gap engine still says what each output needs and lacks.
  */
 
 import { useMemo, useState } from 'react';
@@ -105,7 +105,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   return (
     <div className="mb-page-frame space-y-stack-lg">
       {/* the loop's two halves live here: send (the request) and bring back (the answer); the answer's way in sat under «⋯» and
-          could not be found (decisions.md §۴۹), so both are visible, with their words, at every width (PageHead) */}
+          could not be found (decisions §۴۹), so both are visible, with their words, at every width (PageHead) */}
       <PageHead
         title="خروجی‌ها" context={currentWorkspace.name}
         info={{ term: 'خروجی‌ها', text: 'هرچه از مبنایت ساختی این‌جا می‌ماند؛ اگر موردی که در آن هست عوض شود، خبرت می‌کند.' }}
@@ -160,7 +160,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
 
 /**
  * Mabda's own generation (managed AI, frozen behind MABDA_MANAGED_AI, off by default): its entry stays exactly as it was so the
- * frozen path keeps working, and it neither grows nor shows when the flag is off (docs/product-scope.md, docs/later.md).
+ * frozen path keeps working, and it neither grows nor shows when the flag is off (docs/product-scope.md, docs/decisions/later.md).
  */
 function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedSpecId, setActiveTab }: Pick<AssetsPageProps, 'specs' | 'openSpecEditor' | 'setIsSpecLibraryOpen' | 'setSelectedSpecId' | 'setActiveTab'>) {
   return (

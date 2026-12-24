@@ -41,7 +41,7 @@ export function registerContradictionsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const b = body(req);
     const aId = String(b.aId ?? ''), bId = String(b.bId ?? '');
-    // one side may be a working assumption of «فکر» (decisions.md §۵۸): it is seen by the engines as a flagged Fact, and resolved as a thought
+    // one side may be a working assumption of «فکر» (decisions §۵۸): it is seen by the engines as a flagged Fact, and resolved as a thought
     const engine = repo.engineObjects(s);
     const find = (id: string) => repo.getObject(s, id) ?? engine.find((x) => x.id === id && x.assumption);
     const a = find(aId), o = find(bId);

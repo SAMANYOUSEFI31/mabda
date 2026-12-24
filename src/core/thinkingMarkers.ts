@@ -80,7 +80,7 @@ const KIND_OF = (raw: string): ThinkingKind | null => {
   if (w === 'ایده' || w === 'idea') return 'idea';
   if (w === 'سؤال' || w === 'سوال' || w === 'question') return 'question';
   if (w === 'فرض' || w === 'assumption') return 'assumption';
-  // «[فکر]»: a thought she has not given a kind (decisions.md §۸۴): free writing is a thought, its kind is optional
+  // «[فکر]»: a thought she has not given a kind (decisions §۸۴): free writing is a thought, its kind is optional
   if (w === 'فکر' || w === 'thought') return null;
   return 'open_decision';
 };
@@ -188,7 +188,7 @@ export const canSplit = (content: string) => headingSections(content).length >= 
 
 /** the marker written for each kind (Persian; the parser reads Latin too) */
 export const MARKER_OF: Record<ThinkingKind, string> = { idea: '[ایده]', question: '[سؤال]', assumption: '[فرض]', open_decision: '[تصمیم باز]' };
-/** the marker of a thought, also one with no kind yet: «[فکر]» (decisions.md §۸۴) */
+/** the marker of a thought, also one with no kind yet: «[فکر]» (decisions §۸۴) */
 export const markerOf = (kind: ThinkingKind | null): string => (kind ? MARKER_OF[kind] : '[فکر]');
 
 /**
@@ -196,7 +196,7 @@ export const markerOf = (kind: ThinkingKind | null): string => (kind ? MARKER_OF
  * Only that line changes; its bullet / number, its text and every other line stay exactly as written. A line that is already
  * recognised as that kind (explicitly, or as a question by its «؟») is left as is. Pure.
  */
-/** `'untyped'`: a thought with no kind yet («[فکر]», decisions.md §۸۴), unlike `null`, which takes the marker off */
+/** `'untyped'`: a thought with no kind yet («[فکر]», decisions §۸۴), unlike `null`, which takes the marker off */
 export function markLine(content: string, line: number, kind: ThinkingKind | null | 'untyped'): string {
   const lines = content.split('\n');
   const raw = lines[line];

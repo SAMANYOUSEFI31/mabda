@@ -1,5 +1,5 @@
 /**
- * «افزودن» (patterns.md §۳, docs/ux/decisions.md §۲): two kinds of entry, one dialog per kind.
+ * «افزودن» (patterns.md §۳, docs/decisions §۲): two kinds of entry, one dialog per kind.
  * - the GLOBAL entry (header button, phone tab, `N`, palette) asks «what?»: the dialog opens on «فکر» with the switch فکر · حقیقت · فایل;
  * - a SCOPED entry (a section's «+ حقیقت», the thinking page's «+ فکر», «افزودن فایل» in a section menu) already knows what and where:
  *   its dialog is locked to that kind (no switch) and opens on that place (still changeable).
