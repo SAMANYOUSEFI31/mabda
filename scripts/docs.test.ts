@@ -45,6 +45,7 @@ test('a current doc names only files and commands that exist', () => {
   const scripts = JSON.parse(read('package.json')).scripts;
   const gone = current.flatMap((f) => [
     ...[...read(f).matchAll(/(?<![\w./-])(?:src|server|scripts|bench|docs)\/[\w./-]+\.(?:tsx?|mjs|json|css|md|py)\b/g)].map((m) => m[0]).filter((p) => !existsSync(p)),
+    ...[...read(f).matchAll(/`(\.\.?\/[\w./-]+\.md)`/g)].map((m) => normalize(join(dirname(f), m[1]))).filter((p) => !existsSync(p)),
     ...[...read(f).matchAll(/bun run ([\w:-]+)/g)].map((m) => m[1]).filter((s) => !scripts[s]).map((s) => `bun run ${s}`),
   ].map((p) => `${f} → ${p}`));
   assert.deepEqual(gone, []);
