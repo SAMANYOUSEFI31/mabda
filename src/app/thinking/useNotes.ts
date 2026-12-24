@@ -51,7 +51,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   /** a thought that continues others (an answer to a request made from them): derived, the sources stay as they are. Quiet: the caller confirms */
-  const handleDeriveFrom = async (parentIds: string[], nodeId: string, kind: import('../../types').ThoughtKind, text: string): Promise<boolean> => {
+  const handleDeriveFrom = async (parentIds: string[], nodeId: string, kind: import('../../types').ThoughtKind | null, text: string): Promise<boolean> => {
     if (!text.trim() || !parentIds.length) return false;
     const r = await attempt(() => dataApi.deriveThought(wid, { parentIds, nodeId, kind, text: text.trim() }));
     if (!r) return false;

@@ -17,20 +17,20 @@ test('rawImportTitle reads the first real line without markers or markdown prefi
   assert.equal(rawImportTitle('   '), 'متن چسبانده‌شده');
 });
 
-test('normalizeParsedBlocks gives paragraph blocks an explicit guessed idea kind', () => {
+test('normalizeParsedBlocks: an untyped paragraph is a thought with no kind, never a guessed «ایده» (§۸۴)', () => {
   const [a, b] = normalizeParsedBlocks([blk({ id: 'p0', kind: 'paragraph' }), blk({ id: 'b1', kind: 'decision' })]);
-  assert.equal(a.kind, 'idea');
-  assert.equal(a.kindGuessed, true);
+  assert.equal(a.kind, 'thought');
+  assert.ok(!a.kindGuessed);
   assert.equal(b.kind, 'decision');
 });
 
-test('mergeImportBlocks preserves a shared kind (e.g. asset or fact) instead of forcing idea', () => {
+test('mergeImportBlocks preserves a shared kind (e.g. asset or fact) instead of forcing a kind', () => {
   const assets = mergeImportBlocks([blk({ id: 'a1', kind: 'asset', title: 'خروجی اول' }), blk({ id: 'a2', kind: 'asset' })], 'بخش یک\n\nبخش دو', 'headings');
   assert.equal(assets.kind, 'asset');
   assert.equal(assets.title, 'خروجی اول');
 
   const mixed = mergeImportBlocks([blk({ id: 'f1', kind: 'fact' }), blk({ id: 'q1', kind: 'question' })], '<!-- mabda-pack:p1 -->\nمتن کامل', 'structure');
-  assert.equal(mixed.kind, 'idea');
+  assert.equal(mixed.kind, 'thought'); // mixed kinds: a thought with no kind, not a claim
   assert.equal(mixed.kindGuessed, true);
   assert.equal(mixed.markdown, 'متن کامل');
 });
