@@ -1,0 +1,112 @@
+# نقشهٔ سندها
+
+از این‌جا شروع کن: پرسشت را پیدا کن، همان یک سند را بخوان. هر سند یک وضعیت دارد:
+
+- **جاری:** می‌گوید امروز چه هست یا چه قاعده‌ای برقرار است. PRی که آن را نادرست می‌کند، در همان PR درستش می‌کند.
+- **دفتر:** ردیف‌های تاریخ‌دار. ردیف تازه افزوده می‌شود؛ ردیف قدیم پاک نمی‌شود، «عوض شد، ببین §…» می‌گیرد.
+- **سابقه:** کار تمام‌شده یا نقشهٔ اجراشده. دلیل قدیم را نگه می‌دارد، وضع امروز را نمی‌گوید و به‌روز نمی‌شود.
+
+`scripts/docs.test.ts` در CI نگه می‌دارد: هر سند در این جدول هست، هر پیوند و هر مسیر فایل درست است، هر `§` در دفتر تصمیم وجود دارد، نام مقصدهای اصلی با خود برنامه یکی است، و هر رویداد آزمون در سندش آمده. معنای جمله‌ها را هیچ آزمونی نمی‌سنجد؛ آن با نویسنده و بازبین همان PR است.
+
+## چه عوض شد، کدام سند؟
+
+| در این PR عوض شد | این سند هم عوض می‌شود |
+| --- | --- |
+| تصمیمی با بیش از یک راه، یا تصمیم صاحب محصول | ردیف یا § تازه در `ux/decisions.md`؛ اگر چیزی پارک یا رد شد `later.md` |
+| نام، واژه یا برچسب رابط | `design-system/content.md` و هر سند جاری که نام قدیم را دارد (`grep`) |
+| مقصد، منو یا میان‌بر | `design-system/navigation.md` |
+| جزء، الگو، آیکن، رنگ یا حرکت | سند همان موضوع در `design-system/` |
+| جدول، ستون، نوع یا رابطهٔ داده | `spine.md` و `architecture.md` |
+| حدس، هشدار یا موتور | `engines.md` |
+| بایگانی و حذف | `removal.md` |
+| متغیر محیطی، ورود، پشتیبان یا استقرار | `deploy.md` و `.env.example` |
+| رویداد یا شاخص آزمون | `test-data.md` |
+
+**پیش از هر PR سه گام:**
+
+1. نام، عدد یا قاعده‌ای را که عوض کردی در سندها `grep` کن (`git grep -n 'واژه یا ثابت' -- '*.md'`) و هر سند جاریِ نادرست را درست کن.
+2. اگر سند چیزی را تکرار کرده که کد خودش می‌گوید (عدد، فرمول، فهرست)، تکرار را بردار و به نام ثابت در کد ارجاع بده.
+3. در متن PR بنویس کدام سند عوض شد، یا چرا هیچ‌کدام.
+
+رفع باگی که رفتار نوشته‌شده را عوض نمی‌کند سند نمی‌خواهد.
+
+## قاعده و محصول
+
+| سند | پرسشی که جواب می‌دهد | وضعیت |
+| --- | --- | --- |
+| [rules.md](rules.md) | قاعده‌های ثابت چیست و کدام مقدم است؟ | جاری |
+| [product-scope.md](product-scope.md) | آیا این قابلیت در محصول جا دارد؟ | جاری |
+| [ux/audience.md](ux/audience.md) | محصول برای کیست؟ | جاری |
+| [ux/identity.md](ux/identity.md) | هویت مبدأ چیست؟ | جاری |
+| [design-principles.md](design-principles.md) | هر تغییر رابط چه استانداردی دارد؟ | جاری |
+| [ux/decisions.md](ux/decisions.md) | چه تصمیمی گرفته شد، چرا، و چه رد شد؟ | دفتر |
+| [later.md](later.md) | چه چیزی پارک، باز یا رد شده است؟ | دفتر |
+| [ux/taste-review.md](ux/taste-review.md) | کدام انتخاب‌ها سلیقه‌ای‌اند و منتظر صاحب محصول؟ | دفتر |
+| [ux/roots.md](ux/roots.md) | ریشهٔ ایرادهای گذشته چه بود و چطور وارسی می‌شود؟ | دفتر |
+
+## ساخت و کد
+
+| سند | پرسشی که جواب می‌دهد | وضعیت |
+| --- | --- | --- |
+| [architecture.md](architecture.md) | هر چیز چه جنسی است و کجای کد؟ | جاری |
+| [spine.md](spine.md) | مفهوم‌های مدل داده و ناورداهایشان چیست؟ | جاری |
+| [engines.md](engines.md) | هر موتور و حدس چه ادعایی حق دارد؟ | جاری |
+| [removal.md](removal.md) | بایگانی و حذف چه می‌کنند؟ | جاری |
+| [ai-architecture.md](ai-architecture.md) | کد AI، بسته‌ها و درخواست کجاست؟ | جاری |
+| [intelligence-providers.md](intelligence-providers.md) | قالب درخواست و پاسخ لیارا چیست؟ | جاری |
+| [canvas-design.md](canvas-design.md) | بوم چه اصل‌هایی دارد؟ | جاری |
+
+## رابط
+
+| سند | پرسشی که جواب می‌دهد | وضعیت |
+| --- | --- | --- |
+| [design-system/README.md](design-system/README.md) | هر جزء، توکن، متن و الگو چطور است؟ (فهرست فایل‌های پوشه همان‌جا) | جاری |
+| [ux/meaning-map.md](ux/meaning-map.md) | هر نشانهٔ دیداری چه معنایی دارد؟ | جاری |
+| [ux/interaction-grammar.md](ux/interaction-grammar.md) | افزودن، ویرایش، تأیید و حذف چه گرامری دارند؟ | جاری |
+| [screens/states.md](screens/states.md) | پنج حالت هر نما چیست؟ | جاری |
+| [screens/README.md](screens/README.md) | تصویرها کجا هستند؟ | جاری |
+
+## اجرا و آزمون
+
+| سند | پرسشی که جواب می‌دهد | وضعیت |
+| --- | --- | --- |
+| [deploy.md](deploy.md) | چطور مستقر، پشتیبان‌گیری و بازیابی کنم؟ | جاری |
+| [test-data.md](test-data.md) | از آزمون کاربران چه ثبت می‌شود؟ | جاری |
+| [beta-manual-tests.md](beta-manual-tests.md) | چه چیزی را باید روی دستگاه واقعی آزمود؟ | جاری |
+| [case-study.md](case-study.md) | فضای نمونهٔ قهوه چه دارد؟ | جاری |
+| [life-sample.md](life-sample.md) | نمونهٔ «زندگی من» چطور ساخته می‌شود؟ | جاری |
+
+## دانش قابل‌حمل
+
+| سند | پرسشی که جواب می‌دهد | وضعیت |
+| --- | --- | --- |
+| [knowledge/README.md](knowledge/README.md) | از ساخت مبدأ چه یاد گرفتیم؟ (`universal/` برای هر پروژه) | جاری |
+| [knowledge/universal/principles.md](knowledge/universal/principles.md) | اصل‌ها | جاری |
+| [knowledge/universal/patterns.md](knowledge/universal/patterns.md) | الگو و ضدالگو | جاری |
+| [knowledge/universal/checklists.md](knowledge/universal/checklists.md) | دروازه‌های ۰ تا ۱۰ هر حدس و چک‌لیست‌های دیگر | جاری |
+| [knowledge/universal/playbooks.md](knowledge/universal/playbooks.md) | دستورالعمل گام‌به‌گام | جاری |
+| [knowledge/universal/templates.md](knowledge/universal/templates.md) | قالب سندها | جاری |
+| [knowledge/universal/field-kit.md](knowledge/universal/field-kit.md) | جعبهٔ آزمون میدانی | جاری |
+| [knowledge/universal/project-starter.md](knowledge/universal/project-starter.md) | شروع پروژهٔ تازه | جاری |
+| [knowledge/mabda/lessons.md](knowledge/mabda/lessons.md) | درس‌ها با شاهد، تا #185 | سابقه |
+| [knowledge/mabda/timeline.md](knowledge/mabda/timeline.md) | هشت دورهٔ ساخت، تا #185 | سابقه |
+| [knowledge/mabda/decision-index.md](knowledge/mabda/decision-index.md) | تصمیم‌ها بر اساس جنبه، تا #185 | سابقه |
+| [knowledge/mabda/inventory.md](knowledge/mabda/inventory.md) | شاخه‌ها و PRها در ۲۰۲۶-۱۲-۰۲ | سابقه |
+| [knowledge/mabda/branches-removed.md](knowledge/mabda/branches-removed.md) | شاخه‌های پاک‌شده و راه برگرداندنشان | سابقه |
+
+## سابقه
+
+| سند | چه بود | وضعیت |
+| --- | --- | --- |
+| [PRD.md](PRD.md) | PRD پایهٔ MVP؛ گروه هدف عرضه هنوز از این‌جا خوانده می‌شود (`rules.md` ق۴) | سابقه |
+| [decisions-v3.1.md](decisions-v3.1.md) | تصمیم‌های v3.1 | سابقه |
+| [ui-audit.md](ui-audit.md) | راه‌های سنجیدهٔ رابط تا ۱۴۰۵/۰۹/۱۳؛ جایش را `ux/decisions.md` گرفت | سابقه |
+| [flows.md](flows.md) | نقشهٔ جریان‌ها پیش و پس از تغییر آبان | سابقه |
+| [jtbd.md](jtbd.md) | کارهای کاربر و وضعیتشان در آبان | سابقه |
+| [product-inspiration.md](product-inspiration.md) | پژوهش محصول‌های دیگر | سابقه |
+| [ux/brief.md](ux/brief.md) | دستور کار مرحلهٔ طراحی | سابقه |
+| [ux/identity-brief.md](ux/identity-brief.md) | ورودی کار هویت | سابقه |
+| [ux/audit-goals.md](ux/audit-goals.md) | ممیزی هدف‌محور ۱۴۰۵/۰۸/۲۹ | سابقه |
+| [ux/review-inbox.md](ux/review-inbox.md) | نقدهای طراحی ۱۴۰۵/۰۸/۲۵ | سابقه |
+| [ux/research/headers-trees-persian-type.md](ux/research/headers-trees-persian-type.md) | پژوهش سربرگ، درخت و تایپ فارسی | سابقه |
+| [ux/research/typing-commands.md](ux/research/typing-commands.md) | پژوهش دستورهای نوشتاری | سابقه |
