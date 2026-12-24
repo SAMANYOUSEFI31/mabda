@@ -166,9 +166,11 @@ export function List({ children, label, className }: { children: ReactNode; labe
 export interface ListItemProps {
   title: ReactNode; description?: ReactNode; leading?: ReactNode; trailing?: ReactNode; chevron?: boolean;
   href?: string; onClick?: () => void; selected?: boolean; disabled?: boolean; className?: string;
+  /** a row that opens what it names in place (a disclosure): aria-expanded, and the chevron points down when open */
+  expanded?: boolean; controls?: string;
 }
 
-export function ListItem({ leading, title, description, trailing, chevron = false, href, onClick, selected, disabled = false, className }: ListItemProps) {
+export function ListItem({ leading, title, description, trailing, chevron = false, href, onClick, selected, disabled = false, className, expanded, controls }: ListItemProps) {
   const inner = (
     <>
       {leading && <span className="mb-li__lead">{leading}</span>}
@@ -177,12 +179,12 @@ export function ListItem({ leading, title, description, trailing, chevron = fals
         {description && <span className="mb-li__desc body-sm">{description}</span>}
       </span>
       {trailing && <span className="mb-li__trail">{trailing}</span>}
-      {chevron && <Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" />}
+      {expanded !== undefined ? <Icon name={expanded ? 'ChevronUp' : 'ChevronDown'} size="md" className="mb-li__chev" /> : chevron && <Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" />}
     </>
   );
   let row: ReactNode;
   if (href && !disabled) row = <a href={href} className="mb-li__row" aria-current={selected ? 'page' : undefined}>{inner}</a>;
-  else if (onClick) row = <button type="button" className="mb-li__row" disabled={disabled} aria-current={selected ? 'true' : undefined} onClick={onClick}>{inner}</button>;
+  else if (onClick) row = <button type="button" className="mb-li__row" disabled={disabled} aria-current={selected ? 'true' : undefined} aria-expanded={expanded} aria-controls={controls} onClick={onClick}>{inner}</button>;
   else row = <div className="mb-li__row">{inner}</div>;
   return <li className={cx('mb-li', (href || onClick) && 'is-interactive', selected && 'is-selected', disabled && 'is-disabled', className)}>{row}</li>;
 }

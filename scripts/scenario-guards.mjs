@@ -639,10 +639,18 @@ try {
   {
     const { ctx, page } = await open(1280); await sample(page);
     await nav(page, 'خانه'); // §۸۳: suggestions are decided on Home
-    // one group of «منتظر تو» is open at a time (§۸۳): open the suggestions
-    await page.locator('[data-testid=waiting-group-proposals]').first().click({ timeout: 1500 }).catch(() => {});
-    // and all of them: with the first few shown, the next one takes the place of the one that leaves and the count would not move
-    await page.locator('#waiting-body > div > button', { hasText: 'مورد دیگر' }).first().click({ timeout: 1500 }).catch(() => {});
+    // «منتظر تو» (§۸۶): nothing is open until she picks a group; it opens in place under its row, and the rows after it follow it
+    await guard('[1280] «منتظر تو»: no group open on arrival; a row opens its group in place and the next row comes right after it', async () => {
+      assert.equal(await page.locator('[data-testid=waiting-body]').count(), 0, 'a group was open before she chose one');
+      const row = page.locator('button[aria-controls=waiting-body-proposals]');
+      await row.click();
+      assert.equal(await row.getAttribute('aria-expanded'), 'true');
+      const order = await page.evaluate(() => { const body = document.getElementById('waiting-body-proposals'); const next = body?.nextElementSibling?.querySelector('button[aria-controls]'); return !!body && (!body.nextElementSibling || !!next); });
+      assert.ok(order, 'the row after the open group does not follow its last card');
+    });
+    // all of the suggestions: with the first few shown, the next one takes the place of the one that leaves and the count would not move
+    if ((await page.locator('button[aria-controls=waiting-body-proposals]').getAttribute('aria-expanded')) !== 'true') await page.locator('button[aria-controls=waiting-body-proposals]').click();
+    await page.locator('[data-testid=waiting-body] button', { hasText: 'مورد دیگر' }).first().click({ timeout: 1500 }).catch(() => {});
     await guard('[1280] «تأیید» shows on the press; when the server refuses, the item is back and the reason is shown', async () => {
       const approve = page.locator('main button', { hasText: /^تأیید$/ });
       const before = await approve.count();

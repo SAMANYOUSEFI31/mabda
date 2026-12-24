@@ -205,11 +205,9 @@ test('«منتظر تو» opens one group: the one she was sent to when it has i
   const { openGroupOf } = await import('./homeActions');
   const z = { contradictions: 0, due: 0, drafts: 0, proposals: 0, reviews: 0 };
   assert.equal(openGroupOf(z), undefined);
-  assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }), 'reviews');
-  assert.equal(openGroupOf({ ...z, proposals: 9 }), 'proposals');
+  assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }), undefined, 'nothing open until she picks (§۸۶)');
   assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }, 'proposals'), 'proposals');
-  assert.equal(openGroupOf({ ...z, proposals: 9 }, 'reviews'), 'proposals', 'an empty group asked for opens the first that has items');
-  assert.equal(openGroupOf({ ...z, contradictions: 1, proposals: 9 }), 'contradictions');
+  assert.equal(openGroupOf({ ...z, proposals: 9 }, 'reviews'), undefined, 'an empty group asked for opens nothing');
 });
 
 test('the groups of «منتظر تو» follow the same consequence scores as the rest of Home (one order, §۸۳)', async () => {

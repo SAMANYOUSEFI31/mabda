@@ -61,10 +61,11 @@ export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
 export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
-/** the group open when she arrives: the one she was sent to if it has anything, else the first that has anything */
+/** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶) */
+export const WAITING_GROUP_WHY: Record<WaitingGroup, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', reviews: 'چیزی که به آن تکیه دارند عوض شده.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.' };
+/** the group open when she arrives (decisions §۸۶): none, unless she was sent to one that has anything */
 export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
-  if (asked && counts[asked] > 0) return asked;
-  return WAITING_GROUPS.find((g) => counts[g] > 0);
+  return asked && counts[asked] > 0 ? asked : undefined;
 }
 const RECENT_DAYS = 30;
 const q = (t: string) => `«${t}»`;
