@@ -27,6 +27,7 @@ import type { NotePayload } from '../../core/thoughtBatch';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { NO_ROW_EDITS, ThoughtBatchRows, pickedRows } from './ThoughtBatchRows';
 import type { ThoughtRowEdits } from './ThoughtBatchRows';
+import { kindWord } from '../../core/kinds';
 
 interface Props {
   open: boolean;
@@ -219,7 +220,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             {truthTyped && onWriteAsTruth && (
               <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="typed-truth-note">
                 <span>«{truthTyped.word}» برای مبناست، نه فکر.</span>
-                <Button type="button" size="sm" variant="secondary" onClick={() => onWriteAsTruth(text)}>افزودن به‌عنوان {TYPE_CHIP_FA[truthTyped.label.kind]}</Button>
+                <Button type="button" size="sm" variant="secondary" onClick={() => onWriteAsTruth(text)}>افزودن به‌عنوان {kindWord(truthTyped.label.kind)}</Button>
               </p>
             )}
           </div>

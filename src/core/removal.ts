@@ -14,6 +14,7 @@ import { effectiveFor, inForce } from './effectiveContext';
 import { canDelete, defaultTransferTarget, flatten, subtreeIds , labelOf } from './nodeTree';
 import type { NodeContent } from './nodeTree';
 import { isActiveContext } from './contextStatus';
+import { kindWord } from './kinds';
 
 export type RemovalMode = 'move' | 'archive';
 
@@ -38,7 +39,6 @@ export interface NodeRemovalPlan {
   effect: RemovalEffect;
 }
 
-const TYPE_WORD = { Constraint: 'خط قرمز', Decision: 'تصمیم', Fact: 'واقعیت' } as const;
 const isLive = (o: ContextObject) => isActiveContext(o) && !o.sample;
 
 export function nodeRemovalPlan(input: {
@@ -105,8 +105,8 @@ export function nodeRemovalPlan(input: {
   }
   const lost = [...lostBy.values()], gained = [...gainBy.values()];
   const said: Said[] = [
-    ...lost.map((l): Said => [`${TYPE_WORD[l.object.type]} «${l.object.title}» دیگر به `, { names: l.nodes }, ` نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`]),
-    ...gained.map((g): Said => [`${TYPE_WORD[g.object.type]} «${g.object.title}» حالا به `, { names: g.nodes }, ' هم می‌رسد.']),
+    ...lost.map((l): Said => [`${kindWord(l.object.type)} «${l.object.title}» دیگر به `, { names: l.nodes }, ` نمی‌رسد${mode === 'archive' && inBranch.has(l.object.nodeId) ? ' (بایگانی می‌شود)' : ''}.`]),
+    ...gained.map((g): Said => [`${kindWord(g.object.type)} «${g.object.title}» حالا به `, { names: g.nodes }, ' هم می‌رسد.']),
   ];
   const sentences = said.map(saidText);
   return {

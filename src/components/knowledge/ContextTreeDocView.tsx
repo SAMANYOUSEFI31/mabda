@@ -21,11 +21,12 @@ import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
-import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TYPE_META, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
+import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TypeBadge, formatNumber, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
+import { kindWord } from '../../core/kinds';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
  *  sub-tree (a closed «زیربخش‌ها» card) — docs/ux/roots.md ر۷ */
@@ -148,7 +149,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           {/* its lines as written (a multi-line truth was run into one paragraph); a table or a list from an answer, as one */}
           {hasMarkdown(obj.content) ? <Markdown>{obj.content}</Markdown> : <p className="body-reading whitespace-pre-line text-pretty text-text-default">{obj.content}</p>}
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{TYPE_META[obj.type].label}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{kindWord(obj.type)}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
         </Card>
       </MarginItem>
     );

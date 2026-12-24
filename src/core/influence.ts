@@ -13,6 +13,7 @@ import { effectiveFor, inForce, isExpired, reachOf } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
 import { isActiveContext } from './contextStatus';
+import { kindIndefinite } from './kinds';
 
 export interface ExceptionLink { by: ContextObject; target: ContextObject; /** this object is the one that sets aside (`overrides`) or the one set aside (`overridden`) */ role: 'overrides' | 'overridden' }
 
@@ -80,11 +81,10 @@ export function influenceSummary(inf: Influence, fmt: (n: number) => string = St
   return { before, after, sentence };
 }
 
-const KIND_FA = { Fact: 'واقعیتی', Decision: 'تصمیمی', Constraint: 'خط قرمزی' } as const;
 /** ONE plain sentence about an item for the top of the inspector: what it is, where, how far it reaches, and — only when it matters — that it is not final */
 export function aboutSentence(o: Pick<ContextObject, 'type' | 'status' | 'assumption' | 'reach'>, nodeLabel: string, opts: { review?: boolean; expired?: boolean } = {}): string {
   const where = nodeLabel ? ` در «${nodeLabel}»` : '';
-  const base = o.assumption ? `فرضی${where}` : `${KIND_FA[o.type]}${where}`;
+  const base = o.assumption ? `فرضی${where}` : `${kindIndefinite(o.type)}${where}`;
   const reach = o.type === 'Constraint' || (o.type === 'Decision' && reachOf(o) === 'global') ? (reachOf(o) === 'global' ? '؛ همه‌جا به کار می‌رود' : '؛ فقط در همین بخش به کار می‌رود') : '';
   const state = opts.expired ? ' که اعتبارش گذشته' : o.status === 'Proposed' ? ' که هنوز تأیید نشده' : o.status === 'Needs Review' || opts.review ? ' که قدیمی است' : o.assumption ? ' که هنوز واقعیت نیست' : '';
   return `${base}${state}${reach}.`;

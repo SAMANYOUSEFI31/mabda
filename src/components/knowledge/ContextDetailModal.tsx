@@ -50,6 +50,7 @@ import { useContinuous } from '../shared/continuousAdd';
 import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
+import { kindWord } from '../../core/kinds';
 
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
@@ -434,7 +435,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     } finally { setSaving(false); }
   };
   const title_ = isEditing
-    ? `ویرایش ${TYPE_CHIP_FA[type]}`
+    ? `ویرایش ${kindWord(type)}`
     : switchable ? 'افزودن' : addLabel;
   // the main button names what it will do, and only HER choice changes it: the «متن تازه» choice sits right above it from the
   // moment the dialog opens, so typing never renames the button (it did: «ذخیرهٔ تغییرات» turned into «ذخیرهٔ پیش‌نویس» at the
@@ -611,7 +612,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!typeTouched && sign && type !== sign.type && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
             <span>«{sign.word}»؛ {sign.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
-            <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{TYPE_CHIP_FA[sign.type]}</Button>
+            <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{kindWord(sign.type)}</Button>
           </p>
         )}
         {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}

@@ -8,8 +8,8 @@ import type { ContextObject, ContextRelationship, ContextStatus, ContextType, Tr
 import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from './nodeTree';
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
+import { kindWord } from './kinds';
 
-const TYPE_FA: Record<ContextType, string> = { Fact: 'واقعیت', Decision: 'تصمیم', Constraint: 'خط قرمز' };
 const STATUS_FA: Record<ContextStatus, string> = {
   Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
 };
@@ -88,7 +88,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
     const ap = ctx.approvals?.[o.id];
-    out.push(`_${TYPE_FA[o.type]}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
+    out.push(`_${kindWord(o.type)}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }

@@ -6,11 +6,12 @@
 import React from 'react';
 import type { ContextChange } from '../../types';
 import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
-import { Nuqta, PROVENANCE_LABEL, STATUS_META, TYPE_META, formatJalaliDate, formatNumber } from '../../ui';
+import { Nuqta, PROVENANCE_LABEL, STATUS_META, formatJalaliDate, formatNumber } from '../../ui';
 import { VERDICT_FA } from '../../core/metricsText';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import type { NuqtaState } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
+import { kindWord } from '../../core/kinds';
 
 // every field a Change can carry has a name here: a field without one used to print its raw key and value («overrides: ← dm_…»,
 // decisions.md §۴۹). A value is always said in words (a title, a date, a label), never as an id
@@ -27,7 +28,7 @@ interface Lookups { titleOf?: (id: string) => string; nodeLabel?: (id: string) =
 /** a short human value for a non-text field */
 function shown(field: string, v: unknown, l: Lookups): string {
   if (v === null || v === undefined || v === '') return 'خالی';
-  if (field === 'type') return TYPE_META[v as keyof typeof TYPE_META]?.label ?? String(v);
+  if (field === 'type') return kindWord(String(v));
   if (field === 'status') return STATUS_META[v as keyof typeof STATUS_META]?.label ?? String(v);
   if (field === 'nodeId') return l.nodeLabel?.(String(v)) ?? DELETED_SECTION; // a deleted section is named so, never by its id
   const title = (id: string) => `«${l.titleOf?.(id) ?? 'موردی که دیگر نیست'}»`;

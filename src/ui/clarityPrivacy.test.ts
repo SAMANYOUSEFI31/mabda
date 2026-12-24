@@ -28,7 +28,7 @@ const CHECKED: Record<string, string[]> = {
  */
 export const WORD_TABLES: Record<string, string> = {
   MX: 'src/core/metricsText.ts', CADENCE_FA: 'src/core/metricsText.ts', VERDICT_FA: 'src/core/metricsText.ts',
-  THINKING_FA: 'src/core/thinkingMarkers.ts', TYPE_CHIP_FA: 'src/core/knowledgeGuess.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
+  THINKING_FA: 'src/core/thinkingMarkers.ts', KIND_WORD: 'src/core/kinds.ts', KIND_INDEFINITE: 'src/core/kinds.ts', LAYOUT_FA: 'src/core/canvasScene.ts',
   LANE_FA: 'src/core/canvasModel.ts', PURPOSE_LABEL: 'src/core/specs.ts', WAITING_GROUP_FA: 'src/core/homeActions.ts',
   // derived: Object.fromEntries(REQUEST_KINDS → label); REQUEST_KINDS is checked as a table of literal labels below
   KIND_LABEL: 'src/core/aiRequest.ts',
@@ -130,7 +130,8 @@ function shape(expr: string): string | null {
   // word tables and numbers
   const tables = Object.keys(WORD_TABLES).join('|');
   if (tables) out = out.replace(new RegExp(`\\b(${tables})(\\.\\w+|\\[[^\\]]*\\])`, 'g'), '_');
-  out = out.replace(/\b(formatNumber|formatPercentValue)\((?:[^()]|\([^()]*\))*\)/g, '_').replace(/[\w.]+\.length\b/g, '_').replace(/\b\d+\b/g, '_');
+  // kindWord(t) / kindIndefinite(t): a KIND_WORD read, or «مورد» (src/core/kinds.ts)
+  out = out.replace(/\b(formatNumber|formatPercentValue|kindWord|kindIndefinite)\((?:[^()]|\([^()]*\))*\)/g, '_').replace(/[\w.]+\.length\b/g, '_').replace(/\b\d+\b/g, '_');
   return out.replace(/\s+as\s+const\b/g, '').replace(/\s+/g, ' ').trim();
 }
 
