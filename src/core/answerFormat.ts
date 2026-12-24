@@ -3,7 +3,7 @@
  * (answerParser.ts). Three prompts use it: «درخواست برای ابزار دیگر» (aiRequest.ts), the Context pack (contextPack.ts) and the
  * «جمع‌بندی گفتگو» prompt below, which she sends at the END of a chat she had freely in her own tool. Pure and deterministic.
  *
- * The split the template asks for is the split of Mabda itself (docs/ux/decisions.md §۵۸): what was settled goes to «حقیقت»
+ * The split the template asks for is the split of Mabda itself (docs/decisions §۵۸): what was settled goes to «حقیقت»
  * as a suggestion (Decision / Fact / Constraint); what is not settled yet goes to «فکر» as hers (Assumption / Idea / Open decision /
  * Question). An AI never makes anything true: every item comes back as a suggestion or a thought, and she decides.
  */

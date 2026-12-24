@@ -44,7 +44,7 @@ export const scopeFields = (i: { reach?: unknown; validUntil?: unknown }): Pick<
 });
 
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
-/** an Observation's day (YYYY-MM-DD); on any other kind nothing (decisions.md §۸۳) */
+/** an Observation's day (YYYY-MM-DD); on any other kind nothing (decisions §۸۳) */
 /** an observation always has its day: the one given, else the Tehran day it was written (`at`); any other kind has none */
 export const observedFields = (i: { type?: unknown; observedOn?: unknown }, at: string): Pick<ContextObject, 'observedOn'> =>
   (i.type !== 'Observation' ? {} : { observedOn: typeof i.observedOn === 'string' && DATE.test(i.observedOn) ? i.observedOn : tehranDay(new Date(at)) });
@@ -74,7 +74,7 @@ export function cleanFacets(v: unknown): string[] | undefined {
   return out.length ? out : undefined;
 }
 /**
- * A Decision's record from client input. An object is never an assumption any more (assumptions live in «فکر», decisions.md
+ * A Decision's record from client input. An object is never an assumption any more (assumptions live in «فکر», decisions
  * §۵۸): `assumption` / `reviewBy` from an old client are dropped here, so no write path can put one back into «حقیقت».
  */
 /** an old client (or a script) that still asks for an assumption in «حقیقت» is told where it lives, instead of getting a plain fact */

@@ -104,7 +104,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since
    * (another tab, another device: 409) it is never overwritten: the screen takes the stored one and her text stays as a new note
-   * in the same section, the way a confirmed knowledge keeps an edit as a draft (decisions.md §۵۳ ۲, §۵۶ ۷). Nothing is lost, nothing silent.
+   * in the same section, the way a confirmed knowledge keeps an edit as a draft (decisions §۵۳ ۲, §۵۶ ۷). Nothing is lost, nothing silent.
    */
   const handleUpdateNote = async (id: string, content: string, base?: string): Promise<boolean> => {
     const cur = data?.notes.find((n) => n.id === id);

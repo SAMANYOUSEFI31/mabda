@@ -1,6 +1,6 @@
 /**
  * One source for «a thought»: the canvas tray («تازه‌ها»), the overview rows and the nav badge read the stored Thoughts, exactly like
- * the thinking space does (docs/later.md → سینی «تازه‌ها»). Measured on the real Repo, where a thought can outlive its line or its note.
+ * the thinking space does (docs/decisions/later.md → سینی «تازه‌ها»). Measured on the real Repo, where a thought can outlive its line or its note.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';

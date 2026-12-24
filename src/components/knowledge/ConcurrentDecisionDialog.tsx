@@ -29,7 +29,7 @@ interface Props {
  * «تصمیم همزمان»: a concurrent unit is ONE decision with several members (each rests on another; decisionGraph.planDecisions), so it
  * is read, adjusted and settled in one place. Every member is shown whole with what it rests on inside the unit (the bond is the
  * reason they are here together), each can be rewritten in place, and one act («تأیید با هم») settles them together. This is not a
- * bulk «approve all» on a list of titles (decisions.md §۸۰ rejected that): the full text of every member is on the surface the act
+ * bulk «approve all» on a list of titles (decisions §۸۰ rejected that): the full text of every member is on the surface the act
  * is pressed on, and the act is the meaning of the unit (none of them is settled until all are).
  */
 export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, objects, relationships, titleOf, onClose, onDecide, onOpenOne }) => {

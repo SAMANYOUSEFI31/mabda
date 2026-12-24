@@ -14,7 +14,7 @@ test('one name per kind; a kind this build does not know reads «مورد», nev
   assert.equal(isKnownKind('toString'), false, 'no prototype key is a kind');
 });
 
-test('how each kind behaves (decisions.md §۸۳): a principle guides everywhere by default and can be set aside; an observation records a day', () => {
+test('how each kind behaves (decisions §۸۳): a principle guides everywhere by default and can be set aside; an observation records a day', () => {
   assert.equal(defaultReach('Principle'), 'global');
   assert.equal(defaultReach('Constraint'), 'global');
   assert.equal(defaultReach('Decision'), 'position');

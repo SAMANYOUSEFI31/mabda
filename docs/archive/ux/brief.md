@@ -68,7 +68,7 @@ Mabda از نظر تجربهٔ کاربری و طراحی در سطح محصول
   یافته‌ها را یا رفع کن، یا با دلیل رد کن. تا رسیدن به «عالی» تکرار کن.
 
 ## ۵. پیش از شروع بخوان
-- **قاعده‌ها و تصمیم‌ها:** `CLAUDE.md`، `docs/archive/PRD.md`، `docs/archive/decisions-v3.1.md`، `docs/architecture.md`، `docs/later.md`
+- **قاعده‌ها و تصمیم‌ها:** `CLAUDE.md`، `docs/archive/PRD.md`، `docs/archive/decisions-v3.1.md`، `docs/architecture.md`، `docs/decisions/later.md`
 - **محصول و کاربر:** `docs/spine.md`، `docs/archive/jtbd.md`، `docs/archive/flows.md`، `docs/archive/product-inspiration.md`، `docs/case-study.md`
 - **طراحی فعلی:** `docs/design-principles.md`، `docs/archive/ui-audit.md` (به‌ویژه ۱۰ ایراد مرحلهٔ ۰ب)، `docs/canvas-design.md`
 - **ورودی این مرحله:** `docs/archive/ux/identity-brief.md`

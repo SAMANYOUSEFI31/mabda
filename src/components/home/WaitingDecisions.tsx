@@ -62,7 +62,7 @@ export function waitingTotal(view: ReturnType<typeof thinkingSpace>): number {
 }
 
 /**
- * «منتظر تو» (decisions.md §۸۳): every decision that waits for her, decided HERE, on Home, and nowhere else. A contradiction, a
+ * «منتظر تو» (decisions §۸۳): every decision that waits for her, decided HERE, on Home, and nowhere else. A contradiction, a
  * due assumption, a rewrite of a truth, a suggestion that came from outside and a truth gone «قدیمی» are not her open thoughts: they
  * are an inbox. «فکر» keeps only her own thoughts, so thinking is never mixed with upkeep alarms, and the first page she opens answers
  * «what needs me now» with the means to answer it (low floor: no second place to learn).
@@ -134,7 +134,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     { id: 'due', count: view.due.length, render: (all) => <ThinkingList items={firstOf(view.due, all)} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
     { id: 'drafts', count: drafts.length, note: 'متن تازه برای موردی که داری؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.', render: (all) => firstOf(drafts, all).map(draftCard) },
     { id: 'proposals', count: proposalsHere.length, note: 'تا تأییدشان نکنی، به مبنا نمی‌روند و در هیچ خروجی به کار نمی‌روند.', render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
-    // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions.md §۸۲)
+    // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
     { id: 'reviews', count: reviews.length, note: 'چیزی که این‌ها به آن تکیه دارند عوض شده است؛ ببین هنوز درست‌اند یا نه.', render: (all) => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{firstOf(reviews, all).map(reviewCard)}</ul> },
   ];
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;

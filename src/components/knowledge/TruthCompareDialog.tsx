@@ -33,7 +33,7 @@ interface Props {
 }
 
 // what the record proves, never more: an item that left the truth was archived, or its «معتبر تا» passed (it is «گذشته»), or its status
-// changed; a permanently deleted one cannot be rebuilt, so «حذف شد» was never true here (decisions.md §۷۴)
+// changed; a permanently deleted one cannot be rebuilt, so «حذف شد» was never true here (decisions §۷۴)
 const KIND_FA: Record<ChangeKind, string> = { added: 'افزوده شد', removed: 'از مبنا بیرون رفت', archived: 'بایگانی شد', expired: 'اعتبارش گذشت', changed: 'تغییر کرد', moved: 'جابه‌جا شد', reach: 'جای اثرش عوض شد' };
 const KIND_INTENT: Record<ChangeKind, 'success' | 'danger' | 'info' | 'neutral' | 'warning'> = { added: 'success', removed: 'neutral', archived: 'neutral', expired: 'neutral', changed: 'info', moved: 'neutral', reach: 'warning' };
 const PER_GROUP = 8;
@@ -114,12 +114,12 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
       footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
       <div className="flex flex-col gap-stack-lg">
-        {/* two questions, two groups (decisions.md «مقایسهٔ منبع»): WHEN (one choice; the date fields exist only for «دلخواه», so a
+        {/* two questions, two groups (decisions §۱۷): WHEN (one choice; the date fields exist only for «دلخواه», so a
             preset never sits next to empty or stale dates) and WHERE. The sentence under the choice always names the real days. */}
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-col gap-stack-sm">
             {/* «اگر تأیید کنم» is another question (a what-if, not two moments in time): it opens from «فکر», where the waiting items
-                are, with no time choice (decisions.md §۲۵) */}
+                are, with no time choice (decisions §۲۵) */}
             {!whatIf && <SegmentedControl label="کدام دو لحظه؟" value={mode} onChange={(v) => choose(v as CompareMode)} items={[{ id: 'week', label: '۷ روز اخیر' }, { id: 'month', label: 'این ماه' }, { id: 'custom', label: 'دلخواه' }]} />}
             {!whatIf && <p className="caption text-text-subtle" data-testid="compare-range">{rangeSentence}</p>}
             {mode === 'custom' && (

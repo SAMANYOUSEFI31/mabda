@@ -8,7 +8,7 @@ import { Tour, markTourDone, tourDue } from '../../ui';
 import type { TourStep } from '../../ui';
 
 /**
- * The first-visit walk (decisions.md §۴۸): four stops, one sentence each, in the order of the product's one loop — write it down
+ * The first-visit walk (decisions §۴۸): four stops, one sentence each, in the order of the product's one loop — write it down
  * (افزودن → فکر), confirm it (حقیقت), use it (خروجی). Everything else («قدیمی», پیشنهاد, پیش‌نویس, ردپا) is taught where it first
  * shows up, not here (copy pass 2026-11-30). Shown once on this device; «گشت کوتاه» in the account menu shows it again.
  */

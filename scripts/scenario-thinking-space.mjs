@@ -91,7 +91,7 @@ try {
     await space.getByRole('radio', { name: /^سؤال/ }).click();
     assert.equal(await space.getByText('یک بستهٔ هدیه با قیمت ثابت').count(), 0, 'the filter shows only questions');
     await space.getByRole('radio', { name: /^همه/ }).click();
-    // «به مبنا» + the type: her own act is the confirmation (decisions.md §۶۴), with «واگرد» on the toast
+    // «به مبنا» + the type: her own act is the confirmation (decisions §۶۴), with «واگرد» on the toast
     await space.locator('li', { hasText: 'قیمت اشتراک سه‌ماهه چقدر' }).getByRole('button', { name: 'به مبنا' }).click();
     await page.getByRole('menuitem').first().click();
     await page.waitForTimeout(700);

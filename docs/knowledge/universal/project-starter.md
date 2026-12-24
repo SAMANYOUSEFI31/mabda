@@ -18,9 +18,9 @@ docs/
   product-scope.md         وعده و پنج آزمون
   later.md                 بعداً | تصمیم باز | ردشده (با شرط بازگشت)
   architecture.md          هر چیز چه جنسی است و کجاست
-  ux/decisions.md          دفتر تصمیم (قالب در templates.md)
-  ux/roots.md              دفتر ریشه
-  ux/taste-review.md       فهرست سلیقه‌ای
+  decisions/               دفتر تصمیم: فهرست و یک فایل برای هر تصمیم (قالب در templates.md)
+  decisions/roots.md              دفتر ریشه
+  decisions/taste-review.md       فهرست سلیقه‌ای
   design-system/           توکن‌ها، اجزا، الگوها، متن
   knowledge/               این پوشه (کپی universal/)
 bench/                     سنجهٔ حدس‌ها، اگر محصول حدس دارد

@@ -6,7 +6,7 @@
 import type { ContextType } from '../types';
 
 /**
- * The kinds of «مبنا», named in ONE place (decisions.md §۸۳/§۸۵): every label, chip, search group and sentence reads its word
+ * The kinds of «مبنا», named in ONE place (decisions §۸۳/§۸۵): every label, chip, search group and sentence reads its word
  * here. A kind this build does not know (one a newer build or a newer server stored) is read as «مورد», never a crash or
  * «undefined»: an open tab of an older build, a rollback or an imported file can meet one (docs/architecture.md §۱۲).
  */
@@ -39,7 +39,7 @@ export const isChoice = (t: string): boolean => t === 'Decision' || t === 'Princ
 /** where a kind applies when nobody said: a red line and a principle everywhere, the rest where they sit in the tree */
 export const defaultReach = (t: string): 'global' | 'position' => (t === 'Constraint' || t === 'Principle' ? 'global' : 'position');
 
-/** a record of what happened on a day: it does not go stale when what it rests on changes (decisions.md §۸۳) */
+/** a record of what happened on a day: it does not go stale when what it rests on changes (decisions §۸۳) */
 export const isRecordOfEvent = (t: string): boolean => t === 'Observation';
 /** the kinds whose reach she chooses in the form («همه‌جا» / «فقط این بخش»); the rest apply where they sit */
 export const hasReachChoice = (t: string): boolean => t === 'Constraint' || t === 'Principle';

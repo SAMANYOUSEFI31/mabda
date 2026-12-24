@@ -9,7 +9,7 @@ import { Button } from '../../ui';
 /**
  * The way back after a copy: she pasted the request in another tool and returns. The line stands where she returns (Home and
  * «خروجی‌ها», the two places a request starts from), and its «وارد کردن متن» is bound to THAT request, so the answer finds its
- * output even when the other tool dropped the marker line (decisions.md §۷۸).
+ * output even when the other tool dropped the marker line (decisions §۷۸).
  */
 export const PendingAnswer: React.FC<{ onImport: () => void; onDismiss: () => void }> = ({ onImport, onDismiss }) => (
   <div role="status" className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default p-inset-md">

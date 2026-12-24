@@ -5,7 +5,7 @@
  */
 
 /** knowledge (decision / fact / constraint), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
- *  truth, docs/ux/decisions.md §۵۸); a paragraph is text outside every heading */
+ *  truth, docs/decisions §۵۸); a paragraph is text outside every heading */
 export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
 
 export interface ParsedBlock {

@@ -29,7 +29,7 @@ interface Props {
   placeholder?: string;
   hint?: React.ReactNode;
   /**
-   * a quiet structure bar under the box (docs/ux/decisions.md §۶۱–۶۲). `full`: GitHub's comment box, refined — heading, bold,
+   * a quiet structure bar under the box (docs/decisions §۶۱–۶۲). `full`: GitHub's comment box, refined — heading, bold,
    * quote, link, bullet, number in the row; table, code and a sub-item step under «⋯»; «پیش‌نمایش» at the end of the label row
    * (GitHub's Write / Preview); a URL pasted over words makes a link, a table copied from a spreadsheet arrives as a table, Tab /
    * Shift+Tab move a list item in and out. For a text that is READ as Markdown (a truth). `lists`: bullet and number only — for a

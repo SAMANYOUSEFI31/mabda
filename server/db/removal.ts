@@ -90,7 +90,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
  * Only knowledge that is already out of the way (archived or superseded) can be erased: nobody erases the truth by one click.
  */
 /**
- * «واگرد» of «به حقیقت» (decisions.md §۶۴): the truth she just made from one thought or note is taken back as if never made, and the
+ * «واگرد» of «به حقیقت» (decisions §۶۴): the truth she just made from one thought or note is taken back as if never made, and the
  * thought it came from is open again. Only while it is exactly as made (version 1, still Confirmed, nothing built on it, no output
  * using it); after that it is ordinary knowledge and leaves by «بایگانی» like any other.
  */

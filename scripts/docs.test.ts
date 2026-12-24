@@ -19,14 +19,14 @@ const linksOf = (f: string) => [...read(f).matchAll(/\]\((?![a-z]+:|#)([^)#\s]+\
 
 const rows = [...read('docs/README.md').matchAll(/^\| \[[^\]]+\]\(([^)]+)\) \|.*\| (\S+) \|$/gm)].map((m) => ({ file: `docs/${m[1]}`, status: m[2] }));
 const status = new Map(rows.map((r) => [r.file, r.status]));
-// the design system's folder keeps its own map, one row per file
-const system = new Set(linksOf('docs/design-system/README.md'));
+// two folders keep their own map, one row per file
+const inFolderMap = new Set(['docs/design-system/README.md', 'docs/decisions/README.md'].flatMap((f) => linksOf(f)));
 const current = ['CLAUDE.md', 'README.md', 'docs/README.md', ...docs.filter((f) => status.get(f) === 'جاری' || f.startsWith('docs/design-system/'))];
 
 test('every doc is in the map once, with a known status', () => {
   assert.deepEqual(rows.filter((r) => !['جاری', 'دفتر', 'سابقه'].includes(r.status)), []);
   assert.equal(status.size, rows.length, 'a doc has two rows');
-  assert.deepEqual(docs.filter((f) => !status.has(f) && !(f.startsWith('docs/design-system/') && system.has(f))), []);
+  assert.deepEqual(docs.filter((f) => !status.has(f) && !(/^docs\/(design-system|decisions)\//.test(f) && inFolderMap.has(f))), []);
 });
 
 test('the path alone tells history from what is live: docs/archive/ holds all of it and nothing else', () => {
@@ -51,14 +51,34 @@ test('a current doc names only files and commands that exist', () => {
   assert.deepEqual(gone, []);
 });
 
+const ledger = 'docs/decisions/README.md';
+const numbered = files.filter((f) => /^docs\/decisions\/\d{3}/.test(f) && !f.includes('/000-'));
+const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
+// «§۵۹», «§۶۵ب», or «§۱۳–۱۶» for the one file that holds a range
+const sectionsOf = (f: string) => {
+  const [, a, b, letter] = latin(read(f)).match(/^# §(\d+)(?:–(\d+))?(ب?)\. /) ?? [];
+  return Array.from({ length: Number(b ?? a) - Number(a) + 1 }, (_, i) => `${Number(a) + i}${letter}`);
+};
+
+test('a decision is one file, its § is its file number, and the index has it once', () => {
+  assert.ok(numbered.length > 80);
+  const all = numbered.flatMap(sectionsOf);
+  assert.equal(new Set(all).size, all.length, 'a § has two files');
+  assert.deepEqual(numbered.filter((f) => sectionsOf(f)[0] !== f.split('/')[2].split('-')[0].replace(/^0+/, '').replace('b', 'ب')), []);
+  const listed = [...read(ledger).matchAll(/^\| §\S+ \| \[.*?\]\((\d{3}[^)]*\.md)\) \|/gm)].map((m) => `docs/decisions/${m[1]}`);
+  assert.deepEqual([...listed].sort(), [...numbered].sort());
+});
+
+test('what a later decision changed is said in both places: under the old title and in the index', () => {
+  const links = (s: string) => [...s.matchAll(/\((\d{3}[^)]*\.md)\)/g)].map((m) => m[1]).sort().join(' ');
+  const index = new Map([...read(ledger).matchAll(/^\| §\S+ \| \[.*?\]\((\d{3}[^)]*\.md)\) \|(.*)$/gm)].map((m) => [`docs/decisions/${m[1]}`, links(m[2])]));
+  const marks = (f: string) => links(read(f).split('\n').filter((l) => /^> \*\*(عوض شد|بخشی عوض شد|بسته شد):/.test(l)).join('\n'));
+  assert.deepEqual(numbered.filter((f) => marks(f) !== index.get(f)), []);
+});
+
 test('every § cited from the decision ledger is in it', () => {
-  const heads = new Set<string>();
-  for (const [, a, b] of read('docs/ux/decisions.md').matchAll(/^#{2,3} §?([۰-۹]+)(?:[–-]([۰-۹]+))?/gm)) {
-    const n = (s: string) => Number([...s].map((c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).join(''));
-    for (let i = n(a); i <= n(b ?? a); i++) heads.add(i.toLocaleString('fa-IR', { useGrouping: false }));
-  }
-  const cites = files.filter((f) => /\.(md|tsx?|mjs|css)$/.test(f)).flatMap((f) => [...read(f).matchAll(/decisions\.md`?\)?,? ?§([۰-۹]+)/g)].filter((m) => !heads.has(m[1])).map((m) => `${f} → §${m[1]}`));
-  assert.ok(heads.size > 80);
+  const heads = new Set(numbered.flatMap(sectionsOf));
+  const cites = files.filter((f) => /\.(md|tsx?|mjs|css|js)$/.test(f)).flatMap((f) => [...read(f).matchAll(/decisions(?:\.md)?`?\)?,?[ \n*]*§([۰-۹0-9]+)/g)].filter((m) => !heads.has(latin(m[1]))).map((m) => `${f} → §${m[1]}`));
   assert.deepEqual(cites, []);
 });
 

@@ -68,7 +68,7 @@ try {
     if (mobile) {
       await page.getByText(/^اکنون: /).waitFor();
       assert.ok((await page.getByText(/^اکنون: /).innerText()).includes(lastText), 'the phone shows the current section');
-      // the scrubber (decisions.md §۵۲): the line under «اکنون» moves through the page section by section, with keys and a tap
+      // the scrubber (decisions §۵۲): the line under «اکنون» moves through the page section by section, with keys and a tap
       const scrub = page.getByTestId('section-scrubber');
       assert.equal(await scrub.getAttribute('aria-valuenow'), await scrub.getAttribute('aria-valuemax'), 'at the end, the scrubber is on the last section');
       await scrub.focus(); await page.keyboard.press('Home'); await page.waitForTimeout(300);
@@ -122,7 +122,7 @@ try {
     assert.ok((await dlg.locator('details li').count()) >= 4, 'the drafts open to their edits');
     // a reason field exists for confirmed knowledge only
     await dlg.getByRole('tab', { name: 'ویرایش' }).click();
-    // the form's own disclosure is «جزئیات بیشتر»; «بیشتر» is the footer's ⋯ menu of rare actions (decisions.md §۵۳ ۱)
+    // the form's own disclosure is «جزئیات بیشتر»; «بیشتر» is the footer's ⋯ menu of rare actions (decisions §۵۳ ۱)
     await dlg.getByRole('button', { name: 'جزئیات بیشتر', exact: true }).click();
     assert.equal(await dlg.getByLabel('دلیل این ویرایش (اختیاری)').count(), 1);
     await page.keyboard.press('Escape');

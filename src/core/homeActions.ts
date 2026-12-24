@@ -15,7 +15,7 @@ export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' 
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 
 /**
- * ONE name, ONE set (decisions.md §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
+ * ONE name, ONE set (decisions §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
  * `waitingOf` + contradictions + due assumptions), kind for kind, so the same words never promise two different lists. What keeps a
  * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
  * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
@@ -37,9 +37,9 @@ export interface HomeInput {
   proposedCount: number;
   /** confirmed truths whose «معتبر تا» has passed: every engine leaves them out from that day on, so Home says so (else they vanish) */
   expired?: Array<{ id: string; title: string }>;
-  /** rewrites of confirmed truths that wait for approval (a draft on the truth): decided in «فکر», named here (decisions.md §۴۹) */
+  /** rewrites of confirmed truths that wait for approval (a draft on the truth): decided in «فکر», named here (decisions §۴۹) */
   draftCount?: number;
-  /** the waiting draft when there is exactly ONE: Home opens that truth directly instead of a list of one (decisions.md §۵۱) */
+  /** the waiting draft when there is exactly ONE: Home opens that truth directly instead of a list of one (decisions §۵۱) */
   draftOne?: { id: string; title: string };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
@@ -53,7 +53,7 @@ export interface HomeInput {
 
 export const HOME_TOP = 3;
 /** every list on Home opens with its first few, the rest one tap away IN PLACE (nothing hidden without its count): one rule for
- *  «نگه‌داری», «چه چیزی کم است» and each group of «منتظر تو» (decisions.md §۸۳) */
+ *  «نگه‌داری», «چه چیزی کم است» and each group of «منتظر تو» (decisions §۸۳) */
 export const GROUP_FIRST = 3;
 /** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, proposal 62,
  *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
@@ -102,7 +102,7 @@ function allActions(input: HomeInput): HomeAction[] {
 
   // a number is part of keeping a truth current: quiet, below the decisions that wait for her, one sentence and one button
   // one row per kind (§۷۰): one number names its truth and opens it; several are ONE row that opens their fields together (the
-  // batch entry that lived in the weekly review, now where the need is said, at its own cadence; decisions.md §۷۴)
+  // batch entry that lived in the weekly review, now where the need is said, at its own cadence; decisions §۷۴)
   const mons = input.monitors ?? [];
   if (mons.length === 1) { const m = mons[0]; all.push({ id: `monitor:${m.objectId}`, kind: 'monitor', text: m.never ? `برای ${q(m.title)} هنوز عددی ثبت نشده.` : `عدد ${q(m.title)} ${m.cadence === 'week' ? 'این هفته' : 'این ماه'} هنوز ثبت نشده.`, button: 'ثبت عدد', target: { type: 'object', id: m.objectId }, score: 48 }); }
   else if (mons.length > 1) all.push({ id: 'monitors', kind: 'monitor', text: `عدد ${fa(mons.length)} مورد پایش‌شده هنوز ثبت نشده.`, button: 'ثبت عددها', target: { type: 'monitors' }, score: 48 });
@@ -132,7 +132,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page, one section per place the thing lives (decisions.md §۷۶): «منتظر تو» (decided right there, §۸۳), «نگه‌داری»
+ * The home page, one section per place the thing lives (decisions §۷۶): «منتظر تو» (decided right there, §۸۳), «نگه‌داری»
  * (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps), «خروجی‌هایی که به‌روز نیستند». Each list is
  * ranked best first; a section with nothing in it is not shown.
  */

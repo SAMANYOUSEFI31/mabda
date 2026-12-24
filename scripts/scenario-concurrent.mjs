@@ -59,7 +59,7 @@ try {
     const deps = async (o, ids) => call('PUT', `/workspaces/${wid}/objects/${o.id}/dependencies`, { dependsOn: ids.map((x) => x.id) });
     await deps(price, [audience, pack]); await deps(pack, [hours]); await deps(hours, [cups]); await deps(cups, [price]);
     await deps(sign, [post, hours]); await deps(post, [sign]);
-    // a «قدیمی»: the review shows the change it asks about (decisions.md §81, sweep)
+    // a «قدیمی»: the review shows the change it asks about (decisions §81, sweep)
     const cup = await add('قیمت فنجان', 'هر فنجان ۹۰ هزار تومان.', 'Confirmed', 'Fact');
     const menu = await add('متن منو', 'قهوهٔ روز با قیمت روز، روی تابلو.', 'Confirmed', 'Decision');
     await deps(menu, [cup]);

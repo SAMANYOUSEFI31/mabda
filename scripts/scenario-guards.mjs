@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Regression guards (docs/ux/decisions.md §۵۳): each UX point that was decided by principle gets an executable check, so a later
+ * Regression guards (docs/decisions §۵۳): each UX point that was decided by principle gets an executable check, so a later
  * change cannot quietly undo it (Home's «جزئیات بیشتر» did, between #92 and #95). REAL server + temp SQLite, the sample space.
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-guards.mjs
  * A guard that fails names the decision it protects.
  *
- * What a guard is NOT (user, 2026-11-20; decisions.md «قاعدهٔ این دفتر»): a lock. Each guard checks the GOAL or invariant of a
+ * What a guard is NOT (user, 2026-11-20; docs/decisions/README.md «قاعدهٔ این دفتر»): a lock. Each guard checks the GOAL or invariant of a
  * decision (what comes last, what opens where, that pages share one frame), never incidental pixels or today's implementation; the
  * numbers below are tolerances of that goal. A red guard means «this decision is being changed»: update its § row in the ledger with
  * the reason, then update the guard. It never means «revert». Audits judge a decision on principle; that it has a guard is no
@@ -328,7 +328,8 @@ try {
     await nav(page, 'فکر');
     await guard(`[${width}] a tick on an open thought shows the actions, and «لغو انتخاب» clears`, async () => {
       const box = page.getByRole('checkbox', { name: /^انتخاب فکر/ }).first();
-      const hit = await box.evaluate((b) => { const r = b.closest('label').getBoundingClientRect(); return Math.min(r.width, r.height); });
+      const hit = await box.evaluate((b) => { const r = b.closest('label').getBoundingClientRect(); return Math.round(Math.min(r.width, r.height) * 64) / 64; });
+      // (read in the browser's own layout step, 1/64px: a 32px box at a fractional offset measured 31.99998 and went red)
       // the floor is the context's own touch target (tokens: 44 on touch/coarse, 32 with a fine pointer, Fluent/GitHub): a phone is held to 44
       const floor = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--touch-target-min')));
       assert.ok(floor === 44 || width >= 768, `[${width}] a phone's touch target is ${floor}px, not 44`);

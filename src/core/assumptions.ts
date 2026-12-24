@@ -1,7 +1,7 @@
 /**
  * Assumptions and decision records — what a model may be told, and what it must NOT take as fact.
  *
- *  • an assumption is a THOUGHT (docs/product-scope.md → «هویت بخش‌ها»: «فکر» is what is not settled yet; decisions.md §۵۸). It
+ *  • an assumption is a THOUGHT (docs/product-scope.md → «هویت بخش‌ها»: «فکر» is what is not settled yet; decisions §۵۸). It
  *    has two states: raw, and «رویش کار می‌کنم» (`workingSince`, with a review date). Only a working one reaches the engines,
  *    and it reaches them through ONE view, `assumptionAsContext`: a Fact flagged `assumption`, which no engine ever counts as
  *    knowledge. So the pack, the contradiction finder and Context Replay keep the one rule they already had for it
@@ -103,7 +103,7 @@ export function decisionsDue(objects: ContextObject[], changes: Pick<ContextChan
 
 /**
  * The next look at something the user could not judge yet — «هنوز زود است» on a decision's look-back, «هنوز فرض است» on an
- * assumption's review: how many days until the next look (decisions.md §۵۱).
+ * assumption's review: how many days until the next look (decisions §۵۱).
  * Principle: the next look comes when there can be NEW EVIDENCE, not after a fixed number.
  *  • tied to a metric: two more numbers at its cadence (one number is a point; two give a direction) — 14 days weekly, 60 monthly
  *  • no metric: the user's own horizon — the wait they set the LAST time this date was set (that moment → the review date), kept in a

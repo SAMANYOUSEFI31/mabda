@@ -54,7 +54,7 @@ interface AppNavigationProps {
 /** the shortcut as each platform writes it: «⌘K» on Apple (HIG), «Ctrl+K» elsewhere (Microsoft Style Guide: keys joined by +) */
 const SEARCH_KEYS = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl+K';
 /**
- * Shell navigation: four destinations (خانه، فکر، حقیقت، خروجی‌ها; decisions.md §۲۷). «خروجی‌ها» = what you build with (جریان‌های کار) + what you built (دارایی‌ها). The sidebar lists PLACES, never views or actions:
+ * Shell navigation: four destinations (خانه، فکر، حقیقت، خروجی‌ها; decisions §۲۷). «خروجی‌ها» = what you build with (جریان‌های کار) + what you built (دارایی‌ها). The sidebar lists PLACES, never views or actions:
  * only «منبع» has places inside it (its top-level sections), shown while it is active; views switch on the page itself. Everything that is not daily work lives in the one «حساب کاربری» menu,
  * which is also the only place the plan is shown.
  */
@@ -84,7 +84,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
   const docked = roomy && (pref ? pref === 'docked' : wide);
   const [overlay, setOverlay] = useState(false);
   // «کاغذ کالک» only while content passes under a bar: the top bar once scrolled, the bottom bar until the end (navigation.md)
-  // titleGone: the page's own title («خانه: فضا») has scrolled out of view; in the rail nothing else names the space (decisions.md §۳۳)
+  // titleGone: the page's own title («خانه: فضا») has scrolled out of view; in the rail nothing else names the space (decisions §۳۳)
   const [under, setUnder] = useState({ top: false, bottom: true, titleGone: false });
   // the phone's top bar is partly persistent (layout.md «چه چیزی بالا می‌ماند»): it steps aside while she reads DOWN and comes back
   // on the first move UP, at the top of the page, and whenever focus is in it. What it holds (the space, search, the account) is
@@ -222,7 +222,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
     { divider: true, keep: true },
     { label: 'تغییر نام این فضا…', icon: 'Pencil', onSelect: p.onRenameSpace, keep: true, focusAway: true },
     { label: 'رنگ این فضا', icon: 'Palette', keep: true, choice: { value: String(currentWorkspace.color ?? ''), onChoose: (v) => p.onSetSpaceColor(Number(v)), options: SPACE_COLORS.map((c) => ({ value: String(c), label: SPACE_COLOR_FA[c], swatch: c })) } },
-    // the sample is the owner's tool (a tester starts from a template, decisions.md «فضاها و نمودار پایش»): the owner (and the one person of a local install) builds,
+    // the sample is the owner's tool (a tester starts from a template, decisions §۶۵ب): the owner (and the one person of a local install) builds,
     // rebuilds and deletes it from here; a tester sees nothing about it, except «حذف» on a leftover sample while she is in it
     ...(ownerish || (currentWorkspace.isDemo && p.onDeleteDemo) ? [{ divider: true, keep: true } as const] : []),
     ...(ownerish ? [{ label: 'بازسازی فضای نمونه', icon: 'RotateCcw' as const, onSelect: p.onResetDemo, keep: true }] : []),
@@ -338,7 +338,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           {toggleButton}
           {p.addAction && <IconButton icon="Plus" label={p.addAction.label} aria-keyshortcuts="N" variant="inverse" onClick={p.addAction.onClick} />}
           <IconButton icon="Search" label="جستجو" aria-keyshortcuts="Control+K Meta+K" variant="ghost" onClick={p.onOpenSearch} />
-          {/* in the rail every control is the same icon button, so only a line tells the actions from the places (decisions.md §۳۱);
+          {/* in the rail every control is the same icon button, so only a line tells the actions from the places (decisions §۳۱);
               the open sidebar needs none: its add, search box and place rows already differ in shape */}
           <div role="separator" className="w-space-6 border-t border-border-default" />
           <nav ref={railGlide.ref} className="mb-rail__nav mb-nav-glided flex min-h-space-0 w-full flex-1 flex-col overflow-y-auto" aria-label="بخش‌های اصلی نرم‌افزار">

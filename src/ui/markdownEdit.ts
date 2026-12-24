@@ -1,12 +1,12 @@
 /**
- * Structure for a plain text box, written as clean Markdown (docs/ux/decisions.md §۶۱).
+ * Structure for a plain text box, written as clean Markdown (docs/decisions §۶۱).
  *
  * The box stays a native <textarea> (the Persian keyboards of iOS and Android, `@` names and the per-line direction keep working
  * as they are); these pure functions only say WHAT to replace. The caller applies the replacement through the browser's own
  * editing (`document.execCommand('insertText')`), so ⌘Z / Ctrl+Z undoes it like typing.
  *
  *  · `formatEdit`  heading / bullet / number / quote / bold / code / link / table / indent for the lines or the words selected
- *                  (a second press of a toggle takes it away) — the set of GitHub's comment box, refined (decisions.md §۶۲)
+ *                  (a second press of a toggle takes it away) — the set of GitHub's comment box, refined (decisions §۶۲)
  *  · `listEnter`   after Enter inside a list item or a quote: the next marker, or, on an empty one, the end of the list
  *  · `pasteLink`   a URL pasted over selected words makes them a link (GitHub); a copied page / spreadsheet keeps its shape: pasteShape.ts
  */

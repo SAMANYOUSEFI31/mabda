@@ -103,7 +103,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           <h3 className="title-3 text-text-default">{about.question}</h3>
           <p className="body-sm text-text-subtle">{about.what}</p>
         </div>
-        {/* choosing several cards was only in the «؟» shortcuts (decisions.md §۴۹): said once here, where the result appears */}
+        {/* choosing several cards was only in the «؟» shortcuts (decisions §۴۹): said once here, where the result appears */}
         {scene.layout === 'free' && <p className="body-sm text-text-subtle" data-testid="inspector-multi-hint">چند کارت با هم: Shift + کلیک (لمس: نگه دار، «افزودن به انتخاب»).</p>}
         <p className="body-sm text-text-default">{formatNumber(scene.summary.objects)} مورد{scene.summary.assets ? `، ${formatNumber(scene.summary.assets)} خروجی` : ''}{scene.summary.notes ? `، ${formatNumber(scene.summary.notes)} یادداشت` : ''}، نمای {LOD_FA[p.lod]}</p>
         {scene.edges.length > 0 && (

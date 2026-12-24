@@ -23,7 +23,7 @@ import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
 
-/** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions.md §۵۸) */
+/** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions §۵۸) */
 const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
 
 interface Props {
@@ -52,7 +52,7 @@ interface Props {
   /** the titles of an open decision's options (shown under it) */
   optionTitles?: (item: NoteThinkingItem) => string[];
   empty?: string;
-  /** an assumption: «رویش کار می‌کنم» and its review (decisions.md §۵۸); `inlineReview`: the three ways as buttons («منتظر تو») */
+  /** an assumption: «رویش کار می‌کنم» and its review (decisions §۵۸); `inlineReview`: the three ways as buttons («منتظر تو») */
   assumption?: AssumptionHandlers;
   inlineReview?: boolean;
 }
@@ -148,7 +148,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   align="end"
                   trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به مبنا</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
-                    // her pick IS the confirmation (decisions.md §۶۴), so where it lands is said, not assumed: the thought's section
+                    // her pick IS the confirmation (decisions §۶۴), so where it lands is said, not assumed: the thought's section
                     label: `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: typeMeta(type).icon,
                     onSelect: () => void run(it, type),
@@ -260,7 +260,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                           </span>
                           <span className="caption text-text-subtle">{formatJalaliDate(entry.at)}</span>
                         </span>
-                        {/* the same «قبل / بعد» as a truth's versions: only the words that changed are marked (decisions.md §۵۱) */}
+                        {/* the same «قبل / بعد» as a truth's versions: only the words that changed are marked (decisions §۵۱) */}
                         {entry.kind === 'revision' && entry.details.beforeText && (
                           <BeforeAfter before={entry.details.beforeText} after={entry.details.afterText ?? ''} />
                         )}
