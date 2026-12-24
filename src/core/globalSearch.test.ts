@@ -133,3 +133,8 @@ test('a note that is only marked thoughts is not listed again as a note, and a m
   assert.equal(noteProse('[ایده] یک روز به یزد برویم'), '');
   assert.equal(noteProse('خرید هفته\n[سؤال] هتل یا اقامتگاه؟\nنان و شیر'), 'خرید هفته\nنان و شیر');
 });
+
+test('a thought with no kind is found like any thought (free writing is a thought, decisions §۸۴; before: it was skipped)', () => {
+  const index = buildSearchIndex({ nodes: [], objects: [], thoughts: [{ id: 't1', nodeId: '', text: 'شاید بسته‌بندی کاغذی بهتر باشد', status: 'open', kind: null }] });
+  assert.equal(totalHits(searchIndex(index, 'کاغذی')), 1);
+});

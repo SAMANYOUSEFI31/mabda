@@ -56,7 +56,7 @@ export interface NoteThinkingItem extends ThinkingItem {
 
 /** Project a persisted Thought into the existing display shape without deriving identity from mutable text. */
 export function thoughtItem(thought: import('../types').Thought): NoteThinkingItem | undefined {
-  if (!thought.kind) return undefined;
+  // a thought with no kind is a thought (free writing, decisions §۸۴): it is listed, searched, drawn and sent like any other
   const hash = thought.sourceLineKey ?? thought.id;
   return {
     id: thought.id, status: thought.status, sourceLineKey: thought.sourceLineKey, kind: thought.kind, text: thought.text,
