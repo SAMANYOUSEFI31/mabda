@@ -48,7 +48,7 @@ export function seriesOf(metricId: string, measurements: Measurement[]): Measure
 export const latestOf = (metricId: string, measurements: Measurement[]): Measurement | undefined => seriesOf(metricId, measurements).at(-1);
 export const proposedMeasurements = (measurements: Measurement[]): Measurement[] => measurements.filter((m) => m.status === 'Proposed');
 
-// ── «پایش»: a number is an option on a truth (docs/product-scope.md) ─────────
+// ── «پایش»: a number is an option on a truth (docs/current/product/product-scope.md) ─────────
 
 /** the live monitor of one truth (a truth carries at most one) */
 export const monitorOf = (objectId: string, metrics: Metric[]): Metric | undefined => metrics.find((m) => !m.archived && m.objectId === objectId);

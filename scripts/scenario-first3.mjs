@@ -2,7 +2,7 @@
 /**
  * «سه دقیقهٔ اول» on a REAL server + temp SQLite: an EMPTY workspace → quick start (the 5 questions, no AI needed) → the first
  * request for an AI → the first knowledge written in one box. At every step the words a person can read (text, labels, placeholders)
- * are checked against the banned words of docs/design-principles.md (src/ui/bannedWords.json): none may be seen.
+ * are checked against the banned words of docs/current/design/design-principles.md (src/ui/bannedWords.json): none may be seen.
  * Screenshots → docs/screens/first3-*.png (1280) and first3-m-*.png (390)
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-first3.mjs
  */

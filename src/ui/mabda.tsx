@@ -167,7 +167,7 @@ export function SampleBadge({ className }: { className?: string }) {
   return <MabdaLabel entry={SAMPLE} className={className} />;
 }
 
-/** a knowledge object's visual state (docs/design-system/patterns.md §۱): one mapping for every view */
+/** a knowledge object's visual state (docs/current/design/system/patterns.md §۱): one mapping for every view */
 export function knowledgeState(object: Pick<ContextObject, 'status'>): KnowledgeState {
   switch (object.status) {
     case 'Confirmed': return 'truth';

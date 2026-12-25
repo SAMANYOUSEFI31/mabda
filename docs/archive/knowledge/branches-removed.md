@@ -4,7 +4,7 @@
 
 ## پیش از حذف چه وارسی شد
 
-- `claude/section-identity`: بخش «هویت بخش‌ها» عیناً در `docs/product-scope.md` روی main هست.
+- `claude/section-identity`: بخش «هویت بخش‌ها» عیناً در `docs/current/product/product-scope.md` روی main هست.
 - `claude/project-thread-cn8k8x`: ویرگول فارسی به‌جای نقطهٔ میانی در `contextMarkdown`، `globalSearch` و `demoData`، و تست زبان برای `src/core`، همه روی main هست.
 - `claude/project-thread-5aq9tx`: `mergeable()` (قبل/بعد در جا برای ویرایش کوچک) روی main هست؛ بقیهٔ کامیت‌هایش از شاخهٔ `6dx0vn` آمده‌اند که با #128 و #130 به main رسید.
 - #107: فقط یک فایل نمونهٔ Copilot. #109 و #110: هر بند منطقی‌شان با روش خودمان در #112 و #113 آمد یا با دلیل رد شد (مثلاً 7.5: هر دو راه‌انداز پایگاه `undefined` را NULL می‌کنند).

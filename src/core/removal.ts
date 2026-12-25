@@ -1,5 +1,5 @@
 /**
- * Removal, said BEFORE it is done (docs/removal.md). Pure.
+ * Removal, said BEFORE it is done (docs/current/product/removal.md). Pure.
  *
  *  · nodeRemovalPlan — what a node delete does to the tree and to what reaches whom, for BOTH modes:
  *      «move»    the node goes; its knowledge, notes, Thoughts and files and its direct sub-sections go to a target (default: its parent)

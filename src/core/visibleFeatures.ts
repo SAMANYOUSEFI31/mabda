@@ -1,5 +1,5 @@
 /**
- * Level 2 of docs/design-principles.md: which features are SHOWN right now. A feature that has no data yet is not hidden
+ * Level 2 of docs/current/design/design-principles.md: which features are SHOWN right now. A feature that has no data yet is not hidden
  * for ever — it is out of the way until there is something in it (or the user goes looking: «بیشتر» and the search find it).
  * Pure: the page asks, this decides; nothing is removed.
  */

@@ -10,7 +10,7 @@ import {
   ZoomIn, ZoomOut, Maximize, Workflow,
   Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map as MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
-  // one icon, one meaning (docs/design-system/iconography.md «یک آیکن، یک معنا»)
+  // one icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, Replace, Footprints, GitCompareArrows, Combine, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, Code, SearchCheck,
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
@@ -115,7 +115,7 @@ const QuoteFa = createLucideIcon('quote-fa', [
   ['path', { d: 'm14.5 8 3.5 4-3.5 4', key: 'c1' }], ['path', { d: 'm18.5 8 3.5 4-3.5 4', key: 'c2' }],
 ]);
 // «؟» as Persian writes it: the hook opens the other way (the Latin «?» mirrored, which is how the Persian mark is drawn), and its
-// dot is Mabda's own reed-pen dot, the diamond of «نقطه» (Nuqta.tsx), filled with the icon's ink (docs/design-system/iconography.md
+// dot is Mabda's own reed-pen dot, the diamond of «نقطه» (Nuqta.tsx), filled with the icon's ink (docs/current/design/system/iconography.md
 // «راهنما»; identity.md «نقطه»). The circle and the bubble are lucide's, unchanged.
 const FA_HOOK = 'M14.91 9a3 3 0 0 0-5.83 1c0 2 3 3 3 3';
 const FA_DOT = 'M12 15.75 13.4 17.15 12 18.55 10.6 17.15z';

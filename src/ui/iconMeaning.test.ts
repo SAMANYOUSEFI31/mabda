@@ -1,5 +1,5 @@
 /**
- * One icon, one meaning (docs/design-system/iconography.md «یک آیکن، یک معنا»): the table there gives each icon one row, and every
+ * One icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»): the table there gives each icon one row, and every
  * icon the domain marks use (mabda.tsx: types, states, kinds of thought, reach) is in it, so a new mark cannot borrow an icon that
  * already means something else without the table saying so.
  */
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const doc = readFileSync('docs/design-system/iconography.md', 'utf8');
+const doc = readFileSync('docs/current/design/system/iconography.md', 'utf8');
 const section = doc.slice(doc.indexOf('### یک آیکن، یک معنا'), doc.indexOf('### ممنوع'));
 const rows = section.split('\n').filter((l) => /^\| .* \| `[A-Za-z0-9]+` \|/.test(l)).map((l) => l.match(/`([A-Za-z0-9]+)`/)![1]);
 

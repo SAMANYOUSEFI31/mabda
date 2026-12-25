@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Identity directions, tested on the real product (docs/ux/identity.md §2):
+ * Identity directions, tested on the real product (docs/current/product/identity.md §2):
  * each direction is a set of overrides on the same DTCG source, built by the same pipeline (build.mjs) and injected into
  * the running app; then the home page of the sample workspace and the source-of-truth page are captured, light and dark.
  *

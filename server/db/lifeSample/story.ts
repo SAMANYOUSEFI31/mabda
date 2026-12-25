@@ -9,7 +9,7 @@
  * versions, the history, «نیاز به بازبینی», «قدیمی», the due assumptions and the comparison presets are what the product's own
  * engines make of that use. The story only decides WHAT she did and WHEN.
  *
- * Goal of the data (docs/life-sample.md): one workspace where every state a person can meet shows at least once, so a tester
+ * Goal of the data (docs/current/operations/life-sample.md): one workspace where every state a person can meet shows at least once, so a tester
  * can ask «do I understand this screen?» of each of them.
  */
 import type { Driver } from './driver.ts';
@@ -67,7 +67,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
     const t = await thought(snippet);
     O[key] = (await suggest(t, type)).id;
   };
-  // «پایش» is an option on a truth (docs/product-scope.md): every number here lives on one of her facts
+  // «پایش» is an option on a truth (docs/current/product/product-scope.md): every number here lives on one of her facts
   const metric = async (key: string, on: string, unit: string, direction: 'up' | 'down', target: number, cadence: 'week' | 'month') => { M[key] = (await api.post<AnyJson>(`${b}/metrics`, { objectId: O[on], unit, direction, target, cadence })).metric.id; };
   const measure = (key: string, ago: number, value: number, text?: string) => api.post(`${b}/measurements`, { metricId: M[key], value, at: day(-ago), note: text });
   /** an output that came back from another tool: the pack goes out (recorded), the pasted answer comes in with the pack's own sources */

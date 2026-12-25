@@ -1,5 +1,5 @@
 /**
- * A space's own colour (docs/design-system/color.md «رنگ فضا»): one of six quiet colours, numbered as the `swatch.<n>-*` tokens.
+ * A space's own colour (docs/current/design/system/color.md «رنگ فضا»): one of six quiet colours, numbered as the `swatch.<n>-*` tokens.
  * It answers only «which space am I in»: the space's tile and the navigation selection while in it, never content or status.
  * A new space gets the colour its other spaces use least (SPACE_COLOR_ORDER on a tie), so the first five always differ;
  * she can change it in the space menu.

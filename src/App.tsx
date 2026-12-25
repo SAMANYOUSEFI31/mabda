@@ -22,7 +22,7 @@ import { AppView } from './app/AppView';
 
 /**
  * Mabda: the shell. All state and handlers live in the hooks of src/app/* (one per concern, called in a fixed order: a hook only
- * receives what the hooks before it produced); the screen is drawn by AppView. See docs/architecture.md → «نقشهٔ پوشه‌ها».
+ * receives what the hooks before it produced); the screen is drawn by AppView. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 export default function App() {
   const appCore = useAppCore();

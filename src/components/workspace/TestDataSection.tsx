@@ -1,6 +1,6 @@
 /**
  * «دادهٔ آزمون» inside «افراد آزمون» (only the owner): the stage's measures, computed from the raw record each time it opens,
- * and the raw record as a file for analysis elsewhere (docs/test-data.md). Built only from src/ui.
+ * and the raw record as a file for analysis elsewhere (docs/current/operations/test-data.md). Built only from src/ui.
  * Two ways were weighed (docs/archive/ui-audit.md «دادهٔ آزمون برای صاحب»): a separate dashboard page, or one section here. Chosen: one section, because
  * the owner already comes here for the people and their errors, and ten people need a short list, not a dashboard.
  */

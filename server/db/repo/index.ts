@@ -23,7 +23,7 @@ import { stateMethods } from './state.ts';
 export * from './shared.ts';
 
 /**
- * The one entrance to the data. The domains live in their own files (one per concern, see docs/architecture.md → نقشهٔ پوشه‌ها) and are
+ * The one entrance to the data. The domains live in their own files (one per concern, see docs/current/engineering/architecture.md → نقشهٔ پوشه‌ها) and are
  * mixed into this class, so `repo.createObject(...)`, `repo.transaction(...)` and every cross-domain call are unchanged.
  */
 export class Repo {

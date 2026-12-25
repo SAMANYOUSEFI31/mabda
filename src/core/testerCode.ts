@@ -1,5 +1,5 @@
 /**
- * A tester's pseudonymous code for session replays (docs/test-data.md §Clarity): the same person gets the same code on every
+ * A tester's pseudonymous code for session replays (docs/current/operations/test-data.md §Clarity): the same person gets the same code on every
  * device and every visit, so their replays can be watched in order and matched with the server's record and an interview;
  * Clarity never receives the account id, the name or the invite link. Only the owner, who already knows who is who, sees the
  * code beside the name (in «افراد آزمون»).

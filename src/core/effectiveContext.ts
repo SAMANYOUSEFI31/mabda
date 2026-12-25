@@ -2,7 +2,7 @@
  * What is IN FORCE at a node — the one answer every consumer shares (AI generation guardrails, node chat, the Context
  * pack, the output validator and the «آنچه اینجا اثر دارد» view). Pure.
  *
- * Rules (docs/spine.md):
+ * Rules (docs/current/product/domain-rules.md):
  *  • an object in node M applies to M and to M's sub-nodes — never to M's parent and never to a sibling;
  *  • a Constraint (or anything marked reach = 'global') applies everywhere;
  *  • an `overrides` relation switches an ancestor or a global object off for the source's node and its sub-tree only,

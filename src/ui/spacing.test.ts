@@ -1,5 +1,5 @@
 /**
- * Spacing follows relationship (Gestalt proximity), one step of the stack scale per level (docs/design-system «فاصله و رابطه»):
+ * Spacing follows relationship (Gestalt proximity), one step of the stack scale per level (docs/current/design/system «فاصله و رابطه»):
  *   xs (4)  inside one thing: a title and its own line of explanation, a label and its value
  *   sm (8)  items of one list, fields of one group
  *   md (16) a group's head and its content; groups inside one section or card

@@ -1,5 +1,5 @@
 /**
- * Microsoft Clarity for the user test (docs/test-data.md §Clarity). A third party sees the page, so every guard is on:
+ * Microsoft Clarity for the user test (docs/current/operations/test-data.md §Clarity). A third party sees the page, so every guard is on:
  * - loads only when the deploy sets CLARITY_PROJECT_ID (the server passes it in the session), never in development or tests;
  * - loads only for a tester who accepted the notice that says so (never the owner or the local person);
  * - the WHOLE document is masked (`data-clarity-mask` on <html>, so dialogs, menus, the tour and the full-screen canvas, which

@@ -1,5 +1,5 @@
 /**
- * The user-test record (docs/test-data.md): what an event may carry, and the measures (KPIs) computed from the raw events.
+ * The user-test record (docs/current/operations/test-data.md): what an event may carry, and the measures (KPIs) computed from the raw events.
  *
  * Goal (principle): learn how people really use Mabda from what they DO, without ever receiving what they WRITE. Method: every
  * event is a name, a time, a person, a visit (session) and a space, plus a few enum-like values and numbers. Raw events are

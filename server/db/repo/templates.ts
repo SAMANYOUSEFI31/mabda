@@ -1,7 +1,7 @@
 /**
  * The user's own reusable node / workstream templates.
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
- * call and every transaction behaves exactly as when it was one class. See docs/architecture.md → «نقشهٔ پوشه‌ها».
+ * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, claimId } from './shared.ts';

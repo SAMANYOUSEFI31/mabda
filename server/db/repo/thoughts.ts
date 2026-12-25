@@ -1,7 +1,7 @@
 /**
- * Thoughts: stable identity, revisions, about, derivation, promotion (docs/spine.md → قرارداد Thinking).
+ * Thoughts: stable identity, revisions, about, derivation, promotion (docs/current/engineering/data-model.md → قرارداد Thinking).
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
- * call and every transaction behaves exactly as when it was one class. See docs/architecture.md → «نقشهٔ پوشه‌ها».
+ * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToThought } from './shared.ts';
@@ -98,7 +98,7 @@ export const thoughtsMethods = {
   },
 
   /**
-   * Note lines ↔ Thoughts (docs/spine.md → «یادداشت ماده است، فکر هویت دارد»). A note line is matched to a Thought in this order:
+   * Note lines ↔ Thoughts (docs/current/engineering/data-model.md → «یادداشت ماده است، فکر هویت دارد»). A note line is matched to a Thought in this order:
    *   1. the same line with the same text (or the same text moved to another line) — nothing changes except where it sits;
    *   2. an EDITED line: a line the save changed IN PLACE (the line diff of the note before and after: a hunk replacing as many
    *      lines as it adds, between unchanged neighbours; src/core/noteEdits.ts) — its open Thought is REVISED (same id; a purely

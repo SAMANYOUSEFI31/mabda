@@ -17,7 +17,7 @@ export function registerDemoRoutes(ctx: RouteContext): void {
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), workspaceId: demo.id });
   }));
 
-  // the long-use sample «زندگی من»: eight weeks of one person's use, told through these same routes (docs/life-sample.md); replaces that space
+  // the long-use sample «زندگی من»: eight weeks of one person's use, told through these same routes (docs/current/operations/life-sample.md); replaces that space
   router.post('/demo/life/reset', wrap(async (req, res) => {
     // a bulk rebuild: the owner (or the one local person) only, and only when the host has switched it on
     const role = req.mabdaUser?.role;

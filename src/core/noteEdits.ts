@@ -2,11 +2,11 @@
  * Where did each line of a note come from: kept, edited IN PLACE, or new? (Note lines ↔ Thoughts, server/db/repo/thoughts.ts → syncNoteThoughts.)
  *
  * Until 1405/09/13 an edited line was paired with its Thought by shared words (15/25/50% Jaccard): an open-domain likeness acting
- * on identity (docs/engines.md: kind 3 never acts). Now it is read from the edit itself, with no threshold:
+ * on identity (docs/current/engineering/engines.md: kind 3 never acts). Now it is read from the edit itself, with no threshold:
  *   1. structure — the line diff of the note before and after the save (LCS on whole lines). A line counts as edited in place
  *      only inside a hunk that replaces exactly as many lines as it adds, between unchanged neighbours: the i-th old line ↔ the
  *      i-th new line. A line that moved, or a hunk of 2 → 1 lines, is not an edit of any one line.
- * A Thought IS its line (docs/spine.md: «یادداشت ماده است، فکر هویت دارد»): the line she edited in place is that Thought revised,
+ * A Thought IS its line (docs/current/engineering/data-model.md: «یادداشت ماده است، فکر هویت دارد»): the line she edited in place is that Thought revised,
  * whatever she typed — its history shows before and after, so the change is checkable at a glance. No word test is added: an
  * edge word («آیا …»، «… باشد») or a share of words proves nothing more than the position does (gate 10, one rule). A line that
  * moved and changed, or a hunk of 2 → 1, is a new Thought, and the old one stays open with «خط حذف شد»: never a silent re-point.

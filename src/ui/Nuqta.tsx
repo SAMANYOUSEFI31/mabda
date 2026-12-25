@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cx } from './cx.ts';
 
 /**
- * نقطه: the reed-pen diamond that says what state a piece of knowledge is in (docs/design-system/iconography.md «نقطه»).
+ * نقطه: the reed-pen diamond that says what state a piece of knowledge is in (docs/current/design/system/iconography.md «نقطه»).
  * Shape carries the meaning; colour (nuqta-* tokens) only reinforces it, so all seven read apart in black and white.
  * It is only ever about knowledge: never a bullet, «new» or decoration.
  */

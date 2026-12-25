@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «بوم تراز اول» on a REAL server + temp SQLite (docs/canvas-design.md), the walkthroughs:
+ * «بوم تراز اول» on a REAL server + temp SQLite (docs/current/design/canvas-design.md), the walkthroughs:
  *   الف overview: which sections depend most on «ارسال»; zoom out = rows + counted lines; open one         (360 · 1280 · 1920)
  *   ب   around one item: what «قیمت اشتراک» rests on and affects; depth; back to the whole
  *   د   «وصل کردن»: «تخفیف دانشجویی» affects «قیمت اشتراک» — mouse, tap-tap, keyboard

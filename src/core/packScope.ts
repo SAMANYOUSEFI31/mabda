@@ -1,5 +1,5 @@
 /**
- * The ONE scope rule for «بستهٔ دانش» and «درخواست برای AI» (docs/spine.md → «دامنهٔ بسته»). Pure.
+ * The ONE scope rule for «بستهٔ دانش» and «درخواست برای AI» (docs/current/product/domain-rules.md → «دامنهٔ بسته»). Pure.
  *
  * A scope is a set of picked sections plus a switch «با زیربخش‌ها». What is read is the knowledge IN FORCE at the picked
  * sections (src/core/effectiveContext.ts): their own, what they inherit from above, Constraints (and anything marked

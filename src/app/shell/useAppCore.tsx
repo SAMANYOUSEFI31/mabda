@@ -266,7 +266,7 @@ export function useAppCore() {
   /** a section's notes, or every note: they live in «فکر» (decisions §۸۴), one way there from everywhere that shows a note */
   const openNotes = (nodeId?: string, write = false) => openThinkingSpace(nodeId, ['notes'], true, write);
 
-  // ── removal (docs/removal.md): archive comes back, delete for good does not ──
+  // ── removal (docs/current/product/removal.md): archive comes back, delete for good does not ──
   const [archiveSection, setArchiveSection] = useState<'knowledge' | 'removals' | 'outputs' | 'workspaces' | null>(null);
   const archiveOpen = archiveSection !== null;
   const setArchiveOpen = (open: boolean) => setArchiveSection(open ? 'knowledge' : null);

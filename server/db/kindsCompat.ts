@@ -8,7 +8,7 @@ import { KINDS_VERSION, OLDER_KIND, defaultReach } from '../../src/core/kinds.ts
 import type { ContextObject, ContextType } from '../../src/types/index.ts';
 
 /**
- * The kinds a client knows, for a stored-data change in a closed list (docs/architecture.md §۱۲ ۵ب): a build that knows «اصل» and
+ * The kinds a client knows, for a stored-data change in a closed list (docs/current/engineering/architecture.md §۱۲ ۵ب): a build that knows «اصل» and
  * «مشاهده» says so in `x-mabda-kinds`; an older one (a tab left open across a release, a rollback) does not. That one is shown each
  * newer kind as the nearest kind it knows (OLDER_KIND), and its writes never turn a stored «اصل» into «تصمیم» by echoing that back.
  * Backups always carry the real kind (they are read by a server, not shown), so nothing is lost in a file either.

@@ -9,7 +9,7 @@ import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
 /**
- * Archive, delete, permanent delete, undo (docs/removal.md). Everything here is one transaction and says what it did.
+ * Archive, delete, permanent delete, undo (docs/current/product/removal.md). Everything here is one transaction and says what it did.
  *  · archive  — the thing is hidden, history stays, it comes back with «برگردان»
  *  · delete   — a small, throwaway thing; the CLIENT keeps a copy for «برگرداندن» (notes, packs, templates, sessions); a node
  *               delete is stored as a removal batch that the server can undo

@@ -1,7 +1,7 @@
 /**
  * The label of every <Button> in src (Persian ones), read from the JSX without a compiler: the text children and every string
  * literal in its child expressions (the two sides of «a ? 'x' : 'y'» are two labels). `${…}` inside a template counts as one word.
- * A compound verb («باز کردن»، «جدا کن»، «نگه دار») counts as one word (docs/design-system/content.md, the button row of the size table).
+ * A compound verb («باز کردن»، «جدا کن»، «نگه دار») counts as one word (docs/current/design/system/content.md, the button row of the size table).
  * A disclosure (aria-expanded) names the part it opens, like a heading: it is held to the heading limit, not the verb one.
  */
 import fs from 'node:fs';

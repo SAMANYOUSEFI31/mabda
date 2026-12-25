@@ -2,7 +2,7 @@
  * SQLite-flavoured SQL → Postgres SQL, for the few forms the code uses that the two engines spell differently.
  *
  * Goal: one SQL text in the code, correct on both engines. Check: `translate.test.ts` for each form, and the whole suite on Postgres.
- * Only these forms are translated; anything else must already be portable (docs/architecture.md → قاعدهٔ SQL قابل‌حمل):
+ * Only these forms are translated; anything else must already be portable (docs/current/engineering/architecture.md → قاعدهٔ SQL قابل‌حمل):
  *   `?`                         → `$1, $2, …`   (outside quotes and comments)
  *   `INSERT OR IGNORE INTO …`   → `INSERT INTO … ON CONFLICT DO NOTHING`
  *   `INSERT OR REPLACE INTO t (cols) VALUES (…)` → an upsert on t's primary key that also resets the columns not listed, which is

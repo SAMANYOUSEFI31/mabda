@@ -2,7 +2,7 @@
  * «خبر نرم ارث‌بری»: when approved knowledge changes in a section that has sub-sections AND the knowledge governs there too
  * (`effectiveFor` → inherited / global), ONE calm notice says so: «این تغییر در N زیربخش هم حاکم است؛ اگر خواستی نگاهی بینداز».
  *
- * A hint, never a verdict (docs/spine.md → «ساختار سرنخ است، نه حکم»): it creates no `needsReview`, changes no status, is not part
+ * A hint, never a verdict (docs/current/product/domain-rules.md → «ساختار سرنخ است، نه حکم»): it creates no `needsReview`, changes no status, is not part
  * of any serious-warning counter, and a tap on «دیدم» closes it. Pure: the “seen” keys are kept by the caller.
  */
 

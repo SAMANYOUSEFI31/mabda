@@ -1,4 +1,4 @@
-# The same three gates docs/development.md asks for before every hand-off: typecheck, tests, build (build runs check:design and the token
+# The same three gates docs/current/engineering/development.md asks for before every hand-off: typecheck, tests, build (build runs check:design and the token
 # drift check first). The tests run twice: on SQLite, then every in-memory test database on a fresh schema of a real Postgres 16
 # (MABDA_TEST_DATABASE_URL, server/db/database.ts), so the production engine and its Postgres-only tests are checked too. Then the regression guards (`bun run test:guards`,
 # docs/decisions §۵۳): a real server on a temp SQLite and Chromium, so a decided UX point cannot be undone unnoticed.
@@ -48,7 +48,7 @@ jobs:
         env:
           MABDA_TEST_DATABASE_URL: postgres://mabda:mabda@localhost:5432/mabda_test
       - run: bun run build
-      - name: guess bench (zero wrong in any family; docs/rules.md ق۲)
+      - name: guess bench (zero wrong in any family; docs/current/rules.md ق۲)
         run: bun run bench
       - name: browser for the guards
         run: npx playwright install --with-deps chromium

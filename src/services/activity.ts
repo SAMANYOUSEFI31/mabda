@@ -1,5 +1,5 @@
 /**
- * The browser's half of the user-test record (docs/test-data.md; the server half is server/activity.ts).
+ * The browser's half of the user-test record (docs/current/operations/test-data.md; the server half is server/activity.ts).
  *
  * Sends only what the page did: which screen, which dialog opened and closed, when a visit began, a heartbeat each minute while
  * someone is actually using the page, and feature keys. Never text: props are cleaned here and again on the server
@@ -57,7 +57,7 @@ export function logUi(name: UiEventName, props?: Record<string, unknown>, ms?: n
 }
 
 /**
- * The same record, as the session replay sees it (src/services/clarity.ts; docs/test-data.md §Clarity): tags say what kind of
+ * The same record, as the session replay sees it (src/services/clarity.ts; docs/current/operations/test-data.md §Clarity): tags say what kind of
  * session it is (filters), events mark moments on its timeline (and are the steps of funnels). Only the app's Latin labels;
  * clarity.ts drops anything else.
  */

@@ -24,7 +24,7 @@ export function registerBootstrapRoutes(ctx: RouteContext): void {
       // shows). The local install and the owner keep the old seed, which the screenshots and the audits are written against
       imported = importLegacy(repo, userOf(req), hasLegacy ? legacy! : fresh ? { workspaces: [] } : seedPayload(userOf(req)), hasLegacy ? 'localStorage' : fresh ? 'fresh' : 'seed');
     }
-    // the owner's own full sample (docs/life-sample.md): once, only when the host switched samples on
+    // the owner's own full sample (docs/current/operations/life-sample.md): once, only when the host switched samples on
     await ensureOwnerSample(repo, userOf(req), req.mabdaUser?.role, clock());
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), imported });
   }));

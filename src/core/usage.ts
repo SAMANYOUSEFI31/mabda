@@ -8,7 +8,7 @@
 export type FeatureLevel = 1 | 2 | 3;
 export interface FeatureInfo { key: string; label: string; level: FeatureLevel }
 
-/** every feature that is counted, with its level (docs/design-principles.md «سه سطح نمایش») */
+/** every feature that is counted, with its level (docs/current/design/design-principles.md «سه سطح نمایش») */
 export const FEATURES: FeatureInfo[] = [
   { key: 'view.home', label: 'خانه', level: 1 },
   { key: 'view.context', label: 'مبنا', level: 1 },

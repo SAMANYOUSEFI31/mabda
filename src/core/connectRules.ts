@@ -9,7 +9,7 @@
  * «ساخته‌شده از» and «تبدیل‌شده به» are written by the system (a thought converted, an output built) — never by hand: a hand-drawn
  * one could claim an origin that never happened.
  *
- * Rules (docs/spine.md): a link to oneself is refused; an existing one says «لازم نیست»; a link another path already implies is
+ * Rules (docs/current/product/domain-rules.md): a link to oneself is refused; an existing one says «لازم نیست»; a link another path already implies is
  * allowed but says so; a CYCLE is NOT refused — two things resting on each other are simply decided together — the choice says so.
  * A link to something replaced or archived is refused; a link with an unapproved end stays a suggestion. Pure.
  */

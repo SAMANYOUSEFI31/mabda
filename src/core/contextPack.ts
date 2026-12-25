@@ -53,7 +53,7 @@ export interface ContextPack {
   /** exactly the objects (id + version) that appear in the pack: Confirmed and Proposed */
   refs: UsedContextRef[];
   counts: { confirmed: number; proposed: number; assumptions: number; rejected: number; gaps: number; guardrails: number; metrics: number };
-  /** what came and why, what did not and why — from the same data as the text (docs/spine.md → «دامنهٔ بسته») */
+  /** what came and why, what did not and why — from the same data as the text (docs/current/product/domain-rules.md → «دامنهٔ بسته») */
   explain: Explain;
 }
 

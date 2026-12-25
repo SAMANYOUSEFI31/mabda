@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «ساختار سرنخ است، نه حکم» on a REAL server + temp SQLite (docs/spine.md), the four walkthroughs:
+ * «ساختار سرنخ است، نه حکم» on a REAL server + temp SQLite (docs/current/product/domain-rules.md), the four walkthroughs:
  *   الف a price changes in «اشتراک»: the calm «در N زیربخش هم حاکم است» news; look, go to a sub-section, «دیدم»
  *   ب «قیمت اشتراک» and «قیمت بستهٔ هدیه» (its sub-section) both wait: which comes first, and why
  *   ج a new price decision in «بستهٔ هدیه»: which dependency is suggested (nothing is linked until a tap)

@@ -1,5 +1,5 @@
 /**
- * The user-test record on the server (docs/test-data.md): an append-only log of actions and screens, never of text.
+ * The user-test record on the server (docs/current/operations/test-data.md): an append-only log of actions and screens, never of text.
  *
  * - Every request that changes something (POST/PUT/PATCH/DELETE under /api) is one `action` event: the route TEMPLATE
  *   ("POST /workspaces/:wid/objects", never the ids in the path), the answer's status, the server time, and the label fields of

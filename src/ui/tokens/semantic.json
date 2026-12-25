@@ -1,5 +1,5 @@
 {
-  "$description": "Mabda semantic tokens shared by both colour modes: space, size, radius, type, motion, layers, and the domain (knowledge-state) aliases. Meaning of each value: docs/ux/meaning-map.md.",
+  "$description": "Mabda semantic tokens shared by both colour modes: space, size, radius, type, motion, layers, and the domain (knowledge-state) aliases. Meaning of each value: docs/current/design/meaning-map.md.",
   "space": {
     "0": {
       "$value": {
@@ -556,7 +556,7 @@
           "system-ui",
           "sans-serif"
         ],
-        "$description": "chosen by a measured specimen (docs/design-system/typography.md)"
+        "$description": "chosen by a measured specimen (docs/current/design/system/typography.md)"
       },
       "latin": {
         "$value": [

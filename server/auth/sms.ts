@@ -1,7 +1,7 @@
 /**
  * Sending a one-time code by SMS: the only way to prove a phone number belongs to the person typing it.
  *
- * Off unless the deploy sets a provider (docs/deploy.md → «ورود با شماره و رمز»). Without it, sign-up still works with a phone
+ * Off unless the deploy sets a provider (docs/current/operations/deploy.md → «ورود با شماره و رمز»). Without it, sign-up still works with a phone
  * number and a password, but the number is not proven and a forgotten password goes through the owner (a fresh sign-in link).
  * With it: a new account proves its number first, and «فراموشی رمز» works by itself.
  *

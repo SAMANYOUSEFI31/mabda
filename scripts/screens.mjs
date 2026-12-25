@@ -95,7 +95,7 @@ const audit = () => {
       const hitPseudo = /mb-tag__remove|mb-page|mb-check__input|mb-radio__input|mb-switch__input/.test(el.className);
       const af = getComputedStyle(el, '::after');
       const hit = af.content !== 'none' && af.position === 'absolute' ? { width: Math.max(r.width, parseFloat(af.width) || 0), height: Math.max(r.height, parseFloat(af.height) || 0) } : r;
-      // controls INSIDE the canvas stage scale with the zoom by design (docs/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
+      // controls INSIDE the canvas stage scale with the zoom by design (docs/current/design/canvas-design.md); every one has a ≥ 44px equivalent in the inspector / menu
       if (el.closest('[data-testid=canvas-stage]')) continue;
       // touch: 44 (HIG 44pt, M3 48dp). A fine pointer: a control is drawn ≥ 32 (Fluent and GitHub 32) and a dense row 32
       // (Fitts; WCAG 2.5.8 floor 24; GitHub and Linear use 32), so 31.5 is the floor there
@@ -341,7 +341,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   // the space picker (head of the bar / top bar on phones)
   const spaceItem = async (name) => { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.waitForTimeout(150); await page.getByRole('menuitem', { name }).first().click(); await page.waitForTimeout(250); };
   await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.waitForTimeout(150); await shoot('menu-space'); await page.keyboard.press('Escape'); await page.waitForTimeout(150);
-  // the personal sample («زندگی من», docs/ux/audience.md): its truth and its thoughts
+  // the personal sample («زندگی من», docs/current/product/audience.md): its truth and its thoughts
   await spaceItem(/زندگی من/); await goTab(TABS[1]); await page.waitForTimeout(300); await shoot('life-truth'); await goTab(TABS[3]); await page.waitForTimeout(300); await shoot('life-thinking'); await goTab(TABS[0]);
   if (size.width >= 1024) {
     // the narrow rail (icons only): its account menu must sit fully inside the window; then open the bar again

@@ -1,5 +1,5 @@
 /**
- * What a pack / a request brings and why — ONE shape for the two (docs/spine.md → «دامنهٔ بسته»). Pure; built from the same
+ * What a pack / a request brings and why — ONE shape for the two (docs/current/product/domain-rules.md → «دامنهٔ بسته»). Pure; built from the same
  * data as the text that is copied, so the explanation cannot drift from the text.
  */
 

@@ -1,5 +1,5 @@
 /**
- * «فرض» lives in «فکر» (docs/decisions §۵۸; docs/product-scope.md → «هویت بخش‌ها»): an assumption is a thought, raw or
+ * «فرض» lives in «فکر» (docs/decisions §۵۸; docs/current/product/product-scope.md → «هویت بخش‌ها»): an assumption is a thought, raw or
  * «رویش کار می‌کنم»; a working one is read by the pack, the request, the contradiction finder and Context Replay as «فرض، نه واقعیت»;
  * its review has three ways, none automatic; every assumption kept in «حقیقت» before migration 34 moves there, nothing lost.
  */

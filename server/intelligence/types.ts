@@ -1,5 +1,5 @@
 /**
- * قرارداد «لایهٔ هوش» (محور کناری؛ docs/architecture.md §۸).
+ * قرارداد «لایهٔ هوش» (محور کناری؛ docs/current/engineering/architecture.md §۸).
  *
  *  متخصص  = مدل یا قاعده‌ای که یک کار می‌کند، پشت یک رابط قابل تعویض (این فایل)
  *  نقش    = جایی که یک متخصص می‌نشیند: یابنده، مرتب‌کننده، داور
@@ -121,7 +121,7 @@ export interface RerankProvider {
 
 /**
  * قضاوت نوع‌دار (Jev). حساب نمی‌کند و متن تولید نمی‌کند: از میان گزینه‌های بستهٔ تو یکی را برمی‌گزیند.
- * شکل دقیق درخواست/پاسخ سرویس در docs/intelligence-providers.md است.
+ * شکل دقیق درخواست/پاسخ سرویس در docs/current/engineering/intelligence-providers.md است.
  *  choice: یکی از گزینه‌ها. noul: «هیچ‌کدام/نامعلوم» به‌طور صریح. score: عدد در یک بازه.
  */
 export type JudgmentQuestion =

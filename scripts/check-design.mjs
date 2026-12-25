@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * check:design — fails when UI source bypasses Mabda's semantic tokens (src/ui/tokens, docs/design-system/tokens.md).
+ * check:design — fails when UI source bypasses Mabda's semantic tokens (src/ui/tokens, docs/current/design/system/tokens.md).
  *
  * Flags (in src/** and index.html):
  *   hex        raw hex colors                           #09090b
@@ -38,10 +38,10 @@ const rules = [
   { id: 'raw-var', line: true, re: /var\(--(?:neutral|crimson|vermilion|amber|emerald|sky|ink|lapis|verdigris|ochre|brick|petrol)-(?:\d+|a\d+)\)|var\(--white(?:-a\d+)?\)/g, msg: 'raw palette variable — use surface-*/bg-*/text-*/border-* tokens' },
   { id: 'arbitrary', line: true, re: /(?<![\w-])!?-?[a-z][a-z0-9-]*-\[(?![^\]]*var\(--)[^\]\s]+\]/g, msg: 'Tailwind arbitrary value — use a token utility' },
   { id: 'physical', line: true, re: /\b(?:margin|padding)(?:Left|Right)\b|\bborder(?:Left|Right)\b|\b(?:left|right)\s*:\s*[^;,}]|(?:^|[;{\s])(?:margin|padding|border)-(?:left|right)\s*:|text-align\s*:\s*(?:left|right)|float\s*:\s*(?:left|right)|\btextAlign\s*:\s*['"](?:left|right)['"]|(?<![\w-])(?:left|right)\s*:\s*\d/g, msg: 'physical left/right — use logical properties' },
-  { id: 'ai-icon', line: true, re: /\b(?:Sparkles?|Wand2?|WandSparkles|Zap|Brain|BrainCircuit|Bot|Stars)\b/g, msg: 'AI-magic icon — forbidden (docs/design-system/iconography.md, «ممنوع»); say it in words' },
+  { id: 'ai-icon', line: true, re: /\b(?:Sparkles?|Wand2?|WandSparkles|Zap|Brain|BrainCircuit|Bot|Stars)\b/g, msg: 'AI-magic icon — forbidden (docs/current/design/system/iconography.md, «ممنوع»); say it in words' },
   { id: 'z-index', line: true, re: /\bz-index\s*:\s*-?\d|\bzIndex\s*:\s*-?\d|(?<![\w-])-?z-\d+(?![\w-])/g, msg: 'raw z-index — use var(--layer-*) / z-dropdown, z-overlay … (shape-elevation.md «لایه‌ها»)' },
   { id: 'outline', line: true, near: /focus-within|:focus-visible|focus-visible:/, re: /\boutline\s*:\s*(?:none|0)\b|(?<![\w-])outline-(?:none|hidden)(?![\w-])/g, msg: 'outline removed with no focus replacement nearby (focus-within / :focus-visible within 6 lines) — accessibility.md «حلقهٔ فوکوس»' },
-  { id: 'motion', line: true, re: /\b(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:[^;}]*?(?:(?<![\w-])\d+(?:\.\d+)?m?s\b|(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out)(?![\w-]))/g, msg: 'raw duration or easing — use --duration-* / --ease-* (docs/design-system/motion.md)' },
+  { id: 'motion', line: true, re: /\b(?:transition|animation)(?:-duration|-delay|-timing-function)?\s*:[^;}]*?(?:(?<![\w-])\d+(?:\.\d+)?m?s\b|(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out)(?![\w-]))/g, msg: 'raw duration or easing — use --duration-* / --ease-* (docs/current/design/system/motion.md)' },
   // ---- token (class) rules ----
   { id: 'motion', tok: /^(?:duration|delay)-(?:\d+|\[.*\])$|^ease-(?:in|out|in-out|linear|\[.*\])$|^animate-(?:spin|ping|pulse|bounce|\[.*\])$/, msg: 'Tailwind duration/easing scale — use duration-fast / duration-base (motion.md)' },
   { id: 'brand', ctx: /./, notIn: /^src\/ui\//, tok: /(?:^|-)(?:bg|text|border|icon)-brand(?:-\S+)?$/, msg: 'brand color outside src/ui — brand is only for the primary Button / BrandMark (never error, warning, selection or link)' },
