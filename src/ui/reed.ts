@@ -66,7 +66,7 @@ export const place = (way: Way, x: number, y: number, turn = 0): Way => {
 export const bowl = (w: number, s = 1): Way => {
   const r = (x: number, y: number): Point => [w - x * s, y * s];
   const l = (x: number, y: number): Point => [x * s, y * s];
-  return [r(7, 6), r(1, 16), r(0, 34), [w - Math.min(24 * s, w * 0.17), 46 * s], [w * 0.62, 53 * s], [w * 0.36, 55 * s], [Math.min(34 * s, w * 0.17), 50 * s], l(4, 36), l(-2, 16), l(9, 0)];
+  return [r(7, 6), r(1, 16), r(3, 34), [w - Math.min(32 * s, w * 0.2), 45 * s], [w * 0.62, 53 * s], [w * 0.36, 55 * s], [Math.min(34 * s, w * 0.17), 50 * s], l(4, 36), l(-2, 16), l(9, 0)];
 };
 
 /** «ن» without its dot: a deep round bowl, 60 × `s` wide, its tail higher than its head */
