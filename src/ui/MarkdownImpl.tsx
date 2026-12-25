@@ -1,3 +1,5 @@
+import { createContext, useContext } from 'react';
+import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Components } from 'react-markdown';
@@ -143,16 +145,26 @@ const output: Components = {
   h3: ({ children }) => <h6 dir={blockDir(children)} className="body text-text-subtle"><span className="font-bold">{children}</span></h6>,
 };
 
+const HeadingEnd = createContext<((id: string) => ReactNode) | undefined>(undefined);
+/** a heading of the document. `box` is its room and rule: on the heading itself, or on the line it shares with its step (`headingEnd`) */
+function docHead(Tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6', type: string, box: string, weight?: string) {
+  return function DocHead({ children, id }: { children?: ReactNode; id?: string }) {
+    const end = useContext(HeadingEnd)?.(id ?? '');
+    const head = <Tag id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className={cx('doc-anchor', type, !end && box, end || box === '' ? 'text-text-subtle' : 'text-text-default')}>{weight ? <span className={weight}>{children}</span> : children}</Tag>;
+    return end ? <div className={cx('flex items-center justify-between gap-inline-sm', box)}>{head}{end}</div> : head;
+  };
+}
+
 /** Reading-document typography: real heading hierarchy, roomy rhythm, headings separated like a printed document. */
 const document: Components = {
   ...compact,
-  h1: ({ children, id }) => <h2 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-1 border-b border-border-default pb-inset-md text-text-default">{children}</h2>,
-  h2: ({ children, id }) => <h3 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-2 mt-stack-xl border-b border-border-subtle pb-inset-sm text-text-default">{children}</h3>,
+  h1: docHead('h2', 'title-1', 'border-b border-border-default pb-inset-md'),
+  h2: docHead('h3', 'title-2', 'mt-stack-xl border-b border-border-subtle pb-inset-sm'),
   // one step smaller at every level (22 · 20 · 18 · 16 bold · 14 bold · 14 subtle): h4 was 18px under an h3 of 17px
-  h3: ({ children, id }) => <h4 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor title-3 mt-stack-lg text-text-default">{children}</h4>,
-  h4: ({ children, id }) => <h5 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body mt-stack-md text-text-default"><span className="font-bold">{children}</span></h5>,
-  h5: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body-sm mt-stack-sm text-text-default"><span className="font-bold">{children}</span></h6>,
-  h6: ({ children, id }) => <h6 id={id} tabIndex={id ? -1 : undefined} dir={blockDir(children)} className="doc-anchor body-sm text-text-subtle"><span className="font-semibold">{children}</span></h6>,
+  h3: docHead('h4', 'title-3', 'mt-stack-lg'),
+  h4: docHead('h5', 'body', 'mt-stack-md', 'font-bold'),
+  h5: docHead('h6', 'body-sm', 'mt-stack-sm', 'font-bold'),
+  h6: docHead('h6', 'body-sm', '', 'font-semibold'),
   p: ({ children }) => <p dir={blockDir(children)} className="body text-text-default">{children}</p>,
   // a line written _like this_ is document metadata (type · status · version): quiet, not body text
   // the status word becomes the item's Nuqta (shape + readable name); truth is the calm default, so its word is dropped
@@ -169,10 +181,10 @@ const document: Components = {
 };
 const DOC_STATES: Array<[string, NuqtaState]> = [['تأییدشده', 'truth'], ['پیشنهادی', 'proposed'], ['قدیمی', 'stale'], ['نیازمند بازبینی', 'stale'], ['جایگزین‌شده', 'past'], ['بایگانی', 'past']];
 
-export function MarkdownImpl({ children, className, variant = 'compact', anchors }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[] }) {
+export function MarkdownImpl({ children, className, variant = 'compact', anchors, headingEnd }: { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[]; headingEnd?: (id: string) => ReactNode }) {
   return (
     <div className={cx('flex flex-col', variant === 'document' ? 'gap-stack-md' : 'gap-stack-sm', className)}>
-      <ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown>
+      <HeadingEnd.Provider value={headingEnd}><ReactMarkdown remarkPlugins={variant === 'document' ? [remarkGfm, remarkKeepLineBreaks] : [remarkGfm, remarkKeepLineBreaks, remarkRelativeHeadings]} rehypePlugins={anchors?.length ? [rehypeAnchors(anchors)] : []} components={variant === 'document' ? document : variant === 'output' ? output : compact}>{children}</ReactMarkdown></HeadingEnd.Provider>
     </div>
   );
 }

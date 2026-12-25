@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { isActiveContext } from '../../core/contextStatus';
 import { persianFold } from '../../core/persianFold';
 import { createPortal } from 'react-dom';
 import { labelOf } from '../../core/nodeTree';
@@ -80,6 +81,8 @@ export interface CanvasProps {
   onAcceptReview: (id: string) => Promise<void>;
   onOpenObject: (o: ContextObject) => void;
   onOpenAssets: () => void;
+  /** «مبنا» with no item in it (the truth map draws items, so with none there is no map) */
+  empty?: React.ReactNode;
   onAddKnowledge: () => void;
   /** «نمای کلی حقیقت» shows approved relations; the thinking space uses its free canvas for open Thoughts and suggestions. */
   mode?: 'truth' | 'thinking';
@@ -891,7 +894,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const itemObj = (id: string) => byId.get(id)?.objectId;
   const activeObj = actions ? objectById.get(actions) : undefined;
   const activeItem = actions ? scene.items.find((i) => i.objectId === actions) : undefined;
-  const hasContent = p.objects.length > 0 || p.deliverables.length > 0 || p.notes.length > 0;
+  const hasContent = mode === 'truth' ? p.objects.some(isActiveContext) : p.objects.length > 0 || p.deliverables.length > 0 || p.notes.length > 0;
   const sel1 = selection.length === 1 ? byId.get(selection[0]) : undefined;
   // what the selection holds that can go into a section (notes, thoughts, knowledge); files and outputs cannot
   const picked = selection.map((id) => byId.get(id)).filter((i): i is NonNullable<typeof i> => !!i && !!(i.noteId || i.thoughtId || i.objectId));
@@ -1075,7 +1078,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   if (!hasContent) {
     // the same empty place as its list or document, so the same picture in the same spot (figures.md): switching the view moves nothing
-    return <div className="mb-page-frame"><EmptyState figure={mode === 'thinking' ? 'thinking' : 'basis'} title="بوم خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} /></div>;
+    return <div className="mb-page-frame">{mode === 'truth' ? p.empty : <EmptyState figure="thinking" title="بوم خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />}</div>;
   }
 
   const stageEmpty = scene.items.length === 0;
@@ -1219,7 +1222,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             {stageEmpty && (
               <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center p-inset-lg">
                 <div className="pointer-events-auto flex max-w-overlay-xs flex-col items-center gap-stack-sm text-center" data-no-pan="">
-                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'هنوز چیزی برای نمایش در این چیدمان نیست.'}</p>
+                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
                   <Button size="sm" variant="secondary" iconStart="Plus" onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
                 </div>
               </div>

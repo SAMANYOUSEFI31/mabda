@@ -9,6 +9,7 @@ import { Button, Icon, askConfirm, formatNumber } from '../../ui';
 import { replaceAsk } from '../canvas/useBoards';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
+import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
 import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
@@ -265,6 +266,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onAcceptReview={(id) => handleAcceptReview(id, true)}
               onOpenObject={(obj) => openContext(obj)}
               onOpenAssets={() => setActiveTab('assets')}
+              empty={<BasisEmpty nodes={nodes} focusNodeId={focusSection?.id} onAdd={(nodeId) => openContext(null, nodeId)} />}
               onAddKnowledge={() => openContext(null)}
   /></PageSuspense>
     </div>

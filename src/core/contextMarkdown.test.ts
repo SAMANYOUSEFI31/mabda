@@ -14,7 +14,6 @@ test('whole tree: title is H1, nodes H2, objects H3; labels are Persian', () => 
   assert.match(md, /^# کارگاه\n/);
   assert.match(md, /\n## کسب‌وکار\n/);
   assert.match(md, /\n### مخاطب اصلی\n\n_تصمیم، تأییدشده، نسخهٔ ۲_\n\nفریلنسرها/);
-  assert.match(md, /#### برند و پیام|### برند و پیام/);
 });
 
 test('a node export contains only its subtree; only the truth: archived, superseded and Proposed are left out (LOGIC-02)', () => {
@@ -45,8 +44,24 @@ test('an expired item is not written into the document; a stale one (Needs Revie
   assert.match(md2, /## ب\n\n_[^_]*، تأییدشده، /);
 });
 
-test('empty leaf says so instead of leaving a bare heading', () => {
-  assert.match(contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [], nodeId: 'content' }), /هنوز چیزی در این بخش ثبت نشده/);
+test('a section asked for by name and empty says so instead of leaving a bare heading', () => {
+  assert.match(contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [], nodeId: 'content' }), /چیزی در این بخش نیست/);
+});
+
+test('§۱۰۰: the page keeps every section, the empty ones as places to fill; the text handed on has only what is written', () => {
+  const input = { nodes: DEFAULT_TREE_NODES, objects: [o({ nodeId: 'offer', title: 'قیمت' })], title: 'کارگاه' };
+  const page = contextDoc({ ...input, blanks: true }), text = contextDoc(input);
+  assert.deepEqual(page.outline.filter((i) => i.kind === 'node').map((i) => i.refId).sort(), DEFAULT_TREE_NODES.map((n) => n.id).sort());
+  assert.deepEqual(page.outline.filter((i) => i.blank).map((i) => i.refId), ['content'], 'a parent of other sections is not a place to fill');
+  assert.deepEqual(text.outline.filter((i) => i.kind === 'node').map((i) => i.refId), ['business', 'product', 'offer'], 'the way down to what is written stays');
+  assert.doesNotMatch(page.markdown + text.markdown, /چیزی در این بخش نیست/);
+  // a template nobody has written in: its shape is on the page, and there is no text to hand on. A suggestion is not written yet
+  for (const objects of [[], [o({ status: 'Proposed' })]]) {
+    assert.equal(contextDoc({ ...input, objects }).written, false);
+    assert.equal(contextDoc({ ...input, objects, blanks: true }).outline.length, DEFAULT_TREE_NODES.length);
+  }
+  // an item that is also in a section (§۸۷) is written there too
+  assert.equal(contextDoc({ ...input, objects: [o({ nodeId: 'offer', alsoIn: ['content'] })], blanks: true }).outline.some((i) => i.blank), false);
 });
 
 const REL = (id: string, type: 'depends_on' | 'derived_from', sourceId: string, targetId: string) => ({ id, type, sourceId, targetId, createdAt: '' });

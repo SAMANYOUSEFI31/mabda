@@ -1131,11 +1131,48 @@ try {
       const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
       await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
       await nav(page, 'مبنا');
-      for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
+      for (const v of ['نمای کلی', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
       assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
       await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.equal(await fig.isVisible(), width >= 768, 'outputs: only where it has room'); await clear('خروجی‌ها'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
       assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
+    } finally { await ctx.close(); }
+  });
+
+  step('§۱۰۰ · the sections of a template are there in every view of «مبنا», each filled from where it is seen; the text handed on has only what is written');
+  for (const width of [390, 1280]) await guard(`template sections in every view at ${width}`, async () => {
+    const { ctx, page } = await open(width);
+    const make = async (name, kind) => {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
+      if (kind) await page.getByRole('dialog').getByRole('radio', { name: kind }).first().click();
+      await page.getByLabel('نام فضا', { exact: true }).fill(name); await page.getByRole('button', { name: 'افزودن فضا' }).click();
+      await page.getByRole('dialog').waitFor({ state: 'detached' }); await nav(page, 'مبنا');
+    };
+    const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+    const figure = page.locator('main .mb-figure');
+    try {
+      await make(`قالب ${width}`);
+      const names = (await page.locator('main h3[id^=node-]').allInnerTexts()).map((s) => s.trim()); assert.ok(names.length > 3);
+      await view('سند'); const doc = page.locator('#doc-body'); await doc.waitFor();
+      for (const n of names) await doc.getByRole('heading', { name: n, exact: true }).waitFor();
+      assert.equal(await figure.count(), 0, 'the document shows its sections, not a picture in their place');
+      for (const v of ['نمای کلی', 'جدول']) { await view(v); await figure.waitFor(); for (const n of names) await page.getByTestId('basis-starts').getByRole('button', { name: n, exact: true }).waitFor(); }
+      await page.getByTestId('basis-starts').getByRole('button', { name: names[1], exact: true }).click(); await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
+      await view('سند'); await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).click();
+      const dialog = page.getByRole('dialog'); await dialog.waitFor(); await dialog.locator('textarea').first().fill('اجاره ماهی ۲۵ میلیون تومان است');
+      await dialog.getByRole('button', { name: /^افزودن/ }).last().click(); await dialog.waitFor({ state: 'detached' });
+      await doc.getByRole('heading', { name: /اجاره ماهی/ }).waitFor();
+      assert.equal(await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).count(), 0, 'a filled section is read, not asked for');
+      await doc.getByRole('heading', { name: names[0], exact: true }).waitFor();
+      await page.locator('main [role=radio]', { hasText: 'Markdown' }).click();
+      const text = await page.locator('main pre').innerText(); assert.ok(text.includes(names[2]) && !text.includes(names[0]), text);
+      // one section only: no shape to show, so every view but the structure is the empty place itself
+      await make(`بی‌قالب ${width}`, 'دیگر');
+      for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); assert.equal(await page.getByTestId('basis-starts').count(), 0); }
+      // a thought is not an item of the basis: its map stays the empty place, not a board with nothing on it
+      await nav(page, 'خانه'); await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click(); await dialog.waitFor(); await dialog.locator('textarea').first().fill('شاید خانه را عوض کنیم');
+      await dialog.getByRole('button', { name: 'افزودن فکر' }).click(); await dialog.waitFor({ state: 'detached' });
+      await nav(page, 'مبنا'); await view('نمای کلی'); await page.locator('main .mb-figure[data-figure=basis]').waitFor();
     } finally { await ctx.close(); }
   });
 
