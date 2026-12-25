@@ -128,10 +128,12 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const beside = useBeside(host);
   // each block of the margin under a hairline rule (a sidebar's rule in print): the eye finds where one ends and the next begins
   // without a heading louder than the text it sits beside; the rows inside keep no lines of their own (decisions §۴۹)
+  /** nothing is in «مبنا» yet but thoughts are: they are the page's subject (`first`), so the margin does not list them again */
+  const firstThoughts = truthCount === 0 && openThoughtCount > 0;
   const margin = (
     <div className="mb-home-margin__blocks">
       <div className="mb-home-margin__block"><StateTally rows={tally} /></div>
-      {thoughts.length > 0 && (
+      {!firstThoughts && thoughts.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین فکرها</p>
           {thoughts.map((t) => <MarginNote key={t.id} lead={dot('thought')}><span className="line-clamp-2">{previewLine(t.text)}</span></MarginNote>)}
@@ -148,31 +150,45 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       )}
     </div>
   );
+  // nothing is in «مبنا» yet: her own words are the subject of the page, before any gap of a template she has not touched (§۹۸). They
+  // stand here instead of in the margin (one thing, one place), and the one step that settles them is named with the way to it
+  const first = truthCount > 0 ? null : firstThoughts ? (
+    <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
+      <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.`}</h2>
+      {/* her words, not doors: the one way to them is the button below, so a row does not repeat it */}
+      <ul className="flex flex-col divide-y divide-border-subtle" aria-label="آخرین فکرها">
+        {thoughts.map((t) => <li key={t.id} className="body flex items-start gap-inline-sm py-stack-sm"><span className="mb-lead text-icon-subtle">{dot('thought')}</span><span className="line-clamp-2 min-w-space-0 text-text-default">{previewLine(t.text)}</span></li>)}
+      </ul>
+      <p className="body text-text-subtle">هر فکری که مطمئن شدی، در «فکر» با «به مبنا» به آن‌جا ببر.</p>
+      <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
+    </section>
+  ) : notes?.count ? (
+    // only notes (a pasted text, a document): «رفتن به فکرها» would lead to an empty list, so the way goes to the notes
+    <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
+      <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی به مبنا نرفته است.`}</h2>
+      <p className="body text-text-subtle">از هر خط یادداشت می‌شود فکر ساخت.</p>
+      <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
+    </section>
+  ) : null;
+  // last at every width: what a template lacks is Mabda's list, not hers, so what waits for her, what she wrote and what she made
+  // come before it (§۹۸). On a narrow page the margin (her latest thoughts and changes) therefore comes before it too
+  const missing = (
+    <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
+      // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
+      <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
+    )} />
+  );
   // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). the disclosure sits
   // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
   // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
   const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'ترتیب تصمیم‌ها'}</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    <MarginList label="آنچه الان به تو نیاز دارد">
+    {/* narrow, with nothing but gaps: the column would be an empty box over the margin */}
+    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length + sections.upkeep.length + sections.stale.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
-          {sections.empty && truthCount === 0 && openThoughtCount === 0 && !!notes?.count ? (
-            // only notes (a pasted text, a document): «رفتن به فکرها» led to an empty page, the notes are under their section in «حقیقت»
-            <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی به مبنا نرفته است.`}</h2>
-              <p className="body text-text-subtle">از هر خط یادداشت می‌شود فکر ساخت.</p>
-              <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
-            </section>
-          ) : sections.empty && truthCount === 0 ? (
-            // UX-05: she has written thoughts or notes but nothing is truth yet. `HOME_CLEAR` would be false comfort;
-            // the next step is to settle one thought into the source
-            <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-              <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.` : 'هنوز چیزی به مبنا نرفته است.'}</h2>
-              <p className="body text-text-subtle">هر فکری که مطمئن شدی، در «فکر» با «به مبنا» به آن‌جا ببر.</p>
-              <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
-            </section>
-          ) : sections.empty ? (
+          {sections.empty && !first ? (
             <section aria-labelledby="home-clear" className="flex flex-col gap-stack-sm">
               <h2 id="home-clear" className="title-3 text-text-default">{HOME_CLEAR}</h2>
               {recent.length > 0 && (
@@ -197,25 +213,24 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
               <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ مبنایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
-                // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-                <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
-              )} />
+              {first}
               {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
                   uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}
               <Section id="home-stale" title="خروجی‌هایی که به‌روز نیستند" info="خروجی‌هایی که مبنای پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
                 <Row key={a.id} lead={<Icon name="Package" size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
+              {beside && missing}
             </>
           )}
           {notice}
         </div>
       </MarginItem>
-    </MarginList>
+    </MarginList>}
     {/* narrow: the margin comes BEFORE the toggle, so the disclosure is the last thing on the page and what it opens starts right
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
+    {!beside && missing}
     {hasMore && toggle}
     {hasMore && more}
     </div>

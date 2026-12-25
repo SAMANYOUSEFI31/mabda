@@ -2,7 +2,8 @@ import { isValidElement, type ReactNode } from 'react';
 
 /**
  * How long a toast stays (overlays.md «پیام گذرا»). One rule for every toast, so no caller guesses a number:
- *   • an error (danger) never leaves by itself: 0
+ *   • an error (danger) never leaves by the clock: 0. Once its reading time has passed it is over with her next step, a new result
+ *     or another page (`errorIsOver`), so an old failure never sits over the work that came after it
  *   • the time it takes to read it: 1.5s to look over at it + 70ms a character (≈14 characters a second, slower than an average
  *     Persian silent reading of ≈17–20, so a slower reader also finishes)
  *   • never less than 5s; with a way back («واگرد», «دیدن») never less than 10s, plus the reading, because she must read it AND decide
@@ -23,6 +24,12 @@ export function textOf(node: ReactNode): string {
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
   return '';
+}
+
+/** whether an error shown at `since` has been on screen long enough to be read, so the next step may take it away. One with a way
+ *  to act on it, or one she is on right now (hover, focus, a finger), stays until she closes it */
+export function errorIsOver(t: { intent?: string; message: ReactNode; action?: unknown; since: number; held?: boolean }, now: number): boolean {
+  return t.intent === 'danger' && !t.action && !t.held && now - t.since >= toastDuration({ message: t.message });
 }
 
 export function toastDuration(t: { intent?: string; message: ReactNode; action?: unknown; duration?: number }): number {

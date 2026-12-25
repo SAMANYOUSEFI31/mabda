@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
@@ -148,6 +148,11 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one; an emptied group closes and the rows stay
   const open = chosen === null ? undefined : chosen && counts[chosen] > 0 ? chosen : openGroupOf(counts, p.group?.id);
   const [all, setAll] = useState(false);
+  // the last waiting item of the section she was sent to is decided: the errand is over, so Home is the whole space again instead of
+  // an empty section with a button to press (§۹۸). A section that had nothing from the start still says so
+  const hadSome = useRef(false);
+  useEffect(() => { hadSome.current = false; }, [p.nodeId, p.own]);
+  useEffect(() => { if (count > 0) hadSome.current = true; else if (p.nodeId && hadSome.current) p.onClearScope?.(); }, [count, p.nodeId]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = groups.filter((g) => g.count > 0).sort((x, y) => WAITING_GROUPS.indexOf(x.id) - WAITING_GROUPS.indexOf(y.id));
   const current = shown.find((g) => g.id === open);
   if (count === 0 && !p.nodeId) return null;
