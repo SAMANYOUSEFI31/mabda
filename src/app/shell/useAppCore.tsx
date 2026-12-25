@@ -201,6 +201,8 @@ export function useAppCore() {
     const go = () => { window.scrollTo({ top: y }); if (Math.abs(window.scrollY - y) > 2 && tries++ < 12) requestAnimationFrame(go); };
     go();
   }, [activeTab]);
+  // an error she has had time to read was about the page it happened on: it does not follow her to the next (overlays.md «پیام گذرا»)
+  useEffect(() => { toast.settle(); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const [selectedContextObject, setSelectedContextObject] = useState<ContextObject | null>(null);
   const [isContextModalOpen, setIsContextModalOpen] = useState(false);
   const [modalDefaultNodeId, setModalDefaultNodeId] = useState('');
@@ -258,10 +260,24 @@ export function useAppCore() {
   // «منتظر تو» lives on Home (decisions §۸۳): a count that names it opens Home, scoped to the section it was counted in
   const [waitScope, setWaitScope] = useState<{ nodeId?: string; own?: boolean; group?: { id: WaitingGroup; n: number } }>({});
   const openWaiting = (nodeId?: string, own = false, group?: WaitingGroup) => { setWaitScope({ nodeId, own, group: group && { id: group, n: Date.now() } }); setActiveTab('home'); };
+  // a scope that a link brought (a section's count, «مرور») belongs to that visit: leaving Home, or going to another space, ends
+  // it, so «خانه» from the bar is the whole space again. She did not choose it as a filter, so it must not outlive its errand (§۹۸)
+  useEffect(() => { if (activeTab !== 'home') setWaitScope((s) => (s.nodeId || s.group ? {} : s)); }, [activeTab]);
+  // a section belongs to one space: the old one's scopes would empty the new space's lists. The first space of a visit is not a move
+  // (a link to a section, #node=…, has just set its scope)
+  const scopedSpace = useRef(currentWorkspaceId);
+  useEffect(() => {
+    const from = scopedSpace.current;
+    scopedSpace.current = currentWorkspaceId;
+    if (!from || from === currentWorkspaceId) return;
+    setWaitScope((s) => (s.nodeId || s.group ? {} : s)); setSpaceNode(undefined); setSpaceOwn(false);
+  }, [currentWorkspaceId]);
+  /** the section a link opened «فکر» on; the same rule, but a filter she sets there herself stays (useSearchAndFocus ends it) */
+  const linkedSpace = useRef<string | undefined>(undefined);
   /** `write`: with «notes», the new note's field of that section takes the focus («افزودن ← یادداشت» of a section) */
   const openThinkingSpace = (nodeId?: string, kinds?: ThinkingFacet[], own = false, write = false) => {
     if (kinds?.includes('waiting')) { openWaiting(nodeId, own); return; }
-    setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], write }); setThinkingView('list'); setActiveTab('thinking');
+    linkedSpace.current = nodeId; setSpaceNode(nodeId); setSpaceOwn(own); setSpaceKinds({ kinds: kinds ?? [], write }); setThinkingView('list'); setActiveTab('thinking');
   };
   /** a section's notes, or every note: they live in «فکر» (decisions §۸۴), one way there from everywhere that shows a note */
   const openNotes = (nodeId?: string, write = false) => openThinkingSpace(nodeId, ['notes'], true, write);
@@ -284,5 +300,5 @@ export function useAppCore() {
     // from inside an open form (its links, search over it): unsaved text there asks first, the same question as ×
     if (leaveForm.current && !same) leaveForm.current(go); else go();
   };
-  return { openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

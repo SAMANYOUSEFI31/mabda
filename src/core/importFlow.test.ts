@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
+import { cutAt, cutBy, openingBlocks, outputLands, splitLines, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
 import type { ParsedBlock } from './answerParser';
 import type { BlockMapping } from './answerMapping';
 
@@ -66,4 +66,36 @@ test('mergeBlockInto merges any undone block into any other undone block and pre
   assert.equal(merged[0].id, 'b1');
   assert.match(merged[0].markdown, /متن اول\n\n### جدول هزینه‌ها\n\n\| الف \| ب \|/);
   assert.equal(mergeBlockInto(list, 'b4', 'b2').length, 4, 'cannot merge into an already-saved block');
+});
+
+test('the answer to her own request opens as ONE output, whole and in its order; its parts stay one press away (§۹۸)', () => {
+  const text = '<!-- mabda-pack:pk_1 -->\nتمدید کن.\n\nچرا؟ بازار ناپایدار است.';
+  const parsed = [blk({ id: 'a', kind: 'paragraph', title: 'تمدید کن.', markdown: 'تمدید کن.', method: 'structure' }), blk({ id: 'b', kind: 'question', title: 'چرا؟', markdown: 'چرا؟ بازار ناپایدار است.', method: 'structure' })];
+  const o = { method: 'structure', bound: true, fromThoughts: false, text };
+  const r = openingBlocks(parsed, o);
+  assert.deepEqual(r.blocks.map((b) => [b.kind, b.markdown]), [['asset', 'تمدید کن.\n\nچرا؟ بازار ناپایدار است.']]);
+  assert.deepEqual(r.parts?.map((b) => b.kind), ['thought', 'question']);
+  // no request behind it, a request made from thoughts, or an answer in Mabda's own headings: as it was cut
+  for (const over of [{ bound: false }, { fromThoughts: true }, { method: 'headings' }]) {
+    const same = openingBlocks(parsed, { ...o, ...over });
+    assert.deepEqual([same.blocks.map((b) => b.kind), same.parts], [['thought', 'question'], null], JSON.stringify(over));
+  }
+});
+
+test('the review claims only what happened: a cut that was made, a tie to items that exist (§۹۸)', () => {
+  assert.equal(cutBy('structure', { whole: true, count: 1 }), null);
+  assert.equal(cutBy('structure', { whole: false, count: 1 }), null);
+  assert.deepEqual([cutBy('structure', { whole: false, count: 3 }), cutBy('headings', { whole: false, count: 1 }), cutBy('raw', { whole: false, count: 1 })], ['structure', 'headings', 'raw']);
+  assert.match(outputLands(2), /وصل می‌ماند/);
+  assert.doesNotMatch(outputLands(0), /وصل|بسته/);
+});
+
+test('splitting by hand loses no word: each line, or at the cursor; never an output, never an empty piece', () => {
+  const two = blk({ kind: 'thought', title: 'اجاره ۱۸ میلیون است', markdown: 'اجاره ۱۸ میلیون است\n\nقرارداد تا مهر است' });
+  assert.deepEqual(splitLines(two)?.map((b) => [b.kind, b.title, b.markdown]), [['thought', 'اجاره ۱۸ میلیون است', 'اجاره ۱۸ میلیون است'], ['thought', 'قرارداد تا مهر است', 'قرارداد تا مهر است']]);
+  assert.equal(new Set(splitLines(two)?.map((b) => b.id)).size, 2);
+  assert.equal(splitLines(blk({ markdown: 'یک خط' })), null);
+  assert.equal(splitLines({ ...two, kind: 'asset' }), null);
+  assert.deepEqual(cutAt(blk({ title: 'یک', markdown: 'یک. دو.' }), 3)?.map((b) => [b.title, b.markdown]), [['یک', 'یک.'], ['دو.', 'دو.']]);
+  assert.deepEqual([cutAt(two, 0), cutAt(two, two.markdown.length)], [null, null]);
 });

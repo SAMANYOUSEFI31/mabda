@@ -156,6 +156,8 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     if (!saved) return;
     setWs([...workspacesRef.current, saved]);
     setCurrentWorkspaceId(newWs.id);
+    // a new space has one next step, the first thing written, and it is on its Home: whatever page she made it from (§۹۸)
+    setActiveTab('home');
     setNewWsName('');
     setIsNewWorkspaceModalOpen(false);
   };

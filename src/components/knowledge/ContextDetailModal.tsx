@@ -586,7 +586,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {/* the one-truth form stays mounted while «چند حقیقت» is shown: back, everything she chose is as it was */}
         <div className={many ? 'hidden' : 'contents'}>
-        {object?.status === 'Confirmed' && onThinkAbout && (
+        {/* a prefilled form (a gap, a note's line) is not an item yet: there is nothing to think about */}
+        {object?.id && object.status === 'Confirmed' && onThinkAbout && (
           <div>
             <Button type="button" size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => onThinkAbout(object)}>فکر دربارهٔ این</Button>
           </div>

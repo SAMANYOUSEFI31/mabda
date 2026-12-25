@@ -59,6 +59,11 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     }
   };
 
+  // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
+  const sayWentToTruth = (made: ContextObject) => {
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
+  };
+
   const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }): Promise<ContextObject | undefined> => {
     const existing = draft.id ? workspaceContexts.find((o) => o.id === draft.id) : undefined;
     if (existing) {
@@ -78,10 +83,21 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       toast.show(effect ? { intent: 'warning', message: `${said} ${effect}`, duration: 7000 } : { intent: 'success', message: said });
       return r.object;
     }
+    // the form of a thought on its way to «مبنا»: the same act as «به مبنا», so it closes the thought and has the same «واگرد»
+    const thoughtId = draft.status === 'Confirmed' ? draft.source?.thoughtId : undefined;
+    if (thoughtId) {
+      const gone = await attempt(() => dataApi.convertThinkingItem(wid, thoughtId, draft.type, draft));
+      if (!gone) return undefined;
+      patch((d) => ({ ...d, objects: gone.objects, thoughts: gone.thoughts }));
+      sayWentToTruth(gone.object);
+      return gone.object;
+    }
     const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples }));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects] }));
+    patch((d) => ({ ...d, objects: [r.object, ...d.objects], ...(draft.source?.thoughtId ? { thoughts: r.thoughts } : {}) }));
     track('action.record');
+    // from her note, by the same «به مبنا»: the same words and the same «واگرد» as every other way there; the note itself stays
+    if (r.object.status === 'Confirmed' && draft.source?.kind === 'note') { sayWentToTruth(r.object); return r.object; }
     // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
     // quiet while «ثبت پشت‌سرهم» keeps the box open: its footer counts what was saved (the same as «افزودن ← فکر», §۴۸)
     if (!opts?.quiet) {
@@ -108,5 +124,5 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     showImpact(r.impact);
     return r.object;
   };
-  return { handlePick, handleSaveContextObject, handlePatchObject };
+  return { handlePick, sayWentToTruth, handleSaveContextObject, handlePatchObject };
 }

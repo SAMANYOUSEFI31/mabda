@@ -4,7 +4,7 @@ import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { UiText } from './privacy.tsx';
 import { createPortal } from 'react-dom';
 import { usePresence } from './presence.ts';
-import { toastDuration } from './toastTime.ts';
+import { isOver, toastDuration } from './toastTime.ts';
 import { cx } from './cx.ts';
 import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
@@ -124,6 +124,10 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
   const closeRef = useRef(requestClose);
   closeRef.current = asking ? undefined : requestClose;
   const [scrolled, setScrolled] = useState(false);
+  // a dialog is the next step: the news of the last one does not lie over it (overlays.md «پیام گذرا»). A question about this
+  // dialog itself (`alert`) is not a next step
+  const settleToasts = useContext(ToastCtx)?.settle;
+  useEffect(() => { if (open && !inline && !alert) settleToasts?.(); }, [open, inline, alert, settleToasts]);
 
   useEffect(() => {
     if (!open || inline) return;
@@ -359,10 +363,12 @@ export function Toast({ intent = 'info', children, action, onClose, className, a
 }
 
 type Hold = 'hover' | 'focus' | 'press' | 'hidden';
-interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[] }
+interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[]; since: number }
 interface ToastApi {
   show: (t: { intent?: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; duration?: number }) => string;
   dismiss: (id: string) => void;
+  /** she went on (another page; a dialog does it by itself): what was about the last step leaves (toastTime.ts `isOver`) */
+  settle: () => void;
 }
 const ToastCtx = createContext<ToastApi | null>(null);
 
@@ -420,8 +426,10 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     const id = `${Date.now()}-${Math.random()}`;
     const ms = toastDuration({ intent, message, action, duration });
     const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
+    const since = Date.now();
     setItems((list) => {
-      const next = [...list, { id, intent, message, action, ms, holds: hidden ? ['hidden' as Hold] : [] }];
+      const kept = list.map((t) => (isOver({ ...t, held: t.holds.length > 0 }, since, false) ? { ...t, leaving: true } : t));
+      const next = [...kept, { id, intent, message, action, ms, since, holds: hidden ? ['hidden' as Hold] : [] }];
       // more than `max` at once: the oldest leave the same way, never cut off
       const shown = next.filter((t) => !t.leaving);
       const extra = new Set(shown.slice(0, Math.max(0, shown.length - max)).map((t) => t.id));
@@ -431,6 +439,11 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     if (ms) { clocks.current[id] = { remain: ms, since: null }; if (!hidden) run(id); }
     return id;
   }, [run, max]);
+  const settle = useCallback(() => {
+    const at = Date.now();
+    const over = (t: ToastItem) => !t.leaving && isOver({ ...t, held: t.holds.length > 0 }, at, true);
+    setItems((list) => (list.some(over) ? list.map((t) => (over(t) ? { ...t, leaving: true } : t)) : list));
+  }, []);
   // a tab she is not looking at does not spend a toast's time: «واگرد» is still there when she comes back
   useEffect(() => {
     const vis = () => { const h = document.visibilityState === 'hidden'; Object.keys(clocks.current).forEach((id) => hold(id, 'hidden', h)); };
@@ -439,7 +452,7 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
   }, [hold]);
   const live = items.filter((t) => !t.leaving);
   return (
-    <ToastCtx.Provider value={{ show, dismiss }}>
+    <ToastCtx.Provider value={{ show, dismiss, settle }}>
       {children}
       {/* no document on a server render (a test renders cards to text): the stack is only for the browser */}
       {typeof document !== 'undefined' && createPortal(

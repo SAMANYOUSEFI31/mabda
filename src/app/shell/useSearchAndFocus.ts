@@ -20,7 +20,7 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
 
 export function useSearchAndFocus(p: AppCoreScope) {
-  const { data, nodes, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
+  const { activeTab, data, linkedSpace, nodes, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -97,6 +97,15 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const focusScope = useMemo(() => (focusSection ? new Set(subtreeIds(nodes, focusSection.id)) : null), [focusSection, nodes]);
   const [spaceNodeSeen, setSpaceNodeSeen] = useState<string | null>(null);
   useEffect(() => { if (focusNodeId !== spaceNodeSeen) { setSpaceNodeSeen(focusNodeId); setSpaceNode(focusNodeId ?? undefined); setSpaceOwn(false); } }, [focusNodeId, spaceNodeSeen]);
+  // «فکر» opened by a link on one section: that scope ends with the visit (§۹۸) and gives way to where she is (the focused section,
+  // or all). A section she picked in the filter herself is not the linked one any more, so it stays
+  useEffect(() => {
+    if (activeTab === 'thinking' || !linkedSpace.current) return;
+    const linked = linkedSpace.current;
+    linkedSpace.current = undefined;
+    setSpaceNode((cur) => (cur === linked ? focusNodeId ?? undefined : cur));
+    setSpaceOwn(false);
+  }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const revealWhenThere = (id: string) => { let tries = 0; const t = setInterval(() => { const el = document.getElementById(id); if (el || ++tries > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); } }, 60); };
   const deliverables = (data?.deliverables ?? []).filter((d) => !d.archivedAt); // archived outputs are out of every list and count (the archive shows them)
   const ledgerEntries = data?.ledger ?? [];

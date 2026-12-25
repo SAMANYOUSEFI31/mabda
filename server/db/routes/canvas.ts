@@ -8,6 +8,7 @@ import type { RouteContext } from './context.ts';
 import { nowIso } from '../clock.ts';
 import type { Scope } from '../repo.ts';
 import { CONTEXT_TYPES } from '../repo/shared.ts';
+import { tehranDay } from '../../../src/core/tehranDate.ts';
 import type { ContextType } from '../../../src/types/index.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { buildCanvasModel, moveEffect, rankBetween } from '../../../src/core/canvasModel.ts';
@@ -109,7 +110,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const first = content.split('\n').find((l) => l.trim())?.trim() ?? 'یادداشت';
     const type = (CONTEXT_TYPES as string[]).includes(String(body(req).type)) ? String(body(req).type) as ContextType : 'Fact';
     // her own act on one note → confirmed truth at once (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create)
-    const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content, nodeId: note.nodeId, source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
+    const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content, nodeId: note.nodeId, ...(type === 'Observation' ? { observedOn: tehranDay(note.createdAt) } : {}), source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
     res.json({ object, ...canvasBundle(s) });
   }));
 

@@ -6,6 +6,7 @@
 /** Thinking: notes and thoughts. */
 
 import { useMemo } from 'react';
+import { observationDraft } from '../../core/noteDraft';
 import { optionsOf } from '../../core/decisionOptions';
 import { requestAdd } from '../../core/addRequest';
 import { Button, PageHead, SegmentedControl } from '../../ui';
@@ -82,7 +83,7 @@ export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focus
         onThinkWithAi={startThoughtAi}
         onOpenObject={(o) => openContext(o)}
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
-        noteHandlers={{ extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote }}
+        noteHandlers={{ extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote, onObserve: (note, raw) => openContext(observationDraft(note, raw), note.nodeId) }}
               onToSection={(item) => startSectionFromThought(item)}
               // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
               onGoToNode={(nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); }}
