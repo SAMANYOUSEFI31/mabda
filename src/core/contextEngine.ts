@@ -12,7 +12,8 @@ import {  ContextObject,
   WorkstreamSpec,
 } from '../types';
 import { foldList, persianFold } from './persianFold';
-import { isValidKnowledge } from './validity';
+import { isExpired, isValidKnowledge } from './validity';
+import { isActiveContext } from './contextStatus';
 import { governanceOf } from './coGoverning';
 import type { GovernanceInput } from './coGoverning';
 
@@ -146,17 +147,18 @@ export function calculateReadinessAndGaps(
     const judged = found && ambiguity[found.id]?.version === found.version ? ambiguity[found.id] : undefined;
 
     if (!found) {
+      const past = objects.find((o) => isActiveContext(o) && isExpired(o, now) && fillsItem(req, o));
       gaps.push({
         key: req.key,
         label: req.label,
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
-        // claims what was checked and no more: no item has this name or was linked to it. One she wrote under another name is
-        // hers to point at («دارمش»), never guessed from the words (§۷۱, §۹۲)
+        // claims what was checked and no more: nothing is linked to it (by its name or by her «دارمش»). One she wrote under
+        // another name is hers to point at, never guessed from the words (§۷۱, §۹۳); one whose date passed is said to be that
         // the description is a phrase written for the section (a noun phrase or a question), never glued into a sentence of its own:
         // «… حساسیت داری و واکنشش چیست را می‌نویسی؟» was not Persian
-        question: req.description?.trim() ? `هنوز موردی به نام «${req.label}» نداری (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز موردی به نام «${req.label}» نداری.`,
+        question: past ? `اعتبار «${past.title}» برای «${req.label}» گذشته است.` : req.description?.trim() ? `هنوز موردی به «${req.label}» وصل نیست (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز موردی به «${req.label}» وصل نیست.`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });

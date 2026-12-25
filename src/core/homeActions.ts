@@ -65,7 +65,7 @@ export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
  *  is made from the items it stands over (waitingGroupWhy) */
 const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.' };
-/** an item is «قدیمی» because something under it changed or because it was marked by hand; the line says only what is true of these (§۹۲) */
+/** an item is «قدیمی» because something under it changed or because it was marked by hand; the line says only what is true of these (§۹۳) */
 export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>): string {
   if (group !== 'reviews') return WAITING_GROUP_WHY[group];
   const all = [...reviews];

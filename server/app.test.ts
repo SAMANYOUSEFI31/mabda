@@ -421,7 +421,7 @@ test('Context pack: built on the server, size reported, lineage stored; Starter 
     assert.match(p.json.markdown, PACK_MARKER_RE);
     assert.equal(p.json.markdown.match(PACK_MARKER_RE)![1], p.json.id);
     assert.ok(p.json.tokens > 100 && p.json.chars === p.json.markdown.length);
-    assert.match(p.json.markdown, /## Asset: عنوان خروجی/);
+    assert.match(p.json.markdown, /## خروجی: عنوان خروجی/);
     assert.ok(p.json.counts.confirmed >= 5);
     const list = (await t.call('GET', '/workspaces/ws_studio/packs')).json.packs;
     assert.equal(list[0].id, p.json.id);

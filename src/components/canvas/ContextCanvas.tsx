@@ -71,7 +71,7 @@ export interface CanvasProps {
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
   onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
-  /** a card that is a thought goes and is edited by the thought's own way, the same as in «فکر»: then it closes there too (§۹۲) */
+  /** a card that is a thought goes and is edited by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
   onThoughtToKnowledge: (item: NoteThinkingItem, type: ContextType) => Promise<void>;
   onReviseThought: (item: NoteThinkingItem, text: string, kind: NoteThinkingItem['kind']) => Promise<boolean>;
   onPlaceObject: (id: string, x: number, y: number) => Promise<void>;

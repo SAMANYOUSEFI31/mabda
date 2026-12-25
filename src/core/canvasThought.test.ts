@@ -5,7 +5,7 @@ import type { SceneInput } from './canvasScene';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import type { Note } from '../types';
 
-/** decisions §۹۲: on the canvas a thought is a thought, with its kind; «یادداشت» is only a note */
+/** decisions §۹۳: on the canvas a thought is a thought, with its kind; «یادداشت» is only a note */
 const note = (id: string, content: string): Note => ({ id, workspaceId: 'w', nodeId: 'n', content, createdAt: '', updatedAt: '' });
 const thought = (id: string, noteId: string, kind: NoteThinkingItem['kind'], text: string, more: Partial<NoteThinkingItem> = {}): NoteThinkingItem => ({ id, key: id, kind, text, noteId, nodeId: 'n', line: 0, hash: id, status: 'open', ...more });
 const input = (notes: Note[], thoughts: NoteThinkingItem[], placed: string[] = notes.map((n) => n.id)): SceneInput => ({

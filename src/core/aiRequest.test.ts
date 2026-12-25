@@ -332,7 +332,7 @@ test('«اصل» goes as a guide (its own group and rule), always when it applie
   assert.equal(r.counts.principles, 1);
 });
 
-test('what she confirmed is the basis of the answer, all five kinds, not «واقعیت» alone (§۹۲)', () => {
+test('what she confirmed is the basis of the answer, all five kinds, not «واقعیت» alone (§۹۳)', () => {
   const r = buildAiRequest(base());
   const lead = r.markdown.slice(0, r.markdown.indexOf('<documents '));
   for (const kind of ['واقعیت', 'مشاهده', 'تصمیم', 'اصل', 'خط قرمز']) {

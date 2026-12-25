@@ -50,7 +50,7 @@ try {
   const pack = await page.getByLabel('پیش‌نمایش بسته (فقط‌خواندنی)').inputValue();
   assert.match(pack, /<!-- mabda-pack:/);
   assert.match(pack, /## مبنای من \(تأییدشده\)/);
-  assert.match(pack, /## Asset: عنوان خروجی/);
+  assert.match(pack, /## خروجی: عنوان خروجی/);
   assert.match(pack, /معیارهای پذیرش/);
   await shot('1-pack');
   await page.getByRole('button', { name: 'کپی', exact: true }).click();

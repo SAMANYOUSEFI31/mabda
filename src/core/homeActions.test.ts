@@ -221,7 +221,7 @@ test('the groups of «منتظر تو» follow the same consequence scores as th
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 });
 
-test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۲)', () => {
+test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
   const at = '2026-05-01T00:00:00Z';
   const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };
   const marked: ReviewNeed = { since: at, changedDependencies: [], marked: { at } };

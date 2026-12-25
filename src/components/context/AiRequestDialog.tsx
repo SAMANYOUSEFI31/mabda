@@ -429,10 +429,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 </div>
               </ClosedSection>
             )}
-            {/* what came and what did not is hers to judge, so it reads first; the text itself is written for the other tool (its English
-                headings and ids are how the answer finds its place here again), one tap away and exactly what is copied (§۹۲) */}
+            {/* what came and what did not is hers to judge, so it reads first; the text itself is written for the other tool (its
+                headings and ids are how the answer finds its place here again), one tap away and exactly what is copied (§۹۳) */}
             <ClosedSection title="متن کامل">
-              <Textarea className="code bidi-plain" label="دقیقاً همین متن کپی می‌شود" hint="تیترهای انگلیسی و شناسه‌ها برای این است که مبدأ جواب را بشناسد." rows={10} readOnly value={result.markdown} />
+              <Textarea className="code bidi-plain" label="دقیقاً همین متن کپی می‌شود" hint="تیترها و شناسه‌ها برای این است که مبدأ جواب را بشناسد." rows={10} readOnly value={result.markdown} />
             </ClosedSection>
           </div>
           </ClosedSection>

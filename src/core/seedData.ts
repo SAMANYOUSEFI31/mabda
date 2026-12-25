@@ -258,7 +258,7 @@ export const INITIAL_CONTEXT_OBJECTS: ContextObject[] = [
     createdAt: '2026-10-30T08:30:00Z',
     updatedAt: '2026-10-30T08:30:00Z',
   },
-  // a contradiction the deterministic engine finds (same topic, different amounts), and a decision that replaced an older one (past)
+  // the same thing decided twice with different amounts (the engine says nothing: only a red line contradicts, §۷۳), and a decision that replaced an older one (past)
   {
     id: 'ctx_life_11',
     workspaceId: 'ws_course',

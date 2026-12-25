@@ -122,7 +122,7 @@ import { badges, extract, noteCardLabel } from './sceneParts';
 import { buildOverviewScene } from './swimlane';
 import { buildLineageScene } from './lineage';
 
-/** what editing a card starts from: the whole text, never the card's extract (saving the extract cut the note; §۹۲) */
+/** what editing a card starts from: the whole text, never the card's extract (saving the extract cut the note; §۹۳) */
 export const cardEditText = (item: SceneItem, notes: Pick<Note, 'id' | 'content'>[]): string => item.thought?.text ?? notes.find((n) => n.id === item.noteId)?.content ?? '';
 
 export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneOptions = {}): Scene {
@@ -135,7 +135,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
 
   // free: notes and cards placed by the user, at the positions she stored (display only; nothing reads x / y)
   const items: SceneItem[] = [];
-  // the open Thoughts, the same list as «فکر»; a note that is exactly one of them is drawn as that thought (§۹۲)
+  // the open Thoughts, the same list as «فکر»; a note that is exactly one of them is drawn as that thought (§۹۳)
   const open = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects });
   const thoughtOf = (n: Note) => (isSingleThought(n.content) ? open.find((t) => t.noteId === n.id && !t.sourceState) : undefined);
   const noteCard = (n: Note) => { const t = thoughtOf(n); const text = t?.text ?? n.content; const held = open.filter((x) => x.noteId === n.id && !x.sourceState).length; return { label: noteCardLabel(text), summary: extract(text, 400), noteId: n.id, nodeId: n.nodeId, ...(t ? { thought: t } : held ? { thoughtCount: held } : {}) }; };

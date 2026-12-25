@@ -5,7 +5,8 @@
  *
  * The split the template asks for is the split of Mabda itself (docs/decisions §۵۸): what was settled goes to «حقیقت»
  * as a suggestion (Decision / Fact / Observation / Constraint / Principle); what is not settled yet goes to «فکر» as hers (Assumption / Idea / Open decision /
- * Question). An AI never makes anything true: every item comes back as a suggestion or a thought, and she decides.
+ * Question). The headings and marks are in HER language, because she reads them in the other tool's answer; the parser reads the English ones too, so an
+ * answer to an older request still comes back (§۹۳). An AI never makes anything true: every item comes back as a suggestion or a thought, and she decides.
  */
 
 import type { TreeNode } from '../types';
@@ -17,44 +18,44 @@ export const THOUGHTS_MARKER_RE = /<!--\s*mabda-thoughts:([A-Za-z0-9_,\s-]+?)\s*
 export const thoughtsOfMarker = (text: string): string[] => (text.match(THOUGHTS_MARKER_RE)?.[1] ?? '').split(',').map((s) => s.trim()).filter(Boolean);
 
 /** the line that keeps a rejected option of a decision (answerMapping.extractRejected reads it) */
-export const REJECTED_LINE_HINT = 'Rejected: گزینه — دلیل رد';
+export const REJECTED_LINE_HINT = 'ردشده: گزینه — دلیل رد';
 
 const SETTLED = [
-  '## Decision: عنوان کوتاه',
+  '## تصمیم: عنوان کوتاه',
   'تصمیمی که گرفته شد (یک تا سه جمله). هر گزینه‌ای را که بررسی و رد شد در خطی جدا بنویس:',
   REJECTED_LINE_HINT,
   '',
-  '## Fact: عنوان کوتاه',
+  '## واقعیت: عنوان کوتاه',
   'واقعیتی که کاربر گفت یا با منبع روشن شد (منبع را در متن بیاور)',
   '',
-  '## Observation: عنوان کوتاه',
+  '## مشاهده: عنوان کوتاه',
   'چیزی که در یک روز مشخص دیده شد یا رخ داد (روزش را اگر گفته شده در متن بیاور؛ حدس نزن)',
   '',
-  '## Constraint: عنوان کوتاه',
+  '## خط قرمز: عنوان کوتاه',
   'مرز یا خط قرمزی که نباید شکسته شود',
   '',
-  '## Principle: عنوان کوتاه',
+  '## اصل: عنوان کوتاه',
   'راهنمای همیشگی انتخاب‌ها که با دلیل روشن می‌شود از آن گذشت',
 ];
 const OPEN = [
-  '## Assumption: عنوان کوتاه',
+  '## فرض: عنوان کوتاه',
   'چیزی که درست فرضش کردیم ولی هنوز آزموده نشده؛ بنویس چه چیزی آن را تأیید یا رد می‌کند',
   '',
-  '## Open decision: عنوان کوتاه',
+  '## تصمیم باز: عنوان کوتاه',
   'تصمیمی که هنوز گرفته نشده؛ گزینه‌ها را زیرش هر کدام در یک خط با «- » بنویس',
   '',
-  '## Idea: عنوان کوتاه',
+  '## ایده: عنوان کوتاه',
   'ایدهٔ خامی که ارزش فکر کردن دارد',
   '',
-  '## Question: سؤال',
+  '## سؤال: سؤال',
   'پرسشی که هنوز جواب ندارد',
 ];
-const ASSET = ['## Asset: عنوان خروجی', 'متن کامل خروجی به Markdown'];
+const ASSET = ['## خروجی: عنوان خروجی', 'متن کامل خروجی به Markdown؛ تیترهای درون آن از سطح سه (###) شروع شوند'];
 
 /** the rule that separates the two halves; said in every template */
-export const SPLIT_RULE = 'فقط چیزی که قطعی شد زیر Decision / Fact / Observation / Constraint / Principle می‌آید. هر چه هنوز آزموده یا گرفته نشده (فرض، ایدهٔ خام، تصمیمِ بین چند گزینه، پرسش بی‌جواب) را زیر Assumption / Open decision / Idea / Question بنویس، نه واقعیت.';
+export const SPLIT_RULE = 'فقط چیزی که قطعی شد زیر تصمیم، واقعیت، مشاهده، خط قرمز یا اصل می‌آید. هر چه هنوز آزموده یا گرفته نشده (فرض، ایدهٔ خام، تصمیمِ بین چند گزینه، پرسش بی‌جواب) را زیر فرض، تصمیم باز، ایده یا سؤال بنویس، نه واقعیت.';
 
-const MARKS = 'اگر یک مورد به‌روزرسانی یکی از دانش‌های بالاست، اولین خطِ متنش را «Ref: شناسه@نسخه» بنویس؛ شناسه را عیناً از اسناد بردار و هرگز نساز. اگر می‌دانی کجای ساختار می‌نشیند، خط بعدی را «Section: مسیر بخش» بنویس. اگر مطمئن نیستی، هیچ‌کدام را ننویس.';
+const MARKS = 'اگر یک مورد به‌روزرسانی یکی از دانش‌های بالاست، اولین خطِ متنش را «مرجع: شناسه@نسخه» بنویس؛ شناسه را عیناً از اسناد بردار و هرگز نساز. اگر می‌دانی کجای ساختار می‌نشیند، خط بعدی را «بخش: مسیر بخش» بنویس. اگر مطمئن نیستی، هیچ‌کدام را ننویس.';
 
 /** `assetFirst`: a request answers with its output first; a pack (and a chat summary) with the knowledge first */
 export function answerTemplate(o: { lead: string; assetFirst?: boolean; marks?: string }): string {
@@ -104,13 +105,13 @@ export function sessionSummaryPrompt(nodes: TreeNode[], source: 'chat' | 'file' 
     file
       ? '- هر چه در فایل قطعی آمده، تصمیم، واقعیت یا خط قرمز است؛ هر چه پرسش، احتمال یا پیشنهاد است، سؤال، فرض یا ایده است.'
       : '- هر چه کاربر تصمیم گرفت یا تأیید کرد، تصمیم یا واقعیت است؛ هر چه فقط تو پیشنهاد دادی و کاربر نپذیرفت، ایده یا فرض است.',
-    `- برای هر مورد، اولین خطِ متنش را «Section: مسیر» بنویس و مسیر را عیناً از فهرست «بخش‌های من» بردار. اگر هیچ‌کدام جور نیست، مسیر یک بخش تازه را زیر نزدیک‌ترین بخش بنویس (مثل «${paths[0] ?? 'کار'} / نام بخش تازه»). اگر مطمئن نیستی، این خط را ننویس.`,
+    `- برای هر مورد، اولین خطِ متنش را «بخش: مسیر» بنویس و مسیر را عیناً از فهرست «بخش‌های من» بردار. اگر هیچ‌کدام جور نیست، مسیر یک بخش تازه را زیر نزدیک‌ترین بخش بنویس (مثل «${paths[0] ?? 'کار'} / نام بخش تازه»). اگر مطمئن نیستی، این خط را ننویس.`,
     file ? '- تکراری ننویس: اگر چیزی در فایل چند بار آمده، یک بار بنویس.' : '- تکراری ننویس: اگر چیزی در گفتگو چند بار عوض شد، فقط آخرین حالتش را بنویس.',
     '',
     '## بخش‌های من',
-    ...(paths.length ? paths.map((p) => `- ${p}`) : ['(هنوز بخشی نساخته‌ام؛ خط «Section:» را ننویس.)']),
+    ...(paths.length ? paths.map((p) => `- ${p}`) : ['(هنوز بخشی نساخته‌ام؛ خط «بخش:» را ننویس.)']),
     ...(cut ? ['- … (بخش‌های عمیق‌تر هم هست؛ اگر لازم شد مسیر کامل را حدس نزن و فقط تا همین سطح بنویس.)'] : []),
     '',
-    answerTemplate({ lead: 'پاسخ را فقط با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش هست) و بیرون از آن‌ها چیزی ننویس:', marks: 'خط «Section: مسیر» را همان‌طور که در قواعد آمد اول هر مورد بنویس.' }),
+    answerTemplate({ lead: 'پاسخ را فقط با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش هست) و بیرون از آن‌ها چیزی ننویس:', marks: 'خط «بخش: مسیر» را همان‌طور که در قواعد آمد اول هر مورد بنویس.' }),
   ].join('\n') + '\n';
 }

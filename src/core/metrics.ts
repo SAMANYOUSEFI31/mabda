@@ -252,7 +252,7 @@ export function verdictOf(decisionId: string, changes: Pick<ContextChange, 'obje
   const c = changes.filter((x) => x.objectId === decisionId && x.kind === 'outcome_noted' && isVerdict(x.after?.verdict)).sort((a, b) => a.at.localeCompare(b.at)).at(-1);
   return c ? { verdict: c.after!.verdict as ExpectationVerdict, at: c.at } : undefined;
 }
-/** is there something to judge at «نتیجه چه شد؟»: an expectation, in her words or as a number of a metric (§۹۲) */
+/** is there something to judge at «نتیجه چه شد؟»: an expectation, in her words or as a number of a metric (§۹۳) */
 export const asksVerdict = (o: Pick<ContextObject, 'record'>): boolean => !!o.record?.expectation?.trim() || !!o.record?.metricExpectation;
 export const isVerdict = (v: unknown): v is ExpectationVerdict => v === 'met' || v === 'partial' || v === 'missed';
 

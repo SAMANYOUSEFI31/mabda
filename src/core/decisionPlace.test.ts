@@ -28,7 +28,7 @@ test('Home draws the waiting decisions, and a count that names «منتظر تو
 });
 
 /**
- * decisions §۹۲: a sentence that sends her somewhere names the act that is there. A thought goes to «مبنا» with «به مبنا» (confirmed at
+ * decisions §۹۳: a sentence that sends her somewhere names the act that is there. A thought goes to «مبنا» with «به مبنا» (confirmed at
  * once, §۶۴); «تأیید» is the answer to a suggestion, and a suggestion or rewrite waits in «خانه», never in «فکر».
  */
 test('no sentence asks her to «تأیید» a thought, or to go to «فکر» for a decision', () => {

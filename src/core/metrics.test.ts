@@ -234,7 +234,7 @@ test('linkDefault: shared words never choose the truth; only the one with the sa
   assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن'), f('b', 'وزن ')]), '', 'two with the same name: she chooses');
 });
 
-test('«رسید یا نه» is asked wherever there is an expectation to judge, in words or in a number (§۹۲)', () => {
+test('«رسید یا نه» is asked wherever there is an expectation to judge, in words or in a number (§۹۳)', () => {
   const d = (record?: object) => ({ record }) as never;
   assert.equal(asksVerdict(d({ expectation: 'سفارش‌ها بیشتر شود' })), true);
   assert.equal(asksVerdict(d({ metricExpectation: { metricId: 'm', direction: 'up', by: '2026-07-01' } })), true);

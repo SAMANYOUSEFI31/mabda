@@ -28,7 +28,7 @@ function Marks({ item }: { item: SceneItem }) {
   );
 }
 
-/** what a free card is called: the thought's own kind (سؤال، فرض، …؛ «فکر» without one), or «یادداشت» (§۹۲) */
+/** what a free card is called: the thought's own kind (سؤال، فرض، …؛ «فکر» without one), or «یادداشت» (§۹۳) */
 export const noteName = (item: SceneItem): string => (item.thought ? thinkingLabel(item.thought.kind) : 'یادداشت');
 /** the same with what a note holds: «یادداشت، ۲ فکر» */
 export const noteTag = (item: SceneItem): string => (item.thoughtCount ? `یادداشت، ${formatNumber(item.thoughtCount)} فکر` : noteName(item));
