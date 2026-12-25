@@ -119,7 +119,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
                 approvals={approvals}
                 reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
-                empty={<EmptyState title="هنوز چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را با «به مبنا» بیاور." />}
+                empty={<EmptyState figure="basis" title="هنوز چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را با «به مبنا» بیاور." />}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
                 onShowAll={() => goFocus(null)}

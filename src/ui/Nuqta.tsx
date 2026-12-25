@@ -21,7 +21,8 @@ const OUTLINE = 'M6 1.4 10.6 6 6 10.6 1.4 6z';
 const SOLID = 'M6 .6 11.4 6 6 11.4.6 6z';
 const line = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' as const };
 
-function Shape({ state }: { state: NuqtaState }) {
+/** the shape alone, for a picture that shows a state changing (Figure.tsx); everywhere else use Nuqta, which has a name and a size */
+export function NuqtaShape({ state }: { state: NuqtaState }) {
   switch (state) {
     case 'truth': case 'brand': return <path d={SOLID} fill="currentColor" />;
     case 'thought': return <path d={OUTLINE} {...line} />;
@@ -68,7 +69,7 @@ export function Nuqta({ state, size = 'md', label, className }: NuqtaProps) {
     <svg key={change.turn} viewBox="0 0 12 12" className={cx('mb-nuqta', `mb-nuqta--${size}`, COLOR[state], className)} data-nuqta={state}
       data-settle={change.kind === 'settle' || undefined} data-swap={change.kind === 'swap' || undefined}
       role={name ? 'img' : undefined} aria-label={name} aria-hidden={name ? undefined : true} focusable="false">
-      <Shape state={state} />
+      <NuqtaShape state={state} />
     </svg>
   );
 }

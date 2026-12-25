@@ -117,6 +117,7 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
             const ready = readyRequestsFor(data?.workspace.purpose, data?.workspace.startTemplate, nodes)[0]?.items ?? [];
             return (
               <EmptyState
+                figure="start"
                 title="اولین چیزی را که می‌دانی بنویس"
                 description={`مثلاً ${first.example}. اول «فکر» می‌شود؛ جا و نوعش را بعد هم می‌شود عوض کرد.`}
                 action={(

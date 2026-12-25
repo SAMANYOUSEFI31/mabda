@@ -162,6 +162,8 @@ primitive  ──►  semantic (+ یک فایل برای هر تم)  ──►  
 | `duration-stagger` | `30ms` | |
 | `duration-spin` | `900ms` | یک دور چرخه |
 | `duration-pulse` | `1400ms` | تپش اسکلت |
+| `duration-beat` | `200ms` | یک ضرب در طرح زنده |
+| `duration-write` | `1000ms` | نوشتن یک خط تمام‌پهنا در طرح زنده |
 
 کدام حرکت کدام مدت را می‌گیرد، و قاعدهٔ خروج (یک پله پایین‌تر)، فقط در [motion.md](motion.md) است.
 

@@ -14,6 +14,7 @@
 | [shape-elevation.md](shape-elevation.md) | گوشه، خط، سایه، شفافیت («کاغذ کالک»)، ترتیب لایه‌ها |
 | [motion.md](motion.md) | مدت‌ها، منحنی‌ها، الگوهای حرکت، کاهش حرکت |
 | [iconography.md](iconography.md) | آیکن‌ها و خانوادهٔ نقطه |
+| [figures.md](figures.md) | طرح زنده: تنها تصویر محصول، کجا می‌آید و چقدر حرکت دارد |
 | [navigation.md](navigation.md) | نوار کناری، نوار پایین گوشی، نوار بالا، منوی حساب، جست‌وجو |
 | [overlays.md](overlays.md) | دیالوگ، برگه، منو، راهنما، پیام گذرا |
 | [components.md](components.md) | هر جزء: ساختار، گونه‌ها، حالت‌ها |

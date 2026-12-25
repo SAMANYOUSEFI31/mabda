@@ -3264,6 +3264,26 @@
    "dark": "1400ms"
   },
   {
+   "token": "duration.beat",
+   "css": "--duration-beat",
+   "level": "semantic",
+   "type": "duration",
+   "description": "one beat of a living figure (figures.md): every part of a scene starts on a beat; a whole scene ends within 5 s (WCAG 2.2.2)",
+   "alias": null,
+   "light": "200ms",
+   "dark": "200ms"
+  },
+  {
+   "token": "duration.write",
+   "css": "--duration-write",
+   "level": "semantic",
+   "type": "duration",
+   "description": "the reed pen writing one full-width stroke of a living figure; a shorter stroke takes its share, so the hand keeps one speed",
+   "alias": null,
+   "light": "1000ms",
+   "dark": "1000ms"
+  },
+  {
    "token": "ease.standard",
    "css": "--ease-standard",
    "level": "semantic",
@@ -4312,6 +4332,26 @@
    "alias": null,
    "light": "28px",
    "dark": "28px"
+  },
+  {
+   "token": "figure-size.sm",
+   "css": "--figure-size-sm",
+   "level": "semantic",
+   "type": "dimension",
+   "description": null,
+   "alias": null,
+   "light": "64px",
+   "dark": "64px"
+  },
+  {
+   "token": "figure-size.lg",
+   "css": "--figure-size-lg",
+   "level": "semantic",
+   "type": "dimension",
+   "description": null,
+   "alias": null,
+   "light": "144px",
+   "dark": "144px"
   },
   {
    "token": "effect.bar-blur",
