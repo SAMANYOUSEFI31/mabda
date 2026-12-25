@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
+import { asksVerdict, CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
 import { allMetricTexts, afterSentence, expectationSentence, MX } from './metricsText.ts';
 import { buildContextPack } from './contextPack.ts';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricExpectation } from '../types/index.ts';
@@ -130,8 +130,8 @@ test('the pack keeps metrics out of the facts: they are their own section, after
   const fact: ContextObject = { ...decision('f1'), id: 'f1', type: 'Fact', title: 'یک واقعیت' };
   const pack = buildContextPack({ packId: 'p1', workspaceName: 'W', nodes: [{ id: 'business', label: 'کسب‌وکار', order: 0 } as never], objects: [fact], now: NOW, metrics: { metrics: ms, measurements: orders, changes: [] } });
   const md = pack.markdown;
-  assert.ok(md.indexOf('## اندازه‌گیری‌ها') > md.indexOf('## واقعیت‌های تأییدشده'), 'after the facts');
-  const facts = md.slice(md.indexOf('## واقعیت‌های تأییدشده'), md.indexOf('## اندازه‌گیری‌ها'));
+  assert.ok(md.indexOf('## اندازه‌گیری‌ها') > md.indexOf('## مبنای من'), 'after the facts');
+  const facts = md.slice(md.indexOf('## مبنای من'), md.indexOf('## اندازه‌گیری‌ها'));
   assert.doesNotMatch(facts, /سفارش هفتگی/, 'the metric is not inside the facts section');
   assert.equal(pack.counts.metrics, 1);
   // no metrics given → no section
@@ -232,4 +232,13 @@ test('linkDefault: shared words never choose the truth; only the one with the sa
   assert.equal(linkDefault({ name: 'فروش ماهانه' }, [f('a', 'هدف فروش ماهانه')]), '');
   assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن هدف'), f('b', 'وزن')]), 'b');
   assert.equal(linkDefault({ name: 'وزن' }, [f('a', 'وزن'), f('b', 'وزن ')]), '', 'two with the same name: she chooses');
+});
+
+test('«رسید یا نه» is asked wherever there is an expectation to judge, in words or in a number (§۹۳)', () => {
+  const d = (record?: object) => ({ record }) as never;
+  assert.equal(asksVerdict(d({ expectation: 'سفارش‌ها بیشتر شود' })), true);
+  assert.equal(asksVerdict(d({ metricExpectation: { metricId: 'm', direction: 'up', by: '2026-07-01' } })), true);
+  assert.equal(asksVerdict(d({ expectation: '  ' })), false);
+  assert.equal(asksVerdict(d({ reviewOn: '2026-07-01' })), false, 'nothing was expected, so there is nothing to have reached');
+  assert.equal(asksVerdict(d()), false);
 });

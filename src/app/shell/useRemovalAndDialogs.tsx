@@ -30,7 +30,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -257,6 +257,8 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onUpdateNote={handleUpdateNote}
               onDeleteNote={askDeleteNote}
               onNoteToKnowledge={handleNoteToKnowledge}
+              onThoughtToKnowledge={handleConvertItem}
+              onReviseThought={handleReviseThought}
               onPlaceObject={handlePlaceObject}
               onUnplaceObject={handleUnplaceObject}
               onAutoLayout={handleAutoLayout}

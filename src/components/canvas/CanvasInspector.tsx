@@ -7,11 +7,13 @@ import React from 'react';
 import { labelOf } from '../../core/nodeTree';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
 import type { Scene, SceneEdge, SceneItem } from '../../core/canvasScene';
-import { EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
+import { cardEditText, EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
 import { LOD_FA } from '../../core/canvasLod';
 import type { Lod } from '../../core/canvasLod';
 import { aboutSentence, influenceOf, influenceSummary } from '../../core/influence';
 import { Badge, Button, StatusBadge, TextBody, TypeBadge, formatNumber, Caution } from '../../ui';
+import { withoutMarkers } from '../../core/thinkingMarkers';
+import { noteTag } from './CanvasItemCard';
 import { Closed as DetailSection, InfluencePanel } from '../knowledge/InfluencePanel';
 import { provenanceOf } from '../../core/provenance';
 import type { Note } from '../../types';
@@ -105,7 +107,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         </div>
         {/* choosing several cards was only in the «؟» shortcuts (decisions §۴۹): said once here, where the result appears */}
         {scene.layout === 'free' && <p className="body-sm text-text-subtle" data-testid="inspector-multi-hint">چند کارت با هم: Shift + کلیک (لمس: نگه دار، «افزودن به انتخاب»).</p>}
-        <p className="body-sm text-text-default">{formatNumber(scene.summary.objects)} مورد{scene.summary.assets ? `، ${formatNumber(scene.summary.assets)} خروجی` : ''}{scene.summary.notes ? `، ${formatNumber(scene.summary.notes)} یادداشت` : ''}، نمای {LOD_FA[p.lod]}</p>
+        <p className="body-sm text-text-default">{formatNumber(scene.summary.objects)} مورد{scene.summary.assets ? `، ${formatNumber(scene.summary.assets)} خروجی` : ''}{scene.summary.thoughts ? `، ${formatNumber(scene.summary.thoughts)} فکر` : ''}{scene.summary.notes ? `، ${formatNumber(scene.summary.notes)} یادداشت` : ''}، نمای {LOD_FA[p.lod]}</p>
         {scene.edges.length > 0 && (
           <ul className="flex flex-col gap-stack-xs" aria-label="راهنمای خط‌ها">
             {LEGEND.filter((l) => scene.edges.some((e) => e.kind === l.kind)).map((l) => (
@@ -160,17 +162,12 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">بخش</span><h3 className="title-3 text-text-default">{item.label}</h3><p className="body-sm text-text-subtle">{formatNumber(item.count ?? 0)} مورد</p></div>
   );
   if (item.kind === 'note') {
-    const fromNote = item.noteId ? p.notes?.find((n) => n.id === item.noteId)?.content : undefined;
-    const fromThought = !fromNote && item.thoughtId ? p.thoughts?.find((t) => (t.id ?? t.key) === item.thoughtId)?.text : undefined;
-    const rawNote = fromNote ?? fromThought ?? item.summary ?? item.label;
-    const cleanNote = rawNote
-      .replace(/^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/gim, '')
-      .split(/\r?\n/).map((l) => l.replace(/\\[ \t]*$/, '')).join('\n').trim();
+    const cleanNote = withoutMarkers(cardEditText(item, p.notes ?? [])).split('\n').map((l) => l.replace(/\\[ \t]*$/, '')).join('\n').trim();
     return (
       <div className="flex flex-col gap-stack-sm">
-        <span className="label-sm text-text-subtle">یادداشت آزاد</span>
+        <span className="label-sm text-text-subtle">{noteTag(item)}</span>
         <TextBody text={cleanNote} />
-        <p className="body-sm text-text-subtle">فقط روی بوم؛ در خروجی‌ها نمی‌آید.</p>
+        <p className="body-sm text-text-subtle">تا به مبنا نرود، پایهٔ خروجی نیست.</p>
       </div>
     );
   }

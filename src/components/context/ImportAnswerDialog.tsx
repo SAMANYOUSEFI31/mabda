@@ -304,7 +304,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       const existing = objects.find((o) => o.id === tid);
       if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'موردی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
       const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
-      if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» تأییدش کن`, 'waiting');
+      if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» منتظر توست`, 'waiting');
       return ok;
     }
     if (b.kind === 'observation' && !c.observedOn) { logUi('validation_error', { form: 'import_answer', field: 'observed_on' }); setBlockError(b.id, 'روز این مشاهده را بگو: کی رخ داد یا دیده شد؟'); return false; }
@@ -609,7 +609,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                           </div>
                         )}
                       </div>
-                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا پیش‌نویس را در «خانه» تأیید کنی.</p>}
+                      {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا در «خانه» «جایگزینی» را بزنی.</p>}
                       {isContextKind(b.kind) && c.action === 'new' && m.thoughtId && openThought(m.thoughtId) && (
                         <Checkbox
                           label={`فکر «${thoughtText(m.thoughtId)}» با همین پیشنهاد بسته شود`}

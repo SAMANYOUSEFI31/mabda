@@ -38,16 +38,16 @@ test('keyboard navigation: the nearest card in a direction, preferring the one i
   assert.equal(neighbourInDirection(items, 'zzz', 'up'), undefined);
 });
 
-test('«بوم حقیقت»: the relations map shows only what is approved; «نشان بده چه در راه است» adds suggestions and reviews, flagged pending (drawn faint) — and the relations between them', () => {
+test('«بوم حقیقت»: the relations map shows only what is approved; «نشان بده چه در راه است» adds suggestions, flagged pending (drawn faint) — and the relations between them', () => {
   const o = (id: string, status: ContextObject['status'], extra: Partial<ContextObject> = {}): ContextObject => ({ id, workspaceId: 'w', type: 'Decision', status, provenance: 'User Input', title: `t ${id}`, content: `c ${id}`, nodeId: 'offer', version: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01', ...extra });
   const input = { nodes: DEFAULT_TREE_NODES, objects: [o('a', 'Confirmed'), o('b', 'Proposed'), o('c', 'Needs Review')], relationships: [{ id: 'r', type: 'depends_on' as const, sourceId: 'b', targetId: 'a', createdAt: '' }], deliverables: [], notes: [], canvas: { decisions: [], free: [] }, reviewIds: new Set<string>(), staleAssetIds: new Set<string>(), now: new Date('2026-06-01') };
   const ids = (sc: ReturnType<typeof buildScene>) => sc.items.filter((i) => i.kind === 'object').map((i) => i.objectId).sort();
   const base = buildScene('overview', input, {});
-  assert.deepEqual(ids(base), ['a']);
+  assert.deepEqual(ids(base), ['a', 'c'], 'a truth that needs a look is truth: it stays on the map');
   assert.equal(base.edges.length, 0);
   const all = buildScene('overview', input, { showPending: true });
   assert.deepEqual(ids(all), ['a', 'b', 'c']);
-  assert.deepEqual(all.items.filter((i) => i.pending).map((i) => i.objectId).sort(), ['b', 'c']);
+  assert.deepEqual(all.items.filter((i) => i.pending).map((i) => i.objectId).sort(), ['b']);
   assert.ok(!all.items.find((i) => i.objectId === 'a')!.pending);
   assert.equal(all.edges.length, 1, 'the effect of a suggestion is seen before it is approved');
 });

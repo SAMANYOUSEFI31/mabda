@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_TOP, UPKEEP_KINDS, WAITING_KINDS, gapDraft, homeActions, homeSections } from './homeActions';
+import { HOME_TOP, UPKEEP_KINDS, WAITING_KINDS, waitingGroupWhy, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
+import type { ReviewNeed } from './decisionGraph';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
 const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, dueDecisions: 0, ...p });
@@ -218,4 +219,16 @@ test('the groups of «منتظر تو» follow the same consequence scores as th
   const score = (k: string) => all.find((a) => a.kind === k)!.score;
   const scores = WAITING_GROUPS.map((g) => score(kindOf[g]));
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
+});
+
+test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
+  const at = '2026-05-01T00:00:00Z';
+  const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };
+  const marked: ReviewNeed = { since: at, changedDependencies: [], marked: { at } };
+  assert.equal(waitingGroupWhy('reviews', [changed]), 'چیزی که به آن تکیه دارند عوض شده.');
+  assert.doesNotMatch(waitingGroupWhy('reviews', [marked]), /عوض شده/, 'nothing changed under a marked item');
+  assert.match(waitingGroupWhy('reviews', [marked]), /علامت/);
+  const both = waitingGroupWhy('reviews', [changed, marked]);
+  assert.match(both, /عوض شده/); assert.match(both, /علامت/);
+  assert.equal(waitingGroupWhy('proposals', [marked]), waitingGroupWhy('proposals', []), 'the other groups have one reason each');
 });

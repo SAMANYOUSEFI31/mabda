@@ -89,16 +89,17 @@ test('row counters and the one-counted-line-per-pair-of-rows data that the zoome
   const objs = [obj('s1', 'ship'), obj('r1', 'sub', { type: 'Constraint' }), obj('r2', 'sub'), obj('r3', 'sub', { status: 'Needs Review' }), obj('r4', 'sub', { validUntil: '2026-01-02' }), obj('p', 'sub', { status: 'Proposed' })];
   const notes: Note[] = [{ id: 'n1', workspaceId: 'w', nodeId: 'sub', content: '[ایده] یک فکر', createdAt: '', updatedAt: '' }];
   const rels = [dep('r1', 's1'), dep('r2', 's1'), dep('r3', 's1'), dep('r4', 's1')];
-  const s = buildOverviewScene(input(objs, rels, { notes }));
+  const s = buildOverviewScene(input(objs, rels, { notes, reviewIds: new Set(['r3']) }));
   const sub = s.overview!.rows.find((r) => r.nodeId === 'sub')!;
   assert.equal(sub.counts.redLines, 1);
-  assert.equal(sub.counts.stale, 1, 'expired counts as stale; the Needs Review one is a suggestion and is not drawn without «در راه»');
+  assert.equal(sub.counts.stale, 1, 'a truth marked for a look is «قدیمی» and is drawn; one whose «معتبر تا» passed is «گذشته», not «قدیمی» (§۷۲)');
   assert.equal(sub.counts.openThoughts, 1, 'the open thought only: a suggestion is not a thought');
-  assert.equal(sub.counts.waiting, 2, 'the two waiting suggestions, on their own');
+  assert.equal(sub.counts.knowledge, 4, 'every truth of the section, as the other views count it');
+  assert.equal(sub.counts.waiting, 1, 'the one waiting suggestion, on its own');
   const re = s.overview!.rowEdges;
   assert.equal(re.length, 1);
-  assert.deepEqual([re[0].from, re[0].to, re[0].count], ['ship', 'sub', 3], 'several lines are ONE line with a count (the pending r3 is not drawn)');
-  assert.deepEqual(rowsDependingOn(s, 'ship'), [{ rowId: 'sub', count: 3 }]);
+  assert.deepEqual([re[0].from, re[0].to, re[0].count], ['ship', 'sub', 4], 'several lines are ONE line with a count');
+  assert.deepEqual(rowsDependingOn(s, 'ship'), [{ rowId: 'sub', count: 4 }]);
 });
 
 test('suggestions appear only with «در راه»; filters keep one kind', () => {

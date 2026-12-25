@@ -21,7 +21,7 @@ test('دستور جمع‌بندی: نقشهٔ بخش‌ها، قاعدهٔ جد
   const p = sessionSummaryPrompt(nodes);
   assert.ok(p.includes('- کسب‌وکار / آفر / قیمت'));
   assert.ok(p.includes(SPLIT_RULE));
-  assert.ok(p.includes('Section:'));
+  assert.ok(p.includes('«بخش: '));
   const kinds = parseByHeadings(fenced(p))!.map((b) => b.kind);
   assert.deepEqual(kinds, ['decision', 'fact', 'observation', 'constraint', 'principle', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
   assert.equal(p, sessionSummaryPrompt(nodes), 'deterministic');
@@ -32,7 +32,7 @@ test('دستور بیرون کشیدن از فایل: همان نقشه و هم�
   const p = sessionSummaryPrompt(nodes, 'file');
   assert.ok(p.includes('فایلی را که همراه این پیام فرستادم'));
   assert.ok(!p.includes('گفتگو'), 'nothing about a chat that was never had');
-  assert.ok(p.includes('- کسب‌وکار / آفر / قیمت') && p.includes(SPLIT_RULE) && p.includes('Section:'));
+  assert.ok(p.includes('- کسب‌وکار / آفر / قیمت') && p.includes(SPLIT_RULE) && p.includes('«بخش: '));
   const kinds = parseByHeadings(fenced(p))!.map((b) => b.kind);
   assert.deepEqual(kinds, ['decision', 'fact', 'observation', 'constraint', 'principle', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
 });

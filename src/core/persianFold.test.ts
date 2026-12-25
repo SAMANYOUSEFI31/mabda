@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findsAll, persianFold } from './persianFold';
+import { findsAll, opensWithTitle, persianFold } from './persianFold';
 import { normalizeFa } from './contextEngine';
 import { normalizeText } from './retrieval';
 
@@ -32,4 +32,13 @@ test('findsAll: every word of the query, anywhere in the row (its section path i
   assert.equal(findsAll('برند › لحن', 'قیمت'), false);
   assert.equal(findsAll('برند › لحن', 'برند قیمت'), false, 'every word must be there');
   assert.equal(findsAll('هرچه', '  '), true, 'an empty query finds all');
+});
+
+test('opensWithTitle: the text begins with every word of the title (whole, or its first sentence, or a title cut with «…»)', () => {
+  assert.ok(opensWithTitle('اجارهٔ ماهانه ۲۲ میلیون است', 'اجارۀ ماهانه ۲۲ میلیون است.'));
+  assert.ok(opensWithTitle('تخفیف نمی‌دهیم', 'تخفیف نمی‌دهیم. چون حاشیهٔ سود کم است.'));
+  assert.ok(opensWithTitle('برای هر سفارش بالای…', 'برای هر سفارش بالای دو میلیون ارسال رایگان است'));
+  assert.ok(!opensWithTitle('قیمت', 'قیمت‌گذاری بر پایهٔ ارزش است'), 'a word cut in the middle is another word');
+  assert.ok(!opensWithTitle('مخاطب اصلی', 'فریلنسرها مخاطب اصلی‌اند'));
+  assert.ok(!opensWithTitle('', 'متن'));
 });

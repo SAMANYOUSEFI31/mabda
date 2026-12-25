@@ -94,7 +94,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const b = body(req);
     if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
     const thought = repo.getThought(s, req.params.id);
-    if (!thought || !thought.kind) throw new RepoError('not_found', 'فکر قابل تبدیل پیدا نشد.');
+    if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد؛ شاید جای دیگری پاک شده.'); // a thought with no kind is a thought (§۸۴)
     if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
     const type = b.type as import('../../../src/types/index.ts').ContextType;
     const title = guessTitle(thought.text);
