@@ -130,7 +130,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
             <h3 id="backup-h" className="label text-text-default">پشتیبان کل داده‌ها</h3>
             <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). با این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همه می‌گیری تا جای دیگری هم داشته باشی.</p>
           </div>
-          {cutNotes && <p className="body-sm text-text-subtle">{cutNotes.cut ? `${formatNumber(cutNotes.cut)} یادداشت نشانهٔ کوتاه شدن روی بوم را دارد؛ متن کامل ${formatNumber(cutNotes.inThoughts)} تای آن در فکرها هست.` : 'هیچ یادداشتی نشانهٔ کامل کوتاه شدن روی بوم را ندارد.'}</p>}
+          {cutNotes && <p className="body-sm text-text-subtle">{cutNotes.cut ? `${formatNumber(cutNotes.cut)} یادداشت نشانهٔ کوتاه شدن روی بوم را دارد؛ ${cutNotes.inThoughts ? `متن کامل ${formatNumber(cutNotes.inThoughts)} تا در فکرها هست` : 'متن کامل هیچ‌کدام در فکرها نیست'}.` : 'هیچ یادداشتی نشانهٔ کامل کوتاه شدن روی بوم را ندارد.'}</p>}
           <div><Button variant="secondary" iconStart="Download" onClick={() => { window.location.href = ownerApi.backupUrl; }}>دانلود نسخهٔ کامل</Button></div>
         </section>
       </div>
