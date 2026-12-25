@@ -431,13 +431,14 @@ test('restoring archived knowledge and undoing branch archive both enforce LIMIT
 test('restoring an old version follows the supersede chain to the truth in force: v1 of v1 → v2 → v3 becomes a draft on v3, never a second truth', () => {
   const { repo, s } = fresh();
   const node = repo.listNodes(s)[0].id;
-  const v1 = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۱۰۰', nodeId: node });
+  const v1 = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت ۱۰۰', content: '۱۰۰', nodeId: node });
   const { object: v2 } = repo.supersedeObject(s, v1.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۲۰۰', nodeId: node });
   const { object: v3 } = repo.supersedeObject(s, v2.id, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: '۳۰۰', nodeId: node });
   const back = restoreObject(repo, s, v1.id);
   assert.equal(back.as, 'draft');
   assert.equal(back.object.id, v3.id, 'the draft sits on the version in force, not on the next one');
   assert.equal(repo.getObjectAny(s, v3.id)!.draft?.content, '۱۰۰');
+  assert.deepEqual([repo.getObjectAny(s, v3.id)!.title, repo.getObjectAny(s, v3.id)!.draft?.title], ['قیمت', 'قیمت ۱۰۰'], 'the old text comes back with its own title, and neither is in force yet (§۱۰۱)');
   assert.equal(repo.getObjectAny(s, v3.id)!.status, 'Confirmed');
   assert.equal(repo.listObjects(s).filter((o) => o.title === 'قیمت' && o.status === 'Confirmed').length, 1, 'one truth for one thing');
 });

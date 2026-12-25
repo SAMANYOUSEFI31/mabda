@@ -1297,6 +1297,64 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('§۱۰۱ a title and its text are never of two versions: together in the draft, together on approval, together when refused, together in «تصمیم همزمان»', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      const wid = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => /\/workspaces\/([^/]+)\/state/.exec(e.name)?.[1]).filter(Boolean).pop());
+      const api = (path, method, body) => page.evaluate(async ([p, m, b]) => {
+        const r = await fetch(`/api/workspaces/${p}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: b ? JSON.stringify(b) : undefined });
+        return r.json();
+      }, [`${wid}${path}`, method, body]);
+      const make = async (words, type = 'Fact', status = 'Confirmed') => (await api('/objects', 'POST', { type, status, provenance: 'User Input', title: words, content: `${words}.`, nodeId: '' })).object;
+      const now = async (id) => { const o = (await api('/state', 'GET')).objects.find((x) => x.id === id); return [o.title, o.content, o.draft?.title, o.draft?.content]; };
+      const both = (w) => [w, `${w}.`];
+      const nothing = [undefined, undefined];
+      const yes = await make('کرایهٔ دفتر هشتصد تومان است'), no = await make('کرایهٔ انبار هشتصد تومان است');
+      const a = await make('میز کنار پنجره بماند', 'Decision', 'Proposed'), b = await make('صندلی کنار میز بماند', 'Decision', 'Proposed');
+      await api(`/objects/${a.id}/dependencies`, 'PUT', { dependsOn: [b.id] });
+      await api(`/objects/${b.id}/dependencies`, 'PUT', { dependsOn: [a.id] });
+      const openItem = async (title) => {
+        await page.reload({ waitUntil: 'networkidle' });
+        await page.keyboard.press('Control+KeyK');
+        const find = page.getByRole('dialog');
+        await find.locator('input').first().fill(title);
+        await find.getByRole('option').filter({ hasText: title }).first().waitFor();
+        await page.keyboard.press('Enter');
+        await page.locator('#context-content').waitFor();
+      };
+      const form = page.getByRole('dialog');
+      for (const [o, act] of [[yes, 'جایگزینی'], [no, 'رد کردن']]) {
+        const next = o.title.replace('هشتصد', 'نهصد');
+        await openItem(o.title);
+        await page.locator('#context-content').fill(`${next}.`); // «پیش‌نویس بماند» is the default
+        await form.getByTestId('draft-choice').getByText('متن و عنوان تازه پیش‌نویس می‌ماند').waitFor();
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+        await form.waitFor({ state: 'detached' });
+        assert.deepEqual(await now(o.id), [...both(o.title), ...both(next)], 'nothing in force moved; the draft holds both');
+        await openItem(o.title);
+        await form.getByRole('button', { name: act, exact: true }).click();
+        if (act === 'جایگزینی') await form.filter({ hasText: 'جایگزین «' }).last().locator('.mb-dialog__foot .mb-btn--primary').click(); // it asks first
+        for (let i = 0; i < 40 && (await form.count()); i += 1) await wait(100);
+        assert.deepEqual(await now(o.id), [...both(act === 'جایگزینی' ? next : o.title), ...nothing]);
+      }
+      // «واگرد» of the refusal brings the draft back whole
+      await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
+      await wait(600);
+      assert.deepEqual(await now(no.id), [...both(no.title), ...both(no.title.replace('هشتصد', 'نهصد'))]);
+
+      await openItem(a.title);
+      await form.getByRole('button', { name: 'باز کردن', exact: true }).first().click();
+      const unit = page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).last();
+      await unit.getByTestId('together-member').filter({ hasText: a.content }).getByRole('button', { name: 'ویرایش' }).click();
+      const text = unit.getByLabel('متن', { exact: true });
+      await text.fill('');
+      await text.fill('میز وسط اتاق بماند.');
+      assert.equal(await unit.getByLabel('عنوان', { exact: true }).inputValue(), 'میز وسط اتاق بماند');
+      for (let i = 0; i < 4 && (await unit.count()); i += 1) { await unit.getByRole('button', { name: 'تأیید با هم' }).click(); await wait(900); }
+      assert.deepEqual([await now(a.id), await now(b.id)], [[...both('میز وسط اتاق بماند'), ...nothing], [...both(b.title), ...nothing]]);
+    } finally { await ctx.close(); }
+  });
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

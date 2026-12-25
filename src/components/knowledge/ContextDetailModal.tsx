@@ -524,7 +524,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
               <div className="mb-dialog__foot-row flex flex-col gap-stack-xs" data-testid="draft-choice">
                 <SegmentedControl label="متن تازه" fullWidth value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
-                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'متن تازه پیش‌نویس می‌ماند و تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود. بقیهٔ تغییرها همین حالا ثبت می‌شوند.'}</p>
+                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'متن و عنوان تازه پیش‌نویس می‌ماند و تا تأیید نکنی، همه‌جا متن و عنوان فعلی به کار می‌رود. بقیهٔ تغییرها همین حالا ثبت می‌شوند.'}</p>
               </div>
             )}
           </>
