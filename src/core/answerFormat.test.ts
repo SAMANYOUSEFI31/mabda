@@ -23,7 +23,7 @@ test('دستور جمع‌بندی: نقشهٔ بخش‌ها، قاعدهٔ جد
   assert.ok(p.includes(SPLIT_RULE));
   assert.ok(p.includes('Section:'));
   const kinds = parseByHeadings(fenced(p))!.map((b) => b.kind);
-  assert.deepEqual(kinds, ['decision', 'fact', 'constraint', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
+  assert.deepEqual(kinds, ['decision', 'fact', 'observation', 'constraint', 'principle', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
   assert.equal(p, sessionSummaryPrompt(nodes), 'deterministic');
   assert.ok(sessionSummaryPrompt([]).includes('هنوز بخشی نساخته‌ام'));
 });
@@ -34,7 +34,7 @@ test('دستور بیرون کشیدن از فایل: همان نقشه و هم�
   assert.ok(!p.includes('گفتگو'), 'nothing about a chat that was never had');
   assert.ok(p.includes('- کسب‌وکار / آفر / قیمت') && p.includes(SPLIT_RULE) && p.includes('Section:'));
   const kinds = parseByHeadings(fenced(p))!.map((b) => b.kind);
-  assert.deepEqual(kinds, ['decision', 'fact', 'constraint', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
+  assert.deepEqual(kinds, ['decision', 'fact', 'observation', 'constraint', 'principle', 'assumption', 'open_decision', 'idea', 'question', 'asset']);
 });
 
 test('یک قالب برای سه دستور: درخواست، بسته و جمع‌بندی همان سرتیترها را دارند', () => {

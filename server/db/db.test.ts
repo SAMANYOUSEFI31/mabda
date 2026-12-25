@@ -463,6 +463,17 @@ test('reach / validUntil: migration 11 leaves old rows untouched (type default),
   assert.equal(repo.updateObject(s, c.id, { title: 'عنوان تازه' }).object.reach, 'global', 'an unrelated edit keeps the scope');
 });
 
+test('«معتبر تا» passing makes an output built on the item stale with its own reason; more time takes it away, on the real change log', () => {
+  const { repo, s } = fresh();
+  const c = repo.createObject(s, { type: 'Fact', provenance: 'User Input', title: 'قیمت تابستان', content: 'y', nodeId: 'brand', validUntil: '2020-01-01' });
+  repo.saveDeliverable(s, del('out', [[c.id, c.version]]));
+  assert.deepEqual(repo.computeStale(s).map((x) => x.reasons.map((r) => r.kind)), [['expired']]);
+  repo.updateObject(s, c.id, { validUntil: '2999-01-01' });
+  assert.deepEqual(repo.computeStale(s), [], 'the text it was built on never changed');
+  repo.updateObject(s, c.id, { content: 'z' });
+  assert.deepEqual(repo.computeStale(s).map((x) => x.reasons.map((r) => r.kind)), [['version_changed']]);
+});
+
 test('position overrides: child-node → ancestor-node, a recorded reason, live objects; removal is a Change too', () => {
   const { repo, s } = fresh();
   const parent = repo.createNode(s, { parentId: 'business', label: 'والد' });

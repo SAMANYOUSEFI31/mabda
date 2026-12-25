@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractMeta, mapAnswer, mapBlock, markWords, nodeByPath } from './answerMapping.ts';
-import { parseByHeadings } from './answerParser.ts';
+import { contextTypeOf, isContextKind, parseByHeadings } from './answerParser.ts';
 import type { ParsedBlock } from './answerParser.ts';
 import type { ContextObject, TreeNode } from '../types';
 
@@ -206,4 +206,13 @@ test('a default that acts needs certainty: a look-alike is named, never skipped 
   assert.equal(same.action, 'duplicate', 'the same words are');
   const thoughts = [th('t1', 'question', 'قیمت بستهٔ پایه را ۲۰۰ هزار تومان کنیم؟')];
   assert.equal(mapBlock(blk('قیمت بستهٔ ویژه را ۲۰۰ هزار تومان کنیم؟', 'ویژه', 'question'), { objects, nodes, thoughts }).action, 'new');
+});
+
+test('five kinds: «مشاهده» and «اصل» are read from an explicit heading, in both languages, and from nothing else', () => {
+  const kinds = (md: string) => parseByHeadings(md)?.map((b) => b.kind) ?? null;
+  assert.deepEqual(kinds('## Observation: الف\nمتن\n## Principle: ب\nمتن'), ['observation', 'principle']);
+  assert.deepEqual(kinds('## مشاهده: الف\nمتن\n## اصل: ب\nمتن'), ['observation', 'principle']);
+  for (const md of ['## مشاهدات هفته\nمتن', '## اصل ماجرا\nمتن', '## اصل‌های طراحی\nمتن', '## Principles of design\nمتن', 'اصل حرفش این بود که مشاهده کردیم فروش افتاد.']) assert.equal(kinds(md), null, md);
+  assert.deepEqual(['observation', 'principle'].map((k) => contextTypeOf(k as 'observation')), ['Observation', 'Principle']);
+  assert.ok(isContextKind('observation') && isContextKind('principle'));
 });

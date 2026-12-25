@@ -4,7 +4,7 @@
  * «جمع‌بندی گفتگو» prompt below, which she sends at the END of a chat she had freely in her own tool. Pure and deterministic.
  *
  * The split the template asks for is the split of Mabda itself (docs/decisions §۵۸): what was settled goes to «حقیقت»
- * as a suggestion (Decision / Fact / Constraint); what is not settled yet goes to «فکر» as hers (Assumption / Idea / Open decision /
+ * as a suggestion (Decision / Fact / Observation / Constraint / Principle); what is not settled yet goes to «فکر» as hers (Assumption / Idea / Open decision /
  * Question). An AI never makes anything true: every item comes back as a suggestion or a thought, and she decides.
  */
 
@@ -27,8 +27,14 @@ const SETTLED = [
   '## Fact: عنوان کوتاه',
   'واقعیتی که کاربر گفت یا با منبع روشن شد (منبع را در متن بیاور)',
   '',
+  '## Observation: عنوان کوتاه',
+  'چیزی که در یک روز مشخص دیده شد یا رخ داد (روزش را اگر گفته شده در متن بیاور؛ حدس نزن)',
+  '',
   '## Constraint: عنوان کوتاه',
   'مرز یا خط قرمزی که نباید شکسته شود',
+  '',
+  '## Principle: عنوان کوتاه',
+  'راهنمای همیشگی انتخاب‌ها که با دلیل روشن می‌شود از آن گذشت',
 ];
 const OPEN = [
   '## Assumption: عنوان کوتاه',
@@ -46,7 +52,7 @@ const OPEN = [
 const ASSET = ['## Asset: عنوان خروجی', 'متن کامل خروجی به Markdown'];
 
 /** the rule that separates the two halves; said in every template */
-export const SPLIT_RULE = 'فقط چیزی که قطعی شد زیر Decision / Fact / Constraint می‌آید. هر چه هنوز آزموده یا گرفته نشده (فرض، ایدهٔ خام، تصمیمِ بین چند گزینه، پرسش بی‌جواب) را زیر Assumption / Open decision / Idea / Question بنویس، نه واقعیت.';
+export const SPLIT_RULE = 'فقط چیزی که قطعی شد زیر Decision / Fact / Observation / Constraint / Principle می‌آید. هر چه هنوز آزموده یا گرفته نشده (فرض، ایدهٔ خام، تصمیمِ بین چند گزینه، پرسش بی‌جواب) را زیر Assumption / Open decision / Idea / Question بنویس، نه واقعیت.';
 
 const MARKS = 'اگر یک مورد به‌روزرسانی یکی از دانش‌های بالاست، اولین خطِ متنش را «Ref: شناسه@نسخه» بنویس؛ شناسه را عیناً از اسناد بردار و هرگز نساز. اگر می‌دانی کجای ساختار می‌نشیند، خط بعدی را «Section: مسیر بخش» بنویس. اگر مطمئن نیستی، هیچ‌کدام را ننویس.';
 

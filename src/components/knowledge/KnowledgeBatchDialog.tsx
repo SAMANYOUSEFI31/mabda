@@ -13,12 +13,13 @@ import { SplitChoice } from '../shared/SplitChoice';
 import { insertSoftBreak, joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
 import { TYPE_CHIP_FA } from '../../core/knowledgeGuess';
 import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
-import { Button, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
+import { Button, DateField, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
 import { KIND_ORDER, kindWord } from '../../core/kinds';
+import { todayIso } from '../../core/tehranDate';
 
 const NO_SECTION = [{ value: '', label: 'بدون بخش مشخص' }];
 
-export interface BatchProposal { type: ContextType; title: string; content: string; nodeId: string }
+export interface BatchProposal { type: ContextType; title: string; content: string; nodeId: string; observedOn?: string }
 
 const TYPES: ContextType[] = KIND_ORDER;
 
@@ -27,12 +28,13 @@ export function useKnowledgeBatch(text: string, startNode = '') {
   const [node, setNode] = useState(startNode);
   const [kind, setKind] = useState<Record<number, ContextType>>({});
   const [lineNode, setLineNode] = useState<Record<number, string>>({});
+  const [day, setDay] = useState<Record<number, string>>({});
   const [dropped, setDropped] = useState<Set<number>>(new Set());
   const [mode, setMode] = useState<SplitMode>('line');
   const lines: KnowledgeLine[] = parseKnowledgeBatch(text, mode).filter((l) => !dropped.has(l.id));
-  const proposals = (): BatchProposal[] => lines.map((l) => ({ type: kind[l.id] ?? l.type, title: l.title, content: l.content, nodeId: lineNode[l.id] ?? node }));
-  const reset = (n = '') => { setMode('line'); setNode(n); setKind({}); setLineNode({}); setDropped(new Set()); };
-  return { node, setNode, kind, setKind, lineNode, setLineNode, dropped, setDropped, mode, setMode, lines, proposals, reset };
+  const proposals = (): BatchProposal[] => lines.map((l) => { const type = kind[l.id] ?? l.type; return { type, title: l.title, content: l.content, nodeId: lineNode[l.id] ?? node, ...(type === 'Observation' ? { observedOn: day[l.id] || todayIso() } : {}) }; });
+  const reset = (n = '') => { setMode('line'); setNode(n); setKind({}); setLineNode({}); setDay({}); setDropped(new Set()); };
+  return { node, setNode, kind, setKind, lineNode, setLineNode, day, setDay, dropped, setDropped, mode, setMode, lines, proposals, reset };
 }
 export type KnowledgeBatchState = ReturnType<typeof useKnowledgeBatch>;
 
@@ -41,7 +43,7 @@ export type KnowledgeBatchState = ReturnType<typeof useKnowledgeBatch>;
  * its own dialog and, in place, inside «افزودن ← حقیقت» (ContextDetailModal), where the text she already wrote stays in the box.
  */
 export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) => void; nodes: TreeNode[]; state: KnowledgeBatchState; truths?: boolean; onCreateSection?: (label: string, parentId?: string) => Promise<string | null> }> = ({ text, onText, nodes, state, truths, onCreateSection }) => {
-  const { node, setNode, kind, setKind, lineNode, setLineNode, setDropped, mode, setMode, lines } = state;
+  const { node, setNode, kind, setKind, lineNode, setLineNode, day, setDay, setDropped, mode, setMode, lines } = state;
   const box = React.useRef<HTMLDivElement>(null);
   /** a new line INSIDE the same piece of knowledge (Shift+Enter; the button is for a phone) */
   const softBreak = () => {
@@ -80,6 +82,8 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                     <Button type="button" size="sm" variant="secondary" onClick={() => setKind((m) => ({ ...m, [l.id]: l.ask!.type }))}>{kindWord(l.ask.type)}</Button>
                   </p>
                 )}
+                {/* the day is seen, never set in silence: the same field and default as the single form */}
+                {(kind[l.id] ?? l.type) === 'Observation' && <DateField label="کی؟" value={day[l.id] || todayIso()} onValueChange={(v) => setDay((m) => ({ ...m, [l.id]: v }))} hint="روزی که این اتفاق افتاد یا دیده شد." />}
                 {/* the row goes where «کجا بروند؟» says until she changes this one row: a chip, not a second field (ThoughtBatchRows) */}
                 <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} onCreate={onCreateSection} />
               </li>

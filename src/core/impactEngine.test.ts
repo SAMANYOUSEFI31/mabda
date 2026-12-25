@@ -194,3 +194,29 @@ test('IMPACT-01b: moving the whole section elsewhere in the tree makes an output
   assert.equal(moved[0].reasons[0].message, '«قیمت پایه» با بخشش به جای دیگری از درخت رفت.');
   assert.deepEqual(computeStaleAssets([built], objs), [], 'without the tree only a change of section is seen');
 });
+
+test('expired: an output whose source passed its «معتبر تا» says so by itself; the last day is still valid, and an observation or an item with no date is never touched', () => {
+  const used = [asset('out', [['price', 1]])];
+  const at = (o: Partial<ContextObject>, now: string) => computeStaleAssets(used, [obj({ id: 'price', title: 'قیمت تابستان', ...o })], undefined, now);
+  assert.deepEqual(at({ validUntil: '2026-09-22' }, '2026-09-22T12:00:00Z'), [], 'valid through the end of that day in Tehran');
+  const [gone] = at({ validUntil: '2026-09-22' }, '2026-09-23T12:00:00Z');
+  assert.deepEqual(gone.reasons.map((r) => [r.kind, r.message]), [['expired', 'اعتبار «قیمت تابستان» گذشت.']]);
+  assert.deepEqual(at({}, '2036-01-01T00:00:00Z'), []);
+  assert.deepEqual(at({ type: 'Observation', validUntil: '2026-09-22' }, '2026-09-23T12:00:00Z'), [], 'a record of a day does not end');
+  assert.equal(at({ validUntil: '2026-09-22', status: 'Archived' }, '2026-09-23T12:00:00Z')[0].reasons[0].kind, 'archived', 'the stronger reason speaks');
+});
+
+test('expired: giving the date more time takes the reason away; a text that changed with it still counts', () => {
+  const change = (fromVersion: number, before: ContextChange['before'], after: ContextChange['after']): ContextChange => ({ id: `c${fromVersion}`, workspaceId: 'w', objectId: 'price', kind: 'edited', actor: 'user', fromVersion, toVersion: fromVersion + 1, at: '2026-09-23T10:00:00Z', before, after });
+  const now = '2026-09-24T12:00:00Z';
+  const used = [asset('out', [['price', 1]])];
+  const date = change(1, { validUntil: '2026-09-22' }, { validUntil: '2026-12-20' });
+  const extended = obj({ id: 'price', version: 2, validUntil: '2026-12-20' });
+  assert.deepEqual(computeStaleAssets(used, [extended], { relationships: [], changes: [date] }, now), []);
+  assert.equal(computeStaleAssets(used, [extended], { relationships: [], changes: [date] }, '2026-12-22T12:00:00Z')[0].reasons[0].kind, 'expired', 'and it ends again on the new date');
+  const text = change(2, { content: 'x' }, { content: 'y' });
+  assert.equal(computeStaleAssets(used, [{ ...extended, version: 3, content: 'y' }], { relationships: [], changes: [date, text] }, now)[0].reasons[0].kind, 'version_changed');
+  const both = change(1, { validUntil: '2026-09-22', content: 'x' }, { validUntil: '2026-12-20', content: 'y' });
+  assert.equal(computeStaleAssets(used, [extended], { relationships: [], changes: [both] }, now)[0].reasons[0].kind, 'version_changed');
+  assert.equal(computeStaleAssets(used, [extended], undefined, now)[0].reasons[0].kind, 'version_changed', 'with no log nothing proves the text is the same');
+});

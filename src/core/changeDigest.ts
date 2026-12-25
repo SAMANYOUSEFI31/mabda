@@ -42,7 +42,7 @@ export function buildChangeDigest(input: {
 }): Digest {
   const since = input.since ?? recentSince(input.now ?? new Date(), input.days ?? DEFAULT_DAYS);
   const titleOf = new Map(input.objects.map((o) => [o.id, o.title]));
-  const stale = computeStaleAssets(input.deliverables, input.objects, { relationships: input.relationships, changes: input.changes, nodes: input.nodes });
+  const stale = computeStaleAssets(input.deliverables, input.objects, { relationships: input.relationships, changes: input.changes, nodes: input.nodes }, input.now);
   const dTitle = new Map(input.deliverables.map((d) => [d.id, d.title]));
   const assetsFor = (objectId: string): DigestEntry['reviewAssets'] =>
     stale.flatMap((s) => s.reasons.filter((r) => r.objectId === objectId || r.currentId === objectId || r.dependencyId === objectId).map((r) => ({ id: s.deliverableId, title: dTitle.get(s.deliverableId) ?? s.deliverableId, message: r.message })))

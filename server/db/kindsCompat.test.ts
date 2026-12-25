@@ -10,7 +10,7 @@ import { SessionResolver } from '../ai/session.ts';
 import { loadModelsConfig } from '../ai/config.ts';
 import { AiService } from '../ai/service.ts';
 import { MockProvider } from '../ai/testing/mockProvider.ts';
-import { downgradeKinds, keepStoredKind } from './kindsCompat.ts';
+import { downgradeKinds, olderBlock, keepStoredKind } from './kindsCompat.ts';
 import { KINDS_VERSION } from '../../src/core/kinds.ts';
 
 test('downgradeKinds: each newer kind becomes the nearest older one, everywhere in the body, and the input is untouched', () => {
@@ -104,4 +104,9 @@ test('«نتیجه چه شد؟» kept as an observation: her words, today, in th
     assert.match(kept.json.object.observedOn, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok((kept.json.relationships as Array<{ sourceId: string; targetId: string; type: string }>).some((r) => r.sourceId === kept.json.object.id && r.targetId === d.id && r.type === 'derived_from'));
   } finally { t.close(); }
+});
+
+test('«وارد کردن متن»: an older open tab gets a row it can show for the two newer kinds; the words stay', () => {
+  const b = { id: 'b1', title: 'الف', markdown: 'متن', method: 'headings' } as const;
+  assert.deepEqual((['observation', 'principle', 'constraint', 'thought'] as const).map((kind) => olderBlock({ ...b, kind })), (['fact', 'decision', 'constraint', 'thought'] as const).map((kind) => ({ ...b, kind })));
 });

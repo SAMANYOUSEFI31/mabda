@@ -825,6 +825,23 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('«وارد کردن متن» on a phone: after «ثبت N مورد» the row that stayed says why and is on screen, the others are saved', async () => {
+    const { ctx, page } = await open(390); await sample(page);
+    try {
+      await nav(page, 'خروجی‌ها');
+      await page.locator('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
+      const dialog = page.getByRole('dialog').last();
+      const facts = ['یک', 'دو', 'سه', 'چهار', 'پنج', 'شش', 'هفت', 'هشت', 'نه', 'ده'].map((n) => `## واقعیت: آزمون ماندن ردیف ${n}\nمتن آزمایشی شمارهٔ ${n} برای همین نگهبان.`);
+      await dialog.locator('textarea').first().fill([...facts, '## مشاهده: دیدار آزمایشی نگهبان\nسه نفر یک پرسش مشترک داشتند.'].join('\n\n'));
+      await dialog.getByRole('button', { name: /ادامه|بررسی|تقسیم|جدا/ }).last().click();
+      await dialog.getByRole('button', { name: /^ثبت ۱۱ مورد$/ }).click();
+      const why = dialog.getByText('روز این مشاهده را بگو');
+      await why.waitFor(); await page.waitForLoadState('networkidle'); await settled(page);
+      assert.equal(await dialog.getByText('به صندوق پیشنهادها رفت').count(), 10, 'the other rows are saved');
+      const at = await why.evaluate((e) => { const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { top: r.top, bottom: r.bottom, h: innerHeight, seen: !!hit && (hit === e || e.contains(hit) || hit.contains(e)) }; });
+      assert.ok(at.top >= 0 && at.bottom <= at.h && at.seen, `the reason is off screen: ${JSON.stringify(at)}`);
+    } finally { await ctx.close(); }
+  });
   await guard('promise: an untyped paragraph from «وارد کردن متن» is saved as a thought with no kind and is listed in «فکر»', async () => {
     const { ctx, page } = await open(1280);
     try {

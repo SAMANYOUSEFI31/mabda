@@ -9,8 +9,10 @@ import { latestOf } from './metrics';
 import { formatNumber } from '../ui/format';
 import { needsReview } from './decisionGraph';
 import type { ReviewNeed } from './decisionGraph';
+import { isExpired } from './validity';
+import { isRecordOfEvent } from './kinds';
 
-export type StaleReasonKind = 'version_changed' | 'superseded' | 'archived' | 'removed' | 'dependency_changed' | 'number_changed' | 'scope_changed';
+export type StaleReasonKind = 'version_changed' | 'superseded' | 'archived' | 'removed' | 'dependency_changed' | 'number_changed' | 'scope_changed' | 'expired';
 
 export interface StaleReason {
   kind: StaleReasonKind;
@@ -54,8 +56,16 @@ function headOf(start: ContextObject, byId: Map<string, ContextObject>): Context
   return cur;
 }
 
+/** the versions between the one the output carried and today's differ only in «معتبر تا»: the text it was built on is the same one */
+function onlyDateMoved(obj: ContextObject, from: number, changes: ContextChange[] | undefined): boolean {
+  const steps = (changes ?? []).filter((c) => c.objectId === obj.id && (c.toVersion ?? 0) > from && c.toVersion !== c.fromVersion);
+  const covered = new Set(steps.map((c) => c.toVersion));
+  for (let v = from + 1; v <= obj.version; v++) if (!covered.has(v)) return false; // a step the log does not tell: nothing is proven
+  return steps.every((c) => { const keys = Object.keys({ ...c.before, ...c.after }); return keys.length > 0 && keys.every((k) => k === 'validUntil'); });
+}
+
 /** `place(nodeId)` is the section's place in the tree now (nodeTree.placeOf); without it only a change of section is seen */
-export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string): StaleReason | null {
+export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>, place?: (nodeId: string) => string, changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason | null {
   const obj = byId.get(used.id);
   if (!obj) {
     return { kind: 'removed', objectId: used.id, title: used.id, usedVersion: used.version, message: 'یکی از موردهایی که در آن به کار رفته دیگر نیست.' };
@@ -87,7 +97,12 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
   if (obj.status === 'Archived') {
     return { kind: 'archived', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `«${obj.title}» بایگانی شد.` };
   }
-  if (obj.version > used.version) {
+  // «معتبر تا» has passed: the item left the truth by itself, as an archived one did by hand (decisions §۸۹). An observation is a
+  // record of a day and has no end
+  if (!isRecordOfEvent(obj.type) && isExpired(obj, now)) {
+    return { kind: 'expired', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version, message: `اعتبار «${obj.title}» گذشت.` };
+  }
+  if (obj.version > used.version && !onlyDateMoved(obj, used.version, changes)) {
     return {
       kind: 'version_changed', objectId: obj.id, title: obj.title, usedVersion: used.version, currentVersion: obj.version,
       message: `${obj.assumption ? 'فرض ' : ''}«${obj.title}» از نسخهٔ ${fa(used.version)} به ${fa(obj.version)} تغییر کرد.`,
@@ -169,14 +184,14 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
   };
 }
 
-export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { createdAt?: string }, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[]): StaleReason[] {
+export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { createdAt?: string }, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
   const places = new Map<string, string>();
   const place = nodes ? (id: string) => places.get(id) ?? places.set(id, placeOf(nodes, id)).get(id)! : undefined;
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
   for (const used of d.usedContext ?? []) {
-    const r = reasonFor(used, byId, place) ?? (changes ? overrideReason(used, byId, changes, d.createdAt) : null) ?? (review ? dependencyReason(used, byId, review, d.createdAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
+    const r = reasonFor(used, byId, place, changes, now) ?? (changes ? overrideReason(used, byId, changes, d.createdAt) : null) ?? (review ? dependencyReason(used, byId, review, d.createdAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;
@@ -192,11 +207,12 @@ export function computeStaleAssets(
   objects: ContextObject[],
   /** with the `depends_on` relations and the change log, an asset also goes stale when a decision it rests on changed (`dependency_changed`) */
   graph?: { relationships: ContextRelationship[]; changes: ContextChange[]; numbers?: NumbersNow; /** the tree now: a moved section counts too */ nodes?: TreeNode[] },
+  now: Date | string | number = Date.now(),
 ): StaleAsset[] {
   const review = graph ? needsReview(objects, graph.relationships, graph.changes) : undefined;
   const out: StaleAsset[] = [];
   for (const d of deliverables) {
-    const reasons = staleReasonsOf(d, objects, review, graph?.numbers, graph?.nodes, graph?.changes);
+    const reasons = staleReasonsOf(d, objects, review, graph?.numbers, graph?.nodes, graph?.changes, now);
     if (reasons.length) out.push({ deliverableId: d.id, reasons, signature: staleSignature(reasons) });
   }
   return out;
