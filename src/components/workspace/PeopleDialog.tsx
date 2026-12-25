@@ -128,7 +128,7 @@ export const PeopleDialog: React.FC<Props> = ({ open, onClose }) => {
         <section className="flex flex-col gap-stack-sm border-t border-border-default pt-inset-lg" aria-labelledby="backup-h">
           <div className="flex flex-col gap-stack-xs">
             <h3 id="backup-h" className="label text-text-default">پشتیبان کل داده‌ها</h3>
-            <p className="body-sm text-text-subtle">سرور هر روز خودش یک نسخه نگه می‌دارد (۱۴ روز آخر). با این دکمه همین حالا یک نسخهٔ کامل از دادهٔ همه می‌گیری تا جای دیگری هم داشته باشی.</p>
+            <p className="body-sm text-text-subtle">سرور هر روز یک نسخه می‌سازد و ۱۴ نسخهٔ آخر را نگه می‌دارد؛ ولی اگر پوشه‌اش روی دیسک ماندگار نباشد، با هر به‌روزرسانی سرور پاک می‌شوند. پیش از هر به‌روزرسانی، با این دکمه یک نسخهٔ کامل از دادهٔ همه بگیر و جای دیگری نگه دار.</p>
           </div>
           {cutNotes && <p className="body-sm text-text-subtle">{cutNotes.cut ? `${formatNumber(cutNotes.cut)} یادداشت نشانهٔ کوتاه شدن روی بوم را دارد؛ ${cutNotes.inThoughts ? `متن کامل ${formatNumber(cutNotes.inThoughts)} تا در فکرها هست` : 'متن کامل هیچ‌کدام در فکرها نیست'}.` : 'هیچ یادداشتی نشانهٔ کامل کوتاه شدن روی بوم را ندارد.'}</p>}
           <div><Button variant="secondary" iconStart="Download" onClick={() => { window.location.href = ownerApi.backupUrl; }}>دانلود نسخهٔ کامل</Button></div>
