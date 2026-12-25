@@ -182,6 +182,12 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     // the thoughts she chose to erase (their text, every revision, every event) — erased from every thought table
     const chosen = (copies.thoughts ?? []).filter((tid) => !!repo.getThought(s, tid));
     out.thoughts = repo.eraseThoughts(s, chosen);
+    // a note's text from before the canvas cut it (§۹۴) is not in the list she chose from: it goes when it has these words, unless the
+    // note itself shows them today and she let that copy stay
+    for (const e of rows<{ note_id: string; content: string }>(repo, 'SELECT note_id, content FROM note_earlier_texts WHERE workspace_id = ? AND user_id = ?', w, u)) {
+      const kept = !(copies.notes ?? []).includes(e.note_id) && containsAny(repo.getNote(s, e.note_id)?.content ?? '', needles);
+      if (containsAny(e.content, needles) && !kept) repo.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(e.note_id, w, u);
+    }
     // the copies she chose
     for (const nid of copies.notes ?? []) {
       const n = repo.getNote(s, nid);

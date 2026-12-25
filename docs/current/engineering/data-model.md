@@ -35,6 +35,7 @@ erDiagram
 | `context_changes` | دفتر تغییر، فقط‌افزودنی | مورد؛ برای بخش `node:<id>` و برای پایش `metric:<id>` |
 | `context_relationships` | رابطه‌های ذخیره‌شده: `depends_on`، `overrides`، `supersedes`، و `derived_from` برای مشاهده‌ای که از نتیجهٔ یک تصمیم آمد | دو مورد (`source_id`، `target_id`) |
 | `notes` | یادداشت | بخش؛ فایلی که از آن آمده (`source_file_id`) |
+| `note_earlier_texts` | متن یادداشت پیش از آنکه بوم کوتاهش کند، از پشتیبان همان روز (decisions §۹۴)؛ هنوز در برنامه دیده نمی‌شود | یادداشت؛ با آن پاک می‌شود |
 | `thoughts` | فکر | بخش؛ خط یادداشت (`source_note_id`)؛ موردی که به آن تبدیل شد (`resolved_object_id`) |
 | `thought_revisions` · `thought_events` | تغییر متن فکر · هر رخداد دیگرش | فکر |
 | `thought_derivations` | تبار: فکر از کدام فکر آمد | دو فکر |
