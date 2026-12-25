@@ -37,7 +37,7 @@ export function resolveAuthMode(env: NodeJS.ProcessEnv): AuthMode | { fatal: str
     if (/^(1|on|true|yes)$/i.test(env.MABDA_MANAGED_AI ?? '')) return { fatal: 'MABDA_MANAGED_AI cannot be on together with MABDA_OWNER_CODE: the frozen AI reads a single fixed user. Turn it off.' };
     return { mode: 'invite', ownerCode: code };
   }
-  if (env.NODE_ENV === 'production') return { fatal: 'Refusing to start in production without MABDA_OWNER_CODE: without sign-in every visitor would share one person\'s data. See docs/deploy.md.' };
+  if (env.NODE_ENV === 'production') return { fatal: 'Refusing to start in production without MABDA_OWNER_CODE: without sign-in every visitor would share one person\'s data. See docs/current/operations/deploy.md.' };
   return { mode: 'local' };
 }
 
@@ -124,7 +124,7 @@ const sameSecret = (a: string, b: string) => crypto.timingSafeEqual(Buffer.from(
  * Everything else under /api gets `req.mabdaUser` or a 401.
  */
 /**
- * Microsoft Clarity (user-test session analytics, docs/test-data.md). The project id is a deploy setting (`CLARITY_PROJECT_ID`);
+ * Microsoft Clarity (user-test session analytics, docs/current/operations/test-data.md). The project id is a deploy setting (`CLARITY_PROJECT_ID`);
  * unset (development, tests, screenshots) the page never loads it. Only a well-formed id is passed on, never raw input.
  */
 export const clarityProjectId = (): string | undefined => {

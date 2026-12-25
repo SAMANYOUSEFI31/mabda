@@ -1,4 +1,4 @@
-/** «اصل» and «مشاهده» meet an older build (docs/architecture.md §۱۲ ۵ب): it reads the nearest kind it knows, its writes never
+/** «اصل» and «مشاهده» meet an older build (docs/current/engineering/architecture.md §۱۲ ۵ب): it reads the nearest kind it knows, its writes never
  *  turn a stored newer kind into the older one, and a backup carries the real kind. */
 import test from 'node:test';
 import assert from 'node:assert/strict';

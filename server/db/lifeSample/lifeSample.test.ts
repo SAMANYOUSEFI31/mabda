@@ -1,5 +1,5 @@
 /**
- * «زندگی من» (docs/life-sample.md): the story is told through the product's routes, so what the engines read is genuine.
+ * «زندگی من» (docs/current/operations/life-sample.md): the story is told through the product's routes, so what the engines read is genuine.
  * Runs on SQLite; with MABDA_TEST_DATABASE_URL set, on Postgres too (openDatabase(':memory:') then makes a fresh schema).
  */
 import test from 'node:test';

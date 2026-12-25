@@ -72,7 +72,7 @@ interface Spec {
   /** status transitions after creation, oldest first */
   log?: Array<{ d: number; h?: number; kind: ContextChangeKind; to: ContextObject['status']; by?: Who; reason?: string }>;
   supersededBy?: { id: string; d: number; h?: number; by?: Who; reason?: string };
-  /** how far it applies (docs/spine.md: effective context); absent = the type default */
+  /** how far it applies (docs/current/product/domain-rules.md: effective context); absent = the type default */
   /** the record of a Decision: `reviewOnDaysAgo` becomes a date */
   record?: { question?: string; options?: Array<{ title: string; rejectedReason?: string }>; expectation?: string; reviewOnDaysAgo?: number };
   reach?: 'global' | 'position';
@@ -167,7 +167,7 @@ export function buildDemo(now: Date): DemoData {
 
   // ── the business ───────────────────────────────────────────────────────────────────────────
   add({ id: 'dm_domain', type: 'Fact', node: 'business', title: 'حوزهٔ کسب‌وکار', first: `ما قهوهٔ تخصصی برشته‌شده را آنلاین می‌فروشیم: اشتراک ماهانه و کارگاه آموزشی برشته‌کاری (برند خیالی «${BRAND}»).`, status: 'Confirmed', provenance: 'Onboarding', slot: 'business_domain', created: [40] });
-  // «پایش» lives on a truth (docs/product-scope.md): three plain facts carry the numbers below; the text says WHAT is counted, the
+  // «پایش» lives on a truth (docs/current/product/product-scope.md): three plain facts carry the numbers below; the text says WHAT is counted, the
   // number itself lives in the monitor (one source for the value)
   add({ id: 'dm_m_orders', type: 'Fact', node: 'business', title: 'سفارش هفتگی', first: 'تعداد سفارش‌های هر هفته، از اشتراک و خرید تکی با هم.', status: 'Confirmed', provenance: 'User Input', created: [36, 9] });
   add({ id: 'dm_m_retention', type: 'Fact', node: 'dn_sub', title: 'ماندگاری اشتراک', first: 'درصد مشترک‌هایی که سه ماه بعد هنوز اشتراک دارند.', status: 'Confirmed', provenance: 'User Input', created: [31, 9] });

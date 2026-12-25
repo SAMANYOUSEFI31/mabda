@@ -43,7 +43,7 @@ interface AssetLibraryProps {
 }
 
 /**
- * «خروجی‌ها» at its core (docs/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
+ * «خروجی‌ها» at its core (docs/current/product/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
  * which truths it rests on (the trail) and whether it is still up to date (Context Replay). One filter only: «به‌روز نیست».
  * The production workshop (workstreams, specs, acceptance criteria, the library) is not on this page any more; its data stays.
  */

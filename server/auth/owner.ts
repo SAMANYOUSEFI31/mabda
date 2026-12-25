@@ -85,7 +85,7 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
 
   r.get('/errors', (_req, res) => { res.json({ errors: errors.list(200) }); });
 
-  // the user-test record (docs/test-data.md): the measures, computed from the raw events each time, and the raw events themselves
+  // the user-test record (docs/current/operations/test-data.md): the measures, computed from the raw events each time, and the raw events themselves
   const persons = () => {
     if (deps.mode.mode !== 'invite') return [{ id: LOCAL_USER, name: 'این دستگاه', role: 'local' }];
     const groups = readGroups();

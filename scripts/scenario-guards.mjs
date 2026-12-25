@@ -417,7 +417,7 @@ try {
     await ctx.close();
   }
 
-  step('Session replay privacy (docs/test-data.md §Clarity) · with the replay mask on, nothing a person wrote is readable');
+  step('Session replay privacy (docs/current/operations/test-data.md §Clarity) · with the replay mask on, nothing a person wrote is readable');
   {
     // The rule Clarity applies (clarity-js 0.8, layout/dom.ts + core/scrub.ts), emulated over the real screens of the sample:
     // a text node is sent as it is only under the nearest `data-clarity-unmask` (a nearer `data-clarity-mask` wins); an

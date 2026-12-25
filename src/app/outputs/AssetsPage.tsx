@@ -4,7 +4,7 @@
  */
 
 /**
- * «خروجی‌ها»: using the truth elsewhere and staying in step with it — the last loop of the cycle (docs/product-scope.md).
+ * «خروجی‌ها»: using the truth elsewhere and staying in step with it — the last loop of the cycle (docs/current/product/product-scope.md).
  * What she sent to another tool (a request, a pack), the text she brought back, which truths it rests on, and whether it is still
  * up to date. The production workshop (workstreams, specs, the library, generation) is no longer reachable from here; its code and
  * data stay (docs/decisions/later.md «نامزدهای محصول خانواده»), and its gap engine still says what each output needs and lacks.
@@ -160,7 +160,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
 
 /**
  * Mabda's own generation (managed AI, frozen behind MABDA_MANAGED_AI, off by default): its entry stays exactly as it was so the
- * frozen path keeps working, and it neither grows nor shows when the flag is off (docs/product-scope.md, docs/decisions/later.md).
+ * frozen path keeps working, and it neither grows nor shows when the flag is off (docs/current/product/product-scope.md, docs/decisions/later.md).
  */
 function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedSpecId, setActiveTab }: Pick<AssetsPageProps, 'specs' | 'openSpecEditor' | 'setIsSpecLibraryOpen' | 'setSelectedSpecId' | 'setActiveTab'>) {
   return (

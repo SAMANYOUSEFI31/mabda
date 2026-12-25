@@ -6,7 +6,7 @@
 import type { ExpectationVerdict, MetricCadence, MetricDirection } from '../types';
 
 export const MX = {
-  // «پایش»: an option on a truth (docs/product-scope.md). Words fit «وزن», «پس‌انداز» and «پیشرفت پایان‌نامه» as well as «فروش ماهانه»
+  // «پایش»: an option on a truth (docs/current/product/product-scope.md). Words fit «وزن», «پس‌انداز» and «پیشرفت پایان‌نامه» as well as «فروش ماهانه»
   monitorToggle: 'پایش این عدد (اختیاری)',
   monitorTitle: 'پایش',
   monitorHint: 'عدد را اینجا ثبت کن، نه در متن مورد؛ نمودار، تاریخچهٔ همین عدد است.',

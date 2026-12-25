@@ -1,5 +1,5 @@
 /**
- * The design-token contract (docs/design-system/tokens.md):
+ * The design-token contract (docs/current/design/system/tokens.md):
  *  1. the generated CSS / Tailwind theme / resolved JSON match the DTCG source exactly (no hand edits, no drift);
  *  2. light and dark define the same roles;
  *  3. components alias only semantic tokens (never the raw palette);

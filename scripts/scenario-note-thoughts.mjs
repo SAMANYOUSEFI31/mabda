@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * «یادداشت و فکرها» on a REAL server + temp SQLite (docs/spine.md → یادداشت ↔ فکر), walkthroughs ب و ج in the browser:
+ * «یادداشت و فکرها» on a REAL server + temp SQLite (docs/current/engineering/data-model.md → یادداشت ↔ فکر), walkthroughs ب و ج in the browser:
  *   ب  delete a note that holds two open thoughts: the dialog says so; by default they stay («یادداشتش حذف شد»); with the tick they go
  *   ج  a converted thought → archive → permanent delete: the dialog lists the thought that says the same words; afterwards no trace
  * Screenshots → docs/screens/note-thoughts-*.png

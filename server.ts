@@ -27,7 +27,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
-// sign-in: production refuses to start without MABDA_OWNER_CODE (docs/deploy.md)
+// sign-in: production refuses to start without MABDA_OWNER_CODE (docs/current/operations/deploy.md)
 const auth = resolveAuthMode(process.env);
 if ('fatal' in auth) { console.error(`[auth] ${auth.fatal}`); process.exit(1); }
 
@@ -101,7 +101,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    // caching (docs/deploy.md «به‌روزرسانی»): a page or the service worker is always asked of the server again (no-cache = revalidate,
+    // caching (docs/current/operations/deploy.md «به‌روزرسانی»): a page or the service worker is always asked of the server again (no-cache = revalidate,
     // so a new deploy is seen on the next open); built files carry their content hash in the name, so they never change and are
     // kept for a year. Old hashed names simply stop being referenced.
     // gzip for the page and the built files only (the API routes above are untouched): the build is ~1.4 MB of script, and a phone on a

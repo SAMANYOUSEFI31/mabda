@@ -1,7 +1,7 @@
 /**
  * Draws public/og-image.png (1200×630), the picture a shared link shows in Instagram, Telegram and WhatsApp.
  * A link preview is read in a glance, often without the page's title beside it, so the picture itself names the product and says
- * what it is: the mark, «مبدأ» and the same sentence as og:description. Paper and ink, one lapis mark (docs/ux/identity.md).
+ * what it is: the mark, «مبدأ» and the same sentence as og:description. Paper and ink, one lapis mark (docs/current/product/identity.md).
  * Colours are the token values of the light theme, written here because this is an image, not the app.
  * Usage: node scripts/og-image.mjs
  */

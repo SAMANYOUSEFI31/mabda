@@ -342,7 +342,7 @@ export function extractQuantities(text: string): Quantity[] {
 }
 
 /**
- * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions §۷۳, docs/engines.md).
+ * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions §۷۳, docs/current/engineering/engines.md).
  * A RED LINE («what you never do», type Constraint: universal by what it IS, not by how it is worded) and a sentence, in a place it
  * governs, that says the same thing without the «نه»: the same words in the same order (the sameStatement rule, nothing dropped but
  * the copula's spelling), the verb or the copula said instead of denied. A red line that names no amount is broken by the sentence

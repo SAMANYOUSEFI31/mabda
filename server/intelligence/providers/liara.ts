@@ -7,7 +7,7 @@ import type {
 
 /**
  * پیاده‌سازی چهار رابط متخصص روی لیارا (سازگار با OpenAI، بدون SDK).
- * شکل درخواست/پاسخ: docs/intelligence-providers.md. بخش‌های تأییدنشده در کد علامت خورده‌اند.
+ * شکل درخواست/پاسخ: docs/current/engineering/intelligence-providers.md. بخش‌های تأییدنشده در کد علامت خورده‌اند.
  * هیچ نام مدلی اینجا نیست؛ شناسه فقط از `cfg.models[key].id`.
  * کلید و متن کاربر هرگز در پیام یا detail خطا نمی‌آید.
  */

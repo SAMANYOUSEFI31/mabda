@@ -5,7 +5,7 @@
  * The last typed letters count as a PREFIX («قیم» finds «قیمت»), so a thing is found after a few letters.
  *
  * Notes are searched for DISPLAY only: this module feeds the palette and nothing else — notes never reach an AI
- * (docs/spine.md: «یادداشت … هرگز تزریق نمی‌شود»). Examples (samples), archived and superseded objects are not searched.
+ * (docs/current/engineering/data-model.md: «یادداشت … هرگز تزریق نمی‌شود»). Examples (samples), archived and superseded objects are not searched.
  * Pure.
  */
 import { parseThinking } from './thinkingMarkers';

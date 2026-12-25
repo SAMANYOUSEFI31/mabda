@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Code splitting on a REAL server (docs/architecture.md → «بار شدن تکه‌تکه»):
+ * Code splitting on a REAL server (docs/current/engineering/architecture.md → «بار شدن تکه‌تکه»):
  *   1. the first screen does not wait for the heavy pages; pages and views load ahead once it is up (idle), dialogs only when opened;
  *   2. a page that cannot load (the network is cut for that one file) shows a clear message with «دوباره», never a blank page;
  *      after the network is back, «دوباره» brings the page;

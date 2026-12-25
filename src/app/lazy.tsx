@@ -9,7 +9,7 @@ import { Alert, Button, Spinner } from '../ui';
 import { warmMarkdown } from '../ui/Markdown';
 
 /**
- * Code splitting (docs/architecture.md → «بار شدن تکه‌تکه»). The home and the source of truth load at once; heavy or rarely used pages
+ * Code splitting (docs/current/engineering/architecture.md → «بار شدن تکه‌تکه»). The home and the source of truth load at once; heavy or rarely used pages
  * and dialogs are separate chunks that load the first time they are needed:
  *  · `lazyNamed`   — React.lazy for a named export, typed as the component itself, with a retry that works after a failed load
  *  · `Deferred`    — a dialog is not even loaded until it is opened for the first time (then it stays mounted, so closing animates as before)

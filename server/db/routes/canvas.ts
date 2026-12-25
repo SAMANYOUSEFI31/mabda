@@ -52,7 +52,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/canvas/decisions/reset', wrap((req, res) => { const s = scopeOf(req); repo.clearCanvas(s, 'decisions'); res.json(canvasBundle(s)); }));
 
-  /** a line between two cards = a typed Relation; only the types docs/spine.md allows by hand */
+  /** a line between two cards = a typed Relation; only the types docs/current/product/domain-rules.md allows by hand */
   router.post('/workspaces/:wid/canvas/connect', wrap((req, res) => {
     const s = scopeOf(req);
     const b = body(req);

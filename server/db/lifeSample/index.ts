@@ -1,5 +1,5 @@
 /**
- * «زندگی من (نمونهٔ کامل)» — the long-use sample (docs/life-sample.md).
+ * «زندگی من (نمونهٔ کامل)» — the long-use sample (docs/current/operations/life-sample.md).
  *
  * The sample is a space of its own, never the person's first-run «زندگی من» (`ws_course`): its id is fresh on every build and the
  * seeder remembers which space it made (a marker row in `kv`). It only ever replaces a space it made itself.

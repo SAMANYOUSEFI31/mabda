@@ -1,5 +1,5 @@
 /**
- * Session replay privacy (src/ui/privacy.tsx, docs/test-data.md §Clarity): a primitive shows its label readable in a Clarity
+ * Session replay privacy (src/ui/privacy.tsx, docs/current/operations/test-data.md §Clarity): a primitive shows its label readable in a Clarity
  * replay, so every call site must pass the app's OWN words, or say `personal`. This test reads every .tsx under src with the
  * TypeScript checker and fails on a label it cannot prove to be the app's words.
  *

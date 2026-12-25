@@ -4,7 +4,7 @@
  */
 
 /**
- * «پایش»: a number as an option on a truth (docs/product-scope.md, docs/decisions §۴۲).
+ * «پایش»: a number as an option on a truth (docs/current/product/product-scope.md, docs/decisions §۴۲).
  *  • `MonitorFields`: the optional fields under «جزئیات بیشتر» of the truth form — the same form adds a truth and edits it, so
  *    adding a monitor follows the logic of adding (one task, one place, one shape)
  *  • `MonitorPanel`: on a monitored truth, the last number, its history (the chart IS the number's history) and one field to record

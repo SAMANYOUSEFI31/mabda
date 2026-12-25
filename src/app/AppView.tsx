@@ -26,7 +26,7 @@ import type { AppScope, ReadyScope } from './shared';
  * and asks for exactly the props it uses; every piece of state and every handler comes from the hooks.
  */
 export function AppView(p: AppScope) {
-  // the production workshop (workstreams, specs, generation) is not a place any more (docs/product-scope.md): only Mabda's own
+  // the production workshop (workstreams, specs, generation) is not a place any more (docs/current/product/product-scope.md): only Mabda's own
   // rebuild, frozen behind MABDA_MANAGED_AI, still opens it; any other way there (an old link, a stored tab) lands on «خروجی‌ها»
   const { managedEnabled } = useAiStatus();
   // a page opened: its bar shows for a moment, so a long page says so (layout.md «اسکرول و نوار اسکرول», goal 2)

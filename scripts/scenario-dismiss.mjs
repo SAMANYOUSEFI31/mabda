@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Closing layers on a phone (docs/design-system/overlays.md «حرکت‌های دست و بستن»), the regressions found on a real phone:
+ * Closing layers on a phone (docs/current/design/system/overlays.md «حرکت‌های دست و بستن»), the regressions found on a real phone:
  *   1. a tap outside a menu closes it and does nothing else (closing the space menu once opened a truth under it);
  *   2. the next tap works at once (a closing layer never holds a tap);
  *   3. a sheet dragged down from its body, at the body's top, closes; dragged a little, it settles back;

@@ -1,5 +1,5 @@
 /**
- * «نمای کلی» of the truth canvas: a SWIMLANE layout (docs/canvas-design.md).
+ * «نمای کلی» of the truth canvas: a SWIMLANE layout (docs/current/design/canvas-design.md).
  *
  *  · a row  = a section of the tree (one or two levels deep; deeper sections roll into their parent row until it is opened),
  *             in tree order, a fixed horizontal band with a label at the START edge;
@@ -11,7 +11,7 @@
  *             rows are also given as ONE counted line per pair of rows — what the view draws when zoomed out.
  *
  * Pure; the view only draws the scene. Position means nothing to any engine (the tree is DOMAIN, the layer comes from
- * `depends_on` alone — docs/spine.md).
+ * `depends_on` alone — docs/current/product/domain-rules.md).
  */
 
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, Note, TreeNode } from '../types';

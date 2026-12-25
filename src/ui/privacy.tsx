@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * Session replay privacy (docs/test-data.md §Clarity). When the user test turns on Microsoft Clarity, the whole page is masked
+ * Session replay privacy (docs/current/operations/test-data.md §Clarity). When the user test turns on Microsoft Clarity, the whole page is masked
  * (`data-clarity-mask` on <html>): a replay shows shapes and clicks, never words. That also hides the app's OWN words (a
  * button's «ذخیره», a dialog's title), so a replay cannot say which control someone pressed. These helpers let the app's own
  * words through and nothing else.

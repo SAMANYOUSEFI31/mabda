@@ -4,7 +4,7 @@
  *                    knowledge (a draft) — «منتظر تو»; drawn on Home since §۸۳ (WaitingDecisions asks this engine for the waiting kind only)
  *   • due          : working assumptions («رویش کار می‌کنم») whose review date has come — they wait for her too
  *   • thoughts     : open Thoughts that have not become Knowledge. An assumption is one of them, raw or worked on; it is never
- *                    knowledge, so it never shows in «حقیقت» (docs/product-scope.md → «هویت بخش‌ها», decisions §۵۸)
+ *                    knowledge, so it never shows in «حقیقت» (docs/current/product/product-scope.md → «هویت بخش‌ها», decisions §۵۸)
  *   • contradictions: two truths that do not agree. A decision that waits for her like a proposal, so it is part of «منتظر تو»
  *                    and obeys the same filters: the «what» facet (only with «منتظر تو» or nothing ticked) and the section (a
  *                    pair is in a section when either claim is in its sub-tree). It used to be drawn above the filters, so it

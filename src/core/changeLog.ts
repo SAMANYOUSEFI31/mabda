@@ -1,5 +1,5 @@
 /**
- * Helpers for the Change log (docs/spine.md → Change). Pure.
+ * Helpers for the Change log (docs/current/engineering/data-model.md → Change). Pure.
  * A Change is append-only; its `reason` lives only here — never in an object's text and never in a model prompt.
  */
 

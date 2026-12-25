@@ -1,6 +1,6 @@
 /**
  * «ثبت دانش» defaults: the user only writes what is true; the kind of knowledge and its title are offered as editable choices
- * (docs/design-principles.md → پیش‌فرض به‌جای پرسش). Pure.
+ * (docs/current/design/design-principles.md → پیش‌فرض به‌جای پرسش). Pure.
  *
  * The rule for every automatic guess in «افزودن» (the user, 2026-11-30): whatever it does or says must be right. From first principles
  * there are two kinds of signal, and only one of them may ACT:

@@ -791,7 +791,7 @@ export const MIGRATIONS: Migration[] = [
     version: 30,
     name: 'activity_events: an append-only log of what testers did (page, action, time), never what they wrote',
     up(db) {
-      // Raw behaviour for the user test (docs/test-data.md): one row per thing that happened, so questions nobody has asked yet
+      // Raw behaviour for the user test (docs/current/operations/test-data.md): one row per thing that happened, so questions nobody has asked yet
       // can still be answered later. `space_id`, not `workspace_id`, on purpose: deleting a workspace must not erase the record
       // that it was made and deleted, and a workspace backup is the person's content, not our log. `user_id` keeps it in
       // «حذف همهٔ داده‌ها» (the person's right to erase their trace).
@@ -833,7 +833,7 @@ export const MIGRATIONS: Migration[] = [
     version: 32,
     name: 'monitoring is an option on a truth: a metric may point at the object it monitors (object_id) and say how often it is refreshed (cadence: week | month)',
     up(db) {
-      // docs/product-scope.md («پایش، ویژگیِ حقیقت است»): two nullable columns, nothing moved. A metric made before this has no
+      // docs/current/product/product-scope.md («پایش، ویژگیِ حقیقت است»): two nullable columns, nothing moved. A metric made before this has no
       // object and no cadence; it stays whole (its numbers, the decisions that expect something of it, its Change rows) until the
       // person links it to a truth herself — Mabda never writes a truth for her (docs/decisions §۴۲).
       db.exec('ALTER TABLE metrics ADD COLUMN object_id TEXT');

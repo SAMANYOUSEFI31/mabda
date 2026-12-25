@@ -1,5 +1,5 @@
 /**
- * The language test (docs/design-principles.md, principle 6): no screen shows the machinery's words. It reads every string
+ * The language test (docs/current/design/design-principles.md, principle 6): no screen shows the machinery's words. It reads every string
  * and JSX text of src/App.tsx, src/components and src/ui with the TypeScript parser and fails on a banned word.
  * A word that must stay somewhere goes to EXCEPTIONS with the reason — the list is short on purpose.
  */

@@ -1,7 +1,7 @@
 /**
  * Assumptions and decision records — what a model may be told, and what it must NOT take as fact.
  *
- *  • an assumption is a THOUGHT (docs/product-scope.md → «هویت بخش‌ها»: «فکر» is what is not settled yet; decisions §۵۸). It
+ *  • an assumption is a THOUGHT (docs/current/product/product-scope.md → «هویت بخش‌ها»: «فکر» is what is not settled yet; decisions §۵۸). It
  *    has two states: raw, and «رویش کار می‌کنم» (`workingSince`, with a review date). Only a working one reaches the engines,
  *    and it reaches them through ONE view, `assumptionAsContext`: a Fact flagged `assumption`, which no engine ever counts as
  *    knowledge. So the pack, the contradiction finder and Context Replay keep the one rule they already had for it

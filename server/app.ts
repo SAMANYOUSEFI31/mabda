@@ -58,7 +58,7 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   app.use((req, res, next) => (req.path === '/api/backup/restore' ? next() : json(req, res, next)));
   const repo = new Repo(db);
   const errors = new ErrorLog(db, opts.clock);
-  // the user-test record (server/activity.ts, docs/test-data.md): one row per changing request, written when its answer goes out
+  // the user-test record (server/activity.ts, docs/current/operations/test-data.md): one row per changing request, written when its answer goes out
   const activity = new ActivityLog(db, opts.clock, (userId, wid, itemId) => {
     const out: Record<string, boolean> = {};
     try {

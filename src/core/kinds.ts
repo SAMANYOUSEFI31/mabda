@@ -8,7 +8,7 @@ import type { ContextType } from '../types';
 /**
  * The kinds of «مبنا», named in ONE place (decisions §۸۳/§۸۵): every label, chip, search group and sentence reads its word
  * here. A kind this build does not know (one a newer build or a newer server stored) is read as «مورد», never a crash or
- * «undefined»: an open tab of an older build, a rollback or an imported file can meet one (docs/architecture.md §۱۲).
+ * «undefined»: an open tab of an older build, a rollback or an imported file can meet one (docs/current/engineering/architecture.md §۱۲).
  */
 export const KIND_WORD: Record<ContextType, string> = { Fact: 'واقعیت', Observation: 'مشاهده', Decision: 'تصمیم', Principle: 'اصل', Constraint: 'خط قرمز' };
 /** the indefinite form, «واقعیتی» */

@@ -1,6 +1,6 @@
 /**
- * The docs stay in step with the repository (docs/README.md): what a machine can prove, it proves here. Every doc has one place and one
- * status in the map; every link and file path is real; every § cited from the decision ledger exists; the main destinations carry the
+ * The docs stay in step with the repository (docs/README.md, docs/current/README.md): what a machine can prove, it proves here. Every doc has one place and one
+ * status in a map; every link and file path is real; every § cited from the decision ledger exists; the main destinations carry the
  * names the app shows. Whether a sentence is still true is not provable here: that is the PR's author and reviewer.
  *
  * History (status «سابقه») and the ledgers («دفتر») may name files that are gone, since they tell what was; only their links are checked.
@@ -10,24 +10,27 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
+import { LIMITS } from '../src/core/limits';
 import { UI_EVENTS } from '../src/core/activity';
 import { KIND_ORDER, kindWord } from '../src/core/kinds';
 import { buildPack, PACK_FILE } from './docs-pack';
-import { CORE, FOLDER_MAPS, linksOf, mapRows, packedDocs } from './docsMap';
+import { CORE, FOLDER_MAPS, linksOf, LIVE, mapRows, MAPS, packedDocs } from './docsMap';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
 const read = (f: string) => readFileSync(f, 'utf8');
-const docs = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md') && f !== 'docs/README.md');
+const docs = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md') && !MAPS.includes(f));
+
+const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 
 const rows = mapRows();
 const status = new Map(rows.map((r) => [r.file, r.status]));
 const inFolderMap = new Set(FOLDER_MAPS.flatMap(linksOf));
-const current = ['CLAUDE.md', 'README.md', 'docs/README.md', ...docs.filter((f) => status.get(f) === 'جاری' || f.startsWith('docs/design-system/'))];
+const current = ['CLAUDE.md', 'README.md', ...MAPS, ...docs.filter((f) => status.get(f) === 'جاری' || f.startsWith(LIVE))];
 
 test('every doc is in the map once, with a known status', () => {
   assert.deepEqual(rows.filter((r) => !['جاری', 'دفتر', 'سابقه'].includes(r.status)), []);
   assert.equal(status.size, rows.length, 'a doc has two rows');
-  assert.deepEqual(docs.filter((f) => !status.has(f) && !(/^docs\/(design-system|decisions)\//.test(f) && inFolderMap.has(f))), []);
+  assert.deepEqual(docs.filter((f) => !status.has(f) && !inFolderMap.has(f)), []);
 });
 
 // README.md still said the data was in SQLite after production moved to Postgres
@@ -42,12 +45,12 @@ test('docs live in docs/: a Markdown file anywhere else only points there', () =
 });
 
 // CLAUDE.md repeats on purpose what every Claude Code session must know (user, 1405/10/03); the two may never disagree
-test('what CLAUDE.md repeats from docs/development.md is the same, word for word', () => {
+test('what CLAUDE.md repeats from docs/current/engineering/development.md is the same, word for word', () => {
   const sections = (f: string) => new Map(read(f).split(/^## /m).slice(1).map((s) => [s.split('\n')[0], s.trim()]));
-  const [claude, dev] = [sections('CLAUDE.md'), sections('docs/development.md')];
+  const [claude, dev] = [sections('CLAUDE.md'), sections('docs/current/engineering/development.md')];
   assert.deepEqual(['اجرا و دستورها', 'قاعده‌های کد'].filter((name) => !dev.get(name) || claude.get(name) !== dev.get(name)), []);
   const kinds = KIND_ORDER.map(kindWord).join('، ');
-  for (const f of ['CLAUDE.md', 'docs/product.md']) assert.ok(read(f).includes(kinds), `${f} should name the kinds: ${kinds}`);
+  for (const f of ['CLAUDE.md', 'docs/current/product/product.md']) assert.ok(read(f).includes(kinds), `${f} should name the kinds: ${kinds}`);
 });
 
 test('the full pack holds every live doc, nothing from the archive; the core is a part of it, and both sizes are as README says', () => {
@@ -63,15 +66,36 @@ test('the full pack holds every live doc, nothing from the archive; the core is 
   }
 });
 
-test('the path alone tells history from what is live: docs/archive/ holds all of it and nothing else', () => {
+// the owner hands docs/current/ to another AI: what is live is there and only there, so the folder is the whole product (decisions §۸۸)
+test('the path alone tells what is live: docs/current/ holds all of it, docs/archive/ all history, and only the map is loose in docs/', () => {
+  assert.deepEqual(docs.filter((f) => /^docs\/[^/]+$/.test(f)), []);
   assert.deepEqual(rows.filter((r) => (r.status === 'سابقه') !== r.file.startsWith('docs/archive/')).map((r) => r.file), []);
+  assert.deepEqual(rows.filter((r) => r.status === 'جاری' && !r.file.startsWith(LIVE) && !r.file.startsWith('docs/knowledge/')).map((r) => r.file), []);
+});
+
+// handed over without the code: the flows must make sense on their own
+test('a flow doc names no file and no code', () => {
+  const flows = docs.filter((f) => f.startsWith(`${LIVE}flows/`));
+  assert.ok(flows.length >= 8);
+  assert.deepEqual(flows.flatMap((f) => (read(f).match(/`[^`]*`/g) ?? []).filter((c) => !/^`(N|@|\?|Ctrl\/⌘\+[A-Z])`$/.test(c)).map((c) => `${f} → ${c}`)), []);
+});
+
+// a number in a doc is a copy: this one is worth having (a person asks for it), so it is checked
+test('the limits the docs tell are the real ones', () => {
+  const said = latin(read(`${LIVE}flows/saving-and-offline.md`)).replace(/٬/g, '');
+  for (const text of [`${LIMITS.workspaces} فضا`, `${LIMITS.maxObjects} مورد فعال`, `${LIMITS.storedTextPerPerson / 1e6} میلیون نویسه`, `${LIMITS.importTextChars / 1e3} هزار نویسه`]) assert.ok(said.includes(text), text);
+  const security = latin(read(`${LIVE}operations/security.md`));
+  const days = (file: string, name: string) => read(file).match(new RegExp(`${name} = (\\d+)`))?.[1];
+  for (const text of [`${days('server/auth/accounts.ts', 'SESSION_IDLE_DAYS')} روز بی‌استفاده`, `حداکثر ${days('server/auth/accounts.ts', 'SESSION_MAX_DAYS')} روز`, `${days('server/backup.ts', 'KEEP_DAYS')} نسخهٔ آخر`]) assert.ok(security.includes(text), text);
 });
 
 test('every link in a doc, and every docs path named in code, opens a file', () => {
   const broken = files.filter((f) => f.endsWith('.md')).flatMap((f) => linksOf(f).filter((l) => !existsSync(l)).map((l) => `${f} → ${l}`));
   const code = files.filter((f) => /\.(tsx?|mjs|css|py|ya?ml)$/.test(f) && f !== 'scripts/docs.test.ts');
+  // a released migration's name is recorded in every live database, so it keeps the path it was released with
+  const source = (f: string) => (f === 'server/db/migrations.ts' ? read(f).replace(/^\s*name: .*$/gm, '') : read(f));
   // docs/eval/ is where the evaluation script writes its report; nothing is kept there
-  const cited = code.flatMap((f) => [...read(f).matchAll(/docs\/(?!eval\/)[\w./-]+\.md/g)].filter((m) => !existsSync(m[0])).map((m) => `${f} → ${m[0]}`));
+  const cited = code.flatMap((f) => [...source(f).matchAll(/docs\/(?!eval\/)[\w./-]+\.md/g)].filter((m) => !existsSync(m[0])).map((m) => `${f} → ${m[0]}`));
   assert.deepEqual([...broken, ...cited], []);
 });
 
@@ -90,14 +114,13 @@ test('a current doc names only functions, components and constants that are in t
   const words = new Set(files.filter((f) => f === '.env.example' || /^(src|server|scripts|bench)\/.*\.(tsx?|mjs|json|css|py)$/.test(f) && f !== 'scripts/docs.test.ts').flatMap((f) => [...read(f).match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? [], f.split('/').pop()!.split('.')[0]]));
   // two humps or CONSTANT_CASE: a plain word in backticks may be a value, a package or English
   const isName = /^(?:[a-z]+(?:[A-Z][a-z0-9]*)+|[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+|[A-Z]+(?:_[A-Z]+)+)$/;
-  const vendor = 'docs/intelligence-providers.md'; // what an outside service's own API is called
+  const vendor = 'docs/current/engineering/intelligence-providers.md'; // what an outside service's own API is called
   const gone = current.filter((f) => f !== vendor).flatMap((f) => [...read(f).matchAll(/`([^`\n]+)`/g)].flatMap((m) => m[1].match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []).filter((w) => isName.test(w) && !words.has(w)).map((w) => `${f} → ${w}`));
   assert.deepEqual([...new Set(gone)], []);
 });
 
 const ledger = 'docs/decisions/README.md';
 const numbered = files.filter((f) => /^docs\/decisions\/\d{3}/.test(f) && !f.includes('/000-'));
-const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
 // «§۵۹», «§۶۵ب», or «§۱۳–۱۶» for the one file that holds a range
 const sectionsOf = (f: string) => {
   const [, a, b, letter] = latin(read(f)).match(/^# §(\d+)(?:–(\d+))?(ب?)\. /) ?? [];
@@ -130,13 +153,13 @@ test('every § cited from the decision ledger is in it', () => {
 test('the docs name the destinations as the app does', () => {
   const app = read('src/components/shell/AppNavigation.tsx');
   const names = ['home', 'thinking', 'context', 'assets'].map((id) => app.match(new RegExp(`id: '${id}', label: '([^']+)'`))?.[1]);
-  assert.ok(read('docs/design-system/navigation.md').includes(`**${names.join(' · ')}**`), `navigation.md should say ${names.join(' · ')}`);
+  assert.ok(read('docs/current/design/system/navigation.md').includes(`**${names.join(' · ')}**`), `navigation.md should say ${names.join(' · ')}`);
   assert.ok(read('CLAUDE.md').includes(names.join(' · ')), `CLAUDE.md should say ${names.join(' · ')}`);
-  assert.ok(names.every((n) => read('docs/product.md').includes(`| **${n}** |`)), 'product.md should have a row for each destination');
+  assert.ok(names.every((n) => read('docs/current/product/product.md').includes(`| **${n}** |`)), 'product.md should have a row for each destination');
 });
 
 // what is recorded about a person is a promise: #206 added four events and the doc kept listing the old ones
 test('the test-data doc lists every event the browser may send', () => {
-  const doc = read('docs/test-data.md');
+  const doc = read('docs/current/operations/test-data.md');
   assert.deepEqual(UI_EVENTS.filter((e) => !doc.includes(`\`${e}\` |`) && !doc.includes(`\`${e}\` /`) && !doc.includes(`/ \`${e}\``)), []);
 });

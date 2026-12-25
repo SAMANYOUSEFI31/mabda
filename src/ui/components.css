@@ -11,7 +11,7 @@ html[data-keyboard] .mb-bottomnav.is-fixed{display:none}
 /*
  * Mabda components (src/ui). Reads component tokens (--button-*, --card-*, …) and semantic tokens only;
  * text is set with the generated type-style classes (roles: title-2, headline, body, label …). Logical properties only (RTL first).
- * Meaning of every visual choice: docs/ux/meaning-map.md · rules: docs/design-system/components.md
+ * Meaning of every visual choice: docs/current/design/meaning-map.md · rules: docs/current/design/system/components.md
  * Media queries cannot read custom properties: 640px = the sheet/dialog breakpoint.
  */
 @layer components {

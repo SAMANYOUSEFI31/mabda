@@ -14,7 +14,7 @@ const countsText = (c: { knowledge: number; redLines: number; stale: number; ope
   `${formatNumber(c.knowledge)} مورد${c.redLines ? `، ${formatNumber(c.redLines)} خط قرمز` : ''}${c.stale ? `، ${formatNumber(c.stale)} قدیمی` : ''}${c.openThoughts ? `، ${formatNumber(c.openThoughts)} فکر باز` : ''}${c.waiting ? `، ${formatNumber(c.waiting)} منتظر تو` : ''}`;
 
 /**
- * The semantic-zoom parts of the overview (docs/canvas-design.md):
+ * The semantic-zoom parts of the overview (docs/current/design/canvas-design.md):
  *  · RowRail     — the label of every visible row, pinned to the START edge of the stage while the row scrolls (sticky), with its
  *                  counters and, for a row that has deeper sections rolled into it, a button to open them;
  *  · OverviewFarList — the far level: every row as one line of a list (label, counters, the rows it leans on), in screen space.

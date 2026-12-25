@@ -1,5 +1,5 @@
 {
-  "$description": "Mabda primitive palette «کاغذ و جوهر» (OKLCH, from the hex table in docs/design-system/color.md). Never referenced by app code; only semantic tokens alias these.",
+  "$description": "Mabda primitive palette «کاغذ و جوهر» (OKLCH, from the hex table in docs/current/design/system/color.md). Never referenced by app code; only semantic tokens alias these.",
   "color": {
     "$type": "color",
     "ink": {
@@ -183,7 +183,7 @@
           ]
         }
       },
-      "$description": "paper and ink: one continuous ladder, light steps lean paper, dark steps lean navy ink (docs/design-system/color.md)"
+      "$description": "paper and ink: one continuous ladder, light steps lean paper, dark steps lean navy ink (docs/current/design/system/color.md)"
     },
     "lapis": {
       "50": {

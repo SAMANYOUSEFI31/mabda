@@ -1,5 +1,5 @@
 /**
- * Decision graph (docs/spine.md → Relation `depends_on`). Pure: active objects + `depends_on` relations (+ the change log).
+ * Decision graph (docs/current/engineering/data-model.md → Relation `depends_on`). Pure: active objects + `depends_on` relations (+ the change log).
  * `A depends_on B` = relationship { sourceId: A, targetId: B }: A rests on B.
  *
  *  • planDecisions   — layers of an order (what is ready, what is blocked) and «concurrent decisions» (cycles are not errors)

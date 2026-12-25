@@ -1,5 +1,5 @@
 /**
- * Signing in with a phone number and a password, and signing up by oneself (docs/deploy.md → «ورود با شماره و رمز»).
+ * Signing in with a phone number and a password, and signing up by oneself (docs/current/operations/deploy.md → «ورود با شماره و رمز»).
  *
  * The decision and what it rejected: docs/decisions/README.md → «ثبت‌نام و ورود».
  * - One way in: the phone number first. The server says whether it has an account (sign in with the password) or not (make one).
@@ -226,7 +226,7 @@ export function installSignIn(app: express.Express, deps: {
           const p = phoneOf(req.body?.phone ?? before.phone);
           if (isFail(p)) return send(res, p);
           // the old password is asked for, except on a device that came in with a link the owner made (that is how a person who
-          // forgot it without SMS gets back in: docs/deploy.md)
+          // forgot it without SMS gets back in: docs/current/operations/deploy.md)
           if (before.hasPassword && req.mabdaUser!.signedInWith !== 'link') {
             const wait = perNumber.blocked(`acct:${id}`);
             if (wait) return send(res, tooMany(wait));

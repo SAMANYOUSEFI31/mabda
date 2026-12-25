@@ -1,5 +1,5 @@
 {
-  "$description": "Mabda semantic colours, light mode. Names are roles, not hues; meaning in docs/ux/meaning-map.md. Every key here must exist in the other mode (src/ui/tokens.test.ts).",
+  "$description": "Mabda semantic colours, light mode. Names are roles, not hues; meaning in docs/current/design/meaning-map.md. Every key here must exist in the other mode (src/ui/tokens.test.ts).",
   "surface": {
     "$type": "color",
     "page": {
@@ -527,7 +527,7 @@
   },
   "nuqta": {
     "$type": "color",
-    "$description": "the knowledge-state mark (docs/design-system/iconography.md «نقطه»); shape carries the meaning, colour only reinforces it",
+    "$description": "the knowledge-state mark (docs/current/design/system/iconography.md «نقطه»); shape carries the meaning, colour only reinforces it",
     "truth": {
       "$value": "{color.ink.900}"
     },
@@ -546,7 +546,7 @@
   },
   "swatch": {
     "$type": "color",
-    "$description": "a space's own colour, numbered in the order new spaces get them (docs/design-system/color.md «رنگ فضا»): the space's tile (its letter on its tint) and the navigation selection while in it. Never status, never on the page's content",
+    "$description": "a space's own colour, numbered in the order new spaces get them (docs/current/design/system/color.md «رنگ فضا»): the space's tile (its letter on its tint) and the navigation selection while in it. Never status, never on the page's content",
     "1-tile": {
       "$value": "{color.firouzeh.575}"
     },

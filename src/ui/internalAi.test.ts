@@ -1,5 +1,5 @@
 /**
- * Internal (platform) AI is frozen behind MABDA_MANAGED_AI (docs/product.md). With the flag off no screen may offer or promise
+ * Internal (platform) AI is frozen behind MABDA_MANAGED_AI (docs/current/product/product.md). With the flag off no screen may offer or promise
  * Mabda-made answers: no «ساخت با AI», «بازسازی», «پاسخ همین‌جا», Coach, credits, and no click may end in «AI در دسترس نیست».
  * Two guards:
  *  1. static: a file that can show an internal-AI label must read the flag (`managedEnabled` / `ai.managed…`);

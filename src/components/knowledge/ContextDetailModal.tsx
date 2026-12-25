@@ -170,7 +170,7 @@ const PROPOSAL_STATUS_OPTIONS = [
   { value: 'Proposed', label: 'پیشنهاد (هنوز وارد خروجی‌ها نمی‌شود)' },
   { value: 'Confirmed', label: 'در مبنا (تأییدش می‌کنم)' },
 ];
-/** what is SETTLED (docs/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
+/** what is SETTLED (docs/current/product/product-scope.md → «هویت بخش‌ها»): what is, and what she has set. «فرض» is not settled, so it is not a kind
  *  of truth; it lives in «فکر» (decisions §۵۸), and the form offers the way there instead of a fourth kind */
 const KIND_CHIPS: Array<{ id: ContextType; label: string }> = KIND_ORDER.map((id) => ({ id, label: kindWord(id) }));
 

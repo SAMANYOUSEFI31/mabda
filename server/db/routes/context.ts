@@ -1,4 +1,4 @@
-/** Shared context of the route files (server/db/routes/*): see docs/architecture.md → «نقشهٔ پوشه‌ها». */
+/** Shared context of the route files (server/db/routes/*): see docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها». */
 import { currentDate } from '../clock.ts';
 import { tehranDay } from '../../../src/core/tehranDate.ts';
 import type { ContextSource } from '../../ai/routes.ts';

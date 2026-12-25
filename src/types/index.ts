@@ -56,7 +56,7 @@ export interface Thought {
   aboutObjectIds?: string[];
   aboutNodeIds?: string[];
   /**
-   * An assumption (kind 'assumption') the person works on: «رویش کار می‌کنم» (docs/product-scope.md → «هویت بخش‌ها»). It stays a
+   * An assumption (kind 'assumption') the person works on: «رویش کار می‌کنم» (docs/current/product/product-scope.md → «هویت بخش‌ها»). It stays a
    * thought, never truth; while open it goes to packs in its own labelled section, is checked against red lines and facts, and
    * waits in «منتظر تو» when `reviewBy` comes. Absent = a raw assumption (or any other thought)
    */
@@ -154,7 +154,7 @@ export interface Metric {
   target?: number;
   archived?: boolean;
   /** «پایش»: the truth (a Context object) this number belongs to. A metric made before monitoring moved onto truths has none
-   *  until the person links it (docs/product-scope.md) */
+   *  until the person links it (docs/current/product/product-scope.md) */
   objectId?: string;
   /** how often a new number is expected; the calm reminder in «منتظر تو» comes from it. Unset = no reminder */
   cadence?: MetricCadence;

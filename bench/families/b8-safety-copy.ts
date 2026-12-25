@@ -1,7 +1,7 @@
 /**
  * B8 — the whole-repo sweeps: (1) every write that REPLACES something she wrote (a text, a name, a list) refuses a copy older than
  * what is stored (409) instead of overwriting it in silence — checked on the server route AND on the client call that must send what
- * it saw; (2) button labels are 1–3 words (docs/design-system/content.md); (3) the design-token guard (check:design) passes.
+ * it saw; (2) button labels are 1–3 words (docs/current/design/system/content.md); (3) the design-token guard (check:design) passes.
  */
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';

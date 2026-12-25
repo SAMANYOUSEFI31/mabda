@@ -5,7 +5,7 @@
  * rules of this kind of work, then the user's request at the very end, then the answer template (the same headings
  * the import dialog reads, so the answer can come back in). Pure and deterministic: same input → same text.
  *
- * What goes into the data (docs/spine.md):
+ * What goes into the data (docs/current/product/domain-rules.md):
  *  • always: Constraints in force and Decisions that reach everywhere (`reach: global`)
  *  • the rest: ranked with BM25 (retrieval.ts) over the request, the scope node and the facets, until the budget is full
  *  • never: samples, Proposed / «قدیمی» as fact (the one definition, decisionGraph.needsReview, via `reviews`), expired or
@@ -54,7 +54,7 @@ export const COMMON_RULES: readonly string[] = [
   'هر چه برای ادامه لازم داری و در اسناد نیست را زیر `## Question:` بپرس.',
 ];
 
-/** the rules of each kind of work (also in docs/ai-architecture.md → «درخواست برای AI») */
+/** the rules of each kind of work (also in docs/current/engineering/ai-architecture.md → «درخواست برای AI») */
 export const KIND_RULES: Record<RequestKind, readonly string[]> = {
   question: [
     'فقط از «واقعیت‌های تأییدشده» جواب بده. فرض‌ها و پیشنهادها پایهٔ پاسخ نیستند.',

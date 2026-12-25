@@ -2436,7 +2436,7 @@
    "css": "--font-sans",
    "level": "semantic",
    "type": "fontFamily",
-   "description": "chosen by a measured specimen (docs/design-system/typography.md)",
+   "description": "chosen by a measured specimen (docs/current/design/system/typography.md)",
    "alias": null,
    "light": [
     "Vazirmatn",

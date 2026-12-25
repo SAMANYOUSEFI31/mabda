@@ -1,5 +1,5 @@
 /**
- * The label grammar (docs/design-system/content.md «دستور نام کارها»): the name of a ACTION (a button, a menu row, an icon button) is an
+ * The label grammar (docs/current/design/system/content.md «دستور نام کارها»): the name of a ACTION (a button, a menu row, an icon button) is an
  * infinitive or a noun, never an imperative («برگرداندن»، نه «برگردان»). An ANSWER to a question the screen asks (a verdict) and a
  * FIELD PROMPT keep their own grammar. This reads every literal button text and menu row in src/app and src/components and fails on an
  * imperative or a first-person/past action name that is not a listed answer. The list is short on purpose; every entry has a reason.

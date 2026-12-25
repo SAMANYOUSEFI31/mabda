@@ -11,7 +11,7 @@ import type { PurgeImpactInfo } from '../../services/dataApi';
 import { Alert, Button, Checkbox, Dialog, Spinner, TextField, formatNumber } from '../../ui';
 
 /**
- * ONE confirm for the big removals (docs/removal.md): what will happen, said in plain words; a tick («می‌دانم برنمی‌گردد») or typed
+ * ONE confirm for the big removals (docs/current/product/removal.md): what will happen, said in plain words; a tick («می‌دانم برنمی‌گردد») or typed
  * words for the biggest; a danger button that says exactly what it does. Small removals do not use this: they happen at once and
  * offer «واگرد».
  */
