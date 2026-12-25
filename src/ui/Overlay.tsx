@@ -38,6 +38,9 @@ export interface DialogProps {
   top?: boolean;
   /** «دور ریختن» was chosen: the caller drops the draft it keeps (called before onClose) */
   onDiscard?: () => void;
+  /** set by the dialog while it is open: another way out of the form (a link to another item) goes through the same question as ×,
+   *  so what she wrote is never dropped or carried along unasked */
+  leaveRef?: { current: ((go: () => void) => void) | null };
   /** one of a family of dialogs she switches between (the three kinds of «افزودن»): the same height on wide screens, so switching
    *  never moves or resizes the box; a switch (marked on <html data-add-switch>) plays no exit or enter */
   steady?: boolean;
@@ -104,13 +107,20 @@ if (typeof window !== 'undefined') {
   }, true);
 }
 
-export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false }: DialogProps) {
+export function Dialog({ open, onClose, title, activityKey = 'dialog', description, children, footer, inline = false, size = 'md', alert = false, side = false, dirty = false, top = false, onDiscard, steady = false, personal = false, leaveRef }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
   const layer = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const id = useId();
   const [asking, setAsking] = useState(false);
-  const requestClose = onClose ? () => { if (dirty) setAsking(true); else onClose(); } : undefined;
+  const goTo = useRef<(() => void) | null>(null);
+  const requestClose = onClose ? () => { goTo.current = null; if (dirty) setAsking(true); else onClose(); } : undefined;
+  useLayoutEffect(() => {
+    if (!leaveRef || !open) return;
+    const leave = (go: () => void) => { if (dirty && onClose) { goTo.current = go; setAsking(true); } else go(); };
+    leaveRef.current = leave;
+    return () => { if (leaveRef.current === leave) leaveRef.current = null; };
+  });
   const closeRef = useRef(requestClose);
   closeRef.current = asking ? undefined : requestClose;
   const [scrolled, setScrolled] = useState(false);
@@ -317,7 +327,7 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
   );
   const discard = dirty && onClose ? (
     <Dialog open={asking} onClose={() => setAsking(false)} alert size="sm" activityKey="discard" title="تغییرها دور ریخته شود؟" description="آنچه نوشته‌ای و ذخیره نشده از دست می‌رود."
-      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); onClose(); }}>دور ریختن</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
+      footer={<><Button variant="danger" onClick={() => { setAsking(false); onDiscard?.(); (goTo.current ?? onClose)(); }}>دور ریختن</Button><Button variant="primary" onClick={() => setAsking(false)}>ادامهٔ ویرایش</Button></>} />
   ) : null;
   return inline ? node : <>{createPortal(node, document.body)}{discard}</>;
 }
