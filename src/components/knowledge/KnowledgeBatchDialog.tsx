@@ -32,7 +32,7 @@ export function useKnowledgeBatch(text: string, startNode = '') {
   const [dropped, setDropped] = useState<Set<number>>(new Set());
   const [mode, setMode] = useState<SplitMode>('line');
   const lines: KnowledgeLine[] = parseKnowledgeBatch(text, mode).filter((l) => !dropped.has(l.id));
-  const proposals = (): BatchProposal[] => lines.map((l) => { const type = kind[l.id] ?? l.type; return { type, title: l.title, content: l.content, nodeId: lineNode[l.id] ?? node, ...(type === 'Observation' ? { observedOn: day[l.id] || todayIso() } : {}) }; });
+  const proposals = (): BatchProposal[] => lines.map((l) => { const type = kind[l.id] ?? l.type; return { type, title: l.title, content: l.content, nodeId: lineNode[l.id] ?? node, ...(type === 'Observation' ? { observedOn: day[l.id] ?? todayIso() } : {}) }; });
   const reset = (n = '') => { setMode('line'); setNode(n); setKind({}); setLineNode({}); setDay({}); setDropped(new Set()); };
   return { node, setNode, kind, setKind, lineNode, setLineNode, day, setDay, dropped, setDropped, mode, setMode, lines, proposals, reset };
 }
@@ -83,7 +83,7 @@ export const KnowledgeBatchBody: React.FC<{ text: string; onText: (t: string) =>
                   </p>
                 )}
                 {/* the day is seen, never set in silence: the same field and default as the single form */}
-                {(kind[l.id] ?? l.type) === 'Observation' && <DateField label="کی؟" value={day[l.id] || todayIso()} onValueChange={(v) => setDay((m) => ({ ...m, [l.id]: v }))} hint="روزی که این اتفاق افتاد یا دیده شد." />}
+                {(kind[l.id] ?? l.type) === 'Observation' && <DateField label="کی؟" value={day[l.id] ?? todayIso()} max={todayIso()} required onValueChange={(v) => setDay((m) => ({ ...m, [l.id]: v }))} hint="روزی که این اتفاق افتاد یا دیده شد." />}
                 {/* the row goes where «کجا بروند؟» says until she changes this one row: a chip, not a second field (ThoughtBatchRows) */}
                 <NodePlaceChip nodes={nodes} value={lineNode[l.id] ?? node} onChange={(v) => setLineNode((m) => ({ ...m, [l.id]: v }))} extra={NO_SECTION} onCreate={onCreateSection} />
               </li>

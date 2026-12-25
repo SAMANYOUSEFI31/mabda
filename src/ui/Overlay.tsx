@@ -9,6 +9,7 @@ import { cx } from './cx.ts';
 import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import { Button, DialogFootContext, IconButton } from './Button.tsx';
+import { stopAtUnreadDate } from './DateField.tsx';
 import type { StatusIntent } from './Display.tsx';
 import { isDialogActivityKey } from '../core/activity';
 import type { DialogActivityKey } from '../core/activity';
@@ -162,6 +163,8 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
       // action is not pressed
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing) {
         const main = el.querySelector<HTMLElement>(':scope > .mb-dialog__foot .mb-btn--primary');
+        // the reason is said even where the button waits for the day: a key that does nothing explains nothing
+        if (main && stopAtUnreadDate(el.querySelector(':scope > .mb-dialog__body'))) { e.preventDefault(); return; }
         if (main && !main.matches(':disabled,[aria-disabled=true]')) { e.preventDefault(); main.click(); }
       }
       if (e.key === 'Tab') {
@@ -325,7 +328,8 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
           {description && <p id={`${id}-d`} className="mb-dialog__desc body-sm">{description}</p>}
         </div>
         {children && <div className="mb-dialog__body" onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}><DialogFootContext.Provider value={false}>{children}</DialogFootContext.Provider></div>}
-        {footer && <div className="mb-dialog__foot"><DialogFootContext.Provider value={true}>{footer}</DialogFootContext.Provider></div>}
+        {/* no form is saved over a date it could not read: one rule here, by role (the main action), as Ctrl/⌘+Enter above */}
+        {footer && <div className="mb-dialog__foot" onClickCapture={(e) => { if ((e.target as Element).closest('.mb-btn--primary') && stopAtUnreadDate(panel.current?.querySelector(':scope > .mb-dialog__body'))) { e.preventDefault(); e.stopPropagation(); } }}><DialogFootContext.Provider value={true}>{footer}</DialogFootContext.Provider></div>}
       </div>
     </div>
   );

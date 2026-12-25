@@ -50,7 +50,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -409,7 +409,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const extras: Partial<ContextDraft> = {
       ...(hasReachChoice(type) ? { reach } : object?.reach ? { reach: object.reach } : {}),
       ...(validUntil && type !== 'Observation' ? { validUntil } : {}),
-      ...(type === 'Observation' ? { observedOn: observedOn || todayIso() } : {}),
+      ...(type === 'Observation' ? { observedOn } : {}),
       ...(facetsFinal().length ? { facets: facetsFinal() } : {}),
       ...(isEditing ? { alsoIn: alsoIn.filter((x) => x !== nodeId) } : {}),
       ...(canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && cleanExamples(examples) ? { examples: cleanExamples(examples) } : {}),
@@ -660,7 +660,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         </div>
         {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
         {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
-        {type === 'Observation' && <DateField label="کی؟" value={observedOn} onValueChange={(v) => setObservedOn(v || todayIso())} hint="روزی که این اتفاق افتاد یا دیده شد." />}
+        {type === 'Observation' && <DateField label="کی؟" value={observedOn} max={todayIso()} required onValueChange={setObservedOn} hint="روزی که این اتفاق افتاد یا دیده شد." />}
         {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
             said beside its section, never only inside «جزئیات بیشتر» */}
         {hasReachChoice(type) && (
@@ -724,7 +724,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             (NN/g, information scent): «پایش عدد», the reason a fact brings her back each week, was found by nobody. Its main contents
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
-          <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => setMoreOpen((v) => !v)}>جزئیات بیشتر</Button>
+          <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-more'))) setMoreOpen((v) => !v); }}>جزئیات بیشتر</Button>
           {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'بخش‌های دیگر' : null].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
@@ -766,9 +766,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {canMonitor && <MonitorFields value={monitor} onChange={setMonitor} existing={!!currentMonitor} unlinked={currentMonitor ? [] : linkable} />}
         {type === 'Decision' && (
           <div className="flex flex-col gap-stack-sm">
-            <div><Button type="button" size="sm" variant="ghost" iconStart={recordOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={recordOpen} onClick={() => setRecordOpen((v) => !v)}>رکورد تصمیم (اختیاری)</Button></div>
+            <div><Button type="button" size="sm" variant="ghost" iconStart={recordOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={recordOpen} onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-record'))) setRecordOpen((v) => !v); }}>رکورد تصمیم (اختیاری)</Button></div>
             {recordOpen && (
-              <div className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" role="group" aria-label="رکورد تصمیم">
+              <div className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" id="context-record" role="group" aria-label="رکورد تصمیم">
                 <TextField label="سؤال" value={question} onChange={(e) => setQuestion(e.target.value)} />
                 <div className="flex flex-col gap-stack-xs">
                   <span className="label text-text-default">گزینه‌های بررسی‌شده و دلیل ردشدن هرکدام</span>
