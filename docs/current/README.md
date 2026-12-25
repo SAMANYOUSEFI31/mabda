@@ -43,9 +43,9 @@
 
 | سند | پرسشی که جواب می‌دهد |
 | --- | --- |
-| [engineering/development.md](engineering/development.md) | چطور اجرا کنم، چه باید سبز باشد، و کد چه قاعده‌هایی دارد؟ |
+| [engineering/development.md](engineering/development.md) | چطور اجرا کنم، چه باید سبز باشد، کدام آزمون نگهبان چیست، و کد چه قاعده‌هایی دارد؟ |
 | [engineering/architecture.md](engineering/architecture.md) | هر چیز چه جنسی است و کجای کد؟ دادهٔ ذخیره‌شده چطور عوض می‌شود؟ |
-| [engineering/data-model.md](engineering/data-model.md) | مفهوم‌های مدل داده و ناورداهایشان چیست؟ |
+| [engineering/data-model.md](engineering/data-model.md) | چه چیزی ذخیره می‌شود، به چه وصل است، و ناورداهایش چیست؟ |
 | [engineering/engines.md](engineering/engines.md) | هر موتور و حدس چه ادعایی حق دارد؟ |
 | [engineering/bench.md](engineering/bench.md) | حدس‌ها و الگوریتم‌ها چطور سنجیده می‌شوند؟ |
 | [engineering/ai-architecture.md](engineering/ai-architecture.md) | کد AI، بسته‌ها و درخواست کجاست؟ |
@@ -57,8 +57,10 @@
 | سند | پرسشی که جواب می‌دهد |
 | --- | --- |
 | [operations/security.md](operations/security.md) | چه کسی وارد می‌شود و چه می‌بیند؛ داده کجاست، تا کی، و حذف چه می‌کند؟ |
-| [operations/deploy.md](operations/deploy.md) | چطور مستقر، پشتیبان‌گیری و بازیابی کنم؟ |
-| [operations/test-data.md](operations/test-data.md) | از آزمون کاربران چه ثبت می‌شود؟ |
+| [operations/deploy.md](operations/deploy.md) | چطور مستقر کنم و کدام تنظیم میزبان چه می‌کند؟ |
+| [operations/backup-restore.md](operations/backup-restore.md) | داده گم یا خراب شد؛ چطور برش گردانم؟ |
+| [operations/database-move.md](operations/database-move.md) | چطور پایگاه را عوض کنم یا به قبلی برگردم؟ |
+| [operations/test-data.md](operations/test-data.md) | از آزمون کاربران چه ثبت می‌شود و هنگام دعوت چه بگوییم؟ |
 | [operations/beta-manual-tests.md](operations/beta-manual-tests.md) | چه چیزی را باید روی دستگاه واقعی آزمود؟ |
 | [operations/life-sample.md](operations/life-sample.md) | نمونهٔ «زندگی من» چطور ساخته می‌شود؟ |
 | [operations/screens.md](operations/screens.md) | تصویرها کجا هستند؟ |

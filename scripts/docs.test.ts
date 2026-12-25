@@ -13,6 +13,7 @@ import { dirname, join, normalize } from 'node:path';
 import { LIMITS } from '../src/core/limits';
 import { UI_EVENTS } from '../src/core/activity';
 import { KIND_ORDER, kindWord } from '../src/core/kinds';
+import { openDatabase } from '../server/db/database';
 import { buildPack, PACK_FILE } from './docs-pack';
 import { CORE, FOLDER_MAPS, linksOf, LIVE, mapRows, MAPS, packedDocs } from './docsMap';
 
@@ -162,4 +163,23 @@ test('the docs name the destinations as the app does', () => {
 test('the test-data doc lists every event the browser may send', () => {
   const doc = read('docs/current/operations/test-data.md');
   assert.deepEqual(UI_EVENTS.filter((e) => !doc.includes(`\`${e}\` |`) && !doc.includes(`\`${e}\` /`) && !doc.includes(`/ \`${e}\``)), []);
+});
+
+// data-model.md explained the concepts and nowhere said what is stored: a reader could not see every table and what it hangs on
+test('the data-model doc has a row for every table, and none that is gone', () => {
+  const db = openDatabase(':memory:', {});
+  const said = [...read('docs/current/engineering/data-model.md').split('## مفهوم‌ها')[0].matchAll(/^\| (`[^|]+) \|/gm)].flatMap((m) => [...m[1].matchAll(/`(\w+)`/g)].map((x) => x[1]));
+  assert.deepEqual([...said].sort(), db.tables().filter((n) => !n.startsWith('sqlite_')).sort());
+  db.close();
+});
+
+// the glossary says what a word means, content.md which word the interface writes: content.md called an outdated output «قدیمی» when the app says «به‌روز نیست»
+test('the glossary and the interface words name each concept the same, and none of them is a banned word', () => {
+  const terms = [...read('docs/current/product/glossary.md').split('\n## ')[0].matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
+  const concepts = read('docs/current/design/system/content.md').split('### مفهوم‌ها')[1].split('###')[0];
+  const written = [...concepts.matchAll(/^\| [^|]+ \| ([^|]+) \|/gm)].flatMap((m) => [...m[1].matchAll(/\*\*([^*]+)\*\*/g)].map((x) => x[1]));
+  assert.ok(written.length > 15);
+  assert.deepEqual(written.filter((w) => !terms.includes(w)), []);
+  const banned: Array<{ pattern: string; flags: string }> = JSON.parse(read('src/ui/bannedWords.json'));
+  assert.deepEqual(terms.filter((w) => banned.some((b) => new RegExp(b.pattern, b.flags).test(w))), []);
 });

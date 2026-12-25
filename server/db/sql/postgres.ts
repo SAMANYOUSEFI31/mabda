@@ -237,7 +237,7 @@ export class PostgresDatabase implements SqlDatabase {
   /**
    * Postgres keeps a deleted row's bytes until the table is rewritten. After a permanent delete the touched tables are rewritten
    * (VACUUM FULL), the nearest Postgres has to SQLite's secure_delete. Copies already in the host's own backups are outside the
-   * app's reach (as with the daily backups on the disk); docs/current/operations/deploy.md says so.
+   * app's reach (as with the daily backups on the disk); docs/current/operations/backup-restore.md says so.
    */
   flushErased(tables?: string[]) {
     if (this.depth > 0) return; // VACUUM cannot run inside a transaction; the caller flushes after it
