@@ -15,6 +15,7 @@ import { detectContradictions } from '../../src/core/contextEngine';
 import type { ContextObject } from '../../src/types';
 import { aspect, type FamilyResult } from '../lib';
 import { ROUND5 } from './b10-round5';
+import { ROUND6, ROUND6_FALSE, ROUND6_TRUE, ROUND7 } from './b10-round6';
 
 type Item = [title: string, content: string, type?: string];
 export type ConflictCase = [a: Item, b: Item, conflict: boolean, why: string];
@@ -237,7 +238,7 @@ export const ROUND4: ConflictCase[] = [
   [['جلسه', 'جلسه‌ها حضوری است'], ['جلسه', 'جلسه‌ها آنلاین است'], true, 'دو واژه، بی‌شکل مشترک (نادیده)'],
 ];
 
-export const ALL_CASES: ConflictCase[] = [...NUMBER_TRUE, ...NUMBER_FALSE, ...WORDS_TRUE, ...WORDS_FALSE, ...AGAINST_RULES, ...ROUND3, ...ROUND4, ...ROUND5];
+export const ALL_CASES: ConflictCase[] = [...NUMBER_TRUE, ...NUMBER_FALSE, ...WORDS_TRUE, ...WORDS_FALSE, ...AGAINST_RULES, ...ROUND3, ...ROUND4, ...ROUND5, ...ROUND6, ...ROUND7];
 
 export function runB10(): FamilyResult {
   const out = [
@@ -249,6 +250,9 @@ export function runB10(): FamilyResult {
     ['دور سوم: نقش واژه‌ها، عنوان، بعضی، کران', ROUND3],
     ['دور چهارم: رقم و واحد، است و نیست', ROUND4],
     ['دور پنجم: زمان فعل، فاعل پنهان، نقل‌قول، شرط، صفت عددی، خط قرمز', ROUND5],
+    ['دور ششم: پاسخ‌های «چه کاری هرگز نباید بشود؟» که نقض می‌شوند', ROUND6_TRUE],
+    ['دور ششم: همان زبان، بی نقض', ROUND6_FALSE],
+    ['دور هفتم: نوشته‌شده علیه قاعدهٔ دور ششم', ROUND7],
   ] as const;
   return {
     code: 'B10', name: 'تناقض (خصمانه)',
