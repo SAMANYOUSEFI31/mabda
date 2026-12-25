@@ -221,6 +221,13 @@ test('the groups of «منتظر تو» follow the same consequence scores as th
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
 });
 
+test('an empty Home claims only that its own lists are empty: never that all is right, current or without conflict (§۹۲)', async () => {
+  const { HOME_CLEAR } = await import('./homeActions');
+  assert.equal(homeSections(base(), []).empty, true);
+  assert.doesNotMatch(HOME_CLEAR, /همه|به‌روز|درست|تناقض|کامل/, 'what the engines cannot see is not vouched for');
+  assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
+});
+
 test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
   const at = '2026-05-01T00:00:00Z';
   const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };

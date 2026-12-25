@@ -136,7 +136,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   await page.getByText('جزئیات').click();
   await shot('error-boot');
   await page.unroute(/\/api\/bootstrap/);
-  // all clear: the same space after its weekly review, nothing waits, nothing is missing → «همه‌چیز به‌روز است.» and the latest changes
+  // all clear: the same space after its weekly review, nothing waits, nothing is missing → «در مبنا چیزی منتظر تو نیست.» and the latest changes
   await page.evaluate(async (n) => {
     const { workspaces } = await (await fetch('/api/workspaces')).json();
     const w = workspaces.find((x) => x.name === n);
@@ -144,7 +144,7 @@ for (const scheme of (process.env.SCHEMES || 'light,dark').split(',')) for (cons
   }, name);
   await page.reload({ waitUntil: 'networkidle' }); await page.waitForTimeout(800);
   await space(name).catch(() => {}); await page.waitForTimeout(1200);
-  await page.getByText('همه‌چیز به‌روز است.').first().waitFor({ timeout: 6000 }).catch(() => {});
+  await page.getByText('در مبنا چیزی منتظر تو نیست.').first().waitFor({ timeout: 6000 }).catch(() => {});
   await shot('clear-home');
   await ctx.close();
   // the on-screen keyboard (layout.md): a stand-in shrinks the visible part to 450 while a field has focus, as a phone reports it

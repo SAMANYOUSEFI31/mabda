@@ -60,8 +60,8 @@ const inf = (b: number, a: number): Influence => ({
 });
 test('influenceSummary: «N چیز روی این اثر دارد و M چیز از آن اثر می‌گیرد» in all four shapes', () => {
   assert.equal(influenceSummary(inf(2, 3)).sentence, '2 چیز روی این اثر دارد و 3 چیز از آن اثر می‌گیرد.');
-  assert.equal(influenceSummary(inf(2, 0)).sentence, '2 چیز روی این اثر دارد و چیزی از آن اثر نمی‌گیرد.');
-  assert.equal(influenceSummary(inf(0, 4), (n) => `«${n}»`).sentence, 'چیزی روی این اثر ندارد و «4» چیز از آن اثر می‌گیرد.');
+  assert.equal(influenceSummary(inf(2, 0)).sentence, '2 چیز روی این اثر دارد و چیزی به آن وصل نشده.');
+  assert.equal(influenceSummary(inf(0, 4), (n) => `«${n}»`).sentence, 'این به چیزی وصل نشده و «4» چیز از آن اثر می‌گیرد.');
   assert.equal(influenceSummary(inf(0, 0)).sentence, 'هنوز چیزی به این وصل نیست.');
   assert.deepEqual([influenceSummary(inf(1, 5)).before, influenceSummary(inf(1, 5)).after], [1, 5]);
 });
