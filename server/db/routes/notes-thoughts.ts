@@ -124,9 +124,10 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   router.delete('/workspaces/:wid/notes/:id', wrap((req, res) => {
     const s = scopeOf(req);
     const note = repo.getNote(s, req.params.id);
+    const earlier = note && repo.earlierTextOf(s, note.id);
     const position = note ? repo.notePosition(s, note.id) : undefined;
     const r = repo.deleteNote(s, req.params.id, { removeThoughts: req.query.thoughts === 'remove' });
-    res.json({ ok: true, note, position, ...r, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ ok: true, note: earlier ? { ...note, earlier } : note, position, ...r, thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), thoughts: repo.listThoughts(s, { includeResolved: true }) }); }));
 

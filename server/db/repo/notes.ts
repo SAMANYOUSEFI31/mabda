@@ -7,6 +7,8 @@ import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
 import type { Note } from '../../../src/types/index.ts';
 
+export interface EarlierText { content: string; backupDay: string; proof: string; createdAt: string }
+
 export const notesMethods = {
   importNote(this: Repo, s: Scope, n: Note) {
     this.db.transaction(() => {
@@ -69,17 +71,25 @@ export const notesMethods = {
   },
 
   /** «برگرداندن»: the note comes back with its own id, text, dates and (if it had one) its place on the free canvas */
-  restoreNote(this: Repo, s: Scope, n: Note, pos?: { x?: number; y?: number }): Note {
+  restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText }, pos?: { x?: number; y?: number }): Note {
     this.assertWorkspace(s);
     if (this.getNote(s, n.id)) return this.getNote(s, n.id)!;
     const nodeId = this.placeNode(s, n.nodeId);
-    const restored = { ...n, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
+    const { earlier, ...note } = n;
+    const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, restored.content, n.createdAt, n.updatedAt);
       this.syncNoteThoughts(s, restored);
+      if (earlier) this.db.prepare('INSERT OR IGNORE INTO note_earlier_texts (note_id, user_id, workspace_id, content, backup_day, proof, created_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, String(earlier.content), String(earlier.backupDay), String(earlier.proof), String(earlier.createdAt));
     })();
     if (pos && (pos.x !== undefined || pos.y !== undefined)) this.saveCanvasItem(s, 'free', `note:${n.id}`, pos);
     return restored;
+  },
+
+  /** what the note said before the canvas editor cut it (server/rescueCutNotes.ts); handed out only with a deleted note, so its «واگرد» loses nothing */
+  earlierTextOf(this: Repo, s: Scope, id: string): EarlierText | undefined {
+    const r = this.db.prepare('SELECT content, backup_day, proof, created_at FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { content: string; backup_day: string; proof: string; created_at: string } | undefined;
+    return r && { content: r.content, backupDay: r.backup_day, proof: r.proof, createdAt: r.created_at };
   },
 
   /** where a note sits on the free canvas (so a delete can be undone completely) */
@@ -114,6 +124,7 @@ export const notesMethods = {
         }
       }
       this.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = 'free' AND item_ref = ?").run(s.workspaceId, s.userId, `note:${id}`);
+      this.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
       this.db.prepare('DELETE FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
     })();
     return { keptThoughts: kept, removedThoughts: removed };
