@@ -111,7 +111,8 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           pages when one is part of the other. It comes first under its own heading, the rest under theirs (iOS Settings, Mail) */}
       {live.length === 0 ? (
         <EmptyState
-          title="هنوز خروجی‌ای نداری"
+          figure="outputs"
+          title="خروجی‌ای نداری"
           description={emptyDescription ?? 'از مبنایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.'}
           action={emptyAction}
         />

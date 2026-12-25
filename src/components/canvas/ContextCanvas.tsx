@@ -1074,7 +1074,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   );
 
   if (!hasContent) {
-    return <EmptyState title="بوم هنوز خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />;
+    // the same empty place as its list or document, so the same picture in the same spot (figures.md): switching the view moves nothing
+    return <div className="mb-page-frame"><EmptyState figure={mode === 'thinking' ? 'thinking' : 'basis'} title="بوم خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} /></div>;
   }
 
   const stageEmpty = scene.items.length === 0;
@@ -1380,7 +1381,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
             {toKnowledge.noteId && <p className="body text-text-default">{toKnowledge.thought ? 'یادداشتش روی بوم می‌ماند.' : 'یادداشت هم می‌ماند.'}</p>}
-            <div className="flex flex-wrap gap-inline-xs">{(toKnowledge.thought ? promotionTypesForThought(toKnowledge.thought.kind) : KIND_ORDER).map((t) => [t, kindWord(t)] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const it = toKnowledge; setToKnowledge(null); if (it.thought) await p.onThoughtToKnowledge(it.thought, t); else if (it.noteId) await p.onNoteToKnowledge(it.noteId, t); }}>{label}</Button>)}</div>
+            <div className="flex flex-wrap gap-inline-xs">{(toKnowledge.thought ? promotionTypesForThought(toKnowledge.thought.kind) : KIND_ORDER).map((t) => [t, t === 'Observation' ? 'مشاهده…' : kindWord(t)] as const).map(([t, label]) => <Button key={t} size="sm" variant="secondary" onClick={async () => { const it = toKnowledge; setToKnowledge(null); if (it.thought) await p.onThoughtToKnowledge(it.thought, t); else if (it.noteId) await p.onNoteToKnowledge(it.noteId, t); }}>{label}</Button>)}</div>
           </div>
         )}
       </Dialog>

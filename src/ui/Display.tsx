@@ -1,6 +1,8 @@
 import { cloneElement, useEffect, useId, useState } from 'react';
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { Figure } from './Figure.tsx';
+import type { FigureName } from './Figure.tsx';
 import { Nuqta } from './Nuqta.tsx';
 import { Icon, STATUS_ICON } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
@@ -166,16 +168,18 @@ export function Stat({ label, value, delta, trend, className }: StatProps) {
   );
 }
 
-/** patterns.md §5: start-aligned where the content would be; the «جای خالی» dot (28), a title that says what lives here, a sentence or two, one action. No picture.
+/** patterns.md §5: start-aligned where the content would be; the «جای خالی» dot (28), a title that says what lives here, a sentence or two, one action.
+ *  `figure`: only the empty main places have one (figures.md); it stands in the room the page leaves empty, the dot where there is none.
  *  kind: 'none' (nothing yet: the main action) · 'filtered' (nothing with this filter: clear the filters) · 'done' (all done: no action, no celebration). */
-export interface EmptyStateProps { kind?: 'none' | 'filtered' | 'done'; title: ReactNode; description?: ReactNode; action?: ReactNode; className?: string; /** the title can be a person's words (privacy.tsx) */ personal?: boolean }
-export function EmptyState({ kind = 'none', title, description, action, className, personal = false }: EmptyStateProps) {
+export interface EmptyStateProps { kind?: 'none' | 'filtered' | 'done'; title: ReactNode; description?: ReactNode; action?: ReactNode; figure?: FigureName; className?: string; /** the title can be a person's words (privacy.tsx) */ personal?: boolean }
+export function EmptyState({ kind = 'none', title, description, action, figure, className, personal = false }: EmptyStateProps) {
   return (
-    <div className={cx('mb-empty', className)} data-empty={kind}>
+    <div className={cx('mb-empty', figure && 'mb-empty--figure', className)} data-empty={kind}>
       <Nuqta state={kind === 'done' ? 'truth' : 'gap'} size="xl" label={false} className="mb-empty__dot" />
       <p className="mb-empty__title title-3"><UiText personal={personal}>{title}</UiText></p>
       {description && <p className="mb-empty__desc body">{description}</p>}
       {action && kind !== 'done' && <div className="mb-empty__action">{action}</div>}
+      {figure && <Figure name={figure} className="mb-empty__figure" />}
     </div>
   );
 }
