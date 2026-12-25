@@ -1139,7 +1139,7 @@ try {
     } finally { await ctx.close(); }
   });
 
-  step('§۱۰۱ · the sections of a template are there in every view of «مبنا», each filled from where it is seen; the text handed on has only what is written');
+  step('§۱۰۲ · the sections of a template are there in every view of «مبنا», each filled from where it is seen; the text handed on has only what is written');
   for (const width of [390, 1280]) await guard(`template sections in every view at ${width}`, async () => {
     const { ctx, page } = await open(width);
     const make = async (name, kind) => {

@@ -22,7 +22,7 @@ interface Props {
 /**
  * «مبنا» with no item, in the views that are drawn from ITEMS («نمای کلی»: cards and lines, «جدول»: rows). A section is neither, so
  * it is not drawn as an empty row; but it is real (a template or she made it), so it is offered here as a place to start
- * (decisions §۱۰۱). The views that are drawn from sections («ساختار», «سند») show the sections themselves and never this,
+ * (decisions §۱۰۲). The views that are drawn from sections («ساختار», «سند») show the sections themselves and never this,
  * unless there is one section only: then there is no shape to show or to choose from.
  */
 export const BasisEmpty: React.FC<Props> = ({ nodes, focusNodeId, onAdd }) => {
