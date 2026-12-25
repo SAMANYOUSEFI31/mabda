@@ -2,7 +2,9 @@ import { isValidElement, type ReactNode } from 'react';
 
 /**
  * How long a toast stays (overlays.md «پیام گذرا»). One rule for every toast, so no caller guesses a number:
- *   • an error (danger) never leaves by itself: 0
+ *   • an error (danger) never leaves by the clock: 0
+ *   • a toast is about the step that is done, so it never sits over the next one (`isOver`): when she opens another page or a dialog,
+ *     plain news leaves, and an error leaves once its reading time has passed. A way back («واگرد») always keeps its whole time
  *   • the time it takes to read it: 1.5s to look over at it + 70ms a character (≈14 characters a second, slower than an average
  *     Persian silent reading of ≈17–20, so a slower reader also finishes)
  *   • never less than 5s; with a way back («واگرد», «دیدن») never less than 10s, plus the reading, because she must read it AND decide
@@ -23,6 +25,16 @@ export function textOf(node: ReactNode): string {
   if (Array.isArray(node)) return node.map(textOf).join('');
   if (isValidElement(node)) return textOf((node.props as { children?: ReactNode }).children);
   return '';
+}
+
+/** whether a toast shown at `since` gives way now. `moved`: she herself went on (another page, a dialog); otherwise only a new result
+ *  came. News is over as soon as she goes on, unless it came with that very step (the time it takes to look over at it); what went
+ *  wrong is over only after the time to read it. One with a way to act on it, or one she is on right now (hover, focus, a finger), stays */
+export function isOver(t: { intent?: string; message: ReactNode; action?: unknown; since: number; held?: boolean }, now: number, moved: boolean): boolean {
+  if (t.action || t.held) return false;
+  const shown = now - t.since;
+  if (t.intent === 'danger') return shown >= toastDuration({ message: t.message });
+  return moved && shown >= (t.intent === 'warning' ? toastDuration({ message: t.message }) : LOOK_MS);
 }
 
 export function toastDuration(t: { intent?: string; message: ReactNode; action?: unknown; duration?: number }): number {

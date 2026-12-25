@@ -30,7 +30,7 @@ async function boot(script: (c: { kind: string; schema?: unknown; prompt: { user
     const r = await fetch(base + path, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mabda-user': AI_USER }, body: JSON.stringify(body) });
     return (await r.text()).trim().split('\n').map((l) => JSON.parse(l)) as any[];
   };
-  return { p, call, ndjson, base, close: () => server.close() };
+  return { p, call, ndjson, base, db, close: () => server.close() };
 }
 const isDecision = (c: { schema?: unknown }) => JSON.stringify(c.schema ?? '').includes('probability');
 const decide = { answers: [{ id: 'taskKind', choice: 'chat', probability: 0.9 }, { id: 'difficulty', choice: 'easy', probability: 0.9 }, { id: 'importance', choice: 'low', probability: 0.9 }] };
@@ -482,7 +482,8 @@ test('paste import: headings are parsed for free (no model call); the pack marke
     const r = (await none.call('POST', '/workspaces/ws_studio/imports/parse', { text: 'فقط یک متن ساده' })).json;
     assert.equal(r.method, 'raw');
     assert.equal(r.blocks[0].markdown, 'فقط یک متن ساده');
-    assert.doesNotMatch(r.warning, /انجام نشد|دوباره|در دسترس نیست/);
+    // §۹۸: the review shows one item and the button that cuts it; there is nothing to warn about
+    assert.equal(r.warning, undefined);
     assert.equal(none.p.calls.length, 0, 'no model is called');
   } finally { none.close(); }
 });
@@ -784,6 +785,20 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     const up = await t.call('POST', `/workspaces/ws_studio/thoughts/${th.id}/promote`, { type: 'Fact' });
     assert.deepEqual([up.status, up.json.object?.status, up.json.object?.content], [200, 'Confirmed', 'شعبهٔ دوم']);
     assert.equal(up.json.thoughts.find((x: any) => x.id === th.id).status, 'resolved', 'it left «فکر»');
+    // §۹۸: an observation made from a thought is dated by the day the thought was written, not the day it was sorted
+    const seen = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[فکر] مشتری رفت', x: 0, y: 0 })).json.note.id;
+    t.db.prepare('UPDATE thoughts SET created_at = ? WHERE source_note_id = ?').run('2026-11-01T08:00:00.000Z', seen);
+    const old = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === seen);
+    const obs = (await t.call('POST', `/workspaces/ws_studio/thoughts/${old.id}/promote`, { type: 'Observation' })).json.object;
+    assert.equal(obs.observedOn, '2026-11-01');
+    // through the form: the day and the words she left there; it still closes the thought and still names it as its origin
+    const yesterday = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] دیروز دیدم در شکسته است' })).json.note.id;
+    const y = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === yesterday);
+    const viaForm = await t.call('POST', `/workspaces/ws_studio/thoughts/${y.id}/promote`, { type: 'Observation', form: { title: 'در شکسته', content: 'در پارکینگ شکسته است', nodeId: y.nodeId, observedOn: '2026-10-30', source: { thoughtId: 'x' } } });
+    assert.deepEqual([viaForm.json.object.title, viaForm.json.object.observedOn, viaForm.json.object.status, viaForm.json.object.source.thoughtId], ['در شکسته', '2026-10-30', 'Confirmed', y.id]);
+    assert.equal(viaForm.json.thoughts.find((x: any) => x.id === y.id).status === 'open', false);
+    await t.call('DELETE', `/workspaces/ws_studio/notes/${yesterday}?thoughts=remove`);
+    await t.call('DELETE', `/workspaces/ws_studio/notes/${seen}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${free}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${id}`);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.canvas.free.length, 0, 'the position is removed with the note');

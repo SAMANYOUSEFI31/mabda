@@ -106,9 +106,10 @@ export function registerPacksRoutes(ctx: RouteContext): void {
         const err = toAiError(e);
         // no model in this copy (the decision layer is off or has no key) is not a failure to report: the text simply had no parts
         // to cut by rules. Only a real failure of a configured layer says so (and «بعداً دوباره» is true only then)
+        // a plain text that came as one item needs no words either: the review shows one item, with «هر خط جدا» beside it (§۹۸)
         warning = err.kind === 'disabled'
-          ? 'این متن تیتر، فهرست یا بند جدا نداشت و یک‌جا آمد. اگر تکه‌هایی دارد، خودت جدایشان کن.'
-          : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن یک‌جا آمد؛ هر تکه را خودت جدا کن.`;
+          ? undefined
+          : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن یک‌جا آمد.`;
       }
     }
     if (res.locals.olderKinds) blocks = blocks.map(olderBlock); // an open tab of an older build has no row for the two newer kinds

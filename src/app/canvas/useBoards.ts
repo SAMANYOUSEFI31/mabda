@@ -11,6 +11,7 @@ import { JUDGE_SETTLE_MS, baselineOf, changedSince, pairsAfterChange } from '../
 import { dataApi } from '../../services/dataApi';
 import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
+import { observationOfNote } from '../../core/noteDraft';
 import { outputsUsing } from '../../core/acceptance';
 import { togetherSteps } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
@@ -28,7 +29,7 @@ export const replaceAsk = (title: string, outputs: number, by?: string) => ({
 });
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { ai, attempt, data, deliverables, patch, reload, showImpact, toast, wid, workspaceContexts } = p;
+  const { ai, attempt, data, deliverables, openContext, patch, reload, showImpact, toast, wid, workspaceContexts } = p;
   // ── boards: every action returns the pieces of state it touched ──
   const applyBundle = (r: CanvasBundle) => patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, notes: r.notes, thoughts: r.thoughts, stale: r.stale, canvas: r.canvas }));
   const handleCanvasMove = async (m: MovePayload) => {
@@ -67,6 +68,9 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     if (r) patch((d) => ({ ...d, canvas: r.canvas }));
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
+    // an observation's day is hers to say: the form opens, filled in (§۹۸)
+    const note = type === 'Observation' ? (data?.notes ?? []).find((n) => n.id === id) : undefined;
+    if (note) { openContext(observationOfNote(note), note.nodeId); return; }
     const r = await attempt(() => dataApi.freeNoteToKnowledge(wid, id, type));
     if (!r) return;
     applyBundle(r);

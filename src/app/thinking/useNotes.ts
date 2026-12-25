@@ -42,9 +42,11 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content))) return false;
-    if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد؛ در «فکر» می‌بینی‌اش.' });
+    if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد.', ...seeThoughts() });
     return true;
   };
+  /** the way to what was just written; not offered on «فکر» itself, where it is already in sight (§۹۸) */
+  const seeThoughts = () => (activeTab === 'thinking' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
     if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
     toast.show({ intent: 'success', message: 'جواب به‌عنوان فکری تازه ذخیره شد؛ فکرهای قبلی دست نخوردند.' });
@@ -61,7 +63,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
     for (const n of notes) if (!(await handleAddNote(n.nodeId, n.content))) return false;
     if (quiet) return true;
-    toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد؛ در «فکر» می‌بینی‌شان.` });
+    toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;
   };
   // «گزینه‌های تصمیم باز»: the options are lines under the decision in its note; choosing makes a PROPOSED decision, the others stay in its record

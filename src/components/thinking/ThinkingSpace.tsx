@@ -68,6 +68,7 @@ interface Props {
     onDelete: (noteId: string) => Promise<void>;
     onExtract: (noteId: string) => Promise<void>;
     onSplit?: (noteId: string) => Promise<void>;
+    onObserve?: (note: Note, raw: string) => void;
   };
 }
 
@@ -282,7 +283,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
               {(noteGroups.length > 1 || g.nodeId !== p.nodeId) && <h3 className="label text-text-default">{nodeLabel(g.nodeId)}</h3>}
               <NodeNotes nodeId={g.nodeId} notes={g.notes} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
-                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} />
+                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onObserve={p.noteHandlers!.onObserve} onOpenObject={p.onOpenObject} />
             </div>
           ))}
         </section>
