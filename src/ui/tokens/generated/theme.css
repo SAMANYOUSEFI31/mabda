@@ -362,6 +362,7 @@
   --text-label-sm: var(--type-label-sm-size); --text-label-sm--line-height: var(--type-label-sm-lh); --text-label-sm--font-weight: var(--type-label-sm-weight); --text-label-sm--letter-spacing: 0em;
   --text-numeric: var(--type-numeric-size); --text-numeric--line-height: var(--type-numeric-lh); --text-numeric--font-weight: var(--type-numeric-weight); --text-numeric--letter-spacing: 0em;
   --text-code: var(--type-code-size); --text-code--line-height: var(--type-code-lh); --text-code--font-weight: var(--type-code-weight); --text-code--letter-spacing: 0em;
+  --ease-hand: var(--ease-hand);
   --ease-standard: var(--ease-standard);
   --ease-enter: var(--ease-enter);
   --ease-exit: var(--ease-exit);

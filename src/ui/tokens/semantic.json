@@ -1140,7 +1140,7 @@
       }
     },
     "write": {
-      "$description": "a hand writing 240 units of a living figure (figures.md; 100 units = figure-size); every piece takes its own share, so the hand keeps one speed, and a whole word ends within 5 s (WCAG 2.2.2)",
+      "$description": "the beat a living figure is timed in (figures.md): each part takes its share of it; a whole drawing ends within 5 s (WCAG 2.2.2)",
       "$value": {
         "value": 1000,
         "unit": "ms"
@@ -1149,6 +1149,15 @@
   },
   "ease": {
     "$type": "cubicBezier",
+    "hand": {
+      "$description": "a hand or a pendulum: it starts and stops softly. Only living figures (figures.md)",
+      "$value": [
+        0.45,
+        0,
+        0.55,
+        1
+      ]
+    },
     "standard": {
       "$value": [
         0.2,
@@ -1522,10 +1531,24 @@
   },
   "figure-size": {
     "$type": "dimension",
-    "$description": "letter size of a living figure (figures.md), one at every width: the word stands in the room of the «جای خالی» dot and the space above it, so it pushes nothing down",
-    "$value": {
-      "value": 40,
-      "unit": "px"
+    "$description": "scale of a living figure (figures.md): what 100 units of a drawing measure. sm in the margin of a phone's heading, md under the words on a phone, lg beside them on a wide page",
+    "sm": {
+      "$value": {
+        "value": 52,
+        "unit": "px"
+      }
+    },
+    "md": {
+      "$value": {
+        "value": 78,
+        "unit": "px"
+      }
+    },
+    "lg": {
+      "$value": {
+        "value": 112,
+        "unit": "px"
+      }
     }
   },
   "effect": {

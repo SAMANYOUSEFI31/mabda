@@ -3268,10 +3268,30 @@
    "css": "--duration-write",
    "level": "semantic",
    "type": "duration",
-   "description": "a hand writing 240 units of a living figure (figures.md; 100 units = figure-size); every piece takes its own share, so the hand keeps one speed, and a whole word ends within 5 s (WCAG 2.2.2)",
+   "description": "the beat a living figure is timed in (figures.md): each part takes its share of it; a whole drawing ends within 5 s (WCAG 2.2.2)",
    "alias": null,
    "light": "1000ms",
    "dark": "1000ms"
+  },
+  {
+   "token": "ease.hand",
+   "css": "--ease-hand",
+   "level": "semantic",
+   "type": "cubicBezier",
+   "description": "a hand or a pendulum: it starts and stops softly. Only living figures (figures.md)",
+   "alias": null,
+   "light": [
+    0.45,
+    0,
+    0.55,
+    1
+   ],
+   "dark": [
+    0.45,
+    0,
+    0.55,
+    1
+   ]
   },
   {
    "token": "ease.standard",
@@ -4324,14 +4344,34 @@
    "dark": "28px"
   },
   {
-   "token": "figure-size",
-   "css": "--figure-size",
+   "token": "figure-size.sm",
+   "css": "--figure-size-sm",
    "level": "semantic",
    "type": "dimension",
-   "description": "letter size of a living figure (figures.md), one at every width: the word stands in the room of the «جای خالی» dot and the space above it, so it pushes nothing down",
+   "description": null,
    "alias": null,
-   "light": "40px",
-   "dark": "40px"
+   "light": "52px",
+   "dark": "52px"
+  },
+  {
+   "token": "figure-size.md",
+   "css": "--figure-size-md",
+   "level": "semantic",
+   "type": "dimension",
+   "description": null,
+   "alias": null,
+   "light": "78px",
+   "dark": "78px"
+  },
+  {
+   "token": "figure-size.lg",
+   "css": "--figure-size-lg",
+   "level": "semantic",
+   "type": "dimension",
+   "description": null,
+   "alias": null,
+   "light": "112px",
+   "dark": "112px"
   },
   {
    "token": "effect.bar-blur",
