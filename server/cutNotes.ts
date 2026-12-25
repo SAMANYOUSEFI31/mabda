@@ -1,5 +1,5 @@
 /**
- * Notes cut by the canvas editor (decisions §۹۴). Until 1405/10/04 the pencil on a note card opened with the card's EXTRACT (one line,
+ * Notes cut by the canvas editor (decisions §۹۶). Until 1405/10/04 the pencil on a note card opened with the card's EXTRACT (one line,
  * 400 characters) and saving stored it as the note. This file knows that trace and counts it; it never changes a note and never
  * returns a text, a name or an id. Temporary: it goes with the rescue (server/rescueCutNotes.ts) once that has ended.
  */

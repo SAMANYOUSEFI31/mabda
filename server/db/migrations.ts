@@ -918,7 +918,7 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     version: 39,
-    name: 'note_earlier_texts: what a note said before the canvas editor cut it, found in a backup (decisions §۹۴). Additive (docs/architecture.md §۱۲): a new, empty table; a build before it ignores it',
+    name: 'note_earlier_texts: what a note said before the canvas editor cut it, found in a backup (decisions §۹۶). Additive (docs/architecture.md §۱۲): a new, empty table; a build before it ignores it',
     up(db) {
       db.exec(`
         CREATE TABLE note_earlier_texts (

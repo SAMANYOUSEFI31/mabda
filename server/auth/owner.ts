@@ -116,7 +116,7 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
     res.json({ format: 'mabda-activity', version: 1, exportedAt: new Date().toISOString(), people: persons(), events, errors: errors.list(2000), kpis: computeKpis(events, persons(), { clientErrors: deps.activity.clientErrorsByUser() }) });
   });
 
-  /** how many notes the old canvas editor cut (§۹۴): two numbers, never a text, a name or an id */
+  /** how many notes the old canvas editor cut (§۹۶): two numbers, never a text, a name or an id */
   r.get('/cut-notes', (_req, res) => { res.json(countCutNotes(deps.db)); });
 
   /** the whole database as one file (every person's data): the owner's off-host copy */

@@ -1,5 +1,5 @@
 /**
- * The earlier text of a note the canvas editor cut, taken from the daily backups before they expire (decisions §۹۴).
+ * The earlier text of a note the canvas editor cut, taken from the daily backups before they expire (decisions §۹۶).
  *
  * Goal: a person's words are not lost with the last backup that has them, and the 14-day promise to someone who erases a space
  * stands: no backup is kept longer. Only for a note that still exists; its text today is never touched; the earlier text is stored

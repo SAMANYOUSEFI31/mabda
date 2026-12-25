@@ -6,7 +6,7 @@ import { cardExtractThen, countCutNotes } from './cutNotes.ts';
 
 const long = Array.from({ length: 90 }, (_, i) => `واژهٔ${i}`).join(' ');
 
-test('the count finds notes with the exact trace, says how many have the whole text in a thought, and gives numbers only (§۹۴)', () => {
+test('the count finds notes with the exact trace, says how many have the whole text in a thought, and gives numbers only (§۹۶)', () => {
   const db = openDatabase(':memory:'); const repo = new Repo(db); const s = { userId: 'u', workspaceId: 'w' };
   repo.saveWorkspace('u', { id: 'w', name: 'w', createdAt: '2026-12-01T00:00:00Z' } as never);
   const node = repo.createNode(s, { label: 'بخش' }).id;

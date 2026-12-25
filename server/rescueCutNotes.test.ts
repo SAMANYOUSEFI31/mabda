@@ -1,4 +1,4 @@
-/** The rescue on a realistic copy (decisions §۹۴): the real daily backups of a live database with several people, then a run. */
+/** The rescue on a realistic copy (decisions §۹۶): the real daily backups of a live database with several people, then a run. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
