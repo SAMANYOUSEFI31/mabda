@@ -101,7 +101,7 @@ export const AssumptionActions: React.FC<{
           size="sm"
           title={copy.title}
           description={copy.description}
-          footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setMode(null)}>انصراف</Button><Button variant="primary" loading={busy === mode} disabled={mode === 'date' && !date} onClick={submit}>{copy.action}</Button></>}
+          footer={<><Button variant="ghost" disabled={busy !== null} onClick={() => setMode(null)}>انصراف</Button><Button variant="primary" loading={busy === mode} onClick={submit}>{copy.action}</Button></>}
         >
           <div className="flex flex-col gap-stack-md">
             {thought.text && (
@@ -111,7 +111,7 @@ export const AssumptionActions: React.FC<{
               </div>
             )}
             {mode === 'work' || mode === 'date'
-              ? <DateField label={copy.field} value={date} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
+              ? <DateField label={copy.field} value={date} required={mode === 'date'} onValueChange={setDate} hint={mode === 'work' ? 'روزی که برسد، در «منتظر تو» می‌آید. بدون تاریخ هم می‌شود.' : undefined} />
               : <Textarea label={copy.field} rows={3} value={note} onChange={(e) => setNote(e.target.value)} />}
           </div>
         </Dialog>

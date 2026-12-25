@@ -48,7 +48,7 @@ test('a section asked for by name and empty says so instead of leaving a bare he
   assert.match(contextToMarkdown({ nodes: DEFAULT_TREE_NODES, objects: [], nodeId: 'content' }), /چیزی در این بخش نیست/);
 });
 
-test('§۱۰۰: the page keeps every section, the empty ones as places to fill; the text handed on has only what is written', () => {
+test('§۱۰۱: the page keeps every section, the empty ones as places to fill; the text handed on has only what is written', () => {
   const input = { nodes: DEFAULT_TREE_NODES, objects: [o({ nodeId: 'offer', title: 'قیمت' })], title: 'کارگاه' };
   const page = contextDoc({ ...input, blanks: true }), text = contextDoc(input);
   assert.deepEqual(page.outline.filter((i) => i.kind === 'node').map((i) => i.refId).sort(), DEFAULT_TREE_NODES.map((n) => n.id).sort());

@@ -49,7 +49,7 @@ export interface DocOptions {
   /** when validity is judged (default: now) */
   now?: Date | string | number;
   /** the page itself: sections with nothing in them keep their place (outline `blank`), to be filled there. Without it, the text
-   *  someone copies, downloads or hands on: only what is written, as a form's empty prompts are not part of the letter (decisions §۱۰۰) */
+   *  someone copies, downloads or hands on: only what is written, as a form's empty prompts are not part of the letter (decisions §۱۰۱) */
   blanks?: boolean;
   /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed says «قدیمی» here as in the tree. Absent = the stored status */
   reviews?: { has: (id: string) => boolean };
