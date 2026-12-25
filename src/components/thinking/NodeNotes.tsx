@@ -8,6 +8,7 @@ import type { ContextObject, Note } from '../../types';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { NoteLines } from './NoteLines';
 import { canSplit } from '../../core/thinkingMarkers';
+import { madeFromLine } from '../../core/noteDraft';
 import { isPendingNote } from '../../core/pendingNote';
 import { Badge, Button, IconButton, Textarea, cx, formatJalaliDate, useLeaving } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
@@ -24,12 +25,16 @@ interface Props {
   onDelete: (noteId: string) => Promise<void>;
   /** «استخراج»: the note becomes Proposed objects (never facts) */
   onExtract: (noteId: string) => Promise<void>;
+  /** a line of the note as an observation: opens the form of «مبنا» with it (§۸۴) */
+  onObserve?: (note: Note, raw: string) => void;
+  /** opens an item of «مبنا» (the one a line already became) */
+  onOpenObject?: (o: ContextObject) => void;
   /** «تبدیل به بخش»: a note with several ## headings → one child node per section (the note stays) */
   onSplit?: (noteId: string) => Promise<void>;
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit }) => {
+export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onObserve, onOpenObject }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
@@ -66,7 +71,9 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
                 </>
               ) : (
                 <>
-                  <NoteLines content={n.content} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }} />
+                  <NoteLines content={n.content} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
+                    onObserve={onObserve && !isPendingNote(n.id) ? (raw) => onObserve(n, raw) : undefined}
+                    made={(raw) => { const o = onOpenObject && madeFromLine(n.id, raw, objects); return o ? { open: () => onOpenObject!(o) } : undefined; }} />
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
                       <span className="body-sm text-text-subtle">این تکه بزرگ شده؛ بخش جدایی شود؟ متن یادداشت سر جایش می‌ماند.</span>

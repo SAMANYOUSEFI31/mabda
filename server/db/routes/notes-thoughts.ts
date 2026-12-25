@@ -8,6 +8,7 @@ import type { ThinkingKind } from '../../../src/core/thinkingMarkers.ts';
 import { CONTEXT_TYPES } from '../repo/shared.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
 import { findItem, headingSections, parseThinking } from '../../../src/core/thinkingMarkers.ts';
+import { tehranDay } from '../../../src/core/tehranDate.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 
 export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
@@ -100,6 +101,8 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
       type, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
+      // what she saw is dated by the day she wrote it down, not the day she sorted it (§۹۸); the item's form changes it
+      ...(type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
       source: { kind: 'note', thoughtId: thought.id, ...(thought.sourceNoteId ? { noteId: thought.sourceNoteId } : {}), ...(thought.sourceLineKey ? { lineKey: thought.sourceLineKey } : {}), quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
     res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
@@ -143,6 +146,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
       type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
+      ...(b.type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
       source: { kind: 'note', label: 'یادداشت', thoughtId: thought.id, noteId: note.id, lineKey: thought.sourceLineKey, quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
     res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });

@@ -6,7 +6,7 @@
 import React, { useRef } from 'react';
 import { THINKING_FA, displayLine, kindOfLine, markLine, parseThinking, continuationLines } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { IconButton, Menu, ThinkingBadge } from '../../ui';
+import { Button, IconButton, Menu, ThinkingBadge } from '../../ui';
 
 const KINDS: ThinkingKind[] = ['question', 'assumption', 'open_decision', 'idea'];
 
@@ -14,6 +14,10 @@ interface Props {
   content: string;
   /** the note text with a line marked / unmarked (the caller saves it) */
   onChange: (content: string) => void | Promise<void>;
+  /** a bare line → an observation of «مبنا»: opens the form with the line in it (decisions §۸۴) */
+  onObserve?: (raw: string) => void;
+  /** the item this line already became, and the way to it */
+  made?: (raw: string) => { open: () => void } | undefined;
 }
 
 /**
@@ -21,7 +25,7 @@ interface Props {
  * itself); hovering a line — or holding it on a phone — opens a small menu «علامت‌گذاری» that writes the marker for the user.
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
-export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
+export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made }) => {
   const press = useRef<number | undefined>(undefined);
   const lines = content.split('\n');
   const items = new Map(parseThinking(content).map((i) => [i.line, i]));
@@ -37,6 +41,8 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
         const isThought = items.has(i);
         const explicit = isThought && !items.get(i)!.inferred;
         const shown = (explicit ? displayLine(raw) : raw).replace(/\\\s*$/, '');
+        // a line that is a thought goes to «مبنا» as that thought (its own «به مبنا», which also closes it), never as a second copy
+        const there = isThought ? undefined : made?.(raw);
         return (
           <div
             key={i}
@@ -50,6 +56,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
             <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">
               {isThought && <ThinkingBadge kind={kind} className="me-inline-xs align-middle" />}
               {shown}
+              {there && <Button size="sm" variant="ghost" className="ms-inline-xs align-middle" onClick={there.open}>در مبنا</Button>}
             </p>
             <Menu
               label="علامت‌گذاری"
@@ -60,6 +67,8 @@ export const NoteLines: React.FC<Props> = ({ content, onChange }) => {
                 { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: isThought && !kind ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, 'untyped')) },
                 ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: kind === k ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, k)) })),
                 ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', onSelect: () => void onChange(markLine(content, i, null)) }] : []),
+                // an observation is not a kind of thought: it goes to «مبنا», with its day, so it stands under that name
+                ...(onObserve && !isThought && !there ? [{ divider: true, heading: 'به مبنا' } as const, { label: 'مشاهده…', onSelect: () => onObserve(raw) }] : []),
               ]}
             />
           </div>
