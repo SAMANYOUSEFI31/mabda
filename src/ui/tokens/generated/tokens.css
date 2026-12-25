@@ -120,6 +120,8 @@
   --duration-stagger: 30ms;
   --duration-spin: 900ms;
   --duration-pulse: 1400ms;
+  --duration-write: 1000ms;
+  --ease-hand: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
@@ -220,6 +222,9 @@
   --nuqta-size-md: 14px;
   --nuqta-size-lg: 16px;
   --nuqta-size-xl: 28px;
+  --figure-size-sm: 52px;
+  --figure-size-md: 78px;
+  --figure-size-lg: 112px;
   --effect-bar-blur: 16px;
   --sidebar-width: 264px;
   --sidebar-width-min: 232px;

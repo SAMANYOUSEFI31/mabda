@@ -1099,6 +1099,39 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('§۹۷ · a living figure pushes nothing down, plays once, holds still under a dialog, and is at rest with «کاهش حرکت»');
+  for (const width of [390, 1280]) await guard(`living figure at ${width}: the words stay where they were, one play, still under a dialog`, async () => {
+    const { ctx, page } = await open(width);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
+      await page.getByLabel('نام فضا', { exact: true }).fill(`طرح زنده ${width}`); await page.getByRole('button', { name: 'افزودن فضا' }).click();
+      await page.getByRole('dialog').waitFor({ state: 'detached' }); await nav(page, 'فکر');
+      const fig = page.locator('main .mb-figure'); await fig.waitFor();
+      // the same words with the plain dot: the title may not sit lower with the figure
+      const [withFigure, plain] = await fig.evaluate((f) => {
+        const e = f.closest('.mb-empty'), top = () => e.querySelector('.mb-empty__title').getBoundingClientRect().top - e.getBoundingClientRect().top;
+        const a = top(); f.style.display = 'none'; e.classList.remove('mb-empty--figure'); const b = top();
+        f.style.display = ''; e.classList.add('mb-empty--figure'); return [a, b];
+      });
+      assert.ok(withFigure <= plain + 1, `title at ${withFigure}, ${plain} without the figure`);
+      // in every empty place it is clear of the words, the buttons and the edges of the page
+      const clear = (place) => fig.evaluate((f, [name, w]) => {
+        const r = f.getBoundingClientRect(); if (!r.width) return;
+        if (r.left < 0 || r.right > w) throw new Error(`${name}: outside the page`);
+        for (const o of document.querySelectorAll('main :is(h1,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${name}: over «${o.textContent.slice(0, 30)}»`); }
+      }, [place, width]);
+      await clear('فکر');
+      const running = () => fig.evaluate((f) => f.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+      await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'run'); assert.ok(await running() > 0);
+      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').waitFor(); assert.equal(await running(), 0, 'it moves under a dialog');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
+      await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.equal(await fig.getAttribute('data-play'), 'rest', 'it plays again on every visit');
+      await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
+      assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
+    } finally { await ctx.close(); }
+  });
+
   step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
   await guard('walk asked for while search is open shows only after search closes', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });
