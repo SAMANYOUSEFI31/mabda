@@ -822,10 +822,7 @@ try {
         await dialog.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
         if (kind) await dialog.getByTestId('thought-kind').getByText(kind, { exact: true }).click();
         await dialog.getByRole('button', { name: 'افزودن فکر' }).click();
-        const toast = page.getByText('فکر ثبت شد؛ در «فکر» می‌بینی‌اش.').first();
-        await toast.waitFor();
-        await page.keyboard.press('Escape'); await settled(page);
-        await nav(page, 'فکر');
+        await page.locator('.mb-toast').filter({ hasText: 'فکر ثبت شد.' }).getByRole('button', { name: 'دیدن' }).last().click();
         await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
         await page.locator('main').getByText(text).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error(`«${kind ?? 'بدون نوع'}»: the message names «فکر» but the thought is not listed there`); });
       }
@@ -848,6 +845,69 @@ try {
       const at = await why.evaluate((e) => { const r = e.getBoundingClientRect(); const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { top: r.top, bottom: r.bottom, h: innerHeight, seen: !!hit && (hit === e || e.contains(hit) || hit.contains(e)) }; });
       assert.ok(at.top >= 0 && at.bottom <= at.h && at.seen, `the reason is off screen: ${JSON.stringify(at)}`);
     } finally { await ctx.close(); }
+  });
+  step('§۹۸ · her own things before the template\'s; a link\'s scope ends with its errand; an answer comes back as an output');
+  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, before any gap of the template', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await nav(page, 'مبنا');
+        await page.getByRole('button', { name: /^فضا: / }).first().click();
+        await page.getByRole('menuitem', { name: /فضای تازه/ }).first().click();
+        const name = `نگهبان ${width}`;
+        await page.getByLabel('نام فضا', { exact: true }).fill(name);
+        await page.getByRole('button', { name: 'افزودن فضا' }).click();
+        await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click();
+        await page.getByRole('dialog').getByLabel('چه چیزی به ذهنت رسید؟').fill('اجارهٔ خانه این ماه ۱۸ میلیون است');
+        await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
+        await page.locator('#home-first').waitFor();
+        await page.locator('#home-missing').waitFor();
+        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y), missing: y(document.getElementById('home-missing')) }; });
+        assert.equal(at.own.length, 1, 'her thought is on Home once, not again in the margin');
+        assert.ok(at.first < at.own[0] && at.own[0] < at.missing, `[${width}] ${JSON.stringify(at)}`);
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۹۸ Home opened on one section\'s waiting items is the whole space again after she leaves it', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      await nav(page, 'مبنا');
+      await page.locator('main').getByRole('button', { name: /منتظر تو/ }).first().click();
+      await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('خانه:'));
+      const scope = page.getByTestId('waiting-decisions').locator('[aria-label="فیلترهای فعال"]');
+      await scope.waitFor();
+      await nav(page, 'خروجی‌ها'); await nav(page, 'خانه');
+      assert.equal(await scope.count(), 0);
+    } finally { await ctx.close(); }
+  });
+  await guard('§۹۸ the answer pasted right after copying a request is one output; two plain lines can be cut in one press', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); });
+      const cut = () => page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
+      await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+      await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'وارد کردن متن' }).click();
+      const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
+      await box.fill('قیمت را نگه دار.\n\nدلیل دارد: مشتری تازه است.\n\nچه زمانی دوباره بسنجیم؟'); await cut();
+      const kind = page.getByRole('dialog').getByLabel('چیست؟');
+      await kind.first().waitFor();
+      assert.deepEqual([await kind.count(), await kind.first().inputValue()], [1, 'asset']);
+      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن بخش‌ها' }).click();
+      await page.waitForFunction(() => document.querySelectorAll('[data-testid="block-mapping"]').length > 1);
+    } finally { await ctx.close(); }
+    const two = await open(1280);
+    try {
+      await sample(two.page);
+      await two.page.getByRole('button', { name: 'افزودن' }).first().click();
+      await two.page.getByRole('dialog').first().locator('[role=radio]').filter({ hasText: /^وارد کردن$/ }).first().click();
+      await two.page.getByRole('dialog').getByLabel('متن', { exact: true }).fill('اجاره ۱۸ میلیون است\nقرارداد تا مهر است');
+      await two.page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
+      await two.page.getByRole('dialog').getByRole('button', { name: 'هر خط جدا' }).click();
+      await two.page.waitForFunction(() => document.querySelectorAll('[data-testid="block-mapping"]').length === 2);
+    } finally { await two.ctx.close(); }
   });
   await guard('promise: an untyped paragraph from «وارد کردن متن» is saved as a thought with no kind and is listed in «فکر»', async () => {
     const { ctx, page } = await open(1280);
