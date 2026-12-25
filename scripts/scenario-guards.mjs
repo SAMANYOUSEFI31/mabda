@@ -48,6 +48,13 @@ const sample = async (page) => {
   }
   await page.locator('.mb-toast button').first().click({ timeout: 500 }).catch(() => {});
 };
+const toStudio = async (page) => {
+  if (!(await page.getByText('خانه: استودیو استراتژی استایلوجیکس').count())) {
+    await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /استودیو استراتژی/ }).first().click();
+    await page.getByText('خانه: استودیو استراتژی استایلوجیکس').waitFor();
+  }
+  await settled(page);
+};
 const nav = async (page, name) => {
   await page.evaluate((n) => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes(n)); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); }, name);
   await page.waitForFunction((n) => [...document.querySelectorAll('nav button[aria-current=page]')].some((b) => b.textContent.includes(n)), name);
@@ -877,11 +884,7 @@ try {
   await guard('every way from an open item to another one shows THAT item\'s text; anything unsaved asks first', async () => {
     const { ctx, page } = await open(1280);
     try {
-      if (!(await page.getByText('خانه: استودیو استراتژی استایلوجیکس').count())) {
-        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /استودیو استراتژی/ }).first().click();
-        await page.getByText('خانه: استودیو استراتژی استایلوجیکس').waitFor();
-      }
-      await settled(page);
+      await toStudio(page);
       // two items that name each other in «اطراف این مورد» (a dependency), read from the server: the form is compared with what is stored
       const [a, b] = await page.evaluate(async () => {
         const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
@@ -913,6 +916,49 @@ try {
       // not only the text: another kind chosen and not saved is asked about too
       await edit(); await page.locator('#context-detail-form').getByRole('radio', { name: 'اصل', exact: true }).click();
       await around(b); await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('an unsaved change of kind was not asked about'); });
+      await page.getByRole('button', { name: 'دور ریختن' }).click(); await shows(b, 'after the change of kind');
+      // a button that acts at once and closes the form asks too: «بایگانی» does not take unsaved writing with it
+      await edit(); await field.fill('متن نیمه‌کاره');
+      await page.getByRole('dialog').getByRole('button', { name: /بیشتر|کارهای دیگر/ }).last().click(); await page.getByRole('menuitem', { name: 'بایگانی' }).click();
+      await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('«بایگانی» closed the form over unsaved text'); });
+      await page.getByRole('button', { name: 'ادامهٔ ویرایش' }).click(); assert.equal(await field.inputValue(), 'متن نیمه‌کاره');
+      await asked.waitFor({ state: 'detached' });
+      // «بستن» on «اطراف این مورد» leaves the same form: it asks too
+      await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'بستن', exact: true }).last().click();
+      await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('«بستن» on «اطراف این مورد» dropped the unsaved text'); });
+    } finally { await ctx.close(); }
+  });
+
+  step('§۹۴ · an item says what else she keeps under the same title, on its own page');
+  await guard('the other item under the same title is named on the page and opens from there', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /زندگی من/ }).first().click();
+      await page.getByText('خانه: زندگی من').waitFor(); await settled(page);
+      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('اجارهٔ ماهانه');
+      await page.getByRole('option', { name: /اجارهٔ ماهانه/ }).first().click();
+      const link = page.getByTestId('same-title').getByRole('button');
+      const first = await page.locator('#context-content').inputValue(), other = (await link.innerText()).trim();
+      assert.notEqual(other, first.trim());
+      await link.click();
+      await page.waitForFunction((t) => document.querySelector('#context-content')?.value.trim() === t, other, { timeout: 3000 });
+      assert.equal((await link.innerText()).trim(), first.trim(), 'it names the one she came from');
+    } finally { await ctx.close(); }
+  });
+
+  step('§۹۵ · the red lines that apply are seen while deciding, whether or not the rule can prove anything');
+  await guard('red lines are seen where a decision is made; a fact has them one tap away; a red line is not measured by them', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await toStudio(page);
+      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('ثبت'); await page.getByRole('option', { name: 'افزودن به مبنا' }).first().click();
+      const form = page.locator('#context-detail-form'), lines = page.getByTestId('governing-red-lines');
+      const kind = (n) => form.getByRole('radio', { name: n, exact: true }).click();
+      await page.locator('#context-content').fill('کار تازه را همین هفته شروع می‌کنیم.');
+      await kind('تصمیم'); await lines.getByRole('listitem').first().waitFor({ timeout: 2000 });
+      assert.equal(await page.getByTestId('red-line-broken').count(), 0, 'nothing is proven, so nothing is claimed');
+      await kind('واقعیت'); assert.equal(await lines.getByRole('listitem').count(), 0); await lines.getByRole('button').click(); await lines.getByRole('listitem').first().waitFor({ timeout: 2000 });
+      await kind('خط قرمز'); await lines.waitFor({ state: 'detached', timeout: 2000 });
     } finally { await ctx.close(); }
   });
 

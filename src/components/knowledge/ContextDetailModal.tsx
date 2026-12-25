@@ -31,6 +31,9 @@ import type { BatchProposal } from './KnowledgeBatchDialog';
 import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { AroundPanel } from './AroundPanel';
+import { brokenRedLines, governingRedLines } from '../../core/governingRedLines';
+import { GoverningRedLines } from '../shared/GoverningRedLines';
+import { sameTitled } from '../../core/proposalContext';
 import { aroundOf } from '../../core/around';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
@@ -63,6 +66,8 @@ interface ContextDetailModalProps {
   isOpen: boolean;
   /** set while the form is open: whoever opens another item asks through it first (useAppCore.openContext) */
   leaveRef?: DialogProps['leaveRef'];
+  /** which opening this is: another item, or another prefilled draft (drafts have no id yet), is another form */
+  opening?: number;
   onClose: () => void;
   /** `reason` only for an edit of confirmed knowledge: it is stored in the Change, never in the text */
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
@@ -155,7 +160,7 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
     setRound((r) => ({ n: r.n + 1, node, saved: r.saved + count, switchable }));
   };
   // one form per item: opening another one from inside this one («اطراف این مورد») starts from ITS text, never this one's
-  return <ContextDetailForm key={`${round.n}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
+  return <ContextDetailForm key={`${round.n}:${props.opening ?? 0}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
 };
 
 const TYPE_OPTIONS = [
@@ -223,6 +228,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const own = useRef<((go: () => void) => void) | null>(null);
   const leave = leaveRef ?? own;
   const out = <A extends unknown[]>(fn?: (...a: A) => void) => fn && ((...a: A) => { if (leave.current) leave.current(() => fn(...a)); else fn(...a); });
+  /** a button that acts on the item at once and closes the form («بایگانی»، «انتقال»، …): unsaved writing in the form asks first */
+  const aside = (act: () => unknown) => () => { if (leave.current) leave.current(() => { void act(); }); else void act(); };
   const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
@@ -372,6 +379,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const facetsFinal = () => { const f = facetDraft.replace(/\s+/g, ' ').trim().slice(0, 40); return f && !facets.includes(f) && facets.length < 8 ? [...facets, f] : facets; };
   const partners = useMemo(() => conflictPartners(allObjects, conflicts), [allObjects, conflicts]);
   const conflictWith = object ? partners.get(object.id) : undefined;
+  // the other live items under this title (§۹۴); one already named as a contradiction above is not named twice
+  const namesakes = object && ['Confirmed', 'Needs Review', 'Proposed'].includes(object.status) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
+  // the red lines that apply where this will stand (§۹۵); one already said above as a contradiction is not explained twice
+  const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, new Date(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
+  const broken = useMemo(() => brokenRedLines({ type, title: title.trim() || guessTitle(body), content: body, nodeId }, redLines).filter((x) => !conflictWith?.some((c) => c.id === x.constraint.id)), [type, title, body, nodeId, redLines, conflictWith]);
   const shownState = object ? displayState(object, partners, { has: (id) => !!reviewNeed && id === object.id }) : 'truth';
   const knownFacets = useMemo(() => [...new Set(allObjects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [allObjects]);
 
@@ -480,7 +492,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       footer={
         isEditing && tab !== 'edit' ? (
           // nothing to save on «نسخه‌ها» or «اطراف»: one way out, no save button
-          <Button variant="secondary" data-cancel onClick={onClose}>بستن</Button>
+          <Button variant="secondary" data-cancel onClick={aside(onClose)}>بستن</Button>
         ) : (
           <>
             {isEditing && object && (
@@ -489,8 +501,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={[
-                  ...(currentMonitor && onStopMonitor ? [{ label: MX.stop, icon: 'TrendingUp' as const, onSelect: () => { void onStopMonitor(currentMonitor.id); onClose(); } }] : []),
-                  { label: 'بایگانی', icon: 'Archive', onSelect: () => { onArchive(object.id); onClose(); } },
+                  ...(currentMonitor && onStopMonitor ? [{ label: MX.stop, icon: 'TrendingUp' as const, onSelect: aside(() => { void onStopMonitor(currentMonitor.id); onClose(); }) }] : []),
+                  { label: 'بایگانی', icon: 'Archive', onSelect: aside(() => { onArchive(object.id); onClose(); }) },
                 ]}
               />
             )}
@@ -525,6 +537,22 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <span>تناقض: {rivalsPhrase(conflictWith, object?.title)}{conflictWith.length === 1 && conflictWith[0].nodeId !== object?.nodeId ? ` در بخش «${labelOf(nodes, conflictWith[0].nodeId, '—')}»` : ''} نمی‌خواند؛ در «خانه» یکی را نگه دار.</span>
             </p>
           ) : null}
+          {namesakes.length > 0 && (
+            <div className="body-sm text-text-subtle" data-testid="same-title">
+              <p>با همین عنوان این را هم داری:</p>
+              <ul className="flex flex-col">
+                {namesakes.slice(0, 3).map((o) => (
+                  <li key={o.id} className="flex flex-wrap items-center gap-inline-xs">
+                    {onOpenRelated
+                      ? <button type="button" className="inline-flex min-h-touch items-center text-start text-text-default underline underline-offset-2" onClick={() => onOpenRelated(o)}>{clip(o.content || o.title)}</button>
+                      : <span className="text-text-default">{clip(o.content || o.title)}</span>}
+                    {o.nodeId !== object?.nodeId && <span>در بخش «{labelOf(nodes, o.nodeId, '—')}»</span>}
+                  </li>
+                ))}
+              </ul>
+              {namesakes.length > 3 && <p>و موردهای دیگر</p>}
+            </div>
+          )}
           <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(history.entries.length)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
         </div>
       )}
@@ -589,9 +617,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               )}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
               <div className="flex flex-wrap gap-inline-sm">
-                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={async () => { if (await onApproveDraft(object.id)) onClose(); }}>جایگزینی</Button>}
+                {onApproveDraft && !onDraft && <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await onApproveDraft(object.id)) onClose(); })}>جایگزینی</Button>}
                 {!onDraft && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={continueDraft}>ادامهٔ ویرایش پیش‌نویس</Button>}
-                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={async () => { await onRejectDraft(object.id); onClose(); }}>رد کردن</Button>}
+                {onRejectDraft && <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { await onRejectDraft(object.id); onClose(); })}>رد کردن</Button>}
               </div>
             </div>
           </Alert>
@@ -651,6 +679,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
         {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
+        <GoverningRedLines lines={redLines} nodes={nodes} open={type === 'Decision'} broken={broken} />
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
         {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
             or when she typed a thought's word («فرض: …») */}
@@ -682,7 +711,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <Alert
             intent="warning"
             title="قدیمی"
-            action={<Button size="sm" variant="secondary" iconStart="Check" onClick={() => { onAcceptReview(object.id); onClose(); }}>هنوز درست است</Button>}
+            action={<Button size="sm" variant="secondary" iconStart="Check" onClick={aside(() => { onAcceptReview(object.id); onClose(); })}>هنوز درست است</Button>}
           >
             {/* the same evidence as «فکر › قدیمی‌ها» (ReviewEvidence): the sentence and the dependency's own before/after, never a sentence
                 that assumes a dependency (a truth marked with no dependency printed «این مورد به  وابسته است») */}
@@ -784,7 +813,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                   <NodePickerField label="این مورد مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : <SaidText said={eff.said} />}</p>
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
-                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={async () => { await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() }); onClose(); }}>انتقال</Button></div>
+                  <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async () => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) onClose(); })}>انتقال</Button></div>
                 </div>
               );
             })()}
