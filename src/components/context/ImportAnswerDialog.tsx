@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { defaultNodeId, labelOf } from '../../core/nodeTree';
 import { logUi } from '../../services/activity';
-import type { ContextObject, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
+import type { ContextObject, ContextType, DecisionRecord, GeneratedDeliverable, ObjectSource, Thought, ThoughtKind, TreeNode } from '../../types';
 import type { ImportParseResult } from '../../types/state';
 import type { ParsedBlock } from '../../core/answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind, thoughtKindOf } from '../../core/answerParser';
@@ -21,18 +21,19 @@ import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
-import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
+import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
+import { KIND_WORD, kindWord } from '../../core/kinds';
 import { composeThought } from '../../core/thoughts';
 import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile, markAddSwitchable, pendingImportFile, setPendingDocText, setPendingImportFile, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
-const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: 'تصمیم', fact: 'واقعیت', constraint: 'خط قرمز', asset: 'خروجی', thought: 'فکر', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
+const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: KIND_WORD.Decision, fact: KIND_WORD.Fact, observation: KIND_WORD.Observation, constraint: KIND_WORD.Constraint, principle: KIND_WORD.Principle, asset: 'خروجی', thought: 'فکر', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
 /** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, an output goes to outputs) */
 const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
-  { value: 'fact', label: 'واقعیت (پیشنهاد)' }, { value: 'decision', label: 'تصمیم (پیشنهاد)' }, { value: 'constraint', label: 'خط قرمز (پیشنهاد)' },
+  ...(['fact', 'observation', 'decision', 'principle', 'constraint'] as const).map((value) => ({ value, label: `${kindWord(contextTypeOf(value))} (پیشنهاد)` })),
   { value: 'thought', label: 'فکر (بدون نوع)' }, { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
   { value: 'asset', label: 'خروجی' },
 ];
@@ -50,7 +51,7 @@ interface Props {
   nodes?: TreeNode[];
   objects?: ContextObject[];
   /** `source.thoughtId`: the open thought this suggestion answers (it is resolved by it, as «تبدیل» in «فکر» does); `record`: a decision's set-aside options */
-  onProposeContext: (p: { type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord }) => Promise<boolean>;
+  onProposeContext: (p: { type: ContextType; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord; observedOn?: string }) => Promise<boolean>;
   /** an update of knowledge that already exists: a DRAFT on it (the person approves it later), never an overwrite */
   onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason: string }) => Promise<boolean>;
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
@@ -101,7 +102,7 @@ type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean }
+interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean; /** an observation's day, said by her: the day of the paste is not the day it happened */ observedOn?: string }
 
 const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
   const toast = useToast();
@@ -305,11 +306,12 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» تأییدش کن`, 'waiting');
       return ok;
     }
+    if (b.kind === 'observation' && !c.observedOn) { logUi('validation_error', { form: 'import_answer', field: 'observed_on' }); setBlockError(b.id, 'روز این مشاهده را بگو: کی رخ داد یا دیده شد؟'); return false; }
     const nodeId = await sectionOf(b.id, c);
     if (nodeId === null) return false;
     const closes = c.closes ? openThought(m.thoughtId) : undefined;
     const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(stripAbout(closes?.text ?? ''), b.title, m.rejected ?? []) : undefined;
-    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}) });
+    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}), ...(b.kind === 'observation' ? { observedOn: c.observedOn } : {}) });
     if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت', 'waiting');
     return ok;
   };
@@ -550,6 +552,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       <Select label="چیست؟" value={b.kind === 'paragraph' ? 'thought' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
                       {ctx && m && c && actOpts.length > 1 && <Select label="چه شود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { clearBlockError(b.id); const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actOpts} />}
                       {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker options={truths} nodes={nodes} value={c.targetId} onChange={(id) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } })); }} /></div>}
+                      {b.kind === 'observation' && c?.action === 'new' && <DateField label="کی؟" value={c.observedOn ?? ''} onValueChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, observedOn: v } })); }} hint="روزی که این اتفاق افتاد یا دیده شد." />}
                       {ctx && m && c && c.action === 'new' && (
                         <NodePickerField
                           label="در کدام بخش؟"

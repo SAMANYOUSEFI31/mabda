@@ -4,10 +4,14 @@
  * back to the cheap decision layer (see AiService.parseExternal) — the shape of both results is the same.
  */
 
-/** knowledge (decision / fact / constraint), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
+import type { ContextType } from '../types';
+
+/** the block kind of each kind of «مبنا» (kinds.ts) */
+export type ContextBlockKind = 'decision' | 'fact' | 'observation' | 'constraint' | 'principle';
+/** knowledge (the five kinds of «مبنا»), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
  *  truth, docs/decisions §۵۸); a paragraph is text outside every heading */
 /** `thought`: a thought with no kind (free writing, decisions §۸۴); `paragraph`: prose not yet given a kind at all */
-export type ParsedKind = 'decision' | 'fact' | 'constraint' | 'asset' | 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
+export type ParsedKind = ContextBlockKind | 'asset' | 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
 
 export interface ParsedBlock {
   id: string;
@@ -26,13 +30,13 @@ export interface ParsedBlock {
 }
 
 const KINDS: Record<string, ParsedKind> = {
-  decision: 'decision', fact: 'fact', constraint: 'constraint', asset: 'asset', question: 'question', idea: 'idea', assumption: 'assumption', 'open decision': 'open_decision',
-  'تصمیم': 'decision', 'واقعیت': 'fact', 'محدودیت': 'constraint', 'خط قرمز': 'constraint', 'قید': 'constraint', 'دارایی': 'asset', 'خروجی': 'asset', 'سؤال': 'question', 'سوال': 'question',
+  decision: 'decision', fact: 'fact', observation: 'observation', constraint: 'constraint', principle: 'principle', asset: 'asset', question: 'question', idea: 'idea', assumption: 'assumption', 'open decision': 'open_decision',
+  'تصمیم': 'decision', 'واقعیت': 'fact', 'مشاهده': 'observation', 'اصل': 'principle', 'محدودیت': 'constraint', 'خط قرمز': 'constraint', 'قید': 'constraint', 'دارایی': 'asset', 'خروجی': 'asset', 'سؤال': 'question', 'سوال': 'question',
   'ایده': 'idea', 'فرض': 'assumption', 'تصمیم باز': 'open_decision',
 };
 
 // the longer names first («تصمیم باز» before «تصمیم», «Open decision» before «Decision»)
-const HEADING = /^##(?!#)\s*(Open[\s_-]*decision|Decision|Fact|Constraint|Asset|Question|Idea|Assumption|تصمیم[\s\u200c]*باز|تصمیم|واقعیت|محدودیت|خط[\s\u200c]*قرمز|قید|دارایی|خروجی|سؤال|سوال|ایده|فرض)\s*(?:[:：\-—–]\s*(.*))?$/i;
+const HEADING = /^##(?!#)\s*(Open[\s_-]*decision|Decision|Fact|Observation|Constraint|Principle|Asset|Question|Idea|Assumption|تصمیم[\s\u200c]*باز|تصمیم|واقعیت|مشاهده|اصل|محدودیت|خط[\s\u200c]*قرمز|قید|دارایی|خروجی|سؤال|سوال|ایده|فرض)\s*(?:[:：\-—–]\s*(.*))?$/i;
 const kindOf = (name: string): ParsedKind => KINDS[name.toLowerCase().replace(/[\s\u200c_-]+/g, ' ').trim()];
 
 const plain = (s: string) => s.replace(/^[#>*\-\s`]+/, '').replace(/[*_`]/g, '').trim();
@@ -76,9 +80,10 @@ export function parseByHeadings(input: string): ParsedBlock[] | null {
 }
 
 /** Context proposals live in the Context tree; the rest are assets / questions / plain text */
-export const isContextKind = (k: ParsedKind): k is 'decision' | 'fact' | 'constraint' => k === 'decision' || k === 'fact' || k === 'constraint';
+const CONTEXT_TYPE: Record<ContextBlockKind, ContextType> = { decision: 'Decision', fact: 'Fact', observation: 'Observation', constraint: 'Constraint', principle: 'Principle' };
+export const isContextKind = (k: ParsedKind): k is ContextBlockKind => Object.prototype.hasOwnProperty.call(CONTEXT_TYPE, k);
 /** what goes to «فکر» (hers, no approval): a paragraph only if she picks it, as an idea */
 export const isThoughtKind = (k: ParsedKind): k is 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' => k === 'thought' || k === 'question' || k === 'idea' || k === 'assumption' || k === 'open_decision';
 /** the stored kind of a thought block: «فکر» alone is a thought with no kind */
 export const thoughtKindOf = (k: 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision'): 'question' | 'idea' | 'assumption' | 'open_decision' | null => (k === 'thought' ? null : k);
-export const contextTypeOf = (k: 'decision' | 'fact' | 'constraint'): 'Decision' | 'Fact' | 'Constraint' => (k === 'decision' ? 'Decision' : k === 'fact' ? 'Fact' : 'Constraint');
+export const contextTypeOf = (k: ContextBlockKind): ContextType => CONTEXT_TYPE[k];

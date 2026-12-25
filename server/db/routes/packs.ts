@@ -12,6 +12,7 @@ import { RepoError, newId } from '../repo.ts';
 import { enabledBuiltInSpecs } from '../../../src/core/specs.ts';
 import { ledgerEntryFromUsage } from '../../../src/core/ledger.ts';
 import { parseByHeadings } from '../../../src/core/answerParser.ts';
+import { olderBlock } from '../kindsCompat.ts';
 import { parseByStructure } from '../../../src/core/answerStructure.ts';
 import { rawImportTitle } from '../../../src/core/importFlow.ts';
 import { renderAiRequest } from '../aiRequests.ts';
@@ -110,6 +111,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
           : `سرتیتر قابل‌تشخیص نبود و تقسیم هوشمند هم انجام نشد (${err.message}). متن یک‌جا آمد؛ هر تکه را خودت جدا کن.`;
       }
     }
+    if (res.locals.olderKinds) blocks = blocks.map(olderBlock); // an open tab of an older build has no row for the two newer kinds
     res.json({ blocks, method, warning, packId: pack?.id ?? null, packTitle: pack?.title ?? null, packSpecId: pack?.specId ?? null, packDeliverableId: pack?.deliverableId ?? null, packReplaces: pack?.request?.replaces ?? null, usedContext: pack?.refs ?? [], ledger: repo.listLedger(s) });
   }));
 }

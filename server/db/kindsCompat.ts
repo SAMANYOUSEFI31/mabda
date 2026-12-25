@@ -5,6 +5,7 @@
 
 import type { Request } from 'express';
 import { KINDS_VERSION, OLDER_KIND, defaultReach } from '../../src/core/kinds.ts';
+import type { ParsedBlock } from '../../src/core/answerParser.ts';
 import type { ContextObject, ContextType } from '../../src/types/index.ts';
 
 /**
@@ -39,6 +40,9 @@ export function downgradeKinds<T>(body: T): T {
   };
   return walk(body, 0) as T;
 }
+
+/** a row of «وارد کردن متن» as an older build reads it (it knows fact, decision and constraint) */
+export const olderBlock = (b: ParsedBlock): ParsedBlock => (b.kind === 'observation' ? { ...b, kind: 'fact' } : b.kind === 'principle' ? { ...b, kind: 'decision' } : b);
 
 /**
  * A write from an older build about a stored newer kind: it can only have seen the older kind, so a `type` that equals it is an

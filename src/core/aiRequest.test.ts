@@ -237,7 +237,7 @@ test('the answer can be imported again: the template parses into the headings th
   const fenced = AI_RESPONSE_FORMAT.match(/```\n([\s\S]*?)\n```/)![1];
   const answer = `نقل‌قول‌ها: «فریلنسرهای طراح» (f_aud@v2)\n\n${fenced}`;
   const blocks = parseByHeadings(answer)!;
-  assert.deepEqual(blocks.map((b) => b.kind), ['paragraph', 'asset', 'decision', 'fact', 'constraint', 'assumption', 'open_decision', 'idea', 'question']);
+  assert.deepEqual(blocks.map((b) => b.kind), ['paragraph', 'asset', 'decision', 'fact', 'observation', 'constraint', 'principle', 'assumption', 'open_decision', 'idea', 'question']);
 });
 
 test('deterministic: same input → same text; the pack marker only when an id is given', () => {
