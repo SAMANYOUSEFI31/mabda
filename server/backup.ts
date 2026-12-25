@@ -3,7 +3,8 @@
  *
  * Goal (principle): a tester's data survives a restart, a deploy and a mistake, and the owner can bring yesterday back without
  * a programmer. Method: once a day the server copies the live database with SQLite's online backup (consistent while it is being
- * written), keeps the last 14 days next to it on the persistent disk, and the owner can download a fresh copy at any time
+ * written), keeps the last 14 in MABDA_BACKUP_DIR (they outlive a deploy only if the host gives that folder a persistent disk; on
+ * Chabokan it does not today: docs/current/operations/deploy.md), and the owner can download a fresh copy at any time
  * (an off-host copy: a disk can be lost too). Bringing one back = one setting in the host's dashboard (MABDA_RESTORE_FROM), applied
  * once at start-up, after the current database is itself saved aside.
  */
