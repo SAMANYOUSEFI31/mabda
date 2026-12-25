@@ -16,6 +16,7 @@ import type { ActivityLog } from '../activity.ts';
 import { computeKpis, eventsCsv } from '../../src/core/activity.ts';
 import { LOCAL_USER } from './http.ts';
 import { freshCopy } from '../backup.ts';
+import { countCutNotes } from '../cutNotes.ts';
 import { maskPhone } from '../../src/core/phone.ts';
 
 const originOf = (req: Request, publicOrigin?: string) => publicOrigin?.replace(/\/+$/, '') ?? `${req.get('x-forwarded-proto') ?? req.protocol}://${req.get('x-forwarded-host') ?? req.get('host')}`;
@@ -114,6 +115,9 @@ export function createOwnerRouter(deps: { db: SqlLike; mode: AuthMode; accounts:
     res.setHeader('Content-Disposition', `attachment; filename="mabda-activity-${day}.json"`);
     res.json({ format: 'mabda-activity', version: 1, exportedAt: new Date().toISOString(), people: persons(), events, errors: errors.list(2000), kpis: computeKpis(events, persons(), { clientErrors: deps.activity.clientErrorsByUser() }) });
   });
+
+  /** how many notes the old canvas editor cut (§۹۴): two numbers, never a text, a name or an id */
+  r.get('/cut-notes', (_req, res) => { res.json(countCutNotes(deps.db)); });
 
   /** the whole database as one file (every person's data): the owner's off-host copy */
   r.get('/backup', async (_req, res, next) => {
