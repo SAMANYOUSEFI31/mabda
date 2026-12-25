@@ -112,7 +112,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
       {live.length === 0 ? (
         <EmptyState
           figure="outputs"
-          title="هنوز خروجی‌ای نداری"
+          title="خروجی‌ای نداری"
           description={emptyDescription ?? 'از مبنایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.'}
           action={emptyAction}
         />

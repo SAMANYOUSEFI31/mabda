@@ -58,3 +58,11 @@ test('only the empty main places have one, each its own whatever its view, never
     'AssetLibrary.tsx: outputs', "ContextCanvas.tsx: mode === 'thinking' ? 'thinking' : 'basis'", 'HomePage.tsx: start', 'KnowledgePage.tsx: basis', 'ThinkingSpace.tsx: thinking',
   ], 'a new place: hold it to the conditions of figures.md first');
 });
+
+test('an empty place says what is true whenever it is empty: she may have written here and moved or archived it all, so never «هنوز»', () => {
+  const titles: string[] = [];
+  const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.tsx')) for (const m of readFileSync(p, 'utf8').matchAll(/<EmptyState\s+figure=(?:"(\w+)"|\{[^}]*\})\s+title="([^"]+)"/g)) titles.push(m[2]); } };
+  walk('src');
+  assert.equal(titles.length, 5);
+  for (const t of titles) assert.doesNotMatch(t, /هنوز/);
+});

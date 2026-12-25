@@ -1129,11 +1129,11 @@ try {
       await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.equal(await fig.getAttribute('data-play'), 'rest', 'it plays again on every visit');
       // the picture belongs to the place, not to one of its views; a table with nothing in it does not blame filters nobody set
       const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
-      await view('بوم'); await page.getByText('بوم هنوز خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
+      await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
       await nav(page, 'مبنا');
       for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
       assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
-      await nav(page, 'خروجی‌ها'); await page.getByText('هنوز خروجی‌ای نداری').waitFor(); assert.equal(await fig.isVisible(), width >= 768, 'outputs: only where it has room'); await clear('خروجی‌ها'); await nav(page, 'فکر');
+      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.equal(await fig.isVisible(), width >= 768, 'outputs: only where it has room'); await clear('خروجی‌ها'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
       assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
     } finally { await ctx.close(); }

@@ -1075,7 +1075,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   if (!hasContent) {
     // the same empty place as its list or document, so the same picture in the same spot (figures.md): switching the view moves nothing
-    return <div className="mb-page-frame"><EmptyState figure={mode === 'thinking' ? 'thinking' : 'basis'} title="بوم هنوز خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} /></div>;
+    return <div className="mb-page-frame"><EmptyState figure={mode === 'thinking' ? 'thinking' : 'basis'} title="بوم خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} /></div>;
   }
 
   const stageEmpty = scene.items.length === 0;
