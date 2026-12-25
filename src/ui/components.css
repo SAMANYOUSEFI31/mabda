@@ -231,28 +231,32 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-empty__desc{margin:0;color:var(--text-subtle);max-inline-size:var(--overlay-width-sm)}
 .mb-empty__action{margin-block-start:var(--stack-xs)}
 /* «طرح زنده» in an empty main place (figures.md): it stands in the room the page leaves empty, so it never pushes the words or the button down.
- * Wide: beside the words, its edge always on the same line. Narrow: under the words, or, where the page goes on under them (Home), in the
- * margin of its heading. Where there is no such room (outputs on a phone, Home under a notice) the plain dot stays */
+ * Wide enough for both (a tablet and up): beside the words, the same on every page. A phone: under the words where the page ends with them
+ * (فکر, مبنا); in the margin of the title where the page goes on (Home); where neither is empty (outputs, Home under a notice) the dot stays */
 .mb-empty--figure{position:relative}
 .mb-empty__figure{margin-block-start:var(--stack-xl)}
 .mb-empty--figure:has(.mb-empty__figure:is([data-figure=thinking],[data-figure=basis])) > .mb-empty__dot{display:none}
-.mb-empty__figure:is([data-figure=start],[data-figure=outputs]){display:none}
-.mb-page-head + .mb-empty--figure:has([data-figure=start]) > .mb-empty__dot{visibility:hidden}
-.mb-page-head + .mb-empty--figure > .mb-empty__figure[data-figure=start]{display:block;position:absolute;inset-inline-end:0;inset-block-end:calc(100% - var(--inset-xl) - var(--nuqta-size-xl) - var(--stack-xs));margin:0;
-  inline-size:calc(var(--w) * var(--figure-size-sm) / 100);block-size:calc(var(--h) * var(--figure-size-sm) / 100)}
-@container mb-frame (min-width: 54rem){
-  .mb-empty--figure{display:grid;grid-template-columns:var(--overlay-width-md) auto;justify-content:start;column-gap:var(--space-16);grid-auto-rows:max-content}
+@container mb-frame (max-width: 37.98rem){
+  .mb-empty__figure:is([data-figure=start],[data-figure=outputs]){display:none}
+  .mb-page-head + .mb-empty--figure:has([data-figure=start]) > .mb-empty__dot{visibility:hidden}
+  .mb-page-head + .mb-empty--figure > .mb-empty__figure[data-figure=start]{display:block;position:absolute;inset-inline-end:0;inset-block-end:calc(100% - var(--inset-xl) - var(--nuqta-size-xl) - var(--stack-xs));margin:0;--scale:var(--figure-size-sm)}
+}
+@container mb-frame (min-width: 38rem){
+  .mb-empty--figure{display:grid;grid-template-columns:minmax(0,var(--overlay-width-md)) auto;justify-content:start;column-gap:var(--space-8);grid-auto-rows:max-content}
   .mb-empty--figure > *{grid-column:1}
-  .mb-empty--figure.mb-empty--figure > .mb-empty__dot.mb-empty__dot{display:none}
-  .mb-empty--figure.mb-empty--figure > .mb-empty__figure.mb-empty__figure{display:block;position:static;grid-column:2;grid-row:1 / span 5;margin:0;
-    inline-size:calc(var(--w) * var(--figure-size-lg) / 100);block-size:calc(var(--h) * var(--figure-size-lg) / 100)}
+  .mb-empty--figure.mb-empty--figure > .mb-empty__dot{display:none}
+  .mb-empty--figure > .mb-empty__figure{grid-column:2;grid-row:1 / span 5;margin:0}
+}
+@container mb-frame (min-width: 54rem){
+  .mb-empty--figure{column-gap:var(--space-16)}
+  .mb-empty--figure > .mb-empty__figure{--scale:var(--figure-size-lg)}
 }
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------
  * Ink lines on the page's own paper: every solid part is filled with the page, so what is in front hides what is behind, in both themes.
  * The resting frame is the plain CSS; a part only ever moves INTO it. --at and --takes are in units of --duration-write; a drawing
  * holds still while the page under a dialog or the walk is inert. */
-.mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--figure-size-md) / 100);block-size:calc(var(--h) * var(--figure-size-md) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round}
+.mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--scale,var(--figure-size-md)) / 100);block-size:calc(var(--h) * var(--scale,var(--figure-size-md)) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round}
 .mb-figure :is(.is-solid,.is-line,.is-fine,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:1.6}
 .mb-figure .is-solid{fill:var(--surface-page)}
 .mb-figure .is-fine{stroke-width:1.1;opacity:.75}
@@ -264,21 +268,18 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-figure [data-act=draw]{stroke-dasharray:1 2}
 .mb-figure [data-act=settle]{transform-origin:6px 6px}
 .mb-figure:not([data-play=rest]) [data-act]{animation:mb-settle calc(var(--duration-write) * var(--takes)) var(--ease-settle) calc(var(--duration-write) * var(--at)) backwards paused}
-.mb-figure:not([data-play=rest]) :is([data-act=draw],[data-act=glide],[data-act=turn],[data-act=unroll],[data-act=lower]){animation-name:mb-fig-draw;animation-timing-function:var(--ease-hand)}
+.mb-figure:not([data-play=rest]) :is([data-act=draw],[data-act=glide],[data-act=turn],[data-act=drift],[data-act=step]){animation-name:mb-fig-draw;animation-timing-function:var(--ease-hand)}
 .mb-figure:not([data-play=rest]) [data-act=glide]{animation-name:mb-fig-glide}
 .mb-figure:not([data-play=rest]) [data-act=turn]{animation-name:mb-fig-turn}
-.mb-figure:not([data-play=rest]) [data-act=unroll]{animation-name:mb-fig-unroll}
-.mb-figure:not([data-play=rest]) [data-act=lower]{animation-name:mb-fig-lower}
-.mb-figure:not([data-play=rest]) :is([data-act=swing],[data-act=hang]){--tip:7deg;animation-name:mb-fig-swing;animation-timing-function:var(--ease-hand)}
-.mb-figure:not([data-play=rest]) [data-act=hang]{--tip:-7deg}
+.mb-figure:not([data-play=rest]) [data-act=drift]{animation-name:mb-fig-drift;transform-box:fill-box;transform-origin:50% 50%}
+.mb-figure:not([data-play=rest]) [data-act=step]{animation-name:mb-fig-step}
 .mb-figure[data-play=run] [data-act]{animation-play-state:running}
 [inert] .mb-figure [data-act]{animation-play-state:paused}
 @keyframes mb-fig-draw{from{stroke-dashoffset:var(--motion-amp);stroke-opacity:0}1%{stroke-opacity:1}} /* a round cap shows before the pen has moved */
 @keyframes mb-fig-glide{from{translate:calc(var(--x) * var(--motion-amp)) 0}}
 @keyframes mb-fig-turn{from{rotate:calc(var(--turn) * var(--motion-amp))}}
-@keyframes mb-fig-unroll{from{scale:1 calc(1 - .72 * var(--motion-amp))}} /* the sheet's 186 units and the roll at its foot go together: 186 × .72 = 134 */
-@keyframes mb-fig-lower{from{translate:0 calc(-133.9px * var(--motion-amp))}}
-@keyframes mb-fig-swing{from{rotate:calc(var(--tip) * var(--motion-amp))}28%{rotate:calc(var(--tip) * -.62 * var(--motion-amp))}53%{rotate:calc(var(--tip) * .34 * var(--motion-amp))}76%{rotate:calc(var(--tip) * -.13 * var(--motion-amp))}}
+@keyframes mb-fig-drift{from{translate:calc(var(--x) * var(--motion-amp)) calc(var(--y) * var(--motion-amp));rotate:calc(var(--turn) * var(--motion-amp))}}
+@keyframes mb-fig-step{from{translate:0 calc(-114px * var(--motion-amp))}14%,36%{translate:0 calc(-76px * var(--motion-amp))}50%,71%{translate:0 calc(-38px * var(--motion-amp))}85%{translate:0 0}} /* the lines are 38 units apart */
 
 /* ---------- Table ---------- */
 .mb-table-wrap{inline-size:100%;overflow-x:auto;border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);background:var(--card-surface)}
