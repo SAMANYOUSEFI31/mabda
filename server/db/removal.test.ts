@@ -19,7 +19,15 @@ const dump = (db: SqlDatabase) => db.tables()
   .map((t) => `## ${t}\n${(db.prepare(`SELECT * FROM ${t}`).all() as unknown[]).map((r) => JSON.stringify(r)).join('\n')}`).join('\n');
 
 const SECRET = 'کارت-6037-9971-2345-6789-نشانهٔ-یکتا';
+/** the card's first four digits as a piece of text. Random hex ids and clock values hold any four digits now and then (seen in CI on
+ *  Postgres, 2026-12-25), so digits glued to more hex are not hers */
+const CARD_PART = /(?<![0-9a-f])6037(?![0-9a-f])/;
 const SECRET_PERSIAN_DIGITS = 'شمارهٔ کارت من ۶۰۳۷-۹۹۷۱-۲۳۴۵-۶۷۸۹ است';
+
+test('the measure of «no trace» finds the card number\'s part in any text, and not inside a random id', () => {
+  for (const text of [SECRET, '{"reason":"6037"}', 'کارت 6037 بود', 'شمارهٔ6037', '6037-9971']) assert.match(text, CARD_PART);
+  for (const id of ['ctx_a16037bc9d2e4f10', '1798226037123']) assert.doesNotMatch(id, CARD_PART);
+});
 
 test('permanent delete: after it, NO table holds any trace of the text — versions, changes (before / after / reason), draft, relations, canvas place, judgments, packs, and the copies she chose are gone; one record without content stays', () => {
   const { db, repo, s } = fresh();
@@ -53,14 +61,15 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   assert.deepEqual(impact.copies.sessions.map((x) => x.id), ['ses1']);
   assert.deepEqual(impact.copies.deliverables.map((x) => x.id), ['d_copy']);
   assert.deepEqual(impact.copies.files.map((x) => x.id), [f.id], 'a file can not be edited: it is listed so she knows');
-  assert.ok(!JSON.stringify(impact).includes('6037'), 'the impact never repeats the text it is about to erase');
+  assert.doesNotMatch(JSON.stringify(impact), CARD_PART, 'the impact never repeats the text it is about to erase');
 
   const r = purgeObject(repo, s, o.id, { notes: [note.id], sessions: ['ses1'], deliverables: ['d_copy'] });
   assert.deepEqual(r.scrubbed, { notes: 1, thoughts: 0, sessions: 1, deliverables: 1 });
   // the file is the one place she did not (and could not) clean: take it out of the measure, then NOTHING may be left
   repo.deleteFile(s, f.id);
   const after = dump(db);
-  for (const needle of ['6037-9971-2345-6789', '6037', 'نشانهٔ-یکتا', 'شمارهٔ ویرایش‌شده', 'ویرایش دوم', 'پیش‌نویس']) assert.ok(!after.includes(needle), `no trace of «${needle}» in any table`);
+  for (const needle of ['6037-9971-2345-6789', 'نشانهٔ-یکتا', 'شمارهٔ ویرایش‌شده', 'ویرایش دوم', 'پیش‌نویس']) assert.ok(!after.includes(needle), `no trace of «${needle}» in any table`);
+  assert.doesNotMatch(after, CARD_PART, 'nor of its first four digits alone');
   assert.equal(repo.getObjectAny(s, o.id), undefined);
   assert.equal(repo.listVersions(s, o.id).length, 0);
   assert.deepEqual(repo.listChanges(s, { objectId: o.id }).map((c) => [c.kind, c.reason]), [['purged', 'یک مورد حذف دائمی شد']], 'only a record that says nothing about the content');
@@ -263,7 +272,7 @@ test('permanent delete reaches the THOUGHT tables: the thoughts she picks (text,
   const impact = purgeImpact(repo, s, o.id);
   assert.deepEqual(impact.copies.thoughts.map((t) => t.id), [said.id], 'only the thought that says the words is a «copy» — found by its text, and by its earlier wording');
   assert.deepEqual(impact.pointers, { thoughtsAbout: 2, thoughtsConverted: 1 });
-  assert.ok(!JSON.stringify(impact).includes('6037'), 'the impact never repeats the text');
+  assert.doesNotMatch(JSON.stringify(impact), CARD_PART, 'the impact never repeats the text');
 
   const r = purgeObject(repo, s, o.id, { notes: [note.id], thoughts: [said.id] });
   assert.equal(r.scrubbed.thoughts, 1);
