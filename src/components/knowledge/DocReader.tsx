@@ -12,6 +12,12 @@ import { SectionScrubber, useReadingPosition } from './readingPosition';
 
 interface DocReaderProps {
   markdown: string;
+  /** the same document as it is read on the page, when that is more than its text (sections waiting to be filled) */
+  page?: string;
+  /** a step at the end of a heading's line, by its anchor id */
+  headingEnd?: (id: string) => React.ReactNode;
+  /** nothing is written yet: there is no text to look at, copy or download, so those controls are not there */
+  unwritten?: boolean;
   /** file name (without extension) used by «دانلود» */
   fileName: string;
   /** shown when there is nothing to read */
@@ -32,7 +38,7 @@ const sameId = (id: string) => id;
 const indent = (level: number) => (level <= 1 ? '' : level === 2 ? 'ps-inset-md' : level === 3 ? 'ps-inset-xl' : 'ps-inset-2xl');
 
 /** A Markdown document the way people want to read it: typeset by default, raw source one click away, copy and download. With an outline: where you are, and a stable link to every section. */
-export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty, outline, header, refs, whole, notice }) => {
+export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd, unwritten, fileName, empty, outline, header, refs, whole, notice }) => {
   const toast = useToast();
   const [view, setView] = useState<'read' | 'source'>('read');
   const items = useMemo(() => outline ?? [], [outline]);
@@ -99,7 +105,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
 
   const doc = markdown.trim().length === 0 ? (empty ?? null) : view === 'read' ? (
     <article id="doc-body" className="w-full min-w-space-0 max-w-reading" aria-label="سند">
-      <Markdown variant="document" anchors={items.map(({ id, text }) => ({ id, text }))}>{markdown}</Markdown>
+      <Markdown variant="document" anchors={items.map(({ id, text }) => ({ id, text }))} headingEnd={headingEnd}>{page ?? markdown}</Markdown>
     </article>
   ) : (
     // the source of a Persian document: every line takes its own direction (plaintext bidi), so «#» and «>» stay at the start of a
@@ -111,7 +117,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
   return (
     <div className={`mx-auto flex w-full flex-col gap-stack-md ${items.length ? '' : 'max-w-reading'}`}>
       {header}
-      <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+      {!unwritten && <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <SegmentedControl
           label="شیوهٔ نمایش سند"
           value={view}
@@ -139,7 +145,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, fileName, empty,
             ]}
           />
         </div>
-      </div>
+      </div>}
       {notice}
       {withOutline && (
         <div data-sticky="secondary" className="doc-bar flex items-center gap-inline-sm lg:hidden">

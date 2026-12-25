@@ -22,6 +22,7 @@ import type { ReadyScope } from '../shared';
 import { useAiStatus } from '../../services/aiStatus';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
+import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 const ContextTableView = lazyNamed(() => import('../../components/knowledge/ContextTableView'), 'ContextTableView', { warm: true });
 const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorkspace'), 'DocWorkspace', { warm: true });
 const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 'FilesPanel');
@@ -78,8 +79,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
                   { divider: true },
                   { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: () => setArchiveOpen(true) },
                 ];
-  // «سند» and «جدول» with nothing in them are the same empty place
-  const basisEmpty = <EmptyState figure="basis" title="چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را با «به مبنا» بیاور." />;
+  const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;
   return (
         <div className="space-y-stack-lg">
           {/* the page frame every page shares (decisions §۵۳ ۹; only «نمای کلی», a canvas, takes the whole main area); the four views are one choice, all visible (patterns.md «نماها»);
@@ -122,6 +122,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
                 reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
                 empty={basisEmpty}
+                onAddToNode={(nodeId) => openContext(null, nodeId)}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
                 onShowAll={() => goFocus(null)}

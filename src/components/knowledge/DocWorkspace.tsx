@@ -22,7 +22,10 @@ interface Props {
   /** the one «قدیمی» (decisionGraph.needsReview): each meta line says it as the tree does */
   reviews?: { has: (id: string) => boolean };
   fileName: string;
+  /** one section and nothing in it: there is no shape to show, so the place's own empty state */
   empty?: React.ReactNode;
+  /** a section with nothing in it is filled where it stands in the document */
+  onAddToNode: (nodeId: string) => void;
   /** suggestions wait in the thinking space: the reader says how many and opens them there */
   onOpenSuggestions?: () => void;
   /** the section she was in («رفتن به بخش» in «ساختار»): the document opens on its tab, at its heading — a view changes how, not where */
@@ -38,14 +41,15 @@ interface Props {
  * the user: cognitive load), so the document follows that one control. The Markdown stays linear — «با ارجاع‌ها» only adds flat
  * «وابسته به» / «برگرفته از» lines.
  */
-export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, reviews, fileName, empty, onOpenSuggestions, focusNodeId, onShowAll }) => {
+export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, reviews, fileName, empty, onAddToNode, onOpenSuggestions, focusNodeId, onShowAll }) => {
   const scoped = React.useRef(!!focusNodeId); scoped.current = !!focusNodeId;
   const showAll = React.useRef(onShowAll); showAll.current = onShowAll;
   const focus = focusNodeId ? nodes.find((n) => n.id === focusNodeId) : undefined;
   const tab: DocTab = focus ? { id: focus.id, nodeId: focus.id, label: focus.label } : { id: WHOLE_TAB_ID, nodeId: '', label: fileName, whole: true };
   const [refs, setRefs] = useState(readRefs);
-  const doc = useMemo(
-    () => contextDoc({ nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals, reviews }),
+  // the page (every section, the empty ones to be filled) and its text (only what is written): two readings of one tree
+  const { page, text } = useMemo(
+    () => { const input = { nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals, reviews }; return { page: contextDoc({ ...input, blanks: true }), text: contextDoc(input) }; },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [tab.id, nodes, objects, refs, relationships, approvals, reviews, fileName],
   );
@@ -59,12 +63,16 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
     return () => window.removeEventListener('hashchange', go);
   }, []);
   const pending = pendingInTab(tab, nodes, objects);
-  if (!objects.length) return <>{empty}</>;
+  const blanks = useMemo(() => new Map(page.outline.filter((i) => i.blank).map((i) => [i.id, i])), [page]);
+  if (!text.written && !pending && nodes.length <= 1) return <>{empty}</>;
 
   return (
     <DocReader
-      markdown={doc.markdown}
-      outline={doc.outline}
+      markdown={text.markdown}
+      page={page.markdown}
+      outline={page.outline}
+      unwritten={!text.written}
+      headingEnd={(id) => { const s = blanks.get(id); return s && <Button size="sm" variant="ghost" iconStart="Plus" className="shrink-0" aria-label={`افزودن به مبنا در ${s.text}`} onClick={() => onAddToNode(s.refId)}>افزودن</Button>; }}
       fileName={tab.whole ? fileName : `${fileName} - ${tab.label}`}
       whole={whole && { markdown: whole, fileName }}
       notice={pending > 0 ? (

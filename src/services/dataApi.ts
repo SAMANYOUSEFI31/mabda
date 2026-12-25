@@ -127,6 +127,8 @@ export const ownerApi = {
   setDisabled: (id: string, disabled: boolean) => call<{ person: PersonInfo }>('POST', `/owner/people/${encodeURIComponent(id)}/disabled`, { disabled }),
   setGroup: (id: string, group: TesterGroup) => call<{ ok: true; id: string; group: TesterGroup }>('POST', `/owner/people/${encodeURIComponent(id)}/group`, { group }),
   errors: () => call<{ errors: ErrorReportInfo[] }>('GET', '/owner/errors'),
+  /** how many notes the old canvas editor cut, and how many of them are whole in a thought (server/cutNotes.ts) */
+  cutNotes: () => call<{ cut: number; inThoughts: number }>('GET', '/owner/cut-notes'),
   /** the whole database, every person's data (a download, not JSON) */
   backupUrl: '/api/owner/backup',
   /** the user-test record (server/activity.ts): measures computed from the raw events, and the raw events as a download */

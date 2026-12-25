@@ -916,6 +916,22 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE context_objects ADD COLUMN also_in TEXT');
     },
   },
+  {
+    version: 39,
+    name: 'note_earlier_texts: what a note said before the canvas editor cut it, found in a backup (decisions §۹۶). Additive (docs/architecture.md §۱۲): a new, empty table; a build before it ignores it',
+    up(db) {
+      db.exec(`
+        CREATE TABLE note_earlier_texts (
+          note_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, workspace_id TEXT NOT NULL,
+          content TEXT NOT NULL,
+          backup_day TEXT NOT NULL,    -- the day of the backup it was read from
+          proof TEXT NOT NULL,         -- whole | edge | lines (server/rescueCutNotes.ts)
+          created_at TEXT NOT NULL
+        );
+        CREATE INDEX idx_note_earlier_ws ON note_earlier_texts(workspace_id, user_id);
+      `);
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

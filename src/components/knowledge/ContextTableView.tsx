@@ -26,7 +26,7 @@ interface ContextTableViewProps {
   focusNodeId?: string | null;
   /** the one «قدیمی» (decisionGraph.needsReview): its status column, filter and card say what the tree and Home say */
   reviews?: { has: (id: string) => boolean };
-  /** nothing at all to list: the place's own empty state, not «با این فیلترها چیزی نیست» over filters nobody set */
+  /** nothing to list in the space, or in the section the page is limited to: the place's own empty state, not «با این فیلترها چیزی نیست» over filters nobody set */
   empty: React.ReactNode;
 }
 
@@ -82,7 +82,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
 
   const rows = filteredObjects as unknown as Array<Record<string, unknown> & ContextObject>;
 
-  if (!objects.length && !samples.length) return <>{empty}</>;
+  if (!filteredObjects.length && !search.trim() && !activeFilters) return <>{empty}</>;
 
   return (
     <section className="flex flex-col gap-stack-md">
