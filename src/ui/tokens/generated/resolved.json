@@ -3264,21 +3264,11 @@
    "dark": "1400ms"
   },
   {
-   "token": "duration.beat",
-   "css": "--duration-beat",
-   "level": "semantic",
-   "type": "duration",
-   "description": "one beat of a living figure (figures.md): every part of a scene starts on a beat; a whole scene ends within 5 s (WCAG 2.2.2)",
-   "alias": null,
-   "light": "200ms",
-   "dark": "200ms"
-  },
-  {
    "token": "duration.write",
    "css": "--duration-write",
    "level": "semantic",
    "type": "duration",
-   "description": "the reed pen writing one full-width stroke of a living figure; a shorter stroke takes its share, so the hand keeps one speed",
+   "description": "a hand writing 240 units of a living figure (figures.md; 100 units = figure-size); every piece takes its own share, so the hand keeps one speed, and a whole word ends within 5 s (WCAG 2.2.2)",
    "alias": null,
    "light": "1000ms",
    "dark": "1000ms"
@@ -4334,24 +4324,14 @@
    "dark": "28px"
   },
   {
-   "token": "figure-size.sm",
-   "css": "--figure-size-sm",
+   "token": "figure-size",
+   "css": "--figure-size",
    "level": "semantic",
    "type": "dimension",
-   "description": null,
+   "description": "letter size of a living figure (figures.md), one at every width: the word stands in the room of the «جای خالی» dot and the space above it, so it pushes nothing down",
    "alias": null,
-   "light": "64px",
-   "dark": "64px"
-  },
-  {
-   "token": "figure-size.lg",
-   "css": "--figure-size-lg",
-   "level": "semantic",
-   "type": "dimension",
-   "description": null,
-   "alias": null,
-   "light": "144px",
-   "dark": "144px"
+   "light": "40px",
+   "dark": "40px"
   },
   {
    "token": "effect.bar-blur",

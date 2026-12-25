@@ -1139,15 +1139,8 @@
         "unit": "ms"
       }
     },
-    "beat": {
-      "$description": "one beat of a living figure (figures.md): every part of a scene starts on a beat; a whole scene ends within 5 s (WCAG 2.2.2)",
-      "$value": {
-        "value": 200,
-        "unit": "ms"
-      }
-    },
     "write": {
-      "$description": "the reed pen writing one full-width stroke of a living figure; a shorter stroke takes its share, so the hand keeps one speed",
+      "$description": "a hand writing 240 units of a living figure (figures.md; 100 units = figure-size); every piece takes its own share, so the hand keeps one speed, and a whole word ends within 5 s (WCAG 2.2.2)",
       "$value": {
         "value": 1000,
         "unit": "ms"
@@ -1529,18 +1522,10 @@
   },
   "figure-size": {
     "$type": "dimension",
-    "$description": "height of a living figure (figures.md); its width is 2.5 × this. sm stands where the «جای خالی» dot stood, so it pushes nothing down; lg stands in the margin beside the text",
-    "sm": {
-      "$value": {
-        "value": 64,
-        "unit": "px"
-      }
-    },
-    "lg": {
-      "$value": {
-        "value": 144,
-        "unit": "px"
-      }
+    "$description": "letter size of a living figure (figures.md), one at every width: the word stands in the room of the «جای خالی» dot and the space above it, so it pushes nothing down",
+    "$value": {
+      "value": 40,
+      "unit": "px"
     }
   },
   "effect": {

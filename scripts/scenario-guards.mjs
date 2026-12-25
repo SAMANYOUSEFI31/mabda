@@ -973,8 +973,8 @@ try {
       // the same words with the plain dot, laid out beside it: the title may not sit lower with the figure
       const [withFigure, plain] = await fig.evaluate((f) => {
         const e = f.closest('.mb-empty'), top = () => e.querySelector('.mb-empty__title').getBoundingClientRect().top - e.getBoundingClientRect().top;
-        const a = top(); const dot = document.createElement('i'); dot.className = 'mb-nuqta mb-nuqta--xl mb-empty__dot'; f.style.display = 'none'; e.classList.remove('mb-empty--figure'); f.before(dot);
-        const b = top(); dot.remove(); f.style.display = ''; e.classList.add('mb-empty--figure'); return [a, b];
+        const a = top(); const dot = document.createElement('i'); dot.className = 'mb-nuqta mb-nuqta--xl mb-empty__dot'; f.style.display = 'none'; f.before(dot);
+        const b = top(); dot.remove(); f.style.display = ''; return [a, b];
       });
       assert.ok(withFigure <= plain + 1, `title at ${withFigure}, ${plain} without the figure`);
       const running = () => fig.evaluate((f) => f.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);

@@ -230,33 +230,23 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-empty__title{margin:0;color:var(--text-default)}
 .mb-empty__desc{margin:0;color:var(--text-subtle);max-inline-size:var(--overlay-width-sm)}
 .mb-empty__action{margin-block-start:var(--stack-xs)}
-/* «طرح زنده» in an empty main place (figures.md): it stands in the dot's place and takes its room from the space above, so the title
- * and the main button stay where they were; where the page has a margin, it stands there, larger, beside the words */
-.mb-empty__figure{margin-block-start:calc(var(--nuqta-size-xl) - var(--figure-size-sm) + var(--stack-xs))}
-@container mb-frame (min-width: 54rem){
-  .mb-empty--figure{display:grid;grid-template-columns:minmax(0,var(--overlay-width-md)) auto;justify-content:start;column-gap:var(--space-10);grid-auto-rows:max-content}
-  .mb-empty--figure > *{grid-column:1}
-  .mb-empty--figure > .mb-empty__figure{grid-column:2;grid-row:1 / span 4;block-size:var(--figure-size-lg);margin-block-start:0}
-}
+/* «طرح زنده» in an empty main place (figures.md), at every width: over the title, on the words' own edge, in the dot's room and the
+ * space above it, so the title and the main button stay where they were */
+.mb-empty__figure{margin-block:calc(var(--nuqta-size-xl) + var(--stack-xs) - var(--stack-sm) - var(--h) * var(--figure-size) / 100) var(--stack-sm)}
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------
- * The resting frame is the plain CSS; a part only ever moves INTO it. Each part starts on a beat (--at) and moves for one of the
- * motion tokens; a scene holds still while the page under a dialog or the walk is inert. */
-.mb-figure{display:block;flex:none;block-size:var(--figure-size-sm);aspect-ratio:5 / 2;overflow:visible;color:var(--nuqta-pending)}
-.mb-figure :is(.mb-figure__ink,.mb-figure__dark){fill:currentColor}
-.mb-figure :is(.mb-figure__dark,.is-sure,.mb-figure__come){color:var(--nuqta-truth)}
-.mb-figure__paper{fill:none;stroke:var(--border-default-hover);stroke-width:var(--border-width-thin);vector-effect:non-scaling-stroke}
-.mb-figure__way{fill:none;stroke:white;stroke-dasharray:1 1}
-.mb-figure :is(.mb-figure__dot,.mb-figure__come){transform-box:view-box;transform-origin:6px 6px}
-.mb-figure:not([data-play=rest]) :is(.mb-figure__way,.mb-figure__dot,.mb-figure__come,.mb-figure__dark){
-  animation:mb-fade var(--duration-slow) var(--ease-standard) calc(var(--at) * var(--duration-beat)) backwards paused}
-.mb-figure:not([data-play=rest]) .mb-figure__way{animation-name:mb-fig-write;animation-timing-function:var(--ease-linear);animation-duration:calc(var(--duration-write) * var(--share))}
-.mb-figure:not([data-play=rest]) .mb-figure__dot{animation-name:mb-settle;animation-timing-function:var(--ease-settle)}
-.mb-figure:not([data-play=rest]) .mb-figure__come{animation-name:mb-fig-come;animation-duration:calc(3 * var(--duration-beat))}
-.mb-figure[data-play=run] :is(.mb-figure__way,.mb-figure__dot,.mb-figure__come,.mb-figure__dark){animation-play-state:running}
-[inert] .mb-figure :is(.mb-figure__way,.mb-figure__dot,.mb-figure__come,.mb-figure__dark){animation-play-state:paused}
-@keyframes mb-fig-write{from{stroke-dashoffset:var(--motion-amp)}}
-@keyframes mb-fig-come{from{opacity:0;translate:calc(var(--x) * var(--motion-amp)) calc(var(--y) * var(--motion-amp))}1%{opacity:1}} /* it leaves the dot it copies, so it is unseen until it goes */
+ * The resting frame is the plain CSS; a part only ever moves INTO it. --at and --share are in units of --duration-write; a word holds
+ * still while the page under a dialog or the walk is inert. */
+.mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--figure-size) / 100);block-size:calc(var(--h) * var(--figure-size) / 100);overflow:visible;color:var(--nuqta-pending)}
+.mb-figure[data-state=truth]{color:var(--nuqta-truth)}
+.mb-figure__ink{fill:currentColor}
+.mb-figure__way{fill:none;stroke:white;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}
+.mb-figure__dot{transform-box:view-box;transform-origin:6px 6px}
+.mb-figure:not([data-play=rest]) .mb-figure__way{animation:mb-fig-write calc(var(--duration-write) * var(--share)) var(--ease-linear) calc(var(--at) * var(--duration-write)) backwards paused}
+.mb-figure:not([data-play=rest]) .mb-figure__dot{animation:mb-settle var(--duration-slow) var(--ease-settle) calc(var(--at) * var(--duration-write)) backwards paused}
+.mb-figure[data-play=run] :is(.mb-figure__way,.mb-figure__dot){animation-play-state:running}
+[inert] .mb-figure :is(.mb-figure__way,.mb-figure__dot){animation-play-state:paused}
+@keyframes mb-fig-write{from{stroke-dashoffset:var(--motion-amp);stroke-opacity:0}1%{stroke-opacity:1}} /* a round cap shows before the pen has moved */
 
 /* ---------- Table ---------- */
 .mb-table-wrap{inline-size:100%;overflow-x:auto;border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);background:var(--card-surface)}
