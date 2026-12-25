@@ -913,6 +913,33 @@ try {
       // not only the text: another kind chosen and not saved is asked about too
       await edit(); await page.locator('#context-detail-form').getByRole('radio', { name: 'اصل', exact: true }).click();
       await around(b); await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('an unsaved change of kind was not asked about'); });
+      await page.getByRole('button', { name: 'دور ریختن' }).click(); await shows(b, 'after the change of kind');
+      // a button that acts at once and closes the form asks too: «بایگانی» does not take unsaved writing with it
+      await edit(); await field.fill('متن نیمه‌کاره');
+      await page.getByRole('dialog').getByRole('button', { name: /بیشتر|کارهای دیگر/ }).last().click(); await page.getByRole('menuitem', { name: 'بایگانی' }).click();
+      await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('«بایگانی» closed the form over unsaved text'); });
+      await page.getByRole('button', { name: 'ادامهٔ ویرایش' }).click(); assert.equal(await field.inputValue(), 'متن نیمه‌کاره');
+      await asked.waitFor({ state: 'detached' });
+      // «بستن» on «اطراف این مورد» leaves the same form: it asks too
+      await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByRole('dialog').getByRole('button', { name: 'بستن', exact: true }).last().click();
+      await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('«بستن» on «اطراف این مورد» dropped the unsaved text'); });
+    } finally { await ctx.close(); }
+  });
+
+  step('§۹۴ · an item says what else she keeps under the same title, on its own page');
+  await guard('the other item under the same title is named on the page and opens from there', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /زندگی من/ }).first().click();
+      await page.getByText('خانه: زندگی من').waitFor(); await settled(page);
+      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('اجارهٔ ماهانه');
+      await page.getByRole('option', { name: /اجارهٔ ماهانه/ }).first().click();
+      const link = page.getByTestId('same-title').getByRole('button');
+      const first = await page.locator('#context-content').inputValue(), other = (await link.innerText()).trim();
+      assert.notEqual(other, first.trim());
+      await link.click();
+      await page.waitForFunction((t) => document.querySelector('#context-content')?.value.trim() === t, other, { timeout: 3000 });
+      assert.equal((await link.innerText()).trim(), first.trim(), 'it names the one she came from');
     } finally { await ctx.close(); }
   });
 
