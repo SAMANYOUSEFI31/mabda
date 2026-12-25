@@ -291,3 +291,12 @@ test('«است / نیست»: a red line\'s copula denied, said in the same place
     assert.equal(detectContradictions([o('a', 'x', a, 'Constraint'), o('b', 'x', b)]).length, 0, `${a} | ${b}`);
   }
 });
+
+test('a gap claims only what the engine checked: no item of that name; a «قدیمی» one is not told a reason it may not have (§۹۲)', () => {
+  const spec = WORKSTREAM_SPECS[0]; const item = spec.requiredContext[0];
+  const gapOf = (objs: ContextObject[]) => calculateReadinessAndGaps(spec, objs).gaps.find((g) => g.key === item.key)!;
+  assert.doesNotMatch(gapOf([]).question!, /ثبت نشده/, 'it may be written under another name');
+  assert.ok(gapOf([]).question!.includes(`به نام «${item.label}»`));
+  const marked = { id: 'x', workspaceId: 'w', type: 'Fact', status: 'Needs Review', provenance: 'User Input', title: item.label, content: 'متن', nodeId: item.nodeId, slotKey: item.key, version: 1, createdAt: '', updatedAt: '' } as ContextObject;
+  assert.doesNotMatch(gapOf([marked]).question!, /عوض شده/);
+});

@@ -70,7 +70,7 @@ test('context pack: Confirmed as fact, Proposed labelled unconfirmed, Archived/S
   const pack = buildContextPack({ packId: 'pack_1', workspaceName: 'استودیو', nodes: DEFAULT_TREE_NODES, objects: objs, spec, deliverable: spec.deliverables[0] });
   const md = pack.markdown;
   assert.match(md, PACK_MARKER_RE);
-  assert.match(md, /## واقعیت‌های تأییدشده \(Confirmed\)[\s\S]*مخاطب اصلی/);
+  assert.match(md, /## مبنای من \(تأییدشده\)[\s\S]*مخاطب اصلی/);
   assert.match(md, /## پیشنهادی — تأییدنشده \(واقعیت نیست\)[\s\S]*پیشنهاد ستون/);
   assert.ok(!md.includes('بایگانی') && !md.includes('جایگزین‌شده'));
   assert.match(md, /خط قرمزها[\s\S]*بدون تخفیف: تخفیف نداریم/, 'Confirmed Constraints become guardrails automatically');
@@ -106,7 +106,7 @@ test('an assumption is never a fact: even Confirmed it sits in its own section w
   ];
   const pack = buildContextPack({ packId: 'p1', workspaceName: 'فضا', nodes, objects, now: new Date('2026-06-01T00:00:00Z') });
   const md = pack.markdown;
-  const confirmedBlock = md.slice(md.indexOf('## واقعیت‌های تأییدشده'), md.indexOf('## فرض‌های فعال'));
+  const confirmedBlock = md.slice(md.indexOf('## مبنای من'), md.indexOf('## فرض‌های فعال'));
   assert.ok(confirmedBlock.includes('واقعیت قطعی') && !confirmedBlock.includes('فرض پیام‌رسان') && !confirmedBlock.includes('فرض تمدید'), 'assumptions are not in the confirmed block');
   assert.match(md, /## فرض‌های فعال، تأییدنشده \(واقعیت نیست\)\nاین‌ها فرض‌اند، نه واقعیت[\s\S]*فرض پیام‌رسان[\s\S]*فرض تمدید/);
   assert.match(md, /## گزینه‌های بررسی‌شده و ردشده\n[\s\S]*«اشتراک سالانه» \(در تصمیم «قیمت اشتراک»\): نقدینگی مشتری کم است/);
@@ -123,14 +123,14 @@ test('CORE-08: a red line in the pack text is also in its trace, even when a fac
   assert.deepEqual(pack.refs.map((r) => r.id).sort(), ['f', 'rl']);
 });
 
-test('«قدیمی» is the one definition: a stale truth leaves «واقعیت‌های تأییدشده» and comes only with the «قدیمی‌ها» switch, marked', () => {
+test('«قدیمی» is the one definition: a stale truth leaves «مبنای من» and comes only with the «قدیمی‌ها» switch, marked', () => {
   const objs = [o('a', { nodeId: 'business' }), o('b', { nodeId: 'business' }), o('m', { nodeId: 'business', status: 'Needs Review' })];
   const reviews = new Set(['b']);
   const without = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects: objs, reviews, statuses: ['Proposed'] });
   assert.ok(without.markdown.includes('`a@v2`') && without.markdown.includes('`m@v2`'), 'a truth, and a mark that was accepted');
   assert.ok(!without.markdown.includes('`b@v2`'), 'the stale one is not sent as fact');
   const withStale = buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects: objs, reviews, statuses: ['Proposed', 'Needs Review'] });
-  const confirmedPart = withStale.markdown.slice(withStale.markdown.indexOf('## واقعیت‌های تأییدشده'), withStale.markdown.indexOf('## پیشنهادی'));
+  const confirmedPart = withStale.markdown.slice(withStale.markdown.indexOf('## مبنای من'), withStale.markdown.indexOf('## پیشنهادی'));
   assert.ok(!confirmedPart.includes('`b@v2`') && withStale.markdown.includes('`b@v2`'), 'it comes in the unconfirmed part');
   assert.equal(withStale.explain.items.find((i) => i.id === 'b')?.note, 'قدیمی');
 });

@@ -49,7 +49,7 @@ try {
   await page.getByText(/[0-9۰-۹٬]+ واژه/).first().waitFor();
   const pack = await page.getByLabel('پیش‌نمایش بسته (فقط‌خواندنی)').inputValue();
   assert.match(pack, /<!-- mabda-pack:/);
-  assert.match(pack, /## واقعیت‌های تأییدشده \(Confirmed\)/);
+  assert.match(pack, /## مبنای من \(تأییدشده\)/);
   assert.match(pack, /## Asset: عنوان خروجی/);
   assert.match(pack, /معیارهای پذیرش/);
   await shot('1-pack');

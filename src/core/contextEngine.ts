@@ -152,9 +152,11 @@ export function calculateReadinessAndGaps(
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
+        // claims what was checked and no more: no item has this name or was linked to it. One she wrote under another name is
+        // hers to point at («دارمش»), never guessed from the words (§۷۱, §۹۲)
         // the description is a phrase written for the section (a noun phrase or a question), never glued into a sentence of its own:
         // «… حساسیت داری و واکنشش چیست را می‌نویسی؟» was not Persian
-        question: req.description?.trim() ? `هنوز «${req.label}» ثبت نشده است (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز «${req.label}» ثبت نشده است.`,
+        question: req.description?.trim() ? `هنوز موردی به نام «${req.label}» نداری (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز موردی به نام «${req.label}» نداری.`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
@@ -167,7 +169,7 @@ export function calculateReadinessAndGaps(
         nodeId: req.nodeId,
         status: 'ambiguous',
         // «قدیمی» is not «مبهم»: something it rests on changed (or she marked it), so the question is whether it still holds
-        question: stale ? `«${found.title}» قدیمی است: چیزی که به آن تکیه دارد عوض شده. هنوز درست است؟` : `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : '.'} می‌خواهی دقیق‌ترش کنی؟`,
+        question: stale ? `«${found.title}» قدیمی است. هنوز درست است؟` : `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : '.'} می‌خواهی دقیق‌ترش کنی؟`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });

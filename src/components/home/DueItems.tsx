@@ -8,7 +8,7 @@ import type { ContextObject, ExpectationVerdict, Thought } from '../../types';
 import { AssumptionActions } from '../thinking/AssumptionActions';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import type { ExpectationRow } from '../../core/metrics';
-import { suggestVerdict } from '../../core/metrics';
+import { asksVerdict, suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
 import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
@@ -23,7 +23,7 @@ interface Props {
   onOutcome: (id: string, text: string, verdict?: ExpectationVerdict, asObservation?: boolean) => Promise<void | boolean>;
   /** «هنوز زود است»: not judged yet; the decision is looked at again later (its review date moves). Not a verdict */
   onTooEarly?: (id: string) => Promise<void | boolean>;
-  /** expectation of a metric, read against the numbers (decisions that carry one get the three-button verdict) */
+  /** expectation of a metric, read against the numbers (a decision that carries one, in words or a number, gets the three-button verdict: asksVerdict) */
   expectations?: ExpectationRow[];
   /** the group's own heading; off where a dialog's title already says it */
   heading?: boolean;
@@ -61,6 +61,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
           {decisions.map((o) => {
             const ex = expectations.find((e) => e.decision.id === o.id);
             const suggested = ex ? suggestVerdict(ex.reading) : null;
+            const judged = asksVerdict(o);
             const m = ex?.metric;
             const due = o.record?.reviewOn ?? o.record?.metricExpectation?.by;
             const note = text[o.id] ?? '';
@@ -77,9 +78,9 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                     <p className="body-sm text-text-subtle">{afterSentence({ decision: o.title, before: ex.reading.before ? formatNumber(ex.reading.before.value, 2) : undefined, after: ex.reading.after ? formatNumber(ex.reading.after.value, 2) : undefined, unit: m.unit })}</p>
                   </>
                 )}
-                <Textarea label={ex ? `${MX.verdictQuestion} (یادداشت اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
+                <Textarea label={judged ? `${MX.verdictQuestion} (یادداشت اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
                 {note.trim() && <Checkbox label="این نتیجه به‌عنوان مشاهده هم ثبت شود" checked={keep[o.id] === true} onChange={(e) => setKeep((k) => ({ ...k, [o.id]: e.target.checked }))} />}
-                {ex ? (
+                {judged ? (
                   <div className="flex flex-wrap gap-inline-xs" role="group" aria-label={MX.verdictQuestion}>
                     {(['met', 'partial', 'missed'] as const).map((v) => (
                       <Button key={v} size="sm" variant="secondary" loading={busy === `o${o.id}${v}`} onClick={() => run(`o${o.id}${v}`, async () => { await onOutcome(o.id, note.trim(), v, !!note.trim() && keep[o.id] === true); setText((tt) => ({ ...tt, [o.id]: '' })); })}>{VERDICT_FA[v]}</Button>

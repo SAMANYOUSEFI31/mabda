@@ -9,6 +9,7 @@
  */
 
 import type { ContextObject, GapItem } from '../types';
+import type { ReviewNeed } from './decisionGraph';
 import { formatNumber } from '../ui/format';
 
 export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
@@ -61,8 +62,17 @@ export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
 export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
-/** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶) */
-export const WAITING_GROUP_WHY: Record<WaitingGroup, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', reviews: 'چیزی که به آن تکیه دارند عوض شده.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.' };
+/** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
+ *  is made from the items it stands over (waitingGroupWhy) */
+const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.' };
+/** an item is «قدیمی» because something under it changed or because it was marked by hand; the line says only what is true of these (§۹۲) */
+export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>): string {
+  if (group !== 'reviews') return WAITING_GROUP_WHY[group];
+  const all = [...reviews];
+  const changed = all.some((r) => r.changedDependencies.length > 0);
+  if (changed && all.every((r) => r.changedDependencies.length > 0)) return 'چیزی که به آن تکیه دارند عوض شده.';
+  return changed ? 'چیزی زیرشان عوض شده یا علامت خورده‌اند.' : 'برای نگاه دوباره علامت خورده‌اند.';
+}
 /** the group open when she arrives (decisions §۸۶): none, unless she was sent to one that has anything */
 export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
   return asked && counts[asked] > 0 ? asked : undefined;

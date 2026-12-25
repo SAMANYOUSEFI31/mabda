@@ -877,7 +877,7 @@ test('showcase workspace: one click builds it; a second reset gives exactly the 
     // an assumption is never a fact for an AI: even Confirmed it is in its own section, with the rule
     assert.equal(pack.json.counts.assumptions, 2);
     const md: string = pack.json.markdown;
-    const confirmedBlock = md.slice(md.indexOf('## واقعیت‌های تأییدشده'), md.indexOf('## پیشنهادی'));
+    const confirmedBlock = md.slice(md.indexOf('## مبنای من'), md.indexOf('## پیشنهادی'));
     assert.ok(confirmedBlock.length > 100 && !confirmedBlock.includes('dm_assume_msg'));
     assert.match(md, /## فرض‌های فعال، تأییدنشده[\s\S]*dm_assume_msg[\s\S]*مشتری‌ها پیام‌رسان را از ایمیل بیشتر می‌خوانند/);
     assert.match(md, /«تخفیف ۱۵ درصد روی قیمت کارگاه» \(در تصمیم «قیمت کارگاه گروهی»\)/);

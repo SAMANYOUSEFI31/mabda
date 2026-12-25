@@ -15,6 +15,7 @@ import type { CanvasItem } from '../types/state';
 import { buildCanvasModel, CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from './canvasModel';
 import type { BoardColumns, BoardRows } from './canvasModel';
 import { isExpired, reachOf } from './effectiveContext';
+import { isProposal } from './contextStatus';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import { openThoughts } from './thinkingSpace';
 import { buildMapModel, EDGE_LABEL } from './mapModel';
@@ -106,9 +107,9 @@ export interface SceneOptions {
   tray?: boolean;
 }
 
-/** a relation with an end that is not approved yet (a suggestion, a thing that needs a look): a suggested relation, not truth */
+/** a relation with an end that is not approved yet (a suggestion): a suggested relation, not truth */
 export const isPendingRelation = (r: { sourceId: string; targetId: string }, byId: Map<string, Pick<ContextObject, 'status'>>): boolean => {
-  const bad = (id: string) => { const o = byId.get(id); return !!o && (o.status === 'Proposed' || o.status === 'Needs Review'); };
+  const bad = (id: string) => { const o = byId.get(id); return !!o && isProposal(o); };
   return bad(r.sourceId) || bad(r.targetId);
 };
 
@@ -119,7 +120,7 @@ import { buildLineageScene } from './lineage';
 export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneOptions = {}): Scene {
   const now = input.now ?? new Date();
   const byId = new Map(input.objects.map((o) => [o.id, o]));
-  const filterObjects = (list: ContextObject[]) => (opts.onlyReview ? list.filter((o) => input.reviewIds.has(o.id) || o.status === 'Needs Review') : list);
+  const filterObjects = (list: ContextObject[]) => (opts.onlyReview ? list.filter((o) => input.reviewIds.has(o.id)) : list);
 
   if (layout === 'lineage') return buildLineageScene({ objects: input.objects, relationships: input.relationships, reviewIds: input.reviewIds, now }, { centerId: opts.centerId ?? '', depth: opts.depth, showPending: opts.showPending });
   if (layout === 'overview') return buildOverviewScene(input, { showPending: opts.showPending, onlyReview: opts.onlyReview, only: opts.only, opened: opts.opened, rowOrder: opts.rowOrder, scopeNodeId: opts.scopeNodeId, rowsBy: opts.rowsBy });
@@ -132,10 +133,10 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
       if (note) items.push({ id: i.itemRef, kind: 'note', label: noteCardLabel(note.content), summary: extract(note.content, 400), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H, noteId: note.id, nodeId: note.nodeId });
     } else if (i.itemRef.startsWith('obj:')) {
       const o = byId.get(i.itemRef.slice(4));
-      if (o && (!opts.onlyReview || input.reviewIds.has(o.id) || o.status === 'Needs Review')) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now) });
+      if (o && (!opts.onlyReview || input.reviewIds.has(o.id))) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now) });
     }
   }
-  for (const it of items) if (it.objectId) { const o = byId.get(it.objectId); if (o && (o.status === 'Proposed' || o.status === 'Needs Review')) it.pending = true; }
+  for (const it of items) if (it.objectId) { const o = byId.get(it.objectId); if (o && isProposal(o)) it.pending = true; }
   const boxes: SceneBox[] = [];
   if (opts.tray) {
     // what has no place yet and is NOT truth yet: suggestions and notes holding an open thought (what the tray's own hint says), in

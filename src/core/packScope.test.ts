@@ -107,7 +107,7 @@ test('explain: skipped reasons are specific (sub-section, status, assumption, fa
 test('a suggestion / an assumption comes only when ticked, under their own label, and never as a fact (the same data feeds the explanation)', () => {
   const p = pack({ targetNodeIds: ['prod'], statuses: ['Proposed'], includeAssumptions: true });
   assert.ok(p.markdown.includes('p_one@v') && p.markdown.includes('a_one@v'));
-  const facts = p.markdown.slice(p.markdown.indexOf('## واقعیت‌های تأییدشده'), p.markdown.indexOf('## پیشنهادی'));
+  const facts = p.markdown.slice(p.markdown.indexOf('## مبنای من'), p.markdown.indexOf('## پیشنهادی'));
   assert.ok(!facts.includes('p_one@v') && !facts.includes('a_one@v'));
   const g = new Map(p.explain.items.map((i) => [i.id, i.group]));
   assert.equal(g.get('p_one'), 'unconfirmed');
