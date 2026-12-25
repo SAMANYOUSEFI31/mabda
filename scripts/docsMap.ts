@@ -47,7 +47,7 @@ export const CORE: CorePart[] = [
   { file: 'docs/current/rules.md' },
   { file: 'docs/current/design/design-principles.md' },
   { file: 'docs/current/engineering/engines.md' },
-  { file: 'docs/current/engineering/architecture.md', without: ['۱۱. نقشهٔ پوشه‌ها', 'بدهی آگاهانه', 'طبقه‌بندی اصلاحات'] },
+  { file: 'docs/current/engineering/architecture.md', without: ['۱۱. نقشهٔ پوشه‌ها', 'بدهی آگاهانه'] },
   { file: 'docs/decisions/README.md' },
   { file: 'docs/decisions/later.md', only: ['تصمیم باز', 'پارک‌شده', 'ردشده'] },
 ];

@@ -32,6 +32,31 @@ Node 22 و Bun لازم است: `bun install` و بعد `bun run dev`. بی هی
 
 CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` را روی هر PR اجرا می‌کند و تست‌ها را روی Postgres هم تکرار می‌کند. تست‌ها با `node:test` نوشته و با `tsx` اجرا می‌شوند.
 
+## کدام آزمون نگهبان چیست
+
+هر موتور در `src/core` و هر بخش سرور آزمون خودش را کنار خودش دارد (`نام.test.ts`). این جدول آزمون‌هایی است که **از جای دیگری قرمز می‌شوند**: چیزی را عوض کرده‌ای و آزمونی می‌شکند که نامش را نشنیده‌ای.
+
+| چه عوض شد | چه قرمز می‌شود | یعنی |
+| --- | --- | --- |
+| مسیر `/api` | `server/db/routes.manifest.test.ts` | فهرست و ترتیب مسیرها قرارداد است؛ `routes.manifest.json` را همراهش عوض کن |
+| هر دستور SQL | `server/db/userScope.test.ts` | بی شرط `user_id` است. برای درگاه پایگاه، آزمون‌ها را روی Postgres هم اجرا کن |
+| جدول یا ستون دارای متن کاربر | `server/db/purgeTrace.test.ts` · `server/db/workspaceBackup.test.ts` | حذف دائمی ردی می‌گذارد، یا پشتیبان فضا آن را برنمی‌گرداند |
+| نوع مورد یا فهرست بسته | `server/db/kindsCompat.test.ts` · `src/core/kinds.test.ts` | نسخهٔ قدیمی‌ترِ باز، نوع تازه را نمی‌شناسد |
+| حالت یک مورد (قدیمی، گذشته، پیشنهاد) | `src/core/oneState.test.ts` · `src/core/decisionPlace.test.ts` | دو جای برنامه دربارهٔ یک چیز دو حرف می‌زنند |
+| حدس یا هشدار | `src/core/heuristicPrecision.test.ts` · `bun run bench` | یک «غلط» هم رد است ([bench.md](bench.md)) |
+| متن یا نام دکمه | `src/ui/language.test.ts` · `src/ui/labelGrammar.test.ts` | واژهٔ ممنوع، یا فعل امری ([متن رابط](../design/system/content.md)) |
+| توکن، رنگ یا فاصله | `src/ui/tokens.test.ts` · `check:design` در build | خروجی ساخته‌شده کهنه است (`bun run tokens`)، یا کنتراست یا مقدار خام |
+| آیکن | `src/ui/iconMeaning.test.ts` | یک آیکن دو معنا گرفته |
+| پنجره یا متن تازه در رابط | `src/ui/clarityPrivacy.test.ts` · `src/core/activity.test.ts` | متن کاربر ممکن است به ضبط یا رویداد برسد |
+| چیدمان، فوکوس یا جریان یک صفحه | `bun run test:guards` | تصمیمی از دفتر عوض شده؛ پیام همان نگهبان می‌گوید کدام |
+| سند، یا نامی که سندها می‌گویند | `scripts/docs.test.ts` | پیوند، نام تابع، جدول، واژه یا سقف با کد نمی‌خواند |
+
+قرمز شدن یعنی «این قرارداد دارد عوض می‌شود»، نه «برگردان»: اگر عمدی است، اول دلیل و سندش، بعد آزمون.
+
+- **یک آزمون تنها:** `npx tsx --test src/core/kinds.test.ts`.
+- **نگهبان‌های مرورگر** Chromium می‌خواهند؛ اگر Playwright آن را پیدا نکرد، نشانی‌اش را در `CHROMIUM_PATH` بده. درگاه ۳۱۲۱ باید آزاد باشد.
+- **روی Postgres:** `MABDA_TEST_DATABASE_URL` ([deploy.md](../operations/deploy.md)، «محلی»).
+
 ## قاعده‌های کد
 
 1. رابط فارسی و راست‌به‌چپ است، و هر تغییرش در روشن و تیره دیده می‌شود (`useTheme`).

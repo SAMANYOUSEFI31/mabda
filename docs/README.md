@@ -32,7 +32,8 @@
 | جدول، ستون، نوع یا رابطهٔ داده | `engineering/data-model.md` و `engineering/architecture.md`. **پیش از کد:** آیا اصلاً نوع تازه است: `architecture.md` §۱۰؛ روش عوض کردن دادهٔ ذخیره‌شده: §۱۲ (نوع تازه: بند ۵ب) |
 | حدس، هشدار یا موتور | `engineering/engines.md` |
 | بایگانی و حذف | `product/removal.md` |
-| متغیر محیطی، پشتیبان یا استقرار | `operations/deploy.md` و `.env.example` |
+| متغیر محیطی یا استقرار | `operations/deploy.md` و `.env.example` |
+| پشتیبان و برگرداندن · درگاه پایگاه | `operations/backup-restore.md` · `operations/database-move.md` |
 | ورود، جدایی افراد، نگه‌داری داده، یا سرویس بیرونی تازه | `operations/security.md` |
 | مقصد یا کار اصلی تازه، یا چیزی که دیگر نیست | `product/product.md` |
 | دستور، دروازهٔ CI یا قاعدهٔ کد | `engineering/development.md` و همان بخش در `CLAUDE.md` |
@@ -79,6 +80,8 @@
 | [decisions-v3.1.md](archive/decisions-v3.1.md) | تصمیم‌های v3.1 | سابقه |
 | [ui-audit.md](archive/ui-audit.md) | راه‌های سنجیدهٔ رابط تا ۱۴۰۵/۰۹/۱۳؛ جایش را `decisions/` گرفت | سابقه |
 | [spine-history.md](archive/spine-history.md) | ممیزی‌ها و مرحله‌های قدیم `spine.md` (امروز `data-model.md`) | سابقه |
+| [architecture-history.md](archive/architecture-history.md) | پیشنهاد اولیهٔ معماری، تقسیم فایل‌های بزرگ و طبقه‌بندی یک ممیزی | سابقه |
+| [release-gate-1405-09-13.md](archive/release-gate-1405-09-13.md) | دروازهٔ انتشار پس از ممیزی آذر | سابقه |
 | [removal-audit.md](archive/removal-audit.md) | ممیزی حذف، پیش از ساخت | سابقه |
 | [audience-copy-list.md](archive/audience-copy-list.md) | متن‌هایی که از «کسب‌وکار» به شخصی و کاری رفتند | سابقه |
 | [case-study.md](archive/case-study.md) | فضای نمونهٔ قهوه و گام‌های بررسی‌اش، پیش از آذر | سابقه |

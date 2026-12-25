@@ -18,7 +18,7 @@
 | [overlays.md](overlays.md) | دیالوگ، برگه، منو، راهنما، پیام گذرا |
 | [components.md](components.md) | هر جزء: ساختار، گونه‌ها، حالت‌ها |
 | [patterns.md](patterns.md) | وضعیت دانش، متن و حاشیه، افزودن، حذف، خالی/بارگذاری/خطا، فرم |
-| [content.md](content.md) | لحن، واژه‌نامه، قاعده‌های نوشتن |
+| [content.md](content.md) | لحن، واژهٔ هر چیز در رابط، قاعده‌های نوشتن |
 | [accessibility.md](accessibility.md) | کف دسترس‌پذیری و آزمون‌ها |
 | [tokens.md](tokens.md) | معماری توکن و جدول کامل |
 

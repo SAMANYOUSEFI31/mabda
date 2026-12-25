@@ -1,5 +1,5 @@
 /**
- * People and sign-in (docs/current/operations/deploy.md → «ورود با لینک دعوت»).
+ * People and sign-in (docs/current/operations/deploy.md → «ورود با شماره و رمز»).
  *
  * Goal (principle): each tester sees only their own data, and nobody can reach anyone's data without their personal key.
  * Method (chosen here, not a rule): one personal invite link per person. The link carries a random 128-bit code; opening it
