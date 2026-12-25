@@ -143,12 +143,11 @@ async function startServer() {
   // A host (Render, Liara, Docker…) stops the old process with SIGTERM on every deploy and restart. Stop taking new
   // requests, let the ones in flight finish, then close the database (SQLite writes its WAL back; the Postgres worker
   // ends its connection). A request that hangs does not hold the deploy: after 10 s the process exits anyway.
-  let stopping = false;
   const shutdown = (signal: string) => {
     if (stopping) return;
     stopping = true;
     console.log(`[server] ${signal}: finishing open requests, then closing the database`);
-    stopping = true; stopBackups();
+    stopBackups();
     const done = (code: number) => { try { db.close(); } catch (e) { console.error('[db] close failed:', (e as Error).message); } process.exit(code); };
     setTimeout(() => { console.warn('[server] requests still open after 10 s; closing anyway'); done(1); }, 10_000).unref();
     server.close(() => done(0));
