@@ -31,6 +31,8 @@ import type { BatchProposal } from './KnowledgeBatchDialog';
 import { TRUTH_WORD, relabel, thoughtLabel, truthLabel } from '../../core/typedKind';
 import { suggestLinks } from '../../core/mentions';
 import { AroundPanel } from './AroundPanel';
+import { brokenRedLines, governingRedLines } from '../../core/governingRedLines';
+import { GoverningRedLines } from '../shared/GoverningRedLines';
 import { sameTitled } from '../../core/proposalContext';
 import { aroundOf } from '../../core/around';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
@@ -379,6 +381,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const conflictWith = object ? partners.get(object.id) : undefined;
   // the other live items under this title (§۹۴); one already named as a contradiction above is not named twice
   const namesakes = object && ['Confirmed', 'Needs Review', 'Proposed'].includes(object.status) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
+  // the red lines that apply where this will stand (§۹۵); one already said above as a contradiction is not explained twice
+  const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, new Date(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
+  const broken = useMemo(() => brokenRedLines({ type, title: title.trim() || guessTitle(body), content: body, nodeId }, redLines).filter((x) => !conflictWith?.some((c) => c.id === x.constraint.id)), [type, title, body, nodeId, redLines, conflictWith]);
   const shownState = object ? displayState(object, partners, { has: (id) => !!reviewNeed && id === object.id }) : 'truth';
   const knownFacets = useMemo(() => [...new Set(allObjects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [allObjects]);
 
@@ -674,6 +679,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         )}
         {/* adding: the place is the same field, with the same name, in every kind of «افزودن» (فکر · حقیقت · فایل) */}
         {!isEditing && <NodePickerField label="کجا برود؟" nodes={nodes} value={nodeId} onChange={(v) => { setNodeId(v); setNodePicked(true); }} onCreate={onCreateSection} />}
+        <GoverningRedLines lines={redLines} nodes={nodes} open={type === 'Decision'} broken={broken} />
         {/* not sure yet? that is a thought, not a truth: a clear way to «فکر», never an error (decisions §۵۸) */}
         {/* with the «فکر · حقیقت» switch on top, «فکر» is one tap away: the line is said only where the box is locked to «حقیقت»,
             or when she typed a thought's word («فرض: …») */}

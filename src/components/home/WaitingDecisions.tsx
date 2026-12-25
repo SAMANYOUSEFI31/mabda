@@ -137,7 +137,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     { id: 'contradictions', count: conflictGroups.length, render: (all) => p.renderContradictions?.(conflictsOf(all)) },
     { id: 'due', count: view.due.length, render: (all) => <ThinkingList items={firstOf(view.due, all)} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: (all) => firstOf(drafts, all).map(draftCard) },
-    { id: 'proposals', count: proposalsHere.length, render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
+    { id: 'proposals', count: proposalsHere.length, render: (all) => <ProposalInbox {...p.proposals} objects={firstOf(proposalsHere, all)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} /> },
     // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
     { id: 'reviews', count: reviews.length, render: (all) => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{firstOf(reviews, all).map(reviewCard)}</ul> },
   ];

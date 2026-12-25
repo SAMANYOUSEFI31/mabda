@@ -9,7 +9,10 @@ import React, { useRef, useState } from 'react';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
 import { SOURCE_FA } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import type { ContextObject, Contradiction, ObjectSource, TreeNode } from '../../types';
+import { governingRedLines } from '../../core/governingRedLines';
+import { placesOf } from '../../core/effectiveContext';
+import { GoverningRedLines } from '../shared/GoverningRedLines';
+import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, TreeNode } from '../../types';
 import { TextBody, Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 
@@ -44,10 +47,12 @@ interface Props {
   onTogether?: (id: string) => void;
   /** the space's unresolved contradictions (one list for the app): a proposal's provable ones are said on its card */
   conflicts?: Contradiction[];
+  /** the space's relations: a red line set aside for a section does not govern a proposal there */
+  relationships?: ContextRelationship[];
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, bare, context, conflicts, together, onTogether }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, bare, context, conflicts, relationships, together, onTogether }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -133,6 +138,8 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                   {proposalConflicts(o, conflicts ?? []).map(({ other, reason }) => (
                     <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
                   ))}
+                  {/* the red lines she approves this under, for her to judge (§۹۵); a red line itself is not measured by the others */}
+                  {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), context ?? objects, nodes, relationships ?? [], new Date())} nodes={nodes} />}
                   {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
                   {ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
