@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cutAt, openingBlocks, splitLines, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
+import { cutAt, cutBy, openingBlocks, outputLands, splitLines, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
 import type { ParsedBlock } from './answerParser';
 import type { BlockMapping } from './answerMapping';
 
@@ -80,6 +80,14 @@ test('the answer to her own request opens as ONE output, whole and in its order;
     const same = openingBlocks(parsed, { ...o, ...over });
     assert.deepEqual([same.blocks.map((b) => b.kind), same.parts], [['thought', 'question'], null], JSON.stringify(over));
   }
+});
+
+test('the review claims only what happened: a cut that was made, a tie to items that exist (§۹۸)', () => {
+  assert.equal(cutBy('structure', { whole: true, count: 1 }), null);
+  assert.equal(cutBy('structure', { whole: false, count: 1 }), null);
+  assert.deepEqual([cutBy('structure', { whole: false, count: 3 }), cutBy('headings', { whole: false, count: 1 }), cutBy('raw', { whole: false, count: 1 })], ['structure', 'headings', 'raw']);
+  assert.match(outputLands(2), /وصل می‌ماند/);
+  assert.doesNotMatch(outputLands(0), /وصل|بسته/);
 });
 
 test('splitting by hand loses no word: each line, or at the cursor; never an output, never an empty piece', () => {

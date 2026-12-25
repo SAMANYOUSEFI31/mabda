@@ -130,9 +130,13 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   // without a heading louder than the text it sits beside; the rows inside keep no lines of their own (decisions §۴۹)
   /** nothing is in «مبنا» yet but thoughts are: they are the page's subject (`first`), so the margin does not list them again */
   const firstThoughts = truthCount === 0 && openThoughtCount > 0;
-  const margin = (
+  const census = firstThoughts ? tally.filter((r) => r.count > 0 && r.state !== 'thought') : tally;
+  const hasMargin = census.length > 0 || (!firstThoughts && thoughts.length > 0) || (!sections.empty && recent.length > 0);
+  const margin = !hasMargin ? undefined : (
     <div className="mb-home-margin__blocks">
-      <div className="mb-home-margin__block"><StateTally rows={tally} /></div>
+      {/* while her thoughts lead the page, its first line already says how many there are and that «مبنا» is empty: the census keeps
+          only what that line does not say (an output), and is not drawn when nothing is left (§۹۸) */}
+      {census.length > 0 && <div className="mb-home-margin__block"><StateTally rows={census} /></div>}
       {!firstThoughts && thoughts.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین فکرها</p>
@@ -229,7 +233,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
     {/* narrow: the margin comes BEFORE the toggle, so the disclosure is the last thing on the page and what it opens starts right
         under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
         under content she had not asked for (decisions §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
-    {!beside && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
+    {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     {!beside && missing}
     {hasMore && toggle}
     {hasMore && more}

@@ -847,26 +847,69 @@ try {
     } finally { await ctx.close(); }
   });
   step('§۹۸ · her own things before the template\'s; a link\'s scope ends with its errand; an answer comes back as an output');
+  /** a new space with one thought in it, on its Home */
+  const freshSpace = async (page, name, thought) => {
+    await page.getByRole('button', { name: /^فضا: / }).first().click();
+    await page.getByRole('menuitem', { name: /فضای تازه/ }).first().click();
+    await page.getByLabel('نام فضا', { exact: true }).fill(name);
+    await page.getByRole('button', { name: 'افزودن فضا' }).click();
+    await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click();
+    await page.getByRole('dialog').getByLabel('چه چیزی به ذهنت رسید؟').fill(thought);
+    await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
+    await page.locator('#home-first').waitFor();
+  };
   await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, before any gap of the template', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
         await nav(page, 'مبنا');
-        await page.getByRole('button', { name: /^فضا: / }).first().click();
-        await page.getByRole('menuitem', { name: /فضای تازه/ }).first().click();
-        const name = `نگهبان ${width}`;
-        await page.getByLabel('نام فضا', { exact: true }).fill(name);
-        await page.getByRole('button', { name: 'افزودن فضا' }).click();
-        await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click();
-        await page.getByRole('dialog').getByLabel('چه چیزی به ذهنت رسید؟').fill('اجارهٔ خانه این ماه ۱۸ میلیون است');
-        await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
-        await page.locator('#home-first').waitFor();
+        await freshSpace(page, `نگهبان ${width}`, 'اجارهٔ خانه این ماه ۱۸ میلیون است');
         await page.locator('#home-missing').waitFor();
         const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y), missing: y(document.getElementById('home-missing')) }; });
         assert.equal(at.own.length, 1, 'her thought is on Home once, not again in the margin');
         assert.ok(at.first < at.own[0] && at.own[0] < at.missing, `[${width}] ${JSON.stringify(at)}`);
+        const main = await page.locator('main').innerText();
+        assert.deepEqual([/۰ مورد/.test(main), main.match(/۱ فکر باز/g)?.length], [false, 1], `[${width}] a zero, or one count said twice`);
       } finally { await ctx.close(); }
     }
+  });
+  await guard('§۹۸ the news of a copy is not left over the answer she is pasting; a request with no item behind it promises no tie', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      await freshSpace(page, 'نگهبان جواب', 'قرارداد را تمدید کنم یا نه');
+      await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => {} } }); });
+      await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+      await page.getByRole('dialog').getByRole('button', { name: 'کپی', exact: true }).click();
+      const news = page.locator('.mb-toast').filter({ hasText: 'کپی شد' });
+      await news.waitFor();
+      await page.waitForTimeout(1600); // she looks at it, then goes on
+      await page.getByRole('dialog').getByRole('button', { name: 'وارد کردن متن' }).click();
+      const box = page.getByRole('dialog').getByLabel('متن', { exact: true });
+      await box.waitFor();
+      await news.waitFor({ state: 'detached', timeout: 1500 }).catch(() => { throw new Error('the news of the copy is still over the paste'); });
+      await box.fill('یک سال تمدید کن.\n\nبازار تا تابستان روشن نیست.');
+      await page.getByRole('dialog').getByRole('button', { name: 'جدا کردن موردها' }).click();
+      await page.getByRole('dialog').getByLabel('چیست؟').first().waitFor();
+      assert.doesNotMatch(await page.getByRole('dialog').innerText(), /وصل می‌ماند|۰ مورد|بر اساس ساختار/);
+    } finally { await ctx.close(); }
+  });
+  await guard('§۹۸ a thought on its way to «مبنا» as an observation shows its day first; saving closes the thought, «واگرد» opens it again', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      await freshSpace(page, 'نگهبان مشاهده', 'دیروز دیدم در پارکینگ شکسته است');
+      await nav(page, 'فکر');
+      const act = page.getByRole('button', { name: 'به مبنا', exact: true });
+      await act.first().click();
+      await page.getByRole('menuitem', { name: 'مشاهده…' }).click();
+      const form = page.getByRole('dialog');
+      await form.getByText('کی؟', { exact: true }).waitFor();
+      assert.equal(await page.locator('#context-content').inputValue(), 'دیروز دیدم در پارکینگ شکسته است');
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).waitFor();
+      assert.equal(await act.count(), 0, 'the thought is closed');
+      await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
+      await act.first().waitFor();
+    } finally { await ctx.close(); }
   });
   await guard('§۹۸ Home opened on one section\'s waiting items is the whole space again after she leaves it', async () => {
     const { ctx, page } = await open(1280);

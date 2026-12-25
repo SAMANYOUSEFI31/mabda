@@ -149,7 +149,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   trigger={<Button size="sm" variant="secondary" iconStart="BookUp" loading={busy === it.key}>به مبنا</Button>}
                   items={promotionTypesForThought(it.kind).map((type) => ({
                     // her pick IS the confirmation (decisions §۶۴), so where it lands is said, not assumed: the thought's section
-                    label: `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
+                    label: type === 'Observation' ? 'مشاهده…' : `${kindWord(type)}${nodes ? ` در «${label(it.nodeId)}»` : ''}`,
                     icon: typeMeta(type).icon,
                     onSelect: () => void run(it, type),
                   }))}

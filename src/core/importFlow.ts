@@ -47,12 +47,22 @@ export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: strin
  * thoughts out of one text and lost its tie to the request. The parts stay at hand (`parts`) for an answer she does want cut.
  * Not so for a pasted text that answers no request, nor for a request made from her thoughts: that answer continues them.
  */
-export function openingBlocks(blocks: readonly ParsedBlock[], o: { method: string; bound: boolean; fromThoughts: boolean; text: string }): { blocks: ParsedBlock[]; parts: ParsedBlock[] | null } {
+export function openingBlocks(blocks: readonly ParsedBlock[], o: { method: string; bound: boolean; fromThoughts: boolean; text: string }): { blocks: ParsedBlock[]; parts: ParsedBlock[] | null; /** nothing was cut: it is one output, as written */ whole: boolean } {
   const norm = normalizeParsedBlocks([...blocks]);
-  if (!o.bound || o.fromThoughts || o.method === 'headings' || !norm.length) return { blocks: norm, parts: null };
+  if (!o.bound || o.fromThoughts || o.method === 'headings' || !norm.length) return { blocks: norm, parts: null, whole: false };
   const whole = mergeImportBlocks(blocks, o.text, blocks[0].method);
-  return { blocks: [{ ...whole, kind: 'asset', kindGuessed: false }], parts: norm.length > 1 ? norm : null };
+  return { blocks: [{ ...whole, kind: 'asset', kindGuessed: false }], parts: norm.length > 1 ? norm : null, whole: true };
 }
+
+/** «بر اساس …»: how the text was cut, said only when it was. One output kept whole, or a text that stayed one piece, was cut by nothing */
+export function cutBy<M extends string>(method: M, o: { whole: boolean; count: number }): M | null {
+  return o.whole || (o.count <= 1 && method !== 'headings' && method !== 'raw') ? null : method;
+}
+
+/** where an output from this answer goes, and what it will rest on: with no item behind the request there is nothing to tie it to */
+export const outputLands = (basis: number): string => (basis > 0
+  ? 'در تب «خروجی‌ها» ذخیره می‌شود و به موردهای این بسته وصل می‌ماند.'
+  : 'در تب «خروجی‌ها» ذخیره می‌شود؛ موردی از مبنا پشتش نیست.');
 
 const piece = (b: ParsedBlock, i: number, markdown: string, title?: string): ParsedBlock => ({ ...b, id: `${b.id}.${i}`, title: title ?? rawImportTitle(markdown), markdown });
 

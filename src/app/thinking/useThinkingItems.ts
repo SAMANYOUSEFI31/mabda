@@ -10,25 +10,28 @@ import { assumptionsDue, decisionsDue } from '../../core/assumptions';
 import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
+import { observationOfThought } from '../../core/noteDraft';
 import { thinkingSpace } from '../../core/thinkingSpace';
 import { thoughtItem } from '../../core/thinkingMarkers';
 import { useMemo } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
+import type { KnowledgeScope } from '../knowledge/useKnowledge';
 
 export type ThinkingItemsScope = ReturnType<typeof useThinkingItems>;
 
-export function useThinkingItems(p: AppCoreScope) {
-  const { attempt, data, nodes, patch, setAiRequest, toast, wid, workspaceContexts } = p;
+export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWentToTruth'>) {
+  const { attempt, data, nodes, openContext, patch, sayWentToTruth, setAiRequest, toast, wid, workspaceContexts } = p;
   // ── thinking items (derived from note lines; src/core/thinkingMarkers.ts) ──
   const thinking = useMemo(() => (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t), [data?.thoughts]);
   const handleConvertItem = async (item: NoteThinkingItem, type: ContextObject['type']) => {
     if (!item.id) return;
+    // an observation claims a day, and the thought may be about another one («دیروز دیدم…»): its form opens, filled in (§۹۸)
+    const thought = type === 'Observation' ? (data?.thoughts ?? []).find((t) => t.id === item.id) : undefined;
+    if (thought) { openContext(observationOfThought(thought), thought.nodeId); return; }
     const r = await attempt(() => dataApi.convertThinkingItem(wid, item.id!, type));
     if (!r) return;
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
-    // her own act on one thought is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
-    const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
+    sayWentToTruth(r.object);
   };
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
     if (!item.id) return false;

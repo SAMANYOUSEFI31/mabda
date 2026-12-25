@@ -98,11 +98,16 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!thought) throw new RepoError('not_found', 'فکر پیدا نشد؛ شاید جای دیگری پاک شده.'); // a thought with no kind is a thought (§۸۴)
     if (thought.kind === 'assumption') throw new RepoError('invalid', 'فرض فقط با بازبینی «درست بود» به «مبنا» می‌رود.');
     const type = b.type as import('../../../src/types/index.ts').ContextType;
-    const title = guessTitle(thought.text);
+    // `form`: she went through the item's form first (an observation, whose day she sees there; §۹۸), so its words, place and dates
+    // are the ones she left in it. What it came from is still the thought itself, and it is still her own word
+    const form = b.form && typeof b.form === 'object' ? b.form as Record<string, unknown> : {};
+    const said = (k: string, or: string) => (typeof form[k] === 'string' && (form[k] as string).trim() ? form[k] as string : or);
+    const content = said('content', thought.text);
     const object = repo.createObject(s, {
-      type, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
-      // what she saw is dated by the day she wrote it down, not the day she sorted it (§۹۸); the item's form changes it
-      ...(type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
+      ...Object.fromEntries(['reach', 'validUntil', 'record', 'facets', 'examples'].filter((k) => form[k] !== undefined).map((k) => [k, form[k]])),
+      type, status: 'Confirmed', provenance: 'User Input', title: said('title', guessTitle(content)), content, nodeId: said('nodeId', thought.nodeId),
+      // with no day said, what she saw is dated by the day she wrote it down, not the day she sorted it
+      ...(type === 'Observation' ? { observedOn: said('observedOn', tehranDay(thought.createdAt)) } : {}),
       source: { kind: 'note', thoughtId: thought.id, ...(thought.sourceNoteId ? { noteId: thought.sourceNoteId } : {}), ...(thought.sourceLineKey ? { lineKey: thought.sourceLineKey } : {}), quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
     res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });

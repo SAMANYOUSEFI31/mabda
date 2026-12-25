@@ -791,6 +791,13 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     const old = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === seen);
     const obs = (await t.call('POST', `/workspaces/ws_studio/thoughts/${old.id}/promote`, { type: 'Observation' })).json.object;
     assert.equal(obs.observedOn, '2026-11-01');
+    // through the form: the day and the words she left there; it still closes the thought and still names it as its origin
+    const yesterday = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] دیروز دیدم در شکسته است' })).json.note.id;
+    const y = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === yesterday);
+    const viaForm = await t.call('POST', `/workspaces/ws_studio/thoughts/${y.id}/promote`, { type: 'Observation', form: { title: 'در شکسته', content: 'در پارکینگ شکسته است', nodeId: y.nodeId, observedOn: '2026-10-30', source: { thoughtId: 'x' } } });
+    assert.deepEqual([viaForm.json.object.title, viaForm.json.object.observedOn, viaForm.json.object.status, viaForm.json.object.source.thoughtId], ['در شکسته', '2026-10-30', 'Confirmed', y.id]);
+    assert.equal(viaForm.json.thoughts.find((x: any) => x.id === y.id).status === 'open', false);
+    await t.call('DELETE', `/workspaces/ws_studio/notes/${yesterday}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${seen}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${free}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${id}`);
