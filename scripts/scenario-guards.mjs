@@ -1100,7 +1100,7 @@ try {
   });
 
   step('§۹۷ · a living figure pushes nothing down, plays once, holds still under a dialog, and is at rest with «کاهش حرکت»');
-  for (const width of [390, 1280]) await guard(`living figure at ${width}: the words stay where they were, one play, still under a dialog`, async () => {
+  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: the words stay where they were, one play, still under a dialog`, async () => {
     const { ctx, page } = await open(width);
     try {
       await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
@@ -1127,6 +1127,13 @@ try {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
       await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.equal(await fig.getAttribute('data-play'), 'rest', 'it plays again on every visit');
+      // the picture belongs to the place, not to one of its views; a table with nothing in it does not blame filters nobody set
+      const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
+      await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
+      await nav(page, 'مبنا');
+      for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
+      assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
+      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.equal(await fig.isVisible(), width >= 768, 'outputs: only where it has room'); await clear('خروجی‌ها'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
       assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
     } finally { await ctx.close(); }

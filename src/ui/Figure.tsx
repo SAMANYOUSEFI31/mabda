@@ -5,8 +5,8 @@ import type { NuqtaState } from './Nuqta.tsx';
 
 /**
  * «طرح زنده» (docs/current/design/system/figures.md): a fine ink drawing of one instrument doing one thing, on the page's own paper.
- * The instrument says what the place is for: a pen begins a line (خانه), a scale is still weighing (فکر), a compass turns about a
- * fixed point (مبنا), a sheet whose every line starts from such a point (خروجی‌ها).
+ * The instrument says what the place is for: a pen begins a line (خانه), loose cards and a pencil, all still easy to change (فکر), a
+ * compass turns about a fixed point (مبنا), a straightedge rules a sheet whose every line starts from such a point (خروجی‌ها).
  * Lapis has one meaning in it: «مبنا». So it is only on that point and on what rests on it, never on a thought.
  *
  * It stands only in an empty main place, moves once when it is first seen, then rests on a frame complete by itself; with «کاهش
@@ -16,19 +16,19 @@ export type FigureName = 'start' | 'thinking' | 'basis' | 'outputs';
 /** the drawing's own box, close around its ink, so its edge lines up with the words; all four are drawn to one scale */
 export const VIEW: Record<FigureName, { x: number; y: number; w: number; h: number }> = {
   start: { x: 56, y: 12, w: 202, h: 220 },
-  thinking: { x: 17, y: 6, w: 286, h: 228 },
+  thinking: { x: 34, y: 18, w: 232, h: 212 },
   basis: { x: 32, y: 22, w: 224, h: 192 },
-  outputs: { x: 64, y: 12, w: 194, h: 214 },
+  outputs: { x: 42, y: 10, w: 204, h: 218 },
 };
 
 /** when a moving part starts and how long it takes, in shares of `--duration-write` */
 export interface Beat { at: number; takes: number }
 export const ACTS: Record<FigureName, Beat[]> = {
   start: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 1.5 }],
-  thinking: [{ at: 0.4, takes: 3.4 }],
+  thinking: [{ at: 0.4, takes: 1.5 }, { at: 1.2, takes: 1.7 }],
   basis: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 2 }],
-  // the sheet opens; then each line starts from its own point
-  outputs: [{ at: 0.4, takes: 1.5 }, ...[0, 1, 2].flatMap((i) => [{ at: 1.5 + i * 0.35, takes: 0.36 }, { at: 1.75 + i * 0.35, takes: 0.8 }])],
+  // the straightedge stops three times (`mb-fig-step`); at each stop a point lands and its line is ruled along the edge
+  outputs: [{ at: 0.4, takes: 3 }, ...[0, 1, 2].flatMap((i) => [{ at: 0.85 + i * 1.05, takes: 0.36 }, { at: 1 + i * 1.05, takes: 0.6 }])],
 };
 
 type Vars = Record<`--${string}`, number | string>;
@@ -67,36 +67,27 @@ function Start([dot, line]: Beat[]) {
   );
 }
 
-/** a pan hangs from 0,0; it stays level while the beam tips, so it turns back by as much */
-const Pan = ({ beat, card }: { beat: Beat; card: number }) => (
-  <g data-act="hang" style={act(beat)}>
-    <path className="is-fine" d="M0 4V84" />
-    <g transform={`translate(0 92) rotate(${card})`}><path className="is-solid" d="M-19-34H19V18H-19z" /><Dot x={0} y={-12} r={6.5} state="thought" /></g>
-    <path className="is-solid" d="M-42 96C-34 116-18 121 0 121S34 116 42 96C30 105 14 107 0 107S-30 105-42 96z" />
-    <path className="is-line" d="M-42 96C-42 91-32 88-23 87M42 96C42 91 32 88 23 87" />
-    <path className="is-fine" d="M0 4-42 96M0 4 42 96" />
-    <circle className="is-solid" cx="0" cy="2" r="3.2" />
+/** a loose card, one thought on it */
+const Card = ({ line }: { line: number }) => (
+  <g><path className="is-solid" d="M-64-42H64V42H-64z" /><Dot x={44} y={-20} r={6.5} state="thought" /><path className="is-line" d={`M28-20H${28 - line}`} /></g>
+);
+/** a pencil, its tip at 0,0: what it writes can still be rubbed out */
+const Pencil = () => (
+  <g>
+    <path className="is-solid" d="M0 0-9 26H9z" /><path className="is-solid is-ink-fill" d="M0 0-2.8 8H2.8z" />
+    <path className="is-solid" d="M-9 26Q-6 21-3.2 26Q0 21 3.2 26Q6 21 9 26V150H-9z" /><path className="is-fine" d="M-3.2 28V150M3.2 28V150" />
+    <path className="is-solid" d="M-9 150H9V164H-9z" /><path className="is-fine" d="M-9 154.5H9M-9 159.5H9" />
+    <path className="is-solid" d="M-9 164H9V176Q9 184 0 184T-9 176z" />
   </g>
 );
 
-function Thinking([swing]: Beat[]) {
+/** the pencil lies on the last card, so the two are put down together */
+function Thinking([first, second]: Beat[]) {
   return (
     <>
-      <path className="is-solid" d="M112 213C112 224 134 232 160 232S208 224 208 213V208H112z" />
-      <ellipse className="is-solid" cx="160" cy="208" rx="48" ry="12.5" />
-      <path className="is-solid" d="M126 203C126 209 141 213 160 213S194 209 194 203C184 199 170 200 167 186H153C150 200 136 199 126 203z" />
-      <path className="is-solid" d="M154.5 60H165.5V187H154.5z" />
-      <path className="is-fine" d="M162.4 70V178" />
-      <path className="is-solid" d="M151 185H169V190H151zM151.5 74H168.5V79H151.5z" />
-      <g transform="translate(160 48)"><g data-act="swing" style={act(swing)}>
-        <path className="is-solid" d="M-7-6C-40-5-70-1-101 2A3 3 0 0 0-101 7C-70 7-40 7-7 7H7C40 7 70 7 101 7A3 3 0 0 0 101 2C70-1 40-5 7-6z" />
-        <path className="is-fine" d="M-88 4C-60 3-36 2-14 2M88 4C60 3 36 2 14 2" />
-        <g transform="translate(-99 5)"><Pan beat={swing} card={-7} /></g>
-        <g transform="translate(99 5)"><Pan beat={swing} card={6} /></g>
-      </g></g>
-      <path className="is-solid" d="M152 37H168V62H152z" />
-      <path className="is-solid" d="M154 37C154 32 157 31 157 28C152 24 157 15 160 8C163 15 168 24 163 28C163 31 166 32 166 37z" />
-      <circle className="is-solid" cx="160" cy="49" r="4" />
+      <g transform="translate(192 70) rotate(11)"><Card line={44} /></g>
+      <g data-act="drift" style={act(first, { '--x': '24px', '--y': '-30px', '--turn': '-14deg' })}><g transform="translate(104 98) rotate(-12)"><Card line={58} /></g></g>
+      <g data-act="drift" style={act(second, { '--x': '-18px', '--y': '-44px', '--turn': '13deg' })}><g transform="translate(172 160) rotate(3)"><Card line={70} /></g><g transform="translate(124 164) rotate(-66) scale(.8)"><Pencil /></g></g>
     </>
   );
 }
@@ -132,28 +123,30 @@ function Basis([dot, turn]: Beat[]) {
   );
 }
 
-function Outputs([open, ...beats]: Beat[]) {
+function Outputs([slide, ...beats]: Beat[]) {
   return (
     <>
-      <g transform="translate(78 14)"><path className="is-solid" data-act="unroll" style={act(open)} vectorEffect="non-scaling-stroke" d="M0 0H164V186H0z" /></g>
-      <path className="is-ink" d="M218 38H166" />
+      <path className="is-solid" d="M70 12H222V226H70z" />
+      <path className="is-ink" d="M206 36H156" />
       {[0, 1, 2].map((i) => {
-        const y = 76 + i * 38, [dot, line] = beats.slice(i * 2);
+        const y = 72 + i * 38, [dot, line] = beats.slice(i * 2);
         return (
           <g key={i}>
-            <Dot x={216} y={y} r={7} state="brand" beat={dot} />
-            <path className="is-line" data-act="draw" d={`M198 ${y}H${[102, 122, 110][i]}`} pathLength={1} style={act(line)} />
+            <Dot x={200} y={y} r={7} state="brand" beat={dot} />
+            <path className="is-line" data-act="draw" d={`M182 ${y}H${[92, 112, 100][i]}`} pathLength={1} style={act(line)} />
           </g>
         );
       })}
-      <g data-act="lower" style={act(open)}>
-        <path className="is-solid" d="M74 196H246V224H74A14 14 0 0 1 74 196z" />
-        <path className="is-fine" d="M88 218H232" />
-        <ellipse className="is-solid" cx="246" cy="210" rx="8" ry="14" /><path className="is-fine" d="M246 202C250 203.500 250.500 216 246 217.500C242.500 216.500 243 208 246 207.500" />
+      <g data-act="step" style={act(slide)}>
+        <path className="is-solid" d="M44 160H228V184H44z" /><path className="is-fine" d={TICKS} />
+        <circle className="is-solid" cx="52" cy="170" r="3.6" />
+        <path className="is-solid" d="M226 134H244V210H226z" /><circle className="is-fine" cx="235" cy="164" r="1.6" /><circle className="is-fine" cx="235" cy="180" r="1.6" />
       </g>
     </>
   );
 }
+/** the marks on the straightedge's lower edge, every fifth one longer */
+const TICKS = Array.from({ length: 21 }, (_, i) => `M${60 + i * 8} 184V${i % 5 ? 179 : 175}`).join('');
 
 const DRAW: Record<FigureName, (beats: Beat[]) => React.ReactNode> = { start: Start, thinking: Thinking, basis: Basis, outputs: Outputs };
 

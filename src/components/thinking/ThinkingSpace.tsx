@@ -234,7 +234,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>
       )}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId)
-        ? <EmptyState figure="thinking" title="اینجا هنوز فکری نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
+        ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
         : empty && <EmptyState kind="filtered" title={kind === 'all' ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
 
       {shownThoughts.length > 0 && (
