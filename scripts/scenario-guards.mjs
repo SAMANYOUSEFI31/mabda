@@ -1327,7 +1327,7 @@ try {
         const next = o.title.replace('هشتصد', 'نهصد');
         await openItem(o.title);
         await page.locator('#context-content').fill(`${next}.`); // «پیش‌نویس بماند» is the default
-        await form.getByTestId('draft-choice').getByText('متن و عنوان تازه پیش‌نویس می‌ماند').waitFor();
+        await form.getByTestId('draft-choice').getByText('تا تأیید نکنی، همه‌جا متن و عنوان فعلی به کار می‌رود').waitFor();
         await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
         await form.waitFor({ state: 'detached' });
         assert.deepEqual(await now(o.id), [...both(o.title), ...both(next)], 'nothing in force moved; the draft holds both');
