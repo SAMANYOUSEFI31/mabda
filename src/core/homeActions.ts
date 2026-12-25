@@ -139,6 +139,11 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
  */
 export interface HomeSections { waiting: HomeAction[]; upkeep: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
 
+/** what Home says when every section is empty. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
+ *  is up to date» or «nothing disagrees» (a conflict in other words is not read, engines.md), and not that no thought is open (a
+ *  thought is not in «مبنا»; the margin counts them). decisions §۹۲ */
+export const HOME_CLEAR = 'در مبنا چیزی منتظر تو نیست.';
+
 export function homeSections(input: HomeInput, gaps: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>): HomeSections {
   const all = allActions(input);
   const waiting = all.filter((a) => WAITING_KINDS.includes(a.kind));
