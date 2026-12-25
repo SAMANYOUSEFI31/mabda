@@ -873,6 +873,49 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('a link from one item to another: never carries text over, never drops it unasked');
+  await guard('every way from an open item to another one shows THAT item\'s text; anything unsaved asks first', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      if (!(await page.getByText('خانه: استودیو استراتژی استایلوجیکس').count())) {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: /استودیو استراتژی/ }).first().click();
+        await page.getByText('خانه: استودیو استراتژی استایلوجیکس').waitFor();
+      }
+      await settled(page);
+      // two items that name each other in «اطراف این مورد» (a dependency), read from the server: the form is compared with what is stored
+      const [a, b] = await page.evaluate(async () => {
+        const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+        const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'استودیو استراتژی استایلوجیکس');
+        const st = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+        const live = new Map(st.objects.filter((o) => o.status === 'Confirmed' && st.objects.filter((x) => x.title === o.title).length === 1).map((o) => [o.id, o]));
+        const r = st.relationships.find((x) => x.type === 'depends_on' && live.has(x.sourceId) && live.has(x.targetId));
+        return [live.get(r.sourceId), live.get(r.targetId)].map((o) => ({ title: o.title, content: o.content }));
+      });
+      const field = page.locator('#context-content');
+      const shows = async (o, why) => { await page.waitForFunction((t) => document.querySelector('#context-content')?.value.trim() === t, o.content.trim(), { timeout: 3000 }).catch(async () => { throw new Error(`${why}: «${o.title}» is open with the text «${await field.inputValue()}»`); }); };
+      const search = async (o) => { await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').last().locator('input').first().fill(o.title); await page.getByRole('option', { name: o.title }).first().click(); };
+      const around = async (o) => { await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByTestId('around').locator('li').filter({ hasText: o.title }).getByRole('button', { name: 'باز کردن' }).first().click(); };
+      const influence = async (o) => { await page.getByRole('tab', { name: 'اطراف این مورد' }).click(); await page.getByRole('dialog').getByRole('button', { name: o.title, exact: true }).first().click(); };
+      const asked = page.getByText('تغییرها دور ریخته شود؟');
+      const edit = () => page.getByRole('tab', { name: 'ویرایش' }).click();
+      await search(a); await shows(a, 'first open');
+      for (const [name, way] of [['«اطراف این مورد»', around], ['what it stands on and what stands on it', influence], ['search over the form', search]]) {
+        // nothing unsaved: there and back, no question
+        await way(b); await shows(b, name); await way(a); await shows(a, name);
+        // unsaved text: asked; «ادامهٔ ویرایش» keeps it, «دور ریختن» opens the other item with its own text
+        await edit(); await field.fill('متن نیمه‌کاره');
+        await way(b); await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error(`${name}: unsaved text was not asked about`); });
+        await page.getByRole('button', { name: 'ادامهٔ ویرایش' }).click(); await asked.waitFor({ state: 'detached' });
+        assert.equal(await field.inputValue(), 'متن نیمه‌کاره', `${name}: the unsaved text is gone`);
+        await way(b); await page.getByRole('button', { name: 'دور ریختن' }).click(); await shows(b, name);
+        await way(a); await shows(a, name);
+      }
+      // not only the text: another kind chosen and not saved is asked about too
+      await edit(); await page.locator('#context-detail-form').getByRole('radio', { name: 'اصل', exact: true }).click();
+      await around(b); await asked.waitFor({ timeout: 2000 }).catch(() => { throw new Error('an unsaved change of kind was not asked about'); });
+    } finally { await ctx.close(); }
+  });
+
   step('one layer at a time · the first-visit walk never covers an open search or dialog; it waits until that closes');
   await guard('walk asked for while search is open shows only after search closes', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fa-IR' });

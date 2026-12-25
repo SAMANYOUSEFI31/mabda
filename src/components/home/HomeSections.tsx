@@ -5,7 +5,7 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownPlain } from '../../core/markdownPlain';
-import { GROUP_FIRST } from '../../core/homeActions';
+import { GROUP_FIRST, HOME_CLEAR } from '../../core/homeActions';
 import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
@@ -39,7 +39,7 @@ interface Props {
   onOpenThinking: () => void;
   /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and they live in «حقیقت», not in «فکر» */
   notes?: { count: number; onOpen: () => void };
-  /** for «همه‌چیز به‌روز است.»: the latest changes, one line each */
+  /** under `HOME_CLEAR`: the latest changes, one line each */
   recent: Array<{ id: string; text: string; at: string }>;
   allOpen: boolean;
   onToggleAll: () => void;
@@ -165,7 +165,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
             </section>
           ) : sections.empty && truthCount === 0 ? (
-            // UX-05: she has written thoughts or notes but nothing is truth yet. «همه‌چیز به‌روز است» would be false comfort;
+            // UX-05: she has written thoughts or notes but nothing is truth yet. `HOME_CLEAR` would be false comfort;
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
               <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.` : 'هنوز چیزی به مبنا نرفته است.'}</h2>
@@ -174,7 +174,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             </section>
           ) : sections.empty ? (
             <section aria-labelledby="home-clear" className="flex flex-col gap-stack-sm">
-              <h2 id="home-clear" className="title-3 text-text-default">همه‌چیز به‌روز است.</h2>
+              <h2 id="home-clear" className="title-3 text-text-default">{HOME_CLEAR}</h2>
               {recent.length > 0 && (
                 <>
                   <p className="body-sm text-text-subtle">آخرین تغییرها:</p>

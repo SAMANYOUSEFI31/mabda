@@ -47,7 +47,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber } from '../../ui';
+import { DateField, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -61,6 +61,8 @@ interface ContextDetailModalProps {
   conflicts?: Contradiction[];
   object: ContextObject | null;
   isOpen: boolean;
+  /** set while the form is open: whoever opens another item asks through it first (useAppCore.openContext) */
+  leaveRef?: DialogProps['leaveRef'];
   onClose: () => void;
   /** `reason` only for an edit of confirmed knowledge: it is stored in the Change, never in the text */
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
@@ -152,7 +154,8 @@ export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => 
     document.documentElement.setAttribute('data-add-switch', '');
     setRound((r) => ({ n: r.n + 1, node, saved: r.saved + count, switchable }));
   };
-  return <ContextDetailForm key={round.n} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
+  // one form per item: opening another one from inside this one («اطراف این مورد») starts from ITS text, never this one's
+  return <ContextDetailForm key={`${round.n}:${props.object?.id ?? ''}`} {...props} {...(round.n ? { defaultNodeId: round.node, again: { saved: round.saved, switchable: round.switchable } } : {})} onAgain={props.object ? undefined : onAgain} />;
 };
 
 const TYPE_OPTIONS = [
@@ -198,23 +201,30 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onSetDependencies,
   onProposeBatch,
   thoughts = [],
-  onOpenThinking,
-  onThinkAbout,
+  onOpenThinking: onOpenThinkingRaw,
+  onThinkAbout: onThinkAboutRaw,
   onWriteAsAssumption,
   reviewNeed,
   titleOf,
   onAcceptReview,
   deliverables = [],
   notes = [],
-  onOpenNote,
-  onOpenAssets,
+  onOpenNote: onOpenNoteRaw,
+  onOpenAssets: onOpenAssetsRaw,
   onOpenRelated,
   onPatchObject,
-  onOpenTogether,
+  onOpenTogether: onOpenTogetherRaw,
   onCreateSection,
   again,
   onAgain,
+  leaveRef,
 }) => {
+  // every link out of the form asks first when something is unsaved, as × does; opening another item asks in openContext itself
+  const own = useRef<((go: () => void) => void) | null>(null);
+  const leave = leaveRef ?? own;
+  const out = <A extends unknown[]>(fn?: (...a: A) => void) => fn && ((...a: A) => { if (leave.current) leave.current(() => fn(...a)); else fn(...a); });
+  const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onOpenNote = out(onOpenNoteRaw);
+  const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
   // the kind switch only when opened from the global «افزودن»; a section's «+ حقیقت» is locked to «حقیقت» (addRequest.ts)
   const [switchable] = useState(() => !object && (again ? again.switchable : addSwitchable()));
@@ -301,6 +311,9 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [effects, setEffects] = useState<string[]>(currentEffects);
   const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
+  // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
+  const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, facets, facetDraft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
+  const [restAtOpen] = useState(rest);
   const plan = isEditing && object ? planDecisions(allObjects, relationships) : null;
   const unit = plan?.layers.flat().find((u) => u.ids.includes(object!.id));
   const dependents = isEditing && object ? dependentsOf(object.id, relationships, allObjects) : [];
@@ -456,9 +469,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       open
       onClose={onClose}
       onDiscard={dropUnsent}
+      leaveRef={leave}
       size="md"
       steady={switchable || goesOn}
-      dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '')}
+      dirty={content.trim() !== ((onDraft ? object?.draft?.content : undefined) ?? object?.content ?? '').trim() || title !== ((onDraft ? object?.draft?.title : undefined) ?? object?.title ?? '') || (isEditing && rest !== restAtOpen)}
       title={title_}
       // one line, only where the switch «فکر · حقیقت» is shown: the two names alone do not say the one difference that matters,
       // which of them outputs are built from (content.md rule 13, a concept at first encounter; bench B8)

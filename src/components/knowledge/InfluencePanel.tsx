@@ -43,7 +43,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
     return (
       <div className="flex flex-col gap-stack-xs" role="region" aria-label="جزئیات اثرگذاری" data-testid="inspector-details">
         <Closed title="به چه چیزی وابسته است" count={shapedBy.dependencies.length}>
-          {shapedBy.dependencies.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.dependencies.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">به مورد دیگری وابسته نیست.</p>}
+          {shapedBy.dependencies.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.dependencies.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">به مورد دیگری وصل نشده.</p>}
         </Closed>
         <Closed title="خط قرمزهایی که این‌جا به کار می‌روند" count={shapedBy.constraints.length}>
           {shapedBy.constraints.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.constraints.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}</ul> : <p className="body-sm text-text-subtle">خط قرمزی در این بخش اثر ندارد.</p>}
@@ -59,7 +59,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
           {shapedBy.inputs.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.inputs.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}</ul> : <p className="body-sm text-text-subtle">چیزی از بخش‌های بالاتر نرسیده.</p>}
         </Closed>
         <Closed title="چه چیزی به آن بسته است" count={shapes.dependents.length}>
-          {shapes.dependents.length ? <ul className="flex flex-col gap-stack-xs">{shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">چیزی به آن بسته نیست.</p>}
+          {shapes.dependents.length ? <ul className="flex flex-col gap-stack-xs">{shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}</ul> : <p className="body-sm text-text-subtle">چیزی به آن وصل نشده.</p>}
         </Closed>
         <Closed title="خروجی‌های ساخته‌شده از آن" count={shapes.assets.length}>
           {shapes.assets.length ? <ul className="flex flex-col gap-stack-xs">{shapes.assets.map((d: GeneratedDeliverable) => (
@@ -79,7 +79,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
     <div className="flex flex-col gap-stack-lg" role="region" aria-label="اثرگذاران و اثرپذیران">
       <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="اثرگذاران">
         <h3 className="title-3 text-text-default">چه چیزی روی این اثر دارد؟</h3>
-        <Group title="وابستگی‌ها" empty="به مورد دیگری وابسته نیست." count={shapedBy.dependencies.length}>
+        <Group title="وابستگی‌ها" empty="به مورد دیگری وصل نشده." count={shapedBy.dependencies.length}>
           {shapedBy.dependencies.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}
         </Group>
         <Group title="خط قرمزهای مؤثر در این بخش" empty="خط قرمزی در این بخش اثر ندارد." count={shapedBy.constraints.length}>
@@ -102,7 +102,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
           <h3 className="title-3 text-text-default">چه چیزی از این اثر می‌گیرد؟</h3>
           <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>محدوده</Badge> {scopeText}.{shapes.scope.exceptNodeIds.length > 0 ? <> (به‌جز <Names names={shapes.scope.exceptNodeIds.map(label)} quote={false} /> که این‌جا به کار نمی‌رود)</> : ''}</p>
         </div>
-        <Group title="تصمیم‌هایی که به آن بسته‌اند" empty="چیزی به آن بسته نیست." count={shapes.dependents.length}>
+        <Group title="تصمیم‌هایی که به آن بسته‌اند" empty="چیزی به آن وصل نشده." count={shapes.dependents.length}>
           {shapes.dependents.map((o) => <Row key={o.id} o={o} onOpen={onOpenObject} />)}
         </Group>
         <Group title="خروجی‌های ساخته‌شده از آن" empty="خروجی‌ای از آن (یا از وابسته‌هایش) ساخته نشده." count={shapes.assets.length}>

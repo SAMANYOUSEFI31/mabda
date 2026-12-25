@@ -204,7 +204,8 @@ test('durations in different units are one class: «۲۴ ساعت» = «۱ رو�
 test('a sentence that refuses the discount does not «define» one: «حتی تخفیف ۱۰٪ هم نمی‌دهیم» agrees with «تخفیف نداریم» (algorithm review #3)', () => {
   const rule = obj({ id: 'r', type: 'Constraint', title: 'تخفیف', content: 'تخفیف نداریم.' });
   assert.equal(detectContradictions([rule, obj({ id: 'x', title: 'سیاست قیمت', content: 'حتی تخفیف ۱۰٪ هم نمی‌دهیم.' })]).length, 0);
-  assert.equal(detectContradictions([rule, obj({ id: 'y', title: 'جشنواره', content: 'بقیهٔ سال نداریم. تخفیف ۲۰٪ داریم.' })]).length, 1, 'another sentence of the item says it');
+  assert.equal(detectContradictions([rule, obj({ id: 'y', title: 'جشنواره', content: 'بقیهٔ سال نداریم. تخفیف ۲۰٪ داریم.' })]).length, 0, 'one sentence of a longer text is not what the item says (§۹۲)');
+  assert.equal(detectContradictions([rule, obj({ id: 'w', title: 'جشنواره', content: 'تخفیف ۲۰٪ داریم.' })]).length, 1);
   assert.equal(detectContradictions([rule, obj({ id: 'z', title: 'جشنواره', content: 'برای عید تخفیف ۲۰٪ داریم.' })]).length, 0, '«برای عید»: a scoped yes against an unscoped no needs meaning');
 });
 

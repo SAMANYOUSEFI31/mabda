@@ -15,6 +15,7 @@ import { foldList, persianFold } from './persianFold';
 import { isExpired, isValidKnowledge } from './validity';
 import { isActiveContext } from './contextStatus';
 import { governanceOf } from './coGoverning';
+import { deedOf } from './redLineSentence';
 import type { GovernanceInput } from './coGoverning';
 
 /**
@@ -355,7 +356,8 @@ export function extractQuantities(text: string): Quantity[] {
  * Certain contradictions, without a model: ONE rule, by structure (1405/09/13, decisions §۷۳, docs/current/engineering/engines.md).
  * A RED LINE («what you never do», type Constraint: universal by what it IS, not by how it is worded) and a sentence, in a place it
  * governs, that says the same thing without the «نه»: the same words in the same order (the sameStatement rule, nothing dropped but
- * the copula's spelling), the verb or the copula said instead of denied. A red line that names no amount is broken by the sentence
+ * the copula's spelling and the red line's own «هرگز»), the deed said instead of refused. How Persian refuses a deed («نمی‌دهیم»،
+ * «نباید … بدهیم»، «… ندهیم») is read in redLineSentence.ts (§۹۲). A red line that names no amount is broken by the sentence
  * with any amount («تخفیف نداریم» ← «۲۰٪ تخفیف داریم»), since «never» covers every one; one that names an amount, only by that amount.
  * Its verb names the person («نمی‌دهیم»، «نمی‌خورم»): it holds everywhere it governs; third person: only under the same title.
  *
@@ -414,38 +416,6 @@ function claimSeq(text: string, drop = false, keepCopula = false): { words: stri
 function claimWords(text: string): string[] {
   return claimSeq(text, true).words.filter((w) => !CLAIM_STOP.has(w));
 }
-/** does the title add a word the text does not already say? Then it is part of the claim (its subject or its scope) */
-const titleAdds = (title: string[], text: string[]) => { const have = new Set(text); return title.some((w) => w !== AMT && !have.has(w)); };
-const NEG_HAVE = /^ندار(م|یم|ی|ید|د|ند)$/;
-const HAVE = /^دار(م|یم|ی|ید|د|ند)$/;
-/** the verb itself says who (first or second person: «-م»، «-یم»، «-ی»; «دارید»). «-ید» after «می» may be a third person («می‌گوید») */
-const personal = (verb: string) => /^(?:می )?\S*(م|یم)$/.test(verb) || /^(?:می )?\S*ی$/.test(verb) || /^دارید$/.test(verb);
-/** a sentence with exactly one present-tense verb that can be said or denied: «(ن)می X» or «(ن)دار-». The key is the sentence in its
- *  order with the verb said positively, so «said» and «denied» meet only when every other word is the same, in the same place */
-function polarOf(words: string[]): { key: string; neg: boolean; personal: boolean } | null {
-  let verb: string | null = null, neg = false, at = -1, len = 0;
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    let v: string | null = null, n = false, l = 1;
-    if ((w === 'می' || w === 'نمی') && words[i + 1]) { v = `می ${words[i + 1]}`; n = w === 'نمی'; l = 2; }
-    else if (NEG_HAVE.test(w)) { v = w.slice(1); n = true; }
-    else if (HAVE.test(w)) v = w;
-    if (!v) continue;
-    if (verb) return null; // two verbs: which one is denied is not known
-    verb = v; neg = n; at = i; len = l; i += l - 1;
-  }
-  if (!verb || words.length === len) return null;
-  return { key: [...words.slice(0, at), `<${verb}>`, ...words.slice(at + len)].join(' '), neg, personal: personal(verb) };
-}
-/** «X است» and «X نیست» (or «هست»، «می‌باشد»، «نمی‌باشد»): a sentence whose only verb is the copula, said or denied. The same
- *  lossless key as `polarOf` — every other word the same, in the same place — read only when the sentence has no other verb, so a
- *  sentence `polarOf` already reads is never read twice. The copula is third person: never `personal`, so only the same scope meets */
-function copulaPolar(words: string[]): { key: string; neg: boolean; personal: boolean } | null {
-  const at = words.findIndex((w) => COPULA.has(w) || w === 'نیست');
-  if (at < 0 || words.length === 1 || words.some((w, i) => i !== at && (COPULA.has(w) || w === 'نیست'))) return null; // two copulas: which one is denied is not known
-  return { key: [...words.slice(0, at), '<است>', ...words.slice(at + 1)].join(' '), neg: words[at] === 'نیست', personal: false };
-}
-
 /** the words that carry a claim's subject (amounts, prepositions and the copula out): the evidence two texts share, and nothing weaker */
 export const claimTokens = (text: string): Set<string> => new Set(claimWords(text));
 
@@ -467,21 +437,19 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
   // other here: whether two facts disagree is a fact about their MEANING (when each was true, who says it, under which condition),
   // and B10 round 5 found 15 wrong of 33 on that question with the form alone (tense «بود/شد»، a person the verb hides, reported
   // speech, «شاید»، «اگر»، a number that names the subject). A red line closes it: «never X» is broken by any «X» said as so.
-  type Said = { o: ContextObject; s: string; key: string; bare: string; amounts: Scanned[]; neg: boolean; scope: string; personal: boolean };
+  type Said = { o: ContextObject; s: string; key: string; bare: string; amounts: Scanned[]; neg: boolean; title: string; personal: boolean };
   const lines = (o: ContextObject): Said[] => {
-    // a sentence under a lead-in («در سفر:»، «## رمضان») or in a table row means something only with that line: not read
-    if (/:\s*$|^\s*#|^\s*\|/m.test(o.content)) return [];
-    const title = claimSeq(o.title, true).words;
-    const out: Said[] = [];
-    for (const { raw, question } of sentencesOf(o.content.trim() ? o.content : o.title)) {
-      if (question) continue; // a question says nothing
-      const { words, amounts } = claimSeq(raw, false, true);
-      const p = polarOf(words) ?? (words.some((w) => w === 'می' || w === 'نمی' || HAVE.test(w) || NEG_HAVE.test(w)) ? null : copulaPolar(words));
-      if (!p) continue;
-      const bare = p.key.split(' ').filter((w) => w !== AMT).join(' ');
-      out.push({ o, s: raw, key: p.key, bare, amounts, neg: p.neg, scope: titleAdds(title, words.filter((w) => w !== AMT)) ? title.join(' ') : '', personal: p.personal });
-    }
-    return out;
+    // the item must BE that one sentence (§۹۲): in a longer text a neighbour may take it back («این اشتباه است. تخفیف می‌دهیم.»),
+    // limit it («…؛ مگر برای دانشجوها») or head it («رمضان»), and which of these it does is meaning, not form. One line that is a
+    // heading or a table row is not a sentence either
+    if (/^\s*#|^\s*\|/.test(o.content)) return [];
+    const sentences = sentencesOf(o.content.trim() ? o.content : o.title);
+    if (sentences.length !== 1 || sentences[0].question) return [];
+    const { words, amounts } = claimSeq(sentences[0].raw, false, true);
+    const d = deedOf(words, { redLine: o.type === 'Constraint', plan: o.type === 'Decision' || o.type === 'Principle' });
+    if (!d) return [];
+    const title = claimSeq(o.title, true).words.join(' ');
+    return d.keys.map((key) => ({ o, s: sentences[0].raw, key, bare: key.split(' ').filter((w) => w !== AMT).join(' '), amounts, neg: d.neg, title, personal: d.personal }));
   };
   const denials: Said[] = [], affirmations = new Map<string, Said[]>();
   for (const o of active) for (const x of lines(o)) {
@@ -497,8 +465,8 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
       // the tree and its reach, the structure she set; its title is its name, never read as a hidden scope (a name and a condition
       // look the same: «مرز قیمت‌گذاری»، «رمضان»). A red line meant for one place says so by structure: «همین بخش» in that section,
       // or the one-tap «اینجا اعمال نشود». One in the third person («شیرینی نمی‌خورند») hides its subject, so the title names it:
-      // only the same title meets it (decisions §۷۵)
-      if (!n.personal && n.scope !== y.scope) continue;
+      // only the same title meets it (decisions §۷۵، §۹۲)
+      if (!n.personal && n.title !== y.title) continue;
       if (!n.amounts.length && y.amounts.some((q) => q.value === 0)) continue;
       push(n.o, y.o, `خط قرمز می‌گوید «${toFa(n.s)}»، ولی این‌جا آمده «${toFa(y.s)}».`, 'یا خط قرمز را درست کن یا آن مورد را.');
     }
