@@ -1207,6 +1207,40 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('§۱۰۰ the review day of an assumption: an empty or unread day says why and saves nothing (the button is never just dead)', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      let sent = 0;
+      page.on('request', (r) => { if (r.method() !== 'GET' && /\/working$/.test(r.url())) sent += 1; });
+      await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+      const box = page.getByRole('dialog');
+      await box.getByLabel('چه چیزی به ذهنت رسید؟').fill('فرض: مشتری‌ها بیشتر صبح می‌آیند');
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      await box.waitFor({ state: 'detached' });
+      await nav(page, 'فکر');
+      const row = page.locator('article, li').filter({ hasText: 'مشتری‌ها بیشتر صبح می‌آیند' }).last();
+      const say = async (text, why) => {
+        if (text !== null) await box.getByRole('textbox').fill(text);
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+        await box.locator('.mb-field__error').filter({ hasText: why }).waitFor();
+      };
+      await row.getByRole('button', { name: 'رویش کار می‌کنم' }).click();
+      await say('هفتهٔ بعد', 'خوانده نشد');
+      assert.equal(sent, 0);
+      await box.getByRole('textbox').fill(''); // optional here: empty goes through
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      await box.waitFor({ state: 'detached' });
+      assert.equal(sent, 1);
+      await row.getByRole('button', { name: 'بازبینی', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'تاریخ بازبینی…' }).click();
+      await box.getByRole('textbox').waitFor();
+      assert.equal(await box.locator('.mb-field__error').count(), 0, 'no complaint before she does anything');
+      await say(null, 'روز لازم است');
+      await say('بعداً', 'خوانده نشد');
+      assert.equal(sent, 1);
+    } finally { await ctx.close(); }
+  });
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

@@ -163,6 +163,8 @@ export function Dialog({ open, onClose, title, activityKey = 'dialog', descripti
       // action is not pressed
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.isComposing) {
         const main = el.querySelector<HTMLElement>(':scope > .mb-dialog__foot .mb-btn--primary');
+        // the reason is said even where the button waits for the day: a key that does nothing explains nothing
+        if (main && stopAtUnreadDate(el.querySelector(':scope > .mb-dialog__body'))) { e.preventDefault(); return; }
         if (main && !main.matches(':disabled,[aria-disabled=true]')) { e.preventDefault(); main.click(); }
       }
       if (e.key === 'Tab') {

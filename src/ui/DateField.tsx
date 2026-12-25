@@ -35,7 +35,8 @@ const inRange = (iso: string, min?: string, max?: string) => (!min || iso >= min
 export function stopAtUnreadDate(root: Element | null | undefined): boolean {
   const el = [...(root?.querySelectorAll<HTMLInputElement>('input[data-unread]') ?? [])].find((e) => e.getClientRects().length > 0);
   if (!el) return false;
-  el.focus(); el.blur(); el.focus(); // leaving the field is what shows the reason
+  el.focus();
+  el.dispatchEvent(new Event('invalid')); // the browser's own word for «this field stopped the form»: the field shows its reason
   reveal(el.closest('.mb-field'));
   return true;
 }
@@ -68,7 +69,8 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
   // in the flow: bring the whole month into view once, when it opens
   useEffect(() => { if (open) requestAnimationFrame(() => reveal(grid.current?.closest('.mb-cal'))); }, [open]);
 
-  const read = text === null ? null : readTypedDay(text, { today, min, max, required });
+  // a day that is needed and not there stops the form too; before she has touched the field nothing is said
+  const read = text === null && !(required && !value) ? null : readTypedDay(text ?? '', { today, min, max, required });
   const unread = read && 'unread' in read ? read.unread : undefined;
   // heard at every letter, so a key that saves the form (Ctrl/⌘+Enter) never saves the day from before the typing
   const type = (raw: string) => { setText(raw); setLeft(false); const r = readTypedDay(raw, { today, min, max, required }); onValueChange('iso' in r ? r.iso : ''); };
@@ -107,7 +109,7 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
           className="mb-field__input body"
           data-unread={unread ? '' : undefined} aria-required={required || undefined}
           onChange={(e) => type(e.target.value)}
-          onBlur={leave}
+          onBlur={leave} onInvalid={() => setLeft(true)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && text !== null) { e.preventDefault(); leave(); } }}
         />
         <IconButton ref={btn} icon="CalendarDays" label="تقویم" variant="ghost" aria-expanded={open} aria-haspopup="dialog" onClick={show} />
