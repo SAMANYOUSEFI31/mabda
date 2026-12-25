@@ -10,6 +10,8 @@ import { addOption, askText, optionConflicts, optionsOf, removeOption } from '..
 import type { DecisionOption } from '../../core/decisionOptions';
 import { aboutTargets, stripAbout } from '../../core/thoughtAbout';
 import { Alert, Badge, Button, Dialog, IconButton, Textarea, formatNumber } from '../../ui';
+import { governingRedLines } from '../../core/governingRedLines';
+import { GoverningRedLines } from '../shared/GoverningRedLines';
 import { MentionTextarea } from '../shared/MentionTextarea';
 
 interface Props {
@@ -47,6 +49,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
   const item = p.item;
   const options = useMemo(() => (item ? optionsOf(p.noteContent, item.endLine ?? item.line, p.objects, p.nodes) : []), [item, p.noteContent, p.objects, p.nodes]);
   const conflicts = useMemo(() => (item ? options.map((o) => optionConflicts(o, item.nodeId, p.objects, p.nodes, p.relationships, new Date())) : []), [item, options, p.objects, p.nodes, p.relationships]);
+  const redLines = useMemo(() => (item ? governingRedLines([item.nodeId], p.objects, p.nodes, p.relationships, new Date()) : []), [item, p.objects, p.nodes, p.relationships]);
   if (!item) return null;
   const question = stripAbout(item.text) || item.text;
   const title = (id: string) => p.objects.find((o) => o.id === id)?.title ?? id;
@@ -69,6 +72,8 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
         {error && <Alert intent="danger" action={<Button size="sm" variant="secondary" iconStart="RefreshCw" onClick={() => void (chosen ? confirm() : add())}>دوباره</Button>}>{error}</Alert>}
         {!chosen && (
           <>
+            {/* every line that applies, for her to judge; the badge on an option is only what the rule can prove (§۹۵) */}
+            <GoverningRedLines lines={redLines} nodes={p.nodes} open />
             {options.length === 0 && <p className="body text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. دست‌کم دو گزینه بنویس، هرکدام یک جملهٔ کوتاه.</p>}
             {options.length > 0 && (
               <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2 xl:grid-cols-3" data-testid="decision-options">

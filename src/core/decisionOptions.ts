@@ -6,8 +6,7 @@
  */
 
 import type { ContextObject, ContextRelationship, DecisionRecord, TreeNode } from '../types';
-import { detectContradictions } from './contextEngine';
-import { effectiveFor, inForce } from './effectiveContext';
+import { brokenRedLines, governingRedLines } from './governingRedLines';
 import { aboutOf, stripAbout } from './thoughtAbout';
 
 export interface DecisionOption { /** 0-based line of the note */ line: number; /** the sentence, without its @-names */ title: string; /** the whole line text (with @-names) */ text: string; restsOn: string[] }
@@ -49,19 +48,10 @@ export function removeOption(content: string, optionLine: number): string {
 
 export interface OptionConflict { constraint: ContextObject; reason: string }
 
-/** the guardrails in force at the decision's section that the option's text contradicts by the deterministic rules */
+/** the red lines an option's text contradicts by the deterministic rule */
 export function optionConflicts(option: Pick<DecisionOption, 'title' | 'text'>, nodeId: string, objects: ContextObject[], nodes: TreeNode[], relationships: ContextRelationship[], now: Date | string | number): OptionConflict[] {
-  const guardrails = inForce(effectiveFor(nodeId, objects.filter((o) => o.status === 'Confirmed' && !o.sample), nodes, relationships, now)).map((i) => i.object).filter((o) => o.type === 'Constraint');
-  if (!guardrails.length) return [];
-  const probe = { id: '__option__', workspaceId: '', type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: option.title, content: option.title, nodeId, version: 1, createdAt: '', updatedAt: '' } as ContextObject;
-  const hits = detectContradictions([probe, ...guardrails]).filter((c) => c.itemA.id === '__option__' || c.itemB.id === '__option__');
-  const seen = new Set<string>();
-  const out: OptionConflict[] = [];
-  for (const c of hits) {
-    const other = c.itemA.id === '__option__' ? c.itemB : c.itemA;
-    if (!seen.has(other.id)) { seen.add(other.id); out.push({ constraint: other, reason: c.reason }); }
-  }
-  return out;
+  const lines = governingRedLines([nodeId], objects.filter((o) => o.status === 'Confirmed'), nodes, relationships, now);
+  return brokenRedLines({ type: 'Decision', title: option.title, content: option.title, nodeId }, lines);
 }
 
 /** the Decision record of a choice: the chosen option has no reason; each other one keeps the reason it was set aside */
