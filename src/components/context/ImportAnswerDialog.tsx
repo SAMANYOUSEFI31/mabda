@@ -21,6 +21,7 @@ import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
+import { todayIso } from '../../core/tehranDate';
 import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
@@ -586,7 +587,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       <Select label="چیست؟" value={b.kind === 'paragraph' ? 'thought' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
                       {ctx && m && c && actOpts.length > 1 && <Select label="چه شود؟" value={c.pick ? UPDATE_OTHER : c.action} onChange={(e) => { clearBlockError(b.id); const v = e.target.value; setChoice((s) => ({ ...s, [b.id]: v === UPDATE_OTHER ? { ...c, action: 'update', pick: true } : { ...c, action: v as MapAction, pick: false } })); }} options={actOpts} />}
                       {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker options={truths} nodes={nodes} value={c.targetId} onChange={(id) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } })); }} /></div>}
-                      {b.kind === 'observation' && c?.action === 'new' && <DateField label="کی؟" value={c.observedOn ?? ''} onValueChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, observedOn: v } })); }} hint="روزی که این اتفاق افتاد یا دیده شد." />}
+                      {b.kind === 'observation' && c?.action === 'new' && <DateField label="کی؟" value={c.observedOn ?? ''} max={todayIso()} onValueChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, observedOn: v } })); }} hint="روزی که این اتفاق افتاد یا دیده شد." />}
                       {ctx && m && c && c.action === 'new' && (
                         <div className="flex flex-col gap-stack-xs">
                           <NodePickerField

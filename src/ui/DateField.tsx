@@ -8,32 +8,47 @@ import { cx } from './cx.ts';
 import { IconButton } from './Button.tsx';
 import { Icon } from './Icon.tsx';
 import { formatJalaliDate, formatNumber } from './format.ts';
-import { J_MONTHS, J_WEEKDAYS, addDays, addMonths, isoToJ, monthGrid, parseJalaliInput, todayIso, weekdaySat } from './jalali.ts';
+import { J_MONTHS, J_WEEKDAYS, addDays, addMonths, isoToJ, monthGrid, parseJalaliInput, readTypedDay, todayIso, weekdaySat } from './jalali.ts';
 import { reveal } from './keyboard';
 
 export interface DateFieldProps {
   label: React.ReactNode;
   /** ISO `YYYY-MM-DD`, or '' for none (the value the browser's date input used to give) */
   value: string;
+  /** '' = no day: emptied, or what is typed is not a day (then the field says so and the dialog's main action waits: stopAtUnreadDate) */
   onValueChange: (iso: string) => void;
   hint?: React.ReactNode;
   error?: React.ReactNode;
   min?: string;
   max?: string;
+  /** a day is always needed here: emptying the field is not an answer, and «بدون تاریخ» is not offered */
+  required?: boolean;
   className?: string;
 }
 
 const inRange = (iso: string, min?: string, max?: string) => (!min || iso >= min) && (!max || iso <= max);
 
 /**
+ * A form is not saved while a date in it stands unread (decisions §۱۰۰): takes her to the first such field on screen, with its reason
+ * shown, and answers true. The Dialog asks it before its main action, so no form wires it; a disclosure asks it before folding a date away.
+ */
+export function stopAtUnreadDate(root: Element | null | undefined): boolean {
+  const el = [...(root?.querySelectorAll<HTMLInputElement>('input[data-unread]') ?? [])].find((e) => e.getClientRects().length > 0);
+  if (!el) return false;
+  el.focus(); el.blur(); el.focus(); // leaving the field is what shows the reason
+  reveal(el.closest('.mb-field'));
+  return true;
+}
+
+/**
  * The solar date field (components.md «تقویم»): she can type («۲۰ آبان»، «۱۴۰۵/۸/۲۰»، «فردا») or pick from a Saturday-first month.
  * The browser's own picker is never used: it is Gregorian and looks like nothing else here.
  * Keys in the month: arrows a day (left is the next day, as the row reads), up/down a week, PageUp/PageDown a month, Home/End the week's ends.
  */
-export function DateField({ label, value, onValueChange, hint, error, min, max, className }: DateFieldProps) {
+export function DateField({ label, value, onValueChange, hint, error, min, max, required, className }: DateFieldProps) {
   const id = useId();
   const [text, setText] = useState<string | null>(null); // null = not being typed: show the formatted value
-  const [bad, setBad] = useState(false);
+  const [left, setLeft] = useState(false); // the reason shows once she leaves the field, not at every letter
   const [open, setOpen] = useState(false);
   const [cursor, setCursor] = useState(value || todayIso());
   const root = useRef<HTMLDivElement>(null);
@@ -53,13 +68,15 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
   // in the flow: bring the whole month into view once, when it opens
   useEffect(() => { if (open) requestAnimationFrame(() => reveal(grid.current?.closest('.mb-cal'))); }, [open]);
 
-  const commit = (raw: string) => {
-    setText(null);
-    if (!raw.trim()) { setBad(false); onValueChange(''); return; }
-    const iso = parseJalaliInput(raw, today);
-    if (iso && inRange(iso, min, max)) { setBad(false); onValueChange(iso); } else setBad(true);
-  };
-  const pick = (iso: string) => { if (!inRange(iso, min, max)) return; onValueChange(iso); setBad(false); setText(null); setOpen(false); btn.current?.focus(); };
+  const read = text === null ? null : readTypedDay(text, { today, min, max, required });
+  const unread = read && 'unread' in read ? read.unread : undefined;
+  // heard at every letter, so a key that saves the form (Ctrl/⌘+Enter) never saves the day from before the typing
+  const type = (raw: string) => { setText(raw); setLeft(false); const r = readTypedDay(raw, { today, min, max, required }); onValueChange('iso' in r ? r.iso : ''); };
+  // a day set from outside (a shortcut button beside the field) replaces what stood here unread
+  useEffect(() => { if (text !== null && value && !(read && 'iso' in read && read.iso === value)) setText(null); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a day that was read turns into its full form; what was not read stays as she wrote it
+  const leave = () => { if (text === null) return; if (unread) setLeft(true); else setText(null); };
+  const pick = (iso: string) => { if (!inRange(iso, min, max)) return; onValueChange(iso); setText(null); setOpen(false); btn.current?.focus(); };
   const show = () => { setCursor(value || today); setOpen((o) => !o); };
 
   const j = isoToJ(cursor)!;
@@ -73,9 +90,12 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
     if (to) { e.preventDefault(); setCursor(to); return; }
     if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); btn.current?.focus(); }
   };
-  const nextSat = parseJalaliInput('شنبه', today)!;
+  const back = !!max && max <= today;
+  const quick: Array<[string, string]> = back
+    ? [['امروز', today], ['دیروز', addDays(today, -1)], ['پریروز', addDays(today, -2)]]
+    : [['امروز', today], ['فردا', addDays(today, 1)], ['شنبه', parseJalaliInput('شنبه', today)!]];
   const shown = text ?? (value ? formatJalaliDate(`${value}T12:00:00Z`) : '');
-  const err = error ?? (bad ? 'این تاریخ خوانده نشد؛ مثلاً «۲۰ آبان» یا «فردا» بنویس.' : undefined);
+  const err = (left ? unread : undefined) ?? (unread ? undefined : error);
 
   return (
     <div className={cx('mb-field', err && 'is-invalid', className)} ref={root}>
@@ -85,9 +105,10 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
           id={id} type="text" inputMode="text" autoComplete="off" value={shown} placeholder="مثلاً ۲۰ آبان"
           aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-err` : hint ? `${id}-hint` : undefined}
           className="mb-field__input body"
-          onChange={(e) => { setText(e.target.value); setBad(false); }}
-          onBlur={(e) => { if (text !== null) commit(e.target.value); }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && text !== null) { e.preventDefault(); commit(text); } }}
+          data-unread={unread ? '' : undefined} aria-required={required || undefined}
+          onChange={(e) => type(e.target.value)}
+          onBlur={leave}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && text !== null) { e.preventDefault(); leave(); } }}
         />
         <IconButton ref={btn} icon="CalendarDays" label="تقویم" variant="ghost" aria-expanded={open} aria-haspopup="dialog" onClick={show} />
       </span>
@@ -118,10 +139,10 @@ export function DateField({ label, value, onValueChange, hint, error, min, max, 
             ))}
           </div>
           <div className="mb-cal__foot">
-            {[['امروز', today], ['فردا', addDays(today, 1)], ['شنبه', nextSat]].map(([l, iso]) => (
+            {quick.map(([l, iso]) => (
               <button key={l} type="button" className="mb-cal__quick body-sm" disabled={!inRange(iso, min, max)} onClick={() => pick(iso)}>{l}</button>
             ))}
-            {value && <button type="button" className="mb-cal__quick body-sm" onClick={() => { onValueChange(''); setOpen(false); btn.current?.focus(); }}><Icon name="X" size="sm" />بدون تاریخ</button>}
+            {value && !required && <button type="button" className="mb-cal__quick body-sm" onClick={() => { onValueChange(''); setText(null); setOpen(false); btn.current?.focus(); }}><Icon name="X" size="sm" />بدون تاریخ</button>}
           </div>
         </div>
       )}

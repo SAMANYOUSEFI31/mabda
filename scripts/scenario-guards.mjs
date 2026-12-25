@@ -1166,6 +1166,47 @@ try {
     assert.equal((await fetch(`${BASE}/sw.js`)).status, 200);
   });
 
+  step('§۱۰۰ a date that cannot be read is no date');
+  await guard('§۱۰۰ a day that cannot be read is never saved as the day from before: it stays as written, with its reason, and nothing is saved until it is a day', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      const sent = [];
+      page.on('request', (r) => { if (r.method() === 'POST' && /\/objects$/.test(r.url())) sent.push(r.postDataJSON()); });
+      await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+      const form = page.getByRole('dialog');
+      await form.getByText('مبنا', { exact: true }).first().click();
+      await form.getByText('مشاهده', { exact: true }).first().click();
+      await form.locator('#context-content').fill('در پارکینگ شکسته است');
+      const day = form.getByLabel('کی؟');
+      const save = page.locator('.mb-dialog__foot .mb-btn--primary').last();
+      for (const [text, why, press] of [['هفتهٔ پیش', /خوانده نشد/, () => save.click()], ['هفتهٔ پیش', /خوانده نشد/, () => day.press('Control+Enter')], ['فردا', /هنوز نیامده/, () => save.click()], ['', /لازم است/, () => save.click()]]) {
+        await day.fill(text);
+        await press();
+        await form.locator('.mb-field__error').filter({ hasText: why }).waitFor();
+        await wait(300);
+        assert.deepEqual([await day.inputValue(), sent.length], [text, 0], `«${text}»: what is typed stays and nothing is saved`);
+        assert.ok(await day.evaluate((e) => e === document.activeElement), 'she is taken to the day');
+      }
+      // the same rule for a day that may be empty, on another kind; folding it away does not lose it
+      await form.getByText('تصمیم', { exact: true }).first().click();
+      await form.getByRole('button', { name: 'جزئیات بیشتر' }).click();
+      const until = form.getByLabel('اعتبار تا (اختیاری)');
+      await until.fill('آخر سال');
+      await form.getByRole('button', { name: 'جزئیات بیشتر' }).click();
+      assert.equal(await until.inputValue(), 'آخر سال');
+      await save.click();
+      await wait(300);
+      assert.equal(sent.length, 0);
+      await until.fill('');
+      await form.getByText('مشاهده', { exact: true }).first().click();
+      await day.fill('دیروز');
+      await day.press('Control+Enter'); // no blur before it: the typed day is what is saved
+      await form.waitFor({ state: 'detached' });
+      const y = new Date(Date.now() + 3.5 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+      assert.deepEqual([sent.length, JSON.stringify(sent[0]).includes(`"observedOn":"${y}"`)], [1, true], JSON.stringify(sent));
+    } finally { await ctx.close(); }
+  });
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();
