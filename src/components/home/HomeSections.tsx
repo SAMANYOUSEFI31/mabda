@@ -197,7 +197,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
               <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ مبنایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد و هنوز موردی به آن‌ها وصل نیست. اگر با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که هنوز موردی به آن‌ها وصل نیست. اگر با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
+              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
                 // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
               )} />
