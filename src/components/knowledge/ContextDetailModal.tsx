@@ -23,7 +23,7 @@ import { MentionTextarea } from '../shared/MentionTextarea';
 import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
-import { TYPE_CHIP_FA, guessTitle, guessType, kindSign } from '../../core/knowledgeGuess';
+import { TYPE_CHIP_FA, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
 import type { ExactDuplicate } from '../../core/quickCapture';
 import { KnowledgeBatchBody, useKnowledgeBatch } from './KnowledgeBatchDialog';
@@ -269,7 +269,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // the kind and the title are guessed from the text until the user picks / writes her own (src/core/knowledgeGuess.ts)
   const keepsOwn = !!object; // editing, or a prefilled draft that already has them
   const [typeTouched, setTypeTouched] = useState(keepsOwn);
-  const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title);
+  const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
   const [type, setType] = useState<ContextType>(object?.type || 'Fact');
   const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
   const [nodeId, setNodeId] = useState(object?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
@@ -288,7 +288,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [examples, setExamples] = useState<RedlineExample[]>(object?.examples ?? []); // the draft's examples come with «ادامهٔ ویرایش پیش‌نویس»
   const continueDraft = () => {
     if (!object?.draft) return;
-    setContent(object.draft.content); setTitle(object.draft.title ?? object.title); if (object.draft.examples) setExamples(object.draft.examples); setOnDraft(true);
+    setContent(object.draft.content); setTitle(object.draft.title ?? object.title); setTitleTouched(!isAutoTitle(object.draft.title ?? object.title, object.draft.content)); if (object.draft.examples) setExamples(object.draft.examples); setOnDraft(true);
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
   const [facetDraft, setFacetDraft] = useState('');
@@ -367,6 +367,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     return out;
   }, [object?.id, allObjects]);
   const loadEarlier = useCallback((id: string) => dataApi.changeLog(object!.workspaceId, { objectId: id }).then((r) => r.changes), [object]);
+  // a title that is not the text's own never moves by itself; once the text has moved on, that is said, with the one press that lets it
+  // follow (decisions §۱۰۱)
+  const titleLeft = useMemo(() => !!object && !onDraft && title === object.title && isLeftoverTitle(object, changes), [object, onDraft, title, changes]);
+  const titleStays = isEditing && titleTouched && !!body.trim() && title.trim() !== guessTitle(body) && (titleLeft || body.trim() !== ((onDraft ? object?.draft?.content : object?.content) ?? '').trim());
   const [tab, setTab] = useState<'edit' | 'history' | 'around'>('edit');
   useEffect(() => {
     if (!isEditing || !object) return;
@@ -520,7 +524,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk
               <div className="mb-dialog__foot-row flex flex-col gap-stack-xs" data-testid="draft-choice">
                 <SegmentedControl label="متن تازه" fullWidth value={applyNow ? 'now' : 'draft'} onChange={(v) => setApplyNow(v === 'now')} items={[{ id: 'draft', label: 'پیش‌نویس بماند' }, { id: 'now', label: 'همین حالا جایگزین شود' }]} />
-                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'متن تازه پیش‌نویس می‌ماند و تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود. بقیهٔ تغییرها همین حالا ثبت می‌شوند.'}</p>
+                <p className="body-sm text-text-subtle" aria-live="polite">{applyNow ? 'متن تازه از همین حالا همه‌جا به کار می‌رود.' : 'تا تأیید نکنی، همه‌جا متن و عنوان فعلی به کار می‌رود. بقیهٔ تغییرها همین حالا ثبت می‌شوند.'}</p>
               </div>
             )}
           </>
@@ -610,10 +614,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               <p className="body-sm text-text-default">{/* the notice sits ABOVE the editor (§۴۹): «زیر» is where the text is */}
                 {onDraft ? 'زیر این کادر پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : textChanged ? 'متن فعلی را زیر این کادر عوض کرده‌ای؛ با ذخیره، همان جای این پیش‌نویس را می‌گیرد.' : 'زیر این کادر متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس در برابرش:'}</p>
               {/* once she edits the draft the editor IS the draft: the before/after would show a text she is already changing */}
-              {!onDraft && object.draft.title && object.draft.title !== object.title && (
+              {!onDraft && draftRenames(object) && (
                 <div className="flex flex-col gap-stack-xs">
                   <span className="label-sm text-text-subtle">تغییر عنوان</span>
-                  <BeforeAfter before={object.title} after={object.draft.title} />
+                  <BeforeAfter before={object.title} after={object.draft.title!} />
                 </div>
               )}
               {!onDraft && <BeforeAfter before={object.content} after={object.draft.content} />}
@@ -649,6 +653,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           placeholder={body.trim() ? guessTitle(body) : 'خودکار، از متن'}
           hint={titleTouched || !content.trim() ? undefined : 'خودکار'}
         />
+        {titleStays && (
+          <div className="flex flex-wrap items-center gap-inline-sm" data-testid="title-stays">
+            <span className="body-sm text-text-subtle">{titleLeft ? 'این عنوان از متن قبلی مانده است.' : 'عنوان با متن عوض نمی‌شود.'}</span>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setTitleTouched(false)}>عنوان از متن</Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
           <SegmentedControl label="نوع" fullWidth="phone" value={KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}

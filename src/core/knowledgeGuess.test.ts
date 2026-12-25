@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FALLBACK_TITLE, guessTitle, guessType, kindSign, previewLine } from './knowledgeGuess';
+import { FALLBACK_TITLE, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign, previewLine, titleAfter } from './knowledgeGuess';
 
 const asked = (t: string) => { const k = kindSign(t); return k && !k.sure ? k.type : null; };
 
@@ -96,4 +96,20 @@ test('kindSign word lists are locked', async () => {
   const lines = readFileSync(new URL('./knowledgeGuess.ts', import.meta.url), 'utf8').split('\n').slice(23, 67).join('\n') + '\n';
   assert.equal(createHash('sha256').update(lines).digest('hex').slice(0, 16), 'afa933fad80d3cd5', 'the kindSign lists changed: this needs the owner\'s decision and a bench run');
   assert.equal(kindSign('ورود با کفش ممنوع است.')?.sure, false, 'it asks, never decides');
+});
+
+test('§۱۰۱ the text\'s own title follows the text; one she wrote stays; nothing is guessed about which it is', () => {
+  const was = 'قیمت هر جلسه ۸۰۰ هزار تومان است.', now = 'قیمت هر جلسه ۹۰۰ هزار تومان است.';
+  assert.equal(titleAfter(guessTitle(was), was, now), 'قیمت هر جلسه ۹۰۰ هزار تومان است');
+  assert.equal(titleAfter('قیمت جلسه', was, now), 'قیمت جلسه');
+  assert.equal(titleAfter(guessTitle(was), was, '  '), guessTitle(was), 'an emptied text names nothing');
+  assert.equal(isAutoTitle(FALLBACK_TITLE, ''), false);
+  // left from an earlier text only when the log holds that text
+  const o = { title: guessTitle(was), content: now };
+  assert.equal(isLeftoverTitle(o, [{ before: { content: was } }]), true);
+  assert.equal(isLeftoverTitle(o, [{ before: { title: 'x' } }, {}]), false);
+  assert.equal(isLeftoverTitle({ title: 'قیمت جلسه', content: now }, [{ before: { content: was } }]), false);
+  // two titles that are both the texts' own say nothing the texts do not
+  assert.equal(draftRenames({ title: guessTitle(was), content: was, draft: { title: guessTitle(now), content: now } }), false);
+  assert.equal(draftRenames({ title: 'قیمت جلسه', content: was, draft: { title: 'نرخ جلسه', content: now } }), true);
 });
