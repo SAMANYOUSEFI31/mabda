@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { proposalContext } from './proposalContext';
+import { sameTitled, proposalContext } from './proposalContext';
 import type { ContextObject } from '../types';
 
 const o = (id: string, p: Partial<ContextObject> = {}): ContextObject => ({
@@ -61,4 +61,14 @@ test('a proposal says its PROVABLE contradictions on its card; a model verdict a
   assert.match(got[0].reason, /رایگان/, 'the evidence is the rule\'s own words');
   assert.deepEqual(proposalConflicts(no, list.map((c) => ({ ...c, source: 'semantic' as const }))), [], 'a model verdict is not proof');
   assert.deepEqual(proposalConflicts(other, list), [], 'none is just nothing said');
+});
+
+test('the item\'s page names the live items under the same title in any section, its own first; never another type or a past one (§۹۴)', () => {
+  const me = o('me', { title: 'اجارهٔ ماهانه', nodeId: 'money', type: 'Decision' });
+  const list = [me,
+    o('far', { title: 'اجارهٔ ماهانه؟', nodeId: 'home', type: 'Decision' }), o('near', { title: 'اجارهٔ ماهانه.', nodeId: 'money', type: 'Decision' }),
+    o('fact', { title: 'اجارهٔ ماهانه', nodeId: 'money', type: 'Fact' }), o('old', { title: 'اجارهٔ ماهانه', nodeId: 'money', type: 'Decision', status: 'Superseded' }),
+    o('else', { title: 'اجارهٔ سالانه', nodeId: 'money', type: 'Decision' })];
+  assert.deepEqual(sameTitled(me, list).map((x) => x.id), ['near', 'far']);
+  assert.deepEqual(sameTitled({ ...me, title: ' ' }, list), []);
 });

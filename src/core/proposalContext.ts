@@ -23,12 +23,21 @@ const live = (o: ContextObject) => o.status === 'Confirmed' || o.status === 'Nee
 /** one title written two ways is one title: the shared fold (ی/ي، ـهٔ، hamza, digits, half-space) and end punctuation ignored */
 const norm = (s: string) => normalizeFa(s).replace(/[\s.!?؟،,؛;:…«»"'()]+$/u, '').trim();
 
+/** the live items of the same type under the same title, her own section first: a fact about two titles, never a claim that the two
+ *  disagree or are one thing (§۹۴). The item's page says it about any section; a proposal only about its own, where it may replace */
+export function sameTitled(me: Pick<ContextObject, 'id' | 'type' | 'title' | 'nodeId'>, objects: readonly ContextObject[]): ContextObject[] {
+  const title = norm(me.title);
+  if (!title) return [];
+  const all = objects.filter((o) => o.id !== me.id && live(o) && o.type === me.type && norm(o.title) === title);
+  return [...all.filter((o) => o.nodeId === me.nodeId), ...all.filter((o) => o.nodeId !== me.nodeId)];
+}
+
 export interface ProposalContext { replaces?: ContextObject; sameTitle?: ContextObject; related: ContextObject[] }
 
 export function proposalContext(proposal: ContextObject, objects: ContextObject[], maxRelated = 3): ProposalContext {
   const others = objects.filter((o) => o.id !== proposal.id && live(o));
   const sameSlot = proposal.slotKey ? others.filter((o) => o.slotKey === proposal.slotKey) : [];
-  const titled = others.filter((o) => o.nodeId === proposal.nodeId && o.type === proposal.type && norm(o.title) === norm(proposal.title));
+  const titled = sameTitled(proposal, others).filter((o) => o.nodeId === proposal.nodeId);
   // one live answer in the slot: provably the thing it edits. Two answers: which one it edits is not known, so it replaces none and
   // both are shown (1405/09/13: it replaced the first one found)
   const replaces = sameSlot.length === 1 ? sameSlot[0] : undefined;
