@@ -14,7 +14,7 @@ import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat'
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
-import { isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks } from '../../core/importFlow';
+import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, openingBlocks, splitLines } from '../../core/importFlow';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
@@ -125,6 +125,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const [editingSource, setEditingSource] = useState(false);
   const [blocks, setBlocks] = useState<ReviewBlock[]>([]);
   const [beforeMerge, setBeforeMerge] = useState<ReviewBlock[] | null>(null);
+  /** the parts of an answer that opened as one output (openingBlocks): «بخش‌به‌بخش» shows them instead */
+  const [parts, setParts] = useState<ReviewBlock[] | null>(null);
   /** «ادغام با…»: the item being merged; the list turns into a choice of where it goes (each other item shows «اینجا») */
   const [mergeFrom, setMergeFrom] = useState<string | null>(null);
   // the choice ends by itself when its item is gone (re-split, «یکی کردن», undo); Escape leaves the choice, not the whole window
@@ -181,7 +183,16 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   // a new item, or an item whose kind she changed, gets the mapping's choice; the choices she already made for the others stay
   useEffect(() => { setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : choiceOf(b, maps.get(b.id)!)]))); }, [maps]);
   const setKind = (id: string, kind: ParsedBlock['kind']) => { clearBlockError(id); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, kind, kindGuessed: false } : b))); };
-  const split = (id: string) => { clearBlockError(id); setBeforeMerge(null); setBlocks((bs) => bs.flatMap((b) => (b.id === id && !b.done ? normalizeParsedBlocks(splitBlock(b) ?? [b]) : [b]))); };
+  const split = (id: string) => { clearBlockError(id); setBeforeMerge(null); setBlocks((bs) => bs.flatMap((b) => (b.id === id && !b.done ? normalizeParsedBlocks(splitBlock(b) ?? splitLines(b) ?? [b]) : [b]))); };
+  /** in the edit box, at the cursor: what she typed so far is kept in the two pieces */
+  const [cursor, setCursor] = useState(0);
+  const cutHere = (b: ReviewBlock) => editingBlock && !b.done ? cutAt({ ...b, title: editingBlock.title.trim() || b.title, markdown: editingBlock.markdown }, cursor) : null;
+  const cutBlock = (b: ReviewBlock) => {
+    const two = cutHere(b);
+    if (!two) return;
+    clearBlockError(b.id); setBeforeMerge(null); setEditingBlock(null);
+    setBlocks((bs) => bs.flatMap((x) => (x.id === b.id ? two : [x])));
+  };
   /** «یکی کردن»: merges every block into one item, preserving a shared kind and allowing instant undo */
   const keepWhole = () => {
     setBeforeMerge(blocks);
@@ -246,9 +257,11 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
       // the marker the pack wrote into the request is the exact pack (it wins over the manual selection)
       const marked = text.match(PACK_MARKER_RE)?.[1];
       const r = await dataApi.parseImport(workspaceId, { text, packId: marked ?? (packId || undefined) });
-      setFromThoughts(thoughtsOfMarker(text)); setThoughtsAtParse(thoughts);
+      const marks = thoughtsOfMarker(text);
+      setFromThoughts(marks); setThoughtsAtParse(thoughts);
       setRes(r);
-      setBlocks(normalizeParsedBlocks(r.blocks));
+      const first = openingBlocks(r.blocks, { method: r.method, bound: Boolean(r.packId), fromThoughts: marks.length > 0, text });
+      setBlocks(first.blocks); setParts(first.parts);
       setBeforeMerge(null); setRemoved([]); setEditingBlock(null); setExpandedDone(new Set()); setEditingSource(false);
     } catch (e) { setParseError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); } finally { setBusy(false); }
   };
@@ -443,6 +456,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 <Badge intent="neutral" icon={false}>{METHOD_FA[res.method]}</Badge>
                 <Badge intent="neutral" icon={false}>{formatNumber(blocks.length)} مورد</Badge>
                 {blocks.length > 1 && !blocks.some((b) => b.done) && <Button size="sm" variant="ghost" iconStart="Combine" onClick={keepWhole}>یکی کردن</Button>}
+                {res.method === 'raw' && blocks.length === 1 && !blocks[0].done && splitLines(blocks[0]) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => { setEditingBlock(null); split(blocks[0].id); }}>هر خط جدا</Button>}
+                {parts && blocks.length === 1 && blocks[0].kind === 'asset' && !blocks[0].done && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => { setEditingBlock(null); setBlockErrors({}); setBlocks(parts); setParts(null); }}>جدا کردن بخش‌ها</Button>}
                 {beforeMerge && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن ادغام</Button>}
                 {removed.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
                 {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»، با {formatNumber(res.usedContext.length)} مورد</Badge> : null}
@@ -548,7 +563,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                           trigger={<IconButton icon="Ellipsis" label="کارهای این مورد" size="sm" />}
                           items={[
                             { label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => { clearBlockError(b.id); setEditingBlock({ id: b.id, title: b.title, markdown: b.markdown }); } },
-                            ...(splitKind(b.markdown, b.atom) ? [{ label: splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا', icon: 'Split' as const, onSelect: () => split(b.id) }] : []),
+                            ...(splitKind(b.markdown, b.atom) ? [{ label: splitKind(b.markdown, b.atom) === 'rows' ? 'هر سطر جدا' : 'هر مورد جدا', icon: 'Split' as const, onSelect: () => split(b.id) }] : splitLines(b) ? [{ label: 'هر خط جدا', icon: 'Split' as const, onSelect: () => split(b.id) }] : []),
                             // the common case is one tap (two neighbours split by mistake); any other target is chosen on the list
                             // itself, where every item's text is in view — not from a list of cut titles, and never a second window
                             ...(prevUndone ? [{ label: 'ادغام با قبلی', icon: 'Combine' as const, onSelect: () => mergeInto(b.id, prevUndone.id) }] : []),
@@ -630,10 +645,12 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                   {isEditing ? (
                     <div className="flex flex-col gap-stack-sm">
                       <TextField personal label="عنوان" value={editingBlock.title} onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })} />
-                      <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onChange={(e) => setEditingBlock({ ...editingBlock, markdown: e.target.value })} />
+                      <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setCursor(e.target.selectionStart); setEditingBlock({ ...editingBlock, markdown: e.target.value }); }} />
                       <div className="flex flex-wrap gap-inline-xs">
                         <Button size="sm" variant="secondary" iconStart="Check" onClick={saveBlockEdit}>ذخیره</Button>
                         <Button size="sm" variant="ghost" onClick={() => { clearBlockError(b.id); setEditingBlock(null); }}>انصراف</Button>
+                        {/* one item that is really two: the cursor says where the second begins; offered only when both sides hold words */}
+                        {cutHere(b) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => cutBlock(b)}>جدا کردن از جای نشانگر</Button>}
                       </div>
                     </div>
                   ) : (

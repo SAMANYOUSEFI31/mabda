@@ -41,6 +41,34 @@ export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: strin
   return { id: `m_${Date.now()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };
 }
 
+/**
+ * What the review opens with (decisions §۹۸). The answer to a request of hers IS the output she asked for (§۷۸): when it came back
+ * without Mabda's own headings, it is one output, whole, in the order it was written. Cutting it by its shape made a pile of
+ * thoughts out of one text and lost its tie to the request. The parts stay at hand (`parts`) for an answer she does want cut.
+ * Not so for a pasted text that answers no request, nor for a request made from her thoughts: that answer continues them.
+ */
+export function openingBlocks(blocks: readonly ParsedBlock[], o: { method: string; bound: boolean; fromThoughts: boolean; text: string }): { blocks: ParsedBlock[]; parts: ParsedBlock[] | null } {
+  const norm = normalizeParsedBlocks([...blocks]);
+  if (!o.bound || o.fromThoughts || o.method === 'headings' || !norm.length) return { blocks: norm, parts: null };
+  const whole = mergeImportBlocks(blocks, o.text, blocks[0].method);
+  return { blocks: [{ ...whole, kind: 'asset', kindGuessed: false }], parts: norm.length > 1 ? norm : null };
+}
+
+const piece = (b: ParsedBlock, i: number, markdown: string, title?: string): ParsedBlock => ({ ...b, id: `${b.id}.${i}`, title: title ?? rawImportTitle(markdown), markdown });
+
+/** «هر خط جدا»: plain lines, one item each, all of the kind the item has. Only her press does it: a line break in prose says nothing by itself */
+export function splitLines(b: ParsedBlock): ParsedBlock[] | null {
+  if (b.atom || b.kind === 'asset') return null;
+  const lines = b.markdown.split('\n').map((l) => l.trim()).filter(Boolean);
+  return lines.length > 1 ? lines.map((l, i) => piece(b, i + 1, l)) : null;
+}
+
+/** «جدا کردن از اینجا»: two items cut at the cursor; nothing of the text is lost. No cut at either end */
+export function cutAt(b: ParsedBlock, pos: number): ParsedBlock[] | null {
+  const [head, tail] = [b.markdown.slice(0, pos).trim(), b.markdown.slice(pos).trim()];
+  return head && tail ? [piece(b, 1, head, head.includes(b.title) ? b.title : undefined), piece(b, 2, tail)] : null;
+}
+
 /** merges undone block `sourceId` into undone block `targetId`, preserving a distinct title as a subheading */
 export function mergeBlockInto<T extends ParsedBlock & { done?: string }>(blocks: readonly T[], sourceId: string, targetId: string): T[] {
   if (sourceId === targetId) return [...blocks];
