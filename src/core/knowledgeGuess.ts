@@ -170,3 +170,21 @@ export function guessTitle(text: string): string {
   t = t.replace(/[\s،؛:,\-–—]+$/, '').replace(/@«([^»]*)»/g, '$1').trim();
   return t || FALLBACK_TITLE;
 }
+
+/**
+ * Is this title the text's own, or did she name the item herself? Nothing is stored about it: a title that is exactly what the text
+ * gives is the text's (decisions §۱۰۱). Any other title is hers, and no change of the text touches it.
+ */
+export const isAutoTitle = (title: string, text: string): boolean => !!text.trim() && title.trim() === guessTitle(text);
+
+/** the title after the text changed: the text's own title follows it, hers stays */
+export const titleAfter = (title: string, before: string, after: string): string =>
+  (after.trim() && isAutoTitle(title, before) ? guessTitle(after) : title);
+
+/** a waiting draft whose title is worth its own before/after: when both titles are the texts' own, the text's before/after says it already */
+export const draftRenames = (o: { title: string; content: string; draft?: { title?: string; content: string } }): boolean =>
+  !!o.draft?.title && o.draft.title !== o.title && !(isAutoTitle(o.title, o.content) && isAutoTitle(o.draft.title, o.draft.content));
+
+/** the title is what an EARLIER text of this item gave, left behind when the text was changed (the item's own log proves it) */
+export const isLeftoverTitle = (o: { title: string; content: string }, changes: Array<{ before?: Record<string, unknown> }>): boolean =>
+  !isAutoTitle(o.title, o.content) && changes.some((c) => typeof c.before?.content === 'string' && isAutoTitle(o.title, c.before.content));

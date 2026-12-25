@@ -21,6 +21,7 @@ import { PACK_MARKER_RE } from '../../core/contextPack';
 import { NodePickerField } from '../structure/NodePicker';
 import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
+import { titleAfter } from '../../core/knowledgeGuess';
 import { todayIso } from '../../core/tehranDate';
 import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
@@ -320,7 +321,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (c.action === 'update' && tid && onUpdateDraft) {
       const existing = objects.find((o) => o.id === tid);
       if (!existing || existing.status !== 'Confirmed') { setBlockError(b.id, 'موردی که باید به‌روز شود دیگر تأییدشده نیست؛ «تازه» را انتخاب کن.'); return false; }
-      const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : existing.title, content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
+      const ok = await onUpdateDraft(tid, { title: (b as ReviewBlock).titleEdited ? b.title : titleAfter(existing.title, existing.content, m.body), content: m.body, reason: `از پاسخ واردشدهٔ ابزار دیگر${res?.packTitle ? ` (بستهٔ «${res.packTitle}»)` : ''}` });
       if (ok) mark(b.id, `پیش‌نویس روی «${existing.title}» ساخته شد؛ در «خانه» منتظر توست`, 'waiting');
       return ok;
     }

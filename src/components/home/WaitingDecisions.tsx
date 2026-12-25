@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, Note, ThoughtKind, TreeNode } from '../../types';
+import { draftRenames } from '../../core/knowledgeGuess';
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { thinkingSpace } from '../../core/thinkingSpace';
@@ -98,10 +99,10 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
       <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><span className="body-sm text-text-subtle">تغییرِ {kindWord(o.type)}، {nodeLabel(o.nodeId)}{sampleMark(o)}</span></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
-      {o.draft!.title && o.draft!.title !== o.title && (
+      {draftRenames(o) && (
         <div className="flex flex-col gap-stack-xs">
           <span className="label-sm text-text-subtle">تغییر عنوان</span>
-          <BeforeAfter before={o.title} after={o.draft!.title} />
+          <BeforeAfter before={o.title} after={o.draft!.title!} />
         </div>
       )}
       <BeforeAfter before={o.content} after={o.draft!.content} />

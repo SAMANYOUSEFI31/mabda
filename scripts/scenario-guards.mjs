@@ -1241,6 +1241,62 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('§۱۰۱ the title does not stay behind the text');
+  await guard('§۱۰۱ the text\'s own title follows an edited text; one left from an earlier text is said and follows in one press; hers never moves', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      const api = (path, method, body) => page.evaluate(async ([p, m, b]) => {
+        const r = await fetch(`/api${p}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: b ? JSON.stringify(b) : undefined });
+        return r.json();
+      }, [path, method, body]);
+      // the space on screen, as the page itself asked for it
+      const wid = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => /\/workspaces\/([^/]+)\/state/.exec(e.name)?.[1]).filter(Boolean).pop());
+      const make = async (title, content) => (await api(`/workspaces/${wid}/objects`, 'POST', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: '' })).object;
+      const was = (what) => `${what} ۸۰۰ هزار تومان است`, now = (what) => `${what} ۹۰۰ هزار تومان است`;
+      await make(was('نرخ مشاوره'), `${was('نرخ مشاوره')}.`);
+      await make('نام خودم', `${was('نرخ تمدید')}.`);
+      const left = await make(was('نرخ بازدید'), `${was('نرخ بازدید')}.`);
+      await api(`/workspaces/${wid}/objects/${left.id}`, 'PATCH', { content: `${now('نرخ بازدید')}.` });
+      await page.reload({ waitUntil: 'networkidle' });
+      const openItem = async (title) => {
+        await page.keyboard.press('Control+KeyK');
+        const find = page.getByRole('dialog');
+        await find.locator('input').first().fill(title);
+        await find.getByRole('option').filter({ hasText: title }).first().waitFor();
+        await page.keyboard.press('Enter');
+        await page.locator('#context-content').waitFor();
+      };
+      const form = page.getByRole('dialog');
+      const title = form.getByLabel('عنوان', { exact: true });
+      const says = form.getByTestId('title-stays');
+
+      await openItem(was('نرخ مشاوره'));
+      await page.locator('#context-content').fill(`${now('نرخ مشاوره')}.`);
+      assert.equal(await title.inputValue(), now('نرخ مشاوره'));
+      assert.equal(await says.count(), 0);
+      await form.getByText('همین حالا جایگزین شود').click();
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      await form.waitFor({ state: 'detached' });
+      const kept = (await api(`/workspaces/${wid}/state`, 'GET')).objects.find((o) => o.content === `${now('نرخ مشاوره')}.`);
+      assert.equal(kept.title, now('نرخ مشاوره'));
+
+      await openItem(was('نرخ بازدید'));
+      await says.getByText('این عنوان از متن قبلی مانده است.').waitFor();
+      assert.equal(await title.inputValue(), was('نرخ بازدید'), 'said, not changed');
+      await says.getByRole('button', { name: 'عنوان از متن' }).click();
+      assert.equal(await title.inputValue(), now('نرخ بازدید'));
+      await form.getByText('همین حالا جایگزین شود').click();
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      await form.waitFor({ state: 'detached' });
+
+      await openItem('نام خودم');
+      assert.equal(await says.count(), 0, 'nothing is said about her title until the text moves');
+      await page.locator('#context-content').fill(`${now('نرخ تمدید')}.`);
+      assert.equal(await title.inputValue(), 'نام خودم');
+      await says.getByText('عنوان با متن عوض نمی‌شود.').waitFor();
+    } finally { await ctx.close(); }
+  });
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

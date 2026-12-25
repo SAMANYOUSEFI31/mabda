@@ -5,10 +5,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship } from '../../types';
+import { titleAfter } from '../../core/knowledgeGuess';
 import { planDecisions, unitBonds, unitOf } from '../../core/decisionGraph';
 import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadge, knowledgeState } from '../../ui';
 
 export interface TogetherEdit { id: string; title: string; content: string }
+
+/** the title beside a text being edited: the text's own title follows it, one she wrote (before or here) stays (decisions §۱۰۱) */
+const followed = (o: ContextObject, d: { title: string; content: string } | undefined, text: string): string =>
+  (d && d.title !== titleAfter(o.title, o.content, d.content) ? d.title : titleAfter(o.title, o.content, text));
 
 interface Props {
   open: boolean;
@@ -113,7 +118,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
                   {isEditing ? (
                     <div className="flex flex-col gap-stack-sm">
                       <TextField label="عنوان" value={d?.title ?? o.title} onChange={(e) => setDrafts((x) => ({ ...x, [id]: { title: e.target.value, content: x[id]?.content ?? o.content } }))} error={d && !d.title.trim() ? 'عنوان خالی است.' : undefined} />
-                      <Textarea label="متن" rows={4} value={d?.content ?? o.content} onChange={(e) => setDrafts((x) => ({ ...x, [id]: { title: x[id]?.title ?? o.title, content: e.target.value } }))} error={d && !d.content.trim() ? 'متن خالی است.' : undefined} />
+                      <Textarea label="متن" rows={4} value={d?.content ?? o.content} onChange={(e) => setDrafts((x) => ({ ...x, [id]: { title: followed(o, x[id], e.target.value), content: e.target.value } }))} error={d && !d.content.trim() ? 'متن خالی است.' : undefined} />
                     </div>
                   ) : (
                     <>
