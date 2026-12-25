@@ -773,6 +773,18 @@ test('free-thinking zone: notes with coordinates stay Notes (never Context); «�
     const k = await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${id}/to-knowledge`, { type: 'Decision' });
     assert.deepEqual([k.json.object.status, k.json.object.type, k.json.object.title, k.json.object.source.kind], ['Confirmed', 'Decision', 'شاید قیمت را کم کنیم', 'note']);
     assert.ok(k.json.notes.some((n: any) => n.id === id), 'the note stays');
+    const marked = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[ایده] کارگاه آنلاین\n[سؤال] چند نفر؟', x: 0, y: 0 })).json.note.id;
+    const m = (await t.call('POST', `/workspaces/ws_studio/canvas/free/notes/${marked}/to-knowledge`, { type: 'Fact' })).json.object;
+    assert.deepEqual([m.title, m.content], ['کارگاه آنلاین', 'کارگاه آنلاین\nچند نفر؟'], 'the thought signs are not part of a truth\'s words');
+    await t.call('DELETE', `/workspaces/ws_studio/notes/${marked}?thoughts=remove`);
+    // §۸۴: free writing has no kind, and it goes to «مبنا» like any thought (the server refused it: «فکر قابل تبدیل پیدا نشد»)
+    const free = (await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '[فکر] شعبهٔ دوم', x: 0, y: 0 })).json.note.id;
+    const th = (await t.call('GET', '/workspaces/ws_studio/state')).json.thoughts.find((x: any) => x.sourceNoteId === free);
+    assert.equal(th.kind, null);
+    const up = await t.call('POST', `/workspaces/ws_studio/thoughts/${th.id}/promote`, { type: 'Fact' });
+    assert.deepEqual([up.status, up.json.object?.status, up.json.object?.content], [200, 'Confirmed', 'شعبهٔ دوم']);
+    assert.equal(up.json.thoughts.find((x: any) => x.id === th.id).status, 'resolved', 'it left «فکر»');
+    await t.call('DELETE', `/workspaces/ws_studio/notes/${free}?thoughts=remove`);
     await t.call('DELETE', `/workspaces/ws_studio/notes/${id}`);
     assert.equal((await t.call('GET', '/workspaces/ws_studio/state')).json.canvas.free.length, 0, 'the position is removed with the note');
     assert.equal((await t.call('POST', '/workspaces/ws_studio/canvas/free/notes', { content: '  ' })).status, 400);

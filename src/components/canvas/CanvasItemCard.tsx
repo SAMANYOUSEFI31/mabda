@@ -5,9 +5,10 @@
 
 import React from 'react';
 import type { SceneItem } from '../../core/canvasScene';
+import { promotionTypesForThought } from '../../core/thoughts';
 import type { Lod } from '../../core/canvasLod';
 import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
-import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
+import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution, thinkingIcon, thinkingLabel } from '../../ui';
 
 /** «رنگ بر اساس بُعد»: a group is told by a quiet wash from the six space colours (color.md «رنگ فضا»), never by a status colour
  *  (info / success / warning would say «proposed», «saved», «stale») nor by the neutral tint that already says «pending» or «sample».
@@ -27,11 +28,19 @@ function Marks({ item }: { item: SceneItem }) {
   );
 }
 
+/** what a free card is called: the thought's own kind (سؤال، فرض، …؛ «فکر» without one), or «یادداشت» (§۹۲) */
+export const noteName = (item: SceneItem): string => (item.thought ? thinkingLabel(item.thought.kind) : 'یادداشت');
+/** the same with what a note holds: «یادداشت، ۲ فکر» */
+export const noteTag = (item: SceneItem): string => (item.thoughtCount ? `یادداشت، ${formatNumber(item.thoughtCount)} فکر` : noteName(item));
+const noteIcon = (item: SceneItem) => (item.thought ? thinkingIcon(item.thought.kind) : 'StickyNote' as const);
+/** «به مبنا» is offered where it can be done: any note, and a thought that may become truth (an assumption only by its review, §۵۸) */
+export const canGoToTruth = (item: SceneItem): boolean => (item.thought ? !!item.thought.id && promotionTypesForThought(item.thought.kind).length > 0 : !!item.noteId);
+
 const aria = (item: SceneItem) => {
   if (item.kind === 'object') return `${item.label}${item.review ? '، قدیمی' : ''}${item.expired ? '، اعتبارش گذشته' : ''}${item.global ? '، دامنهٔ کل' : ''}`;
   if (item.kind === 'node') return `بخش ${item.label}، ${formatNumber(item.count ?? 0)} مورد`;
   if (item.kind === 'assets') return `${formatNumber(item.count ?? 0)} خروجی`;
-  if (item.kind === 'note') return `یادداشت آزاد: ${item.label}`;
+  if (item.kind === 'note') return `${noteTag(item)}: ${item.label}`;
   return `خروجی ${item.label}${item.review ? '، به‌روز نیست' : ''}`;
 };
 
@@ -124,7 +133,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
         {marks && (item.kind === 'asset' || item.kind === 'assets') && (
           <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>به‌روز نیست</Caution>}</span>
         )}
-        {marks && item.kind === 'note' && <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>یادداشت</Badge></span>}
+        {marks && item.kind === 'note' && <span className="flex items-center gap-inline-xs"><Icon name={noteIcon(item)} size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{noteTag(item)}</Badge></span>}
         <span data-card-title="" className={`body-sm ${mid ? '' : 'line-clamp-2'} ${p.dimmed ? 'text-text-subtle' : 'text-text-default'} ${item.kind === 'node' ? 'label' : ''}`} style={m ? clampLines(m.lines) : undefined}>{item.label}</span>
         {lod === 'near' && item.summary && item.kind !== 'node' && <span className="body-sm line-clamp-1 text-text-subtle">{item.summary}</span>}
       </div>
@@ -142,29 +151,29 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
   const style = { transform: `translate(${item.x}px, ${item.y}px)`, inlineSize: item.w, blockSize: item.h };
   const base = `canvas-card canvas-glide absolute top-space-0 start-space-0 overflow-hidden rounded-control border ${p.dragging ? 'is-lifted is-note' : ''} ${p.dimmed ? 'border-border-subtle bg-surface-sunken' : `${p.selected ? 'border-border-selected' : 'border-border-default'} bg-bg-warning-subtle`}`;
   const nm = p.lod === 'mid' ? midLayout(p.k ?? 1, item.h, (p.k ?? 1) >= MID_MARKS_FROM || p.selected) : null;
-  if (p.lod === 'far') return <div data-item-id={item.id} data-no-pan="" data-lod="far" role="button" tabIndex={0} aria-label={`یادداشت آزاد روی بوم: ${item.label}`} onClick={(e) => p.onSelect(item.id, e.shiftKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={base} style={style} />;
+  if (p.lod === 'far') return <div data-item-id={item.id} data-no-pan="" data-lod="far" role="button" tabIndex={0} aria-label={`${noteTag(item)} روی بوم: ${item.label}`} onClick={(e) => p.onSelect(item.id, e.shiftKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={base} style={style} />;
   return (
-    <div data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-no-pan="" data-lod={p.lod} tabIndex={0} role="group" aria-label={`یادداشت آزاد روی بوم: ${item.label}. با کلیدهای جهت‌دار جابه‌جا می‌شود.`}
+    <div data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-no-pan="" data-lod={p.lod} tabIndex={0} role="group" aria-label={`${noteTag(item)} روی بوم: ${item.label}. با کلیدهای جهت‌دار جابه‌جا می‌شود.`}
       onPointerDown={(e) => p.onPointerDown(e, item)} onClick={(e) => { if ((e.target as HTMLElement).closest('button, textarea')) return; p.onSelect(item.id, e.shiftKey); }}
       onContextMenu={p.onContext && !p.editing ? (e) => { e.preventDefault(); if ((e.nativeEvent as PointerEvent).pointerType !== 'touch') p.onContext!(item, e.clientX, e.clientY); } : undefined}
       onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={`${base} p-inset-sm`} style={style}>
       <div dir="rtl" className="flex h-full flex-col gap-stack-xs" style={nm && !p.editing ? { zoom: nm.s } : undefined}>
         {p.editing ? (
           <>
-            <textarea aria-label="متن یادداشت" value={p.editing.text} onChange={(e) => p.onEditText(e.target.value)} className="body min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
-            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
+            <textarea aria-label={`متن ${noteName(item)}`} value={p.editing.text} onChange={(e) => p.onEditText(e.target.value)} className="body min-h-space-0 flex-1 resize-none rounded-control-sm border border-border-input bg-surface-raised p-inset-xs text-text-default" />
+            <span className="flex gap-inline-xs"><Button size="sm" variant="secondary" disabled={!p.editing.text.trim()} onClick={p.onSave}>ذخیره</Button><Button size="sm" variant="ghost" onClick={p.onCancel}>انصراف</Button></span>
           </>
         ) : (
           <>
             {(p.lod !== 'mid' || (p.k ?? 1) >= MID_MARKS_FROM || p.selected) && <span className="flex items-center justify-between gap-inline-xs">
-              <span className="flex items-center gap-inline-xs"><Icon name="StickyNote" size="sm" className="text-icon-subtle" />{p.selected ? <span className="mb-sr">یادداشت</span> : <span className="label-sm text-text-subtle">یادداشت</span>}</span>
+              <span className="flex items-center gap-inline-xs"><Icon name={noteIcon(item)} size="sm" className="text-icon-subtle" />{p.selected ? <span className="mb-sr">{noteTag(item)}</span> : <span className="label-sm text-text-subtle">{noteTag(item)}</span>}</span>
               {p.selected && (
                 <span className="flex items-center">
-                  <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => p.onEdit(item)} />
+                  <IconButton icon="Pencil" label={`ویرایش ${noteName(item)}`} size="sm" onClick={() => p.onEdit(item)} />
                   {/* «به حقیقت» is the note's way into the loop and its book-with-arrow is Mabda's own sign, not one a person knows: it keeps its
-                      words (buttons.md «آیکن تنها»); edit and delete are the universal pencil and bin. The word «یادداشت» steps aside for it */}
-                  <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به مبنا</Button>
-                  <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => p.onDelete(item)} />
+                      words (buttons.md «آیکن تنها»); edit and delete are the universal pencil and bin. The card's name steps aside for it */}
+                  {canGoToTruth(item) && <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به مبنا</Button>}
+                  {item.noteId && <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => p.onDelete(item)} />}
                 </span>
               )}
             </span>}

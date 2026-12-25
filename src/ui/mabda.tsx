@@ -161,6 +161,9 @@ export const THINKING_LABEL = Object.fromEntries(Object.entries(THINKING).map(([
 /** the word for a thought's kind; an untyped thought is just «فکر» */
 export const thinkingLabel = (kind: keyof typeof THINKING | null): string => (kind ? THINKING[kind].label : UNTYPED.label);
 
+/** the icon of a thought's kind, where the label stands beside it without a chip (a canvas card) */
+export const thinkingIcon = (kind: keyof typeof THINKING | null): IconName => (kind ? THINKING[kind] : UNTYPED).icon;
+
 /** an example that came with a starter / template: grey, «نمونه». It is never knowledge and no AI or engine sees it. */
 const SAMPLE: Entry = { label: 'نمونه', icon: 'Shapes', cls: 'bg-surface-sunken text-text-subtle border-border-default' };
 export function SampleBadge({ className }: { className?: string }) {

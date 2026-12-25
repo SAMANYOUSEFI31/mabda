@@ -3,11 +3,10 @@
 import type { ContextObject } from '../types';
 import { isExpired, reachOf } from './effectiveContext';
 import { markdownPlain } from './markdownPlain';
-
-const MARKER_LINE_RE = /^\s*(?:[-*•]\s*)?\[(?:ایده|سؤال|سوال|فرض|تصمیم\s*باز|idea|question|assumption|open\s*decision)\]\s*[:：\-–—]?\s*/gim;
+import { withoutMarkers } from './thinkingMarkers';
 
 export const cleanCardText = (s: string): string =>
-  markdownPlain(s.replace(MARKER_LINE_RE, '').replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
+  markdownPlain(withoutMarkers(s).replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
 
 export const noteCardLabel = (s: string, n = 80): string => {
   const first = cleanCardText(s).split('\n').find((l) => l.trim())?.trim() ?? '';

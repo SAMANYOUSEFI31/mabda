@@ -16,6 +16,7 @@ import { buildCanvasModel, CARD_H as BOARD_CARD_H, CARD_W as BOARD_CARD_W } from
 import type { BoardColumns, BoardRows } from './canvasModel';
 import { isExpired, reachOf } from './effectiveContext';
 import { isProposal } from './contextStatus';
+import { isSingleThought } from './thinkingMarkers';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import { openThoughts } from './thinkingSpace';
 import { buildMapModel, EDGE_LABEL } from './mapModel';
@@ -27,7 +28,7 @@ export const LAYOUT_FA: Record<CanvasLayout, string> = { free: 'آزاد', overv
 export const LAYOUT_ABOUT: Record<CanvasLayout, { question: string; what: string }> = {
   overview: { question: 'همه چطور به هم وصل‌اند؟', what: 'هر ردیف یک بخش، هر خط یک وابستگی ثبت‌شده. دور: خلاصهٔ ردیف‌ها؛ نزدیک: کارت‌ها.' },
   lineage: { question: 'به چه تکیه دارد، روی چه اثر دارد؟', what: 'این مورد وسط؛ تکیه‌گاه‌ها سمت شروع، اثرپذیرها سمت پایان.' },
-  free: { question: 'فکر کردن، پیش از ساختار.', what: 'یادداشت و کارت را هر جا بگذار. یادداشت فقط همین‌جاست تا پیشنهادش کنی.' },
+  free: { question: 'فکر کردن، پیش از ساختار.', what: 'فکر، یادداشت و کارت را هر جا بگذار. تا «به مبنا» را نزنی، فکر فکر می‌ماند.' },
 };
 export const EDGE_ABOUT: Record<MapEdgeKind, string> = {
   dependency: 'ته پیکان عوض شود، سرِ آن بازبینی می‌خواهد.',
@@ -50,6 +51,10 @@ export interface SceneItem {
   objectId?: string; nodeId?: string; assetId?: string; noteId?: string;
   /** a tray card for an open thought whose note is gone (display only: there is no note to place) */
   thoughtId?: string;
+  /** the open thought this card IS (its note holds nothing else, or is gone): named by its kind, edited and sent to «مبنا» as that thought */
+  thought?: NoteThinkingItem;
+  /** a note that holds open thoughts among other words, or several of them: how many */
+  thoughtCount?: number;
   type?: ContextObject['type'];
   status?: ContextObject['status'];
   /** badges */
@@ -74,7 +79,7 @@ export interface SceneItem {
 }
 export interface SceneBox { id: string; kind: 'group' | 'column' | 'row' | 'zone'; label: string; depth: number; x: number; y: number; w: number; h: number; nodeId?: string; count?: number; expanded?: boolean; hint?: string }
 export interface SceneEdge { id: string; kind: MapEdgeKind; label: string; /** one end is not approved yet: a suggested relation — it becomes real by itself when that end is approved */ pending?: boolean; /** the one that acts */ influencer: string; /** the one that is acted on */ influenced: string; count: number; /** a direct link that adds nothing: the same reach goes through another card — drawn quieter, never hidden */ redundant?: boolean }
-export interface Scene { /** lineage: the levels around the center and the what-if list */ lineage?: import('./lineage').Lineage; /** overview: the rows with their counters, the lines between rows and the layer count */ overview?: import('./swimlane').OverviewData; /** board: the ordered object ids of every cell (`column|row`) — what an undo of a move restores */ cells?: Record<string, string[]>; layout: CanvasLayout; items: SceneItem[]; boxes: SceneBox[]; edges: SceneEdge[]; width: number; height: number; summary: { objects: number; assets: number; notes: number }; /** the board's column / row kinds (display only unless columns = status) */ board?: { columns: BoardColumns; rows: BoardRows } }
+export interface Scene { /** lineage: the levels around the center and the what-if list */ lineage?: import('./lineage').Lineage; /** overview: the rows with their counters, the lines between rows and the layer count */ overview?: import('./swimlane').OverviewData; /** board: the ordered object ids of every cell (`column|row`) — what an undo of a move restores */ cells?: Record<string, string[]>; layout: CanvasLayout; items: SceneItem[]; boxes: SceneBox[]; edges: SceneEdge[]; width: number; height: number; summary: { objects: number; assets: number; notes: number; /** cards that are a thought, counted apart from the notes */ thoughts?: number }; /** the board's column / row kinds (display only unless columns = status) */ board?: { columns: BoardColumns; rows: BoardRows } }
 
 export interface SceneInput {
   nodes: TreeNode[];
@@ -117,6 +122,9 @@ import { badges, extract, noteCardLabel } from './sceneParts';
 import { buildOverviewScene } from './swimlane';
 import { buildLineageScene } from './lineage';
 
+/** what editing a card starts from: the whole text, never the card's extract (saving the extract cut the note; §۹۲) */
+export const cardEditText = (item: SceneItem, notes: Pick<Note, 'id' | 'content'>[]): string => item.thought?.text ?? notes.find((n) => n.id === item.noteId)?.content ?? '';
+
 export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneOptions = {}): Scene {
   const now = input.now ?? new Date();
   const byId = new Map(input.objects.map((o) => [o.id, o]));
@@ -127,10 +135,14 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
 
   // free: notes and cards placed by the user, at the positions she stored (display only; nothing reads x / y)
   const items: SceneItem[] = [];
+  // the open Thoughts, the same list as «فکر»; a note that is exactly one of them is drawn as that thought (§۹۲)
+  const open = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects });
+  const thoughtOf = (n: Note) => (isSingleThought(n.content) ? open.find((t) => t.noteId === n.id && !t.sourceState) : undefined);
+  const noteCard = (n: Note) => { const t = thoughtOf(n); const text = t?.text ?? n.content; const held = open.filter((x) => x.noteId === n.id && !x.sourceState).length; return { label: noteCardLabel(text), summary: extract(text, 400), noteId: n.id, nodeId: n.nodeId, ...(t ? { thought: t } : held ? { thoughtCount: held } : {}) }; };
   for (const i of input.canvas.free) {
     if (i.itemRef.startsWith('note:')) {
       const note = input.notes.find((n) => `note:${n.id}` === i.itemRef);
-      if (note) items.push({ id: i.itemRef, kind: 'note', label: noteCardLabel(note.content), summary: extract(note.content, 400), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H, noteId: note.id, nodeId: note.nodeId });
+      if (note) items.push({ id: i.itemRef, kind: 'note', ...noteCard(note), x: i.x ?? 0, y: i.y ?? 0, w: NOTE_W, h: NOTE_H });
     } else if (i.itemRef.startsWith('obj:')) {
       const o = byId.get(i.itemRef.slice(4));
       if (o && (!opts.onlyReview || input.reviewIds.has(o.id))) items.push({ id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: i.x ?? 0, y: i.y ?? 0, w: BOARD_CARD_W, h: BOARD_CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now) });
@@ -153,16 +165,15 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
     const placedNoteIds = new Set(input.canvas.free.filter((i) => i.itemRef.startsWith('note:')).map((i) => i.itemRef.slice(5)));
     // the open Thoughts decide what is here (the same list as the thinking space): a note shows up while it holds one; a thought
     // whose note was deleted has no note to place, so it gets a card of its own (display only)
-    const open = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects });
     const noteIdsWithOpen = new Set(open.map((t) => t.noteId).filter(Boolean));
     const liveNotes = new Set(input.notes.map((n) => n.id));
     for (const n of input.notes) {
       if (placedNote.has(n.id) || placedNoteIds.has(n.id) || !noteIdsWithOpen.has(n.id)) continue;
-      loose.push({ id: `note:${n.id}`, kind: 'note', label: noteCardLabel(n.content), summary: extract(n.content, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, noteId: n.id, nodeId: n.nodeId, unplaced: true });
+      loose.push({ id: `note:${n.id}`, kind: 'note', ...noteCard(n), x: 0, y: 0, w: NOTE_W, h: NOTE_H, unplaced: true });
     }
     for (const t of open) {
       if (t.noteId && liveNotes.has(t.noteId)) continue;
-      loose.push({ id: `thought:${t.id ?? t.key}`, kind: 'note', label: noteCardLabel(t.text), summary: extract(t.text, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, thoughtId: t.id ?? t.key, nodeId: t.nodeId, unplaced: true });
+      loose.push({ id: `thought:${t.id ?? t.key}`, kind: 'note', label: noteCardLabel(t.text), summary: extract(t.text, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, thoughtId: t.id ?? t.key, thought: t, nodeId: t.nodeId, unplaced: true });
     }
     if (loose.length) {
       const x0 = items.length ? Math.max(...items.map((i) => i.x + i.w)) + 80 : 40;
@@ -179,7 +190,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   }
   const width = Math.max(960, ...items.map((i) => i.x + i.w + 60));
   const height = Math.max(520, ...items.map((i) => i.y + i.h + 60));
-  return { layout, items, boxes, edges, width, height, summary: { objects: items.filter((i) => i.kind === 'object').length, assets: 0, notes: items.filter((i) => i.kind === 'note').length } };
+  return { layout, items, boxes, edges, width, height, summary: { objects: items.filter((i) => i.kind === 'object').length, assets: 0, notes: items.filter((i) => i.kind === 'note' && !i.thought).length, thoughts: items.filter((i) => i.thought).length } };
 }
 
 /** objects that can be placed in the free space: live, not placed yet */
