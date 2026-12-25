@@ -911,6 +911,40 @@ try {
       await act.first().waitFor();
     } finally { await ctx.close(); }
   });
+  await guard('§۹۸ a long note goes from the canvas to the form of an observation whole; closing, saving and «واگرد» leave the note as it was', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      let wid;
+      page.on('request', (r) => { wid = r.url().match(/workspaces\/([^/]+)\/state/)?.[1] ?? wid; });
+      await freshSpace(page, 'نگهبان یادداشت', 'یک فکر');
+      const api = (method, path, data) => page.evaluate(async ([m, u, b]) => (await fetch(`/api/workspaces/${u}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: b ? JSON.stringify(b) : undefined })).json(), [method, `${wid}/${path}`, data]);
+      const text = ['آنچه در بازدید دیدم:', ...Array.from({ length: 8 }, (_, i) => `- نکتهٔ ${i + 1}: دیوار اتاق پشتی نم دارد و رنگش از پایین پوسته شده است.`), '', 'پایان یادداشت.'].join('\n');
+      assert.ok(text.length > 400);
+      const { note } = await api('POST', 'canvas/free/notes', { content: text });
+      await api('PUT', `canvas/free/items/${note.id}`, { x: 60, y: 60 });
+      const now = async () => { const s = await api('GET', 'state'); return [s.notes.find((n) => n.id === note.id)?.content, s.objects.filter((o) => o.source?.noteId === note.id && o.status !== 'Archived').map((o) => o.content)]; };
+      await page.reload({ waitUntil: 'networkidle' });
+      await nav(page, 'فکر'); await radio(page, 'بوم');
+      const toForm = async () => {
+        await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+        await page.getByText('آنچه در بازدید دیدم').first().click({ button: 'right' });
+        await page.getByRole('menuitem', { name: 'به مبنا', exact: true }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'مشاهده…' }).click();
+        await page.locator('#context-content').waitFor();
+      };
+      await toForm();
+      assert.equal(await page.locator('#context-content').inputValue(), text);
+      await page.keyboard.press('Escape'); await page.locator('#context-content').waitFor({ state: 'detached' });
+      assert.deepEqual(await now(), [text, []], 'closed without saving');
+      await toForm();
+      await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+      const undo = page.locator('.mb-toast').getByRole('button', { name: 'واگرد' });
+      await undo.waitFor({ timeout: 5000 });
+      assert.deepEqual(await now(), [text, [text]], 'saved');
+      await undo.click(); await page.locator('.mb-toast').filter({ hasText: 'برگشت' }).waitFor();
+      assert.deepEqual(await now(), [text, []], 'taken back');
+    } finally { await ctx.close(); }
+  });
   await guard('§۹۸ Home opened on one section\'s waiting items is the whole space again after she leaves it', async () => {
     const { ctx, page } = await open(1280);
     try {

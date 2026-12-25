@@ -59,9 +59,9 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     }
   };
 
-  // her own act on one thought is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
+  // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
   const sayWentToTruth = (made: ContextObject) => {
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale })); toast.show({ intent: 'success', message: 'برگشت؛ دوباره فکر است.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
   };
 
   const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }): Promise<ContextObject | undefined> => {
@@ -96,6 +96,8 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (!r) return undefined;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], ...(draft.source?.thoughtId ? { thoughts: r.thoughts } : {}) }));
     track('action.record');
+    // from her note, by the same «به مبنا»: the same words and the same «واگرد» as every other way there; the note itself stays
+    if (r.object.status === 'Confirmed' && draft.source?.kind === 'note') { sayWentToTruth(r.object); return r.object; }
     // what was made and where it is, the same sentence a new thought gets (a proposal is named as one: it is not a truth yet)
     // quiet while «ثبت پشت‌سرهم» keeps the box open: its footer counts what was saved (the same as «افزودن ← فکر», §۴۸)
     if (!opts?.quiet) {
