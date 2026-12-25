@@ -25,6 +25,7 @@ import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
 import { KIND_WORD, kindWord } from '../../core/kinds';
+import { reveal } from '../../ui/keyboard';
 import { composeThought } from '../../core/thoughts';
 import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile, markAddSwitchable, pendingImportFile, setPendingDocText, setPendingImportFile, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
@@ -328,7 +329,19 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const ready = blocks.filter((b) => isBlockActionable(b, maps.get(b.id), choice[b.id], actionableOpts));
   const allDone = Boolean(res) && isImportComplete(blocks, maps, choice, actionableOpts);
   const skippedCount = blocks.filter((b) => !b.done && b.kind !== 'asset' && (choice[b.id]?.action === 'duplicate' || choice[b.id]?.action === 'ignore')).length;
-  const applyAll = async () => { if (busy || applying || editingBlock) return; setBusy(true); try { for (const b of ready) await apply(b); } finally { setBusy(false); } };
+  /** after «ثبت N مورد»: the first row that did not go is brought to her with its reason; in a long paste it is far below the button */
+  const [stayed, setStayed] = useState<{ id: string } | null>(null);
+  const rows = useRef(new Map<string, HTMLElement>());
+  useEffect(() => {
+    const row = stayed && rows.current.get(stayed.id);
+    if (row) { reveal(row); row.focus({ preventScroll: true }); }
+  }, [stayed]);
+  const applyAll = async () => {
+    if (busy || applying || editingBlock) return;
+    setBusy(true);
+    let first: string | null = null;
+    try { for (const b of ready) if (!(await apply(b))) first ??= b.id; } finally { setBusy(false); setStayed(first ? { id: first } : null); }
+  };
 
   const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
   const actionOptions = (m: BlockMapping, b: ParsedBlock) => isThoughtKind(b.kind) ? [
@@ -471,6 +484,9 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const canRun = isBlockActionable(b, m, c, actionableOpts);
               const skipped = !b.done && !isAsset && (c?.action === 'duplicate' || c?.action === 'ignore');
               const actOpts = ctx && m && c ? actionOptions(m, b) : [];
+              // why this was chosen sits with the field it explains: a new item's reason is about its section, any other is about «چه شود؟»
+              const basisOfSection = m?.action === 'new' && c?.action === 'new';
+              const basis = m && c && !c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>;
 
               if (mergeFrom && !b.done) {
                 const source = b.id === mergeFrom;
@@ -504,7 +520,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               }
 
               return (
-                <div key={b.id} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
+                <div key={b.id} ref={(el) => { if (el) rows.current.set(b.id, el); else rows.current.delete(b.id); }} tabIndex={-1} role="group" aria-label={b.title} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                     <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
                       <span className="label min-w-space-0 text-text-default">{b.title}</span>
@@ -554,14 +570,17 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       {ctx && m && c && c.pick && <div className="sm:col-span-2"><TruthPicker options={truths} nodes={nodes} value={c.targetId} onChange={(id) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, targetId: id } })); }} /></div>}
                       {b.kind === 'observation' && c?.action === 'new' && <DateField label="کی؟" value={c.observedOn ?? ''} onValueChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, observedOn: v } })); }} hint="روزی که این اتفاق افتاد یا دیده شد." />}
                       {ctx && m && c && c.action === 'new' && (
-                        <NodePickerField
-                          label="در کدام بخش؟"
-                          nodes={nodes}
-                          value={c.nodeId}
-                          onChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } })); }}
-                          onCreate={onCreateSection}
-                          extra={[{ value: '', label: defaultSectionLabel ? `بخش پیش‌فرض (${defaultSectionLabel})` : 'بخش پیش‌فرض' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
-                        />
+                        <div className="flex flex-col gap-stack-xs">
+                          <NodePickerField
+                            label="در کدام بخش؟"
+                            nodes={nodes}
+                            value={c.nodeId}
+                            onChange={(v) => { clearBlockError(b.id); setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: v, ...(v === NEW_SECTION && !c.newLabel ? { newLabel: b.title.slice(0, 80) } : {}) } })); }}
+                            onCreate={onCreateSection}
+                            extra={[{ value: '', label: defaultSectionLabel ? `بخش پیش‌فرض (${defaultSectionLabel})` : 'بخش پیش‌فرض' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
+                          />
+                          {basisOfSection && basis}
+                        </div>
                       )}
                       {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
                     </div>
@@ -574,7 +593,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                     {ctx && m && c && (<>
                       <div className="flex flex-col gap-stack-xs">
-                        {!c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>}
+                        {!basisOfSection && basis}
                         {c.action === 'new' && m.targetId && m.alike && (
                           <p className="body-sm truncate text-text-subtle" title={titleOf(m.targetId)}>
                             {'words' in m.alike
