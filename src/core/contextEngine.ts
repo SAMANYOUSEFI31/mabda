@@ -14,7 +14,7 @@ import {  ContextObject,
 import { foldList, persianFold } from './persianFold';
 import { isValidKnowledge } from './validity';
 import { governanceOf } from './coGoverning';
-import { deedOf, isFragment, limits, verbOf } from './redLineSentence';
+import { deedOf } from './redLineSentence';
 import type { GovernanceInput } from './coGoverning';
 
 /**
@@ -429,27 +429,17 @@ export function detectContradictions(objects: ContextObject[], ctx: Contradictio
   // speech, «شاید»، «اگر»، a number that names the subject). A red line closes it: «never X» is broken by any «X» said as so.
   type Said = { o: ContextObject; s: string; key: string; bare: string; amounts: Scanned[]; neg: boolean; title: string; personal: boolean };
   const lines = (o: ContextObject): Said[] => {
-    // a sentence under a lead-in («در سفر:»، «## رمضان») or in a table row means something only with that line: not read
-    if (/:\s*$|^\s*#|^\s*\|/m.test(o.content)) return [];
-    const title = claimSeq(o.title, true).words;
-    const out: Said[] = [];
-    const redLine = o.type === 'Constraint';
-    const sentences = sentencesOf(o.content.trim() ? o.content : o.title).map((x) => ({ ...x, ...claimSeq(x.raw, false, true) }));
-    sentences.forEach(({ raw, question, words, amounts }, i) => {
-      if (question) return; // a question says nothing
-      // a bare line above it («رمضان»، «گزینهٔ ردشده») may be its heading, and what follows a rule may limit it («…؛ مگر برای
-      // دانشجوها»): then the sentence alone is not what she said
-      const before = sentences[i - 1], after = sentences[i + 1];
-      if (before && isFragment(before.words, before.raw)) return;
-      if (redLine && after && limits(after.words, after.raw)) return;
-      const d = deedOf(words, { redLine, plan: o.type === 'Decision' || o.type === 'Principle' });
-      if (!d) return;
-      for (const key of d.keys) out.push({ o, s: raw, key, bare: key.split(' ').filter((w) => w !== AMT).join(' '), amounts, neg: d.neg, title: title.join(' '), personal: d.personal });
-    });
-    // a red line that also says the same deed («نمی‌دهیم؛ به دانشجوها می‌دهیم») has an exception of its own
-    const does = new Set(out.filter((x) => !x.neg).map((x) => verbOf(x.key)));
-    if (redLine) return out.filter((x) => !does.has(verbOf(x.key)));
-    return out;
+    // the item must BE that one sentence (§۹۲): in a longer text a neighbour may take it back («این اشتباه است. تخفیف می‌دهیم.»),
+    // limit it («…؛ مگر برای دانشجوها») or head it («رمضان»), and which of these it does is meaning, not form. One line that is a
+    // heading or a table row is not a sentence either
+    if (/^\s*#|^\s*\|/.test(o.content)) return [];
+    const sentences = sentencesOf(o.content.trim() ? o.content : o.title);
+    if (sentences.length !== 1 || sentences[0].question) return [];
+    const { words, amounts } = claimSeq(sentences[0].raw, false, true);
+    const d = deedOf(words, { redLine: o.type === 'Constraint', plan: o.type === 'Decision' || o.type === 'Principle' });
+    if (!d) return [];
+    const title = claimSeq(o.title, true).words.join(' ');
+    return d.keys.map((key) => ({ o, s: sentences[0].raw, key, bare: key.split(' ').filter((w) => w !== AMT).join(' '), amounts, neg: d.neg, title, personal: d.personal }));
   };
   const denials: Said[] = [], affirmations = new Map<string, Said[]>();
   for (const o of active) for (const x of lines(o)) {

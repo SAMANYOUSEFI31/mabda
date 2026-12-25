@@ -28,7 +28,12 @@ test('«بدون مجوز» is the rule itself: only the deed without it breaks 
 
 test('a rule that states its own exception is not read as one without it (before: flagged)', () => {
   for (const rule of ['تخفیف نمی‌دهیم؛ مگر برای دانشجوها', 'تخفیف نمی‌دهیم.\nمگر وقتی لازم است', 'تخفیف نمی‌دهیم. فقط در نمایشگاه', 'تخفیف نمی‌دهیم؛ به دانشجوها می‌دهیم']) assert.equal(hits(rule, 'تخفیف می‌دهیم'), 0, rule);
-  assert.equal(hits('تخفیف نداریم؛ ارزش را با کیفیت نشان می‌دهیم', 'تخفیف داریم'), 1, 'a reason is not an exception');
+});
+
+test('a sentence is read only when it is the whole item: a neighbour may take it back, and form cannot tell that from a reason', () => {
+  for (const said of ['این اشتباه است. تخفیف می‌دهیم.', 'تخفیف می‌دهیم. این جمله غلط بود.', 'تخفیف می‌دهیم.\nرد شد', 'تخفیف می‌دهیم. مشتری راضی می‌ماند.']) assert.equal(hits('هرگز تخفیف نمی‌دهیم', said), 0, said);
+  assert.equal(hits('هرگز تخفیف نمی‌دهیم. این قاعده لغو شد.', 'تخفیف می‌دهیم'), 0);
+  assert.equal(hits('هرگز تخفیف نمی‌دهیم.', 'تخفیف می‌دهیم.'), 1);
 });
 
 test('a red line with no refusal says nothing: a duty, or the forbidden thing itself?', () => {

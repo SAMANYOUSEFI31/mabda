@@ -137,16 +137,3 @@ export function deedOf(sentence: readonly string[], { redLine = false, plan = fa
   if (redLine && words.some((w, i) => (words[i - 1] === 'نمی' && pastForm(w)))) return null;
   return d;
 }
-
-/** «هرگز تخفیف نمی‌دهیم؛ به دانشجوها می‌دهیم»: the verb of a deed, to see whether the same item also says it */
-export const verbOf = (key: string): string => /<[^>]+>/.exec(key)?.[0] ?? '';
-
-/** a piece of text with no verb of its own («رمضان»، «… فقط در نمایشگاه») is not a sentence: it belongs to the one beside it. A list's
- *  row («- …») stands on its own. A verb this does not know costs a missed warning only */
-export function isFragment(words: readonly string[], raw: string): boolean {
-  if (!words.length || /^\s*([-*•–—]|\d+[.)])\s/.test(raw)) return false;
-  return !spelled(words).some(isVerbSign) && !words.some((w) => MODAL.has(w)) && !/(یم|[دت]م)$/.test(words[words.length - 1]);
-}
-const LIMITS = new Set(foldList(['مگر', 'جز', 'بجز', 'به جز', 'غیر', 'الا', 'ولی', 'اما', 'فقط']));
-/** may this piece limit the rule before it? It opens with a word of exception, or it is only a fragment */
-export const limits = (words: readonly string[], raw: string): boolean => LIMITS.has(words[0]) || LIMITS.has(`${words[0]} ${words[1]}`) || isFragment(words, raw);
