@@ -393,8 +393,6 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </div>
             {result.longText && <p className="body-sm text-text-subtle">متن بلند است؛ از ابزار خواسته شده اول تکه‌های مرتبط را نقل کند.</p>}
             {result.counts.thoughts > 0 && <Badge intent="neutral" icon="Lightbulb">{formatNumber(result.counts.thoughts)} فکرِ انتخاب‌شده (تأییدنشده)</Badge>}
-            <Textarea label="پیش‌نمایش (دقیقاً همین متن کپی می‌شود)" rows={10} readOnly value={result.markdown} className="code bidi-plain" />
-
             <ClosedSection title="شامل شد" count={result.included.length}>
               <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="شامل‌شده‌ها">
                 {result.included.map((i) => (
@@ -431,6 +429,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                 </div>
               </ClosedSection>
             )}
+            {/* what came and what did not is hers to judge, so it reads first; the text itself is written for the other tool (its
+                headings and ids are how the answer finds its place here again), one tap away and exactly what is copied (§۹۳) */}
+            <ClosedSection title="متن کامل">
+              <Textarea className="code bidi-plain" label="دقیقاً همین متن کپی می‌شود" hint="تیترها و شناسه‌ها برای این است که مبدأ جواب را بشناسد." rows={10} readOnly value={result.markdown} />
+            </ClosedSection>
           </div>
           </ClosedSection>
         )}

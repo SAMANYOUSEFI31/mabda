@@ -19,7 +19,7 @@ import type { Scene, SceneBox, SceneEdge, SceneInput, SceneItem } from './canvas
 import { dependencyEdges } from './decisionGraph';
 import { redundantLinks } from './dependencyReduction';
 import { stronglyConnected, layersOf } from './graphAlgo';
-import { isExpired } from './effectiveContext';
+import { isProposal } from './contextStatus';
 import { EDGE_LABEL } from './mapModel';
 import { badges, extract } from './sceneParts';
 import { childrenOf, primaryDepth } from './nodeTree';
@@ -76,7 +76,7 @@ export interface OverviewRow {
   depth: number;
   /** it has deeper sections rolled into it (can be opened) */
   rolledUp: number;
-  /** `openThoughts`: open thoughts only; `waiting`: suggestions and reviews not drawn here (the words «فکر باز» and «منتظر تو», as on a section) */
+  /** `openThoughts`: open thoughts only; `waiting`: suggestions not drawn here (the words «فکر باز» and «منتظر تو», as on a section) */
   counts: { knowledge: number; redLines: number; stale: number; openThoughts: number; waiting: number };
   y: number; h: number;
 }
@@ -89,7 +89,6 @@ export interface OverviewData {
   layers: number;
 }
 
-const isPendingObject = (o: ContextObject) => o.status === 'Proposed' || o.status === 'Needs Review';
 const isLive = (o: ContextObject) => o.status !== 'Superseded' && o.status !== 'Archived';
 
 /** which row (a node id) an object of `nodeId` belongs to */
@@ -114,12 +113,12 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     for (let cur = nodeById.get(nid), n = 0; cur && n < 50; cur = cur.parentId ? nodeById.get(cur.parentId) : undefined, n++) if (cur.id === opts.scopeNodeId) return true;
     return false;
   };
-  const stale = (o: ContextObject) => input.reviewIds.has(o.id) || o.status === 'Needs Review' || isExpired(o, now);
+  const stale = (o: ContextObject) => input.reviewIds.has(o.id); // the one «قدیمی»; past its «معتبر تا» is «گذشته», another state (§۷۲)
 
-  let objects = input.objects.filter((o) => isLive(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && (opts.showPending || !isPendingObject(o)));
+  let objects = input.objects.filter((o) => isLive(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && (opts.showPending || !isProposal(o)));
   if (opts.onlyReview) objects = objects.filter(stale);
   if (opts.only === 'constraint') objects = objects.filter((o) => o.type === 'Constraint');
-  if (opts.only === 'pending') objects = objects.filter(isPendingObject);
+  if (opts.only === 'pending') objects = objects.filter(isProposal);
   const shown = new Set(objects.map((o) => o.id));
 
   // columns: the dependency layer (the depended-on thing first), cycles in one layer
@@ -144,7 +143,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   if (!byFacet) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
   // a suggestion is not a thought: counted on its own, so «فکر باز» never says more than the thoughts there are
   const rowWaiting = new Map<string, number>();
-  if (!byFacet) for (const o of input.objects) if (isPendingObject(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
+  if (!byFacet) for (const o of input.objects) if (isProposal(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
 
   const order: Array<{ node: TreeNode; depth: number }> = [];
   const rowDepth = rowDepthOf(input.nodes);
@@ -194,7 +193,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
         objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now),
         // its first facet: «رنگ بر اساس بُعد» colours by it (without it that switch changed nothing)
         ...(o.facets?.[0] ? { facet: o.facets[0] } : {}),
-        ...(isPendingObject(o) ? { pending: true } : {}), ...(together.has(o.id) ? { together: together.get(o.id) } : {}), rowId: node.id,
+        ...(isProposal(o) ? { pending: true } : {}), ...(together.has(o.id) ? { together: together.get(o.id) } : {}), rowId: node.id,
       };
       items.push(it);
       rowOfObject.set(o.id, node.id);
@@ -202,7 +201,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     const below = byFacet ? 0 : input.nodes.filter((n) => n.id !== node.id && rowKeyOf(n.id) === node.id).length;
     rows.push({
       nodeId: node.id, label: node.label, depth, rolledUp: below,
-      counts: { knowledge: list.filter((o) => !isPendingObject(o)).length, redLines: list.filter((o) => o.type === 'Constraint').length, stale: list.filter(stale).length, openThoughts: thoughts, waiting: rowWaiting.get(node.id) ?? 0 },
+      counts: { knowledge: list.filter((o) => !isProposal(o)).length, redLines: list.filter((o) => o.type === 'Constraint').length, stale: list.filter(stale).length, openThoughts: thoughts, waiting: rowWaiting.get(node.id) ?? 0 },
       y, h,
     });
     boxes.push({ id: `row:${node.id}`, kind: 'row', label: node.label, depth, x: 0, y, w: width, h, nodeId: node.id, count: list.length, hint: 'بخش درخت؛ ستون‌ها لایهٔ وابستگی‌اند. ترتیب ردیف‌ها فقط نمایش است.' });
@@ -218,7 +217,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   const sceneEdges: SceneEdge[] = edges.filter((e) => e.from !== e.to).map((e) => ({
     id: `dependency|o:${e.from}|o:${e.to}`, kind: 'dependency' as const, label: EDGE_LABEL.dependency, influencer: `o:${e.to}`, influenced: `o:${e.from}`, count: 1,
     ...(redundant.has(`${e.to}>${e.from}`) ? { redundant: true } : {}),
-    ...(isPendingObject(byId.get(e.from)!) || isPendingObject(byId.get(e.to)!) ? { pending: true } : {}),
+    ...(isProposal(byId.get(e.from)!) || isProposal(byId.get(e.to)!) ? { pending: true } : {}),
   }));
   // …and ONE counted line per pair of rows (what the zoomed-out view draws)
   const pair = new Map<string, RowEdge>();

@@ -124,8 +124,8 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                         const to = data.restoreTo?.[o.id] ? (dest[o.id] ?? data.restoreTo[o.id]) : undefined;
                         void run(`r${o.id}`, () => dataApi.restoreObject(workspaceId, o.id, to), (res) => {
                           const where = to ? ` به «${nodeLabel(to)}»` : '';
-                          if (res.as === 'draft') return `متن قبلی پیش‌نویسِ «${res.object.title}» شد؛ در «فکر» تأییدش کن.`;
-                          if (res.as === 'proposal') return `«${o.title}»${where} به‌صورت پیشنهاد برگشت؛ در «فکر» تأییدش کن.`;
+                          if (res.as === 'draft') return `متن قبلی پیش‌نویسِ «${res.object.title}» شد؛ در «خانه» منتظر توست.`;
+                          if (res.as === 'proposal') return `«${o.title}»${where} به‌صورت پیشنهاد برگشت؛ در «خانه» منتظر توست.`;
                           return `«${o.title}»${where} برگشت.`;
                         });
                       }}

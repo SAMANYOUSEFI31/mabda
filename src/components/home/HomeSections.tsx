@@ -169,7 +169,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             // the next step is to settle one thought into the source
             <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
               <h2 id="home-first" className="title-3 text-text-default">{openThoughtCount > 0 ? `${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.` : 'هنوز چیزی به مبنا نرفته است.'}</h2>
-              <p className="body text-text-subtle">هر فکری که از آن مطمئن شدی، در «فکر» تأییدش کن تا به مبنا برود.</p>
+              <p className="body text-text-subtle">هر فکری که مطمئن شدی، در «فکر» با «به مبنا» به آن‌جا ببر.</p>
               <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
             </section>
           ) : sections.empty ? (
@@ -197,7 +197,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
               <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ مبنایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
-              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `جاهایی که «${gapsFor}» لازم دارد و هنوز چیزی در مبنا ندارند؛ یک جملهٔ کوتاه کافی است.` : 'جاهایی که هنوز چیزی در مبنا ندارند؛ یک جملهٔ کوتاه کافی است.'} items={sections.missing} render={(g) => (
+              <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
                 // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
                 <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
               )} />

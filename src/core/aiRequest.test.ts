@@ -63,7 +63,7 @@ test('an assumption is apart from facts, with the rule; the question kind leaves
   const objects = [...base().objects, o('a_1', { assumption: true, reviewBy: '2026-09-01', title: 'فرض مخاطب', content: 'مخاطب جوان‌اند', nodeId: 'audience' })];
   const r = buildAiRequest(base({ kind: 'audit', objects }));
   const md = r.markdown;
-  const factsAt = md.indexOf('## واقعیت‌های تأییدشده');
+  const factsAt = md.indexOf('## واقعیت‌ها و مشاهده‌ها');
   const asmAt = md.indexOf('## فرض‌های فعال');
   assert.ok(asmAt > factsAt);
   assert.ok(!md.slice(factsAt, asmAt).includes('a_1@v2'), 'the assumption is not in the facts block');
@@ -330,4 +330,20 @@ test('«اصل» goes as a guide (its own group and rule), always when it applie
   assert.ok(/<document [^>]*type="Observation"[^>]*observed_on="2026-05-20"/.test(md));
   assert.ok(md.indexOf('سه مشتری از دیر رسیدن گفتند') < md.indexOf('## خط قرمزها'), 'the observation is with the facts');
   assert.equal(r.counts.principles, 1);
+});
+
+test('what she confirmed is the basis of the answer, all five kinds, not «واقعیت» alone (§۹۳)', () => {
+  const r = buildAiRequest(base());
+  const lead = r.markdown.slice(0, r.markdown.indexOf('<documents '));
+  for (const kind of ['واقعیت', 'مشاهده', 'تصمیم', 'اصل', 'خط قرمز']) {
+    assert.ok(lead.includes(kind), `the opening names ${kind}`);
+    assert.ok(KIND_RULES.question[0].includes(kind), `the question rule lets ${kind} answer`);
+  }
+  assert.doesNotMatch(r.markdown, /واقعیت‌های تأییدشده/, 'a decision or a red line is confirmed too');
+});
+
+test('a title that only opens the text is not said twice', () => {
+  const count = (title: string, content: string) => buildAiRequest(base({ objects: [o('f_1', { title, content })] })).markdown.split('اجاره').length - 1;
+  assert.equal(count('اجارهٔ خانه ۲۲ میلیون است', 'اجارهٔ خانه ۲۲ میلیون است. از مهر.'), 1);
+  assert.equal(count('اجارهٔ خانه', 'هر ماه ۲۲ میلیون'), 1, 'a title that adds something stays');
 });

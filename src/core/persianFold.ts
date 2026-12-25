@@ -32,6 +32,18 @@ export function restatesTitle(title: string, text: string): boolean {
 }
 
 /**
+ * Does a text open with its title: every word of the title, in order, at the start of the text (the title is its first sentence, its
+ * first words, or those cut with «…»)? Then a heading above the text says nothing the text does not. Same folding as restatesTitle.
+ */
+export function opensWithTitle(title: string, text: string): boolean {
+  const k = (s: string) => s.replace(/[\s.!?؟،,؛;:…«»"'()]+/gu, ' ').trim();
+  // compared before the half-space is folded to a space: «قیمت» is not the start of «قیمت‌گذاری»
+  const words = (s: string) => k(s).split(' ').map((w) => persianFold(w).trim()).filter(Boolean);
+  const t = words(title); const x = words(text);
+  return t.length > 0 && t.every((w, i) => x[i] === w);
+}
+
+/**
  * One rule for every search box over a list (TruthList, the section pickers): what she typed is found when EVERY word of it is in
  * the row's text, the row's text being what the row shows, its section's whole path included. So the name of a parent section finds
  * everything under it (the group heads show the whole path, so the search reads it too), and «برند لحن» finds «لحن» under «برند».

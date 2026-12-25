@@ -12,13 +12,12 @@ import { redundantLinks } from './dependencyReduction';
 import { EDGE_LABEL } from './mapModel';
 import { CARD_H, CARD_W, GAP_X, PAD } from './swimlane';
 import { badges, extract } from './sceneParts';
-import { isActiveContext } from './contextStatus';
+import { isActiveContext, isProposal } from './contextStatus';
 
 const GAP_Y = 16;
 
-const isPending = (o: ContextObject) => o.status === 'Proposed' || o.status === 'Needs Review';
 /** a suggestion, or confirmed knowledge with an unapproved rewrite */
-export const isUnapproved = (o: ContextObject) => isPending(o) || !!o.draft;
+export const isUnapproved = (o: ContextObject) => isProposal(o) || !!o.draft;
 
 export interface LineageLink { /** the influencer (the depended-on) */ from: string; /** the influenced */ to: string; /** another path already implies it */ redundant: boolean }
 export interface Lineage {
@@ -39,7 +38,7 @@ export function lineageOf(input: { centerId: string; objects: ContextObject[]; r
   const center = byId.get(input.centerId);
   if (!center) return undefined;
   const depth = Math.min(3, Math.max(1, input.depth ?? 2));
-  const okEnd = (o: ContextObject) => isActiveContext(o) && !o.sample && (input.showPending || !isPending(o) || o.id === center.id);
+  const okEnd = (o: ContextObject) => isActiveContext(o) && !o.sample && (input.showPending || !isProposal(o) || o.id === center.id);
   const objects = input.objects.filter(okEnd);
   const edges = dependencyEdges(objects, input.relationships).filter((e) => e.from !== e.to);
   const rests = new Map<string, string[]>(); // X → what X rests on
@@ -105,7 +104,7 @@ export function buildLineageScene(input: { objects: ContextObject[]; relationshi
       const o = byId.get(id)!;
       items.push({
         id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x, y, w: CARD_W, h: CARD_H, objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status,
-        ...badges(o, input.reviewIds.has(o.id), now), ...(o.facets?.[0] ? { facet: o.facets[0] } : {}), ...(isPending(o) ? { pending: true } : {}), depthFrom: c.d, ...(unapproved && l.ifApproved.includes(id) ? { ifApproved: true } : {}),
+        ...badges(o, input.reviewIds.has(o.id), now), ...(o.facets?.[0] ? { facet: o.facets[0] } : {}), ...(isProposal(o) ? { pending: true } : {}), depthFrom: c.d, ...(unapproved && l.ifApproved.includes(id) ? { ifApproved: true } : {}),
       });
       y += CARD_H + GAP_Y;
     }
@@ -113,7 +112,7 @@ export function buildLineageScene(input: { objects: ContextObject[]; relationshi
   });
   const edges: SceneEdge[] = l.links.map((k) => ({
     id: `dependency|o:${k.to}|o:${k.from}`, kind: 'dependency', label: EDGE_LABEL.dependency, influencer: `o:${k.from}`, influenced: `o:${k.to}`, count: 1,
-    ...(k.redundant ? { redundant: true } : {}), ...((isPending(byId.get(k.from)!) || isPending(byId.get(k.to)!)) ? { pending: true } : {}),
+    ...(k.redundant ? { redundant: true } : {}), ...((isProposal(byId.get(k.from)!) || isProposal(byId.get(k.to)!)) ? { pending: true } : {}),
   }));
   return { layout: 'lineage', items, boxes, edges, width: PAD * 2 + columns.length * colW - GAP_X, height, summary: { objects: items.length, assets: 0, notes: 0 }, lineage: l };
 }

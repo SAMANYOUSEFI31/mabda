@@ -112,7 +112,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   const parts: string[] = [
     PACK_MARKER(input.packId),
     `# بستهٔ Context مبدأ — ${input.workspaceName}`,
-    '> این بسته منبع حقیقت من است. فقط «واقعیت‌های تأییدشده» را واقعیت بدان. بخش «پیشنهادی» هنوز تأیید نشده و واقعیت نیست. چیزی را از خودت اختراع نکن؛ اگر اطلاعات کم است، سؤال بپرس.',
+    '> این بسته مبنای من است. فقط آنچه زیر «مبنای من» و «خط قرمزها» آمده را تأییدشده بدان. بخش «پیشنهادی» هنوز تأیید نشده و واقعیت نیست. چیزی را از خودت اختراع نکن؛ اگر اطلاعات کم است، سؤال بپرس.',
   ];
 
   if (input.instruction?.trim()) parts.push(`## دستور\n${input.instruction.trim()}`);
@@ -129,7 +129,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     parts.push(task.join('\n'));
   }
   if (guardrails.length) parts.push(['## خط قرمزها (نباید نقض شوند)', ...guardrails.map((g) => `- ${g}`)].join('\n'));
-  parts.push(`## واقعیت‌های تأییدشده (Confirmed)\n${confirmed.length ? group(confirmed) : 'هنوز چیزی در مبنا نیست.'}`);
+  parts.push(`## مبنای من (تأییدشده)\n${confirmed.length ? group(confirmed) : 'هنوز چیزی در مبنا نیست.'}`);
   if (proposed.length) parts.push(`## پیشنهادی — تأییدنشده (واقعیت نیست)\n${group(proposed)}`);
   if (assumptions.length) parts.push([`## فرض‌های فعال، تأییدنشده (واقعیت نیست)`, ASSUMPTION_RULE, '', group(assumptions)].join('\n'));
   if (rejected.length) parts.push([`## گزینه‌های بررسی‌شده و ردشده`, REJECTED_RULE, '', ...rejected.map((r) => `- «${r.title}» (در تصمیم «${r.objectTitle}»): ${r.reason}`)].join('\n'));

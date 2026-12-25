@@ -14,6 +14,7 @@
  * Every object that was left out comes back with its reason, and the user can add it by hand.
  */
 
+import { opensWithTitle } from './persianFold';
 import { tehranDay } from './tehranDate';
 import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
 import type { ContextChange, ContextObject, ContextRelationship, GapItem, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
@@ -51,13 +52,13 @@ export const OVERRIDES_RULE = 'سندی که صفت `overrides` دارد، اس�
 export const COMMON_RULES: readonly string[] = [
   'فقط از اسناد بالا کار کن. چیزی را از خودت اختراع نکن و واقعیتی را فرض نگیر که در اسناد نیست.',
   'هر ادعا را با شناسهٔ سند (مثل `fct_1@v2`) منبع بده.',
-  'هر چه برای ادامه لازم داری و در اسناد نیست را زیر `## Question:` بپرس.',
+  'هر چه برای ادامه لازم داری و در اسناد نیست را زیر `## سؤال:` بپرس.',
 ];
 
 /** the rules of each kind of work (also in docs/current/engineering/ai-architecture.md → «درخواست برای AI») */
 export const KIND_RULES: Record<RequestKind, readonly string[]> = {
   question: [
-    'فقط از «واقعیت‌های تأییدشده» جواب بده. فرض‌ها و پیشنهادها پایهٔ پاسخ نیستند.',
+    'فقط از آنچه تأیید کرده‌ام جواب بده: واقعیت، مشاهده، تصمیم، اصل و خط قرمز. فرض‌ها، فکرها و گزینه‌های ردشده پایهٔ پاسخ نیستند.',
     'اگر پاسخ در اسناد نیست، دقیقاً بنویس «نمی‌دانم» و زیرش بگو چه چیزی کم است؛ حدس نزن.',
     'پاسخ کوتاه و مستقیم باشد و فقط به همان سؤال بپردازد.',
   ],
@@ -71,13 +72,13 @@ export const KIND_RULES: Record<RequestKind, readonly string[]> = {
     'متن را بر پایهٔ اصول و لحنی بنویس که در اسناد ثبت شده؛ خط قرمزها را نقض نکن.',
     'هر جایی که اطلاعات لازم در اسناد نیست، به‌جای حدس زدن علامت `[نیاز به اطلاعات: …]` بگذار.',
     'گزینه‌های ردشده را دوباره به متن نیاور. هرجا به فرض تکیه کردی، صریح بنویس «بر پایهٔ فرض …».',
-    'متن کامل را زیر `## Asset:` بده.',
+    'متن کامل را زیر `## خروجی:` بده.',
   ],
   decision: [
     'گزینه‌ها را با معیارهایی بسنج که از خط قرمزها و تصمیم‌های ثبت‌شده می‌آیند؛ معیار تازه اگر آوردی بگو از کجاست.',
     'گزینه‌های ردشده را دوباره پیشنهاد نده، مگر دلیل رد آن‌ها دیگر برقرار نباشد؛ آن‌وقت دلیل را صریح بگو.',
     'هر فرض را که توصیه به آن تکیه دارد جدا نام ببر و بگو چه چیزی آن را تأیید یا رد می‌کند.',
-    'در پایان یک توصیه، خطرهای آن و آنچه باید پیش از اجرا بررسی شود را بنویس؛ توصیه را زیر `## Decision:` بگذار (فقط پیشنهاد است، کاربر تأیید می‌کند).',
+    'در پایان یک توصیه، خطرهای آن و آنچه باید پیش از اجرا بررسی شود را بنویس؛ توصیه را زیر `## تصمیم:` بگذار (فقط پیشنهاد است، کاربر تأیید می‌کند).',
   ],
   change_review: [
     'برای هر تغییر فهرست‌شده بگو چه عوض شد (قبل ← بعد) و چه چیزی در اسناد با آن درگیر است.',
@@ -102,7 +103,7 @@ const CHANGE_WINDOW_DAYS = 30;
 const GAP_LIMIT = 12;
 
 /** said when thoughts were picked: an item that answers one names it, so the answer closes the loop it was asked for */
-export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا ادامهٔ یکی از فکرهای انتخاب‌شده است، اولین خطِ متنش را «Ref: شناسهٔ آن فکر» بنویس (شناسه را عیناً بردار).';
+export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا ادامهٔ یکی از فکرهای انتخاب‌شده است، اولین خطِ متنش را «مرجع: شناسهٔ آن فکر» بنویس (شناسه را عیناً بردار).';
 
 /** the answer template: the same headings ImportAnswerDialog reads (answerParser.ts) */
 export const AI_RESPONSE_FORMAT = answerTemplate({ assetFirst: true, lead: 'پاسخ را با این سرتیترهای سطح دو بده (هر کدام را فقط اگر چیزی برایش داری)؛ بیرون از آن‌ها فقط بخش «نقل‌قول‌ها» مجاز است اگر خواسته شده:' });
@@ -262,7 +263,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   const whyOf = (o: ContextObject, reason: ExcludeReason): string => {
     if (reason === 'scope' || reason === 'child' || reason === 'expired' || reason === 'overridden') return leftWhy(reason, o, nodes, { overriddenByTitle: input.objects.find((x) => x.id === standing.get(o.id)?.overriddenBy)?.title });
-    if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ چیزی که به آن تکیه دارد عوض شده. اول در «خانه» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
+    if (reason === 'unconfirmed') return stale(o) ? 'قدیمی؛ اول در «خانه» نگاهش کن' : 'تأییدنشده؛ در درخواست هیچ‌وقت واقعیت نیست';
     return EXCLUDE_REASON_FA[reason];
   };
   const leave = (o: ContextObject, reason: ExcludeReason) => excluded.push({ id: o.id, type: o.type, title: o.title, nodeLabel: path(o.nodeId), reason, tokens: itemTokens(o), canAdd: ADDABLE.has(reason), why: whyOf(o, reason) });
@@ -374,7 +375,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
 
   const data: string[] = [];
   data.push(`<documents workspace="${safe(input.workspaceName)}" scope="${safe(scopeName)}">`);
-  data.push(`## واقعیت‌های تأییدشده\n${facts.length ? docs(facts) : 'هنوز واقعیت تأییدشده‌ای در این دامنه نیست.'}`);
+  data.push(`## واقعیت‌ها و مشاهده‌ها\n${facts.length ? docs(facts) : 'هنوز واقعیت یا مشاهدهٔ تأییدشده‌ای در این دامنه نیست.'}`);
   if (constraints.length) data.push(`## خط قرمزها (نباید نقض شوند)\n${docs(constraints)}`);
   if (decisions.length) data.push(`## تصمیم‌ها\n${docs(decisions)}`);
   if (principles.length) data.push([`## اصل‌ها (راهنما، نه الزام)`, PRINCIPLE_RULE, docs(principles)].join('\n'));
@@ -400,7 +401,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     // the thoughts it was made from: the answer is tied back to them when it is pasted in (answerMapping.ts)
     ...(selectedThoughts.length ? [THOUGHTS_MARKER(selectedThoughts.map((t) => t.id))] : []),
     `# درخواست برای ابزار دیگر — ${KIND_LABEL[kind]} — ${input.workspaceName}`,
-    '> اسناد زیر منبع حقیقت من‌اند. فقط «واقعیت‌های تأییدشده» واقعیت‌اند؛ فرض‌ها جدا و بدون وزن واقعیت آمده‌اند. قواعد و درخواست من بعد از اسناد است.',
+    '> اسناد زیر مبنای من است: هر واقعیت، مشاهده، تصمیم، اصل و خط قرمز را خودم تأیید کرده‌ام. فرض‌ها، فکرها و گزینه‌های ردشده جدا آمده‌اند و تأییدشده نیستند. قواعد و درخواست من بعد از اسناد است.',
     dataText,
     ...(thoughtSection ? [thoughtSection] : []),
     `## قواعد این کار (${KIND_LABEL[kind]})\n${rules.map((r) => `- ${r}`).join('\n')}`,
@@ -430,9 +431,8 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
   if (o.type === 'Decision' && o.record?.question) extra.push(`سؤال تصمیم: ${o.record.question}`);
   if (o.type === 'Decision' && o.record?.expectation) extra.push(`انتظار: ${o.record.expectation}`);
   const content = o.content.replace(/\n{2,}/g, '\n').trim();
-  // a title made from the first sentence is that sentence again: said once, not twice in a row
-  const titleIsFirstLine = content.split('\n')[0].replace(/[.!؟?…:;؛،]+$/, '').trim() === o.title.trim();
-  const body = [titleIsFirstLine ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
+  // a title the text itself opens with adds no word: said once, not twice in a row
+  const body = [opensWithTitle(o.title, content) ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
   const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}" source="${SOURCE_FA[o.provenance]}"${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }

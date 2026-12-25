@@ -8,7 +8,7 @@ import type { ContextChange, ContextObject, ContextRelationship, Contradiction, 
 import { STRUCTURE_REASON } from '../../core/decisionOrder';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { thinkingSpace } from '../../core/thinkingSpace';
-import { GROUP_FIRST, WAITING_GROUPS, WAITING_GROUP_FA, WAITING_GROUP_WHY, openGroupOf } from '../../core/homeActions';
+import { GROUP_FIRST, WAITING_GROUPS, WAITING_GROUP_FA, waitingGroupWhy, openGroupOf } from '../../core/homeActions';
 import type { WaitingGroup } from '../../core/homeActions';
 import { labelOf } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
@@ -179,7 +179,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
                 leading={<Nuqta state={GROUP_NUQTA[g.id]} size="sm" label={false} />}
                 // a contradiction with a red line is the heaviest thing on the page: its row reads first even closed (§۸۶)
                 title={<span className={g.id === 'contradictions' ? 'headline' : undefined}>{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>}
-                description={WAITING_GROUP_WHY[g.id]}
+                description={waitingGroupWhy(g.id, p.reviews?.values() ?? [])}
                 expanded={g.id === open} controls={`waiting-body-${g.id}`}
                 onClick={() => { setOpen(g.id === open ? null : g.id); setAll(false); }}
               />

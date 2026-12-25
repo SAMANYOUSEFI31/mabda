@@ -87,7 +87,7 @@ try {
     await api(`/workspaces/ws_studio/objects/${made.id}`, 'PATCH', { status: 'Confirmed' });
     const pack = await api('/workspaces/ws_studio/packs', 'POST', {});
     const md = pack.markdown;
-    const confirmedBlock = md.slice(md.indexOf('## واقعیت‌های تأییدشده'), md.indexOf('## پیشنهادی') > 0 ? md.indexOf('## پیشنهادی') : md.indexOf('## فرض‌های فعال'));
+    const confirmedBlock = md.slice(md.indexOf('## مبنای من'), md.indexOf('## پیشنهادی') > 0 ? md.indexOf('## پیشنهادی') : md.indexOf('## فرض‌های فعال'));
     assert.ok(!confirmedBlock.includes(A), 'not in the confirmed block');
     assert.match(md, new RegExp(`## فرض‌های فعال، تأییدنشده[\\s\\S]*${A}`));
     assert.ok(md.includes('فرض‌اند، نه واقعیت'), 'the explicit instruction is there');

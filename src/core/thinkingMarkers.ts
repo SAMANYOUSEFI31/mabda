@@ -224,6 +224,18 @@ export function displayLine(line: string): string {
   return m ? `${lead}${rest.slice(m[0].length)}` : line;
 }
 
+/** a whole text without the thought markers at the start of its lines (a list sign before a marker goes with it): what a card shows */
+export const withoutMarkers = (content: string): string =>
+  content.split(/\r?\n/).map((l) => { const rest = l.replace(LEAD, ''); const m = MARKER.exec(rest); return m ? rest.slice(m[0].length) : l; }).join('\n');
+
+/** the note IS one thought: one marked (or asked) thought and no other words */
+export function isSingleThought(content: string): boolean {
+  const items = parseThinking(content);
+  if (items.length !== 1) return false;
+  const { line, endLine = line } = items[0];
+  return content.split(/\r?\n/).every((l, i) => (i >= line && i <= endLine) || !l.trim());
+}
+
 /** the kind a line currently has (explicit marker, or a question by its ending) — for the checked entry of the menu */
 export function kindOfLine(line: string): ThinkingKind | null {
   const rest = line.replace(LEAD, '');

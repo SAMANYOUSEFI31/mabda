@@ -12,7 +12,8 @@ import {  ContextObject,
   WorkstreamSpec,
 } from '../types';
 import { foldList, persianFold } from './persianFold';
-import { isValidKnowledge } from './validity';
+import { isExpired, isValidKnowledge } from './validity';
+import { isActiveContext } from './contextStatus';
 import { governanceOf } from './coGoverning';
 import { deedOf } from './redLineSentence';
 import type { GovernanceInput } from './coGoverning';
@@ -62,12 +63,15 @@ const labelCore = (label: string) => normalizeFa(label.replace(/\([^)]*\)/g, '')
 export function fillsItem(req: { key?: string; label: string }, o: ContextObject): boolean {
   if (o.content.trim().length === 0) return false;
   if (o.slotKey) return !!req.key && o.slotKey === req.key;
-  // only the SAME words prove it (gates: closed domain, silence = «filled»): a title that merely CONTAINS the label is another
-  // thing as often as not («بودجهٔ خرید ماهانه» is not a trip's «بودجه»), so it never fills; she binds such a truth with «دارمش»
-  const title = normalizeFa(o.title);
+  return hasNameOf(req, o);
+}
+
+/** only the SAME words prove it (gates: closed domain, silence = «filled»): a title that merely CONTAINS the label is another thing
+ *  as often as not («بودجهٔ خرید ماهانه» is not a trip's «بودجه»), so it never fills; she binds such a truth with «دارمش» */
+function hasNameOf(req: { label: string }, o: ContextObject): boolean {
   const core = labelCore(req.label);
   if (core.length === 0) return false;
-  return labelCore(o.title) === core || normalizeFa(req.label) === title;
+  return labelCore(o.title) === core || normalizeFa(req.label) === normalizeFa(o.title);
 }
 
 /** The object that fills a required item, if any (same matching rule the readiness uses). Confirmed wins over Proposed; an explicit slot wins over a title match. */
@@ -147,15 +151,21 @@ export function calculateReadinessAndGaps(
     const judged = found && ambiguity[found.id]?.version === found.version ? ambiguity[found.id] : undefined;
 
     if (!found) {
+      const past = objects.find((o) => isActiveContext(o) && isExpired(o, now) && fillsItem(req, o));
+      const named = objects.some((o) => isActiveContext(o) && hasNameOf(req, o));
       gaps.push({
         key: req.key,
         label: req.label,
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
+        // claims what was checked and no more: no item has this name. One she wrote under another name is hers to point at
+        // («دارمش»), never guessed from the words (§۷۱, §۹۳). Two cases where that sentence would be false say what is true instead:
+        // an item with this name is bound to another gap or has no text, and one that fills it but whose date has passed
         // the description is a phrase written for the section (a noun phrase or a question), never glued into a sentence of its own:
         // «… حساسیت داری و واکنشش چیست را می‌نویسی؟» was not Persian
-        question: req.description?.trim() ? `هنوز «${req.label}» ثبت نشده است (${req.description.trim().replace(/[.؟?]+$/, '')}).` : `هنوز «${req.label}» ثبت نشده است.`,
+        question: past ? `اعتبار «${past.title}» برای «${req.label}» گذشته است.`
+          : `${named ? `هنوز موردی به «${req.label}» وصل نیست` : `هنوز موردی به نام «${req.label}» در مبنا نیست`}${req.description?.trim() ? ` (${req.description.trim().replace(/[.؟?]+$/, '')})` : ''}.`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
@@ -168,7 +178,7 @@ export function calculateReadinessAndGaps(
         nodeId: req.nodeId,
         status: 'ambiguous',
         // «قدیمی» is not «مبهم»: something it rests on changed (or she marked it), so the question is whether it still holds
-        question: stale ? `«${found.title}» قدیمی است: چیزی که به آن تکیه دارد عوض شده. هنوز درست است؟` : `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : '.'} می‌خواهی دقیق‌ترش کنی؟`,
+        question: stale ? `«${found.title}» قدیمی است. هنوز درست است؟` : `مورد «${found.title}» مبهم است${judged?.reason ? `: ${judged.reason}` : '.'} می‌خواهی دقیق‌ترش کنی؟`,
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });

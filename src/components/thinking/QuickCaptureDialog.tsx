@@ -168,7 +168,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
     <Dialog activityKey="capture"
       open={open} onClose={handleClose} size="md" title={switcher ? 'افزودن' : 'افزودن فکر'} steady={!!switcher}
       // the counterpart of «حقیقت»'s line under the same switch: what belongs here, in her words (content.md rule 13)
-      description={switcher ? 'هر چه هنوز قطعی نیست: ایده، سؤال، فرض.' : undefined}
+      description={switcher ? 'هر چه هنوز قطعی نیست.' : undefined}
       // × / Esc with words in the box asks first; «دور ریختن» empties it (the draft lives in the caller, so «ادامه» loses nothing)
       dirty={!!text.trim()} onDiscard={() => { onTextChange(''); setMode(null); setEdits(NO_ROW_EDITS); }}
       // «باز بماند» sits by the button it changes (like «Create more» beside «Create»): never below the fold of the body

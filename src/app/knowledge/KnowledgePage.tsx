@@ -84,7 +84,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
               the page's occasional tasks under «⋯», at the end of the title's row on a phone (PageHead) */}
           <div className="mb-page-frame"><PageHead
             title="مبنا" context={currentWorkspace.name}
-            info={{ term: 'مبنا', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ تأییدشده: تأییدشده. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: چیزی که به آن تکیه دارد عوض شده؛ پیش از استفاده نگاهش کن.' }}
+            info={{ term: 'مبنا', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ تأییدشده: در خروجی‌ها به کار می‌رود. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: پیش از استفاده یک نگاه می‌خواهد.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
             tools={scope}
             // saved requests are reused now and then, not a step of reading or writing truth: «⋯» at every width, as on Outputs and
@@ -119,7 +119,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
                 approvals={approvals}
                 reviews={reviewIdSet}
                 fileName={currentWorkspace.name}
-                empty={<EmptyState title="هنوز چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را تأیید کن." />}
+                empty={<EmptyState title="هنوز چیزی این‌جا نیست" description="هرچه از آن مطمئنی را با «افزودن» بنویس، یا فکری را با «به مبنا» بیاور." />}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
                 onShowAll={() => goFocus(null)}

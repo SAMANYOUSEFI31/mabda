@@ -2,6 +2,7 @@
  * The canvas («بوم») and the relations between objects (dependencies, overrides), versions. Kept in the original registration order.
  * Registered on the shared router by routes.ts in the original order (Express matches in order).
  */
+import { withoutMarkers } from '../../../src/core/thinkingMarkers.ts';
 import type { Lane } from '../../../src/core/canvasModel.ts';
 import type { RouteContext } from './context.ts';
 import { nowIso } from '../clock.ts';
@@ -104,10 +105,11 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const note = repo.getNote(s, req.params.id);
     if (!note) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    const first = note.content.split('\n').find((l) => l.trim())?.trim() ?? 'یادداشت';
+    const content = withoutMarkers(note.content);
+    const first = content.split('\n').find((l) => l.trim())?.trim() ?? 'یادداشت';
     const type = (CONTEXT_TYPES as string[]).includes(String(body(req).type)) ? String(body(req).type) as ContextType : 'Fact';
     // her own act on one note → confirmed truth at once (decisions §۶۴; «واگرد» = POST /objects/:id/undo-create)
-    const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content: note.content, nodeId: note.nodeId, source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
+    const object = repo.createObject(s, { type, status: 'Confirmed', provenance: 'User Input', title: first.length > 70 ? `${first.slice(0, 70)}…` : first, content, nodeId: note.nodeId, source: { kind: 'note', label: 'بوم فکر آزاد', noteId: note.id, at: nowIso() } });
     res.json({ object, ...canvasBundle(s) });
   }));
 

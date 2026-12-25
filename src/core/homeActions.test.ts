@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_TOP, UPKEEP_KINDS, WAITING_KINDS, gapDraft, homeActions, homeSections } from './homeActions';
+import { HOME_TOP, UPKEEP_KINDS, WAITING_KINDS, waitingGroupWhy, gapDraft, homeActions, homeSections } from './homeActions';
 import type { HomeInput } from './homeActions';
+import type { ReviewNeed } from './decisionGraph';
 
 const NOW = new Date('2026-06-01T10:00:00Z');
 const base = (p: Partial<HomeInput> = {}): HomeInput => ({ now: NOW, stale: [], deliverables: [], contradictions: [], reviews: [], proposedCount: 0, dueDecisions: 0, ...p });
@@ -225,4 +226,16 @@ test('an empty Home claims only that its own lists are empty: never that all is 
   assert.equal(homeSections(base(), []).empty, true);
   assert.doesNotMatch(HOME_CLEAR, /همه|به‌روز|درست|تناقض|کامل/, 'what the engines cannot see is not vouched for');
   assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
+});
+
+test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
+  const at = '2026-05-01T00:00:00Z';
+  const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };
+  const marked: ReviewNeed = { since: at, changedDependencies: [], marked: { at } };
+  assert.equal(waitingGroupWhy('reviews', [changed]), 'چیزی که به آن تکیه دارند عوض شده.');
+  assert.doesNotMatch(waitingGroupWhy('reviews', [marked]), /عوض شده/, 'nothing changed under a marked item');
+  assert.match(waitingGroupWhy('reviews', [marked]), /علامت/);
+  const both = waitingGroupWhy('reviews', [changed, marked]);
+  assert.match(both, /عوض شده/); assert.match(both, /علامت/);
+  assert.equal(waitingGroupWhy('proposals', [marked]), waitingGroupWhy('proposals', []), 'the other groups have one reason each');
 });
