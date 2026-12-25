@@ -5,7 +5,7 @@ import { cx } from './cx.ts';
 /** an expected heading and the id it gets (the reading document passes stable ids: a node's or object's, never made from the text) */
 export interface HeadingAnchor { id: string; text: string }
 
-interface MarkdownProps { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[] }
+interface MarkdownProps { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[]; /** what stands at the end of a heading's line, by its anchor id (a step for that part of the document) */ headingEnd?: (id: string) => ReactNode }
 
 /** the Markdown engine (react-markdown + GFM, ~100 kB) is a separate chunk: pages that never show Markdown never download it */
 let loaded: typeof import('./MarkdownImpl.tsx').MarkdownImpl | undefined;

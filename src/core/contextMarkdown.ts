@@ -36,7 +36,7 @@ export function nestHeadings(text: string, top: number): string {
 }
 
 /** one heading of the document, with an id that survives edits (the node or object id, never the text) */
-export interface OutlineItem { id: string; level: number; text: string; kind: 'node' | 'object'; refId: string }
+export interface OutlineItem { id: string; level: number; text: string; kind: 'node' | 'object'; refId: string; /** a section with nothing in it: on the page it is a place to fill, in the text it is not printed */ blank?: true }
 export const nodeAnchor = (nodeId: string) => `n-${nodeId}`;
 export const objectAnchor = (objectId: string) => `o-${objectId}`;
 
@@ -48,6 +48,9 @@ export interface DocOptions {
   approvals?: Record<string, { version: number }>;
   /** when validity is judged (default: now) */
   now?: Date | string | number;
+  /** the page itself: sections with nothing in them keep their place (outline `blank`), to be filled there. Without it, the text
+   *  someone copies, downloads or hands on: only what is written, as a form's empty prompts are not part of the letter (decisions §۱۰۲) */
+  blanks?: boolean;
   /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed says «قدیمی» here as in the tree. Absent = the stored status */
   reviews?: { has: (id: string) => boolean };
 }
@@ -57,7 +60,7 @@ export interface DocOptions {
 const inDocument = (o: ContextObject, now: Date | string | number | undefined): boolean =>
   (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now ?? Date.now());
 
-interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string> }
+interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string> }
 
 const quoted = (titles: string[]) => titles.map((t) => `«${t}»`).join('، ');
 
@@ -78,9 +81,19 @@ function refLines(o: ContextObject, ctx: Ctx): string[] {
   return out;
 }
 
+/** the sections that have something in them or below them (an item that is also in a section counts there, §۸۷) */
+function writtenSections(nodes: TreeNode[], objects: ContextObject[], now: DocOptions['now']): Set<string> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const out = new Set<string>();
+  for (const o of objects) if (inDocument(o, now)) for (const at of [o.nodeId, ...(o.alsoIn ?? [])]) for (let cur = byId.get(at); cur && !out.has(cur.id); cur = cur.parentId ? byId.get(cur.parentId) : undefined) out.add(cur.id);
+  return out;
+}
+
 function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[], level: number, out: string[], ctx: Ctx): void {
+  const kids = ctx.withChildren ? childrenOf(nodes, node.id).sort(byOrder).filter((c) => ctx.blanks || ctx.written.has(c.id)) : [];
+  const blank = !ctx.written.has(node.id) && kids.length === 0;
   out.push(heading(level, node.label), '');
-  ctx.outline.push({ id: nodeAnchor(node.id), level: Math.min(6, level), text: node.label, kind: 'node', refId: node.id });
+  ctx.outline.push({ id: nodeAnchor(node.id), level: Math.min(6, level), text: node.label, kind: 'node', refId: node.id, ...(blank ? { blank: true as const } : {}) });
   if (node.description) out.push(`> ${node.description}`, '');
   const own = objects.filter((o) => o.nodeId === node.id && inDocument(o, ctx.now));
   // «بخش‌های دیگر» (decisions §۸۷): an item also in this section is ONE item. When its home is printed in this document too, it is
@@ -92,7 +105,8 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
   const away = also.filter((x) => !homeHere(x));
   for (const o of away) ctx.printed.add(o.id);
   const nameOf = (id: string) => nodes.find((n) => n.id === id)?.label ?? '';
-  if (own.length === 0 && also.length === 0 && (!ctx.withChildren || childrenOf(nodes, node.id).length === 0)) out.push('_هنوز چیزی در این بخش ثبت نشده است._', '');
+  // asked for by name and empty: the text says so (on the page, the place to fill says it)
+  if (blank && !ctx.blanks) out.push('_چیزی در این بخش نیست._', '');
   for (const o of [...own, ...away]) {
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
@@ -102,27 +116,28 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }
   if (named.length) out.push(`از بخش‌های دیگر: ${named.map((o) => `«${o.title}» (جای اصلی: «${nameOf(o.nodeId)}»)`).join('، ')}`, '');
-  if (ctx.withChildren) for (const child of childrenOf(nodes, node.id).sort(byOrder)) nodeSection(child, nodes, objects, level + 1, out, ctx);
+  for (const child of kids) nodeSection(child, nodes, objects, level + 1, out, ctx);
 }
 
-export interface ContextDoc { markdown: string; outline: OutlineItem[] }
+export interface ContextDoc { markdown: string; outline: OutlineItem[]; /** is anything written in it */ written: boolean }
 
 /** the Markdown AND its outline (headings with stable ids), from one pass. `ownOnly`: just the node's own objects, not its sub-tree. */
 export function contextDoc(input: { nodes: TreeNode[]; objects: ContextObject[]; nodeId?: string; title?: string; ownOnly?: boolean } & DocOptions): ContextDoc {
   const { nodes, objects, nodeId, title } = input;
   const out: string[] = [];
-  const ctx: Ctx = { outline: [], all: objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now, reviews: input.reviews };
+  const written = writtenSections(nodes, objects, input.now);
+  const ctx: Ctx = { written, blanks: input.blanks, outline: [], all: objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now, reviews: input.reviews };
   if (nodeId) {
     const node = nodes.find((n) => n.id === nodeId);
-    if (!node) return { markdown: '', outline: [] };
+    if (!node) return { markdown: '', outline: [], written: false };
     const inScope = new Set(input.ownOnly ? [nodeId] : subtreeIds(nodes, nodeId));
     ctx.inDoc = inScope;
     nodeSection(node, nodes, objects.filter((o) => inScope.has(o.nodeId) || !!o.alsoIn?.some((p) => inScope.has(p))), 1, out, ctx);
   } else {
     if (title) out.push(heading(1, title), '');
-    for (const root of childrenOf(nodes, undefined).sort(byOrder)) nodeSection(root, nodes, objects, title ? 2 : 1, out, ctx);
+    for (const root of childrenOf(nodes, undefined).sort(byOrder)) if (input.blanks || written.has(root.id)) nodeSection(root, nodes, objects, title ? 2 : 1, out, ctx);
   }
-  return { markdown: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', outline: ctx.outline };
+  return { markdown: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', outline: ctx.outline, written: nodeId ? written.has(nodeId) : written.size > 0 };
 }
 
 /** Markdown of a node and everything under it (`nodeId` omitted = the whole tree under `title`). */
