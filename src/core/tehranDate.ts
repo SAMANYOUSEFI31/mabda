@@ -139,15 +139,18 @@ const norm = (s: string) => latin(s).replace(/ي/g, 'ی').replace(/ك/g, 'ک').r
 /**
  * what she typed → ISO, or null when it is not a date. Reads «امروز»، «فردا»، «پس‌فردا»، «شنبه» (the next one),
  * «۲۰ آبان» (this year), «۲۰ آبان ۱۴۰۵», «۱۴۰۵/۸/۲۰» and «۱۴۰۵-۰۸-۲۰». An impossible day («۳۱ مهر») is null, never rolled over.
+ * `back`: the field asks about something that already happened, so «شنبه» is the last one, not the next.
  */
-export function parseJalaliInput(text: string, today: string = todayIso()): string | null {
+export function parseJalaliInput(text: string, today: string = todayIso(), back = false): string | null {
   const s = norm(text);
   if (!s) return null;
   if (s === 'امروز') return today;
   if (s === 'فردا') return addDays(today, 1);
   if (s === 'پسفردا' || s === 'پس فردا') return addDays(today, 2);
+  if (s === 'دیروز') return addDays(today, -1);
+  if (s === 'پریروز') return addDays(today, -2);
   const wd = J_WEEKDAYS.map((w) => w.replace(/‌/g, '')).indexOf(s);
-  if (wd >= 0) { const diff = (wd - weekdaySat(today) + 7) % 7 || 7; return addDays(today, diff); }
+  if (wd >= 0) { const ahead = (wd - weekdaySat(today) + 7) % 7; return addDays(today, back ? ahead - 7 : ahead || 7); }
   const ok = (jy: number, jm: number, jd: number) => (jm >= 1 && jm <= 12 && jd >= 1 && jd <= monthLength(jy, jm) ? jToIso({ jy, jm, jd }) : null);
   let m = /^(\d{4})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{1,2})$/.exec(s);
   if (m) return ok(+m[1], +m[2], +m[3]);
@@ -158,6 +161,23 @@ export function parseJalaliInput(text: string, today: string = todayIso()): stri
     return ok(m[3] ? +m[3] : isoToJ(today)!.jy, jm, +m[1]);
   }
   return null;
+}
+
+/** what a date field makes of its text: a day, nothing (empty and allowed), or text that is not a day here, with the reason */
+export type TypedDay = { iso: string } | { unread: string };
+/**
+ * ONE rule for every place that takes a date (decisions §۱۰۰): text that cannot be read, or a day outside the field's range, is no
+ * day at all. It never falls back to the day that was there before; the caller hears '' and the form is not saved while it stands.
+ */
+export function readTypedDay(raw: string, o: { today?: string; min?: string; max?: string; required?: boolean } = {}): TypedDay {
+  const today = o.today ?? todayIso();
+  const back = !!o.max && o.max <= today;
+  if (!raw.trim()) return o.required ? { unread: `روز لازم است؛ مثلاً «${back ? 'دیروز' : 'فردا'}» یا «۲۰ آبان».` } : { iso: '' };
+  const iso = parseJalaliInput(raw, today, back);
+  if (!iso) return { unread: `این تاریخ خوانده نشد؛ مثلاً «۲۰ آبان» یا «${back ? 'دیروز' : 'فردا'}» بنویس.` };
+  if (o.max && iso > o.max) return { unread: o.max === today ? 'این روز هنوز نیامده است.' : 'این روز بعد از پایان بازه است.' };
+  if (o.min && iso < o.min) return { unread: 'این روز پیش از آغاز بازه است.' };
+  return { iso };
 }
 
 /** the first day of the Jalali month that `now` falls in (Tehran calendar), as an ISO day */
