@@ -77,8 +77,8 @@ export function influenceSummary(inf: Influence, fmt: (n: number) => string = St
   const sentence = !before && !after
     ? 'هنوز چیزی به این وصل نیست.'
     : before && after ? `${fmt(before)} چیز روی این اثر دارد و ${fmt(after)} چیز از آن اثر می‌گیرد.`
-    : before ? `${fmt(before)} چیز روی این اثر دارد و چیزی از آن اثر نمی‌گیرد.`
-    : `چیزی روی این اثر ندارد و ${fmt(after)} چیز از آن اثر می‌گیرد.`;
+    : before ? `${fmt(before)} چیز روی این اثر دارد و چیزی به آن وصل نشده.`
+    : `این به چیزی وصل نشده و ${fmt(after)} چیز از آن اثر می‌گیرد.`;
   return { before, after, sentence };
 }
 

@@ -340,8 +340,11 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const titleFromBody = !block.title.trim() || norm(body).startsWith(norm(block.title));
   const sameItem = (o: ContextObject) => norm(`${o.title}\n${o.content}`) === norm(`${block.title}\n${body}`)
     || ((norm(o.content) === norm(body) || sameStatement(body, o.content)) && (titleFromBody || sameStatement(block.title, o.title)));
-  if (best && sameItem(best.o)) {
-    return { ...base, action: 'duplicate', targetId: best.o.id, nodeId: best.o.nodeId, basis: 'similar', reason: `${pre0}${scope} «${best.o.title}» همین متن را دارد.` };
+  // the same item is a fact about the text, so it is looked for in everything she has, not only in the pack; and when nothing is
+  // found the reason says only where the item goes, never «تازه است»: another wording of it may well be there (decisions §۹۲)
+  const same = best && sameItem(best.o) ? best.o : ctx.objects.find((o) => live(o) && o.content.trim() && sameItem(o));
+  if (same) {
+    return { ...base, action: 'duplicate', targetId: same.id, nodeId: same.nodeId, basis: 'similar', reason: `${pre0}${!packIds || packIds.has(same.id) ? scope : 'در مبنای موجود'} «${same.title}» همین متن را دارد.` };
   }
   // the same title is not yet the same thing («تخفیف»، «قیمت»، «جلسه»، «نکته» name a kind of thing, and two of them are two things:
   // bench B4, 4 of 6 wrong). «به‌روزرسانی» is the default only where it is provable: the target is a single-valued slot of the space
@@ -359,12 +362,12 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
   const pre = unknownRef ? `${unknownRef} ` : '';
-  if (placed) return { ...base, ...like, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}تازه است؛ بخش را پاسخ گفته: «${meta.place}».` };
+  if (placed) return { ...base, ...like, action: 'new', nodeId: placed.id, basis: 'explicit', reason: `${pre}بخش را پاسخ گفته: «${meta.place}».` };
   const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;
-  if (fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}تازه است؛ بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.` };
+  if (fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: fresh, reason: `${pre}بخش «${meta.place}» که پاسخ گفته هنوز نیست، پس ساختنش پیشنهاد شد.` };
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
-  if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
-  if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تازه است؛ تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
+  if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
+  if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
   const blockWords = titleTokens(`${block.title} ${body}`);
   const votes = profileVotes(blockWords, ctx.nodes);
   const byKnowledge = new Set<string>();
@@ -373,8 +376,8 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const claim = claimTokens(`${block.title}\n${body}`);
   for (const x of scored.slice(0, 3)) { if (!sharesTwo(claim, x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
   const { top, alt } = bestOf(votes);
-  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}تازه است. ${say}${placeNote}` }; }
-  return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${unknownRef ? `${unknownRef} ` : ''}تازه است و بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
+  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}${say}${placeNote}` }; }
+  return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${pre}بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
 }
 
 /** what the look-alike shares, so she can check it: the same title words, or n of the text's m words */
