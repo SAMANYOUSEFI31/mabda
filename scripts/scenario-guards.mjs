@@ -1115,7 +1115,8 @@ try {
       });
       assert.ok(withFigure <= plain + 1, `title at ${withFigure}, ${plain} without the figure`);
       // in every empty place it is clear of the words, the buttons and the edges of the page
-      const clear = (place) => fig.evaluate((f, [name, w]) => {
+      const clear = (place) => fig.evaluate(async (f, [name, w]) => {
+        for (let e = f.parentElement; e; e = e.parentElement) await Promise.allSettled(e.getAnimations().map((a) => a.finished)); // the view slides in: where it stands is the question
         const r = f.getBoundingClientRect(); if (!r.width) return;
         if (r.left < 0 || r.right > w) throw new Error(`${name}: outside the page`);
         for (const o of document.querySelectorAll('main :is(h1,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${name}: over «${o.textContent.slice(0, 30)}»`); }
@@ -1126,16 +1127,55 @@ try {
       await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').waitFor(); assert.equal(await running(), 0, 'it moves under a dialog');
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
-      await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.equal(await fig.getAttribute('data-play'), 'rest', 'it plays again on every visit');
+      await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.notEqual(await fig.getAttribute('data-play'), 'run', 'it plays again on every visit'); await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 1500 });
       // the picture belongs to the place, not to one of its views; a table with nothing in it does not blame filters nobody set
       const view = (name) => page.locator('main [role=radio]', { hasText: name }).first().click();
       await view('بوم'); await page.getByText('بوم خالی است').waitFor(); assert.equal(await fig.getAttribute('data-figure'), 'thinking'); await clear('بوم فکر');
       await nav(page, 'مبنا');
       for (const v of ['نمای کلی', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); await clear(v); }
       assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
-      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.equal(await fig.isVisible(), width >= 768, 'outputs: only where it has room'); await clear('خروجی‌ها'); await nav(page, 'فکر');
+      await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.ok(await fig.isVisible(), 'outputs: no figure'); await clear('خروجی‌ها'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
       assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
+    } finally { await ctx.close(); }
+  });
+
+  step('§۱۰۳ · one place for the figure on every page, a size that follows the room, and a hand never makes it jump');
+  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: one place on the four pages, and it answers the hand without a jump`, async () => {
+    const { ctx, page } = await open(width);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
+      await page.getByLabel('نام فضا', { exact: true }).fill(`جای طرح ${width}`); await page.getByRole('button', { name: 'افزودن فضا' }).click();
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      const fig = page.locator('main .mb-figure'), at = [];
+      const rest = () => page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 9000 });
+      const instrument = { خانه: 'glide', فکر: 'drift', مبنا: 'turn', 'خروجی‌ها': 'step' };
+      for (const [name, part] of Object.entries(instrument)) {
+        await nav(page, name); if (name === 'مبنا') await page.locator('main [role=radio]', { hasText: 'جدول' }).first().click();
+        await page.locator(`main .mb-figure [data-act=${part}]`).last().waitFor();
+        at.push(await fig.evaluate((f) => {
+          const e = f.closest('.mb-empty'), r = (x) => x.getBoundingClientRect(), t = r(e.querySelector('.mb-empty__title')), w = r(f);
+          // a title that takes two lines breaks evenly, whatever the width of the phone: no word is left alone on the last line
+          const title = e.querySelector('.mb-empty__title'), text = document.createRange(); text.selectNodeContents(title);
+          title.style.whiteSpace = 'nowrap'; const whole = text.getBoundingClientRect().width; title.style.whiteSpace = '';
+          title.style.maxInlineSize = `${whole - 2}px`; const lines = [...new Map([...text.getClientRects()].map((x) => [Math.round(x.top), Math.round(x.width)])).values()]; title.style.maxInlineSize = '';
+          if (lines.length !== 2 || Math.min(...lines) < Math.max(...lines) * 0.4) throw new Error(`${f.dataset.figure}: the title breaks at ${lines}`);
+          return { name: f.dataset.figure, line: Math.round(w.top - t.top), words: Math.round(t.width), gone: w.width === 0, side: w.right <= t.left };
+        }));
+        await rest();
+        // every frame of a visit by the pointer and a tap: how far the instrument goes from one frame to the next, of its whole way
+        await page.evaluate((p) => {
+          const parts = document.querySelectorAll(`main .mb-figure [data-act=${p}]`), e = parts[parts.length - 1], seen = window.__seen = [];
+          const n = () => { const c = getComputedStyle(e); return (`${c.translate} ${c.rotate}`.match(/-?[\d.]+(e-\d+)?/g) ?? ['0']).map(Number).reduce((a, b) => Math.abs(a) > Math.abs(b) ? a : b, 0); };
+          const go = (now) => { seen.push([now, Math.abs(n())]); window.__frame = requestAnimationFrame(go); }; go(performance.now());
+        }, part);
+        const b = await fig.boundingBox(); await page.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.6, { steps: 3 }); await page.waitForTimeout(500);
+        const lifted = await page.evaluate(() => window.__seen.at(-1)[1]); assert.ok(lifted > 1, `${name}: it does not notice the pointer`);
+        await page.mouse.down(); await page.mouse.up(); await page.mouse.move(2, 2); await page.waitForTimeout(1100); await rest();
+        const { way, jump } = await page.evaluate(() => { cancelAnimationFrame(window.__frame); const s = window.__seen, way = Math.max(...s.map((x) => x[1])); return { way, jump: Math.max(...s.slice(1).map((x, i) => (x[1] - s[i][1]) / Math.max(1, (x[0] - s[i][0]) / 16.7))) / way }; });
+        assert.ok(way > 30, `${name}: a tap does not start it again`); assert.ok(jump < 0.4, `${name}: it jumps back ${Math.round(jump * 100)}% of its way in a frame`);
+      }
+      assert.ok(at.every((x) => x.side && !x.gone && Math.abs(x.line) <= 1 && x.words === at[0].words), JSON.stringify(at));
     } finally { await ctx.close(); }
   });
 

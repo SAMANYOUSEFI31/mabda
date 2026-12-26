@@ -1531,20 +1531,14 @@
   },
   "figure-size": {
     "$type": "dimension",
-    "$description": "scale of a living figure (figures.md): what 100 units of a drawing measure. sm in the margin of a phone's heading, md under the words on a phone, lg beside them on a wide page",
-    "sm": {
+    "$description": "scale of a living figure (figures.md): what 100 units of a drawing measure. Between the two it follows the room of the page (12.5% of it), never a breakpoint",
+    "min": {
       "$value": {
-        "value": 52,
+        "value": 44,
         "unit": "px"
       }
     },
-    "md": {
-      "$value": {
-        "value": 78,
-        "unit": "px"
-      }
-    },
-    "lg": {
+    "max": {
       "$value": {
         "value": 112,
         "unit": "px"
