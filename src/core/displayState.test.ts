@@ -34,7 +34,7 @@ test('three claims that differ: each one names BOTH others, not only the first f
   assert.equal(rivalsPhrase([b], 'اجارهٔ ماهانه'), 'با یک «اجارهٔ ماهانه» دیگر');
 });
 
-test('«N مورد یک نگاه می‌خواهد» says what it is made of, in the words the items wear, and nothing it does not hold (§۱۰۸)', async () => {
+test('«N مورد یک نگاه می‌خواهد» says what it is made of, in the words the items wear, and nothing it does not hold (§۱۰۹)', async () => {
   const { lookParts } = await import('./displayState');
   assert.equal(lookParts([{ state: 'stale' }, { state: 'proposed' }, { state: 'stale' }, { state: 'conflict' }, { state: 'truth' }]), '۱ تناقض، ۱ تغییر منتظر، ۱ پیشنهاد، ۲ قدیمی');
   assert.equal(lookParts([]), '');

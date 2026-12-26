@@ -35,7 +35,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   // THE «قدیمی» (decisionGraph.needsReview): a changed dependency or a stored «Needs Review»; every count, list and marker reads this
   const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
   // what is ASKED of her (Home's «منتظر تو», a section's «N منتظر تو», the canvas button: one set, so one number): a «قدیمی» in a
-  // contradiction is decided there, and one change is asked once, at the first item it reaches (decisions §۱۰۸)
+  // contradiction is decided there, and one change is asked once, at the first item it reaches (decisions §۱۰۹)
   const decidableReviews = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
   const openReviews = useMemo(() => askedReviews(decidableReviews), [decidableReviews]);
   const openStale = useMemo(() => askedOutputs(data?.stale ?? [], decidableReviews), [data?.stale, decidableReviews]);
@@ -117,7 +117,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const ledgerEntries = data?.ledger ?? [];
   const stale = data?.stale ?? [];
   const staleIdSet = useMemo(() => new Set((data?.stale ?? []).map((s) => s.deliverableId)), [data?.stale]);
-  // the order of waiting decisions, said where they are decided (Home's «پیشنهادها», decisions §۱۰۸): dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
+  // the order of waiting decisions, said where they are decided (Home's «پیشنهادها», decisions §۱۰۹): dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
   const waiting = useMemo(() => {
     const objs = data?.objects ?? [];
     const plan = planDecisions(objs, data?.relationships ?? []);

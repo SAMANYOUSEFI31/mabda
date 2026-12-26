@@ -62,7 +62,7 @@ test('outputs behind for exactly the same reasons are said together, in the orde
   assert.deepEqual(g.map((x) => x.outputs.map((o) => o.id)), [['a', 'c'], ['b', 'd'], ['e']]); // «z» only has the same name
 });
 
-test('«هنوز درست است» on an output answers exactly the changes she saw; a newer one asks again, and a new text starts with none (§۱۰۸)', () => {
+test('«هنوز درست است» on an output answers exactly the changes she saw; a newer one asks again, and a new text starts with none (§۱۰۹)', () => {
   const obj = (id: string, version: number, over: Partial<ContextObject> = {}) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', title: id, content: id, status: 'Confirmed', provenance: 'User Input', version, createdAt: '2025-12-01', updatedAt: '2025-12-01', ...over }) as ContextObject;
   const d = out({ usedContext: [{ id: 'a', version: 1 }, { id: 'b', version: 1 }] });
   const [s] = computeStaleAssets([d], [obj('a', 2), obj('b', 1)]);
@@ -81,7 +81,7 @@ test('«هنوز درست است» on an output answers exactly the changes she 
   assert.equal(withEarlierText({ ...kept, content: 'متن دیگر' }, kept).stillRight, undefined, 'another text was never judged');
 });
 
-test('an output that only waits for an item she is already asked about is not a second question (§۱۰۸)', () => {
+test('an output that only waits for an item she is already asked about is not a second question (§۱۰۹)', () => {
   const reason = (objectId: string, kind: 'dependency_changed' | 'version_changed') => ({ objectId, kind, title: objectId, usedVersion: 1, message: '' });
   const stale = [{ deliverableId: 'waits', signature: '', reasons: [reason('a', 'dependency_changed')] }, { deliverableId: 'both', signature: '', reasons: [reason('a', 'dependency_changed'), reason('b', 'version_changed')] }];
   assert.deepEqual(askedOutputs(stale, new Set(['a'])).map((s) => s.deliverableId), ['both']);

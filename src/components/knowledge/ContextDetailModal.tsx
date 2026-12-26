@@ -80,7 +80,7 @@ interface ContextDetailModalProps {
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
   onRejectDraft?: (id: string) => Promise<void>;
-  /** a waiting suggestion is decided here too (true once it is done: refused or failed, the dialog stays), by the same handlers as its card on Home («N مورد یک نگاه می‌خواهد» opens it here, §۱۰۸) */
+  /** a waiting suggestion is decided here too (true once it is done: refused or failed, the dialog stays), by the same handlers as its card on Home («N مورد یک نگاه می‌خواهد» opens it here, §۱۰۹) */
   onDecideProposal?: { accept: (o: ContextObject) => Promise<boolean | undefined>; replace: (o: ContextObject, replacesId: string) => Promise<boolean | undefined>; reject: (o: ContextObject) => Promise<boolean | undefined> };
   onArchive: (id: string) => void;
   nodes: TreeNode[];
@@ -759,7 +759,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
 
-        {/* said on the item itself, where it can be thought over (§۱۰۸). It stood at the end of Home: there it was neither a thing to
+        {/* said on the item itself, where it can be thought over (§۱۰۹). It stood at the end of Home: there it was neither a thing to
             do nor something she could ever clear */}
         {isEditing && !!timesChanged && <p className="body-sm flex items-start gap-inline-xs text-text-subtle" data-testid="times-changed"><span className="mb-lead"><Icon name="History" size="sm" /></span><span>{formatNumber(timesChanged)} بار عوض شده؛ شاید اطلاعات کم است.</span></p>}
 

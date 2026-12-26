@@ -61,7 +61,7 @@ try {
     assert.ok(st.objects.length >= 30 && st.changes.length > 40);
 
     step(`[${width}] home: what needs you (contradictions, review, waiting decisions, flip-flop warning)`);
-    await page.locator('button[aria-controls=waiting-body-proposals]').click(); // the order is said where the suggestions are decided (§۱۰۸)
+    await page.locator('button[aria-controls=waiting-body-proposals]').click(); // the order is said where the suggestions are decided (§۱۰۹)
     await page.getByTestId('decision-stage').first().waitFor();
     await page.getByText(/یک نگاه می‌خواه/).first().waitFor(); // «قدیمی» is one row of «منتظر تو» (one definition, decisionGraph.needsReview)
     await shot('1-home');

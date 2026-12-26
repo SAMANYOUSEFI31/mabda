@@ -166,7 +166,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
   const asked = (o: ContextObject) => current(o) && !isRecordOfEvent(o.type);
   // from each changed item out to what rests on it, breadth first (so `via` is a shortest path). A change goes THROUGH an item only
   // while that item has not answered it: once she kept it («هنوز درست است») or rewrote it after the change, what rests on it rests on
-  // that answer. Kept: nothing below it changed. Rewritten: that is its own change, and those below are asked about it (decisions §۱۰۸)
+  // that answer. Kept: nothing below it changed. Rewritten: that is its own change, and those below are asked about it (decisions §۱۰۹)
   const dependents = new Map<string, string[]>();
   for (const [from, tos] of deps) for (const to of new Set(tos)) dependents.set(to, [...(dependents.get(to) ?? []), from]);
   type Hit = ReviewNeed['changedDependencies'][number];
@@ -203,7 +203,7 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
 }
 
 /**
- * The «قدیمی» items that have a question of their own now (decisions §۱۰۸). One change is asked once, at the first item it reaches:
+ * The «قدیمی» items that have a question of their own now (decisions §۱۰۹). One change is asked once, at the first item it reaches:
  * an item that rests on it only THROUGH another that is still open waits for that answer (`behind`), because the answer decides whether
  * there is anything to ask. It stays «قدیمی» everywhere (its nuqta, the packs and requests that leave it out); it is only not a second
  * row and not counted twice. Items not in the map given (settled, or decided elsewhere) hide nothing: what waited for them is asked.

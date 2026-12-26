@@ -135,7 +135,7 @@ test('the text an output had before its latest answer is in the backup, and come
   assert.ok(repo.listObjects(rs).some((x) => x.id === p.usedContext[0].id));
 });
 
-test('«هنوز درست است» on an output is in the backup, about the restored items (§۱۰۸)', () => {
+test('«هنوز درست است» on an output is in the backup, about the restored items (§۱۰۹)', () => {
   const { repo, s } = rich();
   const o = repo.listObjects(s)[0];
   const d = repo.listDeliverables(s)[0];

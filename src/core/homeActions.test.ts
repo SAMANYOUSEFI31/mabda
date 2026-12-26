@@ -89,7 +89,7 @@ test('home sections follow patterns.md §۸: waiting, then missing; empty only w
     { key: 'price', label: 'قیمت', question: 'قیمت چقدر است؟', nodeId: 'n1', importance: 'required', status: 'missing' },
     { key: 'tone', label: 'لحن', question: 'لحن؟', nodeId: 'n1', importance: 'required', status: 'confirmed' },
   ]);
-  assert.deepEqual(r.waiting.map((a) => a.kind), ['contradiction', 'stale', 'proposals'], 'an output left behind asks for an answer like the rest (§۱۰۸)');
+  assert.deepEqual(r.waiting.map((a) => a.kind), ['contradiction', 'stale', 'proposals'], 'an output left behind asks for an answer like the rest (§۱۰۹)');
   assert.deepEqual(r.missing.map((g) => g.key), ['price'], 'a gap already answered is not missing');
   assert.equal(r.empty, false);
 });

@@ -133,7 +133,7 @@ export const staleKey = (r: StaleReason): AnsweredChange => ({
 const sameKey = (a: AnsweredChange, b: AnsweredChange) => a.state === b.state && a.ids.join('|') === b.ids.join('|');
 
 /**
- * «هنوز درست است» on an output (decisions §۱۰۸): she saw these reasons and the text still holds, so exactly these stop being said.
+ * «هنوز درست است» on an output (decisions §۱۰۹): she saw these reasons and the text still holds, so exactly these stop being said.
  * `reasons` = the ones on screen when she answered, never recomputed: a change that arrived meanwhile was not seen, so it is not answered.
  */
 export function answerStale<T extends Pick<GeneratedDeliverable, 'stillRight'>>(d: T, reasons: StaleReason[]): T {
@@ -143,7 +143,7 @@ export function answerStale<T extends Pick<GeneratedDeliverable, 'stillRight'>>(
 }
 
 /**
- * The outputs that have a question of their own now (§۱۰۸): one whose every reason is an item she is already asked about («قدیمی»,
+ * The outputs that have a question of their own now (§۱۰۹): one whose every reason is an item she is already asked about («قدیمی»,
  * not looked at yet) waits for that answer. It stays «به‌روز نیست» in «خروجی‌ها»; it is only not asked twice. `reviews` = every «قدیمی» decided on
  * Home, asked or waiting behind another: an output on the second kind waits for the same first answer.
  */

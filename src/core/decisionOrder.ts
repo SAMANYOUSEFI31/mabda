@@ -98,7 +98,7 @@ export interface ProposalSteps {
   waitsFor: Record<string, string[]>;
 }
 /**
- * The order of the suggestions that wait, where they are decided (decisions §۱۰۸). It comes only from the relations she (or an accepted
+ * The order of the suggestions that wait, where they are decided (decisions §۱۰۹). It comes only from the relations she (or an accepted
  * request) drew, «تکیه دارد بر», read by planDecisions: one after
  * another, together, or no order at all. All three stand in ONE list: what has no order comes first and carries no step. Never guessed.
  */

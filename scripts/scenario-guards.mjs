@@ -79,13 +79,13 @@ try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
-  step('§۱۰۸ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
+  step('§۱۰۹ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width);
     await sample(page);
     const reviews = page.locator('button[aria-controls=waiting-body-reviews]');
     const cards = page.locator('#waiting-body-reviews li', { has: page.getByRole('button', { name: 'هنوز درست است' }) });
-    await guard(`[${width}] §۱۰۸ Home and «خروجی‌ها» agree on how many outputs are behind: what Home leaves out, both say`, async () => {
+    await guard(`[${width}] §۱۰۹ Home and «خروجی‌ها» agree on how many outputs are behind: what Home leaves out, both say`, async () => {
       const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
       const row = page.locator('button[aria-controls=waiting-body-outputs]');
       const [name, why] = await row.count() ? [await row.innerText(), (await row.innerText()).split(/\.\s*/)[1] ?? ''] : ['', ''];
@@ -97,7 +97,7 @@ try {
       if (home) assert.equal(left, elsewhere, 'Home does not say how many it left out');
       await nav(page, 'خانه');
     });
-    await guard(`[${width}] §۱۰۸ a group opens whole; what only waits for the same answer is named on it, and leaves with it`, async () => {
+    await guard(`[${width}] §۱۰۹ a group opens whole; what only waits for the same answer is named on it, and leaves with it`, async () => {
       await reviews.click();
       const said = Number((await reviews.innerText()).match(/[۰-۹]+/)[0].replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
       assert.equal(await cards.count(), said, 'the row counts what it opens, with no second press');
@@ -110,7 +110,7 @@ try {
       assert.ok(!(await page.locator('main').innerText()).includes(`«${behind}» یک نگاه می‌خواهد`)); assert.equal(await cards.count(), said - 1);
       assert.equal(await cards.filter({ has: page.locator('.headline', { hasText: behind }) }).count(), 0, `«${behind}» came back after the answer it waited for`);
     });
-    await guard(`[${width}] §۱۰۸ a line of «آخرین تغییرها» opens that item, one of «آخرین فکرها» its thought`, async () => {
+    await guard(`[${width}] §۱۰۹ a line of «آخرین تغییرها» opens that item, one of «آخرین فکرها» its thought`, async () => {
       const line = page.locator('main button.mb-textrow', { hasText: '» ' }).first();
       const name = (await line.innerText()).match(/«([^»]+)»/)[1].replace(/ …$/, '');
       await line.click();
@@ -122,7 +122,7 @@ try {
       await thought.click();
       await page.waitForFunction((w) => document.activeElement?.id?.startsWith('thought-') && document.activeElement.textContent.includes(w), words, { timeout: 4000 });
     });
-    await guard(`[${width}] §۱۰۸ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
+    await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
       await nav(page, 'خروجی‌ها');
       const rows = page.locator('main article'); const all = await rows.count();
       const only = page.getByTestId('outputs-behind');
@@ -131,7 +131,7 @@ try {
       while (left > 0) { await rows.first().getByRole('button', { name: 'هنوز درست است' }).click(); left -= 1; await page.waitForFunction((n) => (n ? document.querySelectorAll('main article').length === n : !document.querySelector('[data-testid=outputs-behind]')), left); }
       assert.equal(await rows.count(), all, 'the whole list is not back');
     });
-    await guard(`[${width}] §۱۰۸ «N مورد یک نگاه می‌خواهد» says what it is made of, and a suggestion opened from it is decided there`, async () => {
+    await guard(`[${width}] §۱۰۹ «N مورد یک نگاه می‌خواهد» says what it is made of, and a suggestion opened from it is decided there`, async () => {
       await nav(page, 'مبنا');
       const num = (t) => Number(t.match(/[۰-۹]+/)[0].replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
       const line = page.getByTestId('truth-look'); const before = num(await line.innerText());
@@ -408,7 +408,7 @@ try {
     const { ctx, page } = await open(1280); await sample(page);
     const staleCount = async () => {
       await nav(page, 'خروجی‌ها');
-      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۸)
+      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۹)
       if (!(await t.count())) return 0;
       return Number((await t.first().innerText()).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''));
     };
@@ -701,7 +701,7 @@ try {
       const order = await page.evaluate(() => { const body = document.getElementById('waiting-body-proposals'); const next = body?.nextElementSibling?.querySelector('button[aria-controls]'); return !!body && (!body.nextElementSibling || !!next); });
       assert.ok(order, 'the row after the open group does not follow its last card');
     });
-    // the group opens whole (§۱۰۸)
+    // the group opens whole (§۱۰۹)
     if ((await page.locator('button[aria-controls=waiting-body-proposals]').getAttribute('aria-expanded')) !== 'true') await page.locator('button[aria-controls=waiting-body-proposals]').click();
     await guard('[1280] «تأیید» shows on the press; when the server refuses, the item is back and the reason is shown', async () => {
       const approve = page.locator('main button', { hasText: /^تأیید$/ });

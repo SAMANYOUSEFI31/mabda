@@ -137,7 +137,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       </div>
     </Card>
   );
-  /** one change is asked once (§۱۰۸): what waits for this same answer is named here instead of standing as rows of its own */
+  /** one change is asked once (§۱۰۹): what waits for this same answer is named here instead of standing as rows of its own */
   const behindLine = (id: string) => {
     const all = new Map([...(p.allReviews ?? [])].filter(([k, n]) => p.reviews?.has(k) || n.behind));
     const behind = waitingBehind(id, all);
@@ -201,7 +201,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   ];
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
   // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one (a new request, with a new nonce, opens it again).
-  // Each row opens and closes itself only: closing another group for her moved the page under her finger (§۱۰۸)
+  // Each row opens and closes itself only: closing another group for her moved the page under her finger (§۱۰۹)
   const [open, setOpen] = useState<ReadonlySet<WaitingGroup>>(new Set());
   useEffect(() => { const g = openGroupOf(counts, p.group?.id); setOpen(new Set(g ? [g] : [])); }, [p.group, p.nodeId, p.own]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (id: WaitingGroup) => setOpen((cur) => { const n = new Set(cur); if (!n.delete(id)) n.add(id); return n; });
@@ -230,7 +230,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
       {/* decisions §۸۶: one row per group, by consequence, each with its count and why it matters; nothing is open until she picks
           one, so the first screen holds the whole of what waits AND «نگه‌داری» under it. The chosen group opens in place under its row,
-          whole (§۱۰۸: she asked for it, so a second press for «the rest» asked the same thing twice); when its last item is decided the
+          whole (§۱۰۹: she asked for it, so a second press for «the rest» asked the same thing twice); when its last item is decided the
           group goes and the rows close up where she is. A long one can be closed from its end too, back at its row */}
       {shown.length > 0 && (
         <ul className="flex flex-col" aria-label="گروه‌های منتظر تو">
