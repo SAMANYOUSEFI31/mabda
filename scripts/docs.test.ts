@@ -173,9 +173,43 @@ test('the data-model doc has a row for every table, and none that is gone', () =
   db.close();
 });
 
+const glossary = (name: string) => read('docs/current/product/glossary.md').split(/^## /m).find((s) => s.startsWith(`${name}\n`)) ?? '';
+const cells = (section: string) => section.split('\n').filter((l) => l.startsWith('| ')).slice(2).map((l) => l.split('|').slice(1, -1).map((c) => c.trim()));
+
+// notes and thoughts overlapped for weeks because neither said what it is NOT (decisions §۱۱۵): a concept with no neighbour has no boundary
+test('every concept in the glossary says what sort it is, what it is, and how it differs from its nearest neighbour', () => {
+  const words = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
+  const sorts = ['چیز', 'ویژگی', 'یک نوع مبنا', 'حالتِ مورد', 'حالتِ خروجی', 'رویداد', 'رابطه', 'کار', 'نما'];
+  const rows = cells(glossary('بقیهٔ مفهوم‌ها'));
+  assert.ok(rows.length >= 15);
+  assert.deepEqual(rows.filter((r) => r.length !== 4 || !sorts.includes(r[1]) || r.some((c) => !c)).map((r) => r[0]), []);
+  const [head, ...four] = [glossary('چهار چیز').split('\n').find((l) => l.startsWith('| |'))!.split('|').slice(2, -1).map((c) => c.trim()), ...cells(glossary('چهار چیز'))];
+  assert.deepEqual(head, ['فکر', 'مبنا (مورد)', 'خروجی', 'یادداشت']);
+  assert.deepEqual(four.filter((r) => r.length !== 5 || r.some((c) => !c)).map((r) => r[0]), []);
+  // a view and an act have their own names on the screen, not a row among the words
+  const named = rows.filter((r) => !['نما', 'کار', 'رویداد', 'ویژگی'].includes(r[1])).map((r) => r[0].replace(/\*/g, ''));
+  assert.deepEqual(named.filter((n) => !words.includes(n)), []);
+});
+
+// a new table is where a new concept enters unnoticed: it is one the glossary defines, or it is named here as no concept of hers
+test('every table holds a concept the glossary defines, or something she never meets as a thing', () => {
+  const concept: Record<string, string> = {
+    workspaces: 'فضا', tree_nodes: 'بخش', context_objects: 'مورد', context_object_versions: 'مورد', context_changes: 'تغییر', context_relationships: 'وابسته به',
+    notes: 'یادداشت', note_earlier_texts: 'یادداشت', thoughts: 'فکر', thought_revisions: 'فکر', thought_events: 'فکر', thought_derivations: 'فکر', thought_about: 'فکر',
+    files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', context_packs: 'درخواست', saved_packs: 'بستهٔ دانش', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
+  };
+  const noConcept = ['file_usage', 'specs', 'canvas_view_items', 'removal_batches', 'contradiction_judgments', 'context_judgments', 'intelligence_embeddings', 'intelligence_suggestions', 'intelligence_reactions',
+    'accounts', 'auth_sessions', 'auth_codes', 'activity_events', 'client_errors', 'usage_events', 'chat_sessions', 'ledger', 'daily_usage', 'mcp_tokens', 'kv', 'schema_migrations'];
+  const db = openDatabase(':memory:', {});
+  assert.deepEqual(db.tables().filter((n) => !n.startsWith('sqlite_')).sort(), [...Object.keys(concept), ...noConcept].sort());
+  db.close();
+  const page = read('docs/current/product/glossary.md');
+  assert.deepEqual([...new Set(Object.values(concept))].filter((c) => !page.includes(`**${c}**`)), []);
+});
+
 // the glossary says what a word means, content.md which word the interface writes: content.md called an outdated output «قدیمی» when the app says «به‌روز نیست»
 test('the glossary and the interface words name each concept the same, and none of them is a banned word', () => {
-  const terms = [...read('docs/current/product/glossary.md').split('\n## ')[0].matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
+  const terms = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
   const concepts = read('docs/current/design/system/content.md').split('### مفهوم‌ها')[1].split('###')[0];
   const written = [...concepts.matchAll(/^\| [^|]+ \| ([^|]+) \|/gm)].flatMap((m) => [...m[1].matchAll(/\*\*([^*]+)\*\*/g)].map((x) => x[1]));
   assert.ok(written.length > 15);
