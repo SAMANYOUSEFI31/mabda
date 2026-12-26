@@ -139,9 +139,17 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   );
   /** one change is asked once (§۱۰۸): what waits for this same answer is named here instead of standing as rows of its own */
   const behindLine = (id: string) => {
-    const items = waitingBehind(id, new Map([...(p.allReviews ?? [])].filter(([k, n]) => p.reviews?.has(k) || n.behind))).map(titleOf);
-    const outs = (p.allStale ?? []).filter((s) => !p.stale?.some((x) => x.deliverableId === s.deliverableId) && s.reasons.some((r) => r.objectId === id)).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId).map((d) => `خروجی «${d.title}»`));
-    const names = [...items.map((t) => `«${t}»`), ...outs];
+    const all = new Map([...(p.allReviews ?? [])].filter(([k, n]) => p.reviews?.has(k) || n.behind));
+    const behind = waitingBehind(id, all);
+    // one that waits for a second answer too says so: this answer alone does not settle it
+    const also = (ids: string[]) => { const rest = [...new Set(ids)].filter((x) => x !== id && p.reviews?.has(x)); return rest.length ? ` (و جواب ${rest.map((x) => `«${titleOf(x)}»`).join('، ')})` : ''; };
+    const gatesOf = (x: string) => (p.reviews?.has(x) ? [x] : all.get(x)?.behind ?? []);
+    const items = behind.map((k) => `«${titleOf(k)}»${also(gatesOf(k))}`);
+    const outs = (p.allStale ?? []).filter((s) => !p.stale?.some((x) => x.deliverableId === s.deliverableId)).flatMap((s) => {
+      const gates = s.reasons.flatMap((r) => gatesOf(r.objectId));
+      return gates.includes(id) ? (p.outputs ?? []).filter((d) => d.id === s.deliverableId).map((d) => `خروجی «${d.title}»${also(gates)}`) : [];
+    });
+    const names = [...items, ...outs];
     return names.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: <Names quote={false} names={names} /></span>;
   };
   const outputCard = (d: GeneratedDeliverable, reasons: StaleAsset['reasons'], reasonAbove: boolean) => (
@@ -232,7 +240,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
                 leading={g.id === 'outputs' ? <Icon name="Package" size="md" className="text-icon-subtle" /> : <Nuqta state={GROUP_NUQTA[g.id]} size="sm" label={false} />}
                 // a contradiction with a red line is the heaviest thing on the page: its row reads first even closed (§۸۶)
                 title={<span id={`waiting-row-${g.id}`} className={g.id === 'contradictions' ? 'headline' : undefined}>{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>}
-                description={waitingGroupWhy(g.id, p.reviews?.values() ?? [])}
+                description={waitingGroupWhy(g.id, p.reviews?.values() ?? [], p.nodeId ? 0 : (p.allStale ?? []).length - (p.stale ?? []).length)}
                 expanded={open.has(g.id)} controls={`waiting-body-${g.id}`}
                 onClick={() => toggle(g.id)}
               />

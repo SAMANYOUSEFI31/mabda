@@ -144,7 +144,8 @@ export function answerStale<T extends Pick<GeneratedDeliverable, 'stillRight'>>(
 
 /**
  * The outputs that have a question of their own now (§۱۰۸): one whose every reason is an item she is already asked about («قدیمی»,
- * not looked at yet) waits for that answer. It stays «به‌روز نیست» in «خروجی‌ها»; it is only not asked twice. `asked` = the reviews Home lists.
+ * not looked at yet) waits for that answer. It stays «به‌روز نیست» in «خروجی‌ها»; it is only not asked twice. `reviews` = every «قدیمی» decided on
+ * Home, asked or waiting behind another: an output on the second kind waits for the same first answer.
  */
 export function askedOutputs(stale: StaleAsset[], reviews: { has: (id: string) => boolean }): StaleAsset[] {
   return stale.filter((s) => !s.reasons.every((r) => r.kind === 'dependency_changed' && reviews.has(r.objectId)));

@@ -8,6 +8,7 @@ import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode, Workspace
 import { ContextReplayCard } from './ContextReplayCard';
 import { StaleReasons } from './StaleReasons';
 import { AttentionFilter } from '../shared/AttentionFilter';
+import { OUTPUTS_BEHIND } from '../../core/homeActions';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -42,6 +43,8 @@ interface AssetLibraryProps {
   /** per output: the required truths its recipe still lacks («چه کم است») */
   missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
+  /** the ones Home asks about (impactEngine.askedOutputs): the rest wait for the answer about a «قدیمی» item, and the count says so */
+  asked?: StaleAsset[];
   changes?: ContextChange[];
   /** «بایگانی» and «حذف» of one output (the page offers «واگرد») */
   onArchive?: (d: GeneratedDeliverable) => void;
@@ -77,6 +80,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onRestoreText,
   missingOf,
   stale,
+  asked = stale,
   changes,
   focus,
   onArchive,
@@ -111,6 +115,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   const inPlace = all.filter((d) => inFilter(places.get(d.id)!, at, tagged, nodes));
   const staleIds = new Set(stale.map((x) => x.deliverableId));
   const behind = inPlace.filter((d) => staleIds.has(d.id));
+  const waitingElsewhere = behind.filter((d) => !asked.some((x) => x.deliverableId === d.id)).length;
   // the last one was answered or asked for again: the filter has nothing left to keep, and the whole list is back
   const narrowed = behindOnly && behind.length > 0;
   const live = narrowed ? behind : inPlace;
@@ -170,7 +175,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
         {/* «به‌روز نیست» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
             output away from its place in the list each time a truth changed (§۱۰۸). Its row says it, and this keeps only those */}
-        <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" />
+        <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" detail={waitingElsewhere ? OUTPUTS_BEHIND(waitingElsewhere, true) : undefined} />
       </>}
       {all.length > 0 && live.length === 0 ? (
         <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />

@@ -104,6 +104,7 @@ export const rowToNode = (r: Record<string, unknown>): TreeNode => ({
 });
 export const rowToNote = (r: Record<string, unknown>): Note => ({
   id: r.id as string, workspaceId: r.workspace_id as string, nodeId: r.node_id as string, content: r.content as string,
+  ...(r.as_thought === null || r.as_thought === undefined ? {} : { asThought: Number(r.as_thought) === 1 }),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
 });
 export const rowToThought = (r: Record<string, unknown>, about?: { objectIds: string[]; nodeIds: string[] }): Thought => ({

@@ -1,0 +1,69 @@
+/**
+ * What is a NOTE to the person, and what is only where a thought is kept (decisions §۱۰۶).
+ *
+ * Every thought she writes in «افزودن» is stored as a line of a `Note` row, and the Thought points to it. That row is bookkeeping:
+ * she wrote a thought, not a note. Shown as a note too, one sentence stood in «فکر» twice, under two names. What she wrote it AS
+ * decides, and that is known when it is written (`Note.asThought`, set by the server on creation), so a note of hers stays a note
+ * even after every line of it has been marked as a thought. A row from before the field is known has only its text to go by.
+ *
+ * One rule for every place that lists or counts notes: «فکر», the sections of «مبنا», Home, search and the delete dialog. Pure.
+ */
+import type { Note, Thought } from '../types';
+import { isPendingNote } from './pendingNote';
+import { parseThinking } from './thinkingMarkers';
+
+const BULLET = /^[\s\u200c\u200f]*(?:[-*•–—]|گزینه\s*[\d۰-۹٠-٩]*\s*[:：])\s*/;
+
+type Line = Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'kind'>;
+
+/** the thoughts written in a text, each with every line that is its own: the lines it goes on over, and the options under an open decision */
+function blocks(content: string, isDecision: (hash: string) => boolean): Array<{ hash: string; from: number; to: number }> {
+  const lines = content.split(/\r?\n/);
+  const items = parseThinking(content).filter((i) => !i.inferred);
+  const starts = new Set(items.map((i) => i.line));
+  return items.map((it) => {
+    let to = it.endLine ?? it.line;
+    if (it.kind === 'open_decision' || isDecision(it.hash)) while (to + 1 < lines.length && !starts.has(to + 1) && BULLET.test(lines[to + 1])) to++;
+    return { hash: it.hash, from: it.line, to };
+  });
+}
+
+/**
+ * The hashes of the thoughts a text is made of, or null when it holds anything else: a line without a marker is a note's own words
+ * (also a question found by its «؟»: she did not write it as a thought).
+ */
+function thoughtsOnly(content: string, isDecision: (hash: string) => boolean): string[] | null {
+  const own = blocks(content, isDecision);
+  if (!own.length) return null;
+  return content.split(/\r?\n/).every((l, i) => !l.trim() || own.some((b) => i >= b.from && i <= b.to)) ? own.map((b) => b.hash) : null;
+}
+
+/** what a thought's row holds of it, as she wrote it, and the row without it (erasing a thought for good takes both, §۱۰۶) */
+export function recordOf(content: string, thought: Pick<Thought, 'sourceLine' | 'sourceLineKey' | 'kind'>): { text: string; rest: string } | null {
+  const b = blocks(content, (h) => h === thought.sourceLineKey && thought.kind === 'open_decision').find((x) => x.from === thought.sourceLine && x.hash === thought.sourceLineKey);
+  if (!b) return null;
+  const lines = content.split(/\r?\n/);
+  return { text: lines.slice(b.from, b.to + 1).join('\n'), rest: [...lines.slice(0, b.from), ...lines.slice(b.to + 1)].join('\n') };
+}
+
+/** is this text, as it is saved, thoughts and nothing else? (what the server records on a new note) */
+export const writtenAsThought = (content: string): boolean => thoughtsOnly(content, () => false) !== null;
+
+/**
+ * Is this row only where thoughts are kept? Never when a thought of it is no longer stored (erased for good, or let go of its line):
+ * then the row is the only place her words are, and it is shown.
+ */
+export function keepsThoughtsOnly(note: Pick<Note, 'id' | 'content' | 'asThought'>, thoughts: Line[]): boolean {
+  if (note.asThought === false) return false;
+  const mine = thoughts.filter((t) => t.sourceNoteId === note.id && !t.sourceState);
+  const hashes = thoughtsOnly(note.content, (h) => mine.some((t) => t.sourceLineKey === h && t.kind === 'open_decision'));
+  if (!hashes) return false;
+  return isPendingNote(note.id) || hashes.every((h) => mine.some((t) => t.sourceLineKey === h));
+}
+
+/** the notes that are notes to her: what every list and every «N یادداشت» reads */
+export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(notes: N[], thoughts: Line[]): N[] {
+  const byNote = new Map<string, Line[]>();
+  for (const t of thoughts) if (t.sourceNoteId) byNote.set(t.sourceNoteId, [...(byNote.get(t.sourceNoteId) ?? []), t]);
+  return notes.filter((n) => !keepsThoughtsOnly(n, byNote.get(n.id) ?? []));
+}

@@ -11,7 +11,7 @@ import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
 import { AttentionFilter } from '../shared/AttentionFilter';
-import { conflictPartners, displayState, needsLook, rivalsPhrase } from '../../core/displayState';
+import { conflictPartners, displayState, lookParts, needsLook, rivalsPhrase } from '../../core/displayState';
 import { isExpired } from '../../core/validity';
 import { reviewReason } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
@@ -357,7 +357,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const inScope = props.focusId ? new Set(subtreeIds(nodes, props.focusId)) : null;
   const toLook = activeObjects.filter((o) => (!inScope || inScope.has(o.nodeId)) && needsLook(o, displayState(o, conflictWith, props.reviews)));
   const looking = lookOnly && toLook.length > 0;
-  const lookFilter = <AttentionFilter of="truth" count={toLook.length} on={looking} onToggle={() => setLookOnly(!looking)} testId="truth-look" />;
+  const lookFilter = <AttentionFilter of="truth" count={toLook.length} on={looking} onToggle={() => setLookOnly(!looking)} testId="truth-look" detail={lookParts(toLook.map((o) => ({ state: displayState(o, conflictWith, props.reviews) })))} />;
   const lookList = looking && (
     <div className="flex flex-col gap-stack-xl" data-testid="truth-look-list">
       {flatten(nodes).map(({ node }) => ({ node, items: toLook.filter((o) => o.nodeId === node.id) })).filter((g) => g.items.length > 0).map((g) => (

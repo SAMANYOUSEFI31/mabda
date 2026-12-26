@@ -36,8 +36,9 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
   // what is ASKED of her (Home's «منتظر تو», a section's «N منتظر تو», the canvas button: one set, so one number): a «قدیمی» in a
   // contradiction is decided there, and one change is asked once, at the first item it reaches (decisions §۱۰۸)
-  const openReviews = useMemo(() => askedReviews(reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions))), [reviewNeeds, workspaceContexts, contradictions]);
-  const openStale = useMemo(() => askedOutputs(data?.stale ?? [], openReviews), [data?.stale, openReviews]);
+  const decidableReviews = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+  const openReviews = useMemo(() => askedReviews(decidableReviews), [decidableReviews]);
+  const openStale = useMemo(() => askedOutputs(data?.stale ?? [], decidableReviews), [data?.stale, decidableReviews]);
   const reviewIdSet = useMemo(() => new Set(reviewNeeds.keys()), [reviewNeeds]);
   const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, reviews: reviewIdSet, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt).map((d) => ({ ...d, facets: d.facets ?? d.madeFrom?.facets })), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, reviewIdSet, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
   useEffect(() => {
@@ -138,7 +139,8 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [allChangesOpen, setAllChangesOpen] = useState(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
-    openThinkingSpace(); revealWhenThere(`thought-${id}`);
+    // a closed thought is in its own filter (§۱۰۶), so she lands on it there
+    openThinkingSpace(undefined, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved' ? ['closed'] : undefined); revealWhenThere(`thought-${id}`);
     // one row among many, often near the end of the page where it can't reach the top: it is marked for a moment, so it is found at once
     let tries = 0;
     const t = setInterval(() => { const el = document.getElementById(`thought-${id}`); if (el || ++tries > 20) clearInterval(t); if (el) { el.setAttribute('data-arrived', ''); setTimeout(() => el.removeAttribute('data-arrived'), 3000); } }, 60);

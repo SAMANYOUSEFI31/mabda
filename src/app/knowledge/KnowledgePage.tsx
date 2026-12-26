@@ -30,9 +30,9 @@ const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -142,7 +142,7 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
               focusId={focusNodeId}
               onFocus={goFocus}
               nodes={nodes}
-              notes={data.notes}
+              notes={myNotes}
               files={data.files}
               onSelectObject={(obj) => openContext(obj)}
               onAddNewToNode={(nodeId) => openContext(null, nodeId)}

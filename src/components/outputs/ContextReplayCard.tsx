@@ -192,9 +192,10 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
           <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
           <span className="flex flex-wrap items-center gap-inline-xs">
-          {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
-            : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
-          {onStillRight && <Button variant="ghost" size="sm" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
+          {/* the same two answers in the same order as Home's card: first the one that ends the question here, then the one that starts a new text */}
+          {onStillRight && <Button variant="secondary" size="sm" iconStart="Check" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
+          {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+            : onRerequest ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
           </span>
         </div>
       )}

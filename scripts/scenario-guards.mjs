@@ -85,6 +85,18 @@ try {
     await sample(page);
     const reviews = page.locator('button[aria-controls=waiting-body-reviews]');
     const cards = page.locator('#waiting-body-reviews li', { has: page.getByRole('button', { name: 'هنوز درست است' }) });
+    await guard(`[${width}] §۱۰۸ Home and «خروجی‌ها» agree on how many outputs are behind: what Home leaves out, both say`, async () => {
+      const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      const row = page.locator('button[aria-controls=waiting-body-outputs]');
+      const [name, why] = await row.count() ? [await row.innerText(), (await row.innerText()).split(/\.\s*/)[1] ?? ''] : ['', ''];
+      const home = num(name), left = num(why);
+      await nav(page, 'خروجی‌ها');
+      const detail = page.getByTestId('outputs-behind-detail');
+      const elsewhere = await detail.count() ? num(await detail.innerText()) : 0;
+      assert.equal(num(await page.getByTestId('outputs-behind').innerText()), home + elsewhere);
+      if (home) assert.equal(left, elsewhere, 'Home does not say how many it left out');
+      await nav(page, 'خانه');
+    });
     await guard(`[${width}] §۱۰۸ a group opens whole; what only waits for the same answer is named on it, and leaves with it`, async () => {
       await reviews.click();
       const said = Number((await reviews.innerText()).match(/[۰-۹]+/)[0].replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -118,6 +130,18 @@ try {
       let left = await rows.count(); assert.ok(left > 0 && left < all, `${left} of ${all}`);
       while (left > 0) { await rows.first().getByRole('button', { name: 'هنوز درست است' }).click(); left -= 1; await page.waitForFunction((n) => (n ? document.querySelectorAll('main article').length === n : !document.querySelector('[data-testid=outputs-behind]')), left); }
       assert.equal(await rows.count(), all, 'the whole list is not back');
+    });
+    await guard(`[${width}] §۱۰۸ «N مورد یک نگاه می‌خواهد» says what it is made of, and a suggestion opened from it is decided there`, async () => {
+      await nav(page, 'مبنا');
+      const num = (t) => Number(t.match(/[۰-۹]+/)[0].replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+      const line = page.getByTestId('truth-look'); const before = num(await line.innerText());
+      const parts = (await page.getByTestId('truth-look-detail').innerText()).split('، ').map(num).reduce((a, b) => a + b, 0);
+      assert.equal(parts, before, 'the parts do not add up to the number');
+      await line.click();
+      await page.getByTestId('truth-look-list').locator('[data-knowledge=proposed] .headline').first().click();
+      const dlg = page.getByRole('dialog'); await dlg.getByRole('button', { name: 'رد کردن' }).click();
+      await dlg.waitFor({ state: 'detached' });
+      await page.waitForFunction((n) => !document.querySelector('[data-testid=truth-look]')?.textContent.includes(n), before.toLocaleString('fa'));
     });
     await ctx.close();
     await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
@@ -804,7 +828,9 @@ try {
         const st = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
         const node = st.nodes.find((n) => !n.parentId);
         await fetch(`/api/workspaces/${w.id}/notes`, { method: 'POST', headers, body: JSON.stringify({ nodeId: node.id, content: 'یادداشت نگهبان ۸۴' }) });
-        return { label: node.label, count: st.notes.filter((n) => n.nodeId === node.id).length + 1 };
+        // the notes she wrote as notes (§۱۰۶): the row a thought is kept in is not one
+        const own = st.notes.filter((n) => n.nodeId === node.id && !(n.asThought ?? n.content.split('\n').every((l) => /^\s*[-*•]?\s*\[(ایده|سؤال|فرض|تصمیم باز|فکر)\]/.test(l))));
+        return { label: node.label, count: own.length + 1 };
       });
       await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
       await nav(page, 'مبنا');
@@ -847,6 +873,44 @@ try {
         await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
         await page.locator('main').getByText(text).first().waitFor({ timeout: 5000 }).catch(() => { throw new Error(`«${kind ?? 'بدون نوع'}»: the message names «فکر» but the thought is not listed there`); });
       }
+    } finally { await ctx.close(); }
+  });
+
+  await guard('§۱۰۶ · a thought is in «فکر» once: written with no kind, then called an idea, it is never a note too; set aside, it is still readable', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      await sample(page);
+      await nav(page, 'فکر');
+      const noteLink = async () => { const l = page.getByTestId('thinking-notes-link'); return (await l.count()) ? (await l.textContent()).trim() : ''; };
+      const notesBefore = await noteLink();
+      const text = `نگهبان یک‌بار ${Date.now()}`;
+      await page.getByRole('button', { name: 'افزودن' }).first().click();
+      const dialog = page.getByRole('dialog').first(); await dialog.waitFor();
+      await dialog.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
+      await dialog.getByRole('button', { name: 'افزودن فکر' }).click();
+      const row = page.locator('main li[data-knowledge]').filter({ hasText: text });
+      await row.waitFor(); await dialog.waitFor({ state: 'hidden' });
+      assert.equal(await noteLink(), notesBefore, 'a new thought was counted as a note');
+      const menu = async (name) => { await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name, exact: true }).click(); };
+      await menu('بازنگری');
+      await page.getByRole('dialog').getByTestId('thought-kind').getByText('ایده', { exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click();
+      await row.getByText(/^ایده/).waitFor();
+      assert.equal(await noteLink(), notesBefore, 'a kind made it a note');
+      await menu('کنار گذاشتن');
+      await row.waitFor({ state: 'detached' });
+      assert.equal(await noteLink(), notesBefore, 'setting it aside made it a note');
+      await page.locator('#thinking-filter-slot, .mb-page-frame').getByRole('button', { name: /فیلترها/ }).first().click();
+      await page.getByRole('checkbox', { name: /^فکرهای بسته/ }).evaluate((e) => e.click());
+      await page.keyboard.press('Escape');
+      const closed = page.getByTestId('thinking-closed').locator('li').filter({ hasText: text });
+      await closed.waitFor();
+      await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
+      await closed.getByRole('button', { name: 'تاریخچه' }).click();
+      await page.getByRole('dialog').getByText('متنی که از آن آمد').waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).last().click();
+      await closed.getByRole('button', { name: 'باز کردن دوباره' }).click();
+      await closed.waitFor({ state: 'detached' });
     } finally { await ctx.close(); }
   });
 

@@ -9,6 +9,7 @@
  * Pure.
  */
 import { parseThinking } from './thinkingMarkers';
+import { ownNotes } from './noteRecord';
 
 import { conflictPartners, displayState, DISPLAY_LABEL } from './displayState';
 import type { ContextObject, Contradiction, Note, TreeNode } from '../types';
@@ -95,8 +96,8 @@ export function buildSearchIndex(input: {
   nodes: TreeNode[];
   objects: ContextObject[];
   deliverables?: Array<{ id: string; title: string; content: string; facets?: string[] }>;
-  notes?: Array<Pick<Note, 'id' | 'nodeId' | 'content'>>;
-  thoughts?: Array<Pick<Thought, 'id' | 'nodeId' | 'text' | 'status' | 'kind' | 'facets'>>;
+  notes?: Array<Pick<Note, 'id' | 'nodeId' | 'content' | 'asThought'>>;
+  thoughts?: Array<Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'id' | 'nodeId' | 'text' | 'status' | 'kind' | 'facets'>>;
   files?: Array<Pick<StoredFile, 'id' | 'name' | 'nodeId' | 'summary'>>;
   /** the app's unresolved contradictions (displayState.conflictPartners) */
   conflicts?: Contradiction[];
@@ -117,13 +118,18 @@ export function buildSearchIndex(input: {
     const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
     raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state, labels: o.facets });
   }
+  // a row that only keeps thoughts is not a note (§۱۰۶); what it holds beside them, the options of an open decision, is found with its thought
+  const own = new Set(ownNotes(input.notes ?? [], input.thoughts ?? []).map((n) => n.id));
+  const beside = new Map((input.notes ?? []).filter((n) => !own.has(n.id)).map((n) => [n.id, noteProse(n.content)]));
   for (const t of input.thoughts ?? []) {
+    const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
     const title = clip(firstLine(t.text), 90);
-    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
+    raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });
   for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { subtitle: path(f.nodeId) } : {}) });
   for (const n of input.notes ?? []) {
+    if (!own.has(n.id)) continue;
     // a marked line («[ایده] …») is a thought and already comes as one: the note keeps only its other text, and a note that is only thoughts is not listed twice
     const prose = noteProse(n.content);
     if (!prose.trim()) continue;

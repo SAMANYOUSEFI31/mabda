@@ -61,12 +61,16 @@ export const GROUP_FIRST = 3;
 export const WAITING_GROUPS = ['contradictions', 'reviews', 'outputs', 'proposals', 'drafts', 'due'] as const;
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
-export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها', outputs: 'خروجی‌ها' };
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها', outputs: 'خروجی‌هایی که به‌روز نیست' };
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
  *  is made from the items it stands over (waitingGroupWhy) */
 const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.', outputs: 'مبنای پشتشان عوض شده.' };
+/** the outputs that are behind but wait for the answer about a «قدیمی» item: the same words on Home and in «خروجی‌ها», so their two numbers explain each other */
+export const OUTPUTS_BEHIND = (n: number, among = false) => `${fa(n)} ${among ? 'تا از آن‌ها' : 'خروجی دیگر'} منتظر جواب یک مورد قدیمی است.`;
 /** an item is «قدیمی» because something under it changed or because it was marked by hand; the line says only what is true of these (§۹۳) */
-export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>): string {
+export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>, outputsBehind = 0): string {
+  // «خروجی‌ها» counts every one that is behind; Home asks about fewer when some wait for another answer, and says so (§۱۰۸)
+  if (group === 'outputs' && outputsBehind > 0) return `${WAITING_GROUP_WHY.outputs} ${OUTPUTS_BEHIND(outputsBehind)}`;
   if (group !== 'reviews') return WAITING_GROUP_WHY[group];
   const all = [...reviews];
   const changed = all.some((r) => r.changedDependencies.length > 0);

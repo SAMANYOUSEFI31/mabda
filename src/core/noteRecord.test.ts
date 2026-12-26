@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { keepsThoughtsOnly, ownNotes, writtenAsThought } from './noteRecord.ts';
+import { parseThinking } from './thinkingMarkers.ts';
+import { composeThought } from './thoughts.ts';
+import { composeThoughtBatch } from './thoughtBatch.ts';
+import { PENDING_NOTE } from './pendingNote.ts';
+
+const stored = (id: string, content: string) => parseThinking(content).map((i) => ({ sourceNoteId: id, sourceLineKey: i.hash, kind: i.kind }));
+const row = (content: string, asThought?: boolean, id = 'n') => ({ id, content, ...(asThought === undefined ? {} : { asThought }) });
+
+test('everything «افزودن ← فکر» saves is a thought, with every kind and with none, on one line or several', () => {
+  for (const kind of [null, 'idea', 'question', 'assumption', 'open_decision'] as const) {
+    for (const text of ['خرید از دو تأمین‌کننده', 'خط اول\nخط دوم\n\nخط چهارم', 'چرا مشتری برگشت؟']) {
+      const c = composeThought(text, kind);
+      assert.equal(writtenAsThought(c), true, `${kind}: ${c}`);
+      assert.deepEqual(ownNotes([row(c, true)], stored('n', c)), []);
+      assert.deepEqual(ownNotes([row(c)], stored('n', c)), [], 'also a row from before the field');
+    }
+  }
+  const batch = composeThoughtBatch([{ text: 'یک', kind: null, nodeId: 'a' }, { text: 'دو', kind: 'idea', nodeId: 'a' }] as never);
+  for (const n of batch) assert.equal(writtenAsThought(n.content), true);
+});
+
+test('what she wrote as a note stays a note, whatever is marked in it later', () => {
+  for (const c of ['جلسه با علی، ۳ آبان', 'چرا مشتری برگشت؟', 'یک خط\n- [ایده] تخفیف پلکانی', '[ایده] الف\n- یک نکته']) assert.equal(writtenAsThought(c), false, c);
+  const marked = '[ایده] جلسه با علی';
+  assert.equal(ownNotes([row(marked, false)], stored('n', marked)).length, 1);
+});
+
+test('the options of an open decision belong to it, also when it was called one after it was written', () => {
+  const c = '[تصمیم باز] کدام تأمین‌کننده؟\n- الف\n- ب';
+  assert.equal(keepsThoughtsOnly(row(c, true), stored('n', c)), true);
+  const later = '[فکر] کدام تأمین‌کننده\n- الف';
+  assert.equal(keepsThoughtsOnly(row(later, true), stored('n', later)), false);
+  assert.equal(keepsThoughtsOnly(row(later, true), stored('n', later).map((t) => ({ ...t, kind: 'open_decision' as const }))), true);
+});
+
+test('nothing is hidden that is not shown elsewhere: no stored thought, or one that let go of its line → the row is listed', () => {
+  const c = '[ایده] الف\n[ایده] ب';
+  assert.equal(keepsThoughtsOnly(row(c, true), []), false);
+  assert.equal(keepsThoughtsOnly(row(c, true), stored('n', c).slice(1)), false);
+  assert.equal(keepsThoughtsOnly(row(c, true), stored('n', c).map((t) => ({ ...t, sourceState: 'line_deleted' as const }))), false);
+  assert.equal(keepsThoughtsOnly(row(`${c}\nمتن خودم`, true), stored('n', c)), false, 'words of hers beside them');
+  assert.equal(keepsThoughtsOnly(row(c, undefined, `${PENDING_NOTE}1`), []), true, 'on its way to the server: no flash as a note');
+});

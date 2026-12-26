@@ -107,6 +107,23 @@ test('one change is asked once: what rests on it only through an open item waits
   assert.deepEqual([...askedReviews(ring).keys()], ['B']);
 });
 
+test('«هنوز درست است» on one item settles another only when it was that one\'s only cause (§۱۰۸)', () => {
+  const at = '2026-02-01T00:00:00Z', yes = '2026-02-02T00:00:00Z';
+  const A = chg('A', 'edited', at, { content: 'x' }), D = chg('D', 'edited', at, { content: 'y' });
+  // C rests on two items, each open for its own change: one answer leaves C waiting for the other, both settle it
+  const objects = ['A', 'B', 'C', 'D', 'E'].map((id) => obj(id));
+  const rels = [dep('B', 'A'), dep('C', 'B'), dep('E', 'D'), dep('C', 'E')];
+  const both = needsReview(objects, rels, [A, D]);
+  assert.deepEqual([[...askedReviews(both).keys()].sort(), waitingBehind('B', both), waitingBehind('E', both)], [['B', 'E'], ['C'], ['C']]);
+  const one = needsReview(objects, rels, [A, D, chg('B', 'review_accepted', yes)]);
+  assert.deepEqual([[...one.keys()].sort(), one.get('C')!.changedDependencies.map((c) => c.id)], [['C', 'E'], ['D']], 'C stays, and names only the cause that remains');
+  assert.equal(needsReview(objects, rels, [A, D, chg('B', 'review_accepted', yes), chg('E', 'review_accepted', yes)]).size, 0);
+  // a second road to the same change, through an item that is never asked (an observation): the answer on B does not close it
+  const roads = [obj('A'), obj('B'), obj('O', { type: 'Observation' }), obj('C')];
+  const two = [dep('B', 'A'), dep('O', 'A'), dep('C', 'B'), dep('C', 'O')];
+  assert.deepEqual([...askedReviews(needsReview(roads, two, [A, chg('B', 'review_accepted', yes)])).keys()], ['C']);
+});
+
 test('needsReview: moving a dependency between sections or moving a Node does not count; multiple changes are listed', () => {
   const objects = [obj('A'), obj('P'), obj('Y')];
   const rels = [dep('Y', 'A'), dep('Y', 'P')];

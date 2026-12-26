@@ -1,7 +1,8 @@
 import { nowIso } from './clock.ts';
-import type { ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../src/types/index.ts';
+import type { ContextObject, GeneratedDeliverable, Thought, TreeNode, Workspace } from '../../src/types/index.ts';
 import { containsAny, needlesOf, nodeRemovalPlan, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
+import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
@@ -53,11 +54,14 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
   const nodes = repo.listNodes(s);
   const count = (sql: string, ...a: unknown[]) => (repo.db.prepare(sql).get(...a) as { n: number }).n;
   const deliverables = repo.listDeliverables(s);
-  const noteCopies = repo.listNotes(s).filter((n) => containsAny(n.content, needles)).map((n) => ({ id: n.id, nodeLabel: nodes.find((x) => x.id === n.nodeId)?.label ?? 'بخش حذف‌شده', lines: n.content.split(/\r?\n/).filter((l) => containsAny(l, needles)).length }));
+  // the row a thought is kept in is not a note (§۱۰۶): what it says is asked about once, with its thought, and goes with it
+  const allThoughts = repo.listThoughts(s, { includeResolved: true });
+  const records = new Map(repo.listNotes(s).filter((n) => keepsThoughtsOnly(n, allThoughts)).map((n) => [n.id, n.content]));
+  const noteCopies = repo.listNotes(s).filter((n) => !records.has(n.id) && containsAny(n.content, needles)).map((n) => ({ id: n.id, nodeLabel: nodes.find((x) => x.id === n.nodeId)?.label ?? 'بخش حذف‌شده', lines: n.content.split(/\r?\n/).filter((l) => containsAny(l, needles)).length }));
   const fileCopies = rows<{ id: string; name: string }>(repo, 'SELECT DISTINCT f.id, f.name FROM files f JOIN file_chunks c ON c.file_id = f.id WHERE f.workspace_id = ? AND f.user_id = ?', s.workspaceId, s.userId)
     .filter((f) => rows<{ text: string }>(repo, 'SELECT text FROM file_chunks WHERE file_id = ? AND user_id = ?', f.id, s.userId).some((c) => containsAny(c.text, needles)));
-  const thoughtText = (t: { id: string; text: string; sourceQuote?: string }) => [t.text, t.sourceQuote ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText])].join(' / ');
-  const thoughtCopies = repo.listThoughts(s, { includeResolved: true }).filter((t) => containsAny(thoughtText(t), needles))
+  const thoughtText = (t: Thought) => [t.text, t.sourceQuote ?? '', recordOf(records.get(t.sourceNoteId ?? '') ?? '', t)?.text ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText])].join(' / ');
+  const thoughtCopies = allThoughts.filter((t) => containsAny(thoughtText(t), needles))
     .map((t) => ({ id: t.id, nodeLabel: nodes.find((x) => x.id === t.nodeId)?.label ?? 'بخش حذف‌شده', status: t.status }));
   return {
     title: o.title, status: o.status,
@@ -195,7 +199,17 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     }
     // the thoughts she chose to erase (their text, every revision, every event) — erased from every thought table
     const chosen = (copies.thoughts ?? []).filter((tid) => !!repo.getThought(s, tid));
+    // and the words as she first wrote them, kept in the thought's own row: left behind, they would come back to sight as a «note»
+    const all = repo.listThoughts(s, { includeResolved: true });
+    const kept = new Map<string, string>();
+    for (const t of all.filter((x) => chosen.includes(x.id) && !!x.sourceNoteId).sort((a, b) => (b.sourceLine ?? 0) - (a.sourceLine ?? 0))) { // from the last line up: the lines above keep their number
+      const note = repo.getNote(s, t.sourceNoteId!);
+      if (!note || !keepsThoughtsOnly(note, all)) continue;
+      const rec = recordOf(kept.get(note.id) ?? note.content, t);
+      if (rec) kept.set(note.id, rec.rest);
+    }
     out.thoughts = repo.eraseThoughts(s, chosen);
+    for (const [nid, rest] of kept) { if (rest.trim()) repo.updateNote(s, nid, rest); else repo.deleteNote(s, nid); }
     // a note's text from before the canvas cut it (§۹۶) is not in the list she chose from: it goes when it has these words, unless the
     // note itself shows them today and she let that copy stay
     for (const e of rows<{ note_id: string; content: string }>(repo, 'SELECT note_id, content FROM note_earlier_texts WHERE workspace_id = ? AND user_id = ?', w, u)) {
