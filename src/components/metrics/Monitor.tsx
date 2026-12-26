@@ -14,7 +14,7 @@
 import React, { useMemo, useState } from 'react';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricCadence, MetricDirection } from '../../types';
 import { decisionMoments, expectationRows, parseNumber, proposedMeasurements, seriesOf, textNumberMismatch } from '../../core/metrics';
-import { CADENCE_FA, DIRECTION_FA, MX, afterSentence, expectationSentence } from '../../core/metricsText';
+import { CADENCE_FA, DIRECTION_FA, MX, afterSentence, expectationSentence, oldNumberSentence } from '../../core/metricsText';
 import { tehranDay } from '../../core/tehranDate';
 import { Button, Select, SegmentedControl, TextField, formatJalaliDate, formatNumber } from '../../ui';
 import { MetricChart } from './MetricChart';
@@ -111,7 +111,7 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
   const moments = useMemo(() => decisionMoments(objects, changes), [objects, changes]);
   const rows = useMemo(() => expectationRows(objects, [metric], measurements, changes, new Date()).filter((r) => r.expectation.metricId === metric.id), [objects, metric, measurements, changes]);
   const unit = metric.unit ? ` ${metric.unit}` : '';
-  const mismatch = content !== undefined ? textNumberMismatch(content, metric, last, series.at(-2)) : null;
+  const mismatch = content !== undefined ? textNumberMismatch(content, metric, last, series.slice(0, -1)) : null;
   const run = async (key: string, fn: () => Promise<void>) => { setBusy(key); try { await fn(); } finally { setBusy(''); } };
   const record = () => { if (n !== null) void run('rec', async () => { await onRecord(metric.id, n); setRaw(''); }); };
   return (
@@ -126,7 +126,7 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
       {/* the text and the number say two things: one calm line, no warning colour, nothing on Home (owner decision, §۴۲) */}
       {mismatch && (
         <div className="flex flex-wrap items-center gap-inline-sm" data-testid="monitor-text-mismatch">
-          <p className="body-sm text-text-subtle">{MX.textDiffers} («{mismatch.written}»، {MX.last}: {formatNumber(last!.value, 2)}{unit})</p>
+          <p className="body-sm text-text-subtle">{oldNumberSentence(mismatch.written)}</p>
           {onUseText && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={() => { onUseText(mismatch.replaced); setTextSet(true); }}>{MX.updateText}</Button>}
         </div>
       )}
