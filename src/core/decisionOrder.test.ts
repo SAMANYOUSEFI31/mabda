@@ -67,14 +67,14 @@ test('the order of the suggestions says all three: one after another, together, 
   const plan = waitingDecisions(planDecisions(objects, [dep('after', 'first'), dep('m1', 'm2'), dep('m2', 'm1')]));
   const s = proposalSteps(ids, plan, fa);
   assert.deepEqual(s.order, ['free', 'm1', 'm2', 'first', 'after'], 'what has no order comes first');
-  assert.deepEqual(s.heads, { first: '1. الان', after: '2. بعد از 1' }, 'a step only where a relation gives one: «free» and the pair carry none');
+  assert.deepEqual(s.heads, { first: 'این‌ها ترتیب دارند: 1. اول', after: '2. بعد از 1' }, 'a step only where a relation gives one: «free» and the pair carry none');
   assert.deepEqual(s.together, { m1: 2 });
   assert.deepEqual(s.waitsFor, { after: ['first'] });
   // «after» also waits for something that is not a suggestion: that is said on its card, and is no step of this list
   const elsewhere = proposalSteps(['after', 'free'], plan, fa);
   assert.deepEqual([elsewhere.order, elsewhere.heads, elsewhere.waitsFor], [['free', 'after'], {}, { after: ['first'] }]);
   const chain = waitingDecisions(planDecisions(['a', 'b', 'c'].map((id) => obj(id, 'root')), [dep('c', 'b'), dep('b', 'a')]));
-  assert.deepEqual(proposalSteps(['c', 'b', 'a'], chain, fa).heads, { a: '1. الان', b: '2. بعد از 1', c: '3. بعد از 2' });
+  assert.deepEqual(proposalSteps(['c', 'b', 'a'], chain, fa).heads, { a: 'این‌ها ترتیب دارند: 1. اول', b: '2. بعد از 1', c: '3. بعد از 2' });
   const flat = proposalSteps(['free'], waitingDecisions(planDecisions([obj('free', 'root')], [])), fa);
   assert.deepEqual([flat.order, flat.heads, flat.together, flat.waitsFor], [['free'], {}, {}, {}], 'no relation drawn: nothing is said about an order');
 });

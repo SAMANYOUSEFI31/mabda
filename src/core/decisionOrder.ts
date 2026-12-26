@@ -123,7 +123,7 @@ export function proposalSteps(ids: string[], plan: WaitingDecisions, fa: (n: num
   const at = (id: string) => { const k = unitOfId(id); return inOrder.has(k) ? stepOf(k) : waitsFor[id] ? -1 : -2; };
   const order = [...ids].sort((a, b) => at(a) - at(b) || place.get(unitOfId(a))! - place.get(unitOfId(b))! || ids.indexOf(a) - ids.indexOf(b));
   const heads: Record<string, string> = {};
-  for (const id of order) { const s = at(id); if (s >= 0 && !order.some((x) => heads[x] && at(x) === s)) heads[id] = `${fa(s + 1)}. ${s === 0 ? 'الان' : `بعد از ${fa(s)}`}`; }
+  for (const id of order) { const s = at(id); if (s >= 0 && !order.some((x) => heads[x] && at(x) === s)) heads[id] = s === 0 ? `این‌ها ترتیب دارند: ${fa(1)}. اول` : `${fa(s + 1)}. بعد از ${fa(s)}`; }
   const together: Record<string, number> = {};
   for (const id of order) if (joined.has(id)) {
     const mates = order.filter((x) => unitOfId(x) === unitOfId(id));
