@@ -1162,9 +1162,10 @@ try {
         for (const o of document.querySelectorAll('main :is(h1,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${name}: over «${o.textContent.slice(0, 30)}»`); }
       }, [place, width]);
       await clear('فکر');
-      const running = () => fig.evaluate((f) => f.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
-      await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'run'); assert.ok(await running() > 0);
-      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').waitFor(); assert.equal(await running(), 0, 'it moves under a dialog');
+      // does anything in it move over the next few frames?
+      const moves = () => fig.evaluate(async (f) => { const at = () => [...f.querySelectorAll('[data-body]')].map((g) => g.getAttribute('transform')).join(); await new Promise((ok) => setTimeout(ok, 300)); const a = at(); await new Promise((ok) => setTimeout(ok, 400)); return a !== at(); });
+      await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'run'); await page.waitForTimeout(500); assert.ok(await moves(), 'it does not play');
+      await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').waitFor(); assert.ok(!(await moves()), 'it moves under a dialog');
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 8000 });
       await nav(page, 'خانه'); await fig.waitFor(); await clear('خانه'); await nav(page, 'فکر'); assert.notEqual(await fig.getAttribute('data-play'), 'run', 'it plays again on every visit'); await page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 1500 });
@@ -1176,12 +1177,12 @@ try {
       assert.equal(await page.getByText('با این فیلترها چیزی نیست').count(), 0);
       await nav(page, 'خروجی‌ها'); await page.getByText('خروجی‌ای نداری').waitFor(); assert.ok(await fig.isVisible(), 'outputs: no figure'); await clear('خروجی‌ها'); await nav(page, 'فکر');
       await page.emulateMedia({ reducedMotion: 'reduce' }); await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
-      assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.equal(await running(), 0);
+      assert.equal(await fig.getAttribute('data-play'), 'rest'); assert.ok(!(await moves()));
     } finally { await ctx.close(); }
   });
 
-  step('§۱۰۳ · one place for the figure on every page, a size that follows the room, and a hand never makes it jump');
-  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: one place on the four pages, and it answers the hand without a jump`, async () => {
+  step('§۱۰۳ and §۱۰۸ · one place for the figure on every page, a size that follows the room; in the hand it stays under the hand');
+  for (const width of [390, 768, 1280]) await guard(`living figure at ${width}: one place on the four pages; in the hand, under the hand, and never a jump`, async () => {
     const { ctx, page } = await open(width);
     try {
       await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: 'فضای تازه…' }).first().click();
@@ -1189,10 +1190,10 @@ try {
       await page.getByRole('dialog').waitFor({ state: 'detached' });
       const fig = page.locator('main .mb-figure'), at = [];
       const rest = () => page.waitForFunction(() => document.querySelector('main .mb-figure')?.dataset.play === 'rest', null, { timeout: 9000 });
-      const instrument = { خانه: 'glide', فکر: 'drift', مبنا: 'turn', 'خروجی‌ها': 'step' };
+      const instrument = { خانه: 'pen', فکر: 'last', مبنا: 'compass', 'خروجی‌ها': 'square' };
       for (const [name, part] of Object.entries(instrument)) {
         await nav(page, name); if (name === 'مبنا') await page.locator('main [role=radio]', { hasText: 'جدول' }).first().click();
-        await page.locator(`main .mb-figure [data-act=${part}]`).last().waitFor();
+        await page.locator(`main .mb-figure [data-body=${part}]`).waitFor();
         at.push(await fig.evaluate((f) => {
           const e = f.closest('.mb-empty'), r = (x) => x.getBoundingClientRect(), t = r(e.querySelector('.mb-empty__title')), w = r(f);
           // a title that takes two lines breaks evenly, whatever the width of the phone: no word is left alone on the last line
@@ -1203,17 +1204,29 @@ try {
           return { name: f.dataset.figure, line: Math.round(w.top - t.top), words: Math.round(t.width), gone: w.width === 0, side: w.right <= t.left };
         }));
         await rest();
-        // every frame of a visit by the pointer and a tap: how far the instrument goes from one frame to the next, of its whole way
-        await page.evaluate((p) => {
-          const parts = document.querySelectorAll(`main .mb-figure [data-act=${p}]`), e = parts[parts.length - 1], seen = window.__seen = [];
-          const n = () => { const c = getComputedStyle(e); return (`${c.translate} ${c.rotate}`.match(/-?[\d.]+(e-\d+)?/g) ?? ['0']).map(Number).reduce((a, b) => Math.abs(a) > Math.abs(b) ? a : b, 0); };
-          const go = (now) => { seen.push([now, Math.abs(n())]); window.__frame = requestAnimationFrame(go); }; go(performance.now());
-        }, part);
-        const b = await fig.boundingBox(); await page.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.6, { steps: 3 }); await page.waitForTimeout(500);
-        const lifted = await page.evaluate(() => window.__seen.at(-1)[1]); assert.ok(lifted > 1, `${name}: it does not notice the pointer`);
-        await page.mouse.down(); await page.mouse.up(); await page.mouse.move(2, 2); await page.waitForTimeout(1100); await rest();
-        const { way, jump } = await page.evaluate(() => { cancelAnimationFrame(window.__frame); const s = window.__seen, way = Math.max(...s.map((x) => x[1])); return { way, jump: Math.max(...s.slice(1).map((x, i) => (x[1] - s[i][1]) / Math.max(1, (x[0] - s[i][0]) / 16.7))) / way }; });
-        assert.ok(way > 30, `${name}: a tap does not start it again`); assert.ok(jump < 0.4, `${name}: it jumps back ${Math.round(jump * 100)}% of its way in a frame`);
+        // taken anywhere, it stays under the hand; let go, it stays where it stops; a tap brings it back without a jump
+        const grab = { pen: [170, 130], last: [215, 150], compass: [84, -53], square: [130, 173] }[part], way = { pen: [30, 20], last: [-30, -25], compass: [-120, -60], square: [0, -70] }[part];
+        const place = (x, y) => fig.evaluate((f, [x, y]) => { const q = new DOMPoint(x, y).matrixTransform(f.getScreenCTM()); return [q.x, q.y]; }, [x, y]);
+        const [x0, y0] = await place(...grab), [x1, y1] = await place(grab[0] + way[0], grab[1] + way[1]);
+        await page.mouse.move(x0, y0); await page.mouse.down();
+        await page.evaluate(([p, x, y]) => {
+          const e = window.__body = document.querySelector(`main [data-body=${p}]`), own = window.__own = new DOMPoint(x, y).matrixTransform(e.getScreenCTM().inverse()), seen = window.__seen = [];
+          const go = (now) => { const q = own.matrixTransform(e.getScreenCTM()); seen.push([now, q.x, q.y]); window.__frame = requestAnimationFrame(go); }; go(performance.now());
+        }, [part, x0, y0]);
+        const where = () => page.evaluate(() => { const q = window.__own.matrixTransform(window.__body.getScreenCTM()); return [q.x, q.y]; });
+        const pivot = await place(0, 0);
+        for (let i = 1; i <= 24; i++) {
+          const x = x0 + (x1 - x0) * i / 24, y = y0 + (y1 - y0) * i / 24; await page.mouse.move(x, y); await page.waitForTimeout(16);
+          if (i % 6 === 0) { await page.waitForTimeout(40); const [qx, qy] = await where(); // the compass keeps its fixed point, so it is under the hand by its direction
+            const off = part === 'compass' ? Math.abs(Math.sin(Math.atan2(qy - pivot[1], qx - pivot[0]) - Math.atan2(y - pivot[1], x - pivot[0]))) * 90 : Math.hypot(qx - x, qy - y);
+            assert.ok(off < 3, `${name}: ${Math.round(off)}px away from the hand`); }
+        }
+        await page.waitForTimeout(150); await page.mouse.up(); await rest(); const left = await where(); assert.ok(Math.hypot(left[0] - x0, left[1] - y0) > 15, `${name}: it springs back when let go`);
+        await page.mouse.move(...left); await page.mouse.down(); await page.mouse.up(); await page.waitForTimeout(100); await rest();
+        const back = await where(); assert.ok(Math.hypot(back[0] - x0, back[1] - y0) < 2, `${name}: a tap does not bring it back`);
+        const jump = await page.evaluate(() => { cancelAnimationFrame(window.__frame); const s = window.__seen; return Math.max(...s.slice(1).map((q, i) => Math.hypot(q[1] - s[i][1], q[2] - s[i][2]) / Math.max(1, (q[0] - s[i][0]) / 16.7))); });
+        const wide = (await fig.boundingBox()).width; assert.ok(jump < wide * 0.12, `${name}: it jumps ${Math.round(jump)}px in a frame`);
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: it widens the page`);
       }
       assert.ok(at.every((x) => x.side && !x.gone && Math.abs(x.line) <= 1 && x.words === at[0].words), JSON.stringify(at));
     } finally { await ctx.close(); }

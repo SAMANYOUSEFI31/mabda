@@ -241,7 +241,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* words so large, or a frame so narrow, that a line beside it would hold two or three words: the words come first */
 @container mb-frame (max-width: 16.98rem){ .mb-empty--figure{grid-template-columns:minmax(0,1fr)} .mb-empty--figure > .mb-empty__figure{display:none} }
 @container mb-frame (min-width: 38rem){
-  .mb-empty--figure{--ink:1;column-gap:var(--space-8);justify-content:start;grid-template-rows:auto auto 1fr}
+  .mb-empty--figure{--ink:1;--hair:inline;column-gap:var(--space-8);justify-content:start;grid-template-rows:auto auto 1fr}
   .mb-empty--figure > .mb-empty__action{grid-column:1;margin-block-start:var(--stack-xs)}
   .mb-empty--figure > .mb-empty__figure{grid-row:1 / span 3}
 }
@@ -249,33 +249,19 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------
  * Ink lines on the page's own paper: every solid part is filled with the page, so what is in front hides what is behind, in both themes.
- * The resting frame is the plain CSS; a part only ever moves INTO it. --at and --takes are in units of --duration-write; a drawing
- * holds still while the page under a dialog or the walk is inert. */
+ * The markup is the resting frame; figureHand.ts moves the bodies in it and holds still while the page is inert. */
 .mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--scale,var(--figure-size-max)) / 100);block-size:calc(var(--h) * var(--scale,var(--figure-size-max)) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round;touch-action:pan-y;user-select:none;-webkit-user-select:none}
-@media (hover:hover){.mb-figure:not([data-play=wait]){cursor:grab}.mb-figure[data-held]{cursor:grabbing}}
-.mb-figure :is(.is-solid,.is-line,.is-fine,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:calc(1.6 * var(--ink,1))}
+@media (hover:hover){.mb-figure[data-over]{cursor:grab}.mb-figure[data-held]{cursor:grabbing}}
+.mb-figure :is(.is-solid,.is-line,.is-fine,.is-hair,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:calc(1.6 * var(--ink,1))}
 .mb-figure .is-solid{fill:var(--surface-page)}
 .mb-figure .is-fine{stroke-width:calc(1.1 * var(--ink,1));opacity:.75}
+.mb-figure .is-hair{stroke-width:.7;opacity:.6;display:var(--hair,none)} /* an engraver's detail: only where the picture is large enough for it */
 .mb-figure .is-rule{stroke-width:calc(1.2 * var(--ink,1));opacity:.32}
 .mb-figure .is-ink{stroke-width:3}
 .mb-figure .is-ink-fill{fill:currentColor}
 .mb-figure .is-basis{color:var(--nuqta-brand)}
-.mb-figure [data-act]{transform-box:view-box;transform-origin:0 0}
-.mb-figure [data-act=draw]{stroke-dasharray:1 2}
-.mb-figure [data-act=settle]{transform-origin:6px 6px}
-.mb-figure:not([data-play=rest]) [data-act]{animation:mb-settle calc(var(--duration-write) * var(--takes)) var(--ease-settle) calc(var(--duration-write) * var(--at)) backwards paused}
-.mb-figure:not([data-play=rest]) :is([data-act=draw],[data-act=glide],[data-act=turn],[data-act=drift],[data-act=step]){animation-name:mb-fig-draw;animation-timing-function:var(--ease-hand)}
-.mb-figure:not([data-play=rest]) [data-act=glide]{animation-name:mb-fig-glide}
-.mb-figure:not([data-play=rest]) [data-act=turn]{animation-name:mb-fig-turn}
-.mb-figure:not([data-play=rest]) [data-act=drift]{animation-name:mb-fig-drift;transform-box:fill-box;transform-origin:50% 50%}
-.mb-figure:not([data-play=rest]) [data-act=step]{animation-name:mb-fig-step}
-.mb-figure[data-play=run] [data-act]{animation-play-state:running}
-[inert] .mb-figure [data-act]{animation-play-state:paused}
-@keyframes mb-fig-draw{from{stroke-dashoffset:var(--motion-amp);stroke-opacity:0}1%{stroke-opacity:1}} /* a round cap shows before the pen has moved */
-@keyframes mb-fig-glide{from{translate:calc(var(--x) * var(--motion-amp)) 0}}
-@keyframes mb-fig-turn{from{rotate:calc(var(--turn) * var(--motion-amp))}}
-@keyframes mb-fig-drift{from{translate:calc(var(--x) * var(--motion-amp)) calc(var(--y) * var(--motion-amp));rotate:calc(var(--turn) * var(--motion-amp))}}
-@keyframes mb-fig-step{from{translate:0 calc(-114px * var(--motion-amp))}14%,36%{translate:0 calc(-76px * var(--motion-amp))}50%,71%{translate:0 calc(-38px * var(--motion-amp))}85%{translate:0 0}} /* the lines are 38 units apart */
+.mb-figure [data-mark=dot]{transform-box:view-box;transform-origin:6px 6px}
+.mb-figure [data-mark=line]{stroke-dasharray:1 2}
 
 /* ---------- Table ---------- */
 .mb-table-wrap{inline-size:100%;overflow-x:auto;border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);background:var(--card-surface)}

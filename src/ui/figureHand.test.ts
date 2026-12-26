@@ -1,35 +1,61 @@
-/** A hand on a living figure (docs/current/design/system/figures.md «زیر دست») only chooses a moment of the scene, so what it shows is always a frame the scene has. */
+/** A living figure under a hand (docs/current/design/system/figures.md «زیر دست»): the rules of the desk, apart from the browser. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { readFileSync } from 'node:fs';
 import { ACTS, Figure, type FigureName } from './Figure.tsx';
-import { GRIP, HAND, LIFT, milliseconds, momentOf, remaining } from './figureHand.ts';
+import { DESK, STIRS, actAt, arcPath, milliseconds, touched, trail, turnOf, yielding, type Pose } from './figureHand.ts';
 
-const names = Object.keys(GRIP) as FigureName[];
-const css = readFileSync('src/ui/components.css', 'utf8');
+const names = Object.keys(DESK) as FigureName[];
+const still = (name: FigureName): Record<string, Pose> => Object.fromEntries(DESK[name].map((b) => [b.id, { x: 0, y: 0, r: 0 }]));
 
-test('the instrument a hand holds is a beat of the drawing, with the same way and the same curve', () => {
+test('every body of the desk is in its drawing, and nothing else in it moves', () => {
   for (const name of names) {
-    const { at, takes, way } = GRIP[name], html = renderToStaticMarkup(createElement(Figure, { name }));
-    assert.ok(ACTS[name].some((b) => b.at === at && b.takes === takes), name);
-    if (name === 'start') assert.match(html, new RegExp(`--x:${way}px`));
-    if (name === 'basis') assert.match(html, new RegExp(`--turn:${way}deg`));
-    if (name === 'thinking') assert.ok(Math.abs(Math.hypot(18, 44) - way) < 0.1 && html.includes('--x:-18px;--y:-44px'));
-  }
-  const step = css.match(/@keyframes mb-fig-step\{.*/)![0];
-  for (const [share, distance] of GRIP.outputs.stops!) if (distance) assert.ok(step.includes(`-${distance}px`) && (share === 0 || step.includes(`${Math.round(share * 100)}%`)), `${share}`);
-  assert.match(readFileSync('src/ui/tokens/generated/tokens.css', 'utf8'), new RegExp(`--ease-hand: cubic-bezier\\(${HAND.join(', ')}\\)`));
-});
-
-test('from any place on its way there is one moment, and that moment puts it there', () => {
-  for (const name of names) {
-    const { at, takes, way } = GRIP[name];
-    for (const d of [0.5, LIFT, way / 3, way / 2, way * 0.9]) assert.ok(Math.abs(remaining(name, (momentOf(name, d) - at) / takes) - d) < 0.05, `${name} ${d}`);
-    assert.equal(momentOf(name, 0), at + takes); assert.equal(momentOf(name, -5), at + takes);
-    assert.ok(momentOf(name, way + 50) >= at);
+    const drawn = [...renderToStaticMarkup(createElement(Figure, { name })).matchAll(/data-body="(\w+)"/g)].map((m) => m[1]);
+    assert.deepEqual(drawn.sort(), DESK[name].map((b) => b.id).sort(), name);
   }
 });
+
+test('the act ends on the drawing itself, and goes there without a leap', () => {
+  for (const name of names) {
+    const end = Math.max(...ACTS[name].map((b) => b.at + b.takes)), last = actAt(name, end);
+    for (const p of Object.values(last.poses)) for (const v of [p.x, p.y, p.r]) assert.ok(Math.abs(v) < 1e-6, name);
+    assert.ok(last.marks.every((m) => m > 0.999), name);
+    for (let t = 0; t < end; t += 1 / 60) { const a = actAt(name, t).poses, b = actAt(name, t + 1 / 60).poses; for (const id in a) assert.ok(Math.hypot(a[id].x - b[id].x, a[id].y - b[id].y, a[id].r - b[id].r) < 10, `${name} ${id} at ${t}`); }
+  }
+});
+
+test('the hand takes what it touches: the card on top, an instrument by any part of it, and nothing where the paper is empty', () => {
+  assert.equal(touched(DESK.thinking, still('thinking'), { x: 60, y: 80 }, 0)?.id, 'mid');
+  assert.equal(touched(DESK.thinking, still('thinking'), { x: 230, y: 60 }, 0)?.id, 'first');
+  assert.equal(touched(DESK.thinking, still('thinking'), { x: 200, y: 197 }, 0)?.id, 'pencil');
+  for (const p of [{ x: 40, y: -26 }, { x: 113, y: -71 }, { x: 64, y: 45 }]) assert.equal(touched(DESK.basis, still('basis'), p, 0)?.id, 'compass');
+  assert.equal(touched(DESK.basis, still('basis'), { x: -60, y: 20 }, 10), undefined);
+  assert.equal(touched(DESK.basis, { compass: { x: 0, y: 0, r: 180 } }, { x: -113, y: 71 }, 0)?.id, 'compass', 'where it is now, not where it was');
+});
+
+test('the compass turns by exactly the angle of the hand, all the way round, and does not leap at its own point', () => {
+  const at = (deg: number, r = 90) => ({ x: r * Math.cos(deg * Math.PI / 180), y: r * Math.sin(deg * Math.PI / 180) });
+  let sum = 0; for (let d = 0; d < 720; d += 10) sum += turnOf(at(d), at(d + 10));
+  assert.ok(Math.abs(sum - 720) < 1e-6);
+  for (let x = -30; x < 30; x += 2) assert.ok(Math.abs(turnOf({ x, y: 1 }, { x: x + 2, y: 1 })) < 12, `${x}`);
+});
+
+test('a card pulled at its corner turns until its middle is behind the hand; pulled by its middle it does not turn', () => {
+  assert.equal(trail({ x: 0, y: 0 }, { x: 5, y: 3 }), 0);
+  let arm = { x: 0, y: -40 }; for (let i = 0; i < 400; i++) { const r = trail(arm, { x: 3, y: 0 }) * Math.PI / 180; arm = { x: arm.x * Math.cos(r) - arm.y * Math.sin(r), y: arm.x * Math.sin(r) + arm.y * Math.cos(r) }; }
+  assert.ok(arm.x > 39, `the hand leads: ${JSON.stringify(arm)}`);
+});
+
+test('past the edge it gives way less and less, and never far', () => {
+  assert.equal(yielding(5, 0, 10), 5);
+  assert.ok(yielding(30, 0, 10) < 30 && yielding(30, 0, 10) > 10); assert.ok(yielding(9999, 0, 10) < 41); assert.ok(yielding(-9999, 0, 10) > -31);
+});
+
+test('what the lead has gone over is one arc, up to the whole circle', () => {
+  assert.equal(arcPath(0, 0), ''); assert.match(arcPath(0, 200), / 0 1 1 /); assert.equal(arcPath(-300, 75).match(/A/g)!.length, 2);
+});
+
+test('life at rest ends by itself: a few short stirs, never an endless motion beside words (WCAG 2.2.2)', () => { assert.ok(STIRS.times <= 3 && STIRS.every >= 5000); });
 
 test('a duration reads the same however the build writes it', () => { for (const t of ['1000ms', ' 1000ms', '1s', '1.0s']) assert.equal(milliseconds(t), 1000, t); });

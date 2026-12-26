@@ -121,7 +121,6 @@
   --duration-spin: 900ms;
   --duration-pulse: 1400ms;
   --duration-write: 1000ms;
-  --ease-hand: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-enter: cubic-bezier(0, 0, 0, 1);
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);

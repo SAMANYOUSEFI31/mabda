@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { bringToLife } from './figureHand.ts';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { ARC, arcPath, bringToLife } from './figureHand.ts';
 import { prefersReducedMotion } from './motion.ts';
 import { NuqtaShape } from './Nuqta.tsx';
 import type { NuqtaState } from './Nuqta.tsx';
@@ -11,146 +11,159 @@ import type { NuqtaState } from './Nuqta.tsx';
  * Lapis has one meaning in it: «مبنا». So it is only on that point and on what rests on it, never on a thought.
  *
  * It stands only in an empty main place, moves once when it is first seen, then rests on a frame complete by itself and
- * answers the hand (figureHand.ts); with «کاهش
+ * can be taken in the hand (figureHand.ts); with «کاهش
  * حرکت» it is that frame from the start. It says nothing the words beside it do not, so a screen reader skips it.
  */
 export type FigureName = 'start' | 'thinking' | 'basis' | 'outputs';
 /** the drawing's own box, close around its ink, so its edge lines up with the words; all four are drawn to one scale */
 export const VIEW: Record<FigureName, { x: number; y: number; w: number; h: number }> = {
-  start: { x: 56, y: 12, w: 202, h: 220 },
+  start: { x: 50, y: 8, w: 204, h: 222 },
   thinking: { x: 34, y: 18, w: 232, h: 212 },
-  basis: { x: 32, y: 22, w: 224, h: 192 },
+  basis: { x: -82, y: -104, w: 212, h: 188 },
   outputs: { x: 42, y: 10, w: 204, h: 218 },
 };
 
-/** when a moving part starts and how long it takes, in shares of `--duration-write` */
+/** when a part of the opening act starts and how long it takes, in shares of `--duration-write`; figureHand.ts `actAt` plays them */
 export interface Beat { at: number; takes: number }
 export const ACTS: Record<FigureName, Beat[]> = {
   start: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 1.5 }],
   thinking: [{ at: 0.4, takes: 1.5 }, { at: 1.2, takes: 1.7 }],
-  basis: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 2 }],
-  // the straightedge stops three times (`mb-fig-step`); at each stop a point lands and its line is ruled along the edge
-  outputs: [{ at: 0.4, takes: 3 }, ...[0, 1, 2].flatMap((i) => [{ at: 0.85 + i * 1.05, takes: 0.36 }, { at: 1 + i * 1.05, takes: 0.6 }])],
+  // the points of the basis are there before anything is done and never leave: the work starts from them
+  basis: [{ at: 0.4, takes: 2 }],
+  // the straightedge stops three times; at each stop the line of one point is ruled along the edge
+  outputs: [{ at: 0.4, takes: 3 }, ...[0, 1, 2].map((i) => ({ at: 1 + i * 1.05, takes: 0.6 }))],
 };
 
 type Vars = Record<`--${string}`, number | string>;
 const vars = (v: Vars) => v as React.CSSProperties;
-const act = (b: Beat, more: Vars = {}) => vars({ '--at': b.at, '--takes': b.takes, ...more });
 
-/** the product's own knowledge sign, inside a drawing */
-const Dot = ({ x, y, r, state, beat }: { x: number; y: number; r: number; state: NuqtaState; beat?: Beat }) => (
+/** the product's own knowledge sign, inside a drawing; `lands` when the act puts it there */
+const Dot = ({ x, y, r, state, lands }: { x: number; y: number; r: number; state: NuqtaState; lands?: boolean }) => (
   <g transform={`translate(${x} ${y}) scale(${r / 5.4}) translate(-6 -6)`}>
-    <g className={['mb-figure__dot', state === 'brand' && 'is-basis'].filter(Boolean).join(' ')} style={beat && act(beat)} data-act={beat && 'settle'}><NuqtaShape state={state} /></g>
+    <g className={['mb-figure__dot', state === 'brand' && 'is-basis'].filter(Boolean).join(' ')} data-mark={lands ? 'dot' : undefined}><NuqtaShape state={state} /></g>
   </g>
 );
+/** short strokes along the shaded side of a round thing, as an engraver shows that it is round; only where they are large enough to be lines */
+const hatch = (from: number, to: number, step: number, line: (y: number, i: number) => string) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => line(from + i * step, i)).join('');
 
 /** a dip pen, its tip at 0,0, lying down the page */
 const Pen = () => (
   <g>
-    <path className="is-solid" d="M-8 110C-8.4 140-4.4 172-3 197Q0 201.5 3 197C4.4 172 8.4 140 8 110z" />
-    <path className="is-solid" d="M-5.5 56C-9.4 63-8 74-7 85C-6.3 95-8 102-8 110H8C8 102 6.3 95 7 85C8 74 9.4 63 5.5 56z" />
-    <path className="is-solid" d="M0 0C-1.6 10-7.4 19-7.4 30C-7.4 38-5 44-4.6 50H4.6C5 44 7.4 38 7.4 30C7.4 19 1.6 10 0 0z" />
-    <path className="is-solid" d="M-6 50H6V56H-6z" />
-    <path className="is-fine" d="M0 3V26M3.6 64C5 72 4 82 3.4 92M4.4 118C4.6 142 2.4 168 1.4 186" />
-    <circle className="is-fine" cx="0" cy="28.5" r="2.2" />
+    <path className="is-solid" d="M-7.4 66C-9 84-6 104-5 128C-4.2 150-3.4 166-2.6 176Q0 181.5 2.6 176C3.4 166 4.2 150 5 128C6 104 9 84 7.4 66z" />
+    <path className="is-hair" d={hatch(74, 170, 4, (y, i) => `M${(6.8 - (y - 74) * 0.042).toFixed(1)} ${y}l${i % 3 ? -2.4 : -4} 1.6`)} />
+    <path className="is-solid" d="M-6 48H6L7.4 66H-7.4z" /><path className="is-fine" d="M-6.5 53H6.5M-7 60.5H7" />
+    <path className="is-solid" d="M0 0C-1.2 8-6.8 16-7.6 26C-8.2 34-5.8 41-5.4 48H5.4C5.8 41 8.2 34 7.6 26C6.8 16 1.2 8 0 0z" />
+    <path className="is-fine" d="M0 2V23" /><circle className="is-fine" cx="0" cy="25.6" r="2.2" />
+    <path className="is-hair" d="M5 24C5.2 32 3.6 38 3.4 46M3 29C3 36 1.8 41 1.6 46" />
   </g>
 );
 
-function Start([dot, line]: Beat[]) {
+/** a sheet whose one corner is turned up */
+function Start() {
   return (
     <>
-      <path className="is-solid" d="M70 30 216 14 238 214 92 230z" />
-      <path className="is-solid" d="M58 14H214V216H58z" />
-      <path className="is-rule" d="M78 92H176M78 116H194M78 140H194M78 164H194M78 188H194" />
-      <Dot x={194} y={56} r={6.5} state="thought" beat={dot} />
-      <path className="is-ink" data-act="draw" d="M178 56H104" pathLength={1} style={act(line)} />
-      <g transform="translate(103 55)"><g data-act="glide" style={act(line, { '--x': '75px' })}><g transform="rotate(-50)"><Pen /></g></g></g>
+      <path className="is-solid" d="M70 28 214 13 236 212 92 228z" />
+      <path className="is-solid" d="M56 12H196L214 30V216H56z" /><path className="is-solid" d="M196 12V30H214z" />
+      <path className="is-rule" d="M76 92H176M76 116H194M76 140H194M76 164H194M76 188H194" />
+      <Dot x={194} y={56} r={6.5} state="thought" lands />
+      <path className="is-ink" data-mark="line" d="M178 56H104" pathLength={1} />
+      <path className="is-ink" data-trail="" />
+      <g data-body="pen"><g transform="translate(103 55) rotate(-42)"><Pen /></g></g>
     </>
   );
 }
 
-/** a loose card, one thought on it */
-const Card = ({ line }: { line: number }) => (
-  <g><path className="is-solid" d="M-64-42H64V42H-64z" /><Dot x={44} y={-20} r={6.5} state="thought" /><path className="is-line" d={`M28-20H${28 - line}`} /></g>
+/** a loose card, one thought on it; what the pencil writes on it goes with it */
+const Card = ({ id, x, y, turn, line }: { id: string; x: number; y: number; turn: number; line: number }) => (
+  <g data-body={id} data-turn={turn}>
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <rect className="is-solid" x="-64" y="-42" width="128" height="84" rx="5" />
+      <Dot x={45} y={-22} r={6.5} state="thought" /><path className="is-line" d={`M30-22H${30 - line}`} /><path className="is-rule" d="M50 0H-50M50 18H-50" />
+      <path className="is-line" data-trail="" />
+    </g>
+  </g>
 );
 /** a pencil, its tip at 0,0: what it writes can still be rubbed out */
 const Pencil = () => (
   <g>
-    <path className="is-solid" d="M0 0-9 26H9z" /><path className="is-solid is-ink-fill" d="M0 0-2.8 8H2.8z" />
-    <path className="is-solid" d="M-9 26Q-6 21-3.2 26Q0 21 3.2 26Q6 21 9 26V150H-9z" /><path className="is-fine" d="M-3.2 28V150M3.2 28V150" />
-    <path className="is-solid" d="M-9 150H9V164H-9z" /><path className="is-fine" d="M-9 154.5H9M-9 159.5H9" />
-    <path className="is-solid" d="M-9 164H9V176Q9 184 0 184T-9 176z" />
+    <path className="is-solid" d="M0 0-9 27H9z" /><path className="is-solid is-ink-fill" d="M0 0-2.7 8H2.7z" />
+    <path className="is-solid" d="M-9 27Q-6 21.5-3.2 27Q0 21.5 3.2 27Q6 21.5 9 27V148H-9z" /><path className="is-fine" d="M-3.2 28V148M3.2 28V148" />
+    <path className="is-hair" d={hatch(34, 142, 4.5, (y) => `M8 ${y}l-3.6 2`)} />
+    <path className="is-solid" d="M-9 148H9V163H-9z" /><path className="is-fine" d="M-9 152H9M-9 155.5H9M-9 159H9" />
+    <path className="is-solid" d="M-8.6 163H8.6V175Q8.6 182 0 182T-8.6 175z" /><path className="is-hair" d="M6 166V177M3.5 166V179" />
   </g>
 );
 
-/** the pencil lies on the last card, so the two are put down together */
-function Thinking([first, second]: Beat[]) {
+function Thinking() {
   return (
     <>
-      <g transform="translate(192 70) rotate(11)"><Card line={44} /></g>
-      <g data-act="drift" style={act(first, { '--x': '24px', '--y': '-30px', '--turn': '-14deg' })}><g transform="translate(104 98) rotate(-12)"><Card line={58} /></g></g>
-      <g data-act="drift" style={act(second, { '--x': '-18px', '--y': '-44px', '--turn': '13deg' })}><g transform="translate(172 160) rotate(3)"><Card line={70} /></g><g transform="translate(124 164) rotate(-66) scale(.8)"><Pencil /></g></g>
+      <Card id="first" x={192} y={70} turn={11} line={44} />
+      <Card id="mid" x={104} y={98} turn={-12} line={58} />
+      <Card id="last" x={172} y={160} turn={3} line={70} />
+      <g data-body="pencil"><g transform="translate(124 164) rotate(-66) scale(.76)"><Pencil /></g></g>
     </>
   );
 }
 
+/** one leg of the compass, its point at 0,0, up to the hinge */
 const Leg = ({ lead }: { lead?: boolean }) => (
   <g>
-    <path className={lead ? 'is-solid is-ink-fill' : 'is-solid'} d="M0 0-2.6-15H2.6z" />
-    <path className="is-solid" d="M-4.6-15-5-44-5.8-132H5.8L5-44 4.6-15z" />
-    <path className="is-fine" d="M2.4-46 2.8-124" />
-    <path className="is-solid" d="M-5.4-44H5.4V-38H-5.4z" />
-    <circle className="is-solid" cx="0" cy="-26" r="5" /><circle className="is-fine" cx="0" cy="-26" r="1.4" />
+    <path className="is-solid" d="M-5-50-6.2-138H6.2L5-50z" /><path className="is-fine" d="M-2.4-56-3-130" />
+    <path className="is-hair" d={hatch(-128, -58, 4.5, (y) => `M5.2 ${y}l-3.4 1.8`)} />
+    {lead ? <path className="is-solid is-ink-fill" d="M0 0-2.8-17H2.8z" /> : <path className="is-line" d="M0 0V-20" />}
+    <path className="is-solid" d="M-4-15H4L5-44H-5z" /><path className="is-solid" d="M-6.4-50H6.4V-43H-6.4z" />
+    <path className="is-solid" d="M4.6-33H11V-25H4.6z" /><path className="is-hair" d="M6.6-33V-25M8.8-33V-25" />
   </g>
 );
 
-function Basis([dot, turn]: Beat[]) {
+/** a bow compass on its fixed point; figureHand.ts draws the arc its lead has gone over */
+function Basis() {
   return (
-    <g transform="translate(118 126)">
-      <circle className="is-rule" r="84" strokeDasharray="2 7" />
-      <path className="is-ink" data-act="draw" d="M-32.8 77.3A84 84 0 0 0 66.2 51.7" pathLength={1} style={act(turn)} />
-      <Dot x={0} y={0} r={9} state="brand" beat={dot} />
-      <g data-act="turn" style={act(turn, { '--turn': '75deg' })}>
-        <g transform="rotate(38)">
-          <path className="is-solid" d="M38-160H46V-140H38z" /><path className="is-fine" d="M40.7-157V-143M43.4-157V-143" />
-          <g transform="translate(84 0) rotate(-17.8)"><Leg lead /></g>
-          <g transform="rotate(17.8)"><Leg /></g>
-          <path className="is-solid" d="M10-68H74V-64H10z" />
-          <path className="is-solid" d="M37-76H47V-56H37z" /><path className="is-fine" d="M40.4-75V-57M43.7-75V-57" />
-          <circle className="is-solid" cx="8" cy="-66" r="3.4" /><circle className="is-solid" cx="76" cy="-66" r="3.4" />
-          <circle className="is-solid" cx="42" cy="-131" r="13" /><circle className="is-line" cx="42" cy="-131" r="6" />
+    <>
+      <circle className="is-rule" r={ARC.radius} strokeDasharray="2 7" />
+      <path className="is-ink" data-arc="" d={arcPath(0, 75)} />
+      <Dot x={0} y={0} r={9} state="brand" />
+      <g data-body="compass">
+        <g transform={`rotate(${ARC.rest})`}>
+          <path className="is-solid" d="M35-158H44V-144H35z" /><path className="is-fine" d="M37.25-157V-145M39.5-157V-145M41.75-157V-145" />
+          <g transform={`translate(${ARC.radius} 0) rotate(-16.7)`}><Leg lead /></g>
+          <g transform="rotate(16.7)"><Leg /></g>
+          <path className="is-solid" d="M12-76.5H67V-73H12z" /><path className="is-hair" d="M16-76.5V-73M20-76.5V-73M24-76.5V-73M55-76.5V-73M59-76.5V-73M63-76.5V-73" />
+          <circle className="is-solid" cx="39.5" cy="-74.75" r="10" /><path className="is-fine" d="M32.5-81.5V-68M36-84V-65.5M39.5-84.5V-65M43-84V-65.5M46.5-81.5V-68" />
+          <circle className="is-solid" cx="39.5" cy="-131" r="14" /><circle className="is-line" cx="39.5" cy="-131" r="8" /><path className="is-line" d="M34.5-134.5 44.5-127.5" />
         </g>
       </g>
-    </g>
+    </>
   );
 }
 
-function Outputs([slide, ...beats]: Beat[]) {
+/** the marks on the straightedge's lower edge, every fifth and tenth one longer */
+const TICKS = Array.from({ length: 37 }, (_, i) => `M${58 + i * 4.5} 184V${i % 10 === 0 ? 174 : i % 5 === 0 ? 177 : 180.5}`);
+
+function Outputs() {
   return (
     <>
       <path className="is-solid" d="M70 12H222V226H70z" />
       <path className="is-ink" d="M206 36H156" />
-      {[0, 1, 2].map((i) => {
-        const y = 72 + i * 38, [dot, line] = beats.slice(i * 2);
-        return (
-          <g key={i}>
-            <Dot x={200} y={y} r={7} state="brand" beat={dot} />
-            <path className="is-line" data-act="draw" d={`M182 ${y}H${[92, 112, 100][i]}`} pathLength={1} style={act(line)} />
-          </g>
-        );
-      })}
-      <g data-act="step" style={act(slide)}>
-        <path className="is-solid" d="M44 160H228V184H44z" /><path className="is-fine" d={TICKS} />
-        <circle className="is-solid" cx="52" cy="170" r="3.6" />
-        <path className="is-solid" d="M226 134H244V210H226z" /><circle className="is-fine" cx="235" cy="164" r="1.6" /><circle className="is-fine" cx="235" cy="180" r="1.6" />
+      {[0, 1, 2].map((i) => (
+        <g key={i}>
+          <Dot x={200} y={72 + i * 38} r={7} state="brand" />
+          <path className="is-line" data-mark="line" d={`M182 ${72 + i * 38}H${[92, 112, 100][i]}`} pathLength={1} />
+        </g>
+      ))}
+      <g data-body="square">
+        <path className="is-solid" d="M44 158H228V184H44z" /><path className="is-fine" d="M44 162.5H228" />
+        <path className="is-fine" d={TICKS.filter((_, i) => i % 5 === 0).join('')} /><path className="is-hair" d={TICKS.filter((_, i) => i % 5).join('')} />
+        <circle className="is-solid" cx="52" cy="172" r="3.6" />
+        <path className="is-solid" d="M225 134Q225 131 228 131H241Q244 131 244 134V208Q244 211 241 211H228Q225 211 225 208z" />
+        <path className="is-hair" d={hatch(136, 204, 4.5, (y) => `M242.5 ${y}l-4 2`)} />
+        {[163, 171, 179].map((y) => <circle key={y} className="is-fine" cx="234" cy={y} r="1.7" />)}
       </g>
     </>
   );
 }
-/** the marks on the straightedge's lower edge, every fifth one longer */
-const TICKS = Array.from({ length: 21 }, (_, i) => `M${60 + i * 8} 184V${i % 5 ? 179 : 175}`).join('');
 
-const DRAW: Record<FigureName, (beats: Beat[]) => React.ReactNode> = { start: Start, thinking: Thinking, basis: Basis, outputs: Outputs };
+const DRAW: Record<FigureName, () => React.ReactNode> = { start: Start, thinking: Thinking, basis: Basis, outputs: Outputs };
 
 /** already played in this visit: coming back to an empty place finds the picture at rest, not a show again */
 const played = new Set<FigureName>();
@@ -160,10 +173,10 @@ export function Figure({ name, className }: { name: FigureName; className?: stri
   const [first] = useState(() => (played.has(name) || prefersReducedMotion() ? 'rest' : 'wait'));
   const v = VIEW[name];
   // from here on `data-play` belongs to the scene (figureHand.ts): React never writes it again
-  useEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(name), add: () => played.add(name) }); }, [name]);
+  useLayoutEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(name), add: () => played.add(name) }); }, [name]);
   return (
     <svg ref={svg} key={name} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={['mb-figure', className].filter(Boolean).join(' ')} style={vars({ '--w': v.w, '--h': v.h })} data-figure={name} data-play={first} aria-hidden="true" focusable="false">
-      {DRAW[name](ACTS[name])}
+      {DRAW[name]()}
     </svg>
   );
 }
