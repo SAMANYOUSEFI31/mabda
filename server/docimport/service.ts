@@ -123,7 +123,7 @@ export class DocImportService {
       const setSource = this.repo.db.prepare('UPDATE notes SET source_file_id = ?, source_start = ?, source_end = ? WHERE id = ? AND workspace_id = ? AND user_id = ?');
       let cursor = 0;
       return chunks.map((c) => {
-        const note = this.repo.createNote(s, nodeFor(c.section), c.text);
+        const note = this.repo.createNote(s, nodeFor(c.section), c.text, { asNote: true });
         const where = locateInSource(text, c.text, cursor);
         if (where) cursor = where.start + 1;
         setSource.run(fileId, where?.start ?? null, where?.end ?? null, note.id, s.workspaceId, s.userId);

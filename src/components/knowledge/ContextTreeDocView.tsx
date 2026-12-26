@@ -71,7 +71,7 @@ interface ContextTreeDocViewProps {
   onOpenThinking: (nodeId: string, kinds?: SpaceKind[], own?: boolean) => void;
   onNewThought: (nodeId: string) => void;
   /** a section's notes, in «فکر» (decisions §۸۴); `write`: its new note's field takes the focus */
-  onOpenNotes: (nodeId: string, write?: boolean) => void;
+  onOpenNotes: (nodeId: string) => void;
   /** grey examples (starter / template): displayed, never part of knowledge */
   samples: ContextObject[];
   onDeleteSamples: (nodeIds?: string[]) => Promise<void>;
@@ -239,7 +239,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 { divider: true, heading: 'افزودن' },
                 ...(narrow && !focused ? [{ label: 'افزودن به مبنا', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
                 { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
-                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => props.onOpenNotes(node.id, true) },
+                { label: 'یادداشت', icon: 'StickyNote', onSelect: () => requestAdd({ kind: 'note', nodeId: node.id, scoped: true }) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
                 { label: 'زیربخش', icon: 'SubSection', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
                 { divider: true, heading: 'مدیریت بخش' },
@@ -268,7 +268,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
               {/* a branch with nothing in it is where its structure starts: «زیربخش» is a step here at every width, as on the section's
                   own page (focused: that page already shows it right below, so not twice) — not on every head of a 30-row tree */}
               {!focused && <Button variant="ghost" size="sm" iconStart="SubSection" aria-label={`افزودن زیربخش به ${node.label}`} onClick={() => props.onNodeAction({ kind: 'create', parentId: node.id })}>افزودن زیربخش</Button>}
-              {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" aria-label={`افزودن یادداشت به ${node.label}`} onClick={() => props.onOpenNotes(node.id, true)}>افزودن یادداشت</Button>}
+              {nodeNotes.length === 0 && <Button variant="ghost" size="sm" iconStart="StickyNote" aria-label={`افزودن یادداشت به ${node.label}`} onClick={() => requestAdd({ kind: 'note', nodeId: node.id, scoped: true })}>افزودن یادداشت</Button>}
             </span>
           </div>
         )}

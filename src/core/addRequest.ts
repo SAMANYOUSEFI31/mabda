@@ -9,8 +9,9 @@
  *  ابزار دیگر» she made here), a page, a message — is one more kind of the same «افزودن», not a door hidden in three «⋯» menus
  *  (the user, 2026-11-28). It opens the importer, which splits the text into items and says where each goes; nothing is saved
  *  without her. Named by the act, as the menus and the dialog title already are («وارد کردن متن»; the menus and the dialog title use one name since the 1405/09/13 audit) */
-export type AddKind = 'thought' | 'truth' | 'file' | 'answer';
-export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'مبنا' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
+/** «یادداشت» (decisions §۱۱۰): text she only keeps. It sits beside «فکر», where she sees both and what each is for */
+export type AddKind = 'thought' | 'note' | 'truth' | 'file' | 'answer';
+export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'note', label: 'یادداشت' }, { id: 'truth', label: 'مبنا' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
 export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean }
 export const ADD_EVENT = 'mabda:add';

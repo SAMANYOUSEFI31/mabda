@@ -43,6 +43,8 @@ interface Props {
   onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
   onSetAside?: (item: NoteThinkingItem) => void;
+  /** a thought with no kind that was only text to keep: it becomes a note (decisions §۱۱۰) */
+  onKeepAsNote?: (item: NoteThinkingItem) => void;
   selectedIds?: string[];
   onToggleSelection?: (id: string, selected: boolean) => void;
   /** an open decision: its options side by side (the count is how many it has) */
@@ -61,7 +63,7 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onKeepAsNote, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -149,6 +151,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
+                    // only with no kind: a kind is her own word that this is a thought (§۱۱۰)
+                    ...(!done && it.id && !it.kind && onKeepAsNote ? [{ label: 'نگه داشتن به‌عنوان یادداشت', icon: 'StickyNote' as const, onSelect: () => onKeepAsNote(it) }] : []),
                     // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
                     { divider: true },
                     ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در مبنا', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),

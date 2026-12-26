@@ -155,8 +155,9 @@ test('preview saves nothing; commit stores the whole text as a source and every 
     assert.ok(src.start !== null && src.end !== null);
     assert.equal(src.excerpt, n.content.trim());
   }
-  // the question line became a thought (inferred), nothing else was made
-  assert.ok(r.thoughts.some((t) => t.kind === 'question' && /چقدر/.test(t.text)));
+  // a document kept as notes is only kept: its question line is not put on her list of thoughts (decisions §۱۱۰)
+  assert.ok(r.notes.some((n) => /چقدر/.test(n.content)));
+  assert.equal(r.thoughts.length, 0);
   assert.equal(repo.listObjects(S).length, 0, 'no knowledge was made');
 });
 

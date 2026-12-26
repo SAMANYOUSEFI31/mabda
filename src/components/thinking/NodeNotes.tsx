@@ -16,6 +16,8 @@ import { useAiStatus } from '../../services/aiStatus';
 interface Props {
   nodeId: string;
   notes: Note[];
+  /** the thoughts her lines became: a line that only ends with «؟» is a thought when one of these is it (§۱۱۰) */
+  thoughts?: Array<{ noteId: string; sourceLineKey?: string; sourceState?: string }>;
   /** for «@»: the knowledge a note can name (a note itself holds no relationship) */
   objects: ContextObject[];
   extractingId: string | null;
@@ -34,7 +36,7 @@ interface Props {
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onObserve, onOpenObject }) => {
+export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onObserve, onOpenObject }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
@@ -71,7 +73,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
                 </>
               ) : (
                 <>
-                  <NoteLines content={n.content} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
+                  <NoteLines content={n.content} linked={(hash) => !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState && t.sourceLineKey === hash)} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
                     onObserve={onObserve && !isPendingNote(n.id) ? (raw) => onObserve(n, raw) : undefined}
                     made={(raw) => { const o = onOpenObject && madeFromLine(n.id, raw, objects); return o ? { open: () => onOpenObject!(o) } : undefined; }} />
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (

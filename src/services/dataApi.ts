@@ -192,7 +192,8 @@ export const dataApi = {
 
   objectVersions: (id: string, objectId: string) => call<{ versions: Array<{ version: number; type: string; title: string; content: string; createdAt: string }> }>('GET', `${ws(id)}/objects/${objectId}/versions`).then((r) => r.versions),
 
-  createNote: (id: string, nodeId: string, content: string) => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes`, { nodeId, content }),
+  /** `as: 'note'`: written as a note, whatever its text looks like (without it the server reads it from the text) */
+  createNote: (id: string, nodeId: string, content: string, as?: 'note') => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes`, { nodeId, content, ...(as ? { as } : {}) }),
   updateNote: (id: string, noteId: string, content: string, expectedUpdatedAt?: string) => call<{ note: Note; thoughts: import('../types').Thought[] }>('PATCH', `${ws(id)}/notes/${noteId}`, { content, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
   deleteNote: (id: string, noteId: string, removeThoughts = false) => call<{ ok: true; note?: Note; position?: { x?: number; y?: number }; keptThoughts: number; removedThoughts: number; thoughts: import('../types').Thought[] }>('DELETE', `${ws(id)}/notes/${noteId}${removeThoughts ? '?thoughts=remove' : ''}`),
   extractDeliverable: (id: string, deliverableId: string) => call<{ created: ContextObject[]; found: number; skipped: number; ledger: LedgerEntry[] }>('POST', `${ws(id)}/deliverables/${deliverableId}/extract`, {}),
@@ -238,6 +239,7 @@ export const dataApi = {
   updateThoughtAbout: (id: string, thoughtId: string, targets: Array<{ kind: 'object' | 'node'; id: string }>) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/about`, { targets }),
   splitThought: (id: string, thoughtId: string, children: Array<{ text: string; kind: import('../types').ThoughtKind; nodeId?: string }>) => call<{ parent: import('../types').Thought; children: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/split`, { children }),
   anchorDecisionNote: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; note?: import('../types').Note; notes: import('../types').Note[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/decision-note`, {}),
+  keepThoughtAsNote: (id: string, thoughtId: string) => call<{ note: Note; thought: import('../types').Thought; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/keep-as-note`, {}),
   setAsideThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/set-aside`, {}),
   reopenThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/reopen`, {}),
   resolveThought: (id: string, thoughtId: string, resolution: { objectId?: string; nodeId?: string }) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/resolve`, resolution),

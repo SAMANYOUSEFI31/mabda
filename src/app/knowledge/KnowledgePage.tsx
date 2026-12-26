@@ -154,7 +154,7 @@ export function KnowledgePage({ myNotes, approvals, contextViewMode, contradicti
               openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
               onOpenThinking={(id, kinds, own) => openThinkingSpace(id, kinds, own)}
               onNewThought={(id) => setThoughtDialog({ nodeId: id })}
-              onOpenNotes={(id, write) => openNotes(id, write)}
+              onOpenNotes={(id) => openNotes(id)}
               samples={data.samples ?? []}
               onDeleteSamples={handleDeleteSamples}
               onSaveAsTemplate={(nodeId) => setTemplateDraft({ kind: 'node', sourceId: nodeId, name: labelOf(nodes, nodeId, '') })}

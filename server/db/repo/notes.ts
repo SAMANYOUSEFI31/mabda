@@ -18,7 +18,7 @@ export const notesMethods = {
     this.db.transaction(() => {
       claimId(this.db, 'notes', n.id, s);
       this.db.prepare('INSERT OR REPLACE INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, n.nodeId, n.content, n.createdAt, n.updatedAt, asColumn(n.asThought));
-      this.syncNoteThoughts(s, n, true);
+      this.syncNoteThoughts(s, n, { imported: true });
     })();
   },
 
@@ -31,12 +31,13 @@ export const notesMethods = {
     return r ? rowToNote(r) : undefined;
   },
 
-  createNote(this: Repo, s: Scope, nodeId: string, content: string): Note {
+  /** `asNote`: she wrote it as a note («افزودن ← یادداشت», the canvas, an imported document), whatever its text looks like (§۱۱۰) */
+  createNote(this: Repo, s: Scope, nodeId: string, content: string, opts: { asNote?: boolean } = {}): Note {
     this.assertWorkspace(s);
     this.assertRoom(s.userId, content.length * 2); // the note and the thoughts read from it
     nodeId = this.placeNode(s, nodeId);
     const t = now();
-    const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: writtenAsThought(content), createdAt: t, updatedAt: t };
+    const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: !opts.asNote && writtenAsThought(content), createdAt: t, updatedAt: t };
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, content, t, t, asColumn(n.asThought));
       this.syncNoteThoughts(s, n);
@@ -53,7 +54,7 @@ export const notesMethods = {
     const updated = { ...cur, content, asThought: cur.asThought ?? writtenAsThought(cur.content), updatedAt: t };
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET content = ?, as_thought = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, asColumn(updated.asThought), t, id, s.workspaceId, s.userId);
-      this.syncNoteThoughts(s, updated, false, cur.content);
+      this.syncNoteThoughts(s, updated, { before: cur.content });
     })();
     return updated;
   },
@@ -76,15 +77,15 @@ export const notesMethods = {
   },
 
   /** «برگرداندن»: the note comes back with its own id, text, dates and (if it had one) its place on the free canvas */
-  restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText }, pos?: { x?: number; y?: number }): Note {
+  restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText; questions?: string[] }, pos?: { x?: number; y?: number }): Note {
     this.assertWorkspace(s);
     if (this.getNote(s, n.id)) return this.getNote(s, n.id)!;
     const nodeId = this.placeNode(s, n.nodeId);
-    const { earlier, ...note } = n;
+    const { earlier, questions, ...note } = n;
     const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, restored.content, n.createdAt, n.updatedAt, asColumn(n.asThought));
-      this.syncNoteThoughts(s, restored);
+      this.syncNoteThoughts(s, restored, { questions: new Set(Array.isArray(questions) ? questions.map(String) : []) });
       if (earlier) this.db.prepare('INSERT OR IGNORE INTO note_earlier_texts (note_id, user_id, workspace_id, content, backup_day, proof, created_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, String(earlier.content), String(earlier.backupDay), String(earlier.proof), String(earlier.createdAt));
     })();
     if (pos && (pos.x !== undefined || pos.y !== undefined)) this.saveCanvasItem(s, 'free', `note:${n.id}`, pos);

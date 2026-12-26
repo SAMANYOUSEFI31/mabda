@@ -14,6 +14,8 @@ interface Props {
   content: string;
   /** the note text with a line marked / unmarked (the caller saves it) */
   onChange: (content: string) => void | Promise<void>;
+  /** did this line (by its hash) become a thought? A «؟» at its end alone does not make it one (decisions §۱۱۰) */
+  linked?: (hash: string) => boolean;
   /** a bare line → an observation of «مبنا»: opens the form with the line in it (decisions §۸۴) */
   onObserve?: (raw: string) => void;
   /** the item this line already became, and the way to it */
@@ -21,15 +23,14 @@ interface Props {
 }
 
 /**
- * A note shown line by line. The system's reading of each line is a quiet badge (a line that ends with «؟» is a question by
- * itself); the «⋯» at its end (or holding the line on a phone) opens a small menu «علامت‌گذاری» that writes the marker for the user.
+ * A note shown line by line. A line she marked as a thought carries its badge; the «⋯» at its end (or holding the line on a phone) opens a small menu «علامت‌گذاری» that writes the marker for the user.
  * It is there at rest: seen only under a pointer, nobody knew a line could be more than text (decisions §۱۰۷).
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
-export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made }) => {
+export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onObserve, made }) => {
   const press = useRef<number | undefined>(undefined);
   const lines = content.split('\n');
-  const items = new Map(parseThinking(content).map((i) => [i.line, i]));
+  const items = new Map(parseThinking(content).filter((i) => !i.inferred || linked?.(i.hash)).map((i) => [i.line, i]));
   const continued = continuationLines(content);
   return (
     <div className="flex flex-col" data-testid="note-lines">
@@ -37,7 +38,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made 
         if (!raw.trim()) return <div key={i} className="h-stack-sm" aria-hidden="true" />;
         // the 2nd, 3rd… line of ONE thought: it is part of the thought above, so no badge and no marker menu of its own
         if (continued.has(i)) return <p key={i} data-line={i} className="body ps-inset-lg whitespace-pre-wrap text-text-default">{raw.replace(/\\\s*$/, '')}</p>;
-        const kind = kindOfLine(raw);
+        const kind = items.has(i) ? kindOfLine(raw) : null;
         // a line that is a thought carries its badge, a thought with no kind too («فکر», §۸۴): a bare line is not a thought yet
         const isThought = items.has(i);
         const explicit = isThought && !items.get(i)!.inferred;
