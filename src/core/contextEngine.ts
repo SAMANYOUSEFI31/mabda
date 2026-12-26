@@ -165,7 +165,7 @@ export function calculateReadinessAndGaps(
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
-        // only ASKS (§۱۱۰): the item's own question, which claims nothing about what she has. One she wrote under another name is
+        // only ASKS (§۱۱۲): the item's own question, which claims nothing about what she has. One she wrote under another name is
         // hers to point at («دارمش»), never guessed from the words (§۷۱, §۹۳). Only a date that has passed is a fact worth saying
         question: past ? `اعتبار «${past.title}» گذشته است. الان چیست؟` : askOf(req),
         suggestedAnswers: [],

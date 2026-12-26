@@ -184,36 +184,41 @@ test('«پایش»: a monitor belongs to one truth; its cadence passing (or no n
   assert.match(sec, /حقیقت w/);
 });
 
-test('«متن عددی دارد که با آخرین عدد فرق دارد»: the same unit or class, deterministic, and the replacement is only offered', async () => {
+test('«متن هنوز یک عدد قبلی را می‌گوید»: only an amount this monitor recorded before, deterministic, and the replacement is only offered', async () => {
   const { textNumberMismatch } = await import('./metrics');
   const fund = { unit: 'میلیون تومان' };
-  assert.deepEqual(textNumberMismatch('الان ۴۵ میلیون تومان در حساب جدا دارم.', fund, { value: 71 }), { written: '۴۵ میلیون تومان', replaced: 'الان ۷۱ میلیون تومان در حساب جدا دارم.' });
+  assert.deepEqual(textNumberMismatch('الان ۴۵ میلیون تومان در حساب جدا دارم.', fund, { value: 71 }, [{ value: 45 }]), { written: '۴۵ میلیون تومان', replaced: 'الان ۷۱ میلیون تومان در حساب جدا دارم.' });
   // agrees (also written in another form of the same class), or no amount of that unit: nothing
   assert.equal(textNumberMismatch('الان ۷۱ میلیون تومان دارم.', fund, { value: 71 }), null);
   assert.equal(textNumberMismatch('الان ۷۱,۰۰۰,۰۰۰ تومان دارم.', fund, { value: 71 }), null);
   assert.equal(textNumberMismatch('حسابی جدا برای پیشامدها.', fund, { value: 71 }), null);
   assert.equal(textNumberMismatch('الان ۴۵ میلیون تومان دارم.', fund, undefined), null, 'no number yet: nothing to compare');
   // a unit the quantity engine does not know: as she wrote it on the monitor
-  assert.equal(textNumberMismatch('هر هفته ۱۲۰ سفارش داریم', { unit: 'سفارش' }, { value: 112 })?.replaced, 'هر هفته ۱۱۲ سفارش داریم');
+  assert.equal(textNumberMismatch('هر هفته ۱۲۰ سفارش داریم', { unit: 'سفارش' }, { value: 112 }, [{ value: 100 }, { value: 120 }])?.replaced, 'هر هفته ۱۱۲ سفارش داریم');
   assert.equal(textNumberMismatch('۸ کیلومتر در هفته', { unit: 'کیلومتر' }, { value: 8 }), null);
   // a number written with «/» («۷۲/۵ کیلو») or with a dot before exactly three digits («۱۰.۰۰۰ سفارش») can be read two ways: never one of them
   // by guess, so no mismatch and no rewrite (it read «۷۲/۵ کیلو» as 5 and offered «۷۲/۷۲٫۵»)
   assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلو است', { unit: 'کیلو' }, { value: 72.5 }), null);
-  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلو است', { unit: 'کیلو' }, { value: 70 }), null);
-  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلوگرم است', { unit: 'کیلوگرم' }, { value: 70 }), null);
+  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلو است', { unit: 'کیلو' }, { value: 70 }, [{ value: 72.5 }, { value: 5 }]), null);
+  assert.equal(textNumberMismatch('وزنم ۷۲/۵ کیلوگرم است', { unit: 'کیلوگرم' }, { value: 70 }, [{ value: 72.5 }, { value: 5 }]), null);
   assert.equal(textNumberMismatch('۱۰.۰۰۰ سفارش داریم', { unit: 'سفارش' }, { value: 10000 }), null);
-  assert.equal(textNumberMismatch('۱۰.۰۰۰ سفارش داریم', { unit: 'سفارش' }, { value: 5 }), null);
-  assert.equal(textNumberMismatch('تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۲ کیلو بود', { unit: 'کیلو' }, { value: 70 })?.replaced, 'تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۰ کیلو بود', 'a date elsewhere in the text does not silence it');
+  assert.equal(textNumberMismatch('۱۰.۰۰۰ سفارش داریم', { unit: 'سفارش' }, { value: 5 }, [{ value: 10 }, { value: 10000 }]), null);
+  assert.equal(textNumberMismatch('تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۲ کیلو بود', { unit: 'کیلو' }, { value: 70 }, [{ value: 72 }])?.replaced, 'تا ۱۴۰۵/۰۸/۲۵ وزنم ۷۰ کیلو بود', 'a date elsewhere in the text does not silence it');
   assert.equal(textNumberMismatch('وزنم ۷۲٫۵ کیلو است', { unit: 'کیلو' }, { value: 72.5 }), null);
-  assert.equal(textNumberMismatch('وزنم ۷۲٫۵ کیلو است', { unit: 'کیلو' }, { value: 70 })?.replaced, 'وزنم ۷۰ کیلو است');
+  assert.equal(textNumberMismatch('وزنم ۷۲٫۵ کیلو است', { unit: 'کیلو' }, { value: 70 }, [{ value: 72.5 }])?.replaced, 'وزنم ۷۰ کیلو است');
   // a duration counts only in its own unit: «هر ۲ روز» is not a claim about hours of sleep
-  assert.equal(textNumberMismatch('هر ۲ روز ورزش می‌کنم', { unit: 'ساعت' }, { value: 7.5 }), null);
-  assert.equal(textNumberMismatch('حدود ۷ ساعت می‌خوابم', { unit: 'ساعت' }, { value: 7.5 })?.written, '۷ ساعت');
+  assert.equal(textNumberMismatch('هر ۲ روز ورزش می‌کنم', { unit: 'ساعت' }, { value: 7.5 }, [{ value: 2 }, { value: 48 }]), null);
+  assert.equal(textNumberMismatch('حدود ۷ ساعت می‌خوابم', { unit: 'ساعت' }, { value: 7.5 }, [{ value: 7 }])?.written, '۷ ساعت');
   // several amounts of the unit (Gemini audit): the one that still says the previous number is replaced, never simply the first
   const two = 'سقف صندوق ۵۰ میلیون تومان و موجودی فعلی ۱۲ میلیون تومان است.';
-  assert.equal(textNumberMismatch(two, fund, { value: 15 }, { value: 12 })?.replaced, 'سقف صندوق ۵۰ میلیون تومان و موجودی فعلی ۱۵ میلیون تومان است.');
+  assert.equal(textNumberMismatch(two, fund, { value: 15 }, [{ value: 12 }])?.replaced, 'سقف صندوق ۵۰ میلیون تومان و موجودی فعلی ۱۵ میلیون تومان است.');
   assert.equal(textNumberMismatch(two, fund, { value: 15 }), null, 'which one is meant is unknown: no guess');
-  assert.equal(textNumberMismatch(two, fund, { value: 15 }, { value: 30 }), null, 'neither says the previous number: no guess');
+  assert.equal(textNumberMismatch(two, fund, { value: 15 }, [{ value: 30 }]), null, 'neither says a recorded number: no guess');
+  assert.equal(textNumberMismatch(two, fund, { value: 15 }, [{ value: 50 }, { value: 12 }]), null, 'both were recorded: which one is meant is unknown');
+  // the unit alone does not make an amount the monitored one (§۱۱۲): another amount, a goal, a condition
+  assert.equal(textNumberMismatch('بدهی را ماهی ۲ میلیون تومان می‌دهم.', fund, { value: 48 }, [{ value: 50 }]), null);
+  assert.equal(textNumberMismatch('باید به ۲۰۰ مشترک برسیم.', { unit: 'مشترک' }, { value: 130 }, [{ value: 120 }]), null);
+  assert.equal(textNumberMismatch('کارمزدش ۱۲ هزار تومان است.', fund, { value: 15 }, [{ value: 12 }]), null, '12 thousand is not 12 million');
 });
 
 test('«وصل کردن»: a truth she already has comes first when its title is like the number\'s name; monitored, assumed or archived ones are not offered', async () => {

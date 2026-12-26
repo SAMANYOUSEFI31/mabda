@@ -15,7 +15,7 @@ import { ancestorIds } from './nodeTree';
 import { isBinding } from './kinds';
 
 /** only what the tree proves: it holds below, and n more wait there. Whether they DEPEND on it is her knowledge («وابسته به»), so the
- *  line claims no dependence and gives no order (§۱۱۰; it was «زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن») */
+ *  line claims no dependence and gives no order (§۱۱۲; it was «زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن») */
 export const structureReason = (n: string): string => `در زیربخش‌ها هم برقرار می‌شود؛ آن‌جا هم ${n} مورد منتظر توست.`;
 
 const BINDING = (o: ContextObject) => isBinding(o.type);

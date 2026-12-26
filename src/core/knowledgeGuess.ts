@@ -121,7 +121,7 @@ export function guessType(text: string): ContextType {
 
 const TITLE_MAX = 60;
 /** what a title that was cut ends with. A Persian sentence keeps its verb, and its «نه», for the end: «… پیش از سه» with no sign of a
- *  cut reads as a whole claim, sometimes the opposite one («… ماه مساعده نمی‌دهیم»; §۱۱۰) */
+ *  cut reads as a whole claim, sometimes the opposite one («… ماه مساعده نمی‌دهیم»; §۱۱۲) */
 const CUT = '…';
 export const FALLBACK_TITLE = 'مورد تازه';
 
@@ -166,7 +166,7 @@ function firstSentence(line: string): string {
  */
 export const guessTitle = (text: string): string => titleFrom(text, false);
 
-/** `old`: the title the same text gave before §۱۱۰ (no «…», one word was enough), which the items saved until then still have */
+/** `old`: the title the same text gave before §۱۱۲ (no «…», one word was enough), which the items saved until then still have */
 function titleFrom(text: string, old: boolean): string {
   const lines = text.replace(/\r/g, '').split('\n');
   let fence = false;

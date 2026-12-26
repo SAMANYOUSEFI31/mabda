@@ -1,6 +1,7 @@
 /**
  * The Mabda benchmark: `bun run bench` (or `npx tsx bench/run.ts`). Prints a score per family and aspect, and every false claim.
- * `--json <file>` also writes the full result. Exit code 1 when any family has a false claim (✗); a miss (~) is reported, never gated
+ * `--json <file>` also writes the full result. Exit code 1 when any family has a false claim (✗), or when an
+ * aspect has more true-but-out-of-place offers (نابجا) than its own limit; a miss (~) is reported, never gated
  * (the product's rule: precise or silent; docs/current/engineering/bench.md «آستانه»).
  * Principles and scoring: docs/current/engineering/bench.md.
  */
@@ -32,12 +33,13 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
     const s = familyScore(f);
     const wrong = f.aspects.reduce((t, a) => t + aspectScore(a).false, 0);
     const missed = f.aspects.reduce((t, a) => t + aspectScore(a).miss, 0);
-    if (wrong > 0) fail = true;
-    rows.push(`${f.code}  ${s.toFixed(1).padStart(5)}  ${f.name}  [${wrong ? `✗ ${wrong} غلط` : 'بی‌غلط'}${missed ? `، ${missed} جاافتاده` : ''}]`);
+    const stray = f.aspects.reduce((t, a) => t + aspectScore(a).stray, 0);
+    if (wrong > 0 || f.aspects.some((a) => aspectScore(a).stray > (a.strayLimit ?? 0))) fail = true;
+    rows.push(`${f.code}  ${s.toFixed(1).padStart(5)}  ${f.name}  [${wrong ? `✗ ${wrong} غلط` : 'بی‌غلط'}${stray ? `، ${stray} نابجا` : ''}${missed ? `، ${missed} جاافتاده` : ''}]`);
     for (const a of f.aspects) {
       const x = aspectScore(a);
-      rows.push(`      ${x.score.toFixed(1).padStart(5)}  ${a.name}  (${x.right}✓ ${x.miss}~ ${x.false}✗ / ${x.n})`);
-      for (const c of a.cases) if (c.outcome === 'false' || (verbose && c.outcome === 'miss')) rows.push(`             ${c.outcome === 'false' ? '✗' : '~'} ${c.id}${c.note ? `  → ${c.note}` : ''}`);
+      rows.push(`      ${x.score.toFixed(1).padStart(5)}  ${a.name}  (${x.right}✓ ${x.miss}~ ${x.false}✗ / ${x.n})${x.stray || a.strayLimit ? `  نابجا: ${x.stray} از سقف ${a.strayLimit ?? 0}${x.stray > (a.strayLimit ?? 0) ? '  ✗ بیش از سقف' : ''}` : ''}`);
+      for (const c of a.cases) if (c.outcome === 'false' || c.outcome === 'stray' || (verbose && c.outcome === 'miss')) rows.push(`             ${c.outcome === 'false' ? '✗' : c.outcome === 'stray' ? 'نابجا' : '~'} ${c.id}${c.note ? `  → ${c.note}` : ''}`);
     }
   }
   const overall = families.reduce((t, f) => t + familyScore(f), 0) / families.length;

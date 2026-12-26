@@ -293,7 +293,7 @@ test('«است / نیست»: a red line\'s copula denied, said in the same place
   }
 });
 
-test('a gap only asks its own question (§۱۱۰); a «قدیمی» one is not told a reason it may not have (§۹۳)', () => {
+test('a gap only asks its own question (§۱۱۲); a «قدیمی» one is not told a reason it may not have (§۹۳)', () => {
   const spec = WORKSTREAM_SPECS[0]; const item = spec.requiredContext[0];
   const gapOf = (objs: ContextObject[]) => calculateReadinessAndGaps(spec, objs).gaps.find((g) => g.key === item.key)!;
   // what she has under another name is hers to point at («دارمش»): the gap claims nothing about it, so it can never be false

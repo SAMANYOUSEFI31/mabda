@@ -23,7 +23,7 @@ export function quickStartSummary(objects: Array<Pick<ContextObject, 'nodeId' | 
 /** one question of «شروع سریع»: its answer becomes approved knowledge of this kind, under this title, in this branch (a hint) */
 export interface QuickStartQuestion { key: string; label: string; type: ContextObject['type']; title: string; nodeId: string; multiline?: boolean;
   /** the item of a workflow (`requiredContext.key`) that asks the very same thing: its answer fills that item, or Home would ask for
-   *  what she has just written (§۱۱۰) */
+   *  what she has just written (§۱۱۲) */
   slotKey?: string;
   /** the item asks for more than this question: it is filled only when that other one is answered too */
   slotWith?: string }

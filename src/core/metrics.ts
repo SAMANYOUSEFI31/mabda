@@ -88,20 +88,22 @@ export interface TextMismatch {
 /** does the amount written at `f` equal `value` (in the monitor's unit, or its class)? */
 const amountAt = (content: string, f: { index: number; length: number }, unit: string, value: number): boolean => {
   const span = toLatinDigits(content.slice(f.index, f.index + f.length));
-  const m = span.match(/\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?/);
-  if (m && near(Number(m[0].replace(/,/g, '')), value)) return true;
+  // a read amount is compared as an amount: «۱۲ هزار تومان» is not the «۱۲» of a monitor in «میلیون تومان»
   const want = quantitySpans(`${value} ${unit}`)[0];
   const got = quantitySpans(span)[0];
-  return !!want && !!got && got.cls === want.cls && near(got.value, want.value);
+  if (want && got) return got.cls === want.cls && near(got.value, want.value);
+  const m = span.match(/\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?/);
+  return !!m && near(Number(m[0].replace(/,/g, '')), value);
 };
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 /**
- * The text of a monitored truth writes an amount in the monitor's unit (or the same class: money, percent, duration…) that differs
- * from the last confirmed number (owner decision, §۴۲): «متن عددی دارد که با آخرین عدد فرق دارد». Deterministic; no amount of
- * that unit in the text, or one that agrees, is not a mismatch.
+ * The text of a monitored truth still says a number this monitor recorded EARLIER, and the last one is another (§۴۲, narrowed in §۱۱۲):
+ * «متن هنوز یک عدد قبلی را می‌گوید». The unit alone does not say an amount is the monitored one: «ماهی ۲ میلیون می‌دهم» in the text of a
+ * debt of 50, «باید به ۲۰۰ مشترک برسیم»، «اگر زیر ۲٪ رفت» were called the old number, and «به‌روز کردن متن» would have overwritten them.
+ * Deterministic: exactly one amount equal to an earlier record, and none equal to the last.
  */
-export function textNumberMismatch(content: string, metric: Pick<Metric, 'unit'>, last: Pick<Measurement, 'value'> | undefined, prev?: Pick<Measurement, 'value'>): TextMismatch | null {
+export function textNumberMismatch(content: string, metric: Pick<Metric, 'unit'>, last: Pick<Measurement, 'value'> | undefined, earlier: ReadonlyArray<Pick<Measurement, 'value'>> = []): TextMismatch | null {
   if (!last || !content.trim()) return null;
   const latin = toLatinDigits(content);
   const found: Array<{ index: number; length: number; agrees: boolean }> = [];
@@ -126,11 +128,9 @@ export function textNumberMismatch(content: string, metric: Pick<Metric, 'unit'>
     }
   }
   if (found.length === 0 || found.some((f) => f.agrees)) return null;
-  // one amount: it is the one. Several («سقف ۵۰ میلیون، موجودی ۱۲ میلیون»): only the one that still says the previous number is
-  // known to be the monitored one; with none, Mabda does not guess which to rewrite (and says nothing rather than something wrong)
-  found.sort((a, b) => a.index - b.index);
-  const first = found.length === 1 ? found[0] : prev ? found.find((f) => amountAt(content, f, unit, prev.value)) : undefined;
-  if (!first) return null;
+  const old = found.filter((f) => earlier.some((e) => amountAt(content, f, unit, e.value)));
+  if (old.length !== 1) return null;
+  const first = old[0];
   const written = content.slice(first.index, first.index + first.length);
   return { written, replaced: `${content.slice(0, first.index)}${formatNumber(last.value, 2)}${unit ? ` ${unit}` : ''}${content.slice(first.index + first.length)}` };
 }

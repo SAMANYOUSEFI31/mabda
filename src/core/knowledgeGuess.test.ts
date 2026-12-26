@@ -114,7 +114,7 @@ test('§۱۰۱ the text\'s own title follows the text; one she wrote stays; noth
   assert.equal(draftRenames({ title: 'قیمت جلسه', content: was, draft: { title: 'نرخ جلسه', content: now } }), true);
 });
 
-test('§۱۱۰ a cut title says it was cut, and an item saved with the older cut still has «the text\'s own title»', () => {
+test('§۱۱۲ a cut title says it was cut, and an item saved with the older cut still has «the text\'s own title»', () => {
   const pay = 'به همکارهایی که تازه آمده‌اند پیش از سه ماه مساعده نمی‌دهیم';
   const long = `${pay} و این را روز اول می‌گوییم`;
   assert.match(guessTitle(long), /\S…$/, 'its verb, and its «نه», may be in what was cut');
@@ -130,7 +130,7 @@ test('§۱۱۰ a cut title says it was cut, and an item saved with the older cut
   assert.equal(guessTitle('- [ ] خرید شیر'), 'خرید شیر');
 });
 
-test('§۱۱۰ a question inside the text says no kind, and «هیچ‌وقت» is said back whole', () => {
+test('§۱۱۲ a question inside the text says no kind, and «هیچ‌وقت» is said back whole', () => {
   assert.equal(kindSign('قرار شد پنجشنبه باشد یا جمعه؟ یادم نیست'), null);
   assert.equal(kindSign('قرار شد پنجشنبه باشد. ساعتش کی بود؟ می‌پرسم.')?.type, 'Decision');
   assert.equal(kindSign('هیچ‌وقت بدون بیمه سفر نمی‌رویم')?.word, 'هیچ‌وقت … نمی‌رویم');

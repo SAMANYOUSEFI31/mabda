@@ -166,21 +166,35 @@ export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 
 }
 
 /**
- * The section a text points at, by NAME only (`namedIn.ts`): the section's own name stands in the text, or the whole title (two words
- * or more) of an item that lives there. One rule for thoughts and knowledge. The longest name wins; a second section is offered only
- * when a name just as long points there; three or more point nowhere. Until §۱۱۰ this was a vote of shared words with thresholds.
- * It is a hint, never a choice: the field stays empty and the section is offered (a chip) with the name that points at it.
+ * The section a text points at, by NAME only (`namedIn.ts`), one rule for thoughts and knowledge. What a name proves depends on what
+ * it is made of, never on a list of common words (§۱۱۲):
+ *   - a name of two words or more, the section's own or the whole title of an item that lives there, is hardly ever said by chance;
+ *   - ONE word («کار»، «زندگی») is an ordinary word of the language. It counts only when the text points at it («بخش کار»، «کار: …»),
+ *     or when a second, different name of the same section stands in the text too («سلامت» and its item «باشگاه»; the two halves of
+ *     «ارسال و پرداخت», in any order: a list of names commutes, as in `sectionFromHeadings`).
+ * The strongest wins; a second section is offered only when it is just as strong; three or more point nowhere. It is a hint, never a
+ * choice: the field stays empty and the section is offered (a chip) with the name that points at it.
  */
 function hintByName(text: string, ctx: MapContext): (Pick<BlockMapping, 'nodeId' | 'hintNodeId' | 'altNodeId' | 'basis'> & { say: string }) | null {
   const said = namedText(text);
+  const long = (name: string) => nameLength(name) > 1 && titleTokens(name).size > 1;
   const found = new Map<string, { size: number; say: string }>();
-  const see = (nodeId: string, name: string, say: string) => { const size = nameLength(name); if (size > (found.get(nodeId)?.size ?? 0)) found.set(nodeId, { size, say }); };
-  for (const n of ctx.nodes) if (said.has(n.label)) see(n.id, n.label, `نام بخش «${n.label}» در متن آمده`);
-  for (const o of ctx.objects) {
-    if (!o.nodeId || !live(o) || titleTokens(o.title).size < 2 || !said.has(o.title)) continue;
-    const label = labelOf(ctx.nodes, o.nodeId, '');
-    if (label) see(o.nodeId, o.title, `«${o.title}» در متن آمده و جایش بخش «${label}» است`);
+  const ones = new Map<string, string[]>();
+  const see = (nodeId: string, name: string, say: string, enough: boolean) => {
+    if (!enough) { const l = ones.get(nodeId) ?? []; if (!l.some((x) => sameStatement(x, name))) ones.set(nodeId, [...l, name]); return; }
+    const size = nameLength(name);
+    if (size > (found.get(nodeId)?.size ?? 0)) found.set(nodeId, { size, say });
+  };
+  for (const n of ctx.nodes) {
+    if (said.has(n.label)) see(n.id, n.label, `نام بخش «${n.label}» در متن آمده`, long(n.label) || said.pointsAt(n.label));
+    else for (const half of n.label.split(/\s+و\s+/)) if (half !== n.label && said.has(half)) see(n.id, half, '', false);
   }
+  for (const o of ctx.objects) {
+    if (!o.nodeId || !live(o) || !said.has(o.title)) continue;
+    const label = labelOf(ctx.nodes, o.nodeId, '');
+    if (label) see(o.nodeId, o.title, `«${o.title}» در متن آمده و جایش بخش «${label}» است`, long(o.title));
+  }
+  for (const [id, l] of ones) if (l.length > 1 && !found.has(id)) found.set(id, { size: 2, say: `«${l[0]}» و «${l[1]}» در متن آمده‌اند و هر دو نشانهٔ بخش «${labelOf(ctx.nodes, id, '')}»‌اند` });
   const top = Math.max(0, ...[...found.values()].map((f) => f.size));
   const best = [...found].filter(([, f]) => f.size === top);
   if (!best.length || best.length > 2) return null;
@@ -237,7 +251,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
 
 /**
  * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
- * default; else the closest of the request's own thoughts it could close → offered, off by default (never another thought of the space).
+ * default; else the closest of the request's own thoughts it shares words with → offered, off by default (never another thought of the space).
  * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
  * her own «درست بود» (decisions §۵۸), so an answer that names one is set aside with that sentence.
  */
@@ -256,9 +270,10 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const pick = (list: typeof open, min: number) => list.filter(fits).map((t) => ({ t, sc: jaccard(words, titleTokens(t.text)) }))
     .filter((x) => x.sc >= min).sort((a, b) => b.sc - a.sc || a.t.id.localeCompare(b.t.id))[0]?.t;
   const fromList = open.filter((t) => fromIds.has(t.id));
-  // only the request's own thoughts (she sent THOSE to the other tool): the closest one, or the only one that fits. Any other open
+  // only the request's own thoughts (she sent THOSE to the other tool): the closest one. «The only thought that fits» is no evidence: it
+  // offered to close «شاید بسته‌بندی کوچک بزنیم» with every fact of the answer («برداشت از نیمهٔ آبان شروع می‌شود»; §۱۱۲). Any other open
   // thought of the space is never offered on shared words (a 30% overlap brought up unrelated thoughts; she has «Ref:» and «فکر»)
-  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined);
+  const near = pick(fromList, 0.15);
   return near ? { ...m, thoughtId: near.id, closesThought: false } : m;
 }
 

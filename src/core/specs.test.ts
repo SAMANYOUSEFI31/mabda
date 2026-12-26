@@ -97,7 +97,7 @@ test('every gap a workstream asks for is NAMED, not a kind of thing: two words a
   assert.deepEqual(one, []);
 });
 
-test('§۱۱۰: what a built-in workflow lacks is asked as a question to HER, in «تو», with no «ما / شما» and no phrase that reads as a claim', async () => {
+test('§۱۱۲: what a built-in workflow lacks is asked as a question to HER, in «تو», with no «ما / شما» and no phrase that reads as a claim', async () => {
   const { LIBRARY_SPECS } = await import('./specLibrary');
   const bad = [...WORKSTREAM_SPECS, ...LIBRARY_SPECS].flatMap((s) => [...s.requiredContext, ...s.suggestedContext, ...s.optionalContext]
     .filter((r) => !/؟/.test(r.description) || /(^|\s)(ما|شما)(\s|$)|می‌(کنیم|دهیم|گوییم|نویسیم)|عدم|ارائه/.test(r.description))

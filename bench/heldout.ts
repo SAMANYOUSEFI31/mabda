@@ -1,5 +1,5 @@
 /**
- * The held-out texts (decisions §۱۱۰): written by people the rules were not written for (a parent, a taxi driver, a student abroad, a
+ * The held-out texts (decisions §۱۱۲): written by people the rules were not written for (a parent, a taxi driver, a student abroad, a
  * building manager, a novelist, a developer, a farmer, a charity, an online shop), colloquial and formal, short, long and mixed with
  * English. RULE OF THIS FILE: a rule is never changed to pass a case here, and a case is never moved into the tuning fixtures of the
  * other families. A failure here is reported as it is; when a rule changes, a new set is written after it and measured first.
@@ -156,4 +156,70 @@ export const LONG_SENTENCES: string[] = [
   'سفارش‌هایی که قبل از ساعت دوازده ظهر ثبت و پرداخت شده باشند همان روز ارسال نمی‌شوند',
   'مدرسه گفته بچه‌هایی که واکسن آنفولانزا نزده‌اند هم می‌توانند از شنبه سر کلاس باشند',
   'The landlord agreed that we can sublet the back room only if he meets the tenant first',
+];
+
+/** written after the one-word rule (a word alone proves nothing; «بخش X»، «X: …»، or two names of one section do), before it was run */
+export const SECTION_NAMES: Record<string, SectionSpace> = {
+  life: { nodes: N(['کار', 'خانه و خانواده', 'سلامت', 'خرید و پخت‌وپز', 'دوستان', 'پول']), objects: [O('سلامت', 'دندان'), O('کار', 'جلسه'), O('پول', 'وام'), O('دوستان', 'رضا'), O('سلامت', 'باشگاه')], cases: [
+    ['با این کار فقط خودت را خسته می‌کنی', ['']], ['کار: گزارش فصل را تا شنبه بفرستم', ['کار']], ['این را بگذار در بخش کار تا یادم نرود', ['کار']],
+    ['خانواده را عید به خانه دعوت کنم', ['خانه و خانواده']], ['رضا وام گرفت و کارش راه افتاد', ['پول', 'دوستان', '']], ['سلامت: نوبت چشم‌پزشک را عقب انداختم', ['سلامت']],
+    ['پول خرد همراهم نبود', ['']], ['جلسه را کنسل کردند، کار خوابید', ['کار']], ['به سلامت برگردی', ['']], ['از خرید برگشتم و پخت‌وپز ماند برای فردا', ['خرید و پخت‌وپز']],
+    ['بعد از باشگاه دندان درد گرفتم', ['سلامت']], ['برنامه: اول نان، بعد دارو', ['']], ['دوستان عزیز، فردا تعطیلیم', ['']], ['خانه خیلی سرد است', ['خانه و خانواده', '']],
+  ] },
+  studio: { nodes: N(['طراحی', 'مشتری', 'زمان', 'قرارداد و پرداخت', 'تیم', 'ابزارها']), objects: [O('ابزارها', 'Figma'), O('تیم', 'مینا'), O('مشتری', 'آبان'), O('قرارداد و پرداخت', 'پیش‌پرداخت پروژه')], cases: [
+    ['هیچ زمانی برای توضیح نداد', ['']], ['پیش‌پرداخت پروژه چهل درصد باشد', ['قرارداد و پرداخت']], ['بدون قرارداد امضاشده، پرداخت را شروع نکن', ['قرارداد و پرداخت']],
+    ['طراحی این صندلی به کمر آسیب می‌زند', ['']], ['مینا تیم را برای ناهار مهمان کرد', ['تیم']], ['## طراحی\nسه مسیر رنگ پیشنهاد بده', ['طراحی']],
+    ['تیم ملی دیشب باخت', ['']], ['آبان خنک‌تر از مهر است و مشتری کمتر می‌شود', ['']], ['زمان: دو هفته برای نسخهٔ اول کافی است', ['زمان']], ['در بخش مشتری شمارهٔ جدید آبان را بنویس', ['مشتری']],
+  ] },
+};
+
+/** «تکراری»: the item she has, the item that comes in ([title, text]), and whether a careful person would skip it as a copy.
+ *  Written before these three rules were run on anything outside their own fixtures (audit of PR 258). */
+export const COPY_PAIRS: ReadonlyArray<readonly [readonly [string, string], readonly [string, string], boolean]> = [
+  [['داروی مامان', 'مامان شب‌ها نصف قرص فشار می‌خورد.'], ['داروی مامان', 'مامان شبها نصف قرص فشار می‌خورد'], true],
+  [['داروی مامان', 'مامان شب‌ها نصف قرص فشار می‌خورد.'], ['داروی مامان', 'مامان شب‌ها یک قرص فشار می‌خورد.'], false],
+  [['داروی مامان', 'مامان شب‌ها نصف قرص فشار می‌خورد.'], ['داروی بابا', 'بابا شب‌ها نصف قرص فشار می‌خورد.'], false],
+  [['پارکینگ', 'هر واحد یک جای پارک دارد.'], ['پارکینگ', 'هر واحد یک جای پارک ندارد.'], false],
+  [['پارکینگ', 'هر واحد یک جای پارک دارد.'], ['جای پارک', 'هر واحد یک جای پارک دارد.'], false],
+  [['Deploy', 'We deploy every Thursday.'], ['deploy', 'we deploy every thursday'], true],
+  [['Deploy', 'We deploy every Thursday.'], ['Deploy', 'We deploy every Tuesday.'], false],
+  [['شهریه', 'شهریهٔ ترم ۱۲,۵۰۰,۰۰۰ تومان است.'], ['شهریه', 'شهريه ترم 12500000 تومان است'], true],
+  [['شهریه', 'شهریهٔ ترم ۱۲,۵۰۰,۰۰۰ تومان است.'], ['شهریه', 'شهریهٔ ترم ۱۲,۵۰۰,۰۰۰ ریال است.'], false],
+  [['آبیاری', 'باغ بالا هفته‌ای دو بار آب می‌خواهد.'], ['آبیاری', 'باغ بالا هفته‌ای دو بار آب می‌خواهد.\nدر تیر سه بار.'], false],
+  [['', 'زعفران را سحر می‌چینیم'], ['', 'زعفران را سحر می‌چینیم.'], true],
+  [['', 'زعفران را سحر می‌چینیم'], ['', 'زعفران را سحر نمی‌چینیم'], false],
+  [['تلفن', 'شمارهٔ دفتر ۰۲۱-۸۸۰۰۱۲۳۴'], ['تلفن', 'شمارهٔ دفتر ۰۲۱-۸۸۰۰۱۲۴۳'], false],
+  [['ساعت کار', 'شنبه تا چهارشنبه ۹ تا ۱۷'], ['ساعت کار', 'شنبه تا چهارشنبه ۹ تا ۱۷ 🙂'], true],
+  [['تخفیف', 'به همکار ۱۰٪ تخفیف می‌دهیم'], ['تخفیف', 'به همکار ۱۰ درصد تخفیف می‌دهیم'], true],
+  [['نرخ', 'کرایه تا فرودگاه ۴.۵ دلار'], ['نرخ', 'کرایه تا فرودگاه ۴۵ دلار'], false],
+];
+
+/** closing a thought with an answer: her thoughts sent with the request, the item that came back, and which thought it answers ('' = none) */
+export const CLOSE_CASES: ReadonlyArray<{ thoughts: ReadonlyArray<readonly [string, string]>; item: readonly [string, string, string]; answers: string }> = [
+  { thoughts: [['open_decision', 'آرتین را مدرسهٔ دولتی بگذاریم یا غیرانتفاعی؟']], item: ['decision', 'مدرسهٔ آرتین', 'آرتین را مدرسهٔ دولتی می‌گذاریم.'], answers: 'آرتین را مدرسهٔ دولتی بگذاریم یا غیرانتفاعی؟' },
+  { thoughts: [['open_decision', 'آرتین را مدرسهٔ دولتی بگذاریم یا غیرانتفاعی؟']], item: ['fact', 'سرویس', 'سرویس مدرسه ماهی دو میلیون است.'], answers: '' },
+  { thoughts: [['open_decision', 'آرتین را مدرسهٔ دولتی بگذاریم یا غیرانتفاعی؟']], item: ['constraint', 'خواب', 'بعد از ده شب بیدار نماند.'], answers: '' },
+  { thoughts: [['open_decision', 'ماشین را بفروشم؟'], ['open_decision', 'با اسنپ کار کنم یا تپسی؟']], item: ['decision', 'اپ', 'فقط با تپسی کار می‌کنم.'], answers: 'با اسنپ کار کنم یا تپسی؟' },
+  { thoughts: [['open_decision', 'ماشین را بفروشم؟'], ['open_decision', 'با اسنپ کار کنم یا تپسی؟']], item: ['decision', 'فروش', 'ماشین را تا عید نمی‌فروشم.'], answers: 'ماشین را بفروشم؟' },
+  { thoughts: [['open_decision', 'ماشین را بفروشم؟'], ['open_decision', 'با اسنپ کار کنم یا تپسی؟']], item: ['fact', 'بنزین', 'ماهی ششصد هزار تومان بنزین می‌زنم.'], answers: '' },
+  { thoughts: [['idea', 'شاید برای زعفران بسته‌بندی کوچک بزنیم']], item: ['decision', 'بسته‌بندی', 'بسته‌بندی کوچک نیم‌گرمی برای زعفران می‌زنیم.'], answers: 'شاید برای زعفران بسته‌بندی کوچک بزنیم' },
+  { thoughts: [['idea', 'شاید برای زعفران بسته‌بندی کوچک بزنیم']], item: ['fact', 'برداشت', 'برداشت از نیمهٔ آبان شروع می‌شود.'], answers: '' },
+  { thoughts: [['idea', 'شاید برای زعفران بسته‌بندی کوچک بزنیم']], item: ['observation', 'کارگرها', 'کارگرها صبح زودتر خسته می‌شوند.'], answers: '' },
+  { thoughts: [['open_decision', 'آسانسور را نو کنیم یا تعمیر؟'], ['idea', 'از پشت‌بام اجاره بگیریم']], item: ['decision', 'آسانسور', 'آسانسور را امسال تعمیر می‌کنیم.'], answers: 'آسانسور را نو کنیم یا تعمیر؟' },
+  { thoughts: [['open_decision', 'آسانسور را نو کنیم یا تعمیر؟'], ['idea', 'از پشت‌بام اجاره بگیریم']], item: ['fact', 'شارژ', 'شارژ هر واحد سیصد هزار تومان است.'], answers: '' },
+  { thoughts: [['open_decision', 'use Postgres or stay on SQLite?']], item: ['decision', 'Database', 'We move to Postgres in January.'], answers: 'use Postgres or stay on SQLite?' },
+  { thoughts: [['open_decision', 'ماشین را بفروشم؟']], item: ['decision', 'باشگاه', 'پنجشنبه‌ها باشگاه می‌روم.'], answers: '' },
+  { thoughts: [['open_decision', 'use Postgres or stay on SQLite?']], item: ['fact', 'Team', 'Two people are on call.'], answers: '' },
+];
+
+/** «عدد متفاوت»: [text, unit, last number, the one before (or null), what is replaced when it speaks ('' = should stay quiet)] */
+export const NUMBER_CASES: ReadonlyArray<readonly [string, string, number, number | null, string]> = [
+  ['وزن پروانه ۱۴ کیلو است.', 'کیلو', 15, 14, '۱۴ کیلو'], ['وزن پروانه ۱۴ کیلو است.', 'کیلو', 14, 13, ''],
+  ['برای تولد فقط ۳ کیلو شیرینی بگیریم.', 'کیلو', 15, 14, ''],
+  ['بدهی به صندوق را ماهی ۲ میلیون تومان می‌دهم.', 'میلیون تومان', 48, 50, ''],
+  ['بدهی به صندوق ۵۰ میلیون تومان است.', 'میلیون تومان', 48, 50, '۵۰ میلیون تومان'], ['بدهی به صندوق پنجاه میلیون تومان است.', 'میلیون تومان', 48, 50, 'پنجاه میلیون تومان'],
+  ['تا آخر سال باید به ۲۰۰ مشترک برسیم.', 'مشترک', 130, 120, ''], ['الان ۱۲۰ مشترک داریم.', 'مشترک', 130, 120, '۱۲۰ مشترک'], ['الان ۱۲۰ مشترک داریم.', 'مشترک', 130, null, ''],
+  ['قند ناشتا کمتر از ۱۰۰ باشد.', '', 112, 118, ''], ['مصرف ماه ۸ لیتر بود، سقف ۱۰ لیتر.', 'لیتر', 9, 8, '۸ لیتر'],
+  ['نرخ تبدیل ۲٫۵٪ است.', 'درصد', 3, 2.5, '۲٫۵٪'], ['اگر زیر ۲٪ رفت تبلیغ را قطع کن.', 'درصد', 3, 2.5, ''],
+  ['عضو تازه ۲۰ درصد تخفیف می‌گیرد.', 'درصد', 3, 2.5, ''], ['Churn is 4% this month.', '%', 5, 4, '4%'],
 ];
