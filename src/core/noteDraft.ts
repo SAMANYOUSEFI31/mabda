@@ -24,8 +24,8 @@ export function observationOfNote(note: Pick<Note, 'id' | 'nodeId' | 'createdAt'
 }
 
 /** a thought: saving the form closes it, like every «به مبنا» (`source.thoughtId`) */
-export function observationOfThought(thought: Pick<Thought, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'text'>, now = new Date().toISOString()): ContextObject {
-  return draftOf(thought, thought.text, { kind: 'user', thoughtId: thought.id, quote: thought.text, at: now }, now);
+export function observationOfThought(thought: Pick<Thought, 'id' | 'nodeId' | 'createdAt' | 'workspaceId' | 'text' | 'facets'>, now = new Date().toISOString()): ContextObject {
+  return { ...draftOf(thought, thought.text, { kind: 'user', thoughtId: thought.id, quote: thought.text, at: now }, now), ...(thought.facets ? { facets: thought.facets } : {}) };
 }
 
 function draftOf(from: { nodeId: string; createdAt: string; workspaceId: string }, text: string, source: ObjectSource, now: string): ContextObject {

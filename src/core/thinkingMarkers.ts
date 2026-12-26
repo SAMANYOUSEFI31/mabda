@@ -46,6 +46,8 @@ export interface NoteThinkingItem extends ThinkingItem {
   status?: ThoughtStatus;
   sourceLineKey?: string;
   aboutObjectIds?: string[];
+  /** «برچسب»ها (decisions §۱۰۴) */
+  facets?: string[];
   aboutNodeIds?: string[];
   /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */
   workingSince?: string;
@@ -68,6 +70,7 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     ...(thought.aboutNodeIds ? { aboutNodeIds: thought.aboutNodeIds } : {}),
     ...(thought.workingSince ? { workingSince: thought.workingSince } : {}),
     ...(thought.reviewBy ? { reviewBy: thought.reviewBy } : {}),
+    ...(thought.facets?.length ? { facets: thought.facets } : {}),
   };
 }
 

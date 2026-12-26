@@ -106,7 +106,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** «افزودن» / «برداشتن»: one pair for every row (basis, «شامل شد», «چه نیامد و چرا») */
   const addItem = (id: string) => { setExcludeIds((x) => x.filter((e) => e !== id)); setExtraIdsRaw((x) => [...new Set([...x, id])]); };
   const dropItem = (id: string) => { setExtraIdsRaw((x) => x.filter((e) => e !== id)); setExcludeIds((x) => [...new Set([...x, id])]); };
-  /** a saved pack's «بُعد»: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
+  /** a saved pack's «برچسب»: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
   const [facets, setFacets] = useState<string[]>(initialFacets ?? []);
   /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
   const [thoughtIds, setThoughtIds] = useState(initialThoughtIds ?? []);
@@ -230,7 +230,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
 
   return (
     <Dialog activityKey="request"
-      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'مبنا جدا می‌آید؛ فکرهایی که انتخاب کنی با برچسب «تأییدنشده» می‌آیند.' : 'از مبنایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
+      open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'مبنا جدا می‌آید؛ فکرهایی که انتخاب کنی با نشان «تأییدنشده» می‌آیند.' : 'از مبنایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
       footer={
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>
@@ -300,7 +300,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           <section className="flex flex-col gap-stack-sm rounded-control border border-border-default bg-surface-sunken p-inset-md" aria-label="فکرهای باز انتخاب‌شده">
             <div className="flex flex-col gap-stack-xs">
               <h3 className="label text-text-default">فکرهای باز انتخاب‌شده ({formatNumber(thoughtIds.length)})</h3>
-              <p className="body-sm text-text-subtle">این فکرها با برچسب «تأییدنشده» می‌روند، نه به‌عنوان مبنا. فقط همین‌هایی که انتخاب کردی می‌روند.</p>
+              <p className="body-sm text-text-subtle">این فکرها با نشان «تأییدنشده» می‌روند، نه به‌عنوان مبنا. فقط همین‌هایی که انتخاب کردی می‌روند.</p>
             </div>
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
               <ul className="flex flex-col gap-stack-xs">{selectedThoughts.map((t) => (
@@ -318,7 +318,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           <ClosedSection title={initialThoughtIds?.length ? 'افزودن یا برداشتن فکر باز' : 'افزودن فکرهای باز (تأییدنشده)'} count={thoughtIds.length}>
             <fieldset className="flex flex-col gap-stack-xs" aria-describedby="ai-thoughts-hint">
               <legend className="sr-only">فکرهای باز</legend>
-              <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{!scopes.length ? 'فکرهای باز کل فضا.' : withChildren && hasKids ? 'فکرهای باز همین بخش‌ها و زیربخش‌هایشان.' : 'فکرهای باز همین بخش‌ها.'} جدا و با برچسب «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
+              <p id="ai-thoughts-hint" className="body-sm text-text-subtle">{!scopes.length ? 'فکرهای باز کل فضا.' : withChildren && hasKids ? 'فکرهای باز همین بخش‌ها و زیربخش‌هایشان.' : 'فکرهای باز همین بخش‌ها.'} جدا و با نشان «تأییدنشده» می‌روند؛ تا {formatNumber(12)} فکر.</p>
               <div className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control border border-border-default p-inset-sm">
                 {openThoughts.map((t) => (
                   <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= 12} onChange={(e) => toggleThought(t.id!, e.target.checked)}
@@ -357,11 +357,11 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
-        {/* a saved pack's «بُعد» came along: said, with the one way to drop it (never a hidden filter) */}
+        {/* a saved pack's «برچسب» came along: said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
-            <span>فقط بُعد: {facets.join('، ')}</span>
-            <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={() => { setFacets([]); setExtraIds([]); }}>همهٔ بُعدها</Button>
+            <span>فقط برچسب: {facets.join('، ')}</span>
+            <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={() => { setFacets([]); setExtraIds([]); }}>همهٔ برچسب‌ها</Button>
           </p>
         )}
 

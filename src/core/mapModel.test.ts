@@ -122,7 +122,7 @@ test('8000 objects: collapsed it is a handful of cards; one expanded node of 200
   assert.ok(m3 < 100 && seen.length < 200, `${seen.length} visible in ${m3}ms`);
 });
 
-test('groupBy: dependency = no boxes, columns from depends_on alone; facet = one swimlane per facet (first facet, «بدون بُعد» last); status = one lane per status; domain stays the default', () => {
+test('groupBy: dependency = no boxes, columns from depends_on alone; facet = one swimlane per facet (first facet, «بدون برچسب» last); status = one lane per status; domain stays the default', () => {
   const objs = [obj('a1', 'a', { facets: ['مخاطب سازمانی'] }), obj('a2', 'a', { facets: ['فصل پاییز', 'مخاطب سازمانی'] }), obj('b1', 'b'), obj('p', 'b', { status: 'Proposed', facets: ['مخاطب سازمانی'] })];
   const input = { ...base, objects: objs, deliverables: [] };
   const dom = buildMapModel(input);
@@ -134,12 +134,12 @@ test('groupBy: dependency = no boxes, columns from depends_on alone; facet = one
   assert.ok(!dep.vertices.some((x) => x.kind === 'node'), 'no node cards: every object is listed');
 
   const fac = buildMapModel(input, { groupBy: 'facet' });
-  assert.deepEqual(fac.groups.map((g) => g.label), ['مخاطب سازمانی', 'فصل پاییز', 'بدون بُعد'].sort((a, b) => (a === 'بدون بُعد' ? 1 : b === 'بدون بُعد' ? -1 : a.localeCompare(b))));
+  assert.deepEqual(fac.groups.map((g) => g.label), ['مخاطب سازمانی', 'فصل پاییز', 'بدون برچسب'].sort((a, b) => (a === 'بدون برچسب' ? 1 : b === 'بدون برچسب' ? -1 : a.localeCompare(b))));
   const lane = (label: string) => fac.groups.find((g) => g.label === label)!;
   const inside = (g: { x: number; y: number; w: number; h: number }, id: string) => { const x = v(fac, id); return x.x >= g.x && x.y >= g.y && x.x + x.w <= g.x + g.w && x.y + x.h <= g.y + g.h; };
   assert.ok(inside(lane('مخاطب سازمانی'), 'o:a1') && inside(lane('مخاطب سازمانی'), 'o:p'));
   assert.ok(inside(lane('فصل پاییز'), 'o:a2'), 'a2 sits in its FIRST facet');
-  assert.ok(inside(lane('بدون بُعد'), 'o:b1'));
+  assert.ok(inside(lane('بدون برچسب'), 'o:b1'));
   assert.equal(v(fac, 'o:a2').facet, 'فصل پاییز', 'the vertex carries its first facet for colouring');
 
   const st = buildMapModel(input, { groupBy: 'status' });

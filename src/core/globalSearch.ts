@@ -91,9 +91,9 @@ const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean
 export function buildSearchIndex(input: {
   nodes: TreeNode[];
   objects: ContextObject[];
-  deliverables?: Array<{ id: string; title: string; content: string }>;
+  deliverables?: Array<{ id: string; title: string; content: string; facets?: string[] }>;
   notes?: Array<Pick<Note, 'id' | 'nodeId' | 'content'>>;
-  thoughts?: Array<Pick<Thought, 'id' | 'nodeId' | 'text' | 'status' | 'kind'>>;
+  thoughts?: Array<Pick<Thought, 'id' | 'nodeId' | 'text' | 'status' | 'kind' | 'facets'>>;
   files?: Array<Pick<StoredFile, 'id' | 'name' | 'nodeId' | 'summary'>>;
   /** the app's unresolved contradictions (displayState.conflictPartners) */
   conflicts?: Contradiction[];
@@ -116,9 +116,9 @@ export function buildSearchIndex(input: {
   }
   for (const t of input.thoughts ?? []) {
     const title = clip(firstLine(t.text), 90);
-    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought' });
+    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought' });
   }
-  for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content}` });
+  for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}` });
   for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { subtitle: path(f.nodeId) } : {}) });
   for (const n of input.notes ?? []) {
     // a marked line («[ایده] …») is a thought and already comes as one: the note keeps only its other text, and a note that is only thoughts is not listed twice

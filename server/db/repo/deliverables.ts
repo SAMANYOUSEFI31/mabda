@@ -6,25 +6,47 @@
 import type { Repo } from './index.ts';
 import { RepoError, Scope, claimId } from './shared.ts';
 import type { GeneratedDeliverable } from '../../../src/types/index.ts';
+import type { PackRequest } from './packs.ts';
+import { LABELS_PER_ITEM, cleanLabel } from '../../../src/core/labels.ts';
+
+/** «بخش و برچسب» of an output: ids as they are (a section that is gone is left out when it is read), labels cleaned like everywhere */
+const cleanList = (v: unknown, clean: (x: string) => string, max: number): string[] | undefined =>
+  Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string').map(clean).filter(Boolean))].slice(0, max) : undefined;
 
 export const deliverablesMethods = {
+  /** `madeFrom` is always read from the request's record, so a copy that was ever stored with the output never counts */
+  withOrigins(this: Repo, s: Scope, dels: GeneratedDeliverable[]): GeneratedDeliverable[] {
+    const origin = new Map<string, NonNullable<GeneratedDeliverable['madeFrom']>>();
+    if (dels.some((d) => d.sourcePackId)) {
+      for (const r of this.db.prepare('SELECT id, request FROM context_packs WHERE workspace_id = ? AND user_id = ? AND request IS NOT NULL').all(s.workspaceId, s.userId) as Array<{ id: string; request: string }>) {
+        try {
+          const q = JSON.parse(r.request) as Partial<PackRequest> | null;
+          if (Array.isArray(q?.scopeNodeIds)) origin.set(r.id, { nodeIds: q.scopeNodeIds, ...(q.facets?.length ? { facets: q.facets } : {}) });
+        } catch { /* a record that cannot be read says nothing */ }
+      }
+    }
+    return dels.map(({ madeFrom: _stored, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return from ? { ...d, madeFrom: from } : d; });
+  },
+
   listDeliverables(this: Repo, s: Scope): GeneratedDeliverable[] {
-    return (this.db.prepare('SELECT data FROM deliverables WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data));
+    return this.withOrigins(s, (this.db.prepare('SELECT data FROM deliverables WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC, id').all(s.workspaceId, s.userId) as Array<{ data: string }>).map((r) => JSON.parse(r.data)));
   },
 
   getDeliverable(this: Repo, s: Scope, id: string): GeneratedDeliverable | undefined {
     const r = this.db.prepare('SELECT data FROM deliverables WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { data: string } | undefined;
-    return r ? JSON.parse(r.data) : undefined;
+    return r ? this.withOrigins(s, [JSON.parse(r.data)])[0] : undefined;
   },
 
   saveDeliverable(this: Repo, s: Scope, d: GeneratedDeliverable): GeneratedDeliverable {
     this.assertWorkspace(s);
     claimId(this.db, 'deliverables', d.id, s);
     const archivedAt = (this.getDeliverable(s, d.id) as GeneratedDeliverable | undefined)?.archivedAt;
-    const keep = { ...d, workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
+    const { madeFrom: _derived, nodeIds: n, facets: f, ...rest } = d;
+    const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
+    const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
     if (!archivedAt) delete keep.archivedAt;
     this.db.prepare('INSERT INTO deliverables (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data')
       .run(d.id, s.userId, s.workspaceId, JSON.stringify(keep), d.createdAt);
-    return d;
+    return this.withOrigins(s, [keep])[0];
   },
 };

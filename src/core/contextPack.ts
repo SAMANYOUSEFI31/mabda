@@ -78,9 +78,8 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  // a working assumption is a thought of «فکر» (decisions §۵۸) and has no dimensions: it comes by its section and its own switch,
-  // so a pack that picked dimensions still carries the assumptions of its sections when the switch is on
-  const facetOk = (o: ContextObject) => !facetSet.size || !!o.assumption || (o.facets ?? []).some((f) => facetSet.has(f));
+  // a pack that picked labels carries what has one of them: a working assumption too, now that a thought has labels (§۱۰۴)
+  const facetOk = (o: ContextObject) => !facetSet.size || (o.facets ?? []).some((f) => facetSet.has(f));
   const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   // the state the tree shows: a truth whose base changed is «قدیمی» (with the Needs Review switch), one marked and accepted is truth
   const stateOf = (o: ContextObject): string => stale(o) ? 'Needs Review' : o.status === 'Needs Review' ? 'Confirmed' : o.status;

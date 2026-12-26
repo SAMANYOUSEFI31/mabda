@@ -57,7 +57,7 @@ export function assumptionAsContext(t: Thought): ContextObject {
     status: !closed ? 'Confirmed' : t.resolvedObjectId ? 'Superseded' : 'Archived',
     ...(closed && t.resolvedObjectId ? { supersededById: t.resolvedObjectId } : {}),
     provenance: 'User Input', title: guessTitle(t.text), content: t.text, nodeId: t.nodeId, version: t.version ?? 1,
-    assumption: true, ...(t.reviewBy ? { reviewBy: t.reviewBy } : {}),
+    assumption: true, ...(t.reviewBy ? { reviewBy: t.reviewBy } : {}), ...(t.facets ? { facets: t.facets } : {}),
     source: { kind: 'user', thoughtId: t.id, at: t.workingSince ?? t.createdAt },
     createdAt: t.createdAt, updatedAt: t.updatedAt,
   };

@@ -10,7 +10,7 @@ import type { Lod } from '../../core/canvasLod';
 import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
 import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution, thinkingIcon, thinkingLabel } from '../../ui';
 
-/** «رنگ بر اساس بُعد»: a group is told by a quiet wash from the six space colours (color.md «رنگ فضا»), never by a status colour
+/** «رنگ بر اساس برچسب»: a group is told by a quiet wash from the six space colours (color.md «رنگ فضا»), never by a status colour
  *  (info / success / warning would say «proposed», «saved», «stale») nor by the neutral tint that already says «pending» or «sample».
  *  «خاکی» (6) is left out: its wash is too near that neutral. The facet's name is written on every tinted card, so the colour is
  *  never the only cue. In SPACE_COLOR_ORDER, the order that keeps neighbours apart for colour-blind eyes too */

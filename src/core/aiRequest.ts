@@ -128,7 +128,7 @@ export const EXCLUDE_REASON_FA: Record<ExcludeReason, string> = {
   removed: 'برداشتی',
   scope: 'از بخش‌های دیگر',
   child: 'در زیربخشی که انتخاب نشد',
-  facet: 'بُعدش انتخاب نشده',
+  facet: 'برچسبش انتخاب نشده',
   // not «قدیمی»: in the product that word is a truth that needs a look (Needs Review); this is a date that has passed
   expired: 'اعتبارش گذشته',
   overridden: 'در این بخش کنار گذاشته شده',
@@ -155,7 +155,7 @@ export interface AiRequestInput {
   scopeNodeIds?: string[];
   /** the sub-sections of the picked sections are read too (default: no) */
   withChildren?: boolean;
-  /** only knowledge with one of these dimensions (a saved pack's «بُعد»); red lines in force come whatever their dimension, the same
+  /** only knowledge with one of these dimensions (a saved pack's «برچسب»); red lines in force come whatever their dimension, the same
    *  rule as the saved pack itself (contextPack.ts), so starting a request from a pack reads what the pack reads */
   facets?: string[];
   /** tokens for the data blocks (always-included items may exceed it; `overBudget` says so) */
@@ -278,7 +278,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');
     else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
-    else if (facetSet.size && o.type !== 'Constraint' && !isAssumption(o) && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
+    else if (facetSet.size && o.type !== 'Constraint' && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
     else if (removed.has(o.id) && o.type !== 'Constraint' && !(isChoice(o.type) && reachOf(o) === 'global')) leave(o, 'removed');
     else candidates.push(o);

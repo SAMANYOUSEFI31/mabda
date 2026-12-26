@@ -33,7 +33,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
     sayWentToTruth(r.object);
   };
-  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string): Promise<boolean> => {
+  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]): Promise<boolean> => {
     if (!item.id) return false;
     // «دربارهٔ» after the fact (§۵۳ ۱۱): the durable link (thought_about), not the text, so the words she wrote stay hers
     let seen = (data?.thoughts ?? []).find((t) => t.id === item.id)?.updatedAt; // the thought as she saw it (409 if another tab changed it)
@@ -47,8 +47,8 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     const prevNodeId = item.nodeId;
     const aboutEdited = Boolean(about && (about.length !== had.size || about.some((t) => !had.has(`${t.kind}:${t.id}`))));
     const nodeChanged = Boolean(nodeId) && nodeId !== prevNodeId;
-    if (text !== item.text || nodeChanged) {
-      const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen, nodeChanged ? nodeId : undefined));
+    if (text !== item.text || nodeChanged || facets) {
+      const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen, nodeChanged ? nodeId : undefined, facets));
       if (!r) return false;
       seen = r.thought.updatedAt;
       patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
@@ -61,7 +61,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     if (nodeChanged && nodeId) {
       const id = item.id!;
       const dest = labelOf(nodes, nodeId, 'بخش دیگر');
-      const otherEdited = text !== item.text || kind !== item.kind || aboutEdited;
+      const otherEdited = text !== item.text || kind !== item.kind || aboutEdited || !!facets;
       toast.show({
         intent: 'success',
         message: otherEdited ? `فکر به‌روز شد و به «${dest}» رفت.` : `فکر به «${dest}» رفت.`,

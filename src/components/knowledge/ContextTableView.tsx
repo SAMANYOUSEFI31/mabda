@@ -125,15 +125,15 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
         />
         {facetNames.length > 0 && (
           <Select
-            label="بُعد"
+            label="برچسب"
             value={selectedFacet}
             onChange={(e) => setSelectedFacet(e.target.value)}
-            options={[{ value: 'all', label: 'همهٔ بُعدها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
+            options={[{ value: 'all', label: 'همهٔ برچسب‌ها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
           />
         )}
         </div>
       </Dialog>
-      {/* one row on a wide screen for however many filters there are (3, or 4 with «بُعد»; the section is the page's «بخش»), and on a narrow one no select left alone
+      {/* one row on a wide screen for however many filters there are (3, or 4 with «برچسب»; the section is the page's «بخش»), and on a narrow one no select left alone
           on its row: with an odd number of selects the last spans both columns */}
       <div className={`hidden md:grid grid-cols-2 gap-inline-md ${facetNames.length > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         <TextField
@@ -159,10 +159,10 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
         {facetNames.length > 0 && (
           <Select
             className="col-span-2 lg:col-span-1"
-            label="بُعد"
+            label="برچسب"
             value={selectedFacet}
             onChange={(e) => setSelectedFacet(e.target.value)}
-            options={[{ value: 'all', label: 'همهٔ بُعدها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
+            options={[{ value: 'all', label: 'همهٔ برچسب‌ها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
           />
         )}
       </div>

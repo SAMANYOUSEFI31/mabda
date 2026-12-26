@@ -4,7 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import type { Repo } from './index.ts';
-import { RepoError, Scope, newId, now, rowToThought } from './shared.ts';
+import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { assumptionNextLookDays } from '../../../src/core/assumptions.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
@@ -186,7 +186,7 @@ export const thoughtsMethods = {
     return n;
   },
 
-  reviseThought(this: Repo, s: Scope, id: string, text: string, opts?: { nodeId?: string }): { thought: Thought; revisions: ThoughtRevision[] } {
+  reviseThought(this: Repo, s: Scope, id: string, text: string, opts?: { nodeId?: string; facets?: unknown }): { thought: Thought; revisions: ThoughtRevision[] } {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (!text.trim()) throw new RepoError('invalid', 'متن فکر لازم است.');
@@ -232,6 +232,8 @@ export const thoughtsMethods = {
       // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
       const bump = textChanged ? 1 : 0;
       this.db.prepare('UPDATE thoughts SET text = ?, node_id = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, nextNodeId, at, bump, id, s.workspaceId, s.userId);
+      // her labels, only when the caller names them (an old client does not, and must not clear them)
+      if (Array.isArray(opts?.facets)) { const f = cleanFacets(opts.facets); this.db.prepare('UPDATE thoughts SET facets = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(f ? JSON.stringify(f) : null, id, s.workspaceId, s.userId); }
     })();
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
@@ -616,7 +618,7 @@ export const thoughtsMethods = {
       const title = (input.title?.trim() || guessTitle(cur.text)).slice(0, 200);
       const content = note ? `${cur.text}\n\nشاهد: ${note}` : cur.text;
       const object = this.createObject(s, {
-        type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: cur.nodeId,
+        type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: cur.nodeId, ...(cur.facets ? { facets: cur.facets } : {}),
         source: { kind: 'user', thoughtId: id, quote: cur.text, reason: 'از فرض آمد: بازبینی شد و درست بود', at },
       }, { actor: 'user', reason: note ? `بازبینی فرض: درست بود (شاهد: ${note.slice(0, 120)})` : 'بازبینی فرض: درست بود' }, { reviewedAssumption: true });
       this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = ?, working_since = COALESCE(working_since, ?), updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(object.id, at, at, id, s.workspaceId, s.userId);
