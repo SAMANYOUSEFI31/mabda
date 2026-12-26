@@ -1149,15 +1149,6 @@
   },
   "ease": {
     "$type": "cubicBezier",
-    "hand": {
-      "$description": "a hand or a pendulum: it starts and stops softly. Only living figures (figures.md)",
-      "$value": [
-        0.45,
-        0,
-        0.55,
-        1
-      ]
-    },
     "standard": {
       "$value": [
         0.2,
