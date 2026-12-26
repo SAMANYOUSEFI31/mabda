@@ -79,8 +79,8 @@ export function actAt(name: FigureName, t: number): { poses: Record<string, Pose
   const beats = ACTS[name], to = (b: Beat, from: Pose): Pose => { const k = 1 - smooth(done(b, t)); return { x: from.x * k, y: from.y * k, r: from.r * k }; };
   if (name === 'start') return { poses: { pen: to(beats[1], { x: 75, y: 0, r: 0 }) }, marks: [done(beats[0], t), smooth(done(beats[1], t))] };
   if (name === 'thinking') { const last = to(beats[1], { x: -18, y: -44, r: 13 }); return { poses: { mid: to(beats[0], { x: 24, y: -30, r: -14 }), last, pencil: along(last), first: REST }, marks: [] }; }
-  if (name === 'basis') return { poses: { compass: to(beats[1], { x: 0, y: 0, r: 75 }) }, marks: [done(beats[0], t)] };
-  return { poses: { square: { x: 0, y: -stepUp(done(beats[0], t)), r: 0 } }, marks: beats.slice(1).map((b, i) => (i % 2 ? smooth(done(b, t)) : done(b, t))) };
+  if (name === 'basis') return { poses: { compass: to(beats[0], { x: 0, y: 0, r: 75 }) }, marks: [] };
+  return { poses: { square: { x: 0, y: -stepUp(done(beats[0], t)), r: 0 } }, marks: beats.slice(1).map((b) => smooth(done(b, t))) };
 }
 /** the pencil lies on the last card and goes with it */
 const along = (p: Pose): Pose => { const [pencil, last] = DESK.thinking; const arm = turned(minus(pencil.about, last.about), p.r); return { x: last.about.x + arm.x + p.x - pencil.about.x, y: last.about.y + arm.y + p.y - pencil.about.y, r: p.r }; };
@@ -102,6 +102,8 @@ export function touched(bodies: Body[], poses: Record<string, Pose>, p: Point, m
 
 /** a press that moves less than this, in pixels, and is this short is a tap */
 const TAP = 5, TAP_MS = 400;
+/** how far from a thing, in pixels, it may still be taken. A finger that takes a thing does not scroll the page; `touch: -Infinity` gives the whole figure back to scrolling */
+const MISS = { mouse: 30, touch: 18 };
 /** how a thing slows once it is let go (the time its speed takes to fall to a third) */
 const SLOWS: Record<Way, number> = { free: 170, held: 90, turn: 620, slide: 230 };
 const SHEET = { x1: 60, y1: 16, x2: 212, y2: 214 };
@@ -276,7 +278,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
   const leave = () => { over = null; el.removeAttribute('data-over'); };
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || held) return;
-    const body = find(e, e.pointerType === 'mouse' ? 30 : 18); if (!body) return;
+    const body = find(e, e.pointerType === 'mouse' ? MISS.mouse : MISS.touch); if (!body) return;
     const p = at(e), q = poses[body.id], s = sway[body.id];
     for (const a of ['x', 'y', 'r'] as const) q[a] += s[a]; // caught just where it is, in the middle of whatever it was doing
     sway[body.id] = { ...REST, vx: 0, vy: 0, vr: 0 }; phase = 'still'; seen.add(); el.dataset.held = '';
@@ -302,7 +304,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
     }
   };
   /** a finger on the instrument moves it; anywhere else on the picture it scrolls the page */
-  const touch = (e: TouchEvent) => { if (e.touches.length === 1 && find(e.touches[0], 18)) e.preventDefault(); };
+  const touch = (e: TouchEvent) => { if (e.touches.length === 1 && find(e.touches[0], MISS.touch)) e.preventDefault(); };
 
   let watcher: IntersectionObserver | undefined;
   const open = () => { phase = 'act'; go(); };

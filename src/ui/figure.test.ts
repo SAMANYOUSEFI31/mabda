@@ -38,10 +38,11 @@ test('lapis means «مبنا»: it is on every basis point and on nothing else',
   assert.equal(rules.length, 1); assert.match(rules[0], /\.is-basis/);
 });
 
-test('one line, one source: in the outputs drawing every line has its basis point, and starts after it lands', () => {
-  const [, ...beats] = ACTS.outputs;
-  assert.equal(beats.length % 2, 0);
-  for (let i = 0; i < beats.length; i += 2) assert.ok(beats[i].at < beats[i + 1].at);
+test('one line, one source: in the outputs drawing every line starts from its own basis point', () => {
+  assert.equal(count(html('outputs'), 'is-basis'), ACTS.outputs.length - 1);
+});
+test('a point of the basis is there from the first frame and never leaves, also when a tap starts the work again', () => {
+  for (const name of names) assert.doesNotMatch(html(name), /is-basis"[^>]*data-mark/, name);
 });
 
 test('it says nothing of its own to a screen reader', () => {

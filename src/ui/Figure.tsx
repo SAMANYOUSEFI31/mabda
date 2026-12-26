@@ -28,9 +28,10 @@ export interface Beat { at: number; takes: number }
 export const ACTS: Record<FigureName, Beat[]> = {
   start: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 1.5 }],
   thinking: [{ at: 0.4, takes: 1.5 }, { at: 1.2, takes: 1.7 }],
-  basis: [{ at: 0.4, takes: 0.36 }, { at: 0.8, takes: 2 }],
-  // the straightedge stops three times; at each stop a point lands and its line is ruled along the edge
-  outputs: [{ at: 0.4, takes: 3 }, ...[0, 1, 2].flatMap((i) => [{ at: 0.85 + i * 1.05, takes: 0.36 }, { at: 1 + i * 1.05, takes: 0.6 }])],
+  // the points of the basis are there before anything is done and never leave: the work starts from them
+  basis: [{ at: 0.4, takes: 2 }],
+  // the straightedge stops three times; at each stop the line of one point is ruled along the edge
+  outputs: [{ at: 0.4, takes: 3 }, ...[0, 1, 2].map((i) => ({ at: 1 + i * 1.05, takes: 0.6 }))],
 };
 
 type Vars = Record<`--${string}`, number | string>;
@@ -121,7 +122,7 @@ function Basis() {
     <>
       <circle className="is-rule" r={ARC.radius} strokeDasharray="2 7" />
       <path className="is-ink" data-arc="" d={arcPath(0, 75)} />
-      <Dot x={0} y={0} r={9} state="brand" lands />
+      <Dot x={0} y={0} r={9} state="brand" />
       <g data-body="compass">
         <g transform={`rotate(${ARC.rest})`}>
           <path className="is-solid" d="M35-158H44V-144H35z" /><path className="is-fine" d="M37.25-157V-145M39.5-157V-145M41.75-157V-145" />
@@ -146,7 +147,7 @@ function Outputs() {
       <path className="is-ink" d="M206 36H156" />
       {[0, 1, 2].map((i) => (
         <g key={i}>
-          <Dot x={200} y={72 + i * 38} r={7} state="brand" lands />
+          <Dot x={200} y={72 + i * 38} r={7} state="brand" />
           <path className="is-line" data-mark="line" d={`M182 ${72 + i * 38}H${[92, 112, 100][i]}`} pathLength={1} />
         </g>
       ))}
