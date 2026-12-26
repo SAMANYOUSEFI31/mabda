@@ -12,7 +12,7 @@ test('nothing to do → no actions (the page says everything is in order)', () =
   assert.deepEqual(homeActions(base()), { top: [], rest: [], total: 0 });
 });
 
-test('at most three, one per kind, best first: a recent stale output › contradiction › needs a look', () => {
+test('at most three, one per kind, best first: contradiction › needs a look › an output left behind', () => {
   const r = homeActions(base({
     deliverables: [dl('a1', 'متن تبلیغ', 3), dl('a2', 'برنامهٔ محتوا', 5)],
     stale: [{ deliverableId: 'a1', reasons: [{ message: '«قیمت» از نسخهٔ ۲ به ۳ تغییر کرد.' }] }, { deliverableId: 'a2', reasons: [{ message: 'x' }] }],
@@ -21,8 +21,8 @@ test('at most three, one per kind, best first: a recent stale output › contrad
     proposedCount: 4, dueDecisions: 2,
   }));
   assert.equal(r.top.length, HOME_TOP);
-  assert.deepEqual(r.top.map((a) => a.kind), ['stale', 'contradiction', 'review']);
-  assert.equal(r.top[0].id, 'stale:a1');
+  assert.deepEqual(r.top.map((a) => a.kind), ['contradiction', 'review', 'stale']);
+  assert.equal(r.top[2].id, 'stale:a1');
   assert.ok(r.rest.some((a) => a.id === 'stale:a2'), 'a second stale output waits in «همه»');
   assert.equal(r.total, r.top.length + r.rest.length);
   assert.deepEqual(r.rest.map((a) => a.kind).sort(), ['due', 'proposals', 'stale']);
@@ -41,11 +41,11 @@ test('every action is one sentence and one button, in plain words (no ids, no ma
   assert.match(r.top.find((a) => a.kind === 'review')!.text, /«قیمت پایه»، «لحن»/);
 });
 
-test('an old stale output ranks below a contradiction; a recent one above it', () => {
+test('an output left behind ranks below a contradiction whenever it was made: the truth is settled before the text built on it', () => {
   const old = homeActions(base({ deliverables: [dl('a1', 'قدیمی', 90)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titles: ['الف', 'ب'] }] }));
   assert.deepEqual(old.top.map((a) => a.kind), ['contradiction', 'stale']);
   const fresh = homeActions(base({ deliverables: [dl('a1', 'تازه', 2)], stale: [{ deliverableId: 'a1', reasons: [] }], contradictions: [{ id: 'c', titles: ['الف', 'ب'] }] }));
-  assert.deepEqual(fresh.top.map((a) => a.kind), ['stale', 'contradiction']);
+  assert.deepEqual(fresh.top.map((a) => a.kind), ['contradiction', 'stale']);
 });
 
 test('deterministic and stable: same input, same order; an unknown output is skipped', () => {
@@ -73,14 +73,14 @@ test('§۷۶: an open question is a thought, never a row of «منتظر تو» 
 test('§۷۶: Home «منتظر تو» holds exactly the kinds of «فکر › منتظر تو»; the dated upkeep is its own section', () => {
   const r = homeSections(base({
     contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueAssumptions: 1,
-    expired: [{ id: 'x', title: 'الف' }], dueDecisions: 1, monitors: [{ objectId: 'w', title: 'وزن', cadence: 'week', never: false }], unlinked: [{ id: 'm', name: 'پس‌انداز' }],
+    expired: [{ id: 'x', title: 'الف' }], dueDecisions: 1, monitors: [{ objectId: 'w', title: 'وزن', cadence: 'week', never: false }], unlinked: [{ id: 'm', name: 'پس‌انداز' }], deliverables: [dl('a1', 'متن', 3)], stale: [{ deliverableId: 'a1', reasons: [] }],
   }), []);
   assert.deepEqual(new Set(r.waiting.map((a) => a.kind)), new Set(WAITING_KINDS));
   assert.deepEqual(new Set(r.upkeep.map((a) => a.kind)), new Set(UPKEEP_KINDS));
   assert.ok(WAITING_KINDS.every((k) => !UPKEEP_KINDS.includes(k)), 'one kind, one section');
 });
 
-test('home sections follow patterns.md §۸: waiting, then missing, then out of date; empty only when all three are', () => {
+test('home sections follow patterns.md §۸: waiting, then missing; empty only when both are', () => {
   assert.equal(homeSections(base(), []).empty, true);
   const r = homeSections(base({
     deliverables: [dl('a1', 'متن تبلیغ', 3)], stale: [{ deliverableId: 'a1', reasons: [{ message: 'x' }] }],
@@ -89,8 +89,7 @@ test('home sections follow patterns.md §۸: waiting, then missing, then out of 
     { key: 'price', label: 'قیمت', question: 'قیمت چقدر است؟', nodeId: 'n1', importance: 'required', status: 'missing' },
     { key: 'tone', label: 'لحن', question: 'لحن؟', nodeId: 'n1', importance: 'required', status: 'confirmed' },
   ]);
-  assert.deepEqual(r.waiting.map((a) => a.kind), ['contradiction', 'proposals']);
-  assert.deepEqual(r.stale.map((a) => a.id), ['stale:a1']);
+  assert.deepEqual(r.waiting.map((a) => a.kind), ['contradiction', 'stale', 'proposals'], 'an output left behind asks for an answer like the rest (§۱۰۹)');
   assert.deepEqual(r.missing.map((g) => g.key), ['price'], 'a gap already answered is not missing');
   assert.equal(r.empty, false);
 });
@@ -204,7 +203,7 @@ test('a single review keeps its own sentence; one marked by hand gives its reaso
 
 test('«منتظر تو» opens one group: the one she was sent to when it has items, else the first by consequence (§۸۳)', async () => {
   const { openGroupOf } = await import('./homeActions');
-  const z = { contradictions: 0, due: 0, drafts: 0, proposals: 0, reviews: 0 };
+  const z = { contradictions: 0, due: 0, drafts: 0, outputs: 0, proposals: 0, reviews: 0 };
   assert.equal(openGroupOf(z), undefined);
   assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }), undefined, 'nothing open until she picks (§۸۶)');
   assert.equal(openGroupOf({ ...z, proposals: 9, reviews: 4 }, 'proposals'), 'proposals');
@@ -213,8 +212,8 @@ test('«منتظر تو» opens one group: the one she was sent to when it has i
 
 test('the groups of «منتظر تو» follow the same consequence scores as the rest of Home (one order, §۸۳)', async () => {
   const { WAITING_GROUPS } = await import('./homeActions');
-  const kindOf = { contradictions: 'contradiction', reviews: 'review', proposals: 'proposals', drafts: 'drafts', due: 'due-assumptions' } as const;
-  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueAssumptions: 1 } as HomeInput);
+  const kindOf = { contradictions: 'contradiction', reviews: 'review', outputs: 'stale', proposals: 'proposals', drafts: 'drafts', due: 'due-assumptions' } as const;
+  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueAssumptions: 1, deliverables: [dl('a1', 'متن', 90)], stale: [{ deliverableId: 'a1', reasons: [] }] } as HomeInput);
   const all = [...r.top, ...r.rest];
   const score = (k: string) => all.find((a) => a.kind === k)!.score;
   const scores = WAITING_GROUPS.map((g) => score(kindOf[g]));

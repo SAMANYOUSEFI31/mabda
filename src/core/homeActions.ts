@@ -2,7 +2,7 @@
  * «الان چه کاری ارزش دارد؟» — the home page shows at most THREE things, each one sentence and one button; everything else waits
  * under «همه (N)». The ranking is a pure function of what the engines already computed (nothing new is detected here):
  *
- *   خروجی به‌روز نیست (اخیراً ساخته‌شده بالاتر) › تناقض › حقیقت قدیمی › پیشنهادهای منتظر › تغییر منتظر › اعتبار گذشته ›
+ *   تناقض › مورد قدیمی › خروجی به‌روز نیست › پیشنهادهای منتظر › تغییر منتظر › اعتبار گذشته ›
  *   مواردی که موعدشان رسیده › عددی که آهنگش رسیده
  *
  * One item per kind goes to the top (three different kinds beat three stale outputs); the rest are listed in «همه».
@@ -17,12 +17,12 @@ export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string 
 
 /**
  * ONE name, ONE set (decisions §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
- * `waitingOf` + contradictions + due assumptions), kind for kind, so the same words never promise two different lists. What keeps a
+ * `waitingOf` + contradictions + due assumptions + outputs behind the truth, §۱۰۹), kind for kind, so the same words never promise two different lists. What keeps a
  * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
  * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
  * margin («فکر باز»), as «فکر» lists it under «فکرهای باز», never in «منتظر تو».
  */
-export const WAITING_KINDS: readonly HomeActionKind[] = ['contradiction', 'review', 'proposals', 'drafts', 'due-assumptions'];
+export const WAITING_KINDS: readonly HomeActionKind[] = ['contradiction', 'review', 'stale', 'proposals', 'drafts', 'due-assumptions'];
 export const UPKEEP_KINDS: readonly HomeActionKind[] = ['expired', 'due', 'monitor', 'unlinked'];
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
@@ -53,20 +53,24 @@ export interface HomeInput {
 }
 
 export const HOME_TOP = 3;
-/** every list on Home opens with its first few, the rest one tap away IN PLACE (nothing hidden without its count): one rule for
- *  «نگه‌داری», «چه چیزی کم است» and each group of «منتظر تو» (decisions §۸۳) */
+/** a list Home shows unasked («نگه‌داری», «چه چیزی کم است») opens with its first few, the rest one tap away IN PLACE. A group of
+ *  «منتظر تو» is closed until she opens it, and then it is whole: she already asked for it (decisions §۱۰۹) */
 export const GROUP_FIRST = 3;
-/** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, proposal 62,
+/** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, output 75, proposal 62,
  *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
-export const WAITING_GROUPS = ['contradictions', 'reviews', 'proposals', 'drafts', 'due'] as const;
+export const WAITING_GROUPS = ['contradictions', 'reviews', 'outputs', 'proposals', 'drafts', 'due'] as const;
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
-export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها' };
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'تغییرها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها', outputs: 'خروجی‌هایی که به‌روز نیست' };
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
  *  is made from the items it stands over (waitingGroupWhy) */
-const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.' };
+const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.', outputs: 'مبنای پشتشان عوض شده.' };
+/** the outputs that are behind but wait for the answer about a «قدیمی» item: the same words on Home and in «خروجی‌ها», so their two numbers explain each other */
+export const OUTPUTS_BEHIND = (n: number, among = false) => `${fa(n)} ${among ? 'تا از آن‌ها' : 'خروجی دیگر'} منتظر جواب یک مورد قدیمی است.`;
 /** an item is «قدیمی» because something under it changed or because it was marked by hand; the line says only what is true of these (§۹۳) */
-export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>): string {
+export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<ReviewNeed, 'changedDependencies' | 'marked'>>, outputsBehind = 0): string {
+  // «خروجی‌ها» counts every one that is behind; Home asks about fewer when some wait for another answer, and says so (§۱۰۹)
+  if (group === 'outputs' && outputsBehind > 0) return `${WAITING_GROUP_WHY.outputs} ${OUTPUTS_BEHIND(outputsBehind)}`;
   if (group !== 'reviews') return WAITING_GROUP_WHY[group];
   const all = [...reviews];
   const changed = all.some((r) => r.changedDependencies.length > 0);
@@ -77,7 +81,6 @@ export function waitingGroupWhy(group: WaitingGroup, reviews: Iterable<Pick<Revi
 export function openGroupOf(counts: Record<WaitingGroup, number>, asked?: WaitingGroup): WaitingGroup | undefined {
   return asked && counts[asked] > 0 ? asked : undefined;
 }
-const RECENT_DAYS = 30;
 const q = (t: string) => `«${t}»`;
 const fa = (n: number) => formatNumber(n);
 
@@ -87,8 +90,7 @@ function allActions(input: HomeInput): HomeAction[] {
   for (const s of input.stale) {
     const d = titleOfAsset.get(s.deliverableId);
     if (!d) continue;
-    const recent = input.now.getTime() - new Date(d.createdAt).getTime() <= RECENT_DAYS * 86_400_000;
-    all.push({ id: `stale:${d.id}`, kind: 'stale', text: `خروجی ${q(d.title)} دیگر به‌روز نیست${s.reasons[0] ? `: ${s.reasons[0].message}` : '.'}`, button: 'باز کردن', target: { type: 'asset', id: d.id }, score: recent ? 95 : 70 });
+    all.push({ id: `stale:${d.id}`, kind: 'stale', text: `خروجی ${q(d.title)} دیگر به‌روز نیست${s.reasons[0] ? `: ${s.reasons[0].message}` : '.'}`, button: 'باز کردن', target: { type: 'asset', id: d.id }, score: 75 });
   }
   // two items often share a title («اجارهٔ ماهانه» written twice with different amounts): then the sentence names it once
   // three rents that differ are ONE row («۳ مورد «اجارهٔ ماهانه»»), not three rows of two
@@ -143,11 +145,11 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page, one section per place the thing lives (decisions §۷۶): «منتظر تو» (decided right there, §۸۳), «نگه‌داری»
- * (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps), «خروجی‌هایی که به‌روز نیستند». Each list is
+ * The home page, one section per place the thing lives (decisions §۷۶): «منتظر تو» (decided right there, §۸۳, the outputs behind the truth
+ * included, §۱۰۹), «نگه‌داری» (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps). Each list is
  * ranked best first; a section with nothing in it is not shown.
  */
-export interface HomeSections { waiting: HomeAction[]; upkeep: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; stale: HomeAction[]; empty: boolean }
+export interface HomeSections { waiting: HomeAction[]; upkeep: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; empty: boolean }
 
 /** what Home says when every section is empty. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
  *  is up to date» or «nothing disagrees» (a conflict in other words is not read, engines.md), and not that no thought is open (a
@@ -158,9 +160,8 @@ export function homeSections(input: HomeInput, gaps: Array<Pick<GapItem, 'key' |
   const all = allActions(input);
   const waiting = all.filter((a) => WAITING_KINDS.includes(a.kind));
   const upkeep = all.filter((a) => UPKEEP_KINDS.includes(a.kind));
-  const stale = all.filter((a) => a.kind === 'stale');
   const missing = gaps.filter((g) => g.status !== 'confirmed').map(({ key, label, question, nodeId, importance, status }) => ({ key, label, question, nodeId, importance, status }));
-  return { waiting, upkeep, missing, stale, empty: waiting.length + upkeep.length + missing.length + stale.length === 0 };
+  return { waiting, upkeep, missing, empty: waiting.length + upkeep.length + missing.length === 0 };
 }
 
 /**

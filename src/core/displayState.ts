@@ -46,6 +46,20 @@ export function displayState(o: Pick<ContextObject, 'id' | 'status'> & { validUn
   return 'truth';
 }
 
+/** an item its own tab points at («N مورد یک نگاه می‌خواهد», decisions §۱۰۹): anything but a settled truth in its place. What was replaced or
+ *  archived is history, not work; one whose date passed is «گذشته» by itself, so she decides what becomes of it */
+export function needsLook(o: Pick<ContextObject, 'status'> & { draft?: unknown }, state: DisplayState): boolean {
+  if (o.status === 'Superseded' || o.status === 'Archived') return false;
+  return state !== 'truth' || !!o.draft;
+}
+/** what «N مورد یک نگاه می‌خواهد» is made of, in the words the items themselves wear: the look a «قدیمی» wants is not the look a
+ *  suggestion wants, and one number alone said neither. Heaviest first, as the groups of Home's «منتظر تو» */
+export function lookParts(items: { state: DisplayState }[]): string {
+  const word = (s: DisplayState) => (s === 'truth' ? 'تغییر منتظر' : DISPLAY_LABEL[s]);
+  const order: DisplayState[] = ['conflict', 'truth', 'proposed', 'stale', 'past'];
+  return order.map((s) => [s, items.filter((i) => i.state === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => `${formatNumber(n)} ${word(s)}`).join('، ');
+}
+
 /** «قدیمی» lists without the items that are «تناقض» now: one item is in ONE state (the one its nuqta shows, `displayState`), so it
  *  waits once — under its contradiction, which is decided first — and comes back as «قدیمی» only when that is settled. The margin
  *  «در این فضا» already counted it that way; Home's «منتظر تو» and «فکر › قدیمی‌ها» counted it twice. */

@@ -19,8 +19,6 @@ export interface FeatureState {
 }
 
 export interface VisibleFeatures {
-  /** a dependency exists, so an order of decisions exists */
-  waitingDecisions: boolean;
   contradictions: boolean;
   /** a metric is defined: its card and «انتظار در برابر نتیجه» */
   metrics: boolean;
@@ -31,7 +29,6 @@ export interface VisibleFeatures {
 
 export function visibleFeatures(s: FeatureState): VisibleFeatures {
   return {
-    waitingDecisions: s.relationships.some((r) => r.type === 'depends_on'),
     contradictions: s.contradictions > 0,
     metrics: s.metrics > 0,
     packs: s.savedPacks > 0 || s.confirmed > 0,

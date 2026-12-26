@@ -180,6 +180,11 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       const next = containsAny(previous.content, needles) ? rest : { ...rest, previous: { ...previous, usedContext: previous.usedContext.filter((x) => x.id !== id) } };
       repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(next), d.id, w, u);
     }
+    // «هنوز درست است» names the changes it was said about by their ids: an erased one's goes too (an id is still a trace)
+    for (const d of repo.listDeliverables(s)) {
+      if (!d.stillRight?.some((k) => k.ids.includes(id))) continue;
+      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, stillRight: d.stillRight.filter((k) => !k.ids.includes(id)) }), d.id, w, u);
+    }
     // thoughts that were only ABOUT this knowledge, or became it, are not erased: the pointer goes and they say «منبع حذف‌شده»
     repo.db.prepare("DELETE FROM thought_about WHERE workspace_id = ? AND user_id = ? AND target_kind = 'object' AND target_id = ?").run(w, u, id);
     repo.db.prepare('UPDATE thoughts SET resolved_object_id = NULL, resolved_removed = 1 WHERE workspace_id = ? AND user_id = ? AND resolved_object_id = ?').run(w, u, id);

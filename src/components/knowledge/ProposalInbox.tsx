@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { ProposalSteps } from '../../core/decisionOrder';
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
@@ -34,6 +35,8 @@ interface Props {
   keepOrder?: boolean;
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
   hints?: Record<string, string>;
+  /** the order they can be decided in (decisionOrder.proposalSteps, §۱۰۹): the head of a step before its first card, and «همزمان» before a unit's first */
+  steps?: Pick<ProposalSteps, 'heads' | 'together'>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions §۳۸) */
   nested?: boolean;
   /** inside a group that already names it with its full count and its line (Home's «منتظر تو», §۸۳): no head of its own */
@@ -53,7 +56,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, nested, bare, context, conflicts, relationships, together, onTogether }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, steps, nested, bare, context, conflicts, relationships, together, onTogether }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -107,7 +110,10 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       </>}
       <ul className="flex flex-col gap-stack-md">
         {rows.map(({ item: o, key, leaving }) => (
-          <li key={key} ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">
+          <React.Fragment key={key}>
+          {steps?.heads[o.id] && <li className="label pt-stack-xs text-text-default" data-testid="decision-stage">{steps.heads[o.id]}</li>}
+          {steps?.together[o.id] && <li className="body-sm text-text-subtle" data-testid="concurrent-unit">تصمیم همزمان: {formatNumber(steps.together[o.id])} موردِ بعدی به هم تکیه دارند و با هم تأیید می‌شوند.</li>}
+          <li ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">
             <Nuqta state={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge__nuqta" />
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
               <div className="flex flex-col gap-stack-xs">
@@ -205,6 +211,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
               <TextField label={`دلیل برای «${o.title}»`} hint="در تاریخچهٔ تغییرها ثبت می‌شود، نه در متن." value={reasons[o.id] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [o.id]: e.target.value }))} />
             )}
           </li>
+          </React.Fragment>
         ))}
       </ul>
     </section>

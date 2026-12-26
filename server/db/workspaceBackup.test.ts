@@ -134,3 +134,16 @@ test('the text an output had before its latest answer is in the backup, and come
   assert.equal(p.content, 'متن پیش از جواب تازه');
   assert.ok(repo.listObjects(rs).some((x) => x.id === p.usedContext[0].id));
 });
+
+test('«هنوز درست است» on an output is in the backup, about the restored items (§۱۰۹)', () => {
+  const { repo, s } = rich();
+  const o = repo.listObjects(s)[0];
+  const d = repo.listDeliverables(s)[0];
+  repo.saveDeliverable(s, { ...d, stillRight: [{ ids: [o.id], state: 'version_changed@9@@' }, { bad: true } as never] });
+  assert.equal(repo.getDeliverable(s, d.id)?.stillRight?.length, 1, 'only a well-formed answer is stored');
+  const w = restoreWorkspace(repo, 'person_d_0005', JSON.parse(JSON.stringify(exportWorkspace(repo, s, NOW))), NOW);
+  const rs = { userId: 'person_d_0005', workspaceId: w.id };
+  const k = repo.listDeliverables(rs).find((x) => x.stillRight)!.stillRight![0];
+  assert.ok(repo.listObjects(rs).some((x) => x.id === k.ids[0]));
+  assert.equal(k.state, 'version_changed@9@@');
+});

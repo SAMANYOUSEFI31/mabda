@@ -54,7 +54,7 @@ export function openThoughts(input: { thoughts?: NoteThinkingItem[]; notes: Pick
 
 /** `reviews`: THE «قدیمی» (decisionGraph.needsReview: a changed dependency or a stored «Needs Review»). Without it (old callers, the
  *  pure tests) the stored status alone is read; the app always passes it, so «فکر» lists what Home, the margin and the tree count */
-type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean } };
+type SpaceInput = { objects: ContextObject[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; thoughts?: NoteThinkingItem[]; nodes: TreeNode[]; relationships?: ContextRelationship[]; contradictions?: Contradiction[]; now?: Date | string | number; reviews?: { has: (id: string) => boolean }; /** outputs that ask to be looked at (impactEngine.askedOutputs): an output belongs to no one section, so they count only in the whole space */ outputs?: number };
 
 const needsLook = (o: ContextObject, reviews?: { has: (id: string) => boolean }) => (reviews ? reviews.has(o.id) && (o.status === 'Confirmed' || o.status === 'Needs Review') : o.status === 'Needs Review');
 const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => boolean }): WaitingItem[] => [
@@ -62,7 +62,8 @@ const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => bo
   ...objects.filter((o) => live(o) && needsLook(o, reviews)).map((o) => ({ type: 'review' as const, object: o })),
   ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
 ];
-const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today; };
+/** a working assumption whose review date has come: asked on Home, and marked in «فکر» where it lives */
+export const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today; };
 
 /**
  * THE counts of the thinking space in a section (its whole sub-tree; no section = the whole space), whatever kind is picked: what
@@ -84,7 +85,7 @@ export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean
     const inNode = (id: string) => !ids || ids.has(id);
     const scoped = thoughtsAll.filter((t) => !ids || thoughtInScope(t, ids, objects, nodes));
     return {
-      waiting: waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length,
+      waiting: (nodeId ? 0 : input.outputs ?? 0) + waitingAll.filter((w) => inNode(w.object.nodeId)).length + groups.filter((g) => g.members.some((o) => inNode(o.nodeId))).length + scoped.filter(isDue).length,
       idea: scoped.filter((t) => t.kind === 'idea').length,
       question: scoped.filter((t) => t.kind === 'question').length,
       assumption: scoped.filter((t) => t.kind === 'assumption').length,

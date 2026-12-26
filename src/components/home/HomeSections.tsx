@@ -40,19 +40,14 @@ interface Props {
   /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and they live in «حقیقت», not in «فکر» */
   notes?: { count: number; onOpen: () => void };
   /** under `HOME_CLEAR`: the latest changes, one line each */
-  recent: Array<{ id: string; text: string; at: string }>;
-  allOpen: boolean;
-  onToggleAll: () => void;
-  /** what the disclosure opens: drawn directly under it, in the same column (proximity: what opens sits where it was asked for) */
-  more?: React.ReactNode;
-  /** calm news (not a task, so not in the to-do): between the to-do and the disclosure */
+  recent: Array<{ id: string; objectId: string; text: string; at: string }>;
+  /** a line of the latest thoughts or changes opens that very item */
+  onOpenThought: (id: string) => void;
+  onOpenChanged: (objectId: string) => void;
+  /** «همهٔ تغییرها»: the list «آخرین تغییرها» begins (ChangesDialog) */
+  onAllChanges?: () => void;
+  /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
-  /** whether the disclosure holds anything no other place shows; without it the toggle is not drawn (it opened an empty box) */
-  hasMore?: boolean;
-  /** the disclosure holds only the decisions that keep changing (no order to show), and is named for that: a disclosure says what it holds, never «جزئیات بیشتر» (a drawer's name) */
-  onlyFlips?: boolean;
-  /** «مقایسهٔ حقیقت», under «آخرین تغییرها» (the list it continues) */
-  onCompare?: () => void;
   /** what the gaps are measured against (the space's template list): the ⓘ names it, never «your outputs», which she may not have */
   gapsFor?: string;
 }
@@ -120,8 +115,8 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
-/** «خانه» (patterns.md §۸): what waits for her, what is missing, what is out of date; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, notes, recent, allOpen, onToggleAll, more, notice, hasMore = true, onlyFlips = false, onCompare, gapsFor }) => {
+/** «خانه» (patterns.md §۸): what waits for her, its upkeep and what is missing; in the margin, the latest thoughts and one number. */
+export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice, gapsFor }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -140,7 +135,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       {!firstThoughts && thoughts.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین فکرها</p>
-          {thoughts.map((t) => <MarginNote key={t.id} lead={dot('thought')}><span className="line-clamp-2">{previewLine(t.text)}</span></MarginNote>)}
+          {thoughts.map((t) => <MarginNote key={t.id} lead={dot('thought')} onOpen={() => onOpenThought(t.id)}><span className="line-clamp-2">{previewLine(t.text)}</span></MarginNote>)}
           {/* a text button in the flow lines its words up with the text above it, not with its own padding (§۴۰) */}
           <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onOpenThinking}>همهٔ فکرها</Button></div>
         </div>
@@ -148,8 +143,8 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       {!sections.empty && recent.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرها</p>
-          {recent.map((c) => <MarginNote key={c.id} icon="History"><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
-          {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ مبنا</Button></div>}
+          {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
+          {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرها</Button></div>}
         </div>
       )}
     </div>
@@ -159,9 +154,8 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const first = truthCount > 0 ? null : firstThoughts ? (
     <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
       <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(openThoughtCount)} فکر باز داری؛ هنوز هیچ‌کدام به مبنا نرفته است.`}</h2>
-      {/* her words, not doors: the one way to them is the button below, so a row does not repeat it */}
       <ul className="flex flex-col divide-y divide-border-subtle" aria-label="آخرین فکرها">
-        {thoughts.map((t) => <li key={t.id} className="body flex items-start gap-inline-sm py-stack-sm"><span className="mb-lead text-icon-subtle">{dot('thought')}</span><span className="line-clamp-2 min-w-space-0 text-text-default">{previewLine(t.text)}</span></li>)}
+        {thoughts.map((t) => <li key={t.id} className="py-stack-sm"><button type="button" className="mb-textrow body flex w-full items-start gap-inline-sm text-start" onClick={() => onOpenThought(t.id)}><span className="mb-lead text-icon-subtle">{dot('thought')}</span><span className="mb-textrow__say line-clamp-2 min-w-space-0 text-text-default">{previewLine(t.text)}</span></button></li>)}
       </ul>
       <p className="body text-text-subtle">هر فکری که مطمئن شدی، در «فکر» با «به مبنا» به آن‌جا ببر.</p>
       <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={onOpenThinking}>رفتن به فکرها</Button></div>
@@ -182,14 +176,10 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
     )} />
   );
-  // one rule at every width: a disclosure is the head of what it opens (WAI-ARIA disclosure; proximity). the disclosure sits
-  // directly above the details, after BOTH columns, so what it opens always starts right under it. It had closed the reading
-  // column on a wide frame: with a taller margin beside it, the details opened far below the button (round 4, the user)
-  const toggle = <div data-testid="home-details-toggle"><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={allOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={allOpen} aria-controls="home-all" onClick={onToggleAll}>{onlyFlips ? 'تصمیم‌های پرتغییر' : 'ترتیب تصمیم‌ها'}</Button></div>;
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
     {/* narrow, with nothing but gaps: the column would be an empty box over the margin */}
-    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length + sections.upkeep.length + sections.stale.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
+    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length + sections.upkeep.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
           {sections.empty && !first ? (
@@ -200,13 +190,15 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                   <p className="body-sm text-text-subtle">آخرین تغییرها:</p>
                   <ul className="flex flex-col divide-y divide-border-subtle">
                     {recent.map((c) => (
-                      <li key={c.id} className="flex items-baseline justify-between gap-inline-md py-stack-xs">
-                        <span className="body min-w-space-0 text-text-default">{markdownPlain(c.text)}</span>
-                        <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
+                      <li key={c.id}>
+                        <button type="button" className="mb-textrow flex w-full items-baseline justify-between gap-inline-md py-stack-xs text-start" onClick={() => onOpenChanged(c.objectId)}>
+                          <span className="mb-textrow__say body min-w-space-0 text-text-default">{markdownPlain(c.text)}</span>
+                          <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
+                        </button>
                       </li>
                     ))}
                   </ul>
-                  {onCompare && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onCompare}>مقایسهٔ مبنا</Button></div>}
+                  {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرها</Button></div>}
                 </>
               )}
             </section>
@@ -218,11 +210,6 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                 <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
               )} />
               {first}
-              {/* outputs are not knowledge: «قدیمی» and its nuqta are a TRUTH's state (iconography.md: a nuqta says only that), so this list
-                  uses the outputs' own words («به‌روز نیست», as «خروجی‌ها» says it) and the outputs' icon */}
-              <Section id="home-stale" title="خروجی‌هایی که به‌روز نیستند" info="خروجی‌هایی که مبنای پشتشان بعداً عوض شده؛ بازش کن، ببین چه عوض شده و دوباره بساز یا همان را نگه دار." items={sections.stale} render={(a) => (
-                <Row key={a.id} lead={<Icon name="Package" size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
-              )} />
               {beside && missing}
             </>
           )}
@@ -230,13 +217,8 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
         </div>
       </MarginItem>
     </MarginList>}
-    {/* narrow: the margin comes BEFORE the toggle, so the disclosure is the last thing on the page and what it opens starts right
-        under it and runs to the end. #95 had put the margin after the details: opening them pushed «آخرین فکرها» a screen down,
-        under content she had not asked for (decisions §۵۳ ۳; guarded by scripts/scenario-guards.mjs) */}
     {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
     {!beside && missing}
-    {hasMore && toggle}
-    {hasMore && more}
     </div>
   );
 };

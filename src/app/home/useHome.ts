@@ -11,7 +11,6 @@ import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptio
 import type { ExpectationVerdict } from '../../types';
 import type { HomeAction } from '../../core/homeActions';
 import { contradictionGroups } from '../../core/contradictionGroups';
-import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { dataApi } from '../../services/dataApi';
 import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
 import { setPendingMonitorLink } from '../../components/metrics/Monitor';
@@ -29,7 +28,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, openWaiting, patch, revealWhenThere, reviewNeeds, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, stale, thinking, toast, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, openWaiting, patch, revealWhenThere, openReviews, openStale, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, thinking, toast, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -43,11 +42,11 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   });
   const homeInput = useMemo(() => ({
     now: new Date(),
-    stale: stale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
+    stale: openStale.map((x) => ({ deliverableId: x.deliverableId, reasons: x.reasons })),
     deliverables: (data?.deliverables ?? []).map((d) => ({ id: d.id, title: d.title, createdAt: d.createdAt })),
     contradictions: contradictionGroups(contradictions).map((g) => ({ id: g.id, titles: g.members.map((o) => o.title) })),
     // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
-    reviews: [...reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)).entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
+    reviews: [...openReviews.entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
     // every truth whose «معتبر تا» has passed, whatever mark it carried: one stored «Needs Review» is «گذشته» too (displayState) and
     // `needsReview` skips it, so read as Confirmed only it vanished from Home with no word
@@ -59,7 +58,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: unlinkedMetrics(data?.metrics ?? []).map((m) => ({ id: m.id, name: m.name })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [stale, data?.deliverables, contradictions.length, reviewNeeds, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
+  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
   // patterns.md §۸: «منتظر تو» › «چه چیزی کم است» › «قدیمی‌شده‌ها»
   const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);

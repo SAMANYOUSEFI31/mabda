@@ -41,7 +41,7 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   db.prepare('INSERT INTO context_judgments (object_id, version, kind, user_id, workspace_id, ambiguous, reason, created_at) VALUES (?,?,?,?,?,?,?,?)').run(o.id, 2, 'ambiguity', U, 'w1', 1, `مبهم: ${SECRET}`, 't');
   db.prepare('INSERT INTO contradiction_judgments (user_id, workspace_id, pair_key, a_id, a_version, b_id, b_version, conflict, reason, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)').run(U, 'w1', 'k', o.id, 2, other.id, 1, 1, `تناقض ${SECRET}`, 't');
   repo.savePack(s, { title: 'بستهٔ ثبت‌شده', refs: [{ id: o.id, version: 2 }, { id: other.id, version: 1 }], tokens: 10 });
-  const used = del('d_used', 'خروجی ساخته‌شده', 'متن خودش، بدون آن کلمات', [[o.id, 2]]);
+  const used = { ...del('d_used', 'خروجی ساخته‌شده', 'متن خودش، بدون آن کلمات', [[o.id, 2]]), stillRight: [{ ids: [o.id], state: 'version_changed@2@@' }, { ids: [other.id], state: 'version_changed@3@@' }] };
   const copy = del('d_copy', 'خروجی که نقل کرده', `نقل: ${SECRET}`);
   repo.saveDeliverable(s, used); repo.saveDeliverable(s, copy);
   // the text an output had before (§۱۰۴): one that says the erased words, one that only rested on it
@@ -81,6 +81,7 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   assert.equal(repo.getDeliverable(s, 'd_used')?.content, 'متن خودش، بدون آن کلمات', 'an output built from it keeps its own text (its name is simply gone)');
   assert.ok(!JSON.stringify(repo.getDeliverable(s, 'd_used')).includes(o.id), 'not even its id is left in the output');
   assert.equal((repo.getDeliverable(s, 'd_used') as { removedSources?: number }).removedSources, 1, 'the card says «۱ منبع حذف‌شده»');
+  assert.deepEqual(repo.getDeliverable(s, 'd_used')?.stillRight?.map((k) => k.ids), [[other.id]], '«هنوز درست است» about another item stays');
   assert.equal(repo.getDeliverable(s, 'd_prev')?.previous, undefined, 'an earlier text that said it is gone');
   assert.deepEqual(repo.getDeliverable(s, 'd_prevref')?.previous, { content: 'متن قبلی بی‌خطر', usedContext: [], createdAt: 't' }, 'one that only rested on it stays, without the pointer');
   assert.ok(repo.getObject(s, other.id), 'nothing else was touched');

@@ -1,0 +1,58 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ContextChange, ContextObject } from '../../types';
+import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
+import { tehranDay } from '../../core/tehranDate';
+import { Button, Dialog, ListItem, formatJalaliDate, formatNumber } from '../../ui';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  changes: ContextChange[];
+  objects: ContextObject[];
+  onOpenObject: (o: ContextObject) => void;
+  /** the net difference between two moments, another question than «what happened»: one step away from here */
+  onCompare?: () => void;
+}
+const PAGE = 40;
+
+/**
+ * «همهٔ تغییرها» (decisions §۱۰۹): the list Home's «آخرین تغییرها» is the first lines of, newest first, by day; each line opens its item,
+ * where the before and after of every step are. «مقایسهٔ مبنا» answers another question (what the truth said then against now: ten edits
+ * of one text are one difference, an edit taken back is none), so it is offered here by its own name, not in place of this list.
+ */
+export const ChangesDialog: React.FC<Props> = ({ open, onClose, changes, objects, onOpenObject, onCompare }) => {
+  const [shown, setShown] = useState(PAGE);
+  useEffect(() => { if (open) setShown(PAGE); }, [open]);
+  const rows = useMemo(() => {
+    const byId = new Map(objects.map((o) => [o.id, o]));
+    return changes.flatMap((c) => { const o = byId.get(c.objectId); return o ? [{ c, o }] : []; }).sort((a, b) => b.c.at.localeCompare(a.c.at));
+  }, [changes, objects]);
+  const days = useMemo(() => {
+    const out: Array<{ day: string; rows: typeof rows }> = [];
+    for (const r of rows.slice(0, shown)) { const day = tehranDay(r.c.at); const last = out[out.length - 1]; if (last?.day === day) last.rows.push(r); else out.push({ day, rows: [r] }); }
+    return out;
+  }, [rows, shown]);
+  return (
+    <Dialog open={open} onClose={onClose} side size="md" activityKey="changes" title="همهٔ تغییرها"
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>{onCompare && <Button variant="secondary" iconStart="GitCompareArrows" onClick={onCompare}>مقایسهٔ مبنا</Button>}</>}>
+      <div className="flex flex-col gap-stack-lg" data-testid="all-changes">
+        {days.map((d) => (
+          <section key={d.day} className="flex flex-col gap-stack-xs" aria-labelledby={`changes-${d.day}`}>
+            <h3 id={`changes-${d.day}`} className="label text-text-subtle">{formatJalaliDate(d.day)}</h3>
+            <ul className="flex flex-col">
+              {d.rows.map(({ c, o }) => (
+                <ListItem key={c.id} title={o.title} description={[CHANGE_KIND_FA[c.kind], c.actor === 'user' ? '' : ACTOR_FA[c.actor], c.reason?.trim()].filter(Boolean).join('، ')} chevron onClick={() => { onClose(); onOpenObject(o); }} />
+              ))}
+            </ul>
+          </section>
+        ))}
+        {rows.length > shown && <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd="ChevronDown" onClick={() => setShown((n) => n + PAGE)}>{`قدیمی‌ترها (${formatNumber(rows.length - shown)})`}</Button></div>}
+      </div>
+    </Dialog>
+  );
+};

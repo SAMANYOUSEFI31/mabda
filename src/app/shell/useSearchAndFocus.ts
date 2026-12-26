@@ -10,7 +10,9 @@ import { buildInheritNotices } from '../../core/inheritNotice';
 import { buildSearchIndex } from '../../core/globalSearch';
 import { unresolvedContradictions } from '../../core/contradictionCandidates';
 import { withAssumptions } from '../../core/assumptions';
-import { flipFlops, needsReview, planDecisions, waitingDecisions } from '../../core/decisionGraph';
+import { askedReviews, flipFlops, needsReview, planDecisions, waitingDecisions } from '../../core/decisionGraph';
+import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
+import { askedOutputs } from '../../core/impactEngine';
 import { orderWaitingByStructure } from '../../core/decisionOrder';
 import { pathTo } from '../../core/nodeFocus';
 import { subtreeIds } from '../../core/nodeTree';
@@ -20,11 +22,10 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
 
 export function useSearchAndFocus(p: AppCoreScope) {
-  const { activeTab, data, linkedSpace, nodes, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
+  const { activeTab, data, linkedSpace, nodes, openThinkingSpace, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
-  const [homeAllOpen, setHomeAllOpen] = useState(false);
   const [canvasReveal, setCanvasReveal] = useState<{ id: string; n: number } | null>(null);
   const [savedPackCount, setSavedPackCount] = useState(0);
   const [focusAsset, setFocusAsset] = useState<{ id: string; n: number } | null>(null);
@@ -33,6 +34,11 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const contradictions = useMemo(() => unresolvedContradictions(withAssumptions(workspaceContexts, data?.thoughts), data?.pairJudgments ?? [], { nodes, relationships: data?.relationships ?? [] }), [workspaceContexts, data?.thoughts, data?.pairJudgments, nodes, data?.relationships]);
   // THE «قدیمی» (decisionGraph.needsReview): a changed dependency or a stored «Needs Review»; every count, list and marker reads this
   const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
+  // what is ASKED of her (Home's «منتظر تو», a section's «N منتظر تو», the canvas button: one set, so one number): a «قدیمی» in a
+  // contradiction is decided there, and one change is asked once, at the first item it reaches (decisions §۱۰۹)
+  const decidableReviews = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+  const openReviews = useMemo(() => askedReviews(decidableReviews), [decidableReviews]);
+  const openStale = useMemo(() => askedOutputs(data?.stale ?? [], decidableReviews), [data?.stale, decidableReviews]);
   const reviewIdSet = useMemo(() => new Set(reviewNeeds.keys()), [reviewNeeds]);
   const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, reviews: reviewIdSet, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt).map((d) => ({ ...d, facets: d.facets ?? d.madeFrom?.facets })), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, reviewIdSet, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
   useEffect(() => {
@@ -111,14 +117,13 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const ledgerEntries = data?.ledger ?? [];
   const stale = data?.stale ?? [];
   const staleIdSet = useMemo(() => new Set((data?.stale ?? []).map((s) => s.deliverableId)), [data?.stale]);
-  // the order of waiting decisions: dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
-  const waitingOrdered = useMemo(() => {
+  // the order of waiting decisions, said where they are decided (Home's «پیشنهادها», decisions §۱۰۹): dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
+  const waiting = useMemo(() => {
     const objs = data?.objects ?? [];
     const plan = planDecisions(objs, data?.relationships ?? []);
     const o = orderWaitingByStructure(waitingDecisions(plan), objs, nodes);
-    return { waiting: o.waiting, structure: Object.fromEntries([...o.below].map(([id, b]) => [id, b.length])) as Record<string, number> };
+    return o.waiting;
   }, [data?.objects, data?.relationships, nodes]);
-  const waiting = waitingOrdered.waiting;
   // «دیدم» for the calm inheritance news is remembered on this device only
   const [inheritSeen, setInheritSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('mabda.inherit.seen') ?? '[]') as string[]; } catch { return []; } });
   const saveSeen = (next: string[]) => { try { localStorage.setItem('mabda.inherit.seen', JSON.stringify(next)); } catch { /* optional */ } return next; };
@@ -130,5 +135,15 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string } | null>(null);
-  return { contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, homeAllOpen, setHomeAllOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waitingOrdered, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  /** «همهٔ تغییرها», the list Home's «آخرین تغییرها» begins */
+  const [allChangesOpen, setAllChangesOpen] = useState(false);
+  /** one thought, where it lives: «فکر» with no filter, at its own row */
+  const openThought = (id: string) => {
+    // a closed thought is in its own filter (§۱۰۶), so she lands on it there
+    openThinkingSpace(undefined, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved' ? ['closed'] : undefined); revealWhenThere(`thought-${id}`);
+    // one row among many, often near the end of the page where it can't reach the top: it is marked for a moment, so it is found at once
+    let tries = 0;
+    const t = setInterval(() => { const el = document.getElementById(`thought-${id}`); if (el || ++tries > 20) clearInterval(t); if (el) { el.setAttribute('data-arrived', ''); setTimeout(() => el.removeAttribute('data-arrived'), 3000); } }, 60);
+  };
+  return { allChangesOpen, setAllChangesOpen, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

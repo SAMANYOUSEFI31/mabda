@@ -72,7 +72,7 @@
 | **اتصال** | تکیه دارد، دربارهٔ، جایگزین، اعمال نشود؛ «وصل کن» | `ConnectDialog`، `RelationPicker`، `AboutPicker`، `connectRules.ts` |
 | **Context** | بسته و درخواست برای AI، «چه آمد / چه نیامد» | `ContextPackDialog`، `AiRequestDialog`، `ScopeExplain`؛ `contextPack.ts` |
 | **فهم و تصمیم** | ببین چه به چه تکیه دارد، اگر عوض کنم چه می‌شود، حقیقت در دو لحظه | `ContextCanvas`، `TruthCompareDialog`، `DecisionOptionsDialog`؛ `lineage.ts`، `truthCompare.ts`، `decisionGraph.ts` |
-| **نگهداری و بازبینی** | بایگانی، حذف، خبر ارث‌بری، آنچه یک تأیید به آن می‌رسد | `ArchiveDialog`، `Removal.tsx`، `AttentionPanel`؛ `removal.ts`، `acceptance.ts`، `inheritNotice.ts` |
+| **نگهداری و بازبینی** | بایگانی، حذف، خبر ارث‌بری، آنچه یک تأیید به آن می‌رسد | `ArchiveDialog`، `Removal.tsx`؛ `removal.ts`، `acceptance.ts`، `inheritNotice.ts` |
 
 ## ۶. خروجی‌ها (Artifact)
 
@@ -248,7 +248,7 @@
 | --- | --- |
 | `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
 | `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
-| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، نگه‌داری، جای خالی، ترتیب تصمیم‌ها |
+| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، نگه‌داری، جای خالی |
 | `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
 | `thinking/` | فکر، یادداشت و فرض |
 | `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |

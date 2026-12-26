@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { THOUGHT_SPACE_KINDS, closedThoughts, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
+import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
@@ -19,6 +19,7 @@ import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
 import { ClosedThoughts } from './ClosedThoughts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
+import { AttentionFilter } from '../shared/AttentionFilter';
 import type { AssumptionHandlers } from './AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { hasLabel, labelsOf } from '../../core/labels';
@@ -132,9 +133,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a note is raw text and carries no label: narrowed to one label, no note is in the view
   const noteGroups = useMemo(() => (label ? [] : notesInScope(p.notes, p.nodes, p.nodeId, p.own)), [label, p.notes, p.nodes, p.nodeId, p.own]);
   const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
+  // what of the list needs her: an assumption she works on whose review day has come (§۱۰۹). It narrows the list, it is not a kind
+  const [dueOnly, setDueOnly] = useState(false);
+  const due = useMemo(() => (showThoughts ? view.thoughts.filter(dueTest()) : []), [showThoughts, view.thoughts]);
+  const narrowed = dueOnly && due.length > 0;
+  const shownThoughts = narrowed ? due : showThoughts ? view.thoughts : [];
   const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own }), [pool, p.objects, p.nodes, p.nodeId, p.own]);
-  const showClosed = kinds.includes('closed');
-  const shownThoughts = showThoughts ? view.thoughts : [];
+  const showClosed = !narrowed && kinds.includes('closed');
   const selectedThoughts = shownThoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
@@ -150,7 +155,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
     }
     return [...anchors.values()];
   }, [p.nodeId, p.own, p.objects, p.nodes, p.relationships]);
-  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId, p.own, label]);
+  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId, p.own, label, narrowed]);
   const toggleSelection = (id: string, selected: boolean) => setSelectedIds((ids) => selected ? [...new Set([...ids, id])] : ids.filter((x) => x !== id));
   const startSynthesis = () => {
     if (selectedThoughts.length < 2) return;
@@ -176,7 +181,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const count = (k: ThinkingFacet) => (k === 'notes' ? noteCount : k === 'closed' ? closed.length : view.counts[k]);
   const shownCount = shownThoughts.length + (showNotes ? noteCount : 0) + (showClosed ? closed.length : 0);
   const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
-  const clearFilters = () => { setKinds([]); setLabel(''); p.onNodeChange(undefined); };
+  const clearFilters = () => { setKinds([]); setLabel(''); setDueOnly(false); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
 
@@ -210,12 +215,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           It opens the facets in a sheet with the live count (iOS Mail and Files; Android Gmail; Divar, Digikala on a phone). What
           waits for her is the first group of the list under its own heading, so no «منتظر تو» shortcut beside it */}
       {!nothingYet && <>
-        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length} shown={shownCount} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
+        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length + (narrowed ? 1 : 0)} shown={shownCount} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
       </>}
 
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
+      <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
       {p.lead}
       {!kinds.length && noteCount > 0 && p.noteHandlers && (
         <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>

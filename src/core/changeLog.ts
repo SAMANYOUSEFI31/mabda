@@ -78,3 +78,16 @@ export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
   metric_created: 'پایش ثبت شد', metric_edited: 'پایش ویرایش شد', metric_archived: 'پایش بایگانی شد', metric_restored: 'پایش برگشت', measurement_added: 'عدد ثبت شد', measurement_proposed: 'عدد پیشنهاد شد', measurement_removed: 'عدد حذف شد',
 };
 export const ACTOR_FA: Record<ContextChangeActor, string> = { user: 'خودت', mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', import: 'ورود', system: 'سامانه' };
+
+/** the latest changed ITEMS, newest first, one line each (three edits of one truth do not fill three lines), whenever they were (§۴۹) */
+export function latestItemChanges(changes: ContextChange[], objects: Array<{ id: string }>, n = 3): ContextChange[] {
+  const here = new Set(objects.map((o) => o.id));
+  const out: ContextChange[] = [];
+  const seen = new Set<string>();
+  for (const c of [...changes].sort((a, b) => b.at.localeCompare(a.at))) {
+    if (!here.has(c.objectId) || seen.has(c.objectId)) continue;
+    seen.add(c.objectId); out.push(c);
+    if (out.length === n) break;
+  }
+  return out;
+}

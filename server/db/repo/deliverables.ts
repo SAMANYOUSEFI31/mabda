@@ -5,13 +5,17 @@
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, claimId } from './shared.ts';
-import type { GeneratedDeliverable } from '../../../src/types/index.ts';
+import type { AnsweredChange, GeneratedDeliverable } from '../../../src/types/index.ts';
 import type { PackRequest } from './packs.ts';
 import { LABELS_PER_ITEM, cleanLabel } from '../../../src/core/labels.ts';
 
 /** «بخش و برچسب» of an output: ids as they are (a section that is gone is left out when it is read), labels cleaned like everywhere */
 const cleanList = (v: unknown, clean: (x: string) => string, max: number): string[] | undefined =>
   Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string').map(clean).filter(Boolean))].slice(0, max) : undefined;
+
+/** «هنوز درست است»: only well-formed answers are kept, the latest ones (one per change she answered; 200 is far past a real output) */
+const cleanAnswers = (v: unknown): AnsweredChange[] =>
+  Array.isArray(v) ? v.filter((x): x is AnsweredChange => !!x && Array.isArray(x.ids) && x.ids.every((i: unknown) => typeof i === 'string') && typeof x.state === 'string').map(({ ids, state }) => ({ ids, state })).slice(-200) : [];
 
 export const deliverablesMethods = {
   /** `madeFrom` is always read from the request's record, so a copy that was ever stored with the output never counts */
@@ -41,9 +45,10 @@ export const deliverablesMethods = {
     this.assertWorkspace(s);
     claimId(this.db, 'deliverables', d.id, s);
     const archivedAt = (this.getDeliverable(s, d.id) as GeneratedDeliverable | undefined)?.archivedAt;
-    const { madeFrom: _derived, nodeIds: n, facets: f, ...rest } = d;
+    const { madeFrom: _derived, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
+    const stillRight = cleanAnswers(r);
     const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
-    const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
+    const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), ...(stillRight.length ? { stillRight } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
     if (!archivedAt) delete keep.archivedAt;
     this.db.prepare('INSERT INTO deliverables (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data')
       .run(d.id, s.userId, s.workspaceId, JSON.stringify(keep), d.createdAt);

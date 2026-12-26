@@ -33,7 +33,8 @@ import { suggestLinks } from '../../core/mentions';
 import { AroundPanel } from './AroundPanel';
 import { brokenRedLines, governingRedLines } from '../../core/governingRedLines';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
-import { sameTitled } from '../../core/proposalContext';
+import { proposalContext, sameTitled } from '../../core/proposalContext';
+import { isExpired } from '../../core/validity';
 import { aroundOf } from '../../core/around';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
@@ -50,7 +51,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -79,6 +80,8 @@ interface ContextDetailModalProps {
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
   onRejectDraft?: (id: string) => Promise<void>;
+  /** a waiting suggestion is decided here too (true once it is done: refused or failed, the dialog stays), by the same handlers as its card on Home («N مورد یک نگاه می‌خواهد» opens it here, §۱۰۹) */
+  onDecideProposal?: { accept: (o: ContextObject) => Promise<boolean | undefined>; replace: (o: ContextObject, replacesId: string) => Promise<boolean | undefined>; reject: (o: ContextObject) => Promise<boolean | undefined> };
   onArchive: (id: string) => void;
   nodes: TreeNode[];
   workspaceId: string;
@@ -112,6 +115,8 @@ interface ContextDetailModalProps {
   onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
+  /** how many times this decision was replaced or rewritten with a reason, when that is often (decisionGraph.flipFlops) */
+  timesChanged?: number;
   titleOf?: (id: string) => string;
   onAcceptReview?: (objectId: string) => void;
   /** for «اثرگذاران و اثرپذیران»: the assets built from this object */
@@ -193,6 +198,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onSave,
   onApproveDraft,
   onRejectDraft,
+  onDecideProposal,
   onArchive,
   nodes,
   workspaceId,
@@ -215,6 +221,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onThinkAbout: onThinkAboutRaw,
   onWriteAsAssumption,
   reviewNeed,
+  timesChanged,
   titleOf,
   onAcceptReview,
   deliverables = [],
@@ -607,6 +614,27 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {unit.ids.length > 1 ? <>با {unit.ids.filter((x) => x !== object.id).map((x) => `«${titleOf?.(x) ?? x}»`).join(' و ')} با هم تصمیم گرفته می‌شود؛ هرکدام بر دیگری تکیه دارد.</> : 'بر خودش تکیه دارد.'}
           </Alert>
         )}
+        {isEditing && object?.status === 'Proposed' && onDecideProposal && !unit?.concurrent && (() => {
+          const { replaces } = proposalContext(object, allObjects);
+          return (
+            <Alert intent="info" title="پیشنهاد">
+              <div className="flex flex-col gap-stack-sm">
+                <p className="body-sm text-text-default">{replaces ? `اگر بپذیری، جای «${replaces.title}» را می‌گیرد.` : 'تا تأیید نکنی، به مبنا نمی‌رود.'}</p>
+                {replaces && <BeforeAfter before={replaces.content} after={object.content} />}
+                <div className="flex flex-wrap gap-inline-sm">
+                  <Button type="button" size="sm" variant="secondary" iconStart="Check" onClick={aside(async () => { if (await (replaces ? onDecideProposal.replace(object, replaces.id) : onDecideProposal.accept(object))) onClose(); })}>{replaces ? 'جایگزینی' : 'تأیید'}</Button>
+                  <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={aside(async () => { if (await onDecideProposal.reject(object)) onClose(); })}>رد کردن</Button>
+                </div>
+              </div>
+            </Alert>
+          );
+        })()}
+        {/* its date passed: said with the one thing that brings it back, which stood unsaid under «جزئیات بیشتر» */}
+        {isEditing && object?.validUntil && object.status !== 'Proposed' && isExpired(object, Date.now()) && (
+          <Alert intent="warning" title="گذشته" action={<Button type="button" size="sm" variant="secondary" iconStart="CalendarDays" onClick={() => { setMoreOpen(true); requestAnimationFrame(() => { const f = document.querySelector<HTMLElement>('#context-more [data-valid-until] input, #context-more [data-valid-until] button'); f?.scrollIntoView({ block: 'center' }); f?.focus({ preventScroll: true }); }); }}>تغییر تاریخ</Button>}>
+            {`تا ${formatJalaliDate(object.validUntil)} معتبر بود و دیگر در خروجی‌ها به کار نمی‌رود.`}
+          </Alert>
+        )}
         {/* the waiting draft is said BEFORE the editor it is about: «ادامهٔ ویرایش پیش‌نویس» puts the draft right under this notice
             and focuses it, so nothing changes out of sight (it sat under the editor, and the text changed above the fold; §۴۹) */}
         {object?.draft && (
@@ -731,6 +759,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
 
+        {/* said on the item itself, where it can be thought over (§۱۰۹). It stood at the end of Home: there it was neither a thing to
+            do nor something she could ever clear */}
+        {isEditing && !!timesChanged && <p className="body-sm flex items-start gap-inline-xs text-text-subtle" data-testid="times-changed"><span className="mb-lead"><Icon name="History" size="sm" /></span><span>{formatNumber(timesChanged)} بار عوض شده؛ شاید اطلاعات کم است.</span></p>}
+
         {/* progressive disclosure keeps the optional fields out of the way, but a closed «جزئیات بیشتر» gave no scent of what is in it
             (NN/g, information scent): «پایش عدد», the reason a fact brings her back each week, was found by nobody. Its main contents
             are named beside it while it is closed */}
@@ -759,7 +791,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {isEditing && reasonAllowed(object!.status) && (
           <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچهٔ نسخه‌ها می‌ماند، نه در متن." />
         )}
-        {type !== 'Observation' && <DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." />}
+        {type !== 'Observation' && <div data-valid-until><DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." /></div>}
         {isEditing && (
           <div className="flex flex-col gap-stack-xs" role="group" aria-label="بخش‌های دیگر" data-testid="also-in">
             {/* one item in more than one section, never a copy: its home stays where it is; here it is also listed, and what holds in
