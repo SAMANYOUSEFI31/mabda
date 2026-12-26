@@ -52,7 +52,7 @@ test('flag off: an asset card (including a hand-made sample) offers no «ساخ�
   for (const [deliverable, st] of [[d.deliverables[0], undefined], [d.deliverables[0], stale]] as const) {
     const html = renderToStaticMarkup(
       React.createElement(ToastProvider, null, React.createElement(AiStatusProvider, null,
-        React.createElement(ContextReplayCard, { deliverable, allContextObjects: d.objects, onOpenContextObject: () => undefined, onRebuild: () => undefined, stale: st }))),
+        React.createElement(ContextReplayCard, { deliverable, allContextObjects: d.objects, onOpenContextObject: () => undefined, onRebuild: () => undefined, stale: st, open: true, onToggle: () => undefined }))),
     );
     assert.ok(html.length > 200, 'the card rendered');
     for (const l of ['ساخت با AI', 'ساخت با هوش مصنوعی', 'بازسازی', 'اعتبار', 'در دسترس نیست']) assert.ok(!html.includes(l), `«${l}» must not appear with the flag off`);

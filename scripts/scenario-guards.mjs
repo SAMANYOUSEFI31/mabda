@@ -1395,6 +1395,43 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('§۱۰۴ · «خروجی‌ها» is a list to choose from: rows, one tap to the text, and a replaced text is never lost');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`outputs at ${width}: closed rows say what they are, the opening words open the text, the earlier text comes back`, async () => {
+        const put = (over) => page.evaluate(async (o) => {
+          const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((w) => w.name === 'قهوهٔ تخصصی آنلاین');
+          const d = { id: `guard104-${innerWidth}`, workspaceId: ws.id, workstreamId: 'external', deliverableId: 'guard104', title: 'متن نگهبان', executionMode: 'auto', usedContext: [], rebuildCount: 0, createdAt: new Date(Date.now() - 9 * 864e5).toISOString(), ...o };
+          const r = await fetch(`/api/workspaces/${ws.id}/deliverables/${d.id}`, { method: 'PUT', headers, body: JSON.stringify(d) });
+          if (!r.ok) throw new Error(`PUT ${r.status}`);
+        }, over);
+        await put({ content: 'متن اول نگهبان.\n\nپاراگراف پایانی اول.' });
+        // an answer to «درخواست دوباره»: the same output, a new text
+        await put({ content: 'متن دوم نگهبان.\n\nپاراگراف پایانی دوم.', rebuildCount: 1, source: { kind: 'paste', at: new Date().toISOString() } });
+        await page.reload({ waitUntil: 'networkidle' });
+        await nav(page, 'خروجی‌ها');
+        assert.equal(await page.locator('.mb-output-preview').count(), 0, 'with several outputs none stands open');
+        const card = page.getByRole('article', { name: 'متن نگهبان' });
+        await card.getByText('به موردی وصل نیست').waitFor();
+        await card.scrollIntoViewIfNeeded();
+        const at = await card.getByTestId('output-excerpt').boundingBox();
+        await page.mouse.click(at.x + at.width - 8, at.y + at.height / 2); // the words, not only the name
+        await card.locator('.mb-output-preview').getByText('پاراگراف پایانی دوم.').waitFor();
+        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
+        await page.getByRole('menuitem', { name: 'متن قبلی' }).click();
+        const dlg = page.getByRole('dialog');
+        await dlg.getByText('پاراگراف پایانی اول.').waitFor();
+        await dlg.getByRole('button', { name: 'برگرداندن' }).click();
+        await card.locator('.mb-output-preview').getByText('پاراگراف پایانی اول.').waitFor();
+        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
+        await page.getByRole('menuitem', { name: 'متن قبلی' }).click();
+        await page.getByRole('dialog').getByText('پاراگراف پایانی دوم.').waitFor(); // the two swapped: nothing was lost
+      });
+    } finally { await ctx.close(); }
+  }
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { Alert, Badge, Button, Dialog, IconButton, Markdown, TextBody, TextField, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
+import { Alert, Badge, Button, Dialog, Icon, IconButton, cx, Markdown, TextBody, TextField, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
 import { useAiStatus } from '../../services/aiStatus';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -17,6 +17,7 @@ import { contextDraftFromBlock } from '../../core/blocks';
 import { copyText } from '../../services/clipboard';
 import { builtFromSentence } from '../../core/assumptions';
 import { kindWord } from '../../core/kinds';
+import { outputExcerpt, textMadeAt } from '../../core/outputText';
 
 interface ContextReplayCardProps {
   deliverable: GeneratedDeliverable;
@@ -39,6 +40,12 @@ interface ContextReplayCardProps {
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
   onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
+  /** the text it had before, back on it (core/outputText.ts): the two swap, so this is its own way back */
+  onRestoreText?: (deliverable: GeneratedDeliverable) => Promise<boolean>;
+  /** closed, an output is a row to choose from: its name, day, basis and opening words; open, its text and trail (decisions §۱۰۴).
+   *  With no `onToggle` (the frozen studio's own history) it is simply open */
+  open?: boolean;
+  onToggle?: () => void;
   /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
   missing?: string[];
 }
@@ -58,6 +65,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onRerequest,
   onThinkAbout,
   onRename,
+  onRestoreText,
+  open = true,
+  onToggle,
   missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
@@ -66,6 +76,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const [traceOpen, setTraceOpen] = useState(false);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [renameBusy, setRenameBusy] = useState(false);
+  const [earlier, setEarlier] = useState(false);
+  const [earlierBusy, setEarlierBusy] = useState(false);
   const saveName = async () => {
     const t = renaming?.trim();
     if (!t || !onRename) return;
@@ -86,9 +98,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const sample = deliverable.source?.label === 'نمونهٔ دستی';
 
   const toast = useToast();
-  const handleCopy = async () => {
+  const handleCopy = async (text = deliverable.content) => {
     // «کپی شد» only when it really copied (a refused clipboard said it anyway)
-    if (!(await copyText(deliverable.content))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
+    if (!(await copyText(text))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -98,6 +110,13 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const passedAll = !!deliverable.checks?.length && failed === 0;
   const traceId = `trace-${deliverable.id}`;
   const hasChecks = !!deliverable.checks?.length;
+  const bodyId = `output-body-${deliverable.id}`;
+  const excerpt = open ? '' : outputExcerpt(deliverable.title, deliverable.content);
+  const restore = async () => {
+    if (!onRestoreText) return;
+    setEarlierBusy(true);
+    try { if (await onRestoreText(deliverable)) setEarlier(false); } finally { setEarlierBusy(false); }
+  };
 
   return (
     // on the paper, not in a box: a hairline under each one, like the rows of «ساختار»
@@ -108,15 +127,25 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         <div className="flex items-start gap-inline-sm">
           {/* the facts sit beside the title where the line holds both (a computer), under it where it does not (a phone): one
               wrapping line, never a row reserved for them (round 4; Mail, Linear) */}
-          <div className="flex min-w-space-0 flex-1 flex-wrap items-baseline gap-x-inline-md gap-y-stack-xs">
-          <h2 className="headline min-w-space-0 text-text-default">{deliverable.title}</h2>
+          <div className={cx('flex min-w-space-0 flex-1 flex-col gap-stack-xs', !open && 'mb-output-row')}>
+          <div className="flex min-w-space-0 flex-wrap items-baseline gap-x-inline-md gap-y-stack-xs">
+          {/* the name opens and closes it; closed, the whole row of words answers the tap (mb-output-row), not the name alone */}
+          <h2 className="headline min-w-space-0 text-text-default">
+            {!onToggle ? deliverable.title : <button type="button" className="mb-output-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={onToggle}>
+              {deliverable.title}<Icon name={open ? 'ChevronUp' : 'ChevronDown'} size="sm" className="mb-output-toggle__chev text-icon-subtle" />
+            </button>}
+          </h2>
           <p className="caption flex flex-wrap items-center gap-inline-xs text-text-subtle">
           {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
           {(sample || ai.managedEnabled) && <span aria-hidden="true" className="-ms-inline-xs">،</span>}
-          <span>{formatJalaliDate(deliverable.createdAt)}</span>
-          {deliverable.rebuildCount > 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>{formatNumber(deliverable.rebuildCount)} بار بازسازی</span></>}
+          <span>{formatJalaliDate(textMadeAt(deliverable))}</span>
+          {/* closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است») */}
+          {!open && !hasChecks && usedObjects.length === 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>به موردی وصل نیست</span></>}
           {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
           </p>
+          </div>
+          {/* its own line at every width: beside the name it began at a different place in each row */}
+          {excerpt && <p className="body-sm line-clamp-2 max-w-reading text-text-subtle" data-testid="output-excerpt">{excerpt}</p>}
           </div>
           <div className="flex shrink-0 items-center gap-inline-xs">
             {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
@@ -126,15 +155,16 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
               align="end"
               trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
               items={[
-                ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); } }] : []),
+                ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
                 ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
                 ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
                 // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
                 ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
                 ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
                 ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
+                ...(deliverable.previous && onRestoreText ? [{ label: 'متن قبلی', icon: 'History' as const, onSelect: () => setEarlier(true) }] : []),
                 // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || onThinkAbout || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                 ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                 ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
               ]}
@@ -162,6 +192,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       )}
 
       {/* Main content (Markdown; blocks keep per-block actions) */}
+      {open && <div id={bodyId} className="flex flex-col gap-stack-md">
       <div className="mb-output-preview flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg text-text-default">
         {deliverable.blocks && deliverable.blocks.length > 0 ? (
           deliverable.blocks.map((b) => (
@@ -190,6 +221,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{builtFromSentence(usedObjects.map((u) => u.obj))}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
         </div>
         )}
+        {/* what a new request still lacks: said where the request is one tap away, not on every row */}
         {missing.length > 0 && (
           <p className="body-sm text-text-default" data-testid="output-missing">
             برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
@@ -279,6 +311,17 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </div>
         )}
       </div>
+      </div>}
+      {earlier && deliverable.previous && (
+        <Dialog open onClose={() => { if (!earlierBusy) setEarlier(false); }} size="lg" title={`متن قبلی «${deliverable.title}»`}
+          description="با «برگرداندن» این متن جای متن امروز می‌نشیند و متن امروز این‌جا می‌ماند."
+          footer={<><Button variant="ghost" data-cancel disabled={earlierBusy} onClick={() => setEarlier(false)}>بستن</Button><Button variant="secondary" iconStart="Copy" onClick={() => void handleCopy(deliverable.previous!.content)}>{copied ? 'کپی شد' : 'کپی'}</Button><Button variant="primary" loading={earlierBusy} onClick={() => void restore()}>برگرداندن</Button></>}>
+          <div className="flex flex-col gap-stack-sm">
+            <p className="caption text-text-subtle">{formatJalaliDate(textMadeAt({ ...deliverable.previous, rebuildCount: 1 }))}</p>
+            <Markdown variant="output">{deliverable.previous.content}</Markdown>
+          </div>
+        </Dialog>
+      )}
       {renaming !== null && (
         <Dialog open onClose={() => { if (!renameBusy) setRenaming(null); }} size="sm" title="تغییر نام خروجی"
           footer={<><Button variant="ghost" data-cancel disabled={renameBusy} onClick={() => setRenaming(null)}>انصراف</Button><Button variant="primary" loading={renameBusy} disabled={!renaming.trim()} onClick={() => void saveName()}>ذخیره</Button></>}>
