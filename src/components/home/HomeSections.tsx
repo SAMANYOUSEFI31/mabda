@@ -5,6 +5,7 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownPlain } from '../../core/markdownPlain';
+import { gapLine } from '../../core/contextEngine';
 import { GROUP_FIRST, HOME_CLEAR } from '../../core/homeActions';
 import type { HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
@@ -169,7 +170,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const missing = (
     <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
       // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-      <Row key={g.key} lead={dot('gap')} text={g.question || g.label} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
+      <Row key={g.key} lead={dot('gap')} text={gapLine(g)} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
     )} />
   );
   return (

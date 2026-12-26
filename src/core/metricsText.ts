@@ -33,7 +33,6 @@ export const MX = {
   csvApply: 'ثبت خطوط درست',
   chartNote: 'خط یا نشانهٔ عمودی یعنی روز ثبت یک تصمیم؛ نمودار فقط ترتیب زمانی را نشان می‌دهد.',
   targetLine: 'هدف',
-  textDiffers: 'متن عددی دارد که با آخرین عدد فرق دارد',
   updateText: 'به‌روز کردن متن',
   textUpdated: 'متن در ویرایشگر به‌روز شد؛ تا ذخیره نکنی چیزی نوشته نمی‌شود.',
   noNumbers: 'هنوز عددی ثبت نشده.',
@@ -66,7 +65,10 @@ export function expectationSentence(args: { metric: string; direction: MetricDir
   return `انتظار: «${args.metric}» ${args.direction === 'up' ? 'بالا برود' : 'پایین بیاید'}${args.target !== undefined ? ` تا ${args.target}${u}` : ''} تا ${args.by}.`;
 }
 
+/** the text still says a number recorded earlier (`textNumberMismatch`); the last number stands right above it, so it is not repeated */
+export const oldNumberSentence = (written: string): string => `متن هنوز عدد قبلی «${written}» را می‌گوید.`;
+
 /** all fixed texts, for the no-causal-claim test */
 export const allMetricTexts = (): string[] => [...Object.values(MX), ...Object.values(CADENCE_FA), ...Object.values(DIRECTION_FA), ...Object.values(VERDICT_FA),
   afterSentence({ decision: 'x', before: '1', after: '2', unit: 'u' }), afterSentence({ decision: 'x' }), afterSentence({ decision: 'x', after: '2' }),
-  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' })];
+  expectationSentence({ metric: 'm', direction: 'up', target: '1', unit: 'u', by: 'd' }), expectationSentence({ metric: 'm', direction: 'down', by: 'd' }), oldNumberSentence('1')];

@@ -717,7 +717,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             the words said back, and one tap answers. Only a typed «تصمیم: …» sets it */}
         {!typeTouched && sign && type !== sign.type && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
-            <span>«{sign.word}»؛ {sign.type === 'Decision' ? 'تصمیم است؟' : 'قاعده است؟'}</span>
+            <span>«{sign.word}»؛ {kindWord(sign.type)} است؟</span>
             <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{kindWord(sign.type)}</Button>
           </p>
         )}

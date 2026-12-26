@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quickStartQuestions, quickStartSummary } from './quickStartSummary';
-import { startTemplateFor } from './specs';
+import { quickStartQuestions, quickStartSlot, quickStartSummary } from './quickStartSummary';
+import { WORKSTREAM_SPECS, startTemplateFor } from './specs';
+import { calculateReadinessAndGaps } from './contextEngine';
+import type { ContextObject } from '../types';
 import { templateTree } from './startTemplate';
 import { ALL_START_TEMPLATES } from './spaceTemplates';
 
@@ -36,4 +38,16 @@ test('the questions follow the TREE: a personal space from another template is n
   }
   const money = templateTree(ALL_START_TEMPLATES.find((t) => t.id === 'money')!);
   assert.ok(quickStartQuestions('personal', money, money[0].id).every((q) => !/سلامت/.test(q.label + q.title)), 'the user\'s report: money space asked about health');
+});
+
+test('§۱۱۲: an answered quick-start question is not then asked for by the workflow it opens', () => {
+  const work = quickStartQuestions('work', ['business', 'product', 'brand'].map((id) => ({ id })), 'business');
+  const answers = Object.fromEntries(work.map((q) => [q.key, 'پاسخ']));
+  const objects = work.map((q, i) => ({ id: `o${i}`, status: 'Confirmed', type: q.type, title: q.title, content: 'پاسخ', nodeId: q.nodeId, version: 1, ...quickStartSlot(q, answers) }) as ContextObject);
+  const left = calculateReadinessAndGaps(WORKSTREAM_SPECS.find((s) => s.id === 'main_positioning')!, objects).gaps;
+  assert.deepEqual(left.map((g) => g.key), ['tone_of_voice', 'pricing_boundary'], 'only what was never asked');
+  // «هدف و پایان» asks two things: one answer does not fill it
+  const goal = quickStartQuestions('project', ['goal', 'scope', 'people', 'decisions'].map((id) => ({ id })), 'goal').find((q) => q.key === 'goal')!;
+  assert.deepEqual(quickStartSlot(goal, { goal: 'الف' }), {});
+  assert.deepEqual(quickStartSlot(goal, { goal: 'الف', done: 'ب' }), { slotKey: 'project_goal' });
 });
