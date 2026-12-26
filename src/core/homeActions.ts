@@ -17,7 +17,7 @@ export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string 
 
 /**
  * ONE name, ONE set (decisions §۷۶, §۸۳): «منتظر تو» on Home is exactly what WaitingDecisions draws there (src/core/thinkingSpace.ts
- * `waitingOf` + contradictions + due assumptions + outputs behind the truth, §۱۰۶), kind for kind, so the same words never promise two different lists. What keeps a
+ * `waitingOf` + contradictions + due assumptions + outputs behind the truth, §۱۰۸), kind for kind, so the same words never promise two different lists. What keeps a
  * truth current at its own date and has no other list (a passed «معتبر تا», a decision's «نتیجه چه شد؟», a number whose cadence
  * came, a number not on a truth yet) is «نگه‌داری». An open question is a thought, not something overdue: it is counted in the
  * margin («فکر باز»), as «فکر» lists it under «فکرهای باز», never in «منتظر تو».
@@ -54,7 +54,7 @@ export interface HomeInput {
 
 export const HOME_TOP = 3;
 /** a list Home shows unasked («نگه‌داری», «چه چیزی کم است») opens with its first few, the rest one tap away IN PLACE. A group of
- *  «منتظر تو» is closed until she opens it, and then it is whole: she already asked for it (decisions §۱۰۶) */
+ *  «منتظر تو» is closed until she opens it, and then it is whole: she already asked for it (decisions §۱۰۸) */
 export const GROUP_FIRST = 3;
 /** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, output 75, proposal 62,
  *  rewrite 61, due assumption 49): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
@@ -142,7 +142,7 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 
 /**
  * The home page, one section per place the thing lives (decisions §۷۶): «منتظر تو» (decided right there, §۸۳, the outputs behind the truth
- * included, §۱۰۶), «نگه‌داری» (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps). Each list is
+ * included, §۱۰۸), «نگه‌داری» (a truth's dated upkeep, done where it opens), «چه چیزی کم است» (the required gaps). Each list is
  * ranked best first; a section with nothing in it is not shown.
  */
 export interface HomeSections { waiting: HomeAction[]; upkeep: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; empty: boolean }

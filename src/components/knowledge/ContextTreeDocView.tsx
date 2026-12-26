@@ -351,7 +351,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     </Dialog>
   );
   const roots = childrenOf(nodes, undefined);
-  // «N مورد یک نگاه می‌خواهد» (§۱۰۶): the items of this view whose own mark is not the plain diamond (قدیمی، تناقض، پیشنهاد، a draft of
+  // «N مورد یک نگاه می‌خواهد» (§۱۰۸): the items of this view whose own mark is not the plain diamond (قدیمی، تناقض، پیشنهاد، a draft of
   // hers, a date that passed), in the tree's order under their section's name; the tree itself was the only way to find them, by scrolling
   const [lookOnly, setLookOnly] = useState(false);
   const inScope = props.focusId ? new Set(subtreeIds(nodes, props.focusId)) : null;

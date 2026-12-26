@@ -734,7 +734,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </Alert>
         )}
 
-        {/* said on the item itself, where it can be thought over (§۱۰۶). It stood at the end of Home: there it was neither a thing to
+        {/* said on the item itself, where it can be thought over (§۱۰۸). It stood at the end of Home: there it was neither a thing to
             do nor something she could ever clear */}
         {isEditing && !!timesChanged && <p className="body-sm flex items-start gap-inline-xs text-text-subtle" data-testid="times-changed"><span className="mb-lead"><Icon name="History" size="sm" /></span><span>{formatNumber(timesChanged)} بار عوض شده؛ شاید اطلاعات کم است.</span></p>}
 

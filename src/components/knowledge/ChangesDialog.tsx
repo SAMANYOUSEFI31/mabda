@@ -21,7 +21,7 @@ interface Props {
 const PAGE = 40;
 
 /**
- * «همهٔ تغییرها» (decisions §۱۰۶): the list Home's «آخرین تغییرها» is the first lines of, newest first, by day; each line opens its item,
+ * «همهٔ تغییرها» (decisions §۱۰۸): the list Home's «آخرین تغییرها» is the first lines of, newest first, by day; each line opens its item,
  * where the before and after of every step are. «مقایسهٔ مبنا» answers another question (what the truth said then against now: ten edits
  * of one text are one difference, an edit taken back is none), so it is offered here by its own name, not in place of this list.
  */

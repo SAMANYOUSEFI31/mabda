@@ -34,7 +34,7 @@ interface Props {
   keepOrder?: boolean;
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
   hints?: Record<string, string>;
-  /** the order they can be decided in (decisionOrder.proposalSteps, §۱۰۶): the head of a step before its first card, and «همزمان» before a unit's first */
+  /** the order they can be decided in (decisionOrder.proposalSteps, §۱۰۸): the head of a step before its first card, and «همزمان» before a unit's first */
   steps?: Pick<ProposalSteps, 'heads' | 'together'>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions §۳۸) */
   nested?: boolean;

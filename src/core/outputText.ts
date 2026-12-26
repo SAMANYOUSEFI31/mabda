@@ -39,7 +39,7 @@ export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
 /** what is stored on a save: a new text keeps the one it replaced; any other save (a new name, a new basis) keeps what was there */
 export function withEarlierText(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined): GeneratedDeliverable {
   const { previous: _claimed, ...given } = next;
-  // «هنوز درست است» was said about the text that was there, never about the one that takes its place (§۱۰۶)
+  // «هنوز درست است» was said about the text that was there, never about the one that takes its place (§۱۰۸)
   const { stillRight: _answered, ...fresh } = given;
   const rest = stored && stored.content !== next.content ? fresh : given;
   const previous = stored && stored.content !== next.content ? textOf(stored) : stored?.previous;

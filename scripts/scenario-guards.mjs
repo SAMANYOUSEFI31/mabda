@@ -79,13 +79,13 @@ try {
   for (let i = 0; i < 80; i++) { try { if ((await fetch(`${BASE}/api/health`)).ok) break; } catch { /* retry */ } await wait(250); }
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
 
-  step('§۱۰۶ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
+  step('§۱۰۸ · Home: one change is asked once, a line opens its own item, and each tab points at what needs her');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width);
     await sample(page);
     const reviews = page.locator('button[aria-controls=waiting-body-reviews]');
     const cards = page.locator('#waiting-body-reviews li', { has: page.getByRole('button', { name: 'هنوز درست است' }) });
-    await guard(`[${width}] §۱۰۶ a group opens whole; what only waits for the same answer is named on it, and leaves with it`, async () => {
+    await guard(`[${width}] §۱۰۸ a group opens whole; what only waits for the same answer is named on it, and leaves with it`, async () => {
       await reviews.click();
       const said = Number((await reviews.innerText()).match(/[۰-۹]+/)[0].replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
       assert.equal(await cards.count(), said, 'the row counts what it opens, with no second press');
@@ -98,7 +98,7 @@ try {
       assert.ok(!(await page.locator('main').innerText()).includes(`«${behind}» یک نگاه می‌خواهد`)); assert.equal(await cards.count(), said - 1);
       assert.equal(await cards.filter({ has: page.locator('.headline', { hasText: behind }) }).count(), 0, `«${behind}» came back after the answer it waited for`);
     });
-    await guard(`[${width}] §۱۰۶ a line of «آخرین تغییرها» opens that item, one of «آخرین فکرها» its thought`, async () => {
+    await guard(`[${width}] §۱۰۸ a line of «آخرین تغییرها» opens that item, one of «آخرین فکرها» its thought`, async () => {
       const line = page.locator('main button.mb-textrow', { hasText: '» ' }).first();
       const name = (await line.innerText()).match(/«([^»]+)»/)[1].replace(/ …$/, '');
       await line.click();
@@ -110,7 +110,7 @@ try {
       await thought.click();
       await page.waitForFunction((w) => document.activeElement?.id?.startsWith('thought-') && document.activeElement.textContent.includes(w), words, { timeout: 4000 });
     });
-    await guard(`[${width}] §۱۰۶ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
+    await guard(`[${width}] §۱۰۸ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
       await nav(page, 'خروجی‌ها');
       const rows = page.locator('main article'); const all = await rows.count();
       const only = page.getByTestId('outputs-behind');
@@ -384,7 +384,7 @@ try {
     const { ctx, page } = await open(1280); await sample(page);
     const staleCount = async () => {
       await nav(page, 'خروجی‌ها');
-      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۶)
+      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۸)
       if (!(await t.count())) return 0;
       return Number((await t.first().innerText()).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''));
     };
@@ -677,7 +677,7 @@ try {
       const order = await page.evaluate(() => { const body = document.getElementById('waiting-body-proposals'); const next = body?.nextElementSibling?.querySelector('button[aria-controls]'); return !!body && (!body.nextElementSibling || !!next); });
       assert.ok(order, 'the row after the open group does not follow its last card');
     });
-    // the group opens whole (§۱۰۶)
+    // the group opens whole (§۱۰۸)
     if ((await page.locator('button[aria-controls=waiting-body-proposals]').getAttribute('aria-expanded')) !== 'true') await page.locator('button[aria-controls=waiting-body-proposals]').click();
     await guard('[1280] «تأیید» shows on the press; when the server refuses, the item is back and the reason is shown', async () => {
       const approve = page.locator('main button', { hasText: /^تأیید$/ });

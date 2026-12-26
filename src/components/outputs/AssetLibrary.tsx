@@ -57,7 +57,7 @@ interface AssetLibraryProps {
 
 /**
  * «خروجی‌ها» at its core (docs/current/product/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
- * which truths it rests on (the trail) and whether it is still up to date (Context Replay). The list is one list, newest first; «فیلترها» (section, label, «به‌روز نیست»; §۱۰۵, §۱۰۶) narrows it.
+ * which truths it rests on (the trail) and whether it is still up to date (Context Replay). The list is one list, newest first; «فیلترها» (section, label, «به‌روز نیست»; §۱۰۵, §۱۰۸) narrows it.
  * The production workshop (workstreams, specs, acceptance criteria, the library) is not on this page any more; its data stays.
  */
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({
@@ -169,7 +169,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         </ListFilters>
         <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
         {/* «به‌روز نیست» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
-            output away from its place in the list each time a truth changed (§۱۰۶). Its row says it, and this keeps only those */}
+            output away from its place in the list each time a truth changed (§۱۰۸). Its row says it, and this keeps only those */}
         <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" />
       </>}
       {all.length > 0 && live.length === 0 ? (

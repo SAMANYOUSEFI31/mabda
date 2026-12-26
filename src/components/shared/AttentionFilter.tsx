@@ -10,7 +10,7 @@ import { Button, formatNumber } from '../../ui';
 export const ATTENTION_FA = { outputs: 'خروجی به‌روز نیست', assumptions: 'فرض وقت بازبینی دارد', truth: 'مورد یک نگاه می‌خواهد' } as const;
 
 /**
- * What needs her IN THIS TAB, said once above the tab's own list (decisions §۱۰۶): «۲ خروجی به‌روز نیست», «۱ فرض وقت بازبینی دارد»,
+ * What needs her IN THIS TAB, said once above the tab's own list (decisions §۱۰۸): «۲ خروجی به‌روز نیست», «۱ فرض وقت بازبینی دارد»,
  * «۳ مورد یک نگاه می‌خواهد». Pressed, the list keeps only those; each is then acted on in its own row, with what the tab knows about it.
  * It is a filter of the same list, not Home's queue brought here: no reason, no action and no second copy of a row.
  * Nothing to look at, no line at all (gate 2: no «۰», no «همه‌چیز مرتب است»). While it is on it reads as a filter, with its own way out.

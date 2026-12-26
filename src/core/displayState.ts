@@ -46,7 +46,7 @@ export function displayState(o: Pick<ContextObject, 'id' | 'status'> & { validUn
   return 'truth';
 }
 
-/** an item its own tab points at («N مورد یک نگاه می‌خواهد», decisions §۱۰۶): anything but a settled truth in its place. What was replaced or
+/** an item its own tab points at («N مورد یک نگاه می‌خواهد», decisions §۱۰۸): anything but a settled truth in its place. What was replaced or
  *  archived is history, not work; one whose date passed is «گذشته» by itself, so she decides what becomes of it */
 export function needsLook(o: Pick<ContextObject, 'status'> & { draft?: unknown }, state: DisplayState): boolean {
   if (o.status === 'Superseded' || o.status === 'Archived') return false;

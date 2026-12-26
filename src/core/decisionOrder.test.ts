@@ -60,7 +60,7 @@ test('ordering never changes any data', () => {
   assert.equal(JSON.stringify(objects), before);
 });
 
-test('the order of the suggestions says all three: one after another, together, or none at all (§۱۰۶)', () => {
+test('the order of the suggestions says all three: one after another, together, or none at all (§۱۰۸)', () => {
   const fa = (n: number) => String(n);
   const ids = ['free', 'after', 'first', 'm1', 'm2'];
   const objects = ids.map((id) => obj(id, 'root'));

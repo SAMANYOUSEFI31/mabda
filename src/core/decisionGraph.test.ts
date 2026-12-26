@@ -59,7 +59,7 @@ test('needsReview: a changed dependency flags the dependent (and the chain behin
   assert.deepEqual(r.get('B')!.changedDependencies, [{ id: 'A', at: '2026-02-01T00:00:00Z' }]);
 
   const reviewedB = [...edited, chg('B', 'review_accepted', '2026-02-02T00:00:00Z')];
-  assert.equal(needsReview(objects, rels, reviewedB).size, 0, 'B is still right as it was, so nothing under C changed: one change is asked once (§۱۰۶)');
+  assert.equal(needsReview(objects, rels, reviewedB).size, 0, 'B is still right as it was, so nothing under C changed: one change is asked once (§۱۰۸)');
 
   const rewritten = [...edited, chg('B', 'edited', '2026-02-02T00:00:00Z', { content: 'adapted' })];
   const r2 = needsReview(objects, rels, rewritten);
@@ -70,7 +70,7 @@ test('needsReview: a changed dependency flags the dependent (and the chain behin
   assert.deepEqual([...needsReview(objects, rels, again).keys()].sort(), ['B', 'C'], 'a change after the answer is a new question');
 });
 
-test('one change is asked once: what rests on it only through an open item waits behind that item, and no cause is lost (§۱۰۶)', () => {
+test('one change is asked once: what rests on it only through an open item waits behind that item, and no cause is lost (§۱۰۸)', () => {
   const at = '2026-02-01T00:00:00Z';
   const change = chg('A', 'edited', at, { content: 'new' });
   const objects = [obj('A'), obj('B'), obj('C')];

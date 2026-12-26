@@ -75,7 +75,7 @@ try {
     await call('PATCH', `/workspaces/${wid}/objects/${marked.id}`, { status: 'Needs Review', expectedUpdatedAt: marked.updatedAt });
     await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
     const openOrder = async () => { const t = page.locator('button[aria-controls=waiting-body-proposals]'); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); await page.locator('#waiting-body-proposals').waitFor(); await page.locator('#waiting-body-proposals').scrollIntoViewIfNeeded(); };
-    // every group opens on its own and stays open beside the others (§۱۰۶)
+    // every group opens on its own and stays open beside the others (§۱۰۸)
     const openGroup = async (g) => { const t = page.locator(`button[aria-controls=waiting-body-${g}]`); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); };
     await tryStep('stages', async () => { await openOrder(); await wait(500); await page.locator('#waiting-body-proposals').screenshot({ path: `${OUT}/concurrent-1-stages-${suffix}.png` }); });
     await tryStep('stage1', async () => {
@@ -101,7 +101,7 @@ try {
       await openOrder(); await wait(900); const card = page.locator('#waiting-body-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
     });
     await tryStep('review', async () => { await openGroup('reviews'); const r = page.locator('#waiting-body-reviews li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); if (!/حالا/.test(await r.getByTestId('review-change').first().innerText())) missed.push(`[${suffix}] review diff not labelled «حالا»`); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
-    // the flyer rests on the menu text, which has not been answered yet: it is named there and asked about only if the menu changes (§۱۰۶)
+    // the flyer rests on the menu text, which has not been answered yet: it is named there and asked about only if the menu changes (§۱۰۸)
     await tryStep('review-path', async () => { const r = page.locator('#waiting-body-reviews li').filter({ hasText: 'متن منو' }).first(); if (!/«برگهٔ بیرون‌بر»/.test(await r.getByTestId('review-behind').innerText())) missed.push(`[${suffix}] what waits behind is not named`); if (await page.locator('#waiting-body-reviews .headline', { hasText: 'برگهٔ بیرون‌بر' }).count()) missed.push(`[${suffix}] asked twice about one change`); });
     await tryStep('waiting', async () => { await openGroup('drafts'); const w = page.locator('#waiting-body-drafts'); await w.scrollIntoViewIfNeeded(); await wait(500); await shot('9-drafts-and-reviews', true); });
     await tryStep('modal-review', async () => {

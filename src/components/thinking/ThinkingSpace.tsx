@@ -128,7 +128,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a note is raw text and carries no label: narrowed to one label, no note is in the view
   const noteGroups = useMemo(() => (label ? [] : notesInScope(p.notes, p.nodes, p.nodeId, p.own)), [label, p.notes, p.nodes, p.nodeId, p.own]);
   const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
-  // what of the list needs her: an assumption she works on whose review day has come (§۱۰۶). It narrows the list, it is not a kind
+  // what of the list needs her: an assumption she works on whose review day has come (§۱۰۸). It narrows the list, it is not a kind
   const [dueOnly, setDueOnly] = useState(false);
   const due = useMemo(() => (showThoughts ? view.thoughts.filter(dueTest()) : []), [showThoughts, view.thoughts]);
   const narrowed = dueOnly && due.length > 0;
