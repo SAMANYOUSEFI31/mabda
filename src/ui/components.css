@@ -227,7 +227,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-error__code{display:block;font-family:inherit;white-space:pre-wrap;overflow-wrap:anywhere;padding:var(--inset-sm);border-radius:var(--radius-md);background:var(--bg-neutral-subtle);margin-block:var(--stack-xs)}
 .mb-pageskel{display:flex;flex-direction:column;gap:var(--stack-md);inline-size:100%}
 .mb-pageskel__lead{display:block;max-inline-size:var(--overlay-width-sm);margin-block-end:var(--stack-sm)}
-.mb-empty__title{margin:0;color:var(--text-default)}
+.mb-empty__title{margin:0;text-wrap:balance;color:var(--text-default)}
 .mb-empty__desc{margin:0;color:var(--text-subtle);max-inline-size:var(--overlay-width-sm)}
 .mb-empty__action{margin-block-start:var(--stack-xs)}
 /* «طرح زنده» in an empty main place (figures.md): ONE layout on every page at every width. The words, and beside them, from the title's

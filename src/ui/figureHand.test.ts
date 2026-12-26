@@ -5,7 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
 import { ACTS, Figure, type FigureName } from './Figure.tsx';
-import { GRIP, HAND, LIFT, left, milliseconds, momentOf } from './figureHand.ts';
+import { GRIP, HAND, LIFT, milliseconds, momentOf, remaining } from './figureHand.ts';
 
 const names = Object.keys(GRIP) as FigureName[];
 const css = readFileSync('src/ui/components.css', 'utf8');
@@ -26,7 +26,7 @@ test('the instrument a hand holds is a beat of the drawing, with the same way an
 test('from any place on its way there is one moment, and that moment puts it there', () => {
   for (const name of names) {
     const { at, takes, way } = GRIP[name];
-    for (const d of [0.5, LIFT, way / 3, way / 2, way * 0.9]) assert.ok(Math.abs(left(name, (momentOf(name, d) - at) / takes) - d) < 0.05, `${name} ${d}`);
+    for (const d of [0.5, LIFT, way / 3, way / 2, way * 0.9]) assert.ok(Math.abs(remaining(name, (momentOf(name, d) - at) / takes) - d) < 0.05, `${name} ${d}`);
     assert.equal(momentOf(name, 0), at + takes); assert.equal(momentOf(name, -5), at + takes);
     assert.ok(momentOf(name, way + 50) >= at);
   }

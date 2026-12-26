@@ -9,7 +9,7 @@ import { prefersReducedMotion } from './motion.ts';
  */
 
 /** the instrument of each drawing: the beat that moves it, and its way in the drawing's units (degrees for the compass), which ends at 0 */
-interface Grip { at: number; takes: number; way: number; stops?: Array<[share: number, left: number]>; along: { x: number; y: number } | { about: { x: number; y: number } } }
+interface Grip { at: number; takes: number; way: number; stops?: Array<[share: number, remaining: number]>; along: { x: number; y: number } | { about: { x: number; y: number } } }
 export const GRIP: Record<FigureName, Grip> = {
   start: { at: 0.8, takes: 1.5, way: 75, along: { x: 1, y: 0 } },
   thinking: { at: 1.2, takes: 1.7, way: 47.5, along: { x: -18 / 47.5, y: -44 / 47.5 } },
@@ -34,17 +34,17 @@ function solve(f: (x: number) => number, want: number): number {
 const ease = (x: number) => bezier(HAND[1], HAND[3], solve((s) => bezier(HAND[0], HAND[2], s), x));
 
 /** how much of its way the instrument still has to go, `share` of its beat being over */
-export function left(name: FigureName, share: number): number {
+export function remaining(name: FigureName, share: number): number {
   const { way, stops = [[0, way], [1, 0]] } = GRIP[name];
   const x = Math.min(1, Math.max(0, share)), i = Math.max(1, stops.findIndex(([at]) => at >= x));
   const [a, from] = stops[i - 1], [b, to] = stops[i];
   return from + (to - from) * ease((x - a) / (b - a));
 }
-/** the moment of the scene (in shares of `duration-write`) at which that much is left: the last one, so a hand never waits at a stop */
+/** the moment of the scene (in shares of `duration-write`) at which that much remains, the last such one, so a hand never waits at a stop */
 export function momentOf(name: FigureName, distance: number): number {
   const { at, takes, way } = GRIP[name];
   const d = Math.min(way, Math.max(0, distance));
-  return at + takes * (d < 0.01 ? 1 : solve((x) => (left(name, x) >= d ? 0 : 1), 0.5));
+  return at + takes * (d < 0.01 ? 1 : solve((x) => (remaining(name, x) >= d ? 0 : 1), 0.5));
 }
 
 /** a build may write 1000ms as 1s */
@@ -133,7 +133,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
     if (press && e.pointerId === press.id) {
       const dx = Math.abs(e.clientX - press.x), dy = Math.abs(e.clientY - press.y);
       if (!press.far && (Math.hypot(dx, dy) < TAP || (e.pointerType === 'touch' && dy > dx))) return; // a finger going up or down is scrolling the page
-      if (!press.far) { press.far = true; if (el.dataset.play !== 'hand') take(); press.way = left(name, (Math.min(t / unit, lift > 0.01 ? momentOf(name, lift) : Infinity) - grip.at) / grip.takes); el.dataset.held = ''; }
+      if (!press.far) { press.far = true; if (el.dataset.play !== 'hand') take(); press.way = remaining(name, (Math.min(t / unit, lift > 0.01 ? momentOf(name, lift) : Infinity) - grip.at) / grip.takes); el.dataset.held = ''; }
       press.way = Math.min(grip.way, Math.max(0, press.way + along(press.at, p))); press.at = p;
       dragTo = momentOf(name, press.way) * unit; start('drag');
     } else if (e.pointerType === 'mouse' && free()) {

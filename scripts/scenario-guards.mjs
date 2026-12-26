@@ -1155,6 +1155,11 @@ try {
         await page.locator(`main .mb-figure [data-act=${part}]`).last().waitFor();
         at.push(await fig.evaluate((f) => {
           const e = f.closest('.mb-empty'), r = (x) => x.getBoundingClientRect(), t = r(e.querySelector('.mb-empty__title')), w = r(f);
+          // a title that takes two lines breaks evenly, whatever the width of the phone: no word is left alone on the last line
+          const title = e.querySelector('.mb-empty__title'), text = document.createRange(); text.selectNodeContents(title);
+          title.style.whiteSpace = 'nowrap'; const whole = text.getBoundingClientRect().width; title.style.whiteSpace = '';
+          title.style.maxInlineSize = `${whole - 2}px`; const lines = [...new Map([...text.getClientRects()].map((x) => [Math.round(x.top), Math.round(x.width)])).values()]; title.style.maxInlineSize = '';
+          if (lines.length !== 2 || Math.min(...lines) < Math.max(...lines) * 0.4) throw new Error(`${f.dataset.figure}: the title breaks at ${lines}`);
           return { name: f.dataset.figure, line: Math.round(w.top - t.top), words: Math.round(t.width), gone: w.width === 0, side: w.right <= t.left };
         }));
         await rest();
