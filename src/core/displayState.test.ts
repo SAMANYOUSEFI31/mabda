@@ -36,6 +36,6 @@ test('three claims that differ: each one names BOTH others, not only the first f
 
 test('«N مورد یک نگاه می‌خواهد» says what it is made of, in the words the items wear, and nothing it does not hold (§۱۰۹)', async () => {
   const { lookParts } = await import('./displayState');
-  assert.equal(lookParts([{ state: 'stale' }, { state: 'proposed' }, { state: 'stale' }, { state: 'conflict' }, { state: 'truth' }]), '۱ تناقض، ۱ تغییر منتظر، ۱ پیشنهاد، ۲ قدیمی');
+  assert.equal(lookParts([{ state: 'stale' }, { state: 'proposed' }, { state: 'stale' }, { state: 'conflict' }, { state: 'truth' }]), '۱ تناقض، ۱ پیش‌نویس، ۱ پیشنهاد، ۲ قدیمی');
   assert.equal(lookParts([]), '');
 });

@@ -7,7 +7,8 @@ import { Names, SaidText } from '../shared/Names';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
-import { dependentsOf, planDecisions } from '../../core/decisionGraph';
+import { dependentsOf, planDecisions, unitOf } from '../../core/decisionGraph';
+import { openDecisionNodes } from '../../core/openDecisions';
 import { ReviewEvidence } from './ReviewEvidence';
 import { logUi } from '../../services/activity';
 import type { ReviewNeed } from '../../core/decisionGraph';
@@ -334,6 +335,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [restAtOpen] = useState(rest);
   const plan = isEditing && object ? planDecisions(allObjects, relationships) : null;
   const unit = plan?.layers.flat().find((u) => u.ids.includes(object!.id));
+  // what it still waits for, an open decision of «فکر» included (§۱۱۴)
+  const waitsOn = useMemo(() => (isEditing && object ? unitOf(planDecisions([...allObjects, ...openDecisionNodes(allObjects, thoughts ?? [], relationships)], relationships), object.id)?.blockedBy ?? [] : []), [isEditing, object, allObjects, thoughts, relationships]);
   const dependents = isEditing && object ? dependentsOf(object.id, relationships, allObjects) : [];
   const around = useMemo(() => (isEditing && object ? aroundOf({ objectId: object.id, objects: allObjects, relationships, nodes, thoughts, notes, deliverables }) : undefined), [isEditing, object, allObjects, relationships, nodes, thoughts, notes, deliverables]);
   const influence = useMemo(() => (isEditing && object ? influenceOf(object.id, allObjects, nodes, relationships, deliverables, new Date()) : undefined), [isEditing, object, allObjects, nodes, relationships, deliverables]);
@@ -638,7 +641,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {/* the waiting draft is said BEFORE the editor it is about: «ادامهٔ ویرایش پیش‌نویس» puts the draft right under this notice
             and focuses it, so nothing changes out of sight (it sat under the editor, and the text changed above the fold; §۴۹) */}
         {object?.draft && (
-          <Alert intent="info" title="یک تغییر در انتظار تأیید داری">
+          <Alert intent="info" title="یک پیش‌نویس در انتظار تأیید داری">
             <div className="flex flex-col gap-stack-sm">
               <p className="body-sm text-text-default">{/* the notice sits ABOVE the editor (§۴۹): «زیر» is where the text is */}
                 {onDraft ? 'زیر این کادر پیش‌نویس را ویرایش می‌کنی؛ تا تأیید نشود، همه‌جا متن فعلی به کار می‌رود.' : textChanged ? 'متن فعلی را زیر این کادر عوض کرده‌ای؛ با ذخیره، همان جای این پیش‌نویس را می‌گیرد.' : 'زیر این کادر متن فعلی است که همه‌جا به کار می‌رود. پیش‌نویس در برابرش:'}</p>
@@ -900,11 +903,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 </p>
               );
             })()}
-            {isEditing && (dependents.length > 0 || (unit?.concurrent && !onOpenTogether)) && (
+            {isEditing && (dependents.length > 0 || waitsOn.length > 0 || (unit?.concurrent && !onOpenTogether)) && (
               <p className="body-sm text-text-subtle">
                 {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد، مستقیم یا غیرمستقیم، به این بسته‌اند. ` : ''}
                 {unit?.concurrent && !onOpenTogether ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
-                {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${unit.blockedBy.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
+                {!unit?.concurrent && waitsOn.length > 0 ? `هنوز منتظر ${waitsOn.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
               </p>
             )}
           </div>

@@ -6,7 +6,7 @@
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useMemo, useState } from 'react';
 import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
-import type { ContextObject, ThoughtKind, TreeNode } from '../../types';
+import type { ContextObject, ContextRelationship, ThoughtKind, TreeNode } from '../../types';
 import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { promotionTypesForThought, THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
@@ -23,6 +23,10 @@ import { formatJalaliDate } from '../../ui/format';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import { labelsOf, sameLabels } from '../../core/labels';
 import { Facts } from '../shared/Facts';
+import { RunHeads, inRun } from '../shared/RunHeads';
+import { RelationPicker } from '../knowledge/RelationPicker';
+import type { DecisionRuns } from '../../core/decisionOrder';
+import { livingRelations, restCandidates, thoughtTitle } from '../../core/openDecisions';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 
 interface Props {
@@ -56,12 +60,19 @@ interface Props {
   /** an assumption: «رویش کار می‌کنم» and its review (decisions §۵۸); `inlineReview`: the three ways as buttons («منتظر تو») */
   assumption?: AssumptionHandlers;
   inlineReview?: boolean;
+  /** the orders among these thoughts (decisionOrder.decisionRuns, §۱۱۴): `items` already stand in it */
+  runs?: Pick<DecisionRuns, 'place' | 'together' | 'waitsFor'>;
+  /** what an open decision rests on: the relations of the space, and the way to change them (§۱۱۴) */
+  relationships?: ContextRelationship[];
+  onSetRest?: (item: NoteThinkingItem, dependsOn: string[]) => Promise<boolean>;
+  /** every thought of the space, when `items` is only what is shown */
+  allThoughts?: NoteThinkingItem[];
 }
 
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels, runs, relationships = [], onSetRest, allThoughts }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -70,6 +81,14 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
   const [draftNodeId, setDraftNodeId] = useState('');
   const known = useMemo(() => knownLabels ?? labelsOf(objects, items), [knownLabels, objects, items]);
   const labels = useLabelDraft(undefined, known);
+  // «بر چه تکیه دارد؟» of an open decision: another open thought that has an answer to come, or an item of «مبنا»
+  const [draftRest, setDraftRest] = useState<string[]>([]);
+  const thoughtsAll = allThoughts ?? items;
+  const restOf = (it: NoteThinkingItem) => livingRelations(relationships, thoughtsAll).filter((r) => r.type === 'depends_on' && r.sourceId === it.id).map((r) => r.targetId);
+  const restChanged = (it: NoteThinkingItem) => !!onSetRest && draftKind === 'open_decision' && restOf(it).sort().join('|') !== [...draftRest].sort().join('|');
+  const nameOf = (id: string) => { const t = thoughtsAll.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)}: ${thoughtTitle(t)}` : objects.find((o) => o.id === id)?.title ?? 'موردی که دیگر نیست'; };
+  const waitName = (id: string) => { const t = thoughtsAll.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${nameOf(id)}»`; };
+  const restOptions = useMemo(() => (manage?.mode === 'revise' ? restCandidates(manage.item.id, objects, thoughtsAll).map((c) => (c.thought ? { ...c, title: `${thinkingLabel(c.thought)}: ${c.title}` } : c)) : []), [manage, objects, thoughtsAll]);
   const labelsChanged = (it: NoteThinkingItem) => !sameLabels(labels.final(), it.facets);
   const [historyItem, setHistoryItem] = useState<NoteThinkingItem | null>(null);
 
@@ -84,6 +103,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
       const saved = manage.mode === 'revise'
         ? await onRevise?.(manage.item, draftText, draftKind, aboutChanged(manage.item) ? draftAbout : undefined, draftNodeId, labelsChanged(manage.item) ? labels.final() : undefined)
         : await onDerive?.(manage.item, draftText, draftKind);
+      if (saved && manage.mode === 'revise' && restChanged(manage.item) && !(await onSetRest!(manage.item, draftRest))) return;
       if (saved) setManage(null);
     } finally { setBusy(null); }
   };
@@ -93,10 +113,14 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
   if (rows.length === 0) return empty ? <p className="body-sm text-text-subtle">{empty}</p> : null;
   return (
     <ul className="flex flex-col gap-stack-xs" aria-label="مورد فکری">
-      {rows.map(({ item: it, entering }) => {
+      {rows.map(({ item: it, entering, leaving }) => {
         const done = !!convertedTo(it, objects);
+        const place = it.id && !leaving ? runs?.place[it.id] : undefined;
         return (
-          <li key={it.key} id={it.id ? `thought-${it.id}` : undefined} tabIndex={-1} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx('doc-anchor', entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
+          <React.Fragment key={it.key}>
+          {place && <RunHeads place={place} sections={place.startsRun && nodes ? items.filter((x) => x.id && runs!.place[x.id]?.run === place.run).map((x) => label(x.nodeId)) : []} />}
+          {it.id && runs?.together[it.id] && <li className={cx(inRun(place), 'body-sm text-text-subtle')} data-testid="concurrent-unit">{formatNumber(runs.together[it.id])} موردِ بعدی به هم تکیه دارند و با هم روشن می‌شوند.</li>}
+          <li id={it.id ? `thought-${it.id}` : undefined} tabIndex={-1} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx('doc-anchor', inRun(place), entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               {/* a table or a list pasted from an answer reads as one; a plain thought stays plain text (no Markdown engine for it) */}
@@ -106,6 +130,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               <Facts thought={it.kind} sections={nodes ? [label(it.nodeId)] : []} labels={it.facets} rest={[
                 it.kind === 'assumption' && it.workingSince && 'رویش کار می‌کنم',
                 it.kind === 'assumption' && it.workingSince && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
+                !done && it.id && !!runs?.waitsFor[it.id]?.length && `منتظر ${runs.waitsFor[it.id].map(waitName).join('، ')}`,
                 done && 'به مبنا رفت',
                 nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })(),
               ]} />
@@ -145,7 +170,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   items={[
                     // a short menu: two groups told apart by a line only, then the quiet way out (overlays.md «منو»); the words are what it does,
                     // the thought is the menu's own context. First what changes the thought or makes something from it
-                    ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); labels.setLabels(it.facets ?? []); labels.setDraft(''); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
+                    ...(!done && onRevise ? [{ label: 'بازنگری', icon: 'Pencil' as const, onSelect: () => { setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); setDraftRest(restOf(it)); labels.setLabels(it.facets ?? []); labels.setDraft(''); setDraftAbout(nodes ? aboutTargets(it.text, objects, nodes, it) : []); setManage({ item: it, mode: 'revise' }); } }] : []),
                     ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
@@ -164,6 +189,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
             </span>
           </li>
+          </React.Fragment>
         );
       })}
       {manage && (
@@ -172,7 +198,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
           onClose={busy !== null ? undefined : () => setManage(null)}
           dirty={manage.mode === 'derive'
             ? Boolean(draftText.trim())
-            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item) || labelsChanged(manage.item)}
+            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item) || labelsChanged(manage.item) || restChanged(manage.item)}
           size="md"
           title={manage.mode === 'revise' ? 'بازنگری فکر' : 'ساخت فکر تازه از این'}
           description={manage.mode === 'revise' ? 'همین فکر ویرایش می‌شود و تغییر متن یا بخشش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
@@ -192,6 +218,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
             <ThoughtKindPicker value={draftKind} onChange={setDraftKind} />
             {manage.mode === 'revise' && nodes && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={onCreateSection} />}
             {manage.mode === 'revise' && manage.item.id && nodes && <AboutPicker objects={objects} nodes={nodes} value={draftAbout} onChange={setDraftAbout} />}
+            {manage.mode === 'revise' && manage.item.id && onSetRest && nodes && draftKind === 'open_decision' && (
+              <RelationPicker label="بر چه تکیه دارد؟" hint="اگر اول باید چیز دیگری روشن شود، آن را بگذار تا ترتیبشان معلوم باشد." options={restOptions} nodes={nodes} selected={draftRest} onChange={setDraftRest} titleOf={nameOf} />
+            )}
             {manage.mode === 'revise' && manage.item.id && <LabelField value={labels} />}
           </div>
         </Dialog>

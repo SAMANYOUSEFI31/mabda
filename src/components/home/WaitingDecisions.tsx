@@ -6,27 +6,34 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, ThoughtKind, TreeNode } from '../../types';
 import { draftRenames } from '../../core/knowledgeGuess';
-import { STRUCTURE_REASON, proposalSteps } from '../../core/decisionOrder';
+import { STRUCTURE_REASON, decisionRuns } from '../../core/decisionOrder';
 import { waitingBehind } from '../../core/decisionGraph';
 import type { ReviewNeed, WaitingDecisions as DecisionOrder } from '../../core/decisionGraph';
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { thinkingSpace } from '../../core/thinkingSpace';
-import { WAITING_GROUPS, WAITING_GROUP_FA, waitingGroupWhy, openGroupOf } from '../../core/homeActions';
+import { UPKEEP_GROUPS, WAITING_GROUPS, WAITING_GROUP_FA, upkeepOneWhy, waitingGroupWhy, openGroupOf } from '../../core/homeActions';
 import type { WaitingGroup } from '../../core/homeActions';
-import { labelOf } from '../../core/nodeTree';
+import type { UpkeepItem, UpkeepKind } from '../../core/upkeep';
+import { thoughtTitle } from '../../core/openDecisions';
+import { labelOf, subtreeIds } from '../../core/nodeTree';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import type { AboutTarget } from '../../core/thoughtAbout';
-import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, PROVENANCE_LABEL } from '../../ui';
-import type { NuqtaState } from '../../ui';
+import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, formatNumber, thinkingLabel, PROVENANCE_LABEL } from '../../ui';
+import type { IconName, NuqtaState } from '../../ui';
 
-/** each group's mark: the state its items are in (iconography.md: a nuqta says a state; an output is not knowledge, so it has its own icon) */
-const GROUP_NUQTA: Record<Exclude<WaitingGroup, 'outputs'>, NuqtaState> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'proposed', due: 'thought' };
+/** each group's mark (iconography.md): a nuqta says the state its items are in; what is asked by a date, a number or an output is not a
+ *  state of knowledge, so it wears its own icon */
+const GROUP_NUQTA: Partial<Record<WaitingGroup, NuqtaState>> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'proposed', due: 'thought' };
+const GROUP_ICON: Partial<Record<WaitingGroup, IconName>> = { outputs: 'Package', expired: 'CalendarX', outcomes: 'CalendarDays', suggested: 'TrendingUp', numbers: 'TrendingUp', unlinked: 'Link2' };
+/** what the button beside one of these does: a noun of the act (§۷۶) */
+const UPKEEP_ACT: Record<Exclude<UpkeepKind, 'outcomes'>, string> = { expired: 'باز کردن', suggested: 'باز کردن', numbers: 'ثبت عدد', unlinked: 'وصل کردن' };
 import { StaleReasons } from '../outputs/StaleReasons';
 import { Names } from '../shared/Names';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
 import { BeforeAfter } from '../shared/BeforeAfter';
+import { DueItems } from './DueItems';
 import { ProposalInbox } from '../knowledge/ProposalInbox';
 import { ThinkingList } from '../thinking/ThinkingList';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
@@ -59,6 +66,11 @@ export interface WaitingDecisionsProps {
   onOpenOutput?: (id: string) => void;
   onOutputStillRight?: (d: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   onRerequest?: (d: GeneratedDeliverable) => void;
+  /** what a date or a loose number asks (core/upkeep.ts, §۱۱۴); `onUpkeep` opens the form its answer is given in, one or several together */
+  upkeep?: UpkeepItem[];
+  onUpkeep?: (items: UpkeepItem[]) => void;
+  /** «نتیجه چه شد؟», answered in place */
+  outcomes?: React.ComponentProps<typeof DueItems>;
   changes?: ContextChange[];
   allObjects?: ContextObject[];
   workspaceId?: string;
@@ -106,21 +118,27 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
   const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
-  const orderedProposals = proposalSteps(proposalsHere.map((o) => o.id), p.order ?? { stages: [] }, formatNumber);
+  const runs = decisionRuns(proposalsHere.map((o) => o.id), p.order ?? { stages: [] });
   const titleOf = (id: string) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id;
-  for (const [id, on] of Object.entries(orderedProposals.waitsFor)) proposalHints[id] = [`منتظر ${on.map((x) => `«${titleOf(x)}»`).join('، ')}`, proposalHints[id]].filter(Boolean).join('؛ ');
+  // an item can wait for an open thought too (§۱۱۴): it is named with what it is, for it is not in this list
+  const nameOf = (id: string) => { const t = p.thoughts?.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${titleOf(id)}»`; };
+  for (const [id, on] of Object.entries(runs.waitsFor)) proposalHints[id] = [`منتظر ${on.map(nameOf).join('، ')}`, proposalHints[id]].filter(Boolean).join('؛ ');
+  for (const [id, others] of Object.entries(runs.withOthers)) { const th = others.filter((x) => p.thoughts?.some((t) => t.id === x)); if (th.length) proposalHints[id] = [`با ${th.map(nameOf).join('، ')} با هم روشن می‌شود`, proposalHints[id]].filter(Boolean).join('؛ '); }
   // an output belongs to no one section, so a section's scope does not ask about it (spaceCounter counts it the same way)
   const outputs = p.nodeId ? [] : (p.stale ?? []).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId));
-  const count = waitingTotal(view) + outputs.length;
+  const here = p.nodeId ? new Set(p.own ? [p.nodeId] : subtreeIds(p.nodes, p.nodeId)) : null;
+  const upkeep = (p.upkeep ?? []).filter((u) => (here ? !!u.nodeId && here.has(u.nodeId) : true));
+  const upkeepIn = (k: UpkeepKind) => upkeep.filter((u) => u.kind === k);
+  const count = waitingTotal(view) + outputs.length + upkeep.length;
   const previewItems = [
     ...(p.onPreviewTruth ? [{ label: 'نمای کلی مبنا', icon: 'Workflow' as const, onSelect: p.onPreviewTruth }] : []),
-    ...(p.onCompareIfApproved ? [{ label: 'فهرست تغییرها', icon: 'GitCompareArrows' as const, onSelect: p.onCompareIfApproved }] : []),
+    ...(p.onCompareIfApproved ? [{ label: 'فهرست آنچه عوض می‌شود', icon: 'GitCompareArrows' as const, onSelect: p.onCompareIfApproved }] : []),
   ];
   // a contradiction is ONE thing to decide however many pairs it holds (contradictionGroups)
   const conflictGroups = contradictionGroups(view.contradictions);
   const draftCard = (o: ContextObject) => (
-    <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
-      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="تغییر" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} /></span>
+    <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`پیش‌نویس در انتظار تأیید: ${o.title}`}>
+      <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="پیش‌نویس" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} /></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
       {draftRenames(o) && (
         <div className="flex flex-col gap-stack-xs">
@@ -189,8 +207,8 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
     { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
-    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} objects={orderedProposals.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} steps={orderedProposals} /> },
-    // «تغییرها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
+    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
+    // «پیش‌نویس‌ها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
     { id: 'reviews', count: reviews.length, render: () => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{reviews.map(reviewCard)}</ul> },
     // one change can leave several outputs behind: it is said once above them, as in «خروجی‌ها» (§۱۰۴)
     { id: 'outputs', count: outputs.length, render: () => staleTogether(outputs, p.stale ?? []).map((g, _i, all) => (
@@ -199,7 +217,21 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
         <ul className="flex flex-col gap-stack-xs">{g.outputs.map((d) => outputCard(d, g.reasons, g.outputs.length > 1))}</ul>
       </div>
     )) },
+    ...UPKEEP_GROUPS.map((k) => ({ id: k, count: upkeepIn(k).length, render: () => (k === 'outcomes'
+      ? p.outcomes && <DueItems {...p.outcomes} assumptions={[]} decisions={p.outcomes.decisions.filter((o) => upkeepIn(k).some((u) => u.id === o.id))} heading={false} />
+      : <ul className="flex flex-col divide-y divide-border-subtle" aria-label={WAITING_GROUP_FA[k]}>{upkeepIn(k).map((u) => (
+        <li key={u.id} className="body flex items-start justify-between gap-inline-md py-stack-sm">
+          <span className="min-w-space-0 flex-1 text-text-default">{u.title}</span>
+          <span className="mb-lead"><Button size="sm" variant="ghost" aria-label={`${UPKEEP_ACT[k]}: ${u.title}`} onClick={() => p.onUpkeep?.([u])}>{UPKEEP_ACT[k]}</Button></span>
+        </li>))}</ul>) })),
   ];
+  /** a question answered in a form of its own is not a list to open first: one of a kind, or the numbers filled in together, go straight
+   *  to that form (a row that opened onto one more button asked the same press twice, §۱۰۹) */
+  const straight = (g: WaitingGroup): UpkeepItem[] | undefined => {
+    if (g === 'outcomes' || !(UPKEEP_GROUPS as readonly string[]).includes(g)) return undefined;
+    const items = upkeepIn(g as UpkeepKind);
+    return items.length === 1 || g === 'numbers' ? items : undefined;
+  };
   const counts = Object.fromEntries(groups.map((g) => [g.id, g.count])) as Record<WaitingGroup, number>;
   // nothing is open until she picks a group (decisions §۸۶), unless she was sent to one (a new request, with a new nonce, opens it again).
   // Each row opens and closes itself only: closing another group for her moved the page under her finger (§۱۰۹)
@@ -218,7 +250,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       <div className="flex flex-wrap items-center justify-between gap-inline-sm">
         <div className="flex items-center gap-inline-xs">
           <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
-          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، تغییر متن یک مورد در مبنا، تناقض، مورد قدیمی، خروجی‌ای که مبنایش عوض شده و فرضی که وقت بازبینی‌اش رسیده.</InfoTip>
+          <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد قدیمی، خروجی‌ای که مبنایش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
         </div>
         {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم">پیش‌نمایش تأیید</Button>} items={previewItems} />}
       </div>
@@ -230,7 +262,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       )}
       {count === 0 && <EmptyState kind="filtered" title="در این بخش چیزی منتظر تو نیست" action={p.onClearScope && <Button variant="secondary" onClick={p.onClearScope}>همهٔ بخش‌ها</Button>} />}
       {/* decisions §۸۶: one row per group, by consequence, each with its count and why it matters; nothing is open until she picks
-          one, so the first screen holds the whole of what waits AND «نگه‌داری» under it. The chosen group opens in place under its row,
+          one, so the first screen holds the whole of what waits. The chosen group opens in place under its row,
           whole (§۱۰۹: she asked for it, so a second press for «the rest» asked the same thing twice); when its last item is decided the
           group goes and the rows close up where she is. A long one can be closed from its end too, back at its row */}
       {shown.length > 0 && (
@@ -238,14 +270,13 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
           {shown.map((g) => (
             <React.Fragment key={g.id}>
               <ListItem
-                leading={g.id === 'outputs' ? <Icon name="Package" size="md" className="text-icon-subtle" /> : <Nuqta state={GROUP_NUQTA[g.id]} size="sm" label={false} />}
+                leading={GROUP_NUQTA[g.id] ? <Nuqta state={GROUP_NUQTA[g.id]!} size="sm" label={false} /> : <Icon name={GROUP_ICON[g.id]!} size="md" className="text-icon-subtle" />}
                 // a contradiction with a red line is the heaviest thing on the page: its row reads first even closed (§۸۶)
                 title={<span id={`waiting-row-${g.id}`} className={g.id === 'contradictions' ? 'headline' : undefined}>{`${WAITING_GROUP_FA[g.id]} (${formatNumber(g.count)})`}</span>}
-                description={waitingGroupWhy(g.id, p.reviews?.values() ?? [], p.nodeId ? 0 : (p.allStale ?? []).length - (p.stale ?? []).length)}
-                expanded={open.has(g.id)} controls={`waiting-body-${g.id}`}
-                onClick={() => toggle(g.id)}
+                description={straight(g.id)?.length === 1 ? upkeepOneWhy(g.id as Exclude<UpkeepKind, 'outcomes'>, straight(g.id)![0].title) : waitingGroupWhy(g.id, p.reviews?.values() ?? [], p.nodeId ? 0 : (p.allStale ?? []).length - (p.stale ?? []).length)}
+                {...(straight(g.id) ? { chevron: true, onClick: () => p.onUpkeep?.(straight(g.id)!) } : { expanded: open.has(g.id), controls: `waiting-body-${g.id}`, onClick: () => toggle(g.id) })}
               />
-              {open.has(g.id) && (
+              {open.has(g.id) && !straight(g.id) && (
                 <li id={`waiting-body-${g.id}`} className="flex flex-col gap-stack-sm border-b border-border-subtle pb-stack-md" data-group={g.id} data-testid="waiting-body">
                   <span id={`waiting-${g.id}`} />
                   {g.render()}

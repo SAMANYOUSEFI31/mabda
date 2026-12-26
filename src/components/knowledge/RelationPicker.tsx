@@ -11,7 +11,7 @@ import { TruthList } from '../shared/TruthList';
 interface Props {
   label: string;
   hint: string;
-  options: ContextObject[];
+  options: Pick<ContextObject, 'id' | 'title' | 'content' | 'nodeId'>[];
   nodes: TreeNode[];
   selected: string[];
   onChange: (ids: string[]) => void;

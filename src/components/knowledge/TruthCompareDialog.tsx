@@ -5,6 +5,7 @@
 
 import { Names } from '../shared/Names';
 import { copyText } from '../../services/clipboard';
+import { useListReturn } from '../shared/useListReturn';
 import { tehranDay } from '../../core/tehranDate';
 import { labelOf } from '../../core/nodeTree';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -19,7 +20,11 @@ export type CompareMode = 'week' | 'month' | 'pending' | 'custom';
 
 interface Props {
   open: boolean;
+  /** she is back from an item opened here: the comparison is as she left it (§۱۱۴) */
+  returned?: boolean;
   onClose: () => void;
+  /** opened from another list: closing it goes back there (§۱۱۴); without it, closing only closes */
+  onBack?: () => void;
   mode?: CompareMode;
   scopeNodeId?: string;
   /** with mode «دلخواه»: the first day (Tehran, YYYY-MM-DD); the range runs to today */
@@ -44,6 +49,7 @@ const PER_GROUP = 8;
  */
 export const TruthCompareDialog: React.FC<Props> = (p) => {
   const toast = useToast();
+  const { host, leave } = useListReturn(p.open, !!p.returned);
   const whatIf = p.mode === 'pending';
   const [mode, setMode] = useState<CompareMode>(p.mode ?? 'week');
   const [scope, setScope] = useState(p.scopeNodeId ?? '');
@@ -53,7 +59,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
   /** a section the person opened (true) or folded (false); the first three are open until then */
   const [fold, setFold] = useState<Record<string, boolean>>({});
   const [shown, setShown] = useState<Record<string, number>>({});
-  useEffect(() => { if (p.open) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(p.from ?? ''); setTo(p.from ? tehranDay(new Date()) : ''); } }, [p.open, p.mode, p.scopeNodeId, p.from]);
+  useEffect(() => { if (p.open && !p.returned) { setMode(p.mode ?? 'week'); setScope(p.scopeNodeId ?? ''); setFold({}); setShown({}); setSkip(new Set()); setFrom(p.from ?? ''); setTo(p.from ? tehranDay(new Date()) : ''); } }, [p.open, p.mode, p.scopeNodeId, p.from]);
 
   const now = useMemo(() => new Date(), [p.open]); // eslint-disable-line react-hooks/exhaustive-deps
   const moments = useMemo(() => approvalMoments(p.changes, 8, p.objects), [p.changes, p.objects]);
@@ -90,7 +96,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
     if (await copyText(toMarkdown(counted, p.nodes, title, formatNumber, outputs))) toast.show({ intent: 'success', message: 'کپی شد؛ هر جا خواستی بچسبان.' });
     else toast.show({ intent: 'danger', message: 'کپی نشد. دوباره امتحان کن.' });
   };
-  const open = (d: TruthDelta) => { const o = byId.get(d.id); if (o) { p.onClose(); p.onOpenObject(o); } };
+  const open = (d: TruthDelta) => { const o = byId.get(d.id); if (o) { leave(); p.onClose(); p.onOpenObject(o); } };
   const days = compareDays(now);
   /** one chip per day (approvals are one per minute, so a busy day used to show twice) */
   const momentDays = useMemo(() => { const seen = new Set<string>(); return moments.filter((m) => { const d = tehranDay(m); if (seen.has(d)) return false; seen.add(d); return true; }).slice(0, 3); }, [moments]);
@@ -109,11 +115,11 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
 
   return (
     <Dialog activityKey="compare"
-      open={p.open} onClose={p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ مبنا'}
+      open={p.open} onClose={p.onBack ?? p.onClose} size="xl" title={whatIf ? 'اگر همه را تأیید کنم' : 'مقایسهٔ مبنا'}
       description={whatIf ? 'اگر هر پیشنهاد و پیش‌نویسی را که منتظر است تأیید کنی، مبنا چه شکلی می‌شود؛ هرکدام را می‌شود کنار گذاشت.' : 'ببین بین دو لحظه، بخش‌به‌بخش، چه آمد، چه رفت و چه عوض شد.'}
-      footer={<><Button variant="ghost" data-cancel onClick={p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
+      footer={<><Button variant="ghost" data-cancel onClick={p.onBack ?? p.onClose}>بستن</Button><Button variant="secondary" iconStart="Copy" disabled={!counted || counted.counts.total === 0} onClick={() => void copy()}>کپی Markdown</Button></>}
     >
-      <div className="flex flex-col gap-stack-lg">
+      <div ref={host} className="flex flex-col gap-stack-lg">
         {/* two questions, two groups (decisions §۱۷): WHEN (one choice; the date fields exist only for «دلخواه», so a
             preset never sits next to empty or stale dates) and WHERE. The sentence under the choice always names the real days. */}
         <div className="flex flex-col gap-stack-md">

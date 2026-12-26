@@ -759,6 +759,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* «مورد دانش» (components.md): no box; the Nuqta component (src/ui/Nuqta.tsx) hangs in the 24px at the inline start and says
  * the state in shape and in words for screen readers. Proposals and samples sit in a neutral block. */
 @layer components{
+/* one run of an order of decisions (decisions §۱۱۴): its rows stand a little in, held by one unbroken rule across the gaps between them */
+.mb-run{position:relative;margin-inline-start:var(--space-3)}
+.mb-run::after{content:"";position:absolute;inset-inline-start:calc(-1 * var(--space-3));inset-block:calc(-1 * var(--stack-sm)) 0;border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
 .mb-knowledge{position:relative;background:transparent;border:0;box-shadow:none;border-radius:var(--radius-container);padding-inline-start:var(--space-8)!important}
 /* the nuqta is the sign of the item's FIRST line (the «تراز» rule): its centre = the card's top padding + half that line. The first
    line is the item's title (headline) unless the card says otherwise (data-lead: a thought's first line is its own text) */

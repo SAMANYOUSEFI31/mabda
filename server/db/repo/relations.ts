@@ -5,6 +5,7 @@
  */
 import type { Repo } from './index.ts';
 import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
+import { WAITED_KINDS } from '../../../src/core/openDecisions.ts';
 import { overrideProblem } from '../../../src/core/effectiveContext.ts';
 import type { ContextChange, ContextRelationship } from '../../../src/types/index.ts';
 
@@ -18,26 +19,39 @@ export const relationsMethods = {
     return this.listRelationships(s).filter((r) => r.type === 'depends_on' && r.sourceId === objectId).map((r) => r.targetId);
   },
 
-  /** Replaces the set of objects `objectId` depends on. Cycles are allowed (a «concurrent decision»); a self-dependency is not. */
+  /**
+   * Replaces what `objectId` depends on. Cycles are allowed (a «concurrent decision»); a self-dependency is not. Either end may be an open
+   * thought (decisions §۱۱۴): an open decision rests on an item, a question or another open decision by the very same relation.
+   */
   setDependencies(this: Repo, s: Scope, objectId: string, dependsOn: string[], meta?: ChangeMeta): { relationships: ContextRelationship[]; change?: ContextChange } {
     const o = this.getObject(s, objectId);
-    if (!o) throw new RepoError('not_found', 'Context پیدا نشد.');
+    const thought = o ? undefined : this.getThought(s, objectId);
+    if (!o && !thought) throw new RepoError('not_found', 'Context پیدا نشد.');
+    if (thought && thought.status !== 'open') throw new RepoError('invalid', 'این فکر بسته شده است.');
+    const have = this.dependenciesOf(s, objectId).sort();
     const want = [...new Set(dependsOn)].sort();
+    if (thought && thought.kind !== 'open_decision' && want.some((id) => !have.includes(id))) throw new RepoError('invalid', 'فقط یک تصمیم باز می‌تواند به چیز دیگری تکیه کند.');
     if (want.length > 20) throw new RepoError('invalid', 'یک مورد حداکثر به ۲۰ مورد دیگر وابسته می‌شود.');
     for (const id of want) {
       if (id === objectId) throw new RepoError('invalid', 'یک مورد نمی‌تواند به خودش وابسته باشد.');
+      if (have.includes(id)) continue; // what is already there is only kept
       const t = this.getObject(s, id);
+      const waited = t ? undefined : this.getThought(s, id);
+      if (waited && waited.status === 'open' && waited.kind && WAITED_KINDS.includes(waited.kind)) continue;
       if (!t) throw new RepoError('not_found', 'یکی از مورد‌های وابستگی پیدا نشد.');
       if (t.status === 'Superseded' || t.status === 'Archived') throw new RepoError('invalid', 'به مورد جایگزین‌شده یا بایگانی‌شده نمی‌شود وابسته شد.');
     }
-    const have = this.dependenciesOf(s, objectId).sort();
     if (have.join('|') === want.join('|')) return { relationships: this.listRelationships(s) };
     this.db.transaction(() => {
-      this.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND type = 'depends_on' AND source_id = ?").run(s.workspaceId, s.userId, objectId);
+      // only the ones she sees: a relation to a closed thought is kept, so opening that thought again gives it back
+      const del = this.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND type = 'depends_on' AND source_id = ? AND target_id = ?");
+      for (const id of have) del.run(s.workspaceId, s.userId, objectId, id);
       const t = now();
       for (const id of want) this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, objectId, id, 'depends_on', t);
-      this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta, before: { dependsOn: have }, after: { dependsOn: want } });
+      if (o) this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta, before: { dependsOn: have }, after: { dependsOn: want } });
+      else this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)').run(newId('th_ev'), objectId, s.userId, s.workspaceId, 'rests_on', JSON.stringify(have), JSON.stringify(want), 'user', t);
     })();
+    if (!o) return { relationships: this.listRelationships(s) };
     const all = this.listChanges(s, { objectId });
     return { relationships: this.listRelationships(s), change: all[all.length - 1] };
   },
@@ -108,8 +122,9 @@ export const relationsMethods = {
     }
   },
 
+  /** the living relations: one whose end is a closed thought stays stored (reopening gives it back) and is read by nobody meanwhile */
   listRelationships(this: Repo, s: Scope): ContextRelationship[] {
-    return (this.db.prepare('SELECT * FROM context_relationships WHERE workspace_id = ? AND user_id = ? ORDER BY created_at').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>)
+    return (this.db.prepare("SELECT * FROM context_relationships r WHERE workspace_id = ? AND user_id = ? AND NOT EXISTS (SELECT 1 FROM thoughts t WHERE t.id IN (r.source_id, r.target_id) AND t.status = 'resolved') ORDER BY created_at").all(s.workspaceId, s.userId) as Array<Record<string, unknown>>)
       .map((r) => ({ id: r.id as string, sourceId: r.source_id as string, targetId: r.target_id as string, type: r.type as ContextRelationship['type'], createdAt: r.created_at as string }));
   },
 };

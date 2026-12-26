@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { ProposalSteps } from '../../core/decisionOrder';
+import type { DecisionRuns, RunPlace } from '../../core/decisionOrder';
 import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
@@ -14,9 +14,10 @@ import { governingRedLines } from '../../core/governingRedLines';
 import { placesOf } from '../../core/effectiveContext';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, TreeNode } from '../../types';
-import { TextBody, Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
+import { TextBody, Badge, Button, Card, Icon, IconButton, cx, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { RunHeads, inRun } from '../shared/RunHeads';
 
 const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
 
@@ -35,8 +36,8 @@ interface Props {
   keepOrder?: boolean;
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
   hints?: Record<string, string>;
-  /** the order they can be decided in (decisionOrder.proposalSteps, §۱۰۹): the head of a step before its first card, and «همزمان» before a unit's first */
-  steps?: Pick<ProposalSteps, 'heads' | 'together'>;
+  /** the orders among them (decisionOrder.decisionRuns, §۱۱۴): each run under its own head, and «همزمان» before a unit's first */
+  runs?: Pick<DecisionRuns, 'place' | 'together'>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions §۳۸) */
   nested?: boolean;
   /** inside a group that already names it with its full count and its line (Home's «منتظر تو», §۸۳): no head of its own */
@@ -56,7 +57,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, steps, nested, bare, context, conflicts, relationships, together, onTogether }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, runs, nested, bare, context, conflicts, relationships, together, onTogether }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -84,6 +85,14 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   const accept = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onAccept(o, reason); });
   const reject = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.delete(o.id); return onReject(o, reason); });
   const replace = (o: ContextObject, replacesId: string, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onReplace(o, replacesId, reason); });
+  // what waits for an earlier step of its own run is one line until she opens it: what can be decided now is what stands whole, and the
+  // run is seen from its first step to its last. Answer the step before and it is the first step itself, so it opens on its own
+  const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
+  const flip = (id: string) => setUnfolded((cur) => { const n = new Set(cur); if (!n.delete(id)) n.add(id); return n; });
+  // a card on its way out is no longer in any run: it leaves from where it stood
+  const stood = useRef<Record<string, RunPlace>>({});
+  if (runs) for (const o of pending) { if (runs.place[o.id]) stood.current[o.id] = runs.place[o.id]; else delete stood.current[o.id]; }
+  const sectionsOf = (run: string) => pending.filter((o) => runs?.place[o.id]?.run === run).map((o) => label(o.nodeId));
   // nothing waiting: one quiet line
   if (rows.length === 0) {
     return (
@@ -108,20 +117,25 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       </div>
 
       </>}
-      <ul className="flex flex-col gap-stack-md">
-        {rows.map(({ item: o, key, leaving }) => (
+      <ul className="flex flex-col gap-stack-sm">
+        {rows.map(({ item: o, key, leaving }) => {
+          const place = leaving ? stood.current[o.id] : runs?.place[o.id];
+          const later = !leaving && !!place && place.step > 1;
+          const folded = later && !unfolded.has(o.id);
+          return (
           <React.Fragment key={key}>
-          {steps?.heads[o.id] && <li className="label pt-stack-xs text-text-default" data-testid="decision-stage">{steps.heads[o.id]}</li>}
-          {steps?.together[o.id] && <li className="body-sm text-text-subtle" data-testid="concurrent-unit">تصمیم همزمان: {formatNumber(steps.together[o.id])} موردِ بعدی به هم تکیه دارند و با هم تأیید می‌شوند.</li>}
-          <li ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm">
+          {!leaving && <RunHeads place={place} sections={place?.startsRun ? sectionsOf(place.run) : []} />}
+          {runs?.together[o.id] && <li className={cx(inRun(place), 'body-sm text-text-subtle')} data-testid="concurrent-unit">تصمیم همزمان: {formatNumber(runs.together[o.id])} موردِ بعدی به هم تکیه دارند و با هم تأیید می‌شوند.</li>}
+          <li ref={rowRef(key)} data-knowledge={truthNow(o, leaving) ? 'truth' : 'proposed'} data-folded={folded || undefined} className={cx(inRun(place), 'mb-knowledge mb-card--pad-lg flex flex-col gap-stack-sm')}>
             <Nuqta state={truthNow(o, leaving) ? 'truth' : 'proposed'} className="mb-knowledge__nuqta" />
-            <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-              <div className="flex flex-col gap-stack-xs">
-                <span className="headline text-text-default">{o.title}</span>
-                <Facts type={o.type} sections={[label(o.nodeId)]} labels={o.facets} />
-              </div>
+            <div className="flex flex-col gap-stack-xs">
+              {later
+                ? <button type="button" className="mb-textrow headline flex items-start justify-between gap-inline-sm text-start text-text-default" aria-expanded={!folded} onClick={() => flip(o.id)}><span className="mb-textrow__say">{o.title}</span><span className="mb-lead shrink-0"><Icon name={folded ? 'ChevronDown' : 'ChevronUp'} size="sm" className="text-icon-subtle" /></span></button>
+                : <span className="headline text-text-default">{o.title}</span>}
+              {!folded && <Facts type={o.type} sections={[label(o.nodeId)]} labels={o.facets} />}
             </div>
             {hints?.[o.id] && <p className="body-sm text-text-subtle">{hints[o.id]}</p>}
+            {!folded && <>
             {(() => {
               const ctx = proposalContext(o, context ?? objects);
               return (
@@ -210,9 +224,11 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             {reasons[o.id] !== undefined && (
               <TextField label={`دلیل برای «${o.title}»`} hint="در تاریخچهٔ تغییرها ثبت می‌شود، نه در متن." value={reasons[o.id] ?? ''} onChange={(e) => setReasons((r) => ({ ...r, [o.id]: e.target.value }))} />
             )}
+            </>}
           </li>
           </React.Fragment>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );

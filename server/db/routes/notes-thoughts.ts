@@ -53,11 +53,20 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   /** «کنار گذاشتن» an open thought (closed, kept in history) and its «واگرد» */
   router.post('/workspaces/:wid/thoughts/:id/set-aside', wrap((req, res) => {
     const s = scopeOf(req);
-    res.json({ thought: repo.setAsideThought(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ thought: repo.setAsideThought(s, req.params.id), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.post('/workspaces/:wid/thoughts/:id/reopen', wrap((req, res) => {
     const s = scopeOf(req);
-    res.json({ thought: repo.reopenThought(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ thought: repo.reopenThought(s, req.params.id), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
+  /** what an open decision rests on: the same relation as an item's (§۱۱۴), with the same guard against a list made from an older copy */
+  router.put('/workspaces/:wid/thoughts/:id/dependencies', wrap((req, res) => {
+    const s = scopeOf(req); const b = body(req);
+    if (!repo.getThought(s, req.params.id)) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    const list = Array.isArray(b.dependsOn) ? (b.dependsOn as unknown[]).filter((x): x is string => typeof x === 'string') : null;
+    if (!list) throw new RepoError('invalid', 'فهرست وابستگی‌ها لازم است.');
+    if (Array.isArray(b.expectedDependsOn) && [...b.expectedDependsOn].map(String).sort().join('|') !== repo.dependenciesOf(s, req.params.id).sort().join('|')) throw new RepoError('conflict', CHANGED_ELSEWHERE);
+    res.json({ relationships: repo.setDependencies(s, req.params.id, list).relationships });
   }));
   /** an open decision with no line of its own gets one (a note in its section), so its options have somewhere to live */
   router.post('/workspaces/:wid/thoughts/:id/decision-note', wrap((req, res) => {
@@ -77,7 +86,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req); const b = body(req);
     if (!['right', 'wrong', 'later'].includes(String(b.verdict))) throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
     const r = repo.reviewAssumption(s, req.params.id, { verdict: b.verdict as 'right' | 'wrong' | 'later', ...(typeof b.note === 'string' ? { note: b.note } : {}), ...(typeof b.reviewBy === 'string' ? { reviewBy: b.reviewBy } : {}) });
-    res.json({ ...r, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) });
+    res.json({ ...r, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), changes: repo.listChanges(s), stale: repo.computeStale(s) });
   }));
   router.get('/workspaces/:wid/thoughts/:id/history', wrap((req, res) => {
     res.json(repo.getThoughtHistory(scopeOf(req), req.params.id));
@@ -114,7 +123,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
       ...(type === 'Observation' ? { observedOn: said('observedOn', tehranDay(thought.createdAt)) } : {}),
       source: { kind: 'note', thoughtId: thought.id, ...(thought.sourceNoteId ? { noteId: thought.sourceNoteId } : {}), ...(thought.sourceLineKey ? { lineKey: thought.sourceLineKey } : {}), quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
-    res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ object, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.patch('/workspaces/:wid/notes/:id', wrap((req, res) => {
     const s = scopeOf(req);
@@ -159,7 +168,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
       ...(b.type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
       source: { kind: 'note', label: 'یادداشت', thoughtId: thought.id, noteId: note.id, lineKey: thought.sourceLineKey, quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
-    res.json({ object, objects: repo.listObjects(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ object, objects: repo.listObjects(s), relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   /** «ببر بالاتر»-style split: every ## section of a note becomes a child node (the note stays) */
   router.post('/workspaces/:wid/notes/:id/split', wrap((req, res) => {

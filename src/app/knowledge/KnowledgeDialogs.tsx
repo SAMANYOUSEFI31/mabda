@@ -7,10 +7,12 @@
 
 import { defaultNodeId } from '../../core/nodeTree';
 import { convertedTo } from '../../core/thinkingMarkers';
+import { livingRelations, thoughtTitle } from '../../core/openDecisions';
 import { labelsOf } from '../../core/labels';
 import { latestItemChanges } from '../../core/changeLog';
 import { compareRangeFor } from '../../core/truthCompare';
 import { useMemo } from 'react';
+import { thinkingLabel } from '../../ui';
 import { dataApi } from '../../services/dataApi';
 import { Deferred, lazyNamed } from '../lazy';
 import type { ReadyScope } from '../shared';
@@ -27,10 +29,11 @@ const NodeReaderDialog = lazyNamed(() => import('../../components/knowledge/Node
 const ChangesDialog = lazyNamed(() => import('../../components/knowledge/ChangesDialog'), 'ChangesDialog');
 const TruthCompareDialog = lazyNamed(() => import('../../components/knowledge/TruthCompareDialog'), 'TruthCompareDialog');
 
-export type KnowledgeDialogsProps = Pick<ReadyScope, 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'activeTab' | 'allChangesOpen' | 'setAllChangesOpen' | 'flips' | 'createSection' | 'archiveOpen' | 'attempt' | 'compare' | 'contradictions' | 'currentWorkspace' | 'currentWorkspaceId' | 'data' | 'deliverables' | 'effectNodeId' | 'focusNodeId' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleArchiveContext' | 'handleChooseOption' | 'handleDecideTogether' | 'togetherId' | 'setTogetherId' | 'openTogether' | 'handlePatchObject' | 'handleProposeBatch' | 'handleRejectDraft' | 'handleSaveContextObject' | 'handleSetDependencies' | 'handleUpdateNote' | 'isBatchOpen' | 'isContextModalOpen' | 'isMemoryOpen' | 'memoryMode' | 'measurements' | 'metricHandlers' | 'metrics' | 'modalDefaultNodeId' | 'nodes' | 'openContext' | 'leaveForm' | 'opening' | 'openThinkingSpace' | 'optionsItem' | 'optionsNote' | 'patch' | 'readNodeId' | 'reload' | 'reviewNeeds' | 'selectedContextObject' | 'archiveSection' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setContextViewMode' | 'openNotes' | 'revealWhenThere' | 'setCompare' | 'setEffectNodeId' | 'setIsBatchOpen' | 'setIsContextModalOpen' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setReadNodeId' | 'setThoughtDialog' | 'setWs' | 'thinking' | 'toast' | 'wid' | 'workspaceContexts' | 'workspaces'>;
+export type KnowledgeDialogsProps = Pick<ReadyScope, 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'activeTab' | 'allChangesOpen' | 'setAllChangesOpen' | 'flips' | 'createSection' | 'archiveOpen' | 'attempt' | 'compare' | 'contradictions' | 'currentWorkspace' | 'currentWorkspaceId' | 'data' | 'deliverables' | 'effectNodeId' | 'focusNodeId' | 'handleAcceptReview' | 'handleApproveDraft' | 'handleArchiveContext' | 'handleChooseOption' | 'handleDecideTogether' | 'togetherId' | 'setTogetherId' | 'openTogether' | 'handlePatchObject' | 'handleProposeBatch' | 'handleRejectDraft' | 'handleSaveContextObject' | 'handleSetDependencies' | 'handleUpdateNote' | 'isBatchOpen' | 'isContextModalOpen' | 'isMemoryOpen' | 'memoryMode' | 'measurements' | 'metricHandlers' | 'metrics' | 'modalDefaultNodeId' | 'nodes' | 'openContext' | 'leaveForm' | 'opening' | 'openThinkingSpace' | 'optionsItem' | 'optionsNote' | 'patch' | 'readNodeId' | 'reload' | 'reviewNeeds' | 'selectedContextObject' | 'archiveSection' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setContextViewMode' | 'openNotes' | 'revealWhenThere' | 'setCompare' | 'setEffectNodeId' | 'setIsBatchOpen' | 'closeContext' | 'leaveContext' | 'setIsMemoryOpen' | 'setOptionsItemKey' | 'setReadNodeId' | 'setThoughtDialog' | 'setWs' | 'thinking' | 'toast' | 'wid' | 'workspaceContexts' | 'workspaces'>;
 
-export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, activeTab, allChangesOpen, setAllChangesOpen, flips, createSection, archiveOpen, archiveSection, attempt, compare, contradictions, currentWorkspace, currentWorkspaceId, data, deliverables, effectNodeId, focusNodeId, handleAcceptReview, handleApproveDraft, handleArchiveContext, handleChooseOption, handleDecideTogether, togetherId, setTogetherId, openTogether, handlePatchObject, handleProposeBatch, handleRejectDraft, handleSaveContextObject, handleSetDependencies, handleUpdateNote, isBatchOpen, isContextModalOpen, isMemoryOpen, memoryMode, measurements, metricHandlers, metrics, modalDefaultNodeId, nodes, openContext, leaveForm, opening, openThinkingSpace, optionsItem, optionsNote, patch, readNodeId, reload, reviewNeeds, selectedContextObject, setActiveTab, setAiRequest, setArchiveOpen, setContextViewMode, openNotes, revealWhenThere, setCompare, setEffectNodeId, setIsBatchOpen, setIsContextModalOpen, setIsMemoryOpen, setOptionsItemKey, setReadNodeId, setThoughtDialog, setWs, thinking, toast, wid, workspaceContexts, workspaces }: KnowledgeDialogsProps) {
+export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, activeTab, allChangesOpen, setAllChangesOpen, flips, createSection, archiveOpen, archiveSection, attempt, compare, contradictions, currentWorkspace, currentWorkspaceId, data, deliverables, effectNodeId, focusNodeId, handleAcceptReview, handleApproveDraft, handleArchiveContext, handleChooseOption, handleDecideTogether, togetherId, setTogetherId, openTogether, handlePatchObject, handleProposeBatch, handleRejectDraft, handleSaveContextObject, handleSetDependencies, handleUpdateNote, isBatchOpen, isContextModalOpen, isMemoryOpen, memoryMode, measurements, metricHandlers, metrics, modalDefaultNodeId, nodes, openContext, leaveForm, opening, openThinkingSpace, optionsItem, optionsNote, patch, readNodeId, reload, reviewNeeds, selectedContextObject, setActiveTab, setAiRequest, setArchiveOpen, setContextViewMode, openNotes, revealWhenThere, setCompare, setEffectNodeId, setIsBatchOpen, closeContext, leaveContext, setIsMemoryOpen, setOptionsItemKey, setReadNodeId, setThoughtDialog, setWs, thinking, toast, wid, workspaceContexts, workspaces }: KnowledgeDialogsProps) {
   const knownLabels = useMemo(() => labelsOf(data?.objects ?? [], data?.thoughts ?? [], data?.deliverables ?? []), [data?.objects, data?.thoughts, data?.deliverables]);
+  const living = useMemo(() => livingRelations(data?.relationships ?? [], thinking), [data?.relationships, thinking]);
   return (
     <>
     <Deferred when={archiveOpen}><ArchiveDialog open={archiveOpen} initialSection={archiveSection ?? 'knowledge'} workspaceId={wid} nodes={nodes} workspaces={workspaces} currentWorkspaceId={wid} onClose={() => setArchiveOpen(false)} onChanged={() => void reload(wid)} onWorkspacesChange={setWs} /></Deferred>
@@ -42,7 +45,7 @@ export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithPropos
       titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? 'موردی که دیگر نیست'}
       onClose={() => setTogetherId(null)}
       onDecide={handleDecideTogether}
-      onOpenOne={(id) => { const o = workspaceContexts.find((x) => x.id === id); setTogetherId(null); if (o) openContext(o); }}
+      onOpenOne={(id) => { const o = workspaceContexts.find((x) => x.id === id); setTogetherId(null); if (o) openContext(o, undefined, () => setTogetherId(togetherId)); }}
     /></Deferred>
     <Deferred when={isContextModalOpen}><ContextDetailModal
       isOpen={isContextModalOpen}
@@ -50,7 +53,7 @@ export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithPropos
       opening={opening}
       object={selectedContextObject}
       conflicts={contradictions}
-      onClose={() => setIsContextModalOpen(false)}
+      onClose={closeContext}
       onSave={handleSaveContextObject}
       onApproveDraft={handleApproveDraft}
       onRejectDraft={handleRejectDraft}
@@ -65,13 +68,13 @@ export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithPropos
       onProposeBatch={handleProposeBatch}
       thoughts={thinking.filter((t) => !convertedTo(t, workspaceContexts))}
       // a thought around this truth opens «فکر» on its section (which also holds the thoughts that name it), not the whole space
-      onOpenThinking={() => { const at = selectedContextObject?.nodeId; setIsContextModalOpen(false); openThinkingSpace(at); }}
+      onOpenThinking={() => { const at = selectedContextObject?.nodeId; leaveContext(); openThinkingSpace(at); }}
       onWriteAsAssumption={(text, nodeId, kind) => {
-        setIsContextModalOpen(false);
+        leaveContext();
         setThoughtDialog({ nodeId, initialKind: kind ?? 'assumption', initialText: text });
       }}
       onThinkAbout={(object) => {
-        setIsContextModalOpen(false);
+        leaveContext();
         setThoughtDialog({ nodeId: object.nodeId, initialKind: 'question', initialAbout: [{ kind: 'object', id: object.id, label: object.title }] });
       }}
       metrics={metrics}
@@ -82,28 +85,28 @@ export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithPropos
       onRecordNumber={metricHandlers.onRecordOne}
       onConfirmNumber={metricHandlers.onConfirm}
       onRemoveNumber={metricHandlers.onRemove}
-      relationships={data?.relationships ?? []}
+      relationships={living}
       onSetDependencies={handleSetDependencies}
       reviewNeed={selectedContextObject ? reviewNeeds.get(selectedContextObject.id) : undefined}
       timesChanged={flips.find((f) => f.id === selectedContextObject?.id)?.times}
       // an archived or replaced item still has its title (the history names it); an id is never shown (§۴۹)
-      titleOf={(id) => (workspaceContexts.find((o) => o.id === id) ?? data?.objects?.find((o) => o.id === id))?.title ?? 'موردی که دیگر نیست'}
+      titleOf={(id) => { const o = workspaceContexts.find((x) => x.id === id) ?? data?.objects?.find((x) => x.id === id); const t = o ? undefined : thinking.find((x) => x.id === id); return o?.title ?? (t ? `${thinkingLabel(t.kind)}: ${thoughtTitle(t)}` : 'موردی که دیگر نیست'); }}
       onAcceptReview={handleAcceptReview}
       deliverables={deliverables}
       notes={data?.notes ?? []}
-      onOpenNote={(_id, nodeId) => { setIsContextModalOpen(false); openThinkingSpace(nodeId); }}
-      onOpenAssets={() => { setIsContextModalOpen(false); setActiveTab('assets'); }}
+      onOpenNote={(_id, nodeId) => { leaveContext(); openThinkingSpace(nodeId); }}
+      onOpenAssets={() => { leaveContext(); setActiveTab('assets'); }}
       onOpenRelated={(o) => openContext(o)}
       onPatchObject={handlePatchObject}
-      onOpenTogether={(id) => { setIsContextModalOpen(false); openTogether(id); }}
+      onOpenTogether={(id) => { leaveContext(); openTogether(id); }}
     /></Deferred>
     {/* the comparison opens on a range that holds the latest changes Home shows (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹) */}
-    <Deferred when={allChangesOpen}><ChangesDialog open={allChangesOpen} onClose={() => setAllChangesOpen(false)} changes={data?.changes ?? []} objects={data?.objects ?? []} onOpenObject={(o) => openContext(o)}
-      onCompare={() => { setAllChangesOpen(false); const at = latestItemChanges(data?.changes ?? [], workspaceContexts).at(-1)?.at; setCompare({ ...(at ? compareRangeFor(at, new Date()) : { mode: 'week' as const }), scopeNodeId: focusNodeId ?? undefined }); }} /></Deferred>
+    <Deferred when={!!allChangesOpen}><ChangesDialog open={!!allChangesOpen} returned={allChangesOpen === 'returned'} onClose={() => setAllChangesOpen(false)} changes={data?.changes ?? []} objects={data?.objects ?? []} onOpenObject={(o) => openContext(o, undefined, () => setAllChangesOpen('returned'))}
+      onCompare={() => { setAllChangesOpen(false); const at = latestItemChanges(data?.changes ?? [], workspaceContexts).at(-1)?.at; setCompare({ ...(at ? compareRangeFor(at, new Date()) : { mode: 'week' as const }), scopeNodeId: focusNodeId ?? undefined, ofChanges: true }); }} /></Deferred>
     <Deferred when={!!compare}><TruthCompareDialog
-      open={!!compare} onClose={() => setCompare(null)} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}
+      open={!!compare} returned={compare?.returned} onClose={() => setCompare(null)} onBack={compare?.ofChanges ? () => { setCompare(null); setAllChangesOpen('returned'); } : undefined} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}
       objects={data?.objects ?? []} changes={data?.changes ?? []} nodes={nodes} deliverables={deliverables}
-      onOpenObject={(o) => openContext(o)} onOpenAssets={() => setActiveTab('assets')}
+      onOpenObject={(o) => openContext(o, undefined, () => setCompare(compare && { ...compare, returned: true }))} onOpenAssets={() => setActiveTab('assets')}
     /></Deferred>
     <Deferred when={!!optionsItem}><DecisionOptionsDialog
       open={!!optionsItem} onClose={() => setOptionsItemKey(null)} item={optionsItem} noteContent={optionsNote?.content ?? ''}
@@ -128,7 +131,7 @@ export function KnowledgeDialogs({ handleAcceptProposal, handleReplaceWithPropos
         if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
       }}
       onAddToNode={(nodeId) => { setEffectNodeId(null); openContext(null, nodeId); }}
-      onOpenObject={(o) => { setEffectNodeId(null); openContext(o); }}
+      onOpenObject={(o) => { const from = effectNodeId; setEffectNodeId(null); openContext(o, undefined, () => setEffectNodeId(from)); }}
     /></Deferred>
     <Deferred when={!!readNodeId}><NodeReaderDialog nodeId={readNodeId} nodes={nodes} objects={workspaceContexts} relationships={data?.relationships ?? []} onClose={() => setReadNodeId(null)} /></Deferred>
     <Deferred when={isBatchOpen}><KnowledgeBatchDialog open={isBatchOpen} onClose={() => setIsBatchOpen(false)} nodes={nodes} defaultNodeId={focusNodeId ?? ''} onCreateSection={createSection} onPropose={handleProposeBatch} /></Deferred>

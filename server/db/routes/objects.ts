@@ -20,7 +20,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
     const { change: _c, reason: _r, id: _id, ...input } = body(req);
     const object = repo.createObject(s, input as never, metaOf(body(req)));
-    res.json({ object, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ object, relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.patch('/workspaces/:wid/objects/:id', wrap((req, res) => {
     const s = scopeOf(req);
@@ -28,7 +28,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     expectFresh(s, req.params.id, expectedUpdatedAt);
     const r = repo.updateObject(s, req.params.id, res.locals.olderKinds ? keepStoredKind(patch, repo.getObjectAny(s, req.params.id)) : patch, metaOf(body(req)));
     // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
-    res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
+    res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
   }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
   router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {

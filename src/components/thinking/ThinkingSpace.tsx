@@ -12,6 +12,8 @@ import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
+import { decisionRuns } from '../../core/decisionOrder';
+import type { WaitingDecisions } from '../../core/decisionGraph';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
@@ -58,6 +60,9 @@ interface Props {
   onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]) => Promise<boolean>;
   /** every label of the space (one list for «مبنا», «فکر» and «خروجی‌ها») */
   knownLabels?: string[];
+  /** what waits, open decisions included, in the steps its relations give (decisionGraph.waitingDecisions) */
+  order?: WaitingDecisions;
+  onSetRest?: (item: NoteThinkingItem, dependsOn: string[]) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
@@ -137,7 +142,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const [dueOnly, setDueOnly] = useState(false);
   const due = useMemo(() => (showThoughts ? view.thoughts.filter(dueTest()) : []), [showThoughts, view.thoughts]);
   const narrowed = dueOnly && due.length > 0;
-  const shownThoughts = narrowed ? due : showThoughts ? view.thoughts : [];
+  // the open decisions that rest on each other stand together, in their order (§۱۱۴), and what waits for something elsewhere comes last
+  const listed = narrowed ? due : showThoughts ? view.thoughts : [];
+  const runs = useMemo(() => decisionRuns(listed.flatMap((t) => (t.id ? [t.id] : [])), p.order ?? { stages: [] }), [listed, p.order]);
+  const shownThoughts = useMemo(() => { const at = new Map(runs.order.map((id, i) => [id, i])); return [...listed].sort((a, b) => (at.get(a.id ?? '') ?? at.size) - (at.get(b.id ?? '') ?? at.size)); }, [listed, runs]);
   const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own }), [pool, p.objects, p.nodes, p.nodeId, p.own]);
   const showClosed = !narrowed && kinds.includes('closed');
   const selectedThoughts = shownThoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
@@ -263,6 +271,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             selectedIds={selectedIds}
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
             assumption={p.assumption}
+            runs={runs}
+            relationships={p.relationships}
+            allThoughts={p.thoughts}
+            onSetRest={p.onSetRest}
           />
         </section>
       )}

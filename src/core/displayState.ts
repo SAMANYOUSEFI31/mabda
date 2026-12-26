@@ -55,7 +55,7 @@ export function needsLook(o: Pick<ContextObject, 'status'> & { draft?: unknown }
 /** what «N مورد یک نگاه می‌خواهد» is made of, in the words the items themselves wear: the look a «قدیمی» wants is not the look a
  *  suggestion wants, and one number alone said neither. Heaviest first, as the groups of Home's «منتظر تو» */
 export function lookParts(items: { state: DisplayState }[]): string {
-  const word = (s: DisplayState) => (s === 'truth' ? 'تغییر منتظر' : DISPLAY_LABEL[s]);
+  const word = (s: DisplayState) => (s === 'truth' ? 'پیش‌نویس' : DISPLAY_LABEL[s]);
   const order: DisplayState[] = ['conflict', 'truth', 'proposed', 'stale', 'past'];
   return order.map((s) => [s, items.filter((i) => i.state === s).length] as const).filter(([, n]) => n > 0).map(([s, n]) => `${formatNumber(n)} ${word(s)}`).join('، ');
 }

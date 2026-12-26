@@ -6,14 +6,11 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownPlain } from '../../core/markdownPlain';
 import { GROUP_FIRST, HOME_CLEAR } from '../../core/homeActions';
-import type { HomeAction, HomeSections as Sections } from '../../core/homeActions';
+import type { HomeSections as Sections } from '../../core/homeActions';
 import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
 import type { IconName, NuqtaState, TallyRow } from '../../ui';
 import { previewLine } from '../../core/knowledgeGuess';
 
-// one icon, one meaning (iconography.md): an output is «Package» (an output is not knowledge, so it never wears a nuqta); a passed «معتبر تا» is «CalendarX». «contradiction» and «review» wear
-// their nuqta instead (below), so their entries here are only the fallbacks a type needs
-const ICON: Record<HomeAction['kind'], IconName> = { stale: 'Package', contradiction: 'TriangleAlert', review: 'Clock', proposals: 'Inbox', due: 'CalendarDays', 'due-assumptions': 'CalendarDays', monitor: 'TrendingUp', unlinked: 'Link2', drafts: 'Pencil', expired: 'CalendarX' };
 /** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
 const FIRST = GROUP_FIRST;
 
@@ -25,7 +22,6 @@ interface Props {
   waiting?: React.ReactNode;
   /** opened on one section's waiting items: draw the decisions even when that section has none (its empty state says so) */
   waitingScoped?: boolean;
-  onAct: (a: HomeAction) => void;
   onAnswerGap: (gap: Gap) => void;
   /** «دارمش»: pick an existing truth for this slot */
   onHaveGap?: (gap: Gap) => void;
@@ -115,8 +111,8 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
-/** «خانه» (patterns.md §۸): what waits for her, its upkeep and what is missing; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAct, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice, gapsFor }) => {
+/** «خانه» (patterns.md §۸): what waits for her and what is missing; in the margin, the latest thoughts and one number. */
+export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice, gapsFor }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -179,7 +175,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
     {/* narrow, with nothing but gaps: the column would be an empty box over the margin */}
-    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length + sections.upkeep.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
+    {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
           {sections.empty && !first ? (
@@ -205,10 +201,6 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
           ) : (
             <>
               {(sections.waiting.length > 0 || waitingScoped) && waiting}
-              {/* a truth's dated upkeep: no other list holds it, and each row is done where it opens (the truth, its number, its outcome) */}
-              <Section id="home-upkeep" title="نگه‌داری" info="کارهای سررسیدهٔ مبنایت: اعتباری که گذشته، نتیجهٔ تصمیمی که موعدش رسیده، و عددی که باید ثبت شود." items={sections.upkeep} render={(a) => (
-                <Row key={a.id} lead={<Icon name={ICON[a.kind]} size="md" />} text={a.text} button={a.button} onClick={() => onAct(a)} />
-              )} />
               {first}
               {beside && missing}
             </>

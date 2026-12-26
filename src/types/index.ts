@@ -96,6 +96,8 @@ export interface ThoughtHistoryEntry {
     | 'working' | 'not_working' | 'review_date' | 'confirmed' | 'refuted'
     /** «کنار گذاشتن» and its undo (or a refused proposal that gave the thought back) */
     | 'set_aside' | 'reopened'
+    /** what an open decision rests on was changed (§۱۱۴) */
+    | 'rests_on'
     /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
     | 'truth_history';
   at: string;
