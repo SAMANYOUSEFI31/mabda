@@ -10,6 +10,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { ACTS, Figure, type FigureName } from './Figure.tsx';
+import { actAt } from './figureHand.ts';
 
 const names = Object.keys(ACTS) as FigureName[];
 const html = (name: FigureName) => renderToStaticMarkup(createElement(Figure, { name }));
@@ -22,11 +23,8 @@ test('a drawing moves for less than 5 seconds: longer automatic motion would nee
   for (const name of names) assert.ok(Math.max(...ACTS[name].map((b) => b.at + b.takes)) * ms('write') <= 5000, name);
 });
 
-test('every drawing does something: it has a moving part, and all its beats are used', () => {
-  for (const name of names) {
-    const used = [...html(name).matchAll(/--at:([\d.]+);--takes:([\d.]+)/g)].map((m) => `${m[1]}/${m[2]}`);
-    for (const b of ACTS[name]) assert.ok(used.includes(`${b.at}/${b.takes}`), `${name}: ${b.at}`);
-  }
+test('every drawing does something: it has a body that moves, and every mark the act makes has its place in the drawing', () => {
+  for (const name of names) { assert.ok(count(html(name), 'data-body=') > 0, name); assert.equal(count(html(name), 'data-mark='), actAt(name, 0).marks.length, name); }
 });
 
 test('nothing in it turns from thought into knowledge: only the person does that; so a drawing has one of the two, never both', () => {
