@@ -44,6 +44,9 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   const used = del('d_used', 'خروجی ساخته‌شده', 'متن خودش، بدون آن کلمات', [[o.id, 2]]);
   const copy = del('d_copy', 'خروجی که نقل کرده', `نقل: ${SECRET}`);
   repo.saveDeliverable(s, used); repo.saveDeliverable(s, copy);
+  // the text an output had before (§۱۰۴): one that says the erased words, one that only rested on it
+  repo.saveDeliverable(s, { ...del('d_prev', 'متن قبلی نقل کرده', 'متن امروز، بدون آن کلمات'), previous: { content: `قبلاً: ${SECRET}`, usedContext: [], createdAt: 't' } });
+  repo.saveDeliverable(s, { ...del('d_prevref', 'متن قبلی تکیه کرده', 'متن امروز'), previous: { content: 'متن قبلی بی‌خطر', usedContext: [{ id: o.id, version: 1 }], createdAt: 't' } });
   const note = repo.createNote(s, node, `یادداشت\n${SECRET_PERSIAN_DIGITS}\nخط سوم`);
   repo.saveSession(s, { id: 'ses1', workspaceId: 'w1', title: 'گفتگو', createdAt: 't', updatedAt: 't', chatMode: 'discovery', selectedNodeIds: [], messages: [{ id: 'm', role: 'user', content: SECRET, timestamp: 't', executionMode: 'auto', creditCost: 0 }] } as never);
   const f = repo.createFile(s, { name: 'گزارش.txt', mime: 'text/plain', sizeBytes: 10, nodeId: node, rawText: SECRET, tokens: 5 });
@@ -78,6 +81,8 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   assert.equal(repo.getDeliverable(s, 'd_used')?.content, 'متن خودش، بدون آن کلمات', 'an output built from it keeps its own text (its name is simply gone)');
   assert.ok(!JSON.stringify(repo.getDeliverable(s, 'd_used')).includes(o.id), 'not even its id is left in the output');
   assert.equal((repo.getDeliverable(s, 'd_used') as { removedSources?: number }).removedSources, 1, 'the card says «۱ منبع حذف‌شده»');
+  assert.equal(repo.getDeliverable(s, 'd_prev')?.previous, undefined, 'an earlier text that said it is gone');
+  assert.deepEqual(repo.getDeliverable(s, 'd_prevref')?.previous, { content: 'متن قبلی بی‌خطر', usedContext: [], createdAt: 't' }, 'one that only rested on it stays, without the pointer');
   assert.ok(repo.getObject(s, other.id), 'nothing else was touched');
 });
 

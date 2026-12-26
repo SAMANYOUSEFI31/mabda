@@ -1,0 +1,51 @@
+/**
+ * An output's TEXT, apart from its record. «درخواست دوباره» puts a new answer on the same output, so the record is older than the
+ * text in it: the day shown, the order of the list and «what changed since it was built» all go by the text (decisions §۱۰۴). Pure.
+ */
+import type { EarlierOutputText, GeneratedDeliverable } from '../types';
+import { markdownPlain } from './markdownPlain';
+import { persianFold } from './persianFold';
+
+/** when the text it has now was made: a brought-back answer says it itself, a record whose text never changed is as old as its text */
+export function textMadeAt(d: { createdAt: string; rebuildCount?: number; source?: { at?: string } }): string {
+  const at = d.rebuildCount ? d.source?.at : undefined;
+  return at && at > d.createdAt ? at : d.createdAt;
+}
+
+/** newest text first; equal days keep the order they came in */
+export const byTextAge = <T extends Parameters<typeof textMadeAt>[0]>(list: T[]): T[] =>
+  [...list].sort((a, b) => textMadeAt(b).localeCompare(textMadeAt(a)));
+
+const k = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
+
+/** the opening words of a text for a closed row: one run, without Markdown signs, and without a first line that only repeats the title */
+export function outputExcerpt(title: string, content: string, max = 240): string {
+  const lines = markdownPlain(content).split('\n').map((l) => l.trim()).filter(Boolean);
+  if (lines.length > 1 && k(lines[0]) === k(title)) lines.shift();
+  let out = '';
+  for (const l of lines) {
+    out = out ? `${out}${/[.!؟?:؛…]$/.test(out) ? ' ' : '؛ '}${l}` : l;
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** the part of an output that is its text, kept when another text takes its place */
+export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
+  content: d.content, usedContext: d.usedContext ?? [], createdAt: d.createdAt,
+  ...(d.blocks ? { blocks: d.blocks } : {}), ...(d.source ? { source: d.source } : {}), ...(d.sourcePackId ? { sourcePackId: d.sourcePackId } : {}),
+});
+
+/** what is stored on a save: a new text keeps the one it replaced; any other save (a new name, a new basis) keeps what was there */
+export function withEarlierText(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined): GeneratedDeliverable {
+  const { previous: _claimed, ...rest } = next;
+  const previous = stored && stored.content !== next.content ? textOf(stored) : stored?.previous;
+  return previous ? { ...rest, previous } : rest;
+}
+
+/** the earlier text back on the output, resting on what IT rested on (so «به‌روز نیست» is judged for that text); its name stays */
+export function restoreEarlierText(d: GeneratedDeliverable): GeneratedDeliverable {
+  if (!d.previous) return d;
+  const { blocks: _b, source: _s, sourcePackId: _p, checks: _c, critiqueFeedback: _f, validationFailed: _v, previous, ...rest } = d;
+  return { ...rest, ...previous };
+}

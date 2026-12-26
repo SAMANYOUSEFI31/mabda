@@ -167,6 +167,15 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       const kept = d.usedContext.filter((u) => u.id !== id);
       repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, usedContext: kept, removedSources: (d.removedSources ?? 0) + (d.usedContext.length - kept.length) }), d.id, w, u);
     }
+    // the text an output had before (§۱۰۴) is not in the list she chose from: it goes when it has these words, else only its pointer goes
+    for (const d of repo.listDeliverables(s)) {
+      if (!d.previous) continue;
+      const { previous, ...rest } = d;
+      const points = previous.usedContext.some((x) => x.id === id);
+      if (!points && !containsAny(previous.content, needles)) continue;
+      const next = containsAny(previous.content, needles) ? rest : { ...rest, previous: { ...previous, usedContext: previous.usedContext.filter((x) => x.id !== id) } };
+      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(next), d.id, w, u);
+    }
     // thoughts that were only ABOUT this knowledge, or became it, are not erased: the pointer goes and they say «منبع حذف‌شده»
     repo.db.prepare("DELETE FROM thought_about WHERE workspace_id = ? AND user_id = ? AND target_kind = 'object' AND target_id = ?").run(w, u, id);
     repo.db.prepare('UPDATE thoughts SET resolved_object_id = NULL, resolved_removed = 1 WHERE workspace_id = ? AND user_id = ? AND resolved_object_id = ?').run(w, u, id);
