@@ -608,7 +608,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-li.is-interactive .mb-li__row:active{background:var(--interaction-pressed)}
 .mb-li.is-selected .mb-li__row{background:var(--bg-selected)}
 .mb-li__row:focus-visible{outline-offset:calc(var(--focus-width) * -1)}
-.mb-li__lead{display:grid;place-items:center;flex:none;color:var(--icon-subtle)}
+/* one column whatever stands in it: a nuqta is smaller than an icon, and the titles under each other start at one line */
+.mb-li__lead{display:grid;place-items:center;flex:none;min-inline-size:var(--icon-md);color:var(--icon-subtle)}
 .mb-li__text{flex:1;display:flex;flex-direction:column;min-inline-size:0}
 .mb-li__desc{color:var(--text-subtle)}
 .mb-li__trail{flex:none;display:inline-flex;align-items:center;gap:var(--inline-sm);color:var(--text-subtle)}
@@ -758,7 +759,9 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 @layer components{
 /* one run of an order of decisions (decisions §۱۱۴): its rows stand a little in, held by one unbroken rule across the gaps between them */
 .mb-run{position:relative;margin-inline-start:var(--space-3)}
-.mb-run::after{content:"";position:absolute;inset-inline-start:calc(-1 * var(--space-3));inset-block:calc(-1 * var(--stack-sm)) 0;border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
+.mb-run::after{content:"";position:absolute;inset-inline-start:calc(-1 * var(--space-3));inset-block:calc(-1 * var(--run-gap, var(--stack-sm))) 0;border-inline-start:var(--border-width-thin) solid var(--border-default);pointer-events:none}
+/* exactly the list's own gap: a longer piece lies over the one before it, and the line shows a darker tick at every joint */
+.gap-stack-xs>.mb-run{--run-gap:var(--stack-xs)}
 .mb-knowledge{position:relative;background:transparent;border:0;box-shadow:none;border-radius:var(--radius-container);padding-inline-start:var(--space-8)!important}
 /* the nuqta is the sign of the item's FIRST line (the «تراز» rule): its centre = the card's top padding + half that line. The first
    line is the item's title (headline) unless the card says otherwise (data-lead: a thought's first line is its own text) */

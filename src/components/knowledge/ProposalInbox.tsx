@@ -38,7 +38,7 @@ interface Props {
   /** id → one line about the order («زیربخش‌ها از این ارث می‌برند…») */
   hints?: Record<string, string>;
   /** the orders among them (decisionOrder.decisionRuns, §۱۱۴): each run under its own head, and «همزمان» before a unit's first */
-  runs?: Pick<DecisionRuns, 'place' | 'together'>;
+  runs?: Pick<DecisionRuns, 'place' | 'together' | 'waitsFor'>;
   /** inside «منتظر تو» on «فکر»: a sub-heading under that section, not a peer of it (decisions §۳۸) */
   nested?: boolean;
   /** inside a group that already names it with its full count and its line (Home's «منتظر تو», §۸۳): no head of its own */
@@ -86,8 +86,9 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
   const accept = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onAccept(o, reason); });
   const reject = (o: ContextObject, reason?: string) => runBusy(o.id, () => { accepted.current.delete(o.id); return onReject(o, reason); });
   const replace = (o: ContextObject, replacesId: string, reason?: string) => runBusy(o.id, () => { accepted.current.add(o.id); return onReplace(o, replacesId, reason); });
-  // what waits for an earlier step of its own run is one line until she opens it: what can be decided now is what stands whole, and the
-  // run is seen from its first step to its last. Answer the step before and it is the first step itself, so it opens on its own
+  // one rule for what waits: whatever it waits for, in this list or an open decision of «فکر», it is one line that names it until she
+  // opens it, and what can be decided now stands whole. Once that is answered it waits no more, so it opens on its own. It is a guide,
+  // never a lock: opened early, it is confirmed like any other
   const [unfolded, setUnfolded] = useState<ReadonlySet<string>>(new Set());
   const flip = (id: string) => setUnfolded((cur) => { const n = new Set(cur); if (!n.delete(id)) n.add(id); return n; });
   // a card on its way out is no longer in any run: it leaves from where it stood
@@ -121,7 +122,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
       <ul className="flex flex-col gap-stack-sm">
         {rows.map(({ item: o, key, leaving }) => {
           const place = leaving ? stood.current[o.id] : runs?.place[o.id];
-          const later = !leaving && !!place && place.step > 1;
+          const later = !leaving && !!runs?.waitsFor[o.id];
           const folded = later && !unfolded.has(o.id);
           return (
           <React.Fragment key={key}>

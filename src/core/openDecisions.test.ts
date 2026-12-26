@@ -27,6 +27,19 @@ test('§۱۱۴: a suggestion that rests on an open decision waits for it by name
   assert.deepEqual(decisionRuns(['p'], plan([obj('p')], [th('t', 'open_decision')], [...rels, dep('t', 'p')])).withOthers, { p: ['t'] });
 });
 
+test('§۱۱۴: what waits for something that is not listed is never «first», and its step says only what is true', () => {
+  const says = (r: ReturnType<typeof decisionRuns>) => r.order.map((id) => `${id}:${r.place[id]?.step ?? '-'}:${r.place[id]?.after ?? '-'}`);
+  const thoughts = [th('t', 'open_decision')];
+  // car can be decided now; hood waits for an open decision of «فکر»; rent rests on both
+  const rels = [dep('rent', 'hood'), dep('rent', 'car'), dep('hood', 't')];
+  assert.deepEqual(says(decisionRuns(['hood', 'rent', 'car'], plan([obj('car'), obj('hood'), obj('rent')], thoughts, rels))), ['car:1:nothing', 'hood:2:elsewhere', 'rent:3:before']);
+  assert.deepEqual(says(decisionRuns(['hood', 'rent', 'car'], plan([obj('car'), obj('hood'), obj('rent')], [th('t', 'open_decision', 'resolved')], rels))), ['hood:1:nothing', 'car:1:nothing', 'rent:2:before'], 'answered: it is first like the other');
+  // a step that holds both kinds says both
+  assert.deepEqual(says(decisionRuns(['car', 'loan', 'hood', 'rent'], plan([obj('car'), obj('loan'), obj('hood'), obj('rent')], thoughts, [...rels, dep('loan', 'car')]))), ['car:1:nothing', 'loan:2:either', 'hood:2:either', 'rent:3:before']);
+  // nothing in the run can be decided now: it still counts from 1, after what can
+  assert.deepEqual(says(decisionRuns(['hood', 'rent', 'free'], plan([obj('hood'), obj('rent'), obj('free')], thoughts, [dep('hood', 't'), dep('rent', 'hood')]))), ['free:-:-', 'hood:1:elsewhere', 'rent:2:before']);
+});
+
 test('§۱۱۴: what an open decision can rest on has an answer to come: no idea, no thought without a kind, nothing closed, never itself', () => {
   const thoughts = [th('me', 'open_decision'), th('q', 'question'), th('a', 'assumption'), th('i', 'idea'), th('n', null), th('x', 'question', 'resolved')];
   assert.deepEqual(restCandidates('me', [obj('o'), obj('old', { status: 'Archived' })], thoughts).map((c) => c.id), ['q', 'a', 'o']);

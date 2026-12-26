@@ -11,6 +11,9 @@ import { Facts } from './Facts';
 /** the rule that holds the items of one run together: what stands outside it is not part of its order */
 export const inRun = (place: RunPlace | undefined) => (place ? 'mb-run' : undefined);
 
+const ELSEWHERE = 'منتظر چیزی بیرون از این فهرست';
+const stepSays = (p: RunPlace): string => ({ nothing: 'اول', before: `بعد از ${formatNumber(p.step - 1)}`, elsewhere: ELSEWHERE, either: `بعد از ${formatNumber(p.step - 1)}، یا ${ELSEWHERE}` })[p.after];
+
 interface Props {
   place?: RunPlace;
   /** the sections its items are in, said when they are several: one order can go through many sections */
@@ -35,7 +38,7 @@ export const RunHeads: React.FC<Props> = ({ place, sections }) => {
       )}
       {place.startsStep && (
         <li className={cx(inRun(place), 'label-sm pt-stack-xs text-text-subtle')} data-testid="decision-stage">
-          {place.step === 1 ? `${formatNumber(1)}. اول` : `${formatNumber(place.step)}. بعد از ${formatNumber(place.step - 1)}`}
+          {`${formatNumber(place.step)}. ${stepSays(place)}`}
         </li>
       )}
     </>
