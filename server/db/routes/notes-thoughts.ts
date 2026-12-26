@@ -60,6 +60,18 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     res.json({ ...repo.keepThoughtAsNote(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
+  /** the other way: a note that is one thought, whole, and its «واگرد» (decisions §۱۱۰) */
+  router.post('/workspaces/:wid/notes/:id/to-thought', wrap((req, res) => {
+    const s = scopeOf(req);
+    const was = repo.getNote(s, req.params.id);
+    res.json({ ...repo.noteToThought(s, req.params.id), was, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
+  router.post('/workspaces/:wid/notes/:id/to-thought/undo', wrap((req, res) => {
+    const s = scopeOf(req); const b = body(req);
+    const was = { ...(b.note as import('../../../src/types/index.ts').Note), id: req.params.id };
+    if (typeof was.content !== 'string' || typeof was.updatedAt !== 'string') throw new RepoError('invalid', 'یادداشت پیدا نشد.');
+    res.json({ note: repo.undoNoteToThought(s, was, String(b.thoughtId ?? '')), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+  }));
   router.post('/workspaces/:wid/thoughts/:id/reopen', wrap((req, res) => {
     const s = scopeOf(req);
     res.json({ thought: repo.reopenThought(s, req.params.id), thoughts: repo.listThoughts(s, { includeResolved: true }) });

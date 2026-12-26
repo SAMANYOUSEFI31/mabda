@@ -74,3 +74,9 @@ export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(n
  * review day, and labels have no place on a note.
  */
 export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets'>, options: number): boolean => options === 0 && !t.workingSince && !t.reviewBy && !t.facets?.length;
+
+/**
+ * Can this whole note become one thought (decisions §۱۱۰)? Not when a line of it already is one: then her answer about the text was
+ * «it holds several things», and each goes its own way.
+ */
+export const wholeNote = (content: string, holdsThoughts: boolean): boolean => !!content.trim() && !holdsThoughts;

@@ -915,6 +915,40 @@ try {
       } finally { await ctx.close(); }
     }
   });
+  await guard('§۱۱۰ · a pasted letter can be kept whole as a note; a line of it goes to «مبنا» as any of the five kinds and the note stays; the whole note becomes a thought and comes back', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر');
+        const id = Date.now(); const line = `شمارهٔ دفتر ${id} است`; const letter = `سلام، نامهٔ ${id}\n${line}\nکی می‌رسد؟`;
+        await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
+        await page.getByRole('dialog').getByText('وارد کردن', { exact: true }).click();
+        const dlg = page.getByRole('dialog'); await dlg.getByLabel('متن', { exact: true }).fill(letter);
+        await dlg.getByTestId('keep-as-note').getByRole('button', { name: 'یک یادداشت' }).click();
+        assert.equal(await dlg.getByLabel('چیست؟').inputValue(), 'note');
+        assert.equal(await dlg.getByTestId('answer-block').count(), 1, 'the text was cut');
+        await dlg.getByRole('button', { name: 'ثبت یادداشت' }).click();
+        await dlg.getByRole('button', { name: 'دیدن یادداشت‌ها' }).click();
+        const note = page.getByTestId('thinking-notes').locator('li').filter({ hasText: `نامهٔ ${id}` }); await note.waitFor();
+        await note.getByRole('button', { name: /علامت‌گذاری: شمارهٔ دفتر/ }).click();
+        await page.getByRole('menuitem', { name: 'به مبنا…' }).click();
+        assert.equal(await page.locator('#context-content').inputValue(), line);
+        const kinds = page.getByRole('dialog').getByRole('radiogroup', { name: 'نوع' });
+        for (const k of ['واقعیت', 'مشاهده', 'تصمیم', 'اصل', 'خط قرمز']) assert.equal(await kinds.getByText(k, { exact: true }).count(), 1, k);
+        await kinds.getByText('خط قرمز', { exact: true }).click();
+        assert.match(await page.getByTestId('reach-sentence').innerText(), /همه/, 'a red line starts where every new one does');
+        await kinds.getByText('واقعیت', { exact: true }).click();
+        await page.locator('.mb-dialog__foot .mb-btn--primary').last().click();
+        await note.getByRole('button', { name: 'در مبنا' }).waitFor();
+        assert.equal(await note.getByTestId('note-lines').locator('[data-line]').count(), 3, 'the note lost a line');
+        await note.getByRole('button', { name: 'کارهای یادداشت' }).click();
+        await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).click();
+        await note.waitFor({ state: 'detached' });
+        await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).last().click();
+        await note.waitFor();
+      } finally { await ctx.close(); }
+    }
+  });
   await guard('§۱۱۰ · the kinds of «افزودن» fit at 320 and with text at 200%: every word whole, inside its box, and the box does not scroll sideways', async () => {
     for (const [width, scale] of [[320, 1], [390, 2], [1280, 2]]) {
       const { ctx, page } = await open(width);

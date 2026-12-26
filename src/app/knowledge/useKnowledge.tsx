@@ -57,7 +57,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       case 'packs': setIsPacksOpen(true); break;
       case 'import': setIsImportOpen(true); break;
       case 'templates': setIsStarterOpen(true); break;
-      case 'files': setActiveTab('context'); setContextViewMode('doc'); setFilesOpen(true); break;
+      case 'files': setFilesOpen(true); break;
       default: break;
     }
   };

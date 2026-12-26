@@ -111,6 +111,14 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     else patch((d) => (here(d) ? { ...d, notes: d.notes.filter((n) => n.id !== temp.id) } : d));
     return !!r;
   };
+  /** «تبدیل به فکر»: the whole note is one thought; «واگرد» brings the note back as it was (§۱۱۰) */
+  const handleNoteToThought = async (id: string) => {
+    const r = await attempt(() => dataApi.noteToThought(wid, id));
+    if (!r) return;
+    const put = (note: Note, thoughts: typeof r.thoughts) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? note : n)), thoughts }));
+    put(r.note, r.thoughts);
+    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)).then((u) => { if (u) put(u.note, u.thoughts); }); } } });
+  };
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since
    * (another tab, another device: 409) it is never overwritten: the screen takes the stored one and her text stays as a new note
@@ -163,5 +171,5 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «خانه» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }
   };
-  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

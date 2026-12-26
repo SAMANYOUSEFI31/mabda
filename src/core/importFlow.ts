@@ -41,6 +41,12 @@ export function mergeImportBlocks(blocks: readonly ParsedBlock[], rawText: strin
   return { id: `m_${Date.now()}`, kind: sharedKind, title, markdown: whole, method, path: [], kindGuessed };
 }
 
+/** what a note keeps: the text as it came, every line of it; a title that was a heading outside the text stands over it */
+export const noteText = (b: Pick<ParsedBlock, 'title' | 'markdown'>): string => (b.title && !b.markdown.split('\n').some((l) => clipTitle(plainLine(l)) === b.title || plainLine(l).includes(b.title)) ? `${b.title}\n\n${b.markdown}` : b.markdown);
+
+/** «نگه داشتن کل متن»: the whole text, uncut, as one note; she only says where it goes (decisions §۱۱۰) */
+export const wholeAsNote = (rawText: string): ParsedBlock => ({ ...mergeImportBlocks([], rawText, 'raw'), kind: 'note', kindGuessed: false });
+
 /**
  * What the review opens with (decisions §۹۸). The answer to a request of hers IS the output she asked for (§۷۸): when it came back
  * without Mabda's own headings, it is one output, whole, in the order it was written. Cutting it by its shape made a pile of
@@ -97,6 +103,7 @@ export function mergeBlockInto<T extends ParsedBlock & { done?: string }>(blocks
 
 export interface ActionableOpts {
   hasSaveThought: boolean;
+  hasSaveNote?: boolean;
   hasUpdateDraft: boolean;
 }
 
@@ -110,6 +117,7 @@ export function isBlockActionable(
   if (block.done) return false;
   if (block.kind === 'asset') return true;
   if (!mapping || !choice) return false;
+  if (block.kind === 'note') return !!opts.hasSaveNote && choice.action === 'new';
   if (isThoughtKind(block.kind)) return opts.hasSaveThought && choice.action === 'new';
   if (isContextKind(block.kind)) {
     if (choice.action === 'new') return true;

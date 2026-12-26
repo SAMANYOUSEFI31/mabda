@@ -232,20 +232,21 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     // a thought of the answer (or a paragraph she wants to keep) is not knowledge: it is a THOUGHT, which is hers and never truth,
     // so it needs no approval to be written down (the user, 2026-11-28). It still needs a home: the section the answer named, else
     // the thought it continues, else where similar knowledge lives, else none (the same rules as new knowledge, below)
-    if (!isThoughtKind(block.kind) && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
+    if (!isThoughtKind(block.kind) && block.kind !== 'paragraph' && block.kind !== 'note') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
     const action: MapAction = block.kind === 'paragraph' ? 'ignore' : 'new';
     // the same thought is already open: never written twice (she can still pick «فکر تازه»)
     const words = titleTokens(`${block.title} ${body}`);
-    const same = block.kind === 'paragraph' ? undefined : open
+    const same = block.kind === 'paragraph' || block.kind === 'note' ? undefined : open
       // the SAME thought only: the same text, or the same words in another order. A likeness («۲۰۰ هزار / ۳۰۰ هزار», «پایه / ویژه»)
       // was marked «تکراری» by default and silently not written (heuristicFixtures.ts; precision rule, 2026-11-30)
       .map((t) => ({ t, sc: norm(t.text) === norm(body) || norm(t.text) === norm(block.title) || sameStatement(body, t.text) ? 1 : 0 }))
       .filter((x) => x.sc >= SAME_THOUGHT && x.t.id !== refThought?.id).sort((a, b2) => b2.sc - a.sc || a.t.id.localeCompare(b2.t.id))[0];
     if (same) return { ...base, action: 'duplicate', thoughtId: same.t.id, nodeId: same.t.nodeId, basis: 'similar', reason: `همین را در «فکر» داری: «${clipT(same.t.text)}»${same.t.nodeId ? ` در بخش «${labelOf(ctx.nodes, same.t.nodeId, '')}»` : ''}.` };
     // what it continues: the thought the answer named, else the thoughts the request was made from
-    const parents = refThought ? [refThought.id] : (ctx.fromThoughts ?? []).filter((id) => thoughtById.has(id));
+    // (a note continues nothing: it is only kept, so it needs a section and no more)
+    const parents = block.kind === 'note' ? [] : refThought ? [refThought.id] : (ctx.fromThoughts ?? []).filter((id) => thoughtById.has(id));
     const from = parents.length ? { parentIds: parents } : {};
-    const fromNote = refThought ? ` ادامهٔ فکر «${clipT(refThought.text)}» است؛ آن فکر دست نمی‌خورد.` : parents.length ? ` از ${parents.length === 1 ? 'فکری' : 'فکرهایی'} که درخواست از ${parents.length === 1 ? 'آن' : 'آن‌ها'} ساخته شد می‌آید و ${parents.length === 1 ? 'منبعش' : 'منبع‌هایش'} می‌ماند.` : '';
+    const fromNote = refThought && block.kind !== 'note' ? ` ادامهٔ فکر «${clipT(refThought.text)}» است؛ آن فکر دست نمی‌خورد.` : parents.length ? ` از ${parents.length === 1 ? 'فکری' : 'فکرهایی'} که درخواست از ${parents.length === 1 ? 'آن' : 'آن‌ها'} ساخته شد می‌آید و ${parents.length === 1 ? 'منبعش' : 'منبع‌هایش'} می‌ماند.` : '';
     const place = meta.place ? nodeByPath(ctx.nodes, meta.place) : undefined;
     if (place) return { ...base, ...from, action, nodeId: place.id, basis: 'explicit', reason: `بخش را خود جواب گفته: «${meta.place}».${fromNote}` };
     const fresh = meta.place ? missingSection(ctx.nodes, meta.place) : undefined;

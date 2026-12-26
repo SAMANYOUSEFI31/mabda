@@ -5,8 +5,9 @@
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
-import type { Note } from '../../../src/types/index.ts';
-import { writtenAsThought } from '../../../src/core/noteRecord.ts';
+import type { Note, Thought } from '../../../src/types/index.ts';
+import { composeThought } from '../../../src/core/thoughts.ts';
+import { wholeNote, writtenAsThought } from '../../../src/core/noteRecord.ts';
 
 /** the column of `Note.asThought`: absent (a note from before it was recorded) stays absent */
 const asColumn = (v: unknown): number | null => (typeof v === 'boolean' ? Number(v) : null);
@@ -57,6 +58,42 @@ export const notesMethods = {
       this.syncNoteThoughts(s, updated, { before: cur.content });
     })();
     return updated;
+  },
+
+  /**
+   * «تبدیل به فکر»: the whole note is one thought (decisions §۱۱۰; the other way is `keepThoughtAsNote`). The row stays, with its id, day
+   * and place on the canvas; the thought says her words exactly. A note that was a thought before gets that thought's kind back.
+   */
+  noteToThought(this: Repo, s: Scope, id: string): { note: Note; thought: Thought } {
+    const cur = this.getNote(s, id);
+    if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
+    if (!wholeNote(cur.content, this.listThoughts(s, { includeResolved: true }).some((t) => t.sourceNoteId === id && !t.sourceState))) throw new RepoError('invalid', 'خطی از این یادداشت خودش فکر است؛ کل متن یک فکر نمی‌شود.');
+    const was = this.db.prepare("SELECT t.kind AS kind FROM thought_events e JOIN thoughts t ON t.id = e.thought_id WHERE e.event_kind = 'kept_as_note' AND e.after_value = ? AND e.workspace_id = ? AND e.user_id = ?").get(id, s.workspaceId, s.userId) as { kind: Thought['kind'] } | undefined;
+    this.assertRoom(s.userId, cur.content.length);
+    return this.db.transaction(() => {
+      const before = new Set(this.listThoughts(s).map((t) => t.id));
+      this.db.prepare('UPDATE notes SET as_thought = 1 WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      const note = this.updateNote(s, id, composeThought(cur.content, was?.kind ?? null));
+      const made = this.listThoughts(s).filter((t) => !before.has(t.id));
+      if (made.length !== 1) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
+      // the row writes a thought in its own form (no indents, one blank line); the thought itself keeps her text as it was
+      this.db.prepare('UPDATE thoughts SET text = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.content.trim(), made[0].id, s.workspaceId, s.userId);
+      return { note, thought: this.getThought(s, made[0].id)! };
+    })();
+  },
+
+  /** «واگرد» of it: the note exactly as it was, and no thought. Refused once she has done anything with the thought: that would be lost */
+  undoNoteToThought(this: Repo, s: Scope, note: Note, thoughtId: string): Note {
+    const cur = this.getNote(s, note.id); const t = this.getThought(s, thoughtId);
+    if (!cur || !t || t.sourceNoteId !== cur.id) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    const touched = t.status !== 'open' || t.text !== note.content.trim() || cur.content !== composeThought(note.content, t.kind)
+      || (this.db.prepare('SELECT COUNT(*) AS n FROM thought_events WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').get(thoughtId, s.workspaceId, s.userId) as { n: number }).n > 1;
+    if (touched) throw new RepoError('invalid', 'این فکر از آن وقت عوض شده است؛ از منوی خودش «نگه داشتن به‌عنوان یادداشت» را بزن.');
+    this.db.transaction(() => {
+      this.eraseThoughts(s, [thoughtId]);
+      this.db.prepare('UPDATE notes SET content = ?, as_thought = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(note.content, asColumn(note.asThought), note.updatedAt, note.id, s.workspaceId, s.userId);
+    })();
+    return this.getNote(s, note.id)!;
   },
 
   /** a thought changes its SECTION (dragged into another section's frame on the free canvas); the text and the place stay */

@@ -68,6 +68,8 @@ interface Props {
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
+  /** the kept files: like a note, a thing kept as it is, so they are found beside the notes (§۱۱۰) */
+  files?: { count: number; onOpen: () => void };
   /** the notes (decisions §۸۴: raw text, the source of thoughts; they moved here from the truth tab) */
   noteHandlers?: {
     extractingId: string | null;
@@ -76,7 +78,8 @@ interface Props {
     onDelete: (noteId: string) => Promise<void>;
     onExtract: (noteId: string) => Promise<void>;
     onSplit?: (noteId: string) => Promise<void>;
-    onObserve?: (note: Note, raw: string) => void;
+    onToBasis?: (note: Note, raw: string) => void;
+    onToThought?: (noteId: string) => Promise<void>;
   };
 }
 
@@ -174,6 +177,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a kind with nothing in it is not offered (decisions §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
 
+  const notesLink = !kinds.length && noteCount > 0 && !!p.noteHandlers;
+  // the list of files is the space's, so its count is not offered while one section or one label is chosen
+  const filesLink = (!kinds.length || showNotes) && !p.nodeId && !label && !!p.files?.count;
   const phone = useMedia(PHONE);
   // all four kinds of thought (Home's «N فکر باز») read as one filter, «everything but what waits», not four chips; the button counts the chips
   const chips = [
@@ -212,8 +218,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
       <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
       {p.lead}
-      {!kinds.length && noteCount > 0 && p.noteHandlers && (
-        <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>
+      {(notesLink || filesLink) && (
+        <div className="flex flex-wrap items-center gap-inline-sm">
+          {notesLink && <Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button>}
+          {filesLink && <Button size="sm" variant="ghost" iconStart="Paperclip" data-testid="thinking-files-link" onClick={p.files!.onOpen}>{`${formatNumber(p.files!.count)} فایل`}</Button>}
+        </div>
       )}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
@@ -267,7 +276,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
               {(noteGroups.length > 1 || g.nodeId !== p.nodeId) && <h3 className="label text-text-default">{nodeLabel(g.nodeId)}</h3>}
               <NodeNotes nodeId={g.nodeId} notes={g.notes} thoughts={p.thoughts} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
-                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onObserve={p.noteHandlers!.onObserve} onOpenObject={p.onOpenObject} />
+                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onToBasis={p.noteHandlers!.onToBasis} onToThought={p.noteHandlers!.onToThought} onOpenObject={p.onOpenObject} />
             </div>
           ))}
         </section>

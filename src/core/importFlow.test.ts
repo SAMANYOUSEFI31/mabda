@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cutAt, cutBy, openingBlocks, outputLands, splitLines, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, rawImportTitle } from './importFlow';
+import { cutAt, cutBy, openingBlocks, outputLands, splitLines, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, noteText, rawImportTitle, wholeAsNote } from './importFlow';
 import type { ParsedBlock } from './answerParser';
 import type { BlockMapping } from './answerMapping';
+import { mapAnswer } from './answerMapping';
 
 const blk = (over: Partial<ParsedBlock> = {}): ParsedBlock => ({
   id: 'b1', kind: 'fact', title: 'عنوان', markdown: 'متن نمونه', method: 'headings', ...over,
@@ -98,4 +99,17 @@ test('splitting by hand loses no word: each line, or at the cursor; never an out
   assert.equal(splitLines({ ...two, kind: 'asset' }), null);
   assert.deepEqual(cutAt(blk({ title: 'یک', markdown: 'یک. دو.' }), 3)?.map((b) => [b.title, b.markdown]), [['یک', 'یک.'], ['دو.', 'دو.']]);
   assert.deepEqual([cutAt(two, 0), cutAt(two, two.markdown.length)], [null, null]);
+});
+
+test('a note of an import (§۱۱۰): the whole text at any length, never called a duplicate, and saved only when a note can be', () => {
+  const text = 'سلام علی\n\n  - قیمت تا پایان ماه ثابت است\nبعدی کی می‌آید؟';
+  const n = wholeAsNote(text);
+  assert.deepEqual([n.kind, n.markdown, n.title], ['note', text, 'سلام علی']);
+  assert.equal(noteText(n), text);
+  assert.equal(noteText({ title: 'حمل', markdown: 'با پیک' }), 'حمل\n\nبا پیک');
+  const thoughts = [{ id: 't', text, status: 'open', nodeId: 'a', kind: null }] as never;
+  const m = mapAnswer([n], { objects: [], nodes: [], pack: null, thoughts, fromThoughts: ['t'] }).get(n.id)!;
+  assert.deepEqual([m.action, m.parentIds, m.thoughtId], ['new', undefined, undefined]);
+  assert.equal(isBlockActionable(n, m, { action: 'new' }, { ...OPTS, hasSaveNote: true }), true);
+  assert.equal(isBlockActionable(n, m, { action: 'new' }, OPTS), false);
 });

@@ -196,3 +196,29 @@ test('«نگه داشتن به‌عنوان یادداشت»: the words and the 
   assert.throws(() => repo.keepThoughtAsNote(s, a.id), /بازبینی/);
   assert.equal(hers(f).length, 0);
 });
+
+test('«تبدیل به فکر»: the whole note is one open thought with her exact words, no note is left beside it, and «واگرد» brings it back as it was', () => {
+  const f = fresh(); const { repo, s, nodeId } = f;
+  const text = 'شاید از دو جا بخریم\n\n\n  - یکی نزدیک\n  - یکی ارزان؟';
+  const n = repo.createNote(s, nodeId, text, { asNote: true }); repo.saveCanvasItem(s, 'free', `note:${n.id}`, { x: 5, y: 6 });
+  const r = repo.noteToThought(s, n.id);
+  assert.deepEqual([r.thought.text, r.thought.kind, r.thought.status, r.thought.createdAt], [text, null, 'open', n.createdAt]);
+  assert.deepEqual([hers(f), repo.listThoughts(s).length], [[], 1]);
+  assert.deepEqual(repo.undoNoteToThought(s, n, r.thought.id), n);
+  assert.deepEqual([hers(f), repo.listThoughts(s, { includeResolved: true }), repo.notePosition(s, n.id)], [[text], [], { x: 5, y: 6 }]);
+  // work done on the thought since is not thrown away by a late «واگرد»
+  const again = repo.noteToThought(s, n.id); repo.reviseThought(s, again.thought.id, 'از سه جا بخریم');
+  assert.throws(() => repo.undoNoteToThought(s, n, again.thought.id), /عوض شده/);
+  assert.equal(repo.listThoughts(s)[0].text, 'از سه جا بخریم');
+});
+
+test('«تبدیل به فکر» and back: a thought kept as a note returns with its kind; a note one line of which is a thought is not one thought', () => {
+  const f = fresh(); const { repo, s, nodeId } = f;
+  repo.createNote(s, nodeId, '[سؤال] ارسال با کیست؟');
+  const { note } = repo.keepThoughtAsNote(s, repo.listThoughts(s)[0].id);
+  assert.equal(repo.noteToThought(s, note.id).thought.kind, 'question');
+  assert.deepEqual(hers(f), []);
+  const minutes = repo.createNote(s, nodeId, 'جلسه\n[ایده] تخفیف پلکانی', { asNote: true });
+  assert.throws(() => repo.noteToThought(s, minutes.id), /خودش فکر است/);
+  assert.equal(repo.getNote(s, minutes.id)!.content, minutes.content);
+});

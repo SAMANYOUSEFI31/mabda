@@ -195,7 +195,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
             {done.duplicate
               ? <Alert intent="info" title="این سند از قبل وارد شده بود">چیز تازه‌ای ساخته نشد؛ {formatNumber(done.notes.length)} یادداشت قبلی سر جایش است.</Alert>
               : <Alert intent="success" title={`${formatNumber(done.notes.length)} یادداشت ساخته شد`}>{withSections && sectionNames.length ? 'در بخش‌های پیشنهادی و زیر بخش پیش‌فرض. ' : 'در بخش پیش‌فرض (اولین بخش درخت). '}متن کامل سند در «فایل‌ها» نگه داشته شد.</Alert>}
-            <p className="body-sm text-text-subtle">جمله‌های پرسشی «سؤال» می‌شوند؛ بقیه یادداشت می‌مانند تا خودت مرتبشان کنی.</p>
+            <p className="body-sm text-text-subtle">همه یادداشت می‌مانند؛ هر خطی را که خواستی خودت فکر کن یا به مبنا ببر.</p>
           </div>
         )}
       </div>
