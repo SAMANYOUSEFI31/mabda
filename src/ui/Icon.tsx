@@ -16,7 +16,7 @@ import {
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
   Heading, Bold, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
-  Lightbulb, Ruler, Hourglass, ClipboardCheck,
+  Lightbulb, Anchor, Hourglass, ClipboardCheck,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -37,9 +37,10 @@ const InkHouse = createLucideIcon('house', [
 // «فکر»: the thought bubble, drawn here because lucide has none (the bulb is «ایده», one kind of thought; decisions §۱۱۱). Becoming the
 // current place, its outline is written in
 const InkThought = createLucideIcon('thought', [
-  ['path', { d: 'M20.6 8.8a3.2 3.2 0 0 1-4 4.68 4.16 4.16 0 0 1-8 0A3.2 3.2 0 0 1 4.6 8.8a3.2 3.2 0 0 1 4-4.68 4.16 4.16 0 0 1 8 0A3.2 3.2 0 0 1 20.6 8.8Z', key: 'cloud', ...ink }],
-  ['circle', { cx: '6.2', cy: '19', r: '1.4', key: 'd1' }],
-  ['path', { d: 'M2.9 21.9h.01', key: 'd2' }],
+  ['path', { d: 'M21.1 9.5A3.62 3.62 0 0 1 16.55 14.09A5.1 5.1 0 0 1 7.45 14.09A3.62 3.62 0 0 1 2.9 9.5A3.62 3.62 0 0 1 7.45 4.91A5.1 5.1 0 0 1 16.55 4.91A3.62 3.62 0 0 1 21.1 9.5Z', key: 'cloud', ...ink }],
+  // filled, not stroked: the heavier stroke of the current place would close a small ring into a smudge
+  ['circle', { cx: '6.6', cy: '19.6', r: '1.5', fill: 'currentColor', stroke: 'none', key: 'd1' }],
+  ['circle', { cx: '3.2', cy: '22', r: '.9', fill: 'currentColor', stroke: 'none', key: 'd2' }],
 ]);
 // «حقیقت» is read: when it becomes the current place a page turns, the left leaf lifting over the spine to the right, the way a
 // Persian book is read. The leaf (`mb-turn`) is a copy of the left page's outline, invisible except while it turns.
@@ -125,7 +126,7 @@ const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
   Copy, Inbox, Pencil, Share2, LogOut, ExternalLink,
-  ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb, Thought: InkThought, Ruler, Hourglass, ClipboardCheck, Network, Palette, TagIcon,
+  ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb, Thought: InkThought, Anchor, Hourglass, ClipboardCheck, Network, Palette, TagIcon,
   Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,

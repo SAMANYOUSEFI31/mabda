@@ -30,7 +30,7 @@ function MabdaLabel({ entry, className, iconOnly = false }: { entry: Entry; clas
 
 
 export const TYPE_META: Record<ContextType, Entry> = {
-  Fact: { label: 'واقعیت', icon: 'Ruler', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
+  Fact: { label: 'واقعیت', icon: 'Anchor', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Observation: { label: 'مشاهده', icon: 'Binoculars', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Decision: { label: 'تصمیم', icon: 'Target', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Principle: { label: 'اصل', icon: 'Signpost', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },

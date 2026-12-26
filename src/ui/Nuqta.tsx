@@ -27,8 +27,9 @@ export function NuqtaShape({ state }: { state: NuqtaState }) {
     case 'truth': case 'brand': return <path d={SOLID} fill="currentColor" />;
     case 'thought': return <path d={OUTLINE} {...line} />;
     case 'proposed': return <><path d={OUTLINE} {...line} /><path d="M1.4 6h9.2L6 10.6z" fill="currentColor" /></>;
-    // a truth still in force, with a new text of it waiting beside it (§۱۱۱): the solid dot, and a small one coming after it (to the left)
-    case 'revised': return <><path d="M7.4 2.6 11.4 6.6 7.4 10.6 3.4 6.6z" fill="currentColor" /><path d="M2.6.6 4.6 2.6 2.6 4.6.6 2.6z" fill="currentColor" /></>;
+    // a truth still in force, with a new text of it waiting beside it (§۱۱۱): the solid dot, and the edge of the next one waiting under it. Not a small
+    // diamond beside a large one: that is the «made by AI» sparkle of other products
+    case 'revised': return <><path d="M6 0 10.3 4.3 6 8.6 1.7 4.3z" fill="currentColor" /><path d="M1.9 7.4 6 11.3l4.1-3.9" {...line} strokeWidth={1.3} /></>;
     case 'stale': return <><path d="M6 .6 10.5 5.1h-9z" fill="currentColor" /><path d="M1.5 6.9h9L6 11.4z" fill="currentColor" /></>;
     case 'conflict': return <><path d="M4.2 2.2 8 6 4.2 9.8.4 6z" fill="currentColor" /><path d="M7.8 2.9 10.9 6 7.8 9.1 4.7 6z" {...line} /></>;
     case 'past': return <><path d={OUTLINE} {...line} /><path d="M3.9 6h4.2" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" /></>;
