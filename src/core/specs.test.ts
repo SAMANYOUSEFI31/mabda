@@ -96,3 +96,11 @@ test('every gap a workstream asks for is NAMED, not a kind of thing: two words a
   const one = [...WORKSTREAM_SPECS, ...LIBRARY_SPECS].flatMap((s) => [...s.requiredContext, ...s.suggestedContext].filter((r) => r.label.trim().split(/\s+/).length < 2).map((r) => `${s.id}:${r.key} «${r.label}»`));
   assert.deepEqual(one, []);
 });
+
+test('§۱۱۰: what a built-in workflow lacks is asked as a question to HER, in «تو», with no «ما / شما» and no phrase that reads as a claim', async () => {
+  const { LIBRARY_SPECS } = await import('./specLibrary');
+  const bad = [...WORKSTREAM_SPECS, ...LIBRARY_SPECS].flatMap((s) => [...s.requiredContext, ...s.suggestedContext, ...s.optionalContext]
+    .filter((r) => !/؟/.test(r.description) || /(^|\s)(ما|شما)(\s|$)|می‌(کنیم|دهیم|گوییم|نویسیم)|عدم|ارائه/.test(r.description))
+    .map((r) => `${s.id}:${r.key} «${r.description}»`));
+  assert.deepEqual(bad, []);
+});

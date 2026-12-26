@@ -93,7 +93,7 @@ function sentenceSign(t: string): KindSign | null {
   if (no || end || ruled) return null;
   if (yes) return said(yes) ? { type: 'Decision', word: yes.word, sure: false } : null;
   const never = NEVER_WE.exec(t);
-  if (never) return { type: 'Constraint', word: `${never[0].split(' ')[0]} … ${never[1].replace(/^نمی /, 'نمی\u200c')}`, sure: false };
+  if (never) return { type: 'Constraint', word: `${never[0].trim().replace(/^هیچ (?=وقت|گاه)/, 'هیچ\u200c').split(' ')[0]} … ${never[1].replace(/^نمی /, 'نمی\u200c')}`, sure: false };
   const must = MUST_NOT.exec(t);
   if (must) return { type: 'Constraint', word: must[1], sure: false };
   return null;
@@ -103,8 +103,9 @@ function sentenceSign(t: string): KindSign | null {
  *  a hedge or a «ولی منصرف شدیم» quiets only its own sentence. A sure red line wins, then a sure decision, then what is asked */
 export function kindSign(text: string): KindSign | null {
   if (/[؟?]\s*$/.test(text.trim())) return null;
-  const signs = normalizeFa(text).split(/[.!؟?؛;\n]+/)
-    .filter((x) => x.trim())
+  // a sentence that ends in «؟» asks; only the others say something
+  const signs = (normalizeFa(text).match(/[^.!؟?؛;\n]+[.!؟?؛;\n]*/g) ?? [])
+    .filter((x) => x.trim() && !/[؟?]/.test(x)).map((x) => x.replace(/[.!؛;\n]+$/, ''))
     .map((x) => ` ${x.replace(/[،,]/g, ` ${CLAUSE} `).replace(/[:()«»"'\-–—]/g, ' ').replace(/\s+/g, ' ').trim()} `)
     .map(sentenceSign).filter((x): x is KindSign => !!x)
     .map((k) => ({ ...k, word: writtenBack(k.word) }));
@@ -119,13 +120,16 @@ export function guessType(text: string): ContextType {
 }
 
 const TITLE_MAX = 60;
+/** what a title that was cut ends with. A Persian sentence keeps its verb, and its «نه», for the end: «… پیش از سه» with no sign of a
+ *  cut reads as a whole claim, sometimes the opposite one («… ماه مساعده نمی‌دهیم»; §۱۱۰) */
+const CUT = '…';
 export const FALLBACK_TITLE = 'مورد تازه';
 
 /** the words of a line without its Markdown: «**پررنگ**» → «پررنگ»، «[متن](نشانی)» → «متن»، «`کد`» → «کد» */
 export const plainLine = (line: string): string => line
   // only the SIGNS before a line (heading #, quote >, bullet, «۱.» / «1)» list number): a number that is the text itself stays
   // («۲۰ درصد درآمد …» used to become «درصد درآمد …», and «-5 درجه» «درجه»)
-  .replace(/^\s*(?:(?:#{1,6}|>|[-*+•])\s+|[\d۰-۹٠-٩]{1,3}[.)]\s+)*/, '')
+  .replace(/^\s*(?:(?:#{1,6}|>|[-*+•](?:\s+\[[ xX]\])?)\s+|[\d۰-۹٠-٩]{1,3}[.)]\s+)*/, '')
   .replace(/!\[([^\]\n]*)\]\([^)\s]*\)/g, '$1')
   .replace(/\[([^\]\n]+)\]\([^)\s]*\)/g, '$1')
   .replace(/<(https?:\/\/[^>\s]+)>/g, '$1')
@@ -145,12 +149,25 @@ export const previewLine = (text: string): string => text.replace(/\r/g, '').spl
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}/;
 
+/** the first sentence of a line without its end mark: at least two words, or the whole line */
+function firstSentence(line: string): string {
+  for (const m of line.matchAll(/[.!؟?؛۔]+(?=\s|$)/g)) {
+    const s = line.slice(0, m.index).trim();
+    if (/\S\s+\S/.test(s)) return s;
+  }
+  return line.replace(/[.!؟?؛۔\s]+$/, '').trim();
+}
+
 /**
  * A short title from the first sentence of the text (never cut in the middle of a word, no trailing punctuation, no Markdown
  * signs). A code block and a table's rows are not sentences: a title comes from the words around them, or — a text that is only
- * a table — from its header cells.
+ * a table — from its header cells. A sentence longer than a title ends with «…»; one word before a full stop («Dr. Karimi …»، «سلام. …»)
+ * is not a sentence yet, so the next one comes with it.
  */
-export function guessTitle(text: string): string {
+export const guessTitle = (text: string): string => titleFrom(text, false);
+
+/** `old`: the title the same text gave before §۱۱۰ (no «…», one word was enough), which the items saved until then still have */
+function titleFrom(text: string, old: boolean): string {
   const lines = text.replace(/\r/g, '').split('\n');
   let fence = false;
   const prose: string[] = [];
@@ -164,18 +181,19 @@ export function guessTitle(text: string): string {
     if (p) prose.push(p);
   }
   const firstLine = prose[0] ?? header[0] ?? '';
-  const sentence = firstLine.split(/[.!؟?؛۔]\s|[.!؟?؛۔]$/)[0].trim();
-  let t = sentence;
-  if (t.length > TITLE_MAX) { const cut = t.slice(0, TITLE_MAX); const sp = cut.lastIndexOf(' '); t = (sp > TITLE_MAX * 0.5 ? cut.slice(0, sp) : cut).trim(); }
+  let t = old ? firstLine.split(/[.!؟?؛۔]\s|[.!؟?؛۔]$/)[0].trim() : firstSentence(firstLine);
+  const max = old ? TITLE_MAX : TITLE_MAX - CUT.length;
+  const long = t.length > TITLE_MAX;
+  if (long) { const cut = t.slice(0, max); const sp = cut.lastIndexOf(' '); t = (sp > TITLE_MAX * 0.5 ? cut.slice(0, sp) : cut).trim(); }
   t = t.replace(/[\s،؛:,\-–—]+$/, '').replace(/@«([^»]*)»/g, '$1').trim();
-  return t || FALLBACK_TITLE;
+  return t ? `${t}${long && !old ? CUT : ''}` : FALLBACK_TITLE;
 }
 
 /**
  * Is this title the text's own, or did she name the item herself? Nothing is stored about it: a title that is exactly what the text
  * gives is the text's (decisions §۱۰۱). Any other title is hers, and no change of the text touches it.
  */
-export const isAutoTitle = (title: string, text: string): boolean => !!text.trim() && title.trim() === guessTitle(text);
+export const isAutoTitle = (title: string, text: string): boolean => !!text.trim() && (title.trim() === guessTitle(text) || title.trim() === titleFrom(text, true));
 
 /** the title after the text changed: the text's own title follows it, hers stays */
 export const titleAfter = (title: string, before: string, after: string): string =>

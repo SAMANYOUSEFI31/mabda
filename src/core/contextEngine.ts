@@ -114,6 +114,13 @@ export function gapOrder<T extends Pick<GapItem, 'key' | 'dependsOn'>>(gaps: rea
   return out;
 }
 
+/** a gap's own words: the question written for it, as it is (one she wrote for her own workflow is hers, whatever its form) */
+const askOf = (r: { description?: string }): string => r.description?.trim() ?? '';
+
+/** a gap on one line (a row, a field's label): its name and its question; a thing already there says its own sentence */
+export const gapLine = (g: Pick<GapItem, 'label' | 'question' | 'status'>): string =>
+  (g.status !== 'missing' ? g.question || g.label : g.question ? `${g.label}: ${g.question}` : g.label);
+
 /**
  * Analyzes gaps and calculates readiness for a specific Workstream spec.
  * «مبهم» is a semantic judgement: it comes from the decision layer (`ambiguity`, per object version) or from the
@@ -152,20 +159,15 @@ export function calculateReadinessAndGaps(
 
     if (!found) {
       const past = objects.find((o) => isActiveContext(o) && isExpired(o, now) && fillsItem(req, o));
-      const named = objects.some((o) => isActiveContext(o) && hasNameOf(req, o));
       gaps.push({
         key: req.key,
         label: req.label,
         importance: 'required',
         nodeId: req.nodeId,
         status: 'missing',
-        // claims what was checked and no more: no item has this name. One she wrote under another name is hers to point at
-        // («دارمش»), never guessed from the words (§۷۱, §۹۳). Two cases where that sentence would be false say what is true instead:
-        // an item with this name is bound to another gap or has no text, and one that fills it but whose date has passed
-        // the description is a phrase written for the section (a noun phrase or a question), never glued into a sentence of its own:
-        // «… حساسیت داری و واکنشش چیست را می‌نویسی؟» was not Persian
-        question: past ? `اعتبار «${past.title}» برای «${req.label}» گذشته است.`
-          : `${named ? `هنوز موردی به «${req.label}» وصل نیست` : `هنوز موردی به نام «${req.label}» در مبنا نیست`}${req.description?.trim() ? ` (${req.description.trim().replace(/[.؟?]+$/, '')})` : ''}.`,
+        // only ASKS (§۱۱۰): the item's own question, which claims nothing about what she has. One she wrote under another name is
+        // hers to point at («دارمش»), never guessed from the words (§۷۱, §۹۳). Only a date that has passed is a fact worth saying
+        question: past ? `اعتبار «${past.title}» گذشته است. الان چیست؟` : askOf(req),
         suggestedAnswers: [],
         dependsOn: req.dependsOn,
       });
@@ -205,7 +207,7 @@ export function calculateReadinessAndGaps(
         importance: 'suggested',
         nodeId: sug.nodeId,
         status: 'missing',
-        question: `برای نتیجهٔ بهتر، «${sug.label}» را هم بنویس: ${sug.description}`,
+        question: askOf(sug),
         suggestedAnswers: [],
       });
     }
@@ -382,9 +384,6 @@ export interface ContradictionContext extends Omit<GovernanceInput, 'objects'> {
  *  engine no longer says it (§۷۳); kept for reasons stored before 1405/09/13 */
 export const NUMBER_REASON_LEAD = 'دو مورد یک چیز را با دو عدد گفته‌اند';
 
-// the words that carry no part of a claim's SUBJECT, for the evidence two texts share (claimTokens: a section hint's «‹واژه› در هر
-// دو»). Never used for «the same claim», where every word counts
-const CLAIM_STOP = new Set(foldList(['و', 'در', 'به', 'از', 'برای', 'با', 'را', 'که', 'این', 'آن', 'ما', 'من', 'است', 'هست']));
 /** the copula: «X ۲۰ است» and «X ۲۰» say the same thing. The only word a claim may lose */
 const COPULA = new Set(foldList(['است', 'هست']));
 /** the stand-in for an amount in a claim's words: its PLACE stays part of the claim («سود ۵ میلیون از فروش» ≠ «سود از فروش ۵ میلیون») */
@@ -412,13 +411,6 @@ function claimSeq(text: string, drop = false, keepCopula = false): { words: stri
   }
   return { words, amounts };
 }
-/** the words that carry a claim's subject (amounts, prepositions and the copula out), as a set: the evidence two texts share */
-function claimWords(text: string): string[] {
-  return claimSeq(text, true).words.filter((w) => !CLAIM_STOP.has(w));
-}
-/** the words that carry a claim's subject (amounts, prepositions and the copula out): the evidence two texts share, and nothing weaker */
-export const claimTokens = (text: string): Set<string> => new Set(claimWords(text));
-
 export function detectContradictions(objects: ContextObject[], ctx: ContradictionContext = {}): Contradiction[] {
   const governs = ctx.governs ?? governanceOf({ objects, ...ctx });
   const now = ctx.now ?? Date.now();

@@ -1,6 +1,6 @@
 /**
  * «ترتیب پیشنهادی تصمیم‌ها»: when a decision (or red line) of a section AND one of its sub-sections both wait, the upper one is
- * shown first, with one line of reason — the sub-sections inherit from it, so it is the one to settle first.
+ * shown first, with one line that says why it stands there: it holds in the sub-sections too, and something waits there as well.
  *
  * Display order only — never a lock, never a block. Two rules keep it from ever contradicting the engine:
  *  • it only breaks TIES: the existing deterministic order (decisionGraph layers, «با هم تصمیم بگیرید») comes first; two items
@@ -14,7 +14,9 @@ import type { DecisionPlan, WaitingDecisions } from './decisionGraph';
 import { ancestorIds } from './nodeTree';
 import { isBinding } from './kinds';
 
-export const STRUCTURE_REASON = 'زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن.';
+/** only what the tree proves: it holds below, and n more wait there. Whether they DEPEND on it is her knowledge («وابسته به»), so the
+ *  line claims no dependence and gives no order (§۱۱۰; it was «زیربخش‌ها به این بسته‌اند؛ اول این را روشن کن») */
+export const structureReason = (n: string): string => `در زیربخش‌ها هم برقرار می‌شود؛ آن‌جا هم ${n} مورد منتظر توست.`;
 
 const BINDING = (o: ContextObject) => isBinding(o.type);
 

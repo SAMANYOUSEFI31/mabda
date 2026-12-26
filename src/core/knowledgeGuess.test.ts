@@ -41,7 +41,7 @@ test('title: the first sentence, no list marker, no trailing punctuation, never 
   assert.equal(guessTitle('- قیمت پایه: پانصد هزار تومان\nخط دوم'), 'قیمت پایه: پانصد هزار تومان');
   assert.equal(guessTitle('## لحن برند\nمتن'), 'لحن برند');
   const long = guessTitle('این یک جملهٔ بسیار بلند است که هیچ نقطه‌ای ندارد و باید در مرز یک واژه بریده شود نه وسط آن');
-  assert.ok(long.length <= 60 && !long.endsWith(' ') && 'این یک جملهٔ بسیار بلند است که هیچ نقطه‌ای ندارد و باید در مرز یک واژه بریده شود نه وسط آن'.startsWith(long));
+  assert.ok(long.length <= 60 && !long.endsWith(' ') && 'این یک جملهٔ بسیار بلند است که هیچ نقطه‌ای ندارد و باید در مرز یک واژه بریده شود نه وسط آن'.startsWith(long.replace(/…$/, '')));
   assert.equal(guessTitle('بر پایهٔ @«قیمت پایه» عمل می‌کنیم'), 'بر پایهٔ قیمت پایه عمل می‌کنیم');
   assert.equal(guessTitle(''), FALLBACK_TITLE);
   assert.equal(guessTitle('   \n  '), FALLBACK_TITLE);
@@ -112,4 +112,27 @@ test('§۱۰۱ the text\'s own title follows the text; one she wrote stays; noth
   // two titles that are both the texts' own say nothing the texts do not
   assert.equal(draftRenames({ title: guessTitle(was), content: was, draft: { title: guessTitle(now), content: now } }), false);
   assert.equal(draftRenames({ title: 'قیمت جلسه', content: was, draft: { title: 'نرخ جلسه', content: now } }), true);
+});
+
+test('§۱۱۰ a cut title says it was cut, and an item saved with the older cut still has «the text\'s own title»', () => {
+  const pay = 'به همکارهایی که تازه آمده‌اند پیش از سه ماه مساعده نمی‌دهیم';
+  const long = `${pay} و این را روز اول می‌گوییم`;
+  assert.match(guessTitle(long), /\S…$/, 'its verb, and its «نه», may be in what was cut');
+  assert.ok(guessTitle(long).length <= 60);
+  assert.equal(guessTitle(pay), pay, 'a sentence that fits is whole');
+  const before = long.slice(0, 60).replace(/\s+\S*$/, '');
+  assert.ok(isAutoTitle(before, long), 'the title the same text gave before');
+  assert.equal(titleAfter(before, long, 'متن تازه است'), 'متن تازه است');
+  // one word before a full stop is not a sentence
+  assert.equal(guessTitle('Dr. Karimi appointment moved to Tuesday'), 'Dr. Karimi appointment moved to Tuesday');
+  assert.equal(guessTitle('سلام. فردا جلسه داریم. دیر نکن.'), 'سلام. فردا جلسه داریم');
+  assert.equal(guessTitle('آخ آخ!! یادم رفت'), 'آخ آخ');
+  assert.equal(guessTitle('- [ ] خرید شیر'), 'خرید شیر');
+});
+
+test('§۱۱۰ a question inside the text says no kind, and «هیچ‌وقت» is said back whole', () => {
+  assert.equal(kindSign('قرار شد پنجشنبه باشد یا جمعه؟ یادم نیست'), null);
+  assert.equal(kindSign('قرار شد پنجشنبه باشد. ساعتش کی بود؟ می‌پرسم.')?.type, 'Decision');
+  assert.equal(kindSign('هیچ‌وقت بدون بیمه سفر نمی‌رویم')?.word, 'هیچ‌وقت … نمی‌رویم');
+  assert.equal(kindSign('هرگز نسیه نمی‌دهیم')?.word, 'هرگز … نمی‌دهیم');
 });

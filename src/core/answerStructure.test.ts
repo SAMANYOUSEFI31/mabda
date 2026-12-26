@@ -113,7 +113,10 @@ test('فضای تازه بدون دانش: نام بخش در متن فقط پی
   assert.match(one.reason, /«مشتریان» در متن آمده/, 'the reason names the words of the section the text really has');
   const none = mapAnswer([{ id: 'a', kind: 'idea', title: 'هوا', markdown: 'هوا امروز خوب است', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
   assert.equal(none.nodeId, '');
-  const both = mapAnswer([{ id: 'a', kind: 'idea', title: 'x', markdown: 'آفر و قیمت برای مشتریان', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
+  // the longer name says more about where it belongs («آفر و قیمت» over «مشتریان»)
+  const longer = mapAnswer([{ id: 'a', kind: 'idea', title: 'x', markdown: 'آفر و قیمت برای مشتریان', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
+  assert.deepEqual([longer.hintNodeId, longer.altNodeId], ['offer', undefined]);
+  const both = mapAnswer([{ id: 'a', kind: 'idea', title: 'x', markdown: 'محتوا و بازاریابی با آفر و قیمت', method: 'structure', path: [] }], { objects: [], nodes: tree }).get('a')!;
   assert.ok(!both.nodeId && both.hintNodeId && both.altNodeId && both.hintNodeId !== both.altNodeId);
 });
 

@@ -21,14 +21,19 @@ export function quickStartSummary(objects: Array<Pick<ContextObject, 'nodeId' | 
 }
 
 /** one question of «شروع سریع»: its answer becomes approved knowledge of this kind, under this title, in this branch (a hint) */
-export interface QuickStartQuestion { key: string; label: string; type: ContextObject['type']; title: string; nodeId: string; multiline?: boolean }
+export interface QuickStartQuestion { key: string; label: string; type: ContextObject['type']; title: string; nodeId: string; multiline?: boolean;
+  /** the item of a workflow (`requiredContext.key`) that asks the very same thing: its answer fills that item, or Home would ask for
+   *  what she has just written (§۱۱۰) */
+  slotKey?: string;
+  /** the item asks for more than this question: it is filled only when that other one is answered too */
+  slotWith?: string }
 
 const WORK: QuickStartQuestion[] = [
-  { key: 'domain', label: 'روی چه کاری کار می‌کنی؟', type: 'Fact', title: 'حوزهٔ کسب‌وکار و تخصص', nodeId: 'business' },
-  { key: 'audience', label: 'مخاطب اصلی تو کیست؟', type: 'Decision', title: 'مخاطب اصلی', nodeId: 'business' },
-  { key: 'problem', label: 'بزرگ‌ترین دردِ مشتری‌ات چیست؟', type: 'Fact', title: 'معضل اصلی مخاطب', nodeId: 'business', multiline: true },
-  { key: 'value', label: 'چطور آن درد را حل می‌کنی؟', type: 'Decision', title: 'پیشنهاد ارزش و راه‌حل', nodeId: 'product', multiline: true },
-  { key: 'difference', label: 'چه چیزی تو را از بقیه جدا می‌کند؟', type: 'Fact', title: 'تمایز کلیدی', nodeId: 'brand' },
+  { key: 'domain', label: 'روی چه کاری کار می‌کنی؟', type: 'Fact', title: 'حوزهٔ کسب‌وکار و تخصص', nodeId: 'business', slotKey: 'domain_field' },
+  { key: 'audience', label: 'مخاطب اصلی تو کیست؟', type: 'Decision', title: 'مخاطب اصلی', nodeId: 'business', slotKey: 'target_audience' },
+  { key: 'problem', label: 'بزرگ‌ترین دردِ مشتری‌ات چیست؟', type: 'Fact', title: 'معضل اصلی مخاطب', nodeId: 'business', multiline: true, slotKey: 'core_problem' },
+  { key: 'value', label: 'چطور آن درد را حل می‌کنی؟', type: 'Decision', title: 'پیشنهاد ارزش و راه‌حل', nodeId: 'product', multiline: true, slotKey: 'value_proposition' },
+  { key: 'difference', label: 'چه چیزی تو را از بقیه جدا می‌کند؟', type: 'Fact', title: 'تمایز کلیدی', nodeId: 'brand', slotKey: 'differentiation' },
 ];
 const PERSONAL: QuickStartQuestion[] = [
   { key: 'values', label: 'چه چیزی در زندگی‌ات از بقیه مهم‌تر است؟', type: 'Fact', title: 'ارزش‌ها و اولویت‌ها', nodeId: 'me', multiline: true },
@@ -38,10 +43,10 @@ const PERSONAL: QuickStartQuestion[] = [
   { key: 'learning', label: 'این روزها دنبال یاد گرفتن چه چیزی هستی؟', type: 'Fact', title: 'یادگیری این روزها', nodeId: 'learning' },
 ];
 const PROJECT: QuickStartQuestion[] = [
-  { key: 'goal', label: 'این پروژه برای چیست؟', type: 'Fact', title: 'هدف پروژه', nodeId: 'goal', multiline: true },
+  { key: 'goal', label: 'این پروژه برای چیست؟', type: 'Fact', title: 'هدف پروژه', nodeId: 'goal', multiline: true, slotKey: 'project_goal', slotWith: 'done' },
   { key: 'done', label: 'کی و با چه نشانه‌ای تمام است؟', type: 'Decision', title: 'معیار پایان', nodeId: 'goal' },
   { key: 'out', label: 'چه چیزی در این پروژه نیست یا نباید انجام شود؟', type: 'Constraint', title: 'بیرون از دامنه', nodeId: 'scope' },
-  { key: 'people', label: 'چه کسانی درگیرند و هر کدام چه می‌خواهند؟', type: 'Fact', title: 'آدم‌های پروژه', nodeId: 'people', multiline: true },
+  { key: 'people', label: 'چه کسانی درگیرند و هر کدام چه می‌خواهند؟', type: 'Fact', title: 'آدم‌های پروژه', nodeId: 'people', multiline: true, slotKey: 'project_people' },
   { key: 'decision', label: 'مهم‌ترین تصمیمی که تا الان گرفته شده چیست؟', type: 'Decision', title: 'تصمیم اصلی تا امروز', nodeId: 'decisions' },
 ];
 const EMPTY: QuickStartQuestion[] = [
@@ -50,6 +55,10 @@ const EMPTY: QuickStartQuestion[] = [
   { key: 'decided', label: 'چه تصمیمی گرفته‌ای که باید یادت بماند؟', type: 'Decision', title: 'تصمیم مهم', nodeId: 'notes' },
   { key: 'never', label: 'چه کاری را نباید کرد؟', type: 'Constraint', title: 'خط قرمز', nodeId: 'notes' },
 ];
+
+/** the workflow item an answer fills, given what else was answered */
+export const quickStartSlot = (q: QuickStartQuestion, answers: Record<string, string>): { slotKey?: string } =>
+  (q.slotKey && (!q.slotWith || answers[q.slotWith]?.trim()) ? { slotKey: q.slotKey } : {});
 
 /**
  * The questions are asked of the space's own TREE, not of its kind alone (the user, twice: a «مالی و قراردادها» space was asked

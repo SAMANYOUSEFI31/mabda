@@ -20,7 +20,7 @@ import { LIBRARY } from '../../core/specs';
 import { resolveNodeId } from '../../core/nodeTree';
 import { PlacePicker } from '../shared/PlacePicker';
 import { gapAnswer } from '../../core/homeActions';
-import { calculateReadinessAndGaps, objectsToJudge } from '../../core/contextEngine';
+import { calculateReadinessAndGaps, gapLine, objectsToJudge } from '../../core/contextEngine';
 import type { AmbiguityMap } from '../../core/contextEngine';
 import { lockOf, lockReason, topologicalOrder } from '../../core/specGraph';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -388,7 +388,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
                 {todo.map((g) => (
                   <div key={g.key} className="flex flex-col gap-stack-xs sm:flex-row sm:items-end">
                     <div className="flex-1">
-                      <TextField personal label={g.question} value={answers[g.key] ?? ''} onChange={(e) => setAnswers((m) => ({ ...m, [g.key]: e.target.value }))} />
+                      <TextField personal label={gapLine(g)} value={answers[g.key] ?? ''} onChange={(e) => setAnswers((m) => ({ ...m, [g.key]: e.target.value }))} />
                     </div>
                     <PlacePicker nodes={nodes} label="در بخش" value={gapPlace(g)} onChange={(v) => setGapPlaces((m) => ({ ...m, [g.key]: v }))} />
                     <Button size="sm" variant="secondary" disabled={!(answers[g.key] ?? '').trim()} onClick={() => answerGap(g)}>افزودن</Button>
