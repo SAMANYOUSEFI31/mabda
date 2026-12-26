@@ -24,6 +24,7 @@ import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
 import { withAssumptions } from '../../core/assumptions';
+import { restoreEarlierText } from '../../core/outputText';
 import { thoughtSeedFromOutput } from '../../core/outputsOfTruth';
 import { REQUEST_KINDS } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
@@ -152,6 +153,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         extractingId={extractingAssetId}
         onRerequest={(d) => void request(d)}
         onRename={(d, title) => persistDeliverable({ ...d, title })}
+        onRestoreText={async (d) => { const ok = await persistDeliverable(restoreEarlierText(d)); if (ok) toast.show({ intent: 'success', message: 'متن قبلی برگشت.' }); return ok; }}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}

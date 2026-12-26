@@ -422,6 +422,9 @@ export interface Contradiction {
 
 export type ExecutionMode = 'fast' | 'auto' | 'critique' | 'sensitive';
 
+/** a text an output had before, with its own basis and source */
+export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId'>;
+
 export interface GeneratedDeliverable {
   id: string;
   /** archived: out of the list (and of the stale count), still replayable; set only by the server */
@@ -458,6 +461,9 @@ export interface GeneratedDeliverable {
   createdAt: string;
   /** set by the server on every save: the version a later save must have seen (409 otherwise) */
   updatedAt?: string;
+  /** the text this one took the place of («درخواست دوباره» puts the new answer on the same output), with what THAT text rested on, so
+   *  bringing it back is whole. Set only by the server, one step back; bringing it back swaps the two (decisions §۱۰۴) */
+  previous?: EarlierOutputText;
   /** `content` is Markdown; blocks keep the per-block structure for Context/asset actions */
   blocks?: ContentBlock[];
   plan?: AiPlan;

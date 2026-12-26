@@ -3,6 +3,7 @@
  * Pure: input = assets (with usedContext = exact id+version injected) + current objects.
  */
 
+import { textMadeAt } from './outputText';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, TreeNode, UsedContextRef } from '../types';
 import { placeOf } from './nodeTree';
 import { latestOf } from './metrics';
@@ -184,14 +185,19 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
   };
 }
 
-export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { createdAt?: string }, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
+/** what says when an output's text was made (core/outputText.ts) */
+type BuiltWhen = { createdAt?: string; rebuildCount?: number; source?: { at?: string } };
+
+export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & BuiltWhen, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
   const places = new Map<string, string>();
   const place = nodes ? (id: string) => places.get(id) ?? places.set(id, placeOf(nodes, id)).get(id)! : undefined;
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
+  // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before it (§۱۰۴)
+  const builtAt = d.createdAt ? textMadeAt({ ...d, createdAt: d.createdAt }) : undefined;
   for (const used of d.usedContext ?? []) {
-    const r = reasonFor(used, byId, place, changes, now) ?? (changes ? overrideReason(used, byId, changes, d.createdAt) : null) ?? (review ? dependencyReason(used, byId, review, d.createdAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
+    const r = reasonFor(used, byId, place, changes, now) ?? (changes ? overrideReason(used, byId, changes, builtAt) : null) ?? (review ? dependencyReason(used, byId, review, builtAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;
@@ -203,7 +209,7 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & { 
 
 /** The list of stale assets with the reason. Assets without lineage (usedContext empty) are never stale. */
 export function computeStaleAssets(
-  deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'usedContext'> & { createdAt?: string }>,
+  deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'usedContext'> & BuiltWhen>,
   objects: ContextObject[],
   /** with the `depends_on` relations and the change log, an asset also goes stale when a decision it rests on changed (`dependency_changed`) */
   graph?: { relationships: ContextRelationship[]; changes: ContextChange[]; numbers?: NumbersNow; /** the tree now: a moved section counts too */ nodes?: TreeNode[] },
@@ -227,4 +233,17 @@ export function newlyStale(before: StaleAsset[], after: StaleAsset[]): StaleAsse
 /** Sentence for the toast after a change. Empty when nothing is affected. */
 export function impactMessage(count: number): string {
   return count > 0 ? `این تغییر روی ${fa(count)} خروجی اثر دارد.` : '';
+}
+
+/** the outputs that are behind for exactly the same reasons, together; in the order the outputs came in (decisions §۱۰۴) */
+export function staleTogether<T extends { id: string }>(outputs: T[], stale: StaleAsset[]): Array<{ reasons: StaleReason[]; outputs: T[] }> {
+  const groups = new Map<string, { reasons: StaleReason[]; outputs: T[] }>();
+  for (const o of outputs) {
+    const reasons = stale.find((x) => x.deliverableId === o.id)?.reasons ?? [];
+    // by the item and the sentence: two items of one name are two changes, and two outputs built on different versions read differently
+    const key = reasons.map((r) => `${r.objectId}\u0000${r.message}`).sort().join('\u0001');
+    const g = groups.get(key);
+    if (g) g.outputs.push(o); else groups.set(key, { reasons, outputs: [o] });
+  }
+  return [...groups.values()];
 }
