@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { Button, Dialog, PHONE, Popover, Tag, formatNumber, useMedia } from '../../ui';
 
 /**
- * The ONE way a list of a page is narrowed («فکر», «خروجی‌ها»; decisions §۱۰۵): one control in the page's title row, «فیلترها (n)», and what
+ * The ONE way a list of a page is narrowed («فکر», «خروجی‌ها», «مبنا»; decisions §۱۰۵، §۱۱۳): one control in the page's title row, «فیلترها (n)», and what
  * is on stays above the list as chips. The list owns the filters, the head owns the row, so the button is put in the head's slot
  * (`slotId`, a `PageHead` tool). The same fields open in the place that fits the device: a phone gets a sheet with «نمایش N مورد» (iOS
  * Mail, Android Gmail, Divar); a tablet or a computer gets a panel held against the button (Gmail, Linear), so the list stays in view.
@@ -19,8 +19,8 @@ export const ListFilters: React.FC<{
   title: string;
   /** how many filters are on */
   active: number;
-  /** how many rows the list shows now */
-  shown: number;
+  /** how many rows the list shows now; absent where the view is a drawing, not a list of rows */
+  shown?: number;
   onClear: () => void;
   testId: string;
   children: React.ReactNode;
@@ -39,13 +39,13 @@ export const ListFilters: React.FC<{
         : <Popover label={title} align="end" trigger={<Button {...button}>{label}</Button>}>
             <div className="flex w-overlay-xs max-w-full flex-col gap-stack-lg p-inset-lg">{children}
               <div className="flex items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
-                <span className="body-sm text-text-subtle" aria-live="polite">{formatNumber(shown)} مورد</span>
+                <span className="body-sm text-text-subtle" aria-live="polite">{shown === undefined ? '' : `${formatNumber(shown)} مورد`}</span>
                 {active > 0 && <Button size="sm" variant="ghost" onClick={onClear}>پاک کردن فیلترها</Button>}
               </div>
             </div>
           </Popover>, slot)}
       {phone && <Dialog open={open} onClose={() => setOpen(false)} side size="md" title="فیلترها"
-        footer={<><Button variant="primary" onClick={() => setOpen(false)}>{`نمایش ${formatNumber(shown)} مورد`}</Button>{active > 0 && <Button variant="ghost" onClick={onClear}>پاک کردن فیلترها</Button>}</>}>
+        footer={<><Button variant="primary" onClick={() => setOpen(false)}>{shown === undefined ? 'دیدن نما' : `نمایش ${formatNumber(shown)} مورد`}</Button>{active > 0 && <Button variant="ghost" onClick={onClear}>پاک کردن فیلترها</Button>}</>}>
         {children}
       </Dialog>}
     </>

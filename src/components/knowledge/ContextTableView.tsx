@@ -3,206 +3,114 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { persianFold } from '../../core/persianFold';
-import { markdownPlain } from '../../core/markdownPlain';
-import { restatesTitle } from '../../core/persianFold';
-import type { Contradiction } from '../../types';
 import React, { useMemo, useState } from 'react';
-import { ContextObject, ContextStatus, ContextType, TreeNode } from '../../types';
+import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../../types';
+import { persianFold, restatesTitle } from '../../core/persianFold';
+import { markdownPlain } from '../../core/markdownPlain';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
+import { isActiveContext } from '../../core/contextStatus';
+import { DELETED_SECTION, flatten } from '../../core/nodeTree';
+import { stateOf } from '../../core/truthFilter';
 import { Facts } from '../shared/Facts';
-import {
-  Button, Card, CONTEXT_STATUS_OPTIONS, Dialog, formatNumber, CONTEXT_TYPE_OPTIONS, EmptyState, PROVENANCE_LABEL, ReachBadge, SampleBadge, Select, StatusBadge, Table, TextField, TypeBadge,
-} from '../../ui';
+import { ArrangeBar } from './ArrangeBar';
+import type { Arrange } from './ArrangeBar';
+import { Button, Card, Checkbox, CONTEXT_TYPE_OPTIONS, EmptyState, PROVENANCE_LABEL, ReachBadge, SampleBadge, StatusBadge, Table, TextField, TypeBadge } from '../../ui';
+
+const TYPE_ORDER = CONTEXT_TYPE_OPTIONS.map((o) => o.value);
 
 interface ContextTableViewProps {
   /** the app's unresolved contradictions, so the «تناقض» marker matches the counters (UX-04) */
   conflicts?: Contradiction[];
+  /** what the page's «بخش» and «فیلترها» leave (KnowledgePage): the table only searches in them */
   objects: ContextObject[];
+  /** everything in the space: a conflict is said even when its other side is filtered out */
+  known: ContextObject[];
   nodes: TreeNode[];
   onSelectObject: (obj: ContextObject) => void;
-  /** grey examples (starter / template): shown with «نمونه», never part of any engine */
-  samples?: ContextObject[];
-  /** the section she was in («رفتن به بخش»): the table opens filtered to it — a view changes how, not where */
-  focusNodeId?: string | null;
-  /** the one «قدیمی» (decisionGraph.needsReview): its status column, filter and card say what the tree and Home say */
+  /** the one «قدیمی» (decisionGraph.needsReview): its status column and card say what the tree and Home say */
   reviews?: { has: (id: string) => boolean };
   /** nothing to list in the space, or in the section the page is limited to: the place's own empty state, not «با این فیلترها چیزی نیست» over filters nobody set */
   empty: React.ReactNode;
+  /** the page's filters are on: an empty table is theirs, with the way out */
+  onClearFilters?: () => void;
+  /** labels or moves several at once (decisions §۱۱۳) */
+  relationships: ContextRelationship[];
+  onArrange: Arrange;
+  knownLabels: string[];
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
-export const ContextTableView: React.FC<ContextTableViewProps> = ({
-  objects,
-  nodes,
-  onSelectObject,
-  samples = [],
-  conflicts,
-  focusNodeId,
-  reviews,
-  empty,
-}) => {
+type Row = Record<string, unknown> & ContextObject;
+/** an example is not hers yet, and what was replaced or archived is history: neither is arranged */
+const canArrange = (o: ContextObject) => !o.sample && isActiveContext(o);
+
+export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
   const [search, setSearch] = useState('');
-  const [selectedType, setSelectedType] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  // the section is the page's «بخش» control (KnowledgePage), not a filter of its own here: the same choice twice was a second
-  // place to look and could disagree with the first (round 4, the user: cognitive load)
-  const selectedNode = focusNodeId && nodes.some((n) => n.id === focusNodeId) ? focusNodeId : 'all';
-  const [selectedFacet, setSelectedFacet] = useState<string>('all');
-  const partners = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
-  const facetNames = [...new Set([...objects, ...samples].flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b));
+  const partners = useMemo(() => conflictPartners(known, conflicts), [known, conflicts]);
+  // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»; its labels too
+  const q = persianFold(search.trim());
+  const found = q ? objects.filter((o) => [o.title, o.content, ...(o.facets ?? [])].some((t) => persianFold(t).includes(q))) : objects;
+  const place = useMemo(() => new Map(flatten(nodes).map(({ node }, i) => [node.id, { label: node.label, at: i }])), [nodes]);
+  const getNodeLabel = (id: string) => place.get(id)?.label ?? DELETED_SECTION; // a section that is gone is named so, never by its id
+  const stateLabel = (o: ContextObject) => (o.sample ? '' : DISPLAY_LABEL[displayState(o, partners, reviews)]);
 
-  const inSelected = useMemo(() => {
-    const out = new Set<string>(selectedNode === 'all' ? [] : [selectedNode]);
-    for (let grew = true; grew;) { grew = false; for (const n of nodes) if (n.parentId && out.has(n.parentId) && !out.has(n.id)) { out.add(n.id); grew = true; } }
-    return out;
-  }, [selectedNode, nodes]);
-  const filteredObjects = [...objects, ...samples].filter((o) => {
-    if (selectedFacet !== 'all' && !(o.facets ?? []).includes(selectedFacet)) return false;
-    if (selectedType !== 'all' && o.type !== selectedType) return false;
-    if (selectedStatus !== 'all' && (o.status === 'Confirmed' && reviews?.has(o.id) ? 'Needs Review' : o.status) !== selectedStatus) return false;
-    // a section holds its sub-sections (as a folder holds its folders)
-    if (selectedNode !== 'all' && !inSelected.has(o.nodeId)) return false;
-    if (search.trim()) {
-      // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»
-      const q = persianFold(search.trim());
-      const matchTitle = persianFold(o.title).includes(q);
-      const matchContent = persianFold(o.content).includes(q);
-      if (!matchTitle && !matchContent) return false;
-    }
-    return true;
-  });
+  // only what is in sight is acted on: a row the search or a filter hid leaves the selection with it
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
+  const picked = found.filter((o) => canArrange(o) && ticked.has(o.id));
+  const pickedIds = new Set(picked.map((o) => o.id));
+  const toggle = (id: string, on: boolean) => { const next = new Set(pickedIds); if (on) next.add(id); else next.delete(id); setTicked(next); };
+  const all = (on: boolean) => setTicked(new Set(on ? found.filter(canArrange).map((o) => o.id) : []));
 
-  const getNodeLabel = (nodeId: string) => {
-    const n = nodes.find((node) => node.id === nodeId);
-    return n ? n.label : nodeId;
-  };
-
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const activeFilters = [selectedType, selectedStatus, selectedFacet].filter((v) => v !== 'all').length;
-  const clearFilters = () => { setSelectedType('all'); setSelectedStatus('all'); setSelectedFacet('all'); };
-
-  const rows = filteredObjects as unknown as Array<Record<string, unknown> & ContextObject>;
-
-  if (!filteredObjects.length && !search.trim() && !activeFilters) return <>{empty}</>;
+  if (!objects.length && !onClearFilters) return <>{empty}</>;
+  const clear = () => { setSearch(''); onClearFilters?.(); };
 
   return (
-    <section className="flex flex-col gap-stack-md">
-      {/* the search box and the filters say what they do; a line that read them aloud was taken away (content.md: the best explanation is none) */}
-      <h2 className="title-3 text-text-default">همهٔ دانسته‌ها در یک جدول</h2>
+    <section className="flex flex-col gap-stack-md" aria-label="جدول مبنا">
+      <h2 className="sr-only">جدول مبنا</h2>
+      <TextField className="w-full md:max-w-overlay-sm" label="جستجو" iconStart="Search" placeholder="عنوان، متن یا برچسب…" value={search} onChange={(e) => setSearch(e.target.value)} />
 
-      {/* a phone (round 3, «things that are filters should look like filters»): the search stays in view, the three or four
-          selects go behind one «فیلترها» button that says how many are on (Material and iOS: a filter sheet when the facets do
-          not fit one row; here they took three rows above the first result). They are the same fields, in a sheet */}
-      <div className="flex items-end gap-inline-sm md:hidden">
-        <TextField
-          className="min-w-space-0 flex-1"
-          label="جستجو"
-          iconStart="Search"
-          placeholder="عنوان یا متن…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <Button variant={activeFilters ? 'secondary' : 'ghost'} iconStart="Filter" aria-haspopup="dialog" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(true)}>
-          {activeFilters ? `فیلترها (${formatNumber(activeFilters)})` : 'فیلترها'}
-        </Button>
-      </div>
-      <Dialog open={filtersOpen} onClose={() => setFiltersOpen(false)} side size="md" title="فیلترها"
-        footer={<>
-          <Button variant="secondary" onClick={() => setFiltersOpen(false)}>{`نمایش ${formatNumber(filteredObjects.length)} مورد`}</Button>
-          {activeFilters > 0 && <Button variant="ghost" onClick={clearFilters}>پاک کردن فیلترها</Button>}
-        </>}>
-        <div className="flex flex-col gap-stack-md">
-        <Select
-          label="نوع"
-          value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
-        />
-        <Select
-          label="وضعیت"
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
-        />
-        {facetNames.length > 0 && (
-          <Select
-            label="برچسب"
-            value={selectedFacet}
-            onChange={(e) => setSelectedFacet(e.target.value)}
-            options={[{ value: 'all', label: 'همهٔ برچسب‌ها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
-          />
-        )}
-        </div>
-      </Dialog>
-      {/* one row on a wide screen for however many filters there are (3, or 4 with «برچسب»; the section is the page's «بخش»), and on a narrow one no select left alone
-          on its row: with an odd number of selects the last spans both columns */}
-      <div className={`hidden md:grid grid-cols-2 gap-inline-md ${facetNames.length > 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-        <TextField
-          className="col-span-2 lg:col-span-1"
-          label="جستجو"
-          iconStart="Search"
-          placeholder="عنوان یا متن…"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <Select
-          label="نوع"
-          value={selectedType}
-          onChange={(e) => setSelectedType(e.target.value)}
-          options={[{ value: 'all', label: 'همهٔ نوع‌ها' }, ...CONTEXT_TYPE_OPTIONS]}
-        />
-        <Select
-          label="وضعیت"
-          value={selectedStatus}
-          onChange={(e) => setSelectedStatus(e.target.value)}
-          options={[{ value: 'all', label: 'همهٔ وضعیت‌ها' }, ...CONTEXT_STATUS_OPTIONS]}
-        />
-        {facetNames.length > 0 && (
-          <Select
-            className="col-span-2 lg:col-span-1"
-            label="برچسب"
-            value={selectedFacet}
-            onChange={(e) => setSelectedFacet(e.target.value)}
-            options={[{ value: 'all', label: 'همهٔ برچسب‌ها' }, ...facetNames.map((f) => ({ value: f, label: f }))]}
-          />
-        )}
-      </div>
+      {picked.length > 0 && <ArrangeBar items={picked} nodes={nodes} objects={known} relationships={relationships} knownLabels={knownLabels} onArrange={onArrange} onCreateSection={onCreateSection} onClear={() => setTicked(new Set())} />}
 
-      {filteredObjects.length === 0 && (
-        <EmptyState kind="filtered" title="با این فیلترها چیزی نیست" description="عبارت جستجو را عوض کن یا فیلترها را پاک کن." action={<Button variant="secondary" onClick={() => { setSearch(''); clearFilters(); }}>پاک کردن فیلترها</Button>} />
+      {found.length === 0 && (
+        <EmptyState kind="filtered" title={onClearFilters ? 'با این فیلترها چیزی نیست' : 'چیزی با این عبارت نیست'} action={<Button variant="secondary" onClick={clear}>{onClearFilters ? 'پاک کردن فیلترها' : 'پاک کردن جستجو'}</Button>} />
       )}
 
       {/* Mobile: card list */}
-      {filteredObjects.length > 0 && (
+      {found.length > 0 && (
         <div className="flex flex-col gap-stack-sm md:hidden">
-          {filteredObjects.map((obj) => (
-            <Card key={obj.id} padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners, reviews)} onClick={() => onSelectObject(obj)} className="flex flex-col gap-stack-xs">
-              <div className="flex items-start justify-between gap-inline-sm">
-                <span className="headline text-text-default">{obj.title}</span>
-                <span className="flex shrink-0 items-center gap-inline-xs"><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
-              </div>
-              {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
-              <Facts first={!obj.sample && DISPLAY_LABEL[displayState(obj, partners, reviews)]} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${PROVENANCE_LABEL[obj.provenance]}»`]} />
-            </Card>
+          {found.map((obj) => (
+            <div key={obj.id} className="flex items-start gap-inline-xs">
+              <Card padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners, reviews)} onClick={() => onSelectObject(obj)} className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
+                <div className="flex items-start justify-between gap-inline-sm">
+                  <span className="headline text-text-default">{obj.title}</span>
+                  <span className="flex shrink-0 items-center gap-inline-xs"><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
+                </div>
+                {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
+                <Facts first={!obj.sample && stateLabel(obj)} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${PROVENANCE_LABEL[obj.provenance]}»`]} />
+              </Card>
+              {/* last in the row, against its edge, as on a thought (§۱۰۷) */}
+              {canArrange(obj) && <span className="think-pick"><Checkbox aria-label={`انتخاب «${obj.title}»`} checked={pickedIds.has(obj.id)} onChange={(e) => toggle(obj.id, e.target.checked)} /></span>}
+            </div>
           ))}
         </div>
       )}
 
       {/* Desktop: table */}
-      {filteredObjects.length > 0 && (
+      {found.length > 0 && (
         <div className="hidden md:block">
-          <Table
-            caption="مبنای این فضا"
-            rows={rows}
+          <Table<Row>
+            rows={found as unknown as Row[]}
             onRowClick={(row) => onSelectObject(row)}
+            selection={{ picked: pickedIds, onToggle: toggle, onAll: all, nameOf: (r) => r.title, canPick: canArrange }}
             // no «اقدام» column: the row itself is the step (tap, Enter), and its «ویرایش» on every row took the width of the text
             columns={[
-              { key: 'title', label: 'عنوان', reads: 'name', render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
+              { key: 'title', label: 'عنوان', reads: 'name', sortBy: (r) => r.title, render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
               { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownPlain(r.content)}</span> },
-              { key: 'type', label: 'نوع', render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
-              { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={!r.sample && reviews?.has(r.id) ? 'Needs Review' : r.status} conflict={!r.sample && partners.has(r.id)} /> },
-              { key: 'nodeId', label: 'بخش', render: (r) => getNodeLabel(r.nodeId) },
-              { key: 'provenance', label: 'منبع', render: (r) => PROVENANCE_LABEL[r.provenance] },
+              { key: 'type', label: 'نوع', sortBy: (r) => TYPE_ORDER.indexOf(r.type), render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
+              { key: 'status', label: 'وضعیت', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
+              // by the tree's own order, not the alphabet: the sections stand in the order she gave them
+              { key: 'nodeId', label: 'بخش', sortBy: (r) => place.get(r.nodeId)?.at ?? -1, render: (r) => getNodeLabel(r.nodeId) },
+              { key: 'provenance', label: 'منبع', sortBy: (r) => PROVENANCE_LABEL[r.provenance], render: (r) => PROVENANCE_LABEL[r.provenance] },
             ]}
           />
         </div>

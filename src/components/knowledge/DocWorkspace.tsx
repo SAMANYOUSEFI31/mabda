@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { WHOLE_TAB_ID, contextDoc, pendingInTab } from '../../core/contextMarkdown';
 import type { DocTab } from '../../core/contextMarkdown';
-import { Button, formatNumber } from '../../ui';
+import { Button, EmptyState, formatNumber } from '../../ui';
 import { DocReader } from './DocReader';
 
 const REFS_KEY = 'mabda.doc.refs';
@@ -30,6 +30,8 @@ interface Props {
   onOpenSuggestions?: () => void;
   /** the section she was in («رفتن به بخش» in «ساختار»): the document opens on its tab, at its heading — a view changes how, not where */
   focusNodeId?: string | null;
+  /** the page's «فیلترها» (§۱۱۳): the document is of these only, and says so; absent = everything */
+  only?: { objects: ContextObject[]; words: string; onClear: () => void };
   /** leave the chosen section for the whole document (an address that lives elsewhere) */
   onShowAll?: () => void;
 }
@@ -41,29 +43,35 @@ interface Props {
  * the user: cognitive load), so the document follows that one control. The Markdown stays linear — «با ارجاع‌ها» only adds flat
  * «وابسته به» / «برگرفته از» lines.
  */
-export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, reviews, fileName, empty, onAddToNode, onOpenSuggestions, focusNodeId, onShowAll }) => {
+export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, approvals, reviews, fileName, empty, onAddToNode, onOpenSuggestions, focusNodeId, onShowAll, only }) => {
   const scoped = React.useRef(!!focusNodeId); scoped.current = !!focusNodeId;
+  const narrowed = React.useRef(!!only); narrowed.current = !!only;
   const showAll = React.useRef(onShowAll); showAll.current = onShowAll;
   const focus = focusNodeId ? nodes.find((n) => n.id === focusNodeId) : undefined;
   const tab: DocTab = focus ? { id: focus.id, nodeId: focus.id, label: focus.label } : { id: WHOLE_TAB_ID, nodeId: '', label: fileName, whole: true };
   const [refs, setRefs] = useState(readRefs);
   // the page (every section, the empty ones to be filled) and its text (only what is written): two readings of one tree
   const { page, text } = useMemo(
-    () => { const input = { nodes, objects, ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals, reviews }; return { page: contextDoc({ ...input, blanks: true }), text: contextDoc(input) }; },
+    () => { const input = { nodes, objects: only?.objects ?? objects, ...(only ? { only: only.words, known: objects } : {}), ...(tab.whole ? { title: fileName } : { nodeId: tab.nodeId }), refs, relationships, approvals, reviews }; const text = contextDoc(input); return { page: only ? text : contextDoc({ ...input, blanks: true }), text }; },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tab.id, nodes, objects, refs, relationships, approvals, reviews, fileName],
+    [tab.id, nodes, objects, refs, relationships, approvals, reviews, fileName, only?.objects, only?.words],
   );
   // the whole document, for «کپی/دانلود کل سند» while one section is shown (DATA-03): built only when asked
-  const whole = useMemo(() => (!tab.whole ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals, reviews }).markdown : undefined), [tab.whole, nodes, objects, fileName, refs, relationships, approvals, reviews]);
+  const whole = useMemo(() => (!tab.whole || only ? () => contextDoc({ nodes, objects, title: fileName, refs, relationships, approvals, reviews }).markdown : undefined), [tab.whole, !only, nodes, objects, fileName, refs, relationships, approvals, reviews]);
   // an address with #o-… / #n-… scrolls to it once the document is drawn (the reader renders after this; try a few frames). An
   // address outside the section being read opens the whole document, where every address is
   useEffect(() => {
-    const go = () => { const h = window.location.hash.slice(1); if (!h || h.startsWith('node=')) return; if (scoped.current && !document.getElementById(h)) showAll.current?.(); let tries = 0; const t = setInterval(() => { const el = document.getElementById(h); if (el || ++tries > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 60); };
-    go(); window.addEventListener('hashchange', go);
-    return () => window.removeEventListener('hashchange', go);
+    // a filter the reader set is left by an address she FOLLOWS, never by the one still in the bar from her earlier reading
+    const go = (followed: boolean) => { const h = window.location.hash.slice(1); if (!h || h.startsWith('node=')) return; if ((scoped.current || (followed && narrowed.current)) && !document.getElementById(h)) showAll.current?.(); let tries = 0; const t = setInterval(() => { const el = document.getElementById(h); if (el || ++tries > 20) { clearInterval(t); el?.scrollIntoView({ block: 'start' }); } }, 60); };
+    const on = () => go(true);
+    go(false); window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
   }, []);
-  const pending = pendingInTab(tab, nodes, objects);
+  const pending = pendingInTab(tab, nodes, only?.objects ?? objects);
   const blanks = useMemo(() => new Map(page.outline.filter((i) => i.blank).map((i) => [i.id, i])), [page]);
+  if (only && !text.written) return (
+    <EmptyState kind="filtered" title="با این فیلترها چیزی در سند نیست" description="سند فقط موردهای تأییدشده را دارد." action={<Button variant="secondary" onClick={only.onClear}>پاک کردن فیلترها</Button>} />
+  );
   if (!text.written && !pending && nodes.length <= 1) return <>{empty}</>;
 
   return (
@@ -73,8 +81,8 @@ export const DocWorkspace: React.FC<Props> = ({ nodes, objects, relationships, a
       outline={page.outline}
       unwritten={!text.written}
       headingEnd={(id) => { const s = blanks.get(id); return s && <Button size="sm" variant="ghost" iconStart="Plus" className="shrink-0" aria-label={`افزودن به مبنا در ${s.text}`} onClick={() => onAddToNode(s.refId)}>افزودن</Button>; }}
-      fileName={tab.whole ? fileName : `${fileName} - ${tab.label}`}
-      whole={whole && { markdown: whole, fileName }}
+      fileName={[fileName, ...(tab.whole ? [] : [tab.label]), ...(only ? [only.words.replace(/: /g, ' ')] : [])].join(' - ')}
+      whole={whole && { markdown: whole, fileName, ...(only ? { part: 'با همین فیلتر' } : {}) }}
       notice={pending > 0 ? (
         <p className="body-sm flex flex-wrap items-center gap-inline-sm text-text-subtle" role="status">
           <span>{formatNumber(pending)} پیشنهاد {tab.whole ? 'در این فضا' : 'در این بخش'} منتظر تأیید توست؛ سند فقط موردهای تأییدشده را دارد.</span>

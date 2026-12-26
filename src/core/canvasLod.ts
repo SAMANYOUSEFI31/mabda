@@ -84,6 +84,16 @@ export function clampView(v: { x: number; y: number; k: number }, o: { stageW: n
   return { k: v.k, x: axis(v.x, o.contentW, o.stageW - (o.endInset ?? 0), o.marginX), y: axis(v.y, o.contentH, o.stageH - (o.bottomInset ?? 0), o.marginY) };
 }
 
+/**
+ * Where a view starts on the x axis: a board larger than the stage from its start (the right edge), a smaller one in the middle.
+ * With labels pinned at the start edge (`endInset` is a number: the room they take beyond the board's own margin there), a small
+ * board starts beside them too: in the middle it left an empty band between a row's name and its cards.
+ */
+export function firstX(stageW: number, contentW: number, endInset: number | null): number {
+  const room = stageW - (endInset ?? 0);
+  return endInset === null && contentW <= room - 32 ? (room - contentW) / 2 : room - 16 - contentW;
+}
+
 export interface Placed { id: string; x: number; y: number; w: number; h: number }
 export interface Cluster { id: string; x: number; y: number; count: number; ids: string[] }
 

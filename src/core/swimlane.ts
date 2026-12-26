@@ -57,8 +57,8 @@ export interface OverviewOptions {
   showPending?: boolean;
   /** keep only what is stale (needs a review or expired) */
   onlyReview?: boolean;
-  /** keep only one kind: red lines, suggestions */
-  only?: 'constraint' | 'pending';
+  /** the page's «فیلترها» (truthFilter.ts): only these are drawn; absent = all */
+  keep?: ReadonlySet<string>;
   /** sections whose children get their own rows (beyond the first two levels) */
   opened?: Set<string>;
   /** the user's order of rows (display only); sections not listed follow in tree order */
@@ -117,8 +117,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
 
   let objects = input.objects.filter((o) => isLive(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && (opts.showPending || !isProposal(o)));
   if (opts.onlyReview) objects = objects.filter(stale);
-  if (opts.only === 'constraint') objects = objects.filter((o) => o.type === 'Constraint');
-  if (opts.only === 'pending') objects = objects.filter(isProposal);
+  if (opts.keep) objects = objects.filter((o) => opts.keep!.has(o.id));
   const shown = new Set(objects.map((o) => o.id));
 
   // columns: the dependency layer (the depended-on thing first), cycles in one layer
@@ -140,10 +139,13 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   const rowObjects = new Map<string, ContextObject[]>();
   for (const o of objects) rowObjects.set(rowKeyOfObject(o), [...(rowObjects.get(rowKeyOfObject(o)) ?? []), o]);
   const rowThoughts = new Map<string, number>();
-  if (!byFacet) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
+  // narrowed («فیلترها», «فقط قدیمی‌ها»): a row's name counts what the row shows. A thought is not in that choice, and a suggestion
+  // is counted only when it is one of the chosen ones; otherwise «۲ فکر باز» beside three filtered cards spoke of the whole section
+  const narrowed = Boolean(opts.keep || opts.onlyReview);
+  if (!byFacet && !narrowed) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
   // a suggestion is not a thought: counted on its own, so «فکر باز» never says more than the thoughts there are
   const rowWaiting = new Map<string, number>();
-  if (!byFacet) for (const o of input.objects) if (isProposal(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
+  if (!byFacet) for (const o of input.objects) if (isProposal(o) && (!opts.keep || opts.keep.has(o.id)) && (!opts.onlyReview || stale(o)) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
 
   const order: Array<{ node: TreeNode; depth: number }> = [];
   const rowDepth = rowDepthOf(input.nodes);
@@ -169,8 +171,10 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   }
   const layerW = (l: number) => subcols[l] * CARD_W + (subcols[l] - 1) * SUBGAP;
   // RTL: the base layer is the rightmost; every later layer lies to its left (the gutter lies beyond the base)
-  const colX = (l: number) => { let x = PAD; for (let m = layerCount - 1; m > l; m--) x += layerW(m) + GAP_X; return x; };
-  const width = Math.max(960, PAD * 2 + GUTTER + Array.from({ length: layerCount }, (_, l) => layerW(l)).reduce((a, b) => a + b, 0) + (layerCount - 1) * GAP_X);
+  const needed = PAD * 2 + GUTTER + Array.from({ length: layerCount }, (_, l) => layerW(l)).reduce((a, b) => a + b, 0) + (layerCount - 1) * GAP_X;
+  const width = Math.max(960, needed);
+  // few columns leave room to spare: it goes to the END side, so the base always stands beside its row's name (on a phone the cards were off the screen)
+  const colX = (l: number) => { let x = PAD + width - needed; for (let m = layerCount - 1; m > l; m--) x += layerW(m) + GAP_X; return x; };
   const items: SceneItem[] = [];
   const boxes: SceneBox[] = [];
   const rows: OverviewRow[] = [];

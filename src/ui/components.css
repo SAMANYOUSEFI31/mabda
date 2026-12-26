@@ -275,8 +275,14 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table tbody tr.is-clickable:active{background:var(--interaction-pressed)}
 .mb-table tr.is-clickable:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:calc(var(--focus-width) * -1)}
 .mb-table__empty{padding:var(--inset-xl);text-align:center;color:var(--text-subtle)}
+/* a column that orders the table: the whole name is the target, and its mark is there at rest */
+.mb-table__sort{display:inline-flex;align-items:center;gap:var(--inline-xs);min-block-size:var(--touch-target-min);font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer}
+@media (hover:hover){.mb-table__sort:hover{color:var(--text-default)}}
+.mb-table__sort:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset);border-radius:var(--radius-control-sm)}
+.mb-table .is-pick{inline-size:var(--touch-target-min);padding-inline-end:0;cursor:default}
+.mb-table thead .is-pick{background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default)}
 .mb-table .is-name{inline-size:24%}
-.mb-table .is-text{inline-size:36%}
+.mb-table .is-text{inline-size:30%}
 .mb-table .is-go{inline-size:var(--icon-md);padding-inline-start:0}
 .mb-table thead .is-go{background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default)}
 .mb-table .is-num{text-align:end;font-variant-numeric:tabular-nums}
