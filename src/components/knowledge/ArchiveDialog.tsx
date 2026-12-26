@@ -10,6 +10,7 @@ import { Alert, Badge, Button, Dialog, EmptyState, Icon, Markdown, SegmentedCont
 import { DangerDialog, PurgeDialog } from '../shared/Removal';
 import { DELETED_SECTION, labelOf } from '../../core/nodeTree';
 import { NodePickerField } from '../structure/NodePicker';
+import { Facts } from '../shared/Facts';
 
 export type ArchiveSection = 'knowledge' | 'removals' | 'outputs' | 'workspaces';
 interface Props {
@@ -112,7 +113,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
                 const isOpen = !!expanded[o.id];
                 return row(o.id,
                   <><span className="body text-text-default">{o.title}</span><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>,
-                  <>{nodeLabel(o.nodeId)}، {formatJalaliDate(o.updatedAt)}{o.status === 'Superseded' ? (sup ? `، جایگزین‌شده با «${sup.title}»${sup.active ? '' : ' (غیرفعال)'}` : '، جایگزین‌شده') : ''}</>,
+                  <Facts sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[formatJalaliDate(o.updatedAt), o.status === 'Superseded' && (sup ? `جایگزین‌شده با «${sup.title}»${sup.active ? '' : ' (غیرفعال)'}` : 'جایگزین‌شده')]} />,
                   <>
                     {data.restoreTo?.[o.id] && (
                       <NodePickerField label="برگرداندن به" nodes={nodes} value={dest[o.id] ?? data.restoreTo[o.id]} onChange={(v) => setDest((d) => ({ ...d, [o.id]: v }))} />

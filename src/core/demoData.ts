@@ -345,9 +345,8 @@ export function buildDemo(now: Date): DemoData {
   ];
 
   // ── three sample assets, written by hand (NOT AI output); lineage = the exact object versions they were made from ─────────
-  const label = '> این متن را هوش مصنوعی نساخته؛ دستی برای فضای نمونه نوشته شده.';
   const made = (id: string, specId: string, delId: string, title: string, body: string, used: Array<[string, number]>, d: number): GeneratedDeliverable => ({
-    id, workspaceId: W, workstreamId: specId, deliverableId: delId, title, content: `${label}\n\n${body}`, executionMode: 'auto', usedContext: used.map(([i, v]) => ({ id: i, version: v })), rebuildCount: 0, createdAt: at(d, 15), source: { kind: 'user', label: 'نمونهٔ دستی', at: at(d, 15) },
+    id, workspaceId: W, workstreamId: specId, deliverableId: delId, title, content: body, executionMode: 'auto', usedContext: used.map(([i, v]) => ({ id: i, version: v })), rebuildCount: 0, createdAt: at(d, 15), source: { kind: 'user', label: 'نمونهٔ دستی', at: at(d, 15) },
   });
   const deliverables: GeneratedDeliverable[] = [
     made('dd_intro', 'demo_spec_intro', 'del_intro', 'معرفی کوتاه برند', `${BRAND} قهوهٔ تخصصی را تازه‌برشته به خانهٔ علاقه‌مندان قهوه می‌رساند؛ هر ماه چهار بسته با تاریخ برشتهٔ روی آن.\nاگر اسپرسوساز یا موکاپات داری، می‌دانی تازگی چقدر فرق می‌کند. ما همان را می‌فرستیم.`, [['dm_domain', 1], ['dm_audience', 2], ['dm_voice', 1]], 1),

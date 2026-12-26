@@ -28,6 +28,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { defaultReach, kindWord } from '../../core/kinds';
 import { reachOf } from '../../core/effectiveContext';
+import { Facts } from '../shared/Facts';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
  *  sub-tree (a closed «زیربخش‌ها» card) — docs/decisions/roots.md ر۷ */
@@ -147,7 +148,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     const state = displayState(obj, conflictWith, props.reviews);
     // VIS-05: the exceptions (conflict, stale) print the nuqta's own name first in the trace line, so the shape is learnt beside its word
     // «گذشته» says WHY by what is stored, never by the field alone: a date still ahead on an archived or replaced item is not «اعتبارش گذشته»
-    const exception = state === 'conflict' || state === 'stale' ? `${NUQTA_LABEL[state]}، ` : state !== 'past' ? '' : obj.status === 'Archived' ? 'بایگانی‌شده، ' : obj.status === 'Superseded' ? 'جایگزین‌شده، ' : isExpired(obj, Date.now()) ? 'اعتبارش گذشته، ' : '';
+    const exception = state === 'conflict' || state === 'stale' ? NUQTA_LABEL[state] : state !== 'past' ? '' : obj.status === 'Archived' ? 'بایگانی‌شده' : obj.status === 'Superseded' ? 'جایگزین‌شده' : isExpired(obj, Date.now()) ? 'اعتبارش گذشته' : '';
     return (
       <MarginItem key={obj.id} margin={marginFor(obj)} onRowClick={() => props.onSelectObject(obj)}>
         <Card padding="md" knowledge={state} lead={restatesTitle(obj.title, obj.content) ? (hasMarkdown(obj.content) ? 'body' : 'reading') : 'headline'} onClick={() => props.onSelectObject(obj)} className="flex flex-col gap-stack-xs">
@@ -155,7 +156,11 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <h4 className={cx('headline text-balance text-text-default', restatesTitle(obj.title, obj.content) && 'sr-only')}>{obj.title}</h4>
           {/* its lines as written (a multi-line truth was run into one paragraph); a table or a list from an answer, as one */}
           {hasMarkdown(obj.content) ? <Markdown>{obj.content}</Markdown> : <p className="body-reading whitespace-pre-line text-pretty text-text-default">{obj.content}</p>}
-          <p className="body-sm mt-stack-xs text-text-subtle">{exception && <span className="font-bold text-text-default">{exception}</span>}{away && <span data-testid="home-section">{`جای اصلی: «${nodeName(obj.nodeId)}»، `}</span>}{kindWord(obj.type)}، نسخهٔ {formatNumber(obj.version)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+          <Facts className="mt-stack-xs" first={exception && <span className="font-bold text-text-default">{exception}</span>} type={obj.type} labels={obj.facets} rest={[
+            away && <span data-testid="home-section">{`جای اصلی: «${nodeName(obj.nodeId)}»`}</span>,
+            `نسخهٔ ${formatNumber(obj.version)}`,
+            `از «${PROVENANCE_LABEL[obj.provenance]}»`,
+          ]} />
         </Card>
       </MarginItem>
     );

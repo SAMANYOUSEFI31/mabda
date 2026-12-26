@@ -23,6 +23,7 @@ import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import { labelsOf, sameLabels } from '../../core/labels';
+import { Facts } from '../shared/Facts';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 
 /** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions §۵۸) */
@@ -115,7 +116,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
   const { rows, rowRef } = useLeaving(items, (it) => it.key);
   if (rows.length === 0) return empty ? <p className="body-sm text-text-subtle">{empty}</p> : null;
   return (
-    <ul className="flex flex-col gap-stack-xs" aria-label="مورد فکری" data-selecting={selectedIds.length > 0 || undefined}>
+    <ul className="flex flex-col gap-stack-xs" aria-label="مورد فکری">
       {rows.map(({ item: it, entering }) => {
         const done = !!convertedTo(it, objects);
         return (
@@ -126,12 +127,12 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {!done && hasMarkdown(stripAbout(it.text) || it.text)
                 ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
                 : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
-              <span className="body-sm text-text-subtle">
-                {thinkingLabel(it.kind)}{it.kind === 'assumption' && it.workingSince ? '، رویش کار می‌کنم' : ''}{done ? '، به مبنا رفت' : ''}{nodes ? `، ${label(it.nodeId)}` : ''}
-                {it.kind === 'assumption' && it.workingSince && it.reviewBy ? `، بازبینی ${formatJalaliDate(it.reviewBy)}` : ''}
-                {nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `، دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })()}
-                {it.facets?.length ? `، برچسب: ${it.facets.join('، ')}` : ''}
-              </span>
+              <Facts thought={it.kind} sections={nodes ? [label(it.nodeId)] : []} labels={it.facets} rest={[
+                it.kind === 'assumption' && it.workingSince && 'رویش کار می‌کنم',
+                it.kind === 'assumption' && it.workingSince && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
+                done && 'به مبنا رفت',
+                nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })(),
+              ]} />
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
               {!done && it.kind === 'open_decision' && (optionTitles?.(it).length ?? 0) > 0 && (
                 <ul className="flex flex-col gap-stack-xs" aria-label="گزینه‌ها">
@@ -144,9 +145,6 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
             </div>
             {/* beside the thought, level with its first line (layout.md «تراز»); under it on a phone */}
             <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
-              {/* §۵۴ ۱۵: a box on every open thought, no «انتخاب» mode first. Quiet on a desk until the row is pointed at or focused, or
-                  something is ticked; always visible on touch (nothing is hover-only) */}
-              {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
               {!done && onOptions && it.kind === 'open_decision' && (it.id || it.noteId) && <Button size="sm" variant="secondary" iconStart="ListTree" onClick={() => onOptions(it)}>{optionCount?.(it) ? `گزینه‌ها (${formatNumber(optionCount(it))})` : 'گزینه‌ها'}</Button>}
               {!done && it.kind === 'assumption' && assumption && <AssumptionActions thought={it} handlers={assumption} inline={inlineReview} />}
               {/* an assumption reaches «حقیقت» only by its review («درست بود», §۵۸): it has no promotion types */}
@@ -185,6 +183,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                   ]}
                 />
               )}
+              {/* §۵۴ ۱۵, §۱۰۷: a box on every open thought, no «انتخاب» mode first, and there at rest at every width. Last in the row,
+                  against its edge, so the boxes stand in one straight column whatever steps a row has */}
+              {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
             </span>
           </li>
         );

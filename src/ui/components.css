@@ -1158,7 +1158,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    the top: a pull inside a sheet must never reload the page and lose what is being typed) */
 html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-behavior:none}
 /* a block of reading text inside a wider frame (an output's text on a wide screen): its lines stop at the reading measure
-   (680px ≈ 75 characters; WCAG 1.4.8 ≤ 80, Bringhurst 45–75), the box around it keeps the frame's width */
+   (680px ≈ 75 characters; WCAG 1.4.8 ≤ 80, Bringhurst 45–75) */
 .mb-output-preview > *{max-inline-size:var(--container-reading)}
 /* an output's name opens and closes it; while it is closed the row's own words (day, opening lines) answer the same tap, so the
    target is the row a person sees and not one line of it. The button's ring is drawn round what it covers */
@@ -1167,7 +1167,7 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
   /* its own buttons come after the area that opens the row, so positioned they lie above it */
   .mb-output-row .mb-output-acts{position:relative}
   /* two whole lines: the text ends where the line breaks, at a word. line-clamp puts its «…» inside a word */
-  .mb-output-excerpt{max-block-size:calc(2 * var(--type-body-sm-size) * var(--type-body-sm-lh));overflow:hidden}
+  .mb-output-excerpt{max-block-size:calc(2 * var(--type-body-size) * var(--type-body-lh));overflow:hidden}
   .mb-output-toggle{text-align:start;border-radius:var(--radius-control-sm);cursor:pointer}
   .mb-output-toggle__chev{display:inline-block;vertical-align:middle;margin-inline-start:var(--inline-xs)}
   .mb-output-row .mb-output-toggle{position:static}

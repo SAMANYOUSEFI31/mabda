@@ -110,7 +110,7 @@ test('review states: the audience edit makes the channel / budget (and the value
   assert.deepEqual(kinds, { dd_campaign: ['dependency_changed'], dd_calendar: ['version_changed'] });
   assert.equal(d.deliverables.length, 3);
   assert.equal(new Set(d.deliverables.map((x) => x.workstreamId)).size, 3, 'one per workstream');
-  assert.ok(d.deliverables.every((x) => x.source?.label === 'نمونهٔ دستی' && x.content.includes('هوش مصنوعی نساخته') && !x.plan && !x.usage), 'hand-made, never presented as AI output');
+  assert.ok(d.deliverables.every((x) => x.source?.label === 'نمونهٔ دستی' && !x.content.includes('هوش مصنوعی') && !x.plan && !x.usage), 'hand-made; the text says nothing about who wrote it (§۱۰۷)');
   assert.ok(d.deliverables.every((x) => x.usedContext.every((u) => byId.has(u.id))));
 });
 
