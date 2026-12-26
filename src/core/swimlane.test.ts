@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildOverviewScene, rowOfNode, rowsDependingOn, QUANTUM } from './swimlane';
+import { buildOverviewScene, rowOfNode, rowsDependingOn, QUANTUM, CARD_W, GUTTER, PAD } from './swimlane';
 import { buildScene } from './canvasScene';
 import type { SceneInput } from './canvasScene';
 import type { ContextObject, ContextRelationship, Note, TreeNode } from '../types';
@@ -108,8 +108,8 @@ test('suggestions appear only with «در راه»; filters keep one kind', () =
   const withP = buildOverviewScene(input(objs), { showPending: true });
   assert.equal(withP.items.length, 3);
   assert.equal(withP.items.find((i) => i.objectId === 'p')!.pending, true);
-  assert.deepEqual(buildOverviewScene(input(objs), { only: 'constraint' }).items.map((i) => i.objectId), ['rule']);
-  assert.deepEqual(buildOverviewScene(input(objs), { showPending: true, only: 'pending' }).items.map((i) => i.objectId), ['p']);
+  assert.deepEqual(buildOverviewScene(input(objs), { keep: new Set(['rule']) }).items.map((i) => i.objectId), ['rule']);
+  assert.deepEqual(buildOverviewScene(input(objs), { showPending: true, keep: new Set(['p']) }).items.map((i) => i.objectId), ['p']);
 });
 
 test('«inside a section»: only that section and below; the user’s row order is honoured', () => {
@@ -177,4 +177,12 @@ test('a card carries its first facet, so «رنگ بر اساس برچسب» has
   const s = buildOverviewScene(input([obj('a', 'ship', { facets: ['مالی', 'خانواده'] }), obj('b', 'ship')]));
   assert.equal(s.items.find((i) => i.objectId === 'a')?.facet, 'مالی');
   assert.equal(s.items.find((i) => i.objectId === 'b')?.facet, undefined);
+});
+
+test('few columns: the base stands beside its row name (the start side), the spare room is at the end side', () => {
+  for (const rels of [[], [dep('b', 'a')]]) {
+    const s = buildOverviewScene(input([obj('a', 'ship'), obj('b', 'sub')], rels));
+    const base = s.items.find((i) => i.objectId === 'a')!;
+    assert.equal(s.width - (base.x + CARD_W), PAD + GUTTER);
+  }
 });

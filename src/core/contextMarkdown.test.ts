@@ -165,3 +165,14 @@ test('the headings inside an item sit under its own heading, in their own steps 
   assert.equal(nestHeadings('```\n# not a heading\n```\n## ب', 3), '```\n# not a heading\n```\n### ب');
   assert.equal(nestHeadings('بی‌تیتر', 3), 'بی‌تیتر');
 });
+
+test('§۱۱۲: a document of a filtered part says so under its title, and a reference to one left out keeps its name', () => {
+  const [a, b] = [o({ id: 'a', nodeId: 'offer', title: 'مهلت' }), o({ id: 'b', nodeId: 'offer', title: 'لحن' })];
+  const relationships = [{ id: 'r', workspaceId: 'w', sourceId: 'a', targetId: 'b', type: 'depends_on' as const, createdAt: '' }];
+  const md = contextDoc({ nodes: DEFAULT_TREE_NODES, objects: [a], known: [a, b], title: 'کارگاه', only: 'برچسب: زمستان', refs: true, relationships }).markdown;
+  assert.ok(md.startsWith('# کارگاه\n\n_فقط برچسب: زمستان_\n'));
+  assert.match(md, /وابسته به: «لحن»/);
+  assert.doesNotMatch(md, /^#+ لحن$/m);
+  const part = contextDoc({ nodes: DEFAULT_TREE_NODES, objects: [a], nodeId: 'product', only: 'نوع: واقعیت' }).markdown;
+  assert.equal(part.split('_فقط نوع: واقعیت_').length, 2, 'once, under the first heading');
+});

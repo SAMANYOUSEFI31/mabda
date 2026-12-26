@@ -10,6 +10,7 @@ import { readyLine, readyRequestById } from '../../core/readyRequests';
 import { SectionChecklist } from '../structure/SectionChecklist';
 import type { ReadyGroup } from '../../core/readyRequests';
 import type { AiRequestResult, ExcludeReason, RequestKind } from '../../core/aiRequest';
+import { labelsOf } from '../../core/labels';
 import { labelOf } from '../../core/nodeTree';
 import { addableThoughts, coveredDescendants, startState, togglePickedSection } from '../../core/packScope';
 import type { StartOption } from '../../core/packScope';
@@ -53,7 +54,7 @@ interface Props {
   /** «درخواست دوباره»: the truths the output rests on today («از چه ساخته شد»), shown ticked at the top: the same list, one source */
   basisIds?: string[];
   /** the space's knowledge, for the names of the basis rows */
-  objects?: Array<Pick<ContextObject, 'id' | 'title' | 'nodeId' | 'status'>>;
+  objects?: Array<Pick<ContextObject, 'id' | 'title' | 'nodeId' | 'status' | 'facets'>>;
   /** «درخواست دوباره» of an output: its id travels with the request, so the answer can update it instead of making a twin */
   replaces?: string;
   thoughts?: NoteThinkingItem[];
@@ -107,7 +108,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   /** «افزودن» / «برداشتن»: one pair for every row (basis, «شامل شد», «چه نیامد و چرا») */
   const addItem = (id: string) => { setExcludeIds((x) => x.filter((e) => e !== id)); setExtraIdsRaw((x) => [...new Set([...x, id])]); };
   const dropItem = (id: string) => { setExtraIdsRaw((x) => x.filter((e) => e !== id)); setExcludeIds((x) => [...new Set([...x, id])]); };
-  /** a saved pack's «برچسب»: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
+  /** «برچسب», hers or a saved pack's: only knowledge with these dimensions (red lines always come); shown, and one tap removes it */
   const [facets, setFacets] = useState<string[]>(initialFacets ?? []);
   /** open thoughts that go along, labelled «تأییدنشده»: the ones she ticked in «فکر», and any she adds here (at most 12, server/db/aiRequests.ts) */
   const [thoughtIds, setThoughtIds] = useState(initialThoughtIds ?? []);
@@ -125,6 +126,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const thoughtScopeNodeIds = [...new Set(thoughts.filter((t) => t.id && initialThoughtIds?.includes(t.id)).map((t) => t.nodeId))];
   const hasMissingThoughts = selectedThoughts.length !== thoughtIds.length;
   useEffect(() => { if (thoughtScopeNodeIds.length) setScopes((s) => (s.length ? s : thoughtScopeNodeIds)); }, [thoughtScopeNodeIds.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  const labelNames = useMemo(() => labelsOf(objects), [objects]);
   const scopeKey = scopes.join();
   /** open thoughts she can add: those of the chosen sections (all of them for the whole space), and the ones already going */
   const openThoughts = addableThoughts(thoughts, nodes, scopes, withChildren, thoughtIds);
@@ -350,15 +352,23 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             </span>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {scopes.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setScopes([]); setExtraIds([]); }}>کل فضا</Button>}
-              <Button size="sm" variant="ghost" iconEnd={scopesExpanded ? 'ChevronUp' : 'ChevronDown'} aria-expanded={scopesExpanded} onClick={() => setScopesExpanded((v) => !v)}>{scopesExpanded ? 'بستن بخش‌ها' : 'تغییر بخش‌ها'}</Button>
+              <Button size="sm" variant="ghost" iconEnd={scopesExpanded ? 'ChevronUp' : 'ChevronDown'} aria-expanded={scopesExpanded} onClick={() => setScopesExpanded((v) => !v)}>{scopesExpanded ? 'بستن' : labelNames.length ? 'تغییر بخش یا برچسب' : 'تغییر بخش‌ها'}</Button>
             </span>
           </div>
           {scopesExpanded && (
-            <SectionChecklist nodes={nodes} picked={scopes} covered={coveredScopes} onToggle={toggleScope} testId="ai-scope-list" />
+            <>
+              <SectionChecklist nodes={nodes} picked={scopes} covered={coveredScopes} onToggle={toggleScope} testId="ai-scope-list" />
+              {/* «برچسب» crosses the sections, so it is chosen where they are (§۱۱۲): a saved pack was the only way to ask about one */}
+              {labelNames.length > 0 && (
+                <fieldset className="mt-stack-sm flex flex-col gap-stack-xs" data-testid="request-labels"><legend className="label text-text-default">فقط این برچسب‌ها (هیچ‌کدام = همه)</legend>
+                  <div className="flex flex-wrap gap-x-inline-md">{labelNames.map((l) => <Checkbox key={l} label={l} checked={facets.includes(l)} onChange={(e) => { const on = e.target.checked; setFacets((x) => (on ? [...x, l] : x.filter((y) => y !== l))); setExtraIds([]); }} />)}</div>
+                </fieldset>
+              )}
+            </>
           )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
-        {/* a saved pack's «برچسب» came along: said, with the one way to drop it (never a hidden filter) */}
+        {/* a «برچسب» is on (hers, or a saved pack's): said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
             <span>فقط برچسب: {facets.join('، ')}</span>

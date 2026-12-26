@@ -1,0 +1,77 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useRef, useState } from 'react';
+import type { ContextObject, TreeNode } from '../../types';
+import type { ArrangeItem } from '../../services/dataApi';
+import { relabel, sharedLabels } from '../../core/truthFilter';
+import { Button, Card, Dialog, IconButton, PHONE, formatNumber, useMedia } from '../../ui';
+import { NodePicker } from '../structure/NodePicker';
+import { LabelField, useLabelDraft } from '../shared/LabelField';
+
+export type Arrange = (items: ArrangeItem[], done: string) => Promise<boolean>;
+
+/**
+ * What can be done to several items of «مبنا» at once (decisions §۱۱۲): the two means that gather and place them, «برچسب» and «بخش».
+ * Kind, state and text stay one by one: each of those is an answer about what is true, and a batch would make it a reflex.
+ */
+export const ArrangeBar: React.FC<{
+  items: ContextObject[];
+  nodes: TreeNode[];
+  knownLabels: string[];
+  onArrange: Arrange;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
+  onClear: () => void;
+}> = ({ items, nodes, knownLabels, onArrange, onCreateSection, onClear }) => {
+  const phone = useMedia(PHONE);
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [moving, setMoving] = useState(false);
+  const [labelling, setLabelling] = useState(false);
+  const seen = new Map(items.map((o) => [o.id, o.updatedAt]));
+  const move = async (nodeId: string) => {
+    setMoving(false);
+    const going = items.filter((o) => o.nodeId !== nodeId);
+    if (!going.length) return;
+    const name = nodes.find((n) => n.id === nodeId)?.label;
+    if (await onArrange(going.map((o) => ({ id: o.id, nodeId, expectedUpdatedAt: seen.get(o.id) })), `${formatNumber(going.length)} مورد به ${name ? `«${name}»` : 'بخش تازه'} رفت.`)) onClear();
+  };
+  return (
+    <>
+      <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با موردهای انتخاب‌شده" data-testid="arrange-bar">
+        <span className="body-sm min-w-space-0 flex-1 text-text-subtle" aria-live="polite">{formatNumber(items.length)} {phone ? 'انتخاب' : 'مورد انتخاب شده'}</span>
+        <Button size="sm" variant="secondary" iconStart="TagIcon" aria-label="برچسب زدن به موردهای انتخاب‌شده" onClick={() => setLabelling(true)}>برچسب زدن</Button>
+        <Button ref={anchor} size="sm" variant="secondary" iconStart="Move" aria-haspopup="dialog" aria-expanded={moving} aria-label="بردن موردهای انتخاب‌شده به بخش دیگر" onClick={() => setMoving(true)}>{phone ? 'جابه‌جایی' : 'بردن به بخش دیگر'}</Button>
+        <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={onClear} />
+      </Card>
+      <NodePicker open={moving} onClose={() => setMoving(false)} anchor={anchor} title={`${formatNumber(items.length)} مورد به کدام بخش برود؟`} nodes={nodes} value={items.every((o) => o.nodeId === items[0]?.nodeId) ? items[0]?.nodeId ?? '' : ''} onPick={(v) => void move(v)} onCreate={onCreateSection} />
+      {labelling && <LabelDialog items={items} knownLabels={knownLabels} onClose={() => setLabelling(false)} onSave={async (changes, done) => {
+        if (await onArrange(changes.map((c) => ({ ...c, expectedUpdatedAt: seen.get(c.id) })), done)) { setLabelling(false); onClear(); }
+      }} />}
+    </>
+  );
+};
+
+const LabelDialog: React.FC<{ items: ContextObject[]; knownLabels: string[]; onClose: () => void; onSave: (changes: Array<{ id: string; facets: string[] }>, done: string) => Promise<void> }> = ({ items, knownLabels, onClose, onSave }) => {
+  const shared = sharedLabels(items);
+  const field = useLabelDraft(shared, knownLabels);
+  const some = [...new Set(items.flatMap((o) => o.facets ?? []))].filter((l) => !shared.includes(l) && !field.labels.includes(l));
+  const [busy, setBusy] = useState(false);
+  const { changes, full } = relabel(items, field.final());
+  const save = async () => {
+    setBusy(true);
+    try { await onSave(changes, `برچسب ${formatNumber(changes.length)} مورد عوض شد.`); } finally { setBusy(false); }
+  };
+  return (
+    <Dialog open onClose={busy ? undefined : onClose} dirty={changes.length > 0} size="md" title={`برچسب ${formatNumber(items.length)} مورد`}
+      footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!changes.length} onClick={() => void save()}>ذخیره</Button></>}>
+      <div className="flex flex-col gap-stack-md">
+        <LabelField value={field} />
+        {/* what the field cannot show: a label only some of them have. It is left as it is, and said, so nobody thinks it is gone */}
+        {some.length > 0 && <p className="body-sm text-text-subtle">روی بعضی هست و می‌ماند: {some.map((l) => `«${l}»`).join('، ')}</p>}
+        {full > 0 && <p className="body-sm text-text-subtle" role="status">{formatNumber(full)} مورد جای برچسب تازه ندارد؛ اول یکی از برچسب‌هایش را بردار.</p>}
+      </div>
+    </Dialog>
+  );
+};

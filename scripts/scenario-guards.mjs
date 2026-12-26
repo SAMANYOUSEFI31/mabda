@@ -35,6 +35,8 @@ const open = async (width, height) => {
   const mobile = width < 768;
   const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
   const page = await ctx.newPage();
+  // some guards read the space's address from the page's own requests; the browser keeps 250 of them, fewer than a dev page's modules
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByText(/^خانه: /).waitFor();
   return { ctx, page };
@@ -1615,6 +1617,38 @@ try {
           }).map((f) => f.textContent);
         }));
         assert.deepEqual(bad, []);
+      });
+    } finally { await ctx.close(); }
+  }
+
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    const view = (name) => radio(page, name);
+    try {
+      await guard(`«مبنا» at ${width}: one filter in the four views (§۱۱۲): it stays when the view changes, and the document says it is a part`, async () => {
+        await nav(page, 'مبنا'); await view('سند'); // the labels that something in the document has
+        await page.getByTestId('truth-filter-button').click();
+        const field = page.getByLabel('کدام برچسب؟'); await field.waitFor();
+        const label = await field.locator('option').nth(1).getAttribute('value');
+        await field.selectOption(label);
+        if (width < 768) await page.getByRole('button', { name: /^نمایش/ }).click(); else await page.keyboard.press('Escape');
+        for (const name of ['سند', 'ساختار', 'نمای کلی', 'جدول']) {
+          await view(name); await page.waitForTimeout(500);
+          assert.ok(await page.getByTestId('truth-active-filters').getByText(`برچسب: ${label}`).isVisible(), name);
+          if (name === 'سند') await page.getByText(`فقط برچسب: ${label}`).first().waitFor();
+        }
+      });
+      await guard(`«مبنا» at ${width}: several labelled at once, all or none, and one press takes it back (§۱۱۲)`, async () => {
+        await page.getByTestId('truth-active-filters').getByRole('button').first().click();
+        const boxes = page.getByRole('checkbox', { name: /^انتخاب «/ }).locator('visible=true');
+        await boxes.nth(0).check({ force: true }); await boxes.nth(1).check({ force: true });
+        await page.getByTestId('arrange-bar').getByRole('button', { name: /^برچسب زدن/ }).click();
+        await page.getByLabel('برچسب (اختیاری)').fill('نگهبان');
+        await page.getByRole('button', { name: 'ذخیره', exact: true }).click();
+        const tagged = page.getByTestId('facts').filter({ hasText: 'نگهبان' }).locator('visible=true');
+        await tagged.nth(1).waitFor(); assert.equal(await tagged.count(), 2);
+        await page.getByRole('button', { name: 'واگرد' }).click();
+        await tagged.first().waitFor({ state: 'detached' }); assert.equal(await tagged.count(), 0);
       });
     } finally { await ctx.close(); }
   }
