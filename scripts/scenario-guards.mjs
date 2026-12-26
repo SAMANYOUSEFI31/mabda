@@ -879,7 +879,7 @@ try {
     } finally { await ctx.close(); }
   });
 
-  await guard('§۱۱۰ · minutes written in the thought box become a note without retyping; its «؟» is no thought; a kindless thought can become a note and come back', async () => {
+  await guard('§۱۱۰ · minutes written in the thought box become a note without retyping; its «؟» is no thought; a thought of words alone (its «؟» made it a question) can become a note and come back', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
@@ -898,7 +898,11 @@ try {
         await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
         await page.getByTestId('thinking-active-filters').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
         assert.equal(await thoughts(), before, 'a question in the minutes was put on the list of thoughts');
-        const text = `فکر نگهبان ${id}`;
+        // found by its own name from Home, without knowing the tab that holds it
+        await nav(page, 'خانه'); await page.getByTestId('state-tally').getByRole('button', { name: /یادداشت/ }).click();
+        await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
+        await page.getByTestId('thinking-active-filters').getByRole('button').first().click(); // one filter: its own ×
+        const text = `فکر نگهبان ${id} چه شد؟`;
         await add(); await page.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
         const row = page.locator('main li[data-knowledge]').filter({ hasText: text }); await row.waitFor();
@@ -908,6 +912,24 @@ try {
         await row.waitFor({ state: 'detached' });
         await page.getByRole('button', { name: 'واگرد', exact: true }).last().click();
         await row.waitFor();
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۱۰ · the kinds of «افزودن» fit at 320 and with text at 200%: every word whole, inside its box, and the box does not scroll sideways', async () => {
+    for (const [width, scale] of [[320, 1], [390, 2], [1280, 2]]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page);
+        if (scale > 1) await page.addStyleTag({ content: `html{font-size:${scale * 100}% !important}` });
+        await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
+        const kinds = page.getByRole('dialog').getByRole('radiogroup', { name: 'چه چیزی اضافه می‌کنی؟' }); await kinds.waitFor(); await page.waitForTimeout(400);
+        const bad = await kinds.evaluate((g) => {
+          const box = g.getBoundingClientRect(); const dlg = g.closest('[role=dialog]').getBoundingClientRect();
+          const out = [...g.querySelectorAll('*')].filter((e) => e.childNodes.length && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+            .filter((e) => { const r = document.createRange(); r.selectNodeContents(e); const t = r.getBoundingClientRect(); return t.left < box.left - 1 || t.right > box.right + 1 || e.scrollWidth > e.clientWidth + 1; }).map((e) => e.textContent);
+          return { out, wide: box.left < dlg.left || box.right > dlg.right, rows: g.scrollWidth - g.clientWidth };
+        });
+        assert.deepEqual(bad, { out: [], wide: false, rows: 0 }, `${width} × ${scale}`);
       } finally { await ctx.close(); }
     }
   });

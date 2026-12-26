@@ -12,7 +12,8 @@ import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 import { normalizeFa } from '../../../src/core/contextEngine.ts';
 import { lineOrigins } from '../../../src/core/noteEdits.ts';
-import { keepsThoughtsOnly } from '../../../src/core/noteRecord.ts';
+import { optionsOf } from '../../../src/core/decisionOptions.ts';
+import { keepsThoughtsOnly, onlyWords } from '../../../src/core/noteRecord.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
 
@@ -539,13 +540,14 @@ export const thoughtsMethods = {
   /**
    * «نگه داشتن به‌عنوان یادداشت»: what she wrote as a thought was only text to keep (minutes, a message). Its words become a note of the
    * same section with the day she wrote them, and the thought closes saying so. Nothing is moved or erased: the thought keeps its row
-   * and history. Only a thought with no kind: a kind is her own word that it is a thought (decisions §۱۱۰).
+   * and history, its kind too. Only one that holds nothing a note cannot keep (`onlyWords`, decisions §۱۱۰).
    */
   keepThoughtAsNote(this: Repo, s: Scope, id: string): { thought: Thought; note: Note } {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فکر بسته است.');
-    if (cur.kind !== null) throw new RepoError('invalid', 'فکری که نوع دارد یادداشت نمی‌شود؛ اول نوعش را بردار.');
+    const row = cur.sourceNoteId && !cur.sourceState && cur.sourceLine !== undefined ? this.getNote(s, cur.sourceNoteId) : undefined;
+    if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0)) throw new RepoError('invalid', 'این فکر گزینه، برچسب یا بازبینی دارد که در یادداشت جا ندارد.');
     return this.db.transaction(() => {
       const note = this.createNote(s, cur.nodeId, cur.text, { asNote: true });
       this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);

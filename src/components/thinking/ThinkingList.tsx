@@ -4,6 +4,7 @@
  */
 
 import { ThoughtKindPicker } from './ThoughtKindPicker';
+import { onlyWords } from '../../core/noteRecord';
 import React, { useMemo, useState } from 'react';
 import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
 import type { ContextObject, ThoughtKind, TreeNode } from '../../types';
@@ -43,7 +44,7 @@ interface Props {
   onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
   onSetAside?: (item: NoteThinkingItem) => void;
-  /** a thought with no kind that was only text to keep: it becomes a note (decisions §۱۱۰) */
+  /** a thought that was only text to keep: it becomes a note (decisions §۱۱۰) */
   onKeepAsNote?: (item: NoteThinkingItem) => void;
   selectedIds?: string[];
   onToggleSelection?: (id: string, selected: boolean) => void;
@@ -151,8 +152,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
-                    // only with no kind: a kind is her own word that this is a thought (§۱۱۰)
-                    ...(!done && it.id && !it.kind && onKeepAsNote ? [{ label: 'نگه داشتن به‌عنوان یادداشت', icon: 'StickyNote' as const, onSelect: () => onKeepAsNote(it) }] : []),
+                    // only where nothing but words would move: options, labels and a review have no place on a note (§۱۱۰)
+                    ...(!done && it.id && onKeepAsNote && onlyWords(it, it.kind === 'open_decision' ? optionCount?.(it) ?? 0 : 0) ? [{ label: 'نگه داشتن به‌عنوان یادداشت', icon: 'StickyNote' as const, onSelect: () => onKeepAsNote(it) }] : []),
                     // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
                     { divider: true },
                     ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در مبنا', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),

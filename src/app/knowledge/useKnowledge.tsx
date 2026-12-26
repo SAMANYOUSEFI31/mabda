@@ -44,6 +44,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
       case 'batch-knowledge': setIsBatchOpen(true); break;
+      case 'go-notes': openNotes(); break;
       case 'go-thinking': openThinkingSpace(); break;
       case 'go-archive': setArchiveOpen(true); break;
       case 'go-thinking-canvas': setThinkingView('canvas'); setActiveTab('thinking'); break;

@@ -67,3 +67,10 @@ export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(n
   for (const t of thoughts) if (t.sourceNoteId) byNote.set(t.sourceNoteId, [...(byNote.get(t.sourceNoteId) ?? []), t]);
   return notes.filter((n) => !keepsThoughtsOnly(n, byNote.get(n.id) ?? []));
 }
+
+/**
+ * Does this thought hold nothing but its words? Only then can it become a note with nothing lost (decisions §۱۱۰). A kind alone is
+ * not a loss: it is often read from a «؟», and it stays on the closed thought. The options of a decision, «رویش کار می‌کنم» with its
+ * review day, and labels have no place on a note.
+ */
+export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets'>, options: number): boolean => options === 0 && !t.workingSince && !t.reviewBy && !t.facets?.length;

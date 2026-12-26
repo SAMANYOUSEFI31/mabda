@@ -37,7 +37,7 @@ interface Props {
   /** all open thoughts (the margin lists only the latest few) */
   openThoughtCount?: number;
   onOpenThinking: () => void;
-  /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and they live in «حقیقت», not in «فکر» */
+  /** her raw notes (an imported text): with no thought and no truth yet they are all she has, and «رفتن به فکرها» would show none of them */
   notes?: { count: number; onOpen: () => void };
   /** under `HOME_CLEAR`: the latest changes, one line each */
   recent: Array<{ id: string; objectId: string; text: string; at: string }>;

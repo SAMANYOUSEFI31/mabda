@@ -182,7 +182,17 @@ test('«نگه داشتن به‌عنوان یادداشت»: the words and the 
   assert.throws(() => repo.keepThoughtAsNote(s, t.id), /بسته/);
   repo.reopenThought(s, t.id); repo.deleteNote(s, r.note.id);
   assert.deepEqual([hers(f), repo.listThoughts(s).map((x) => x.id)], [[], [t.id]]);
-  repo.reclassifyThought(s, t.id, 'idea');
-  assert.throws(() => repo.keepThoughtAsNote(s, t.id), /نوع/, 'a kind is her own word that it is a thought');
+  // a kind (often read from a «؟») does not stand in the way, and is back with the thought
+  repo.reclassifyThought(s, t.id, 'question');
+  const again = repo.keepThoughtAsNote(s, t.id); repo.deleteNote(s, again.note.id);
+  assert.equal(repo.reopenThought(s, t.id).kind, 'question');
+  // what a note has no place for does
+  repo.reviseThought(s, t.id, t.text, { facets: ['نوروز'] });
+  assert.throws(() => repo.keepThoughtAsNote(s, t.id), /برچسب/);
+  repo.createNote(s, nodeId, '[تصمیم باز] کدام؟\n- اول\n- دوم');
+  assert.throws(() => repo.keepThoughtAsNote(s, repo.listThoughts(s).find((x) => x.kind === 'open_decision')!.id), /گزینه/);
+  repo.createNote(s, nodeId, '[فرض] مشتری می‌ماند');
+  const a = repo.listThoughts(s).find((x) => x.kind === 'assumption')!; repo.setAssumptionWork(s, a.id, { working: true });
+  assert.throws(() => repo.keepThoughtAsNote(s, a.id), /بازبینی/);
   assert.equal(hers(f).length, 0);
 });
