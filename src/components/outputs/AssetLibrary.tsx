@@ -5,14 +5,16 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
-import { ContextReplayCard, StaleReasons } from './ContextReplayCard';
+import { ContextReplayCard } from './ContextReplayCard';
+import { StaleReasons } from './StaleReasons';
+import { AttentionFilter } from '../shared/AttentionFilter';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
 import { byTextAge } from '../../core/outputText';
-import { Button, EmptyState, Select, formatNumber } from '../../ui';
+import { Button, Checkbox, EmptyState, Select, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
   currentWorkspace: Workspace;
@@ -29,6 +31,8 @@ interface AssetLibraryProps {
   onRebuild: (del: GeneratedDeliverable) => void;
   /** the outward way to bring an output back in step: a fresh request for another tool from today's truth */
   onRerequest?: (del: GeneratedDeliverable) => void;
+  /** «هنوز درست است» on one that is not up to date */
+  onStillRight?: (del: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   /** a thought about one output, tied to the truths it rests on (it goes to «فکر») */
   onThinkAbout?: (d: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «تغییر نام»: a new title for an output (its text and lineage stay) */
@@ -53,7 +57,7 @@ interface AssetLibraryProps {
 
 /**
  * «خروجی‌ها» at its core (docs/current/product/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
- * which truths it rests on (the trail) and whether it is still up to date (Context Replay). «به‌روز نیست» comes first, and «فیلترها» (section, label; §۱۰۵) narrows the list before it is grouped.
+ * which truths it rests on (the trail) and whether it is still up to date (Context Replay). The list is one list, newest first; «فیلترها» (section, label, «به‌روز نیست»; §۱۰۵, §۱۰۶) narrows it.
  * The production workshop (workstreams, specs, acceptance criteria, the library) is not on this page any more; its data stays.
  */
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({
@@ -67,6 +71,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   extractingId,
   onRebuild,
   onRerequest,
+  onStillRight,
   onThinkAbout,
   onRename,
   onRestoreText,
@@ -84,12 +89,13 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   // «بخش» and «برچسب» (decisions §۱۰۵): the outputs sort themselves, from the request each came from; here she only narrows the list
   const [section, setSection] = useState(ALL);
   const [label, setLabel] = useState(ALL);
+  const [behindOnly, setBehindOnly] = useState(false);
   // a list is for choosing, so each output is a closed row until she opens it; an only output is not a list, so it stands open (§۱۰۴).
   // What she opened or closed herself wins over both
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!focus) return undefined;
-    setSection(ALL); setLabel(ALL); // the one she came for is never hidden behind a filter
+    setSection(ALL); setLabel(ALL); setBehindOnly(false); // the one she came for is never hidden behind a filter
     setOpened((o) => ({ ...o, [focus.id]: true }));
     const t = setTimeout(() => { const el = document.getElementById(`asset-${focus.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 80);
     return () => clearTimeout(t);
@@ -102,17 +108,19 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   const at = filters.sections.some((x) => x.value === section) ? section : ALL;
   const tagged = filters.labels.some((x) => x.value === label) ? label : ALL;
   const counts = useMemo(() => filterCounts(filters, [...places.values()], at, tagged, nodes), [filters, places, at, tagged, nodes]);
-  const live = all.filter((d) => inFilter(places.get(d.id)!, at, tagged, nodes));
-  const clearFilters = () => { setSection(ALL); setLabel(ALL); };
+  const inPlace = all.filter((d) => inFilter(places.get(d.id)!, at, tagged, nodes));
+  const staleIds = new Set(stale.map((x) => x.deliverableId));
+  const behind = inPlace.filter((d) => staleIds.has(d.id));
+  // the last one was answered or asked for again: the filter has nothing left to keep, and the whole list is back
+  const narrowed = behindOnly && behind.length > 0;
+  const live = narrowed ? behind : inPlace;
+  const clearFilters = () => { setSection(ALL); setLabel(ALL); setBehindOnly(false); };
   const chips = [
     ...(at !== ALL ? [{ id: 'section', label: filters.sections.find((x) => x.value === at)!.label.trim(), onRemove: () => setSection(ALL) }] : []),
     ...(tagged !== ALL ? [{ id: 'label', label: `برچسب: ${tagged}`, onRemove: () => setLabel(ALL) }] : []),
   ];
   // «the only output» is about the space, not about what a filter leaves: narrowing the list opens nothing by itself
   const isOpen = (id: string) => opened[id] ?? all.length === 1;
-  const staleIds = new Set(stale.map((x) => x.deliverableId));
-  const staleLive = live.filter((d) => staleIds.has(d.id));
-  const rest = live.filter((d) => !staleIds.has(d.id));
   const card = (del: GeneratedDeliverable, reasonAbove = false) => (
     <div key={del.id} id={`asset-${del.id}`} tabIndex={-1} className="doc-anchor flex flex-col gap-stack-sm">
       <ContextReplayCard
@@ -127,6 +135,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onOpenContextObject={onOpenContextModal}
         onRebuild={onRebuild}
         onRerequest={onRerequest}
+        onStillRight={onStillRight}
         onThinkAbout={onThinkAbout}
         onRename={onRename}
         onRestoreText={onRestoreText}
@@ -148,18 +157,20 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
 
   return (
     <div className="flex flex-col gap-stack-lg">
-      {/* «به‌روز نیست» is a group that needs her, not a second place (root-cause audit «نقش‌کور»): no tabs that read as two
-          pages when one is part of the other. It comes first under its own heading, the rest under theirs (iOS Settings, Mail) */}
-      {(filters.sections.length > 0 || filters.labels.length > 0) && <>
-        <ListFilters slotId="outputs-filter-slot" title="فیلتر خروجی‌ها" active={chips.length} shown={live.length} onClear={clearFilters} testId="outputs">
+      {(filters.sections.length > 0 || filters.labels.length > 0 || behind.length > 0) && <>
+        <ListFilters slotId="outputs-filter-slot" title="فیلتر خروجی‌ها" active={chips.length + (narrowed ? 1 : 0)} shown={live.length} onClear={clearFilters} testId="outputs">
           <div className="flex flex-col gap-stack-lg">
             {filters.sections.length > 0 && <Select label="کدام بخش؟" value={at} onChange={(e) => setSection(e.target.value)}
               options={[{ value: ALL, label: `همهٔ بخش‌ها (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
             {filters.labels.length > 0 && <Select label="کدام برچسب؟" value={tagged} onChange={(e) => setLabel(e.target.value)}
               options={[{ value: ALL, label: `همهٔ برچسب‌ها (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
+            {behind.length > 0 && <Checkbox label={`فقط آنچه به‌روز نیست (${formatNumber(behind.length)})`} checked={narrowed} onChange={(e) => setBehindOnly(e.target.checked)} />}
           </div>
         </ListFilters>
         <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
+        {/* «به‌روز نیست» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
+            output away from its place in the list each time a truth changed (§۱۰۶). Its row says it, and this keeps only those */}
+        <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" />
       </>}
       {all.length > 0 && live.length === 0 ? (
         <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />
@@ -170,28 +181,19 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           description={emptyDescription ?? 'از مبنایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.'}
           action={emptyAction}
         />
-      ) : staleLive.length === 0 ? (
+      ) : !narrowed ? (
         <div className="flex flex-col gap-stack-lg">{live.map((d) => card(d))}</div>
       ) : (
-        <>
-          <section aria-labelledby="assets-stale" className="flex flex-col gap-stack-md">
-            <h2 id="assets-stale" className="title-3 text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">
-              {/* one change can leave several outputs behind: it is said once, above the rows it is about */}
-              {staleTogether(staleLive, stale).map((g, _i, all) => g.outputs.length === 1 ? card(g.outputs[0]) : (
-                <div key={g.outputs[0].id} className="flex flex-col gap-stack-md" role="group" aria-label={g.reasons.map((r) => r.message).join(' ')} data-testid="stale-together">
-                  {/* under «به‌روز نیست (۵)» it must not read as the reason of all five */}
-                  <StaleReasons reasons={g.reasons} covers={all.length > 1 ? g.outputs.length : undefined} />
-                  <div className="flex flex-col gap-stack-lg">{g.outputs.map((d) => card(d, true))}</div>
-                </div>
-              ))}
+        <div className="flex flex-col gap-stack-lg">
+          {/* one change can leave several outputs behind: it is said once, above the rows it is about */}
+          {staleTogether(live, stale).map((g, _i, groups) => g.outputs.length === 1 ? card(g.outputs[0]) : (
+            <div key={g.outputs[0].id} className="flex flex-col gap-stack-md" role="group" aria-label={g.reasons.map((r) => r.message).join(' ')} data-testid="stale-together">
+              {/* beside groups with other reasons it must not read as the reason of them all */}
+              <StaleReasons reasons={g.reasons} covers={groups.length > 1 ? g.outputs.length : undefined} />
+              <div className="flex flex-col gap-stack-lg">{g.outputs.map((d) => card(d, true))}</div>
             </div>
-          </section>
-          {rest.length > 0 && <section aria-labelledby="assets-rest" className="flex flex-col gap-stack-md">
-            <h2 id="assets-rest" className="title-3 text-text-default">بقیه ({formatNumber(rest.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">{rest.map((d) => card(d))}</div>
-          </section>}
-        </>
+          ))}
+        </div>
       )}
     </div>
   );

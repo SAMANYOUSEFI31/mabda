@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderByStructure, orderWaitingByStructure } from './decisionOrder';
+import { orderByStructure, orderWaitingByStructure, proposalSteps } from './decisionOrder';
 import { planDecisions, waitingDecisions } from './decisionGraph';
 import { thinkingSpace } from './thinkingSpace';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
@@ -58,4 +58,18 @@ test('ordering never changes any data', () => {
   orderByStructure(objects, { idOf, objectOf: (o) => o, nodes });
   thinkingSpace({ objects, notes: [], nodes });
   assert.equal(JSON.stringify(objects), before);
+});
+
+test('the order of the suggestions says all three: one after another, together, or none at all (§۱۰۶)', () => {
+  const fa = (n: number) => String(n);
+  const ids = ['free', 'after', 'first', 'm1', 'm2'];
+  const objects = ids.map((id) => obj(id, 'root'));
+  const plan = waitingDecisions(planDecisions(objects, [dep('after', 'first'), dep('m1', 'm2'), dep('m2', 'm1')]));
+  const s = proposalSteps(ids, plan, fa);
+  assert.deepEqual(s.order, ['free', 'first', 'm1', 'm2', 'after'], 'what has no order is simply in the first step');
+  assert.deepEqual(s.heads, { free: '1. الان', after: '2. بعد از 1' });
+  assert.deepEqual(s.together, { m1: 2 });
+  assert.deepEqual(s.waitsFor, { after: ['first'] });
+  const flat = proposalSteps(['free'], waitingDecisions(planDecisions([obj('free', 'root')], [])), fa);
+  assert.deepEqual([flat.order, flat.heads, flat.together, flat.waitsFor], [['free'], {}, {}, {}], 'no relation drawn: nothing is said about an order');
 });

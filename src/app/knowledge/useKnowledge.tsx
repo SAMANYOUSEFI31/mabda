@@ -17,7 +17,7 @@ import { impactMessage } from '../../core/impactEngine';
 export type KnowledgeScope = ReturnType<typeof useKnowledge>;
 
 export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
-  const { activeTab, attempt, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, contextViewMode, data, focusNodeId, goFocus, openContext, openThinkingSpace, openThought, setAllChangesOpen, patch, revealWhenThere, setActiveTab, setAiRequest, setArchiveOpen, setCanvasReveal, setCompare, setContextViewMode, setFocusAsset, openNotes, setIsBatchOpen, setIsImportOpen, setIsPacksOpen, setIsStarterOpen, setFilesOpen, setThinkingView, setThoughtDialog, showImpact, spaceNode, toast, wid, workspaceContexts } = p;
   // ── Context objects ────────────────────────────────────────────────────────────────────────────
   /** create (no id / unknown id) or edit in place (known id: title/content/type edits bump the version) */
   /** what Enter does on a palette row */
@@ -34,12 +34,13 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       return;
     }
     if (hit.kind === 'asset') { setActiveTab('assets'); setFocusAsset({ id: hit.id, n }); return; }
-    if (hit.kind === 'thought') { openThinkingSpace((data?.thoughts ?? []).find((x) => x.id === hit.id)?.nodeId); return; }
+    if (hit.kind === 'thought') { openThought(hit.id); return; }
     if (hit.kind === 'file') { const nodeId = (data?.files ?? []).find((x) => x.id === hit.id)?.nodeId; setActiveTab('context'); setContextViewMode('doc'); if (nodeId) { goFocus(nodeId); revealWhenThere(`node-${nodeId}`); } return; }
     switch (hit.id) {
       case 'record': openContext(null, focusNodeId ?? undefined); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
       case 'thought': setTimeout(() => requestAdd({ kind: 'thought' }), 120); break;
+      case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
       case 'batch-knowledge': setIsBatchOpen(true); break;
       case 'go-thinking': openThinkingSpace(); break;

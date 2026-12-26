@@ -50,7 +50,7 @@ import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
 import { saveThenClose } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
-import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
+import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
@@ -112,6 +112,8 @@ interface ContextDetailModalProps {
   onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
   reviewNeed?: ReviewNeed;
+  /** how many times this decision was replaced or rewritten with a reason, when that is often (decisionGraph.flipFlops) */
+  timesChanged?: number;
   titleOf?: (id: string) => string;
   onAcceptReview?: (objectId: string) => void;
   /** for «اثرگذاران و اثرپذیران»: the assets built from this object */
@@ -215,6 +217,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   onThinkAbout: onThinkAboutRaw,
   onWriteAsAssumption,
   reviewNeed,
+  timesChanged,
   titleOf,
   onAcceptReview,
   deliverables = [],
@@ -730,6 +733,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <ReviewEvidence need={reviewNeed} objects={allObjects} changes={workspaceChanges ?? []} titleOf={(id) => titleOf?.(id) ?? id} />
           </Alert>
         )}
+
+        {/* said on the item itself, where it can be thought over (§۱۰۶). It stood at the end of Home: there it was neither a thing to
+            do nor something she could ever clear */}
+        {isEditing && !!timesChanged && <p className="body-sm flex items-start gap-inline-xs text-text-subtle" data-testid="times-changed"><span className="mb-lead"><Icon name="History" size="sm" /></span><span>{formatNumber(timesChanged)} بار عوض شده؛ شاید اطلاعات کم است.</span></p>}
 
         {/* progressive disclosure keeps the optional fields out of the way, but a closed «جزئیات بیشتر» gave no scent of what is in it
             (NN/g, information scent): «پایش عدد», the reason a fact brings her back each week, was found by nobody. Its main contents

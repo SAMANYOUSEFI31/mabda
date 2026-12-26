@@ -849,6 +849,16 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-margin__note{display:flex;flex-direction:column;gap:var(--space-2);padding-inline-start:var(--space-8)}
 .mb-margin__line{display:flex;align-items:flex-start;gap:var(--inline-sm);margin:0}
 .mb-margin__icon{color:var(--icon-subtle)}
+/* the one row she was brought to, marked for a moment (a line of Home opens a thought among forty) */
+@keyframes mb-arrived{0%,60%{background-color:var(--interaction-pressed)}to{background-color:transparent}}
+[data-arrived]{border-radius:var(--radius-control-sm);animation:mb-arrived calc(2 * var(--duration-pulse)) var(--ease-standard)}
+/* a line of running text that opens the one item it names (Home's latest thoughts and changes): it looks like the text beside it, its
+   target is the whole line and at least a touch tall, and a pointer or the keyboard shows it answers. No box: it is not a row of a list to act on */
+.mb-textrow{cursor:pointer;background:none;border:0;border-radius:var(--radius-control-sm);min-block-size:var(--space-8)}
+.mb-textrow__say{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:0.35em;text-decoration-thickness:var(--border-width-thin);transition:text-decoration-color var(--duration-fast) var(--ease-standard)}
+.mb-textrow:focus-visible .mb-textrow__say{text-decoration-color:currentColor}
+@media (hover:hover){.mb-textrow:hover .mb-textrow__say{text-decoration-color:currentColor}}
+@media (pointer:coarse){.mb-textrow{min-block-size:var(--touch-target-min)}}
 /* the sentence is the line's flex slot: without min-inline-size 0 one long word (a link, a code) set its width and pushed the margin off the page (2026-12-07) */
 .mb-margin__say{min-inline-size:0;flex:1 1 auto}
 }

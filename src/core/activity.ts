@@ -38,6 +38,7 @@ export const DIALOG_ACTIVITY = {
   import: 'وارد کردن متن',
   numbers: 'ثبت عددها',
   compare: 'مقایسهٔ مبنا',
+  changes: 'همهٔ تغییرها',
   node: 'انتخاب بخش',
   gap: 'وصل کردن مورد به جای خالی',
   effect: 'آنچه اینجا اثر دارد',

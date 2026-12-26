@@ -10,7 +10,8 @@ import type { Contradiction, GeneratedDeliverable } from '../../types';
 import { outputsByObject } from '../../core/outputsOfTruth';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react';
-import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
+import { AttentionFilter } from '../shared/AttentionFilter';
+import { conflictPartners, displayState, needsLook, rivalsPhrase } from '../../core/displayState';
 import { isExpired } from '../../core/validity';
 import { reviewReason } from '../../core/decisionGraph';
 import type { ReviewNeed } from '../../core/decisionGraph';
@@ -19,7 +20,7 @@ import { abbreviate, childSummaries, fromAbove, pathTo } from '../../core/nodeFo
 import { THOUGHT_SPACE_KINDS } from '../../core/thinkingSpace';
 import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
-import { childrenOf, flatten, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
+import { childrenOf, flatten, subtreeIds, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
 import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
@@ -350,6 +351,23 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     </Dialog>
   );
   const roots = childrenOf(nodes, undefined);
+  // «N مورد یک نگاه می‌خواهد» (§۱۰۶): the items of this view whose own mark is not the plain diamond (قدیمی، تناقض، پیشنهاد، a draft of
+  // hers, a date that passed), in the tree's order under their section's name; the tree itself was the only way to find them, by scrolling
+  const [lookOnly, setLookOnly] = useState(false);
+  const inScope = props.focusId ? new Set(subtreeIds(nodes, props.focusId)) : null;
+  const toLook = activeObjects.filter((o) => (!inScope || inScope.has(o.nodeId)) && needsLook(o, displayState(o, conflictWith, props.reviews)));
+  const looking = lookOnly && toLook.length > 0;
+  const lookFilter = <AttentionFilter of="truth" count={toLook.length} on={looking} onToggle={() => setLookOnly(!looking)} testId="truth-look" />;
+  const lookList = looking && (
+    <div className="flex flex-col gap-stack-xl" data-testid="truth-look-list">
+      {flatten(nodes).map(({ node }) => ({ node, items: toLook.filter((o) => o.nodeId === node.id) })).filter((g) => g.items.length > 0).map((g) => (
+        <section key={g.node.id} className="flex flex-col gap-stack-sm" aria-label={g.node.label}>
+          <h3 className="label text-text-default">{g.node.label}</h3>
+          <div className="mb-items-host"><MarginList className="mb-margin--inline">{g.items.map((o) => card(o))}</MarginList></div>
+        </section>
+      ))}
+    </div>
+  );
   const focusNode = props.focusId ? nodes.find((n) => n.id === props.focusId) : undefined;
   if (focusNode && props.onFocus) {
     const path = pathTo(nodes, focusNode.id);
@@ -367,7 +385,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             </div>
           )}
           {above.length > 0 && aboveOpen && <FromAbove items={above} onOpen={(o) => props.onSelectObject(o)} />}
-          {renderNode(focusNode, '', 0, true)}
+          {lookFilter}
+          {lookList || renderNode(focusNode, '', 0, true)}
         </div>
       </section>
     );
@@ -380,11 +399,14 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
       <h2 className="sr-only">ساختار مبنا</h2>
       {/* no page tally in the title row: how many truths and how many are stale is Home's summary (and clickable there), each card
           carries its own mark and the outline counts each section. A third copy in the header was the same signal again (user, 2026-11-28) */}
+      {lookFilter}
+      {lookList || <>
       <OutlineBar nodes={nodes} counts={activeObjects.reduce((m, o) => (o.nodeId ? m.set(o.nodeId, (m.get(o.nodeId) ?? 0) + 1) : m), new Map<string, number>())} />
       <div id="structure-tree" className="flex flex-col gap-stack-xl">{(allRoots ? roots : roots.slice(0, 2)).map((r, i) => renderNode(r, `${formatNumber(i + 1)}.`, 0))}</div>
       {/* a new main section is added where the main sections end, as a list's «+» row is (Notion, Files): it had a toolbar row of
           its own at the top of the tree, above the sections it adds to */}
       <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => props.onNodeAction({ kind: 'create', parentId: '' })}>بخش اصلی تازه</Button></div>
+      </>}
       {compareDialog}
     </section>
   );

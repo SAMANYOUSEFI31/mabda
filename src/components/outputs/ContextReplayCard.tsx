@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { StaleReasons } from './StaleReasons';
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
@@ -42,6 +43,8 @@ interface ContextReplayCardProps {
   onDelete?: (deliverable: GeneratedDeliverable) => void;
   /** the outward way back in step (managed AI frozen): a fresh request for another tool from today's truth, to paste its answer back */
   onRerequest?: (deliverable: GeneratedDeliverable) => void;
+  /** «هنوز درست است»: the change was seen and the text still stands (impactEngine.answerStale); a later change asks again */
+  onStillRight?: (deliverable: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   /** a thought about this output (a question or a critique), tied to the truths it rests on: it goes to «فکر», never into the output */
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
@@ -56,18 +59,6 @@ interface ContextReplayCardProps {
   onToggle?: () => void;
   /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
   missing?: string[];
-}
-
-/** why an output is no longer up to date, every reason in its own words: beside its row, or once above the rows that share it */
-export function StaleReasons({ reasons, hidden = false, covers }: { reasons: StaleAsset['reasons']; hidden?: boolean; /** how many of the outputs under it this is about, where others follow with their own */ covers?: number }) {
-  const text = reasons.length > 1 ? <ul className="flex flex-col gap-stack-xs">{reasons.map((r, i) => <li key={i}>{r.message}</li>)}</ul> : reasons[0]?.message;
-  if (hidden) return <div className="sr-only">این خروجی به‌روز نیست: {text}</div>;
-  return (
-    <div className="flex min-w-space-0 items-start gap-inline-xs body-sm text-text-default">
-      <span className="mb-lead"><Icon name="TriangleAlert" size="sm" className="text-icon-warning" /></span>
-      <div className="min-w-space-0"><span className="sr-only">به‌روز نیست: </span>{covers && <span className="label">این {formatNumber(covers)} خروجی: </span>}{text}</div>
-    </div>
-  );
 }
 
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
@@ -85,6 +76,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onLinkBasis,
   onDelete,
   onRerequest,
+  onStillRight,
   onThinkAbout,
   onRename,
   onRestoreText,
@@ -194,13 +186,16 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         {excerpt && <p className="mb-output-excerpt body-sm max-w-reading text-text-subtle" data-testid="output-excerpt">{excerpt}</p>}
       </div>
 
-      {/* «به‌روز نیست»: the reason and ONE action, as a line of the row. A filled box outweighed the closed row it was about, once per
+      {/* «به‌روز نیست»: the reason and its two answers, as a line of the row. A filled box outweighed the closed row it was about, once per
           row (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
       {stale && (
         <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
           <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
+          <span className="flex flex-wrap items-center gap-inline-xs">
           {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
             : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
+          {onStillRight && <Button variant="ghost" size="sm" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
+          </span>
         </div>
       )}
 

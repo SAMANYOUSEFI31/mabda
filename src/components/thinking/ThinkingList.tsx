@@ -119,7 +119,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
       {rows.map(({ item: it, entering }) => {
         const done = !!convertedTo(it, objects);
         return (
-          <li key={it.key} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx(entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
+          <li key={it.key} id={it.id ? `thought-${it.id}` : undefined} tabIndex={-1} ref={rowRef(it.key)} data-knowledge={done ? 'past' : 'thought'} data-lead="body" className={cx('doc-anchor', entering && 'mb-appear', 'mb-knowledge mb-card--pad-md flex flex-col gap-stack-sm sm:flex-row sm:flex-wrap sm:items-start sm:justify-between sm:gap-inline-sm')}>
             <Nuqta state={done ? 'past' : 'thought'} className="mb-knowledge__nuqta" />
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               {/* a table or a list pasted from an answer reads as one; a plain thought stays plain text (no Markdown engine for it) */}

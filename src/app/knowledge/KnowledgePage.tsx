@@ -30,9 +30,9 @@ const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -42,10 +42,10 @@ export function KnowledgePage({ approvals, contextViewMode, contradictions, curr
   //     counts the section alone;
   //   - a closed «زیربخش‌ها» card (its insides are hidden): the whole sub-tree
   const [ownCounts, treeCounts] = useMemo(() => {
-    const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: reviewIdSet });
+    const count = spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: openReviews });
     const of = (own: boolean) => new Map<string, SectionCounts>(nodes.map((n) => { const c = count(n.id, own); return [n.id, { thoughts: thoughtTotal(c), waiting: c.waiting }]; }));
     return [of(true), of(false)];
-  }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions, reviewIdSet]);
+  }, [workspaceContexts, data.notes, data.relationships, thinking, nodes, contradictions, vf.contradictions, openReviews]);
   // the files are an occasional task (§۵۴ ۱۴): a side panel from «⋯ › فایل‌ها», not a tail under every section
   // the four views sit side by side in the switch: the new one comes from the side of its key (pageTransition.ts)
   const axis = useViewAxis(contextViewMode, VIEW_ORDER);

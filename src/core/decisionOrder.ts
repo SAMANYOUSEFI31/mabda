@@ -86,3 +86,43 @@ export function orderWaitingByStructure(w: WaitingDecisions, objects: ContextObj
   });
   return { waiting: { stages }, below };
 }
+
+export interface ProposalSteps {
+  /** the ids in the order they can be decided; within a step the order given, a concurrent unit's members side by side */
+  order: string[];
+  /** the head said before this id (the first of its step); empty when there is only one step: a number says «in this order», and one step has no order to say */
+  heads: Record<string, string>;
+  /** the first listed member of a concurrent unit → how many of its members are listed: one decision with several parts */
+  together: Record<string, number>;
+  /** what each still waits for, whatever kind of open item that is */
+  waitsFor: Record<string, string[]>;
+}
+/**
+ * The order of the suggestions that wait, where they are decided (decisions §۱۰۶). It comes only from the relations she (or an accepted
+ * request) drew, «تکیه دارد بر», read by planDecisions: one after
+ * another, together, or no order at all. All three can stand in ONE list: what has no order is simply in the first step. Never guessed.
+ */
+export function proposalSteps(ids: string[], plan: WaitingDecisions, fa: (n: number) => string): ProposalSteps {
+  const stageOf = new Map<string, number>();
+  const unit = new Map<string, string>();
+  const waitsFor: Record<string, string[]> = {};
+  const joined = new Set<string>();
+  plan.stages.forEach((stage, i) => stage.forEach((u) => u.ids.forEach((id) => {
+    stageOf.set(id, i); unit.set(id, u.ids[0]); if (u.concurrent) joined.add(id);
+    if (u.blockedBy.length) waitsFor[id] = u.blockedBy;
+  })));
+  const at = (id: string) => stageOf.get(id) ?? 0;
+  const place = new Map<string, number>();
+  ids.forEach((id, i) => { const k = unit.get(id) ?? id; if (!place.has(k)) place.set(k, i); });
+  const order = [...ids].sort((a, b) => at(a) - at(b) || place.get(unit.get(a) ?? a)! - place.get(unit.get(b) ?? b)! || ids.indexOf(a) - ids.indexOf(b));
+  // the steps are counted among what is listed here: a step made only of other things is said by «منتظر …» on the card, not by a missing number
+  const steps = [...new Set(order.map(at))];
+  const heads: Record<string, string> = {};
+  if (steps.length > 1) steps.forEach((s, i) => { heads[order.find((id) => at(id) === s)!] = `${fa(i + 1)}. ${i === 0 ? 'الان' : `بعد از ${fa(i)}`}`; });
+  const together: Record<string, number> = {};
+  for (const id of order) if (joined.has(id)) {
+    const mates = order.filter((x) => unit.get(x) === unit.get(id));
+    if (mates.length > 1 && mates[0] === id) together[id] = mates.length;
+  }
+  return { order, heads, together, waitsFor };
+}

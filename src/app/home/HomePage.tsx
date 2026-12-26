@@ -6,20 +6,17 @@
 /** Home: where to start — what needs you, this week, waiting decisions, the inbox, recent changes. */
 
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
-import { AttentionPanel, hasDecisionOrder } from '../../components/home/AttentionPanel';
 import { HomeSections } from '../../components/home/HomeSections';
 import { InheritNoticeList } from '../../components/home/InheritNoticeList';
 import { requestAdd } from '../../core/addRequest';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
-import { CHANGE_KIND_FA } from '../../core/changeLog';
-import { compareRangeFor } from '../../core/truthCompare';
+import { CHANGE_KIND_FA, latestItemChanges } from '../../core/changeLog';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useMemo, useState } from 'react';
 import { WaitingDecisions } from '../../components/home/WaitingDecisions';
 import type { WaitingGroup } from '../../core/homeActions';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
-import { reviewsOutsideConflict } from '../../core/displayState';
 import { planDecisions, waitingDecisions } from '../../core/decisionGraph';
 import { LIMITS } from '../../core/limits';
 import { spaceTally } from '../../core/spaceTally';
@@ -30,17 +27,15 @@ import { openQuickStartOnQuestions } from '../../core/quickStartSummary';
 import { firstSteps } from '../../core/spaceTemplates';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
 import { Button, EmptyState, PageHead } from '../../ui';
-import { prefersReducedMotion } from '../../ui/motion';
 import type { ReadyScope } from '../shared';
 
 
-export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' |  'flips' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homeAllOpen' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'openNotes' | 'setHomeAllOpen' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'thinking' |  'vf' | 'waiting' | 'waitingOrdered' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleReviseThought' | 'createSection' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
+export type HomePageProps = Pick<ReadyScope, 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'attentionGaps' | 'attentionSpec' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'focusNodeId' | 'goFocus' | 'handleAcceptReview' | 'handleHomeAct' | 'handlePatchObject' | 'handleSaveContextObject' | 'homePlan' | 'homeView' | 'openThinkingSpace' | 'inheritNotices' | 'markInheritSeen' | 'nodes' | 'openContext' | 'openTogether' | 'revealWhenThere' | 'reviewNeeds' | 'setActiveTab' | 'setAiRequest' | 'setCompare' | 'setContextViewMode' | 'openNotes' | 'setIsImportOpen' | 'setImportPackId' | 'setIsOnboardingOpen' | 'setIsPacksOpen' | 'stale' | 'openStale' | 'openReviews' | 'handleOutputStillRight' | 'rerequestOutput' | 'setFocusAsset' | 'setAllChangesOpen' | 'openThought' | 'thinking' |  'vf' | 'waiting' | 'wid' | 'workspaceContexts' | 'waitScope' | 'setWaitScope' | 'canJudge' | 'judging' | 'judgedToday' | 'handleCheckContradictions' | 'handleKeepContradiction' | 'handleSeparateContradiction' | 'handleAcceptProposal' | 'handleReplaceWithProposal' | 'handleRejectProposal' | 'handleApproveDraft' | 'handleRejectDraft' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleReviseThought' | 'createSection' | 'previewTruth' | 'openMemory' | 'setPackTarget'>;
 
 /** something of hers is already here: knowledge, a thought, a note or a to-do. Only with none of it is Home the empty page (UX-05). */
 export const homeHasStarted = (p: { knowledge: number; actions: number; openThoughts: number; notes: number }): boolean => p.knowledge + p.actions + p.openThoughts + p.notes > 0;
 
-export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, contradictions, currentWorkspace, data, deliverables,  flips, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homeAllOpen, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setHomeAllOpen, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, thinking,  vf, waiting, waitingOrdered, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, createSection, previewTruth, openMemory, setPackTarget }: HomePageProps) {
-  const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
+export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace, attentionGaps, attentionSpec, contradictions, currentWorkspace, data, deliverables, focusNodeId, goFocus, handleAcceptReview, handleHomeAct, handlePatchObject, handleSaveContextObject, homePlan, homeView, openThinkingSpace, inheritNotices, markInheritSeen, nodes, openContext, openTogether, revealWhenThere, reviewNeeds, setActiveTab, setAiRequest, setCompare, setContextViewMode, openNotes, setIsImportOpen, setImportPackId, setIsOnboardingOpen, setIsPacksOpen, stale, openStale, openReviews, handleOutputStillRight, rerequestOutput, setFocusAsset, setAllChangesOpen, openThought, thinking,  vf, waiting, wid, workspaceContexts, waitScope, setWaitScope, canJudge, judging, judgedToday, handleCheckContradictions, handleKeepContradiction, handleSeparateContradiction, handleAcceptProposal, handleReplaceWithProposal, handleRejectProposal, handleApproveDraft, handleRejectDraft, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, createSection, previewTruth, openMemory, setPackTarget }: HomePageProps) {
   // the open concurrent units: a member of one is confirmed with the others, never alone (ConcurrentDecisionDialog)
   const togetherPlan = useMemo(() => waitingDecisions(planDecisions(workspaceContexts, data.relationships)).stages.flat().filter((u) => u.concurrent).map((u) => u.ids), [workspaceContexts, data.relationships]);
   // «منتظر تو» (decisions §۸۳): every waiting decision, decided here with its own buttons; nowhere else
@@ -49,7 +44,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
       objects={workspaceContexts} notes={data.notes} thoughts={thinking} nodes={nodes} relationships={data.relationships}
       contradictions={vf.contradictions ? contradictions : undefined}
       renderContradictions={(shown) => <ContradictionPanel nested bare contradictions={shown} nodes={nodes} onKeep={handleKeepContradiction} onSeparate={handleSeparateContradiction} check={canJudge ? { busy: judging, onCheck: handleCheckContradictions, used: judgedToday, cap: LIMITS.decisionJudgmentsPerDay } : undefined} />}
-      reviews={reviewsOnly} changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
+      reviews={openReviews} allReviews={reviewNeeds} order={waiting}
+      outputs={deliverables} stale={openStale} allStale={stale} onOpenOutput={(id) => { setActiveTab('assets'); setFocusAsset({ id, n: Date.now() }); }} onOutputStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)} onRerequest={(d) => void rerequestOutput(d)}
+      changes={data.changes ?? []} allObjects={data.objects ?? []} workspaceId={currentWorkspace.id}
       nodeId={waitScope.nodeId} own={waitScope.own} group={waitScope.group} onClearScope={() => setWaitScope({})}
       onOpenObject={(o) => openContext(o)} onAcceptReview={(id) => void handleAcceptReview(id)}
       onApproveDraft={handleApproveDraft} onRejectDraft={handleRejectDraft}
@@ -82,23 +79,9 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });
   const inheritNotice = inheritNotices.length > 0 ? <InheritNoticeList notices={inheritNotices} max={3} onSeen={markInheritSeen} onOpenSection={(id) => { setActiveTab('context'); setContextViewMode('doc'); goFocus(id); }} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} /> : null;
   const [haveGap, setHaveGap] = useState<{ key: string; label: string; nodeId: string } | null>(null);
-  // the ORDER of the decisions that wait (what rests on what) and the decisions that keep changing: the one thing on Home that is an
-  // analysis, not a step, so it waits behind a disclosure named for what it holds, at the page's end, opening right under itself
-  // (§۴۴). It used to be «جزئیات بیشتر», a drawer that also held the due decisions (now opened by their own «نگه‌داری» row) and a
-  // second disclosure, «تغییرهای ۷ روز اخیر», that opened below the card under it and repeated «آخرین تغییرها» (decisions §۷۹)
-  const order = vf.waitingDecisions && hasDecisionOrder(waiting, []);
-  const hasDetails = order || flips.length > 0;
-  const homeAll = homeAllOpen && hasDetails && (
-    <div id="home-all" className="mb-appear flex flex-col gap-stack-lg">
-      <AttentionPanel heading={false} waiting={vf.waitingDecisions ? waiting : { stages: [] }} structure={waitingOrdered.structure} flips={flips} titleOf={(id) => workspaceContexts.find((o) => o.id === id)?.title ?? id} onOpenObject={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }} onOpenUnit={openTogether} />
-    </div>
-  );
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
   // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
-  const recent = (data?.changes ?? []).slice().sort((a, b) => b.at.localeCompare(a.at)).filter((c, i, all) => workspaceContexts.some((o) => o.id === c.objectId) && all.findIndex((x) => x.objectId === c.objectId) === i).slice(0, 3).map((c) => ({ id: c.id, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
-  // «مقایسهٔ حقیقت» sits under «آخرین تغییرها», the list it continues (as «همهٔ فکرها» under «آخرین فکرها»), not alone in the title's
-  // «⋯»; it opens on a range that holds every change shown there (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹)
-  const compare = workspaceContexts.length > 0 && recent.length > 0 ? () => setCompare({ ...compareRangeFor(recent[recent.length - 1].at, new Date()), scopeNodeId: focusNodeId ?? undefined }) : undefined;
+  const recent = latestItemChanges(data?.changes ?? [], workspaceContexts).map((c) => ({ id: c.id, objectId: c.objectId, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
   return (
         <div className="mb-page-frame space-y-stack-lg">
           <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
@@ -174,21 +157,15 @@ export function HomePage({ pendingExternalWorkspace, setPendingExternalWorkspace
               })()}
               onOpenThinking={() => openThinkingSpace()}
               recent={recent}
-              allOpen={homeAllOpen}
-              // the details are wide, so they open after the list AND its margin; when the margin runs longer, bring their top into
-              // view so opening never looks like nothing happened (§۴۴). Reduced motion: an instant jump
-              onToggleAll={() => setHomeAllOpen((v) => { if (!v) setTimeout(() => document.getElementById('home-all')?.scrollIntoView({ block: 'nearest', behavior: prefersReducedMotion() ? 'auto' : 'smooth' }), 60); return !v; })}
-              more={homeAll || undefined}
-              hasMore={hasDetails}
-              onlyFlips={!order}
-              onCompare={compare}
+              onOpenThought={openThought}
+              onOpenChanged={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }}
+              onAllChanges={() => setAllChangesOpen(true)}
               notice={inheritNotice}
               gapsFor={attentionSpec?.title}
             />
           )}
           {/* calm news, below the to-do and OUTSIDE it: it is not a task, so it is not counted in «همه (N)»; three at a time, the rest open in place */}
           {!started && inheritNotice}
-          {!started && homeAll}
         </div>
   );
 }

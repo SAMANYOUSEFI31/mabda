@@ -22,7 +22,13 @@ export function MarginItem({ children, margin, onRowClick }: { children: ReactNo
 }
 
 /** an engine note: an icon (or a Nuqta as `lead`), one sentence, at most one link (patterns.md §۲). */
-export function MarginNote({ icon, lead, children, action }: { icon?: IconName; lead?: ReactNode; children: ReactNode; action?: ReactNode }) {
+export function MarginNote({ icon, lead, children, action, onOpen }: { icon?: IconName; lead?: ReactNode; children: ReactNode; action?: ReactNode; /** the line stands for one item and opens it (Home's latest thoughts and changes): the whole line is the target */ onOpen?: () => void }) {
+  if (onOpen) return (
+    <button type="button" className="mb-margin__line mb-textrow body-sm w-full text-start text-text-subtle" onClick={onOpen}>
+      {lead || icon ? <span className="mb-lead mb-margin__icon">{lead ?? <Icon name={icon!} size="sm" />}</span> : null}
+      <span className="mb-margin__say mb-textrow__say">{children}</span>
+    </button>
+  );
   return (
     <p className="mb-margin__line body-sm text-text-subtle">
       {lead || icon ? <span className="mb-lead mb-margin__icon">{lead ?? <Icon name={icon!} size="sm" />}</span> : null}

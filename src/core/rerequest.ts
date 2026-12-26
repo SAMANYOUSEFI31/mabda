@@ -4,6 +4,8 @@
  */
 
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../types';
+import { REQUEST_KINDS } from './aiRequest';
+import type { RequestKind } from './aiRequest';
 
 /**
  * «درخواست دوباره» of an output, from ONE source: the truths the output rests on (`usedContext`, the list «از چه ساخته شد» shows and
@@ -66,3 +68,14 @@ export function rerequestOf(
   return { scopeNodeIds: homes, withChildren: false, extraIds: basisIds, excludeIds: [], basisIds };
 }
 
+
+/**
+ * The request an output came from, when its record does not keep it (older records, samples): the record is named
+ * «<kind> — <line>», so the kind comes back as the kind and only the line goes into the line (it used to land in the line whole).
+ */
+export const requestOf = (d: Pick<GeneratedDeliverable, 'title' | 'source'>): { kind?: RequestKind; request: string } => {
+  const label = d.source?.label?.trim();
+  if (!label || label === 'نمونهٔ دستی') return { request: d.title };
+  for (const k of REQUEST_KINDS) if (label.startsWith(`${k.label} — `)) return { kind: k.kind, request: label.slice(k.label.length + 3).trim() };
+  return { request: label };
+};

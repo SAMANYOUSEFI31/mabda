@@ -87,7 +87,7 @@ erDiagram
 | **Asset** | خروجی ساخته‌شده (Markdown) با Lineage. | از نوع Context نیست (`ContextType` پنج نوع دانش است)؛ «پیشنهاد دانش از این خروجی» از مسیر استخراج Proposed با نقل منبع می‌سازد و کاربر تأیید می‌کند. | `impactEngine` |
 | **Lineage** | فهرست دقیق `{id, version}` Objectهای تزریق‌شده هنگام ساخت Asset. | — | `impactEngine` |
 | **Impact** | اثر یک تغییر: کدام Assetها (و وابسته‌ها) از Objectِ عوض‌شده ساخته شده‌اند. | — | `impactEngine` |
-| **Staleness** | «قدیمی» (دارایی) و «نیاز به بازبینی» (تصمیم وابسته): **مشتق**، نه ذخیره‌شده. «بدون تغییر بپذیر» فقط یک Change از نوع `review_accepted` می‌نویسد. | — | `impactEngine` (دلیل `dependency_changed`)، `decisionGraph.needsReview` |
+| **Staleness** | «قدیمی» (دارایی) و «نیاز به بازبینی» (تصمیم وابسته): **مشتق**، نه ذخیره‌شده. «هنوز درست است» روی مورد فقط یک Change از نوع `review_accepted` می‌نویسد؛ روی خروجی، تغییرهای دیده‌شده در `stillRight` همان خروجی می‌مانند (بی migration) و با متن تازه یا حذف دائمی آن مورد پاک می‌شوند. | — | `impactEngine` (دلیل `dependency_changed`)، `decisionGraph.needsReview` |
 | **ساختار مبنا** | درخت Node و دانش هر بخش؛ depth از زنجیرهٔ والدها مشتق می‌شود. | هم‌سطحی یا nesting به‌تنهایی dependency/تقدم نیست. | `nodeTree`, `ContextTreeDocView` |
 | **نمای کلی مبنا** | ردیف = بخش؛ یال و جایگاه ستون = فقط رابطهٔ صریح `depends_on`. | چیدمان یا موقعیت رابطه نمی‌سازد؛ نبود یال در نما، نبود ترتیب را القا نمی‌کند. | `swimlane`, `decisionGraph` |
 | **دور این مورد** | نمای زمینه‌ای dependency و اثر برای یک دانش انتخاب‌شده؛ منشأ و Assetهای وابسته از دادهٔ موجود خوانده می‌شوند. | مقصد/گراف مستقل نیست؛ از نمای کلی باز می‌شود. | `lineage`, `influence`, `provenance` |

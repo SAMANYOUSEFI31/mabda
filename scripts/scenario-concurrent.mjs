@@ -31,6 +31,7 @@ try {
     const mobile = width < 768;
     await startServer(port++, `${scheme}-${width}`);
     const page = await (await browser.newContext({ viewport: { width, height: mobile ? 844 : 900 }, locale: 'fa-IR', colorScheme: scheme, deviceScaleFactor: 2 })).newPage();
+    page.setDefaultTimeout(6000);
     const errors = []; page.on('pageerror', (e) => { if (!/WebSocket/.test(e.message)) errors.push(e.message); });
     const suffix = `${width}${scheme === 'dark' ? '-dark' : ''}`;
     const shot = async (n, full = true) => { await wait(800); await page.screenshot({ path: `${OUT}/concurrent-${n}-${suffix}.png`, fullPage: full }); };
@@ -73,16 +74,18 @@ try {
     const marked = await add('منوی صبحانه', 'فقط آخر هفته‌ها.', 'Confirmed', 'Fact');
     await call('PATCH', `/workspaces/${wid}/objects/${marked.id}`, { status: 'Needs Review', expectedUpdatedAt: marked.updatedAt });
     await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
-    const openOrder = async () => { const t = page.getByTestId('home-details-toggle').getByRole('button'); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); await page.locator('#home-all').waitFor(); await page.locator('#home-all').scrollIntoViewIfNeeded(); };
-    await tryStep('stages', async () => { await openOrder(); await wait(500); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-1-stages-${suffix}.png` }); });
+    const openOrder = async () => { const t = page.locator('button[aria-controls=waiting-body-proposals]'); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); await page.locator('#waiting-body-proposals').waitFor(); await page.locator('#waiting-body-proposals').scrollIntoViewIfNeeded(); };
+    // every group opens on its own and stays open beside the others (§۱۰۶)
+    const openGroup = async (g) => { const t = page.locator(`button[aria-controls=waiting-body-${g}]`); if ((await t.getAttribute('aria-expanded')) !== 'true') await t.click(); };
+    await tryStep('stages', async () => { await openOrder(); await wait(500); await page.locator('#waiting-body-proposals').screenshot({ path: `${OUT}/concurrent-1-stages-${suffix}.png` }); });
     await tryStep('stage1', async () => {
       // settle step 1 through its own form's status (the one-object path is unchanged)
       await call('PATCH', `/workspaces/${wid}/objects/${audience.id}`, { status: 'Confirmed' });
       await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor(); await openOrder(); await wait(500);
-      await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-2-after-step1-${suffix}.png` });
+      await page.locator('#waiting-body-proposals').screenshot({ path: `${OUT}/concurrent-2-after-step1-${suffix}.png` });
     });
     await tryStep('dialog', async () => {
-      await page.getByTestId('concurrent-unit').first().getByRole('button', { name: /^باز کردن/ }).click();
+      await page.locator('#waiting-body-proposals').getByRole('button', { name: /^تأیید…/ }).first().click();
       const dlg = page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' });
       await dlg.waitFor(); await shot('3-dialog', false);
       await dlg.getByTestId('together-member').filter({ hasText: 'ماهی ۹۰۰' }).getByRole('button', { name: 'ویرایش' }).click();
@@ -92,23 +95,23 @@ try {
       const unseenFirst = await page.evaluate(() => document.querySelectorAll('[data-member]').length);
       for (let i = 0; i <= unseenFirst && (await dlg.count()); i++) { await dlg.getByRole('button', { name: 'تأیید با هم' }).click(); await wait(900); if (i === 0) await shot('4b-press-scrolls', false); }
       await dlg.waitFor({ state: 'detached', timeout: 8000 });
-      await wait(6000); await page.locator('#home-all').screenshot({ path: `${OUT}/concurrent-5-after-${suffix}.png` });
+      await wait(6000); await page.locator('#waiting-body-proposals').screenshot({ path: `${OUT}/concurrent-5-after-${suffix}.png` });
     });
-    await tryStep('thinking', async () => {
-      if (mobile) await page.locator('nav[aria-label="منوی پایینی موبایل"] button:has-text("فکر")').first().evaluate((n) => n.click()); else await page.locator('nav[aria-label="بخش‌های اصلی نرم‌افزار"] button:has-text("فکر")').first().evaluate((n) => n.click());
-      await wait(900); const card = page.locator('#waiting-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
+    await tryStep('inbox', async () => {
+      await openOrder(); await wait(900); const card = page.locator('#waiting-body-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first(); await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `${OUT}/concurrent-6-inbox-${suffix}.png` });
     });
-    await tryStep('review', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); if (!/حالا/.test(await r.getByTestId('review-change').first().innerText())) missed.push(`[${suffix}] review diff not labelled «حالا»`); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
-    await tryStep('review-path', async () => { const r = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'برگهٔ بیرون‌بر' }).first(); await r.scrollIntoViewIfNeeded(); const t = await r.getByTestId('review-change').first().innerText(); if (!/از راه «متن منو»/.test(t)) missed.push(`[${suffix}] far dependency without its path`); await r.screenshot({ path: `${OUT}/concurrent-12-review-path-${suffix}.png` }); });
-    await tryStep('waiting', async () => { const w = page.locator('#waiting-drafts'); await w.scrollIntoViewIfNeeded(); await wait(500); await shot('9-drafts-and-reviews', true); });
+    await tryStep('review', async () => { await openGroup('reviews'); const r = page.locator('#waiting-body-reviews li').filter({ hasText: 'متن منو' }).first(); await r.scrollIntoViewIfNeeded(); await r.getByTestId('review-change').first().waitFor({ timeout: 4000 }); if (!/حالا/.test(await r.getByTestId('review-change').first().innerText())) missed.push(`[${suffix}] review diff not labelled «حالا»`); await r.screenshot({ path: `${OUT}/concurrent-8-review-change-${suffix}.png` }); });
+    // the flyer rests on the menu text, which has not been answered yet: it is named there and asked about only if the menu changes (§۱۰۶)
+    await tryStep('review-path', async () => { const r = page.locator('#waiting-body-reviews li').filter({ hasText: 'متن منو' }).first(); if (!/«برگهٔ بیرون‌بر»/.test(await r.getByTestId('review-behind').innerText())) missed.push(`[${suffix}] what waits behind is not named`); if (await page.locator('#waiting-body-reviews .headline', { hasText: 'برگهٔ بیرون‌بر' }).count()) missed.push(`[${suffix}] asked twice about one change`); });
+    await tryStep('waiting', async () => { await openGroup('drafts'); const w = page.locator('#waiting-body-drafts'); await w.scrollIntoViewIfNeeded(); await wait(500); await shot('9-drafts-and-reviews', true); });
     await tryStep('modal-review', async () => {
-      await page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'متن منو' }).first().getByRole('button', { name: 'ویرایش' }).click();
+      await page.locator('#waiting-body-reviews li').filter({ hasText: 'متن منو' }).first().getByRole('button', { name: 'ویرایش' }).click();
       const dlg = page.getByRole('dialog').first(); await dlg.waitFor(); await wait(600); await dlg.getByTestId('review-change').first().scrollIntoViewIfNeeded(); await wait(300); await shot('10-form-review', false); await page.keyboard.press('Escape'); await wait(500);
-      const m = page.locator('ul[aria-label="قدیمی‌ها"] li').filter({ hasText: 'منوی صبحانه' }).first();
+      const m = page.locator('#waiting-body-reviews li').filter({ hasText: 'منوی صبحانه' }).first();
       if (await m.count()) { await m.getByRole('button', { name: 'ویرایش' }).click(); await page.getByRole('dialog').first().waitFor(); await wait(600); const t = await page.getByRole('dialog').first().innerText(); if (/به\s+وابسته/.test(t)) missed.push(`[${suffix}] broken sentence still there`); await shot('11-form-marked', false); await page.keyboard.press('Escape'); await wait(500); }
     });
     await tryStep('single', async () => {
-      await page.locator('#waiting-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first().getByRole('button', { name: 'تأیید…' }).click();
+      await page.locator('#waiting-body-proposals li').filter({ hasText: 'تابلوی پیشخوان' }).first().getByRole('button', { name: 'تأیید…' }).click();
       await page.getByRole('dialog').filter({ hasText: 'تصمیم همزمان' }).waitFor(); await shot('7-from-inbox', false);
     });
     const st = await call('GET', `/workspaces/${wid}/state`);

@@ -13,7 +13,6 @@
 import { useMemo, useState } from 'react';
 import { placeOf } from '../../core/nodeTree';
 import { basisRefs } from '../../core/outputBasis';
-import { rerequestOf } from '../../core/rerequest';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { ReadyRequestList } from '../../components/outputs/ReadyRequests';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
@@ -38,20 +37,9 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'vf' | 'workspaceContexts'>;
+export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'rerequestOutput' | 'handleOutputStillRight' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'vf' | 'workspaceContexts'>;
 
-/**
- * The request an output came from, when its record does not keep it (older records, samples): the record is named
- * «<kind> — <line>», so the kind comes back as the kind and only the line goes into the line (it used to land in the line whole).
- */
-export const requestOf = (d: Pick<GeneratedDeliverable, 'title' | 'source'>): { kind?: RequestKind; request: string } => {
-  const label = d.source?.label?.trim();
-  if (!label || label === 'نمونهٔ دستی') return { request: d.title };
-  for (const k of REQUEST_KINDS) if (label.startsWith(`${k.label} — `)) return { kind: k.kind, request: label.slice(k.label.length + 3).trim() };
-  return { request: label };
-};
-
-export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, vf, workspaceContexts }: AssetsPageProps) {
+export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, rerequestOutput, handleOutputStillRight, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, vf, workspaceContexts }: AssetsPageProps) {
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
@@ -76,20 +64,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
     }
     return out;
   }, [specs, workspaceContexts, data.relationships, reviews]);
-  // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
-  // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹). What it rests on comes from ONE source,
-  // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
-  // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
-  const request = async (d?: GeneratedDeliverable) => {
-    if (!d) { setAiRequest({ scopeNodeId: '' }); return; }
-    const pack = d.sourcePackId ? await dataApi.getPack(currentWorkspace.id, d.sourcePackId).catch(() => undefined) : undefined;
-    const asked = pack?.request;
-    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts, nodes);
-    const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
-    // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
-    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });
-    else { const q = requestOf(d); setAiRequest({ scopeNodeId: '', ...(q.kind ? { kind: q.kind } : {}), request: q.request, ...same, replaces: d.id }); }
-  };
+  const request = (d?: GeneratedDeliverable) => (d ? rerequestOutput(d) : setAiRequest({ scopeNodeId: '' }));
   const exportJson = () => {
     // a Blob, not a data: address: a space with many long outputs is past what an address can carry (like «دانلود» of the document)
     const url = URL.createObjectURL(new Blob([JSON.stringify(live, null, 2)], { type: 'application/json;charset=utf-8' }));
@@ -152,6 +127,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         onExtractKnowledge={handleExtractFromAsset}
         extractingId={extractingAssetId}
         onRerequest={(d) => void request(d)}
+        onStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)}
         onRename={(d, title) => persistDeliverable({ ...d, title })}
         onRestoreText={async (d) => { const ok = await persistDeliverable(restoreEarlierText(d)); if (ok) toast.show({ intent: 'success', message: 'متن قبلی برگشت.' }); return ok; }}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}

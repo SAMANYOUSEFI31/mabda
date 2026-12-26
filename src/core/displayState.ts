@@ -46,6 +46,13 @@ export function displayState(o: Pick<ContextObject, 'id' | 'status'> & { validUn
   return 'truth';
 }
 
+/** an item its own tab points at («N مورد یک نگاه می‌خواهد», decisions §۱۰۶): anything but a settled truth in its place. What was replaced or
+ *  archived is history, not work; one whose date passed is «گذشته» by itself, so she decides what becomes of it */
+export function needsLook(o: Pick<ContextObject, 'status'> & { draft?: unknown }, state: DisplayState): boolean {
+  if (o.status === 'Superseded' || o.status === 'Archived') return false;
+  return state !== 'truth' || !!o.draft;
+}
+
 /** «قدیمی» lists without the items that are «تناقض» now: one item is in ONE state (the one its nuqta shows, `displayState`), so it
  *  waits once — under its contradiction, which is decided first — and comes back as «قدیمی» only when that is settled. The margin
  *  «در این فضا» already counted it that way; Home's «منتظر تو» and «فکر › قدیمی‌ها» counted it twice. */

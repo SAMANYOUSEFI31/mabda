@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { requestOf, rerequestOf } from '../../core/rerequest';
 import { logUi } from '../../services/activity';
 import React, { useRef, useState } from 'react';
 import type { AiPlan, ContentBlock, GenerationResult, UsageSummary, UsedContextRef } from '../../types';
@@ -25,7 +26,7 @@ import type { StaleReason } from '../../core/impactEngine';
 export type WorkspaceAssetsScope = ReturnType<typeof useWorkspaceAssets>;
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
-  const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
+  const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
   // ── assets and the usage ledger ──────────────────────────────────────────────────────────────────────
   const persistDeliverable = async (del: GeneratedDeliverable) => {
     // the version she saw goes with it (a rename from a tab that missed a rebuild must not bring the old text back: 409)
@@ -45,6 +46,19 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     });
     const saved = await put(answerStale(del, reasons), del);
     if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
+  };
+  // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
+  // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹). What it rests on comes from ONE source,
+  // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
+  // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
+  const rerequestOutput = async (d: GeneratedDeliverable) => {
+    const pack = d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(() => undefined) : undefined;
+    const asked = pack?.request;
+    const r = rerequestOf(d, asked ? { request: asked, refs: pack?.refs } : undefined, workspaceContexts, nodes);
+    const same = { scopeNodeIds: r.scopeNodeIds, withChildren: r.withChildren, facets: r.facets, extraIds: r.extraIds, excludeIds: r.excludeIds, basisIds: r.basisIds };
+    // its id goes with the request: the answer brought back updates THIS output (it was a second, «new» one beside the stale one)
+    if (asked) setAiRequest({ scopeNodeId: '', kind: asked.kind, request: asked.request, ...same, replaces: d.id });
+    else { const q = requestOf(d); setAiRequest({ scopeNodeId: '', ...(q.kind ? { kind: q.kind } : {}), request: q.request, ...same, replaces: d.id }); }
   };
   const persistLedger = async (entry: LedgerEntry) => {
     const r = await attempt(() => dataApi.addLedger(wid, entry));
@@ -212,5 +226,5 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
 
-  return { persistDeliverable, handleOutputStillRight, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
+  return { persistDeliverable, handleOutputStillRight, rerequestOutput, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
 }
