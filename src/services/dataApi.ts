@@ -11,6 +11,8 @@ import type { ImportParseResult, PackInfo, CostReportRowInfo, UsageInfo, CoachQu
 import type { StaleAsset } from '../core/impactEngine';
 import { KINDS_VERSION } from '../core/kinds';
 /** what an erase for good would touch (server/db/removal.ts → purgeImpact) */
+/** one item of a group that is labelled or moved together: only its place and labels, from the copy she saw */
+export interface ArrangeItem { id: string; facets?: string[] | null; nodeId?: string; alsoIn?: string[] | null; expectedUpdatedAt?: string }
 export interface PurgeImpactInfo {
   title: string; status: string; versions: number; changes: number; relationships: number;
   /** its monitor and every number go with it */
@@ -185,6 +187,8 @@ export const dataApi = {
     call<{ object: ContextObject; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/objects`, input),
   updateObject: (id: string, objectId: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey'>> & { reach?: ContextObject['reach'] | null; validUntil?: string | null; assumption?: boolean; reviewBy?: string | null; record?: import('../types').DecisionRecord | null; facets?: string[] | null; alsoIn?: string[] | null; examples?: import('../types').RedlineExample[] | null; reason?: string; asDraft?: boolean; expectedUpdatedAt?: string }) =>
     call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; changes?: ContextChange[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
+  /** several items labelled or moved together: all or none (decisions §۱۱۲) */
+  arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[]; stale: StaleAsset[]; changes: ContextChange[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
   approveDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
   rejectDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, expectedUpdatedAt ? { expectedUpdatedAt } : undefined),
   supersedeObject: (id: string, objectId: string, input: { type: ContextType; status?: ContextStatus; provenance: ContextProvenance; title: string; content: string; nodeId: string; reason?: string; expectedUpdatedAt?: string } & Partial<Pick<ContextObject, 'reach' | 'validUntil' | 'facets' | 'examples' | 'assumption' | 'reviewBy' | 'record'>>) =>
