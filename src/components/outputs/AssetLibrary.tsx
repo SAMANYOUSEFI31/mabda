@@ -75,7 +75,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   emptyDescription,
 }) => {
   const { managedEnabled } = useAiStatus();
-  // «بخش» and «برچسب» (decisions §۱۰۴): the outputs sort themselves, from the request each came from; here she only narrows the list
+  // «بخش» and «برچسب» (decisions §۱۰۵): the outputs sort themselves, from the request each came from; here she only narrows the list
   const [section, setSection] = useState(ALL);
   const [label, setLabel] = useState(ALL);
   useEffect(() => {

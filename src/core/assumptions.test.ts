@@ -114,7 +114,7 @@ test('the horizon counts from the last look, not from when the item was written'
   assert.equal(nextLookDays({ decidedAt: item.createdAt, reviewOn: '2026-03-15' }), 90, 'from creation it would have been the cap');
 });
 
-test('a pack that picked labels carries what has one of them: a working assumption too (§۱۰۴), and only with its own switch', () => {
+test('a pack that picked labels carries what has one of them: a working assumption too (§۱۰۵), and only with its own switch', () => {
   const objects = withAssumptions([o('f', { facets: ['قیمت'] }), o('g', { facets: ['ارسال'] })], [th('w', { workingSince: '2026-02-01', facets: ['قیمت'] }), th('x', { workingSince: '2026-02-01' })]);
   const pack = (includeAssumptions: boolean) => buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects, relationships: [], now: new Date('2026-03-01'), targetNodeIds: ['business'], facets: ['قیمت'], statuses: [], includeAssumptions });
   const on = pack(true);

@@ -12,7 +12,7 @@ import { Alert, Button, Dialog } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 
-/** «بخش و برچسب» of one output (decisions §۱۰۴): it opens on what the records say; what she changes here is hers from then on */
+/** «بخش و برچسب» of one output (decisions §۱۰۵): it opens on what the records say; what she changes here is hers from then on */
 export const OutputPlaceDialog: React.FC<{
   title: string;
   place: OutputPlace;

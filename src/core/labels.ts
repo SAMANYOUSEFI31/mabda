@@ -4,7 +4,7 @@
  */
 
 /**
- * «برچسب» (decisions §۱۰۴): the ONE free means to gather things that live in different sections and different tabs (a season, an
+ * «برچسب» (decisions §۱۰۵): the ONE free means to gather things that live in different sections and different tabs (a season, an
  * event, a channel, a customer). The same list serves an item of «مبنا», a thought and an output. In code it is `facets`.
  * A label never decides which rules hold: that is a section's job («بخش»). Pure.
  */

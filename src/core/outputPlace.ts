@@ -4,7 +4,7 @@
  */
 
 /**
- * Where an output belongs (decisions §۱۰۴). The same two means as the rest of the product, «بخش» and «برچسب», and no third one of
+ * Where an output belongs (decisions §۱۰۵). The same two means as the rest of the product, «بخش» and «برچسب», and no third one of
  * its own. It is read from what is already recorded, never guessed from the words:
  *   1. what she said herself on the output («بخش و برچسب»), when she did;
  *   2. the request it came from: the sections she picked there. A request for the whole space is «کل فضا»;

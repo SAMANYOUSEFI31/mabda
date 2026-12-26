@@ -97,7 +97,7 @@ interface ContextDetailModalProps {
   onRemoveNumber?: (measurementId: string) => Promise<void>;
 
   allObjects?: ContextObject[];
-  /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۴) */
+  /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۵) */
   knownLabels?: string[];
   relationships?: ContextRelationship[];
   onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<void> | void;

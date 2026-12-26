@@ -123,7 +123,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // named row above them («N یادداشت»): seen at once, without pushing the thoughts a screen down (audit of PR 219)
   const showThoughts = !kinds.length || thoughtKinds.length > 0;
   const showNotes = kinds.includes('notes');
-  // «برچسب» (§۱۰۴): narrowed before anything is counted, so the counts of the kinds say what will be shown
+  // «برچسب» (§۱۰۵): narrowed before anything is counted, so the counts of the kinds say what will be shown
   const [label, setLabel] = useState('');
   const labelNames = useMemo(() => labelsOf((p.thoughts ?? []).filter((t) => t.status !== 'resolved')), [p.thoughts]);
   const pool = useMemo(() => (label ? p.thoughts?.filter((t) => hasLabel(t, label)) : p.thoughts), [p.thoughts, label]);

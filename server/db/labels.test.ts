@@ -1,4 +1,4 @@
-/** «بخش و برچسب» across the product (decisions §۱۰۴): stored, carried along and kept; an output sorts itself from its request. */
+/** «بخش و برچسب» across the product (decisions §۱۰۵): stored, carried along and kept; an output sorts itself from its request. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';

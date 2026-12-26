@@ -74,7 +74,7 @@ export function cleanAlsoIn(v: unknown, home: string, nodeIds: ReadonlySet<strin
   const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== home && nodeIds.has(x)))].slice(0, 8);
   return out.length ? out : undefined;
 }
-/** «برچسب»ها (decisions §۱۰۴), of an item, a thought or an output: trimmed, de-duplicated, short, a few (src/core/labels.ts) */
+/** «برچسب»ها (decisions §۱۰۵), of an item, a thought or an output: trimmed, de-duplicated, short, a few (src/core/labels.ts) */
 export function cleanFacets(v: unknown): string[] | undefined {
   if (!Array.isArray(v)) return undefined;
   const out = [...new Set(v.map((x) => (typeof x === 'string' ? cleanLabel(x) : '')).filter(Boolean))].slice(0, LABELS_PER_ITEM);

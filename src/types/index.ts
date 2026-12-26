@@ -65,7 +65,7 @@ export interface Thought {
   reviewBy?: string;
   /** «غلط بود»: the working assumption was reviewed and found wrong (status 'resolved', kept in history) */
   refutedAt?: string;
-  /** «برچسب»ها (decisions §۱۰۴): the same free labels an item of «مبنا» and an output carry (core/labels.ts) */
+  /** «برچسب»ها (decisions §۱۰۵): the same free labels an item of «مبنا» and an output carry (core/labels.ts) */
   facets?: string[];
   /** +1 on every revision of the text; what an output carried is compared with it (Context Replay). Absent = 1 */
   version?: number;
@@ -441,7 +441,7 @@ export interface GeneratedDeliverable {
   source?: ObjectSource;
   sourcePackId?: string;
   /** what the request it came from was for: its sections (empty = the whole space) and labels. Read from the request's record by the
-   *  server on every read, never stored on the output (core/outputPlace.ts, decisions §۱۰۴) */
+   *  server on every read, never stored on the output (core/outputPlace.ts, decisions §۱۰۵) */
   madeFrom?: { nodeIds: string[]; facets?: string[] };
   /** «بخش و برچسب» she set herself; absent = what the records say (core/outputPlace.ts). An empty list is her choice of none */
   nodeIds?: string[];

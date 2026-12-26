@@ -78,7 +78,7 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  // a pack that picked labels carries what has one of them: a working assumption too, now that a thought has labels (§۱۰۴)
+  // a pack that picked labels carries what has one of them: a working assumption too, now that a thought has labels (§۱۰۵)
   const facetOk = (o: ContextObject) => !facetSet.size || (o.facets ?? []).some((f) => facetSet.has(f));
   const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   // the state the tree shows: a truth whose base changed is «قدیمی» (with the Needs Review switch), one marked and accepted is truth

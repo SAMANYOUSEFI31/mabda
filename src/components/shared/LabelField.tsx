@@ -24,7 +24,7 @@ export function useLabelDraft(initial: string[] | undefined, known: string[]): L
 }
 
 /**
- * «برچسب» (decisions §۱۰۴): one field, the same on an item of «مبنا», a thought and an output. The labels she already uses are offered
+ * «برچسب» (decisions §۱۰۵): one field, the same on an item of «مبنا», a thought and an output. The labels she already uses are offered
  * under it, so the second use of a word is a tap and not a second spelling.
  */
 export const LabelField: React.FC<{ value: LabelDraft }> = ({ value }) => {

@@ -46,7 +46,7 @@ export interface NoteThinkingItem extends ThinkingItem {
   status?: ThoughtStatus;
   sourceLineKey?: string;
   aboutObjectIds?: string[];
-  /** «برچسب»ها (decisions §۱۰۴) */
+  /** «برچسب»ها (decisions §۱۰۵) */
   facets?: string[];
   aboutNodeIds?: string[];
   /** an assumption she works on («رویش کار می‌کنم»), and when it is looked at again (Thought.workingSince / reviewBy) */

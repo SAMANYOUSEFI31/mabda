@@ -104,7 +104,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const said = (k: string, or: string) => (typeof form[k] === 'string' && (form[k] as string).trim() ? form[k] as string : or);
     const content = said('content', thought.text);
     const object = repo.createObject(s, {
-      // the thought's labels go with it (§۱۰۴); a form showed them, so there what it says holds
+      // the thought's labels go with it (§۱۰۵); a form showed them, so there what it says holds
       ...(!b.form && thought.facets ? { facets: thought.facets } : {}),
       ...Object.fromEntries(['reach', 'validUntil', 'record', 'facets', 'examples'].filter((k) => form[k] !== undefined).map((k) => [k, form[k]])),
       type, status: 'Confirmed', provenance: 'User Input', title: said('title', guessTitle(content)), content, nodeId: said('nodeId', thought.nodeId),
