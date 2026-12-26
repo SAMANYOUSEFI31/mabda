@@ -29,7 +29,7 @@ interface DocReaderProps {
   /** «با ارجاع‌ها»: the parent rebuilds `markdown` with the reference lines */
   refs?: { checked: boolean; onChange: (on: boolean) => void };
   /** the whole document when this one is a part of it (a tab): copy and download it from the same menu (DATA-03) */
-  whole?: { markdown: () => string; fileName: string };
+  whole?: { markdown: () => string; fileName: string; /** what the shown part is, when it is not a section */ part?: string };
   /** one quiet line above the document (e.g. how many suggestions wait outside it) */
   notice?: React.ReactNode;
 }
@@ -133,7 +133,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
             items={[
               // with a whole document behind the part she reads, the same two steps are for «این بخش» or «کل سند»: two groups with a
               // line and a heading, so the rows are the step alone (it was «کپی این بخش (Markdown)» and «کپی کل سند (Markdown)»)
-              ...(whole ? [{ divider: true, heading: 'این بخش' } as const] : []),
+              ...(whole ? [{ divider: true, heading: whole.part ?? 'این بخش' } as const] : []),
               { label: 'کپی Markdown', icon: 'Copy', onSelect: () => { void copy(); } },
               { label: 'دانلود .md', icon: 'Download', onSelect: () => download() },
               ...(withOutline ? [{ label: 'کپی پیوند', icon: 'Link2' as const, disabled: !active, onSelect: () => { void copyLink(); } }] : []),

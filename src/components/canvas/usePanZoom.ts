@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
-import { clampView, zoomRange } from '../../core/canvasLod';
+import { clampView, firstX, zoomRange } from '../../core/canvasLod';
 
 export interface View { x: number; y: number; k: number }
 // zoom range and what each range shows: src/core/canvasLod.ts (`zoomRange`), docs/decisions §۵۰
@@ -28,7 +28,7 @@ const pinchCenter = (pts: Map<number, { x: number; y: number }>) => { const [a, 
 export interface ZoomSteps { floor: number; intent: (factor: number, x: number, y: number, atFloor: boolean) => boolean }
 /** `wheelPans`: the stage fills what is left of the window (nothing around it scrolls), so a plain wheel / two-finger trackpad swipe
  *  pans it, the way every canvas tool does (Figma, FigJam, tldraw, Excalidraw); ctrl/⌘ + wheel and a trackpad pinch zoom */
-export function usePanZoom(content: { width: number; height: number }, shapeKey: string, readableK = READABLE_K, remountKey: unknown = 0, endInset: (w: number, k: number) => number = () => 0, roam = false, steps?: ZoomSteps, wheelPans = false) {
+export function usePanZoom(content: { width: number; height: number }, shapeKey: string, readableK = READABLE_K, remountKey: unknown = 0, endInset: (w: number, k: number) => number | null = () => null, roam = false, steps?: ZoomSteps, wheelPans = false) {
   const [view, setRawView] = useState<View>({ x: 0, y: 0, k: 1 });
   // «moving»: a gesture is under way. Only then is the stage a fixed bitmap (`will-change: transform`, smooth on a mid phone); once it
   // rests the hint is dropped and the browser draws the text again at the new scale, so no zoom ever leaves text blurred
@@ -49,7 +49,7 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
   const setView = useCallback((next: View | ((v: View) => View)) => { nudge(); setRawView((cur) => {
     const v = typeof next === 'function' ? next(cur) : next;
     const b = bounds.current;
-    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k), bottomInset: bottomRoom.current, marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
+    return clampView(v, { stageW: b.size.w, stageH: b.size.h, contentW: b.content.width, contentH: b.content.height, endInset: b.endInset(b.size.w, v.k) ?? 0, bottomInset: bottomRoom.current, marginX: b.roam ? b.size.w * 0.4 : 24, marginY: b.roam ? b.size.h * 0.4 : 24 });
   }); }, [nudge]);
   const [measured, setMeasured] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -66,7 +66,7 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
   }, [remountKey]);
 
   bounds.current = { size, content, endInset, roam };
-  const inset = endInset(size.w, 1);
+  const inset = Math.max(0, endInset(size.w, 1) ?? 0);
   const range0 = zoomRange({ stageW: size.w - inset, stageH: size.h, contentW: content.width, contentH: content.height, cardW: CARD_W });
   const range = steps ? { ...range0, min: Math.min(range0.max, Math.max(range0.min, steps.floor)) } : range0;
   const viewNow = useRef(view); viewNow.current = view;
@@ -74,16 +74,13 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
   /** «متناسب‌سازی»: everything, or as much as still reads (a tall board: from its start, at the far floor) */
   const fit = useCallback(() => {
     const k = Math.min(1, Math.max(range.min, range.fit));
-    const w = size.w - endInset(size.w, k);
-    const cw = content.width * k, ch = content.height * k;
-    setView({ k, x: cw <= w - 32 ? (w - cw) / 2 : w - 16 - cw, y: ch <= size.h - 32 ? (size.h - ch) / 2 : 16 });
+    const ch = content.height * k;
+    setView({ k, x: firstX(size.w, content.width * k, endInset(size.w, k)), y: ch <= size.h - 32 ? (size.h - ch) / 2 : 16 });
   }, [size.w, size.h, content.width, content.height, endInset, range.min, range.fit, setView]);
   /** first view: readable (cards stay comfortably tappable), anchored at the START of the flow (the right edge in RTL) */
   const overview = useCallback(() => {
     const k = Math.min(1, Math.max(readableK, Math.min((size.w - inset - 32) / Math.max(content.width, 1), (size.h - 32) / Math.max(content.height, 1))));
-    const room = size.w - endInset(size.w, k);
-    const w = content.width * k;
-    setView({ k, x: w <= room - 32 ? (room - w) / 2 : room - 16 - w, y: content.height * k <= size.h - 32 ? (size.h - content.height * k) / 2 : 16 });
+    setView({ k, x: firstX(size.w, content.width * k, endInset(size.w, k)), y: content.height * k <= size.h - 32 ? (size.h - content.height * k) / 2 : 16 });
   }, [size.w, size.h, content.width, content.height, readableK, inset, endInset, setView]);
   useEffect(() => { if (measured) overview(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapeKey, measured]);

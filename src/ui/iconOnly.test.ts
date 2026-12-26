@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 const UNIVERSAL = new Set(['Ellipsis', 'X', 'Search', 'Plus', 'Pencil', 'Trash2', 'ChevronUp', 'ChevronDown', 'ChevronLeft', 'ChevronRight',
   'ArrowRight', 'ZoomIn', 'ZoomOut', 'Fullscreen', 'Maximize', 'Minimize2', 'Undo2', 'Redo2', 'PanelLeft', 'PanelRight', 'PictureInPicture2',
-  'Filter', 'CalendarDays', 'Check', 'Info', 'User', 'Link2', 'TagIcon',
+  'Filter', 'SlidersHorizontal', 'CalendarDays', 'Check', 'Info', 'User', 'Link2', 'TagIcon',
   // show / hide a password: the eye is the platforms' own convention (iOS, Android, every browser's password field)
   'Eye', 'EyeOff']);
 

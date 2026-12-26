@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { Icon, useBecame } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
+import { Checkbox } from './Forms.tsx';
 import { formatNumber } from './format.ts';
 import { UI_WORDS, UiText } from './privacy.tsx';
 
@@ -112,12 +113,22 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
 }
 
 /* ---------------- Table ---------------- */
-export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode }
+export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
 export interface TableProps<Row extends Record<string, unknown>> {
   caption?: string; columns: Array<TableColumn<Row>>; rows: Row[]; onRowClick?: (row: Row) => void; empty?: ReactNode; className?: string;
+  /** rows that can be picked, to act on several at once: a box at the start of each, and one over them all */
+  selection?: { picked: ReadonlySet<string>; onToggle: (id: string, on: boolean) => void; onAll: (on: boolean) => void; nameOf: (row: Row) => string; canPick?: (row: Row) => boolean };
 }
 
-export function Table<Row extends Record<string, unknown>>({ caption, columns, rows, onRowClick, empty, className }: TableProps<Row>) {
+export function Table<Row extends Record<string, unknown>>({ caption, columns, rows: given, onRowClick, empty, className, selection }: TableProps<Row>) {
+  // ordering is a way of looking: up, down, then back to the order the page gave. Nothing is stored
+  const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
+  const by = sort && columns.find((c) => c.key === sort.key)?.sortBy;
+  const rows = by ? [...given].sort((a, b) => { const x = by(a), y = by(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'fa', { numeric: true }); return sort!.down ? -d : d; }) : given;
+  const turn = (key: string) => setSort((s) => (s?.key !== key ? { key, down: false } : s.down ? null : { key, down: true }));
+  const pickable = selection ? given.filter((r) => selection.canPick?.(r) ?? true) : [];
+  const pickedHere = pickable.filter((r) => selection!.picked.has(r.id as string)).length;
+  const span = columns.length + (onRowClick ? 1 : 0) + (selection ? 1 : 0);
   const clickable = Boolean(onRowClick);
   // a table that fits its width is not a sideways scroller: then its column names can stick under the app's bars while a long
   // table scrolls by (layout.md «چه چیزی بالا می‌ماند»). One that scrolls sideways keeps its own scroller and its names scroll away.
@@ -135,10 +146,17 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
       <table className="mb-table">
         {caption && <caption className="mb-table__caption label">{caption}</caption>}
         <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('label-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{c.label}</th>)}{clickable && <td className="is-go" />}</tr>
+          <tr>{selection && <td className="is-pick"><Checkbox aria-label="انتخاب همه" checked={pickable.length > 0 && pickedHere === pickable.length} indeterminate={pickedHere > 0 && pickedHere < pickable.length} disabled={pickable.length === 0} onChange={(e) => selection.onAll(e.target.checked)} /></td>}{columns.map((c) => {
+            const on = sort?.key === c.key;
+            return (
+              <th key={c.key} scope="col" aria-sort={c.sortBy ? (on ? (sort!.down ? 'descending' : 'ascending') : 'none') : undefined} className={cx('label-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>
+                {c.sortBy ? <button type="button" className="mb-table__sort" onClick={() => turn(c.key)}>{c.label}<Icon name={on ? (sort!.down ? 'ChevronDown' : 'ChevronUp') : 'ChevronsUpDown'} size="sm" className={on ? undefined : 'text-icon-subtle'} /></button> : c.label}
+              </th>
+            );
+          })}{clickable && <td className="is-go" />}</tr>
         </thead>
         <tbody>
-          {rows.length === 0 && empty && <tr><td colSpan={columns.length + (clickable ? 1 : 0)} className="mb-table__empty">{empty}</td></tr>}
+          {rows.length === 0 && empty && <tr><td colSpan={span} className="mb-table__empty">{empty}</td></tr>}
           {rows.map((row, i) => (
             <tr
               key={(row.id as string) || i}
@@ -147,6 +165,8 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
               onClick={clickable ? () => onRowClick!(row) : undefined}
               onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick!(row); } } : undefined}
             >
+              {/* the box is its own target: a press on its cell never opens the row */}
+              {selection && <td className="is-pick" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{(selection.canPick?.(row) ?? true) && <Checkbox aria-label={`انتخاب «${selection.nameOf(row)}»`} checked={selection.picked.has(row.id as string)} onChange={(e) => selection.onToggle(row.id as string, e.target.checked)} />}</td>}
               {columns.map((c) => (
                 <td key={c.key} className={cx('body-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{c.render ? c.render(row) : (row[c.key] as ReactNode)}</td>
               ))}

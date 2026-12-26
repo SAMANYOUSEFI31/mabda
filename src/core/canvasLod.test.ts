@@ -40,7 +40,7 @@ test('8000 items cluster fast and every item is in exactly one cluster', () => {
 });
 
 // ── semantic zoom (docs/decisions §۵۰) ──
-import { clampView, FAR_MIN_K, FIRST_VIEW_K, MID_MARKS_FROM, MIN_SCREEN_TEXT, midLayout, readablePx, readableScale, ZOOM_MAX, zoomRange } from './canvasLod.ts';
+import { clampView, firstX, FAR_MIN_K, FIRST_VIEW_K, MID_MARKS_FROM, MIN_SCREEN_TEXT, midLayout, readablePx, readableScale, ZOOM_MAX, zoomRange } from './canvasLod.ts';
 
 test('text inside the stage never reads under the floor on screen, and is never shrunk under its natural size', () => {
   for (const k of [0.25, 0.45, 0.6, 0.8, 1, 1.25]) {
@@ -83,4 +83,11 @@ test('the board never leaves the stage: smaller stays inside, larger leaves no g
   // the room kept for the pinned row labels is outside the clamp's stage
   assert.equal(clampView({ x: 9999, y: 0, k: 1 }, { ...big, endInset: 180 }).x, 24);
   assert.equal(clampView({ x: -9999, y: 0, k: 1 }, { ...big, endInset: 180 }).x, 600 - 180 - 24 - 4000);
+});
+
+test('a first view with labels pinned at the start: a small board begins beside them, never in the middle of an empty band', () => {
+  assert.equal(firstX(1000, 400, null), 300); // no labels: in the middle
+  assert.equal(firstX(1000, 400, 50), 1000 - 50 - 16 - 400);
+  assert.equal(firstX(360, 624, -40), 360 + 40 - 16 - 624); // the board's own margin is wider than the label: it runs off the stage
+  assert.equal(firstX(360, 624, null), 360 - 16 - 624);
 });

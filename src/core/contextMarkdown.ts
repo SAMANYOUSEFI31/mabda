@@ -54,14 +54,19 @@ export interface DocOptions {
   blanks?: boolean;
   /** the ONE «قدیمی» (decisionGraph.needsReview): a truth whose base changed says «قدیمی» here as in the tree. Absent = the stored status */
   reviews?: { has: (id: string) => boolean };
+  /** the document of a FILTERED part («برچسب: زمستان»): said under its title, so a text that is copied or sent on never reads as the
+   *  whole. `objects` are the ones left; `known` = all of them, so a reference to one that is not here keeps its name */
+  only?: string;
+  known?: ContextObject[];
 }
 
 /** the document is the truth: approved knowledge and approved knowledge that needs a look, still valid. A suggestion or an
  * expired item is not truth, so it is not written into a document someone copies or downloads (the tree view reads the same). */
-const inDocument = (o: ContextObject, now: Date | string | number | undefined): boolean =>
+export const inDocument = (o: ContextObject, now?: Date | string | number): boolean =>
   (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now ?? Date.now());
 
-interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string> }
+interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string>; /** «فقط …», printed once, under the first heading */ note?: string }
+const onlyLine = (what: string) => `_فقط ${what}_`;
 
 
 function refLines(o: ContextObject, ctx: Ctx): string[] {
@@ -94,6 +99,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
   const blank = !ctx.written.has(node.id) && kids.length === 0;
   out.push(heading(level, node.label), '');
   ctx.outline.push({ id: nodeAnchor(node.id), level: Math.min(6, level), text: node.label, kind: 'node', refId: node.id, ...(blank ? { blank: true as const } : {}) });
+  if (ctx.note) { out.push(onlyLine(ctx.note), ''); ctx.note = undefined; }
   if (node.description) out.push(`> ${node.description}`, '');
   const own = objects.filter((o) => o.nodeId === node.id && inDocument(o, ctx.now));
   // «بخش‌های دیگر» (decisions §۸۷): an item also in this section is ONE item. When its home is printed in this document too, it is
@@ -126,15 +132,17 @@ export function contextDoc(input: { nodes: TreeNode[]; objects: ContextObject[];
   const { nodes, objects, nodeId, title } = input;
   const out: string[] = [];
   const written = writtenSections(nodes, objects, input.now);
-  const ctx: Ctx = { written, blanks: input.blanks, outline: [], all: objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now, reviews: input.reviews };
+  const ctx: Ctx = { written, blanks: input.blanks, outline: [], all: input.known ?? objects, withChildren: !input.ownOnly, refs: input.refs, relationships: input.relationships, approvals: input.approvals, now: input.now, reviews: input.reviews };
   if (nodeId) {
     const node = nodes.find((n) => n.id === nodeId);
     if (!node) return { markdown: '', outline: [], written: false };
     const inScope = new Set(input.ownOnly ? [nodeId] : subtreeIds(nodes, nodeId));
     ctx.inDoc = inScope;
+    ctx.note = input.only;
     nodeSection(node, nodes, objects.filter((o) => inScope.has(o.nodeId) || !!o.alsoIn?.some((p) => inScope.has(p))), 1, out, ctx);
   } else {
     if (title) out.push(heading(1, title), '');
+    if (input.only) out.push(onlyLine(input.only), '');
     for (const root of childrenOf(nodes, undefined).sort(byOrder)) if (input.blanks || written.has(root.id)) nodeSection(root, nodes, objects, title ? 2 : 1, out, ctx);
   }
   return { markdown: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', outline: ctx.outline, written: nodeId ? written.has(nodeId) : written.size > 0 };
