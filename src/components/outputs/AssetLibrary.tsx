@@ -138,9 +138,10 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
             <h2 id="assets-stale" className="title-3 text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
             <div className="flex flex-col gap-stack-lg">
               {/* one change can leave several outputs behind: it is said once, above the rows it is about */}
-              {staleTogether(staleLive, stale).map((g) => g.outputs.length === 1 ? card(g.outputs[0]) : (
+              {staleTogether(staleLive, stale).map((g, _i, all) => g.outputs.length === 1 ? card(g.outputs[0]) : (
                 <div key={g.outputs[0].id} className="flex flex-col gap-stack-md" role="group" aria-label={g.reasons.map((r) => r.message).join(' ')} data-testid="stale-together">
-                  <StaleReasons reasons={g.reasons} />
+                  {/* under «به‌روز نیست (۵)» it must not read as the reason of all five */}
+                  <StaleReasons reasons={g.reasons} covers={all.length > 1 ? g.outputs.length : undefined} />
                   <div className="flex flex-col gap-stack-lg">{g.outputs.map((d) => card(d, true))}</div>
                 </div>
               ))}
