@@ -104,7 +104,7 @@ try {
       const box = await ev.evaluate((n) => ({ h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight), over: n.scrollWidth > n.clientWidth }));
       assert.ok(box.h <= box.lh * 1.2, `one line (${box.h}px, line ${box.lh}px)`);
       if (box.over) missed.push(`[${suffix}] import: the look-alike line is cut`);
-      const reason = await dlg.getByText(/^شباهت تازه است\./).first().innerText();
+      const reason = await dlg.getByText(/بخشی برایش پیدا نشد/).first().innerText();
       assert.doesNotMatch(reason, /ساعت کاری دفتر تهران|شبیه/, 'the look-alike is said once, on its own line');
       assert.equal(await dlg.getByText(/شبیه/).count(), 0, 'no bare «شبیه»');
       await page.keyboard.press('Escape'); await wait(300);
@@ -118,7 +118,7 @@ try {
       await sec.waitFor({ timeout: 6000 }); await sec.scrollIntoViewIfNeeded(); await shot('template-gaps');
 
       const text = await page.locator('main').innerText();
-      assert.match(text, /«بودجهٔ سفر»/); assert.doesNotMatch(text, /«بودجه»/);
+      assert.match(text, /بودجهٔ سفر: کل سفر/); assert.doesNotMatch(text, /(^|\n)بودجه:/);
     });
     if (errors.length) missed.push(`[${suffix}] page errors: ${errors.join(' | ').slice(0, 300)}`);
     for (const c of children.splice(0)) { try { process.kill(-c.pid); } catch {} }
