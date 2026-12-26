@@ -115,7 +115,7 @@ try {
     await nav('خروجی‌ها', 'خروجی‌ها');
     assert.equal(await page.getByText('نمونهٔ دستی', { exact: true }).count(), 3);
     await page.getByRole('heading', { name: /^به‌روز نیست \(۲\)/ }).waitFor();
-    assert.equal(await page.getByRole('alert').filter({ hasText: 'این خروجی به‌روز نیست' }).count(), 2, 'two stale outputs, each with its reason');
+    assert.equal(await page.getByTestId('output-stale').count(), 2, 'two stale outputs, each with its reason');
     assert.equal(await page.getByRole('button', { name: 'ساخت با AI' }).count(), 0, 'internal AI is frozen: no build button on a sample');
     assert.ok((await page.getByText(/به «.*» وابسته است و «.*» تغییر کرده/).count()) >= 1, 'dependency_changed reason');
     await shot('6-assets');

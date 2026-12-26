@@ -5,7 +5,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, Workspace } from '../../types';
-import { ContextReplayCard } from './ContextReplayCard';
+import { ContextReplayCard, StaleReasons } from './ContextReplayCard';
+import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { byTextAge } from '../../core/outputText';
@@ -88,12 +89,13 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   const staleIds = new Set(stale.map((x) => x.deliverableId));
   const staleLive = live.filter((d) => staleIds.has(d.id));
   const rest = live.filter((d) => !staleIds.has(d.id));
-  const card = (del: GeneratedDeliverable) => (
+  const card = (del: GeneratedDeliverable, reasonAbove = false) => (
     <div key={del.id} id={`asset-${del.id}`} tabIndex={-1} className="doc-anchor flex flex-col gap-stack-sm">
       <ContextReplayCard
         deliverable={del}
         allContextObjects={allContextObjects}
         stale={stale.find((x) => x.deliverableId === del.id)}
+        reasonAbove={reasonAbove}
         changes={changes}
         onOpenContextObject={onOpenContextModal}
         onRebuild={onRebuild}
@@ -129,16 +131,24 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           action={emptyAction}
         />
       ) : staleLive.length === 0 ? (
-        <div className="flex flex-col gap-stack-lg">{live.map(card)}</div>
+        <div className="flex flex-col gap-stack-lg">{live.map((d) => card(d))}</div>
       ) : (
         <>
           <section aria-labelledby="assets-stale" className="flex flex-col gap-stack-md">
             <h2 id="assets-stale" className="title-3 text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">{staleLive.map(card)}</div>
+            <div className="flex flex-col gap-stack-lg">
+              {/* one change can leave several outputs behind: it is said once, above the rows it is about */}
+              {staleTogether(staleLive, stale).map((g) => g.outputs.length === 1 ? card(g.outputs[0]) : (
+                <div key={g.outputs[0].id} className="flex flex-col gap-stack-md" role="group" aria-label={g.reasons.map((r) => r.message).join(' ')} data-testid="stale-together">
+                  <StaleReasons reasons={g.reasons} />
+                  <div className="flex flex-col gap-stack-lg">{g.outputs.map((d) => card(d, true))}</div>
+                </div>
+              ))}
+            </div>
           </section>
           {rest.length > 0 && <section aria-labelledby="assets-rest" className="flex flex-col gap-stack-md">
             <h2 id="assets-rest" className="title-3 text-text-default">بقیه ({formatNumber(rest.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">{rest.map(card)}</div>
+            <div className="flex flex-col gap-stack-lg">{rest.map((d) => card(d))}</div>
           </section>}
         </>
       )}

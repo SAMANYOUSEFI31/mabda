@@ -234,3 +234,16 @@ export function newlyStale(before: StaleAsset[], after: StaleAsset[]): StaleAsse
 export function impactMessage(count: number): string {
   return count > 0 ? `این تغییر روی ${fa(count)} خروجی اثر دارد.` : '';
 }
+
+/** the outputs that are behind for exactly the same reasons, together; in the order the outputs came in (decisions §۱۰۴) */
+export function staleTogether<T extends { id: string }>(outputs: T[], stale: StaleAsset[]): Array<{ reasons: StaleReason[]; outputs: T[] }> {
+  const groups = new Map<string, { reasons: StaleReason[]; outputs: T[] }>();
+  for (const o of outputs) {
+    const reasons = stale.find((x) => x.deliverableId === o.id)?.reasons ?? [];
+    // by the item and the sentence: two items of one name are two changes, and two outputs built on different versions read differently
+    const key = reasons.map((r) => `${r.objectId}\u0000${r.message}`).sort().join('\u0001');
+    const g = groups.get(key);
+    if (g) g.outputs.push(o); else groups.set(key, { reasons, outputs: [o] });
+  }
+  return [...groups.values()];
+}

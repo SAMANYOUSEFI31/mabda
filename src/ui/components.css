@@ -1168,6 +1168,10 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
    target is the row a person sees and not one line of it. The button's ring is drawn round what it covers */
 @layer components{
   .mb-output-row{position:relative}
+  /* its own buttons stay above the area that opens the row */
+  .mb-output-row .mb-output-acts{position:relative;z-index:1}
+  /* two whole lines: the text ends where the line breaks, at a word. line-clamp puts its «…» inside a word */
+  .mb-output-excerpt{max-block-size:calc(2 * var(--type-body-sm-size) * var(--type-body-sm-lh));overflow:hidden}
   .mb-output-toggle{text-align:start;border-radius:var(--radius-control-sm);cursor:pointer}
   .mb-output-toggle__chev{display:inline-block;vertical-align:middle;margin-inline-start:var(--inline-xs)}
   .mb-output-row .mb-output-toggle{position:static}

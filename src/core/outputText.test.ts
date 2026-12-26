@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { byTextAge, outputExcerpt, restoreEarlierText, textMadeAt, withEarlierText } from './outputText';
 import { computeStaleAssets } from './impactEngine';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
+import { staleTogether } from './impactEngine';
 
 const out = (over: Partial<GeneratedDeliverable> = {}): GeneratedDeliverable => ({
   id: 'd', workspaceId: 'w', workstreamId: 'external', deliverableId: 'd', title: 'صفحهٔ ثبت‌نام', content: 'متن اول', executionMode: 'auto',
@@ -50,4 +51,13 @@ test('an answer brought back after a dependency changed has read that change: it
   const stale = (d: GeneratedDeliverable) => computeStaleAssets([d], objects, { relationships, changes }).length;
   assert.equal(stale(out()), 1, 'built before the change');
   assert.equal(stale(out({ rebuildCount: 1, source: { kind: 'paste', at: '2026-03-01T00:00:00.000Z' } })), 0, 'its text was made after it');
+});
+
+test('outputs behind for exactly the same reasons are said together, in the order they came; a different set stands on its own', () => {
+  const r = (objectId: string, message: string) => ({ kind: 'version_changed' as const, objectId, title: 't', usedVersion: 1, message });
+  const st = (deliverableId: string, ...reasons: ReturnType<typeof r>[]) => ({ deliverableId, reasons, signature: '' });
+  const g = staleTogether(['a', 'b', 'c', 'd', 'e'].map((id) => ({ id })), [
+    st('a', r('x', 'قیمت عوض شد')), st('b', r('x', 'قیمت عوض شد'), r('y', 'زمان عوض شد')), st('c', r('x', 'قیمت عوض شد')),
+    st('d', r('y', 'زمان عوض شد'), r('x', 'قیمت عوض شد')), st('e', r('z', 'قیمت عوض شد'))]);
+  assert.deepEqual(g.map((x) => x.outputs.map((o) => o.id)), [['a', 'c'], ['b', 'd'], ['e']]); // «z» only has the same name
 });

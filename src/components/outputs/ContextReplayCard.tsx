@@ -42,6 +42,8 @@ interface ContextReplayCardProps {
   onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** the text it had before, back on it (core/outputText.ts): the two swap, so this is its own way back */
   onRestoreText?: (deliverable: GeneratedDeliverable) => Promise<boolean>;
+  /** the list already said why (several outputs, one reason): the row keeps only its action */
+  reasonAbove?: boolean;
   /** closed, an output is a row to choose from: its name, day, basis and opening words; open, its text and trail (decisions §۱۰۴).
    *  With no `onToggle` (the frozen studio's own history) it is simply open */
   open?: boolean;
@@ -50,6 +52,17 @@ interface ContextReplayCardProps {
   missing?: string[];
 }
 
+/** why an output is no longer up to date, every reason in its own words: beside its row, or once above the rows that share it */
+export function StaleReasons({ reasons, hidden = false }: { reasons: StaleAsset['reasons']; hidden?: boolean }) {
+  const text = reasons.length > 1 ? <ul className="flex flex-col gap-stack-xs">{reasons.map((r, i) => <li key={i}>{r.message}</li>)}</ul> : reasons[0]?.message;
+  if (hidden) return <div className="sr-only">این خروجی به‌روز نیست: {text}</div>;
+  return (
+    <div className="flex min-w-space-0 items-start gap-inline-xs body-sm text-text-default">
+      <Icon name="TriangleAlert" size="sm" className="mt-stack-xs shrink-0 text-icon-warning" />
+      <div className="min-w-space-0"><span className="sr-only">به‌روز نیست: </span>{text}</div>
+    </div>
+  );
+}
 
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   deliverable,
@@ -66,6 +79,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onThinkAbout,
   onRename,
   onRestoreText,
+  reasonAbove = false,
   open = true,
   onToggle,
   missing = [],
@@ -121,14 +135,11 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   return (
     // on the paper, not in a box: a hairline under each one, like the rows of «ساختار»
     <article className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={deliverable.title}>
-      {/* one title row (title · copy · «⋯») and ONE quiet line of facts under it (user, 2026-11-28: no row per fact, no repeated signal).
-          «به‌روز نیست» is said by the group heading and the callout below, not a third time as a badge */}
-      <div className="flex flex-col gap-stack-xs">
+      {/* one shape for every row (coordinator's audit of #250): the name, its one quiet line of facts, then the opening words over the
+          whole width of the row. The facts always sit under the name: beside it they fell to a second line under a long name only */}
+      <div className={cx('flex flex-col gap-stack-xs', !open && 'mb-output-row')}>
         <div className="flex items-start gap-inline-sm">
-          {/* the facts sit beside the title where the line holds both (a computer), under it where it does not (a phone): one
-              wrapping line, never a row reserved for them (round 4; Mail, Linear) */}
-          <div className={cx('flex min-w-space-0 flex-1 flex-col gap-stack-xs', !open && 'mb-output-row')}>
-          <div className="flex min-w-space-0 flex-wrap items-baseline gap-x-inline-md gap-y-stack-xs">
+          <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
           {/* the name opens and closes it; closed, the whole row of words answers the tap (mb-output-row), not the name alone */}
           <h2 className="headline min-w-space-0 text-text-default">
             {!onToggle ? deliverable.title : <button type="button" className="mb-output-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={onToggle}>
@@ -144,10 +155,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
           </p>
           </div>
-          {/* its own line at every width: beside the name it began at a different place in each row */}
-          {excerpt && <p className="body-sm line-clamp-2 max-w-reading text-text-subtle" data-testid="output-excerpt">{excerpt}</p>}
-          </div>
-          <div className="flex shrink-0 items-center gap-inline-xs">
+          <div className="mb-output-acts flex shrink-0 items-center gap-inline-xs">
             {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
             <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
             <Menu
@@ -171,18 +179,17 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             />
           </div>
         </div>
+        {excerpt && <p className="mb-output-excerpt body-sm max-w-reading text-text-subtle" data-testid="output-excerpt">{excerpt}</p>}
       </div>
 
-      {/* «به‌روز نیست»: the reason and ONE action; the heading of its group already says it (the hidden words keep it for a screen reader) */}
+      {/* «به‌روز نیست»: the reason and ONE action, as a line of the row. A filled box outweighed the closed row it was about, once per
+          row (coordinator's audit of #250). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
       {stale && (
-        <Alert
-          intent="warning"
-          action={canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
-            : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : undefined}
-        >
-          <span className="sr-only">این خروجی به‌روز نیست: </span>{/* every reason (it said «و N دلیل دیگر» and the others could not be read anywhere) */}
-          {stale.reasons.length > 1 ? <ul className="flex flex-col gap-stack-xs">{stale.reasons.map((r, i) => <li key={i}>{r.message}</li>)}</ul> : stale.reasons[0]?.message}
-        </Alert>
+        <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
+          <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
+          {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+            : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
+        </div>
       )}
 
       {deliverable.validationFailed && (

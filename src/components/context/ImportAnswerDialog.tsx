@@ -607,7 +607,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                     {isAsset && (
                       <p className="body-sm text-text-subtle">
-                        {target ? `جایگزین متن خروجی «${clip(target.title, 40)}» می‌شود و سابقهٔ بازسازی‌اش می‌ماند.` : outputLands(res?.usedContext.length ?? 0)}
+                        {target ? `جایگزین متن خروجی «${clip(target.title, 40)}» می‌شود؛ متن قبلی کنارش می‌ماند.` : outputLands(res?.usedContext.length ?? 0)}
                       </p>
                     )}
 

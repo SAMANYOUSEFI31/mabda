@@ -122,3 +122,15 @@ test('the backup file is named after the space in her words, with a plain fallba
   assert.match(backupDisposition('Shop/2', 'shop-2', '2026-11-30'), /filename="mabda-shop-2-2026-11-30\.json"/);
   assert.ok(decodeURIComponent(backupDisposition('a/b"c', undefined, 'd').split("''")[1]) === 'مبدأ-a b c-d.json');
 });
+
+test('the text an output had before its latest answer is in the backup, and comes back resting on the restored items (§۱۰۴)', () => {
+  const { repo, s } = rich();
+  const o = repo.listObjects(s)[0];
+  const d = repo.listDeliverables(s)[0];
+  repo.saveDeliverable(s, { ...d, previous: { content: 'متن پیش از جواب تازه', usedContext: [{ id: o.id, version: o.version }], createdAt: NOW.toISOString() } });
+  const w = restoreWorkspace(repo, 'person_d_0004', JSON.parse(JSON.stringify(exportWorkspace(repo, s, NOW))), NOW);
+  const rs = { userId: 'person_d_0004', workspaceId: w.id };
+  const p = repo.listDeliverables(rs).find((x) => x.previous)!.previous!;
+  assert.equal(p.content, 'متن پیش از جواب تازه');
+  assert.ok(repo.listObjects(rs).some((x) => x.id === p.usedContext[0].id));
+});
