@@ -39,6 +39,9 @@ export interface NoteThinkingItem extends ThinkingItem {
   sourceState?: 'line_deleted' | 'note_deleted';
   /** the knowledge it became was erased for good */
   resolvedRemoved?: boolean;
+  /** a closed thought: the item of «مبنا» it became, or that it was reviewed as wrong */
+  resolvedObjectId?: string;
+  refutedAt?: string;
   noteId: string;
   nodeId: string;
   /** Stable persisted identity; legacy parser results do not have one. */
@@ -66,6 +69,8 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     nodeId: thought.nodeId, key: thought.id,
     ...(thought.sourceState ? { sourceState: thought.sourceState } : {}),
     ...(thought.resolvedRemoved ? { resolvedRemoved: true } : {}),
+    ...(thought.resolvedObjectId ? { resolvedObjectId: thought.resolvedObjectId } : {}),
+    ...(thought.refutedAt ? { refutedAt: thought.refutedAt } : {}),
     ...(thought.aboutObjectIds ? { aboutObjectIds: thought.aboutObjectIds } : {}),
     ...(thought.aboutNodeIds ? { aboutNodeIds: thought.aboutNodeIds } : {}),
     ...(thought.workingSince ? { workingSince: thought.workingSince } : {}),

@@ -17,6 +17,7 @@ import type { BoardColumns, BoardRows } from './canvasModel';
 import { isExpired, reachOf } from './effectiveContext';
 import { isProposal } from './contextStatus';
 import { isSingleThought } from './thinkingMarkers';
+import { keepsThoughtsOnly } from './noteRecord';
 import type { NoteThinkingItem } from './thinkingMarkers';
 import { openThoughts } from './thinkingSpace';
 import { buildMapModel, EDGE_LABEL } from './mapModel';
@@ -55,6 +56,8 @@ export interface SceneItem {
   thought?: NoteThinkingItem;
   /** a note that holds open thoughts among other words, or several of them: how many */
   thoughtCount?: number;
+  /** several thoughts written together, no note (§۱۰۶): the card says «۲ فکر» */
+  thoughtsOnly?: boolean;
   type?: ContextObject['type'];
   status?: ContextObject['status'];
   /** badges */
@@ -137,8 +140,9 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   const items: SceneItem[] = [];
   // the open Thoughts, the same list as «فکر»; a note that is exactly one of them is drawn as that thought (§۹۳)
   const open = openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects });
+  const stored = (input.thoughts ?? []).map((t) => ({ sourceNoteId: t.noteId, sourceLineKey: t.sourceLineKey, sourceState: t.sourceState, kind: t.kind }));
   const thoughtOf = (n: Note) => (isSingleThought(n.content) ? open.find((t) => t.noteId === n.id && !t.sourceState) : undefined);
-  const noteCard = (n: Note) => { const t = thoughtOf(n); const text = t?.text ?? n.content; const held = open.filter((x) => x.noteId === n.id && !x.sourceState).length; return { label: noteCardLabel(text), summary: extract(text, 400), noteId: n.id, nodeId: n.nodeId, ...(t ? { thought: t } : held ? { thoughtCount: held } : {}) }; };
+  const noteCard = (n: Note) => { const t = thoughtOf(n); const text = t?.text ?? n.content; const held = open.filter((x) => x.noteId === n.id && !x.sourceState).length; return { label: noteCardLabel(text), summary: extract(text, 400), noteId: n.id, nodeId: n.nodeId, ...(t ? { thought: t } : held ? { thoughtCount: held, ...(keepsThoughtsOnly(n, stored) ? { thoughtsOnly: true } : {}) } : {}) }; };
   for (const i of input.canvas.free) {
     if (i.itemRef.startsWith('note:')) {
       const note = input.notes.find((n) => `note:${n.id}` === i.itemRef);

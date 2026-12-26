@@ -37,7 +37,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
     patch((d) => ({ ...d, thoughts: d.thoughts.map((x) => x.id === t.id ? r.thought : x) }));
-    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و یادداشت اصلی دست نخورد.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
+    toast.show({ intent: 'success', message: `بخش «${label}» ساخته شد؛ فکر بسته شد و متنش در «فکرهای بسته» است.`, ...(activeTab !== 'context' && nodeId ? { duration: 10000, action: { label: 'دیدن بخش', onClick: () => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); } } } : {}) });
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {

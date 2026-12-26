@@ -288,6 +288,9 @@ export interface Note {
   workspaceId: string;
   nodeId: string;
   content: string;
+  /** what she wrote it as (decisions §۱۰۶): true = written as thoughts, the row only keeps their lines; false = a note of hers;
+   *  absent = from before it was recorded, so its text decides (core/noteRecord.ts) */
+  asThought?: boolean;
   createdAt: string;
   updatedAt: string;
 }

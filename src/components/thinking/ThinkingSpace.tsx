@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
-import { THOUGHT_SPACE_KINDS, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
+import { THOUGHT_SPACE_KINDS, closedThoughts, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
@@ -17,6 +17,7 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
+import { ClosedThoughts } from './ClosedThoughts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import type { AssumptionHandlers } from './AssumptionActions';
 import { kindWord } from '../../core/kinds';
@@ -32,6 +33,7 @@ interface Props {
   /** the space: a thought's history is asked for by it (a new space with thoughts and no truth yet has no object to read it from) */
   workspaceId?: string;
   objects: ContextObject[];
+  /** the notes she wrote as notes (core/noteRecord.ts): the row a thought is kept in is not one */
   notes: Note[];
   nodes: TreeNode[];
   relationships?: ContextRelationship[];
@@ -58,6 +60,7 @@ interface Props {
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
+  onReopen: (item: NoteThinkingItem) => Promise<void>;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
@@ -80,6 +83,8 @@ const KINDS: Array<{ id: ThinkingFacet; label: string }> = [
   { id: 'idea', label: 'ایده' }, { id: 'question', label: 'سؤال' }, { id: 'assumption', label: 'فرض' }, { id: 'open_decision', label: 'تصمیم باز' },
   // the raw text the thoughts come from: not a kind of thought, but the same «پیش از تعهد» (§۸۴), so one more value of «چه چیزی؟»
   { id: 'notes', label: 'یادداشت‌ها' },
+  // where a thought goes when it leaves the list: her words stay readable, whatever became of them (§۱۰۶)
+  { id: 'closed', label: 'فکرهای بسته' },
 ];
 
 /**
@@ -89,7 +94,7 @@ const KINDS: Array<{ id: ThinkingFacet; label: string }> = [
 export const ThinkingSpace: React.FC<Props> = (p) => {
   // a count that names kinds opens the list already filtered: the first frame showed everything and the rest faded out after it
   // the four kinds of thought at once are no filter at all (there is nothing else here since §۸۳); «منتظر تو» is Home's
-  const norm = (ks: ThinkingFacet[]): ThinkingFacet[] => { const t: ThinkingFacet[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) && !t.includes('notes') ? [] : t; };
+  const norm = (ks: ThinkingFacet[]): ThinkingFacet[] => { const t: ThinkingFacet[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) && !t.includes('notes') && !t.includes('closed') ? [] : t; };
   const [kinds, setKinds] = useState<ThinkingFacet[]>(() => norm(p.presetKinds?.kinds ?? []));
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
   // «افزودن ← یادداشت» of a section: its new note's field takes the focus once the list is drawn
@@ -114,7 +119,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const [synthesisBusy, setSynthesisBusy] = useState(false);
   // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
   // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
-  const thoughtKinds = kinds.filter((k): k is SpaceKind => k !== 'waiting' && k !== 'notes');
+  const thoughtKinds = kinds.filter((k): k is SpaceKind => k !== 'waiting' && k !== 'notes' && k !== 'closed');
   // «یادداشت‌ها» alone is a filter TO the notes: no thought is shown. With no facet the page is the thoughts, and the notes are one
   // named row above them («N یادداشت»): seen at once, without pushing the thoughts a screen down (audit of PR 219)
   const showThoughts = !kinds.length || thoughtKinds.length > 0;
@@ -127,6 +132,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a note is raw text and carries no label: narrowed to one label, no note is in the view
   const noteGroups = useMemo(() => (label ? [] : notesInScope(p.notes, p.nodes, p.nodeId, p.own)), [label, p.notes, p.nodes, p.nodeId, p.own]);
   const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
+  const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own }), [pool, p.objects, p.nodes, p.nodeId, p.own]);
+  const showClosed = kinds.includes('closed');
   const shownThoughts = showThoughts ? view.thoughts : [];
   const selectedThoughts = shownThoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
@@ -164,10 +171,10 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // opened «فقط همین بخش» and a menu's «فکر کردن» that opened the whole branch must not look the same)
   const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
   const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
-  const empty = shownThoughts.length === 0 && (!showNotes || noteGroups.length === 0);
-  const nothingYet = !p.nodeId && !label && !thoughtTotal(view.counts) && p.notes.length === 0;
-  const count = (k: ThinkingFacet) => (k === 'notes' ? noteCount : view.counts[k]);
-  const shownCount = shownThoughts.length + (showNotes ? noteCount : 0);
+  const empty = shownThoughts.length === 0 && (!showNotes || noteGroups.length === 0) && (!showClosed || closed.length === 0);
+  const nothingYet = !p.nodeId && !label && !thoughtTotal(view.counts) && p.notes.length === 0 && closed.length === 0;
+  const count = (k: ThinkingFacet) => (k === 'notes' ? noteCount : k === 'closed' ? closed.length : view.counts[k]);
+  const shownCount = shownThoughts.length + (showNotes ? noteCount : 0) + (showClosed ? closed.length : 0);
   const allThoughtKinds = kinds.length === THOUGHT_SPACE_KINDS.length && THOUGHT_SPACE_KINDS.every((k) => kinds.includes(k));
   const clearFilters = () => { setKinds([]); setLabel(''); p.onNodeChange(undefined); };
   // a kind with nothing in it is not offered (decisions §۳۰); a chosen one stays even at zero, so she can see where she is
@@ -267,6 +274,13 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                 onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onObserve={p.noteHandlers!.onObserve} onOpenObject={p.onOpenObject} />
             </div>
           ))}
+        </section>
+      )}
+
+      {showClosed && closed.length > 0 && (
+        <section className="flex flex-col gap-stack-sm" aria-label="فکرهای بسته" data-testid="thinking-closed">
+          <h2 className="title-3 text-text-default">فکرهای بسته ({formatNumber(closed.length)})</h2>
+          <ClosedThoughts items={closed} objects={p.objects} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
         </section>
       )}
 
