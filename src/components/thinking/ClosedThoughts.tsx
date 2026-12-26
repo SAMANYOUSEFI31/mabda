@@ -8,7 +8,8 @@ import type { ContextObject } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
 import { stripAbout } from '../../core/thoughtAbout';
-import { Button, Nuqta, thinkingLabel } from '../../ui';
+import { Facts } from '../shared/Facts';
+import { Button, Nuqta } from '../../ui';
 
 interface Props {
   items: NoteThinkingItem[];
@@ -43,7 +44,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               <span className="body whitespace-pre-wrap text-text-default">{stripAbout(it.text) || it.text}</span>
               {options.length > 0 && <span className="body-sm text-text-default">گزینه‌ها: {options.join('، ')}</span>}
-              <span className="body-sm text-text-subtle">{[thinkingLabel(it.kind), how, sectionName(it.nodeId)].filter(Boolean).join('، ')}</span>
+              <Facts first={how} thought={it.kind} sections={[sectionName(it.nodeId)].filter(Boolean)} labels={it.facets} />
             </div>
             <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
               {became

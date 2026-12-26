@@ -10,6 +10,7 @@ import type { Contradiction } from '../../types';
 import React, { useMemo, useState } from 'react';
 import { ContextObject, ContextStatus, ContextType, TreeNode } from '../../types';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
+import { Facts } from '../shared/Facts';
 import {
   Button, Card, CONTEXT_STATUS_OPTIONS, Dialog, formatNumber, CONTEXT_TYPE_OPTIONS, EmptyState, PROVENANCE_LABEL, ReachBadge, SampleBadge, Select, StatusBadge, Table, TextField, TypeBadge,
 } from '../../ui';
@@ -178,10 +179,10 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
             <Card key={obj.id} padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners, reviews)} onClick={() => onSelectObject(obj)} className="flex flex-col gap-stack-xs">
               <div className="flex items-start justify-between gap-inline-sm">
                 <span className="headline text-text-default">{obj.title}</span>
-                <span className="flex items-center gap-inline-xs"><TypeBadge value={obj.type} /><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
+                <span className="flex shrink-0 items-center gap-inline-xs"><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
               </div>
               {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
-              <p className="body-sm text-text-subtle">{obj.sample ? '' : `${DISPLAY_LABEL[displayState(obj, partners, reviews)]}، `}{getNodeLabel(obj.nodeId)}، از «{PROVENANCE_LABEL[obj.provenance]}»</p>
+              <Facts first={!obj.sample && DISPLAY_LABEL[displayState(obj, partners, reviews)]} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${PROVENANCE_LABEL[obj.provenance]}»`]} />
             </Card>
           ))}
         </div>
@@ -194,22 +195,14 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({
             caption="مبنای این فضا"
             rows={rows}
             onRowClick={(row) => onSelectObject(row)}
+            // no «اقدام» column: the row itself is the step (tap, Enter), and its «ویرایش» on every row took the width of the text
             columns={[
-              { key: 'title', label: 'عنوان', render: (r) => <span className="label text-text-default">{r.title}</span> },
-              { key: 'type', label: 'نوع', render: (r) => <span className="flex items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
+              { key: 'title', label: 'عنوان', reads: 'name', render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
+              { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownPlain(r.content)}</span> },
+              { key: 'type', label: 'نوع', render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
               { key: 'status', label: 'وضعیت', render: (r) => <StatusBadge value={!r.sample && reviews?.has(r.id) ? 'Needs Review' : r.status} conflict={!r.sample && partners.has(r.id)} /> },
-              { key: 'nodeId', label: 'شاخه', render: (r) => getNodeLabel(r.nodeId) },
+              { key: 'nodeId', label: 'بخش', render: (r) => getNodeLabel(r.nodeId) },
               { key: 'provenance', label: 'منبع', render: (r) => PROVENANCE_LABEL[r.provenance] },
-              { key: 'content', label: 'محتوا', render: (r) => <span className="line-clamp-1 max-w-overlay-xs text-text-subtle">{markdownPlain(r.content)}</span> },
-              {
-                key: 'actions',
-                label: 'اقدام',
-                render: (r) => (
-                  <Button size="sm" variant="ghost" iconStart="Pencil" onClick={(e) => { e.stopPropagation(); onSelectObject(r); }}>
-                    ویرایش
-                  </Button>
-                ),
-              },
             ]}
           />
         </div>

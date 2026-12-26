@@ -81,7 +81,7 @@ const Body: React.FC<Props & { nodeId: string }> = ({ nodeId, nodes, objects, re
         {mine.length === 0 && <div><Button size="sm" variant="ghost" iconStart="Plus" onClick={() => onAddToNode(nodeId)}>افزودن تصمیم</Button></div>}
         {setAside && (
           <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کنار گذاشتن برای این بخش">
-            <p className="label text-text-default">«{setAside.object.title}» برای «{node?.label}» و زیرشاخه‌هایش کنار می‌رود. جای دیگر همچنان اثر دارد.</p>
+            <p className="label text-text-default">«{setAside.object.title}» برای «{node?.label}» و زیربخش‌هایش کنار می‌رود. جای دیگر همچنان اثر دارد.</p>
             <Select label="با کدام مورد این بخش؟" value={by} onChange={(e) => setBy(e.target.value)} options={mine.filter((m) => !overrideProblem(m, setAside.object, nodes)).map((m) => ({ value: m.id, label: m.title }))} />
             <Textarea label="دلیل (لازم)" value={reason} onChange={(e) => setReason(e.target.value)} rows={2} />
             {error && <Alert intent="danger">{error}</Alert>}

@@ -11,7 +11,7 @@ import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
-import { byTextAge } from '../../core/outputText';
+import { byTextAge, textFits } from '../../core/outputText';
 import { Button, EmptyState, Select, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
@@ -138,7 +138,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onLinkBasis={onLinkBasis}
       />
       {/* reading knowledge out of an output needs the managed AI: with it off the button is not offered (no dead end) */}
-      {managedEnabled && isOpen(del.id) && <div className="flex flex-wrap items-center justify-end">
+      {managedEnabled && (isOpen(del.id) || textFits(del.content)) && <div className="flex flex-wrap items-center justify-end">
         <Button variant="secondary" size="sm" iconStart="ScanText" loading={extractingId === del.id} onClick={() => onExtractKnowledge(del)}>
           پیشنهاد دانش
         </Button>
@@ -167,7 +167,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         <EmptyState
           figure="outputs"
           title="خروجی‌ای نداری"
-          description={emptyDescription ?? 'از مبنایت برای یک ابزار دیگر درخواست بساز و جوابش را این‌جا نگه دار.'}
+          description={emptyDescription ?? 'متنی را که با مبنایت ساخته‌ای این‌جا نگه دار: جواب یک ابزار دیگر یا نوشتهٔ خودت.'}
           action={emptyAction}
         />
       ) : staleLive.length === 0 ? (

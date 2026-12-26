@@ -14,6 +14,7 @@ import { NodePickerField } from '../structure/NodePicker';
 import { TextBody, Badge, Button, Card, Dialog, Select, StatusBadge, TypeBadge, formatNumber, Caution } from '../../ui';
 import { rivalsPhrase } from '../../core/displayState';
 import { reachOf } from '../../core/effectiveContext';
+import { Facts } from '../shared/Facts';
 
 interface Props {
   contradictions: Contradiction[];
@@ -119,7 +120,7 @@ const Pair: React.FC<{ c: Contradiction; nodes: TreeNode[]; onKeep: Props['onKee
         {/* a working assumption is a thought of «فکر», checked against the truth (decisions §۵۸): never shown with a truth's type */}
         <span className="flex items-center gap-inline-xs">{o.assumption ? <Badge intent="neutral" icon={false}>فرض، رویش کار می‌کنی</Badge> : <><TypeBadge value={o.type} /><StatusBadge value={o.status} /></>}</span>
       </div>
-      <span className="body-sm text-text-subtle">{o.assumption ? `در «فکر»، بخش: ${label(o.nodeId)}` : `بخش: ${label(o.nodeId)}، نسخهٔ ${formatNumber(o.version)}`}</span>
+      <Facts sections={[label(o.nodeId)]} labels={o.facets} rest={[o.assumption ? 'در «فکر»' : `نسخهٔ ${formatNumber(o.version)}`]} />
       {!restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
       {/* the two claims sit side by side in a grid that makes them equally tall; the action belongs to the card's foot, so both
           buttons share one line however long either text is (decisions §۴۹). Its own width at every size: the touch height already
@@ -187,7 +188,7 @@ const Group: React.FC<{ g: ContradictionGroup; nodes: TreeNode[]; onKeep: Props[
               <span className="label text-text-default">{o.title}</span>
               <span className="flex items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} /></span>
             </div>
-            <span className="body-sm text-text-subtle">بخش: {label(o.nodeId)}، نسخهٔ {formatNumber(o.version)}</span>
+            <Facts sections={[label(o.nodeId)]} labels={o.facets} rest={[`نسخهٔ ${formatNumber(o.version)}`]} />
             {!restatesTitle(o.title, o.content) && <TextBody text={o.content} />}
             {/* not everyone against everyone: say whom this one disagrees with, since keeping it steps aside only those */}
             {!everyone && <span className="body-sm text-text-subtle">{rivalsPhrase(rivalsOf(g, o.id), o.title)} نمی‌خواند.</span>}

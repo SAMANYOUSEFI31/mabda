@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { Facts } from '../shared/Facts';
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
@@ -19,7 +20,7 @@ import { contextDraftFromBlock } from '../../core/blocks';
 import { copyText } from '../../services/clipboard';
 import { builtFromSentence } from '../../core/assumptions';
 import { kindWord } from '../../core/kinds';
-import { outputExcerpt, textMadeAt } from '../../core/outputText';
+import { outputExcerpt, textFits, textMadeAt } from '../../core/outputText';
 
 interface ContextReplayCardProps {
   deliverable: GeneratedDeliverable;
@@ -89,7 +90,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onRename,
   onRestoreText,
   reasonAbove = false,
-  open = true,
+  open: wantOpen = true,
   onToggle,
   missing = [],
 }) => {
@@ -134,6 +135,10 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const traceId = `trace-${deliverable.id}`;
   const hasChecks = !!deliverable.checks?.length;
   const bodyId = `output-body-${deliverable.id}`;
+  // a text that is already whole in the row has nothing to open: it stands there as it is, and no control promises more (§۱۰۷)
+  const whole = !hasChecks && textFits(deliverable.content);
+  const toggle = whole ? undefined : onToggle;
+  const open = whole || wantOpen;
   const excerpt = open ? '' : outputExcerpt(deliverable.title, deliverable.content);
   const restore = async () => {
     if (!onRestoreText) return;
@@ -146,63 +151,62 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
     <article className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={deliverable.title}>
       {/* one shape for every row (decisions §۱۰۴): the name, its one quiet line of facts, then the opening words over the
           whole width of the row. The facts always sit under the name: beside it they fell to a second line under a long name only */}
-      <div className={cx('flex flex-col gap-stack-xs', !open && 'mb-output-row')}>
-        <div className="flex items-start gap-inline-sm">
-          <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
-          {/* the name opens and closes it; closed, the whole row of words answers the tap (mb-output-row), not the name alone */}
-          <h2 className="headline min-w-space-0 text-text-default">
-            {!onToggle ? deliverable.title : <button type="button" className="mb-output-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={onToggle}>
-              {deliverable.title}<Icon name={open ? 'ChevronUp' : 'ChevronDown'} size="sm" className="mb-output-toggle__chev text-icon-subtle" />
-            </button>}
-          </h2>
-          <p className="caption flex flex-wrap items-center gap-inline-xs text-text-subtle">
-          {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
-          {(sample || ai.managedEnabled) && <span aria-hidden="true" className="-ms-inline-xs">،</span>}
-          <span>{formatJalaliDate(textMadeAt(deliverable))}</span>
-          {place && place.kind !== 'none' && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span data-testid="output-place">{place.kind === 'whole' ? 'کل فضا' : <Names quote={false} first={2} names={place.nodeIds.map((n) => labelOf(nodes, n, n))} />}</span></>}
-          {!!place?.facets.length && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>برچسب: <Names quote={false} names={place.facets} /></span></>}
-          {/* closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است») */}
-          {!open && !hasChecks && usedObjects.length === 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>به موردی وصل نیست</span></>}
-          {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
-          </p>
+      <div className={cx('flex flex-col gap-stack-sm', !open && 'mb-output-row')}>
+        <div className="flex flex-col">
+          <div className="flex items-start gap-inline-sm">
+            <div className="min-w-space-0 flex-1">
+            {/* the name opens and closes it; closed, the whole row of words answers the tap (mb-output-row), not the name alone */}
+            <h2 className="headline min-w-space-0 text-text-default">
+              {!toggle ? deliverable.title : <button type="button" className="mb-output-toggle" aria-expanded={open} aria-controls={open ? bodyId : undefined} onClick={toggle}>
+                {deliverable.title}<Icon name={open ? 'ChevronUp' : 'ChevronDown'} size="sm" className="mb-output-toggle__chev text-icon-subtle" />
+              </button>}
+            </h2>
+            </div>
+            <div className="mb-output-acts flex shrink-0 items-center gap-inline-xs">
+              {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
+              <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
+              <Menu
+                label="بیشتر دربارهٔ این خروجی"
+                align="end"
+                trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
+                items={[
+                  ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
+                  ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
+                  ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
+                  // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
+                  ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
+                  ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
+                  ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
+                  ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
+                  ...(deliverable.previous && onRestoreText ? [{ label: 'متن قبلی', icon: 'History' as const, onSelect: () => setEarlier(true) }] : []),
+                  // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
+                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                  ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
+                  ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
+                ]}
+              />
+            </div>
           </div>
-          <div className="mb-output-acts flex shrink-0 items-center gap-inline-xs">
-            {sample && !stale && canRebuild && <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>ساخت از مبنا</Button>}
-            <Button variant="secondary" size="sm" iconStart={copied ? 'Check' : 'Copy'} onClick={() => void handleCopy()}>{copied ? 'کپی شد' : 'کپی'}</Button>
-            <Menu
-              label="بیشتر دربارهٔ این خروجی"
-              align="end"
-              trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
-              items={[
-                ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
-                ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
-                ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
-                // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
-                ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
-                ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
-                ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
-                ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
-                ...(deliverable.previous && onRestoreText ? [{ label: 'متن قبلی', icon: 'History' as const, onSelect: () => setEarlier(true) }] : []),
-                // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
-                ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
-                ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
-              ]}
-            />
-          </div>
+          {/* under the name and its steps, over the row's whole width: on a phone they left it half a line */}
+          <Facts whole={place?.kind === 'whole'} sections={place?.kind === 'sections' ? place.nodeIds.map((n) => labelOf(nodes, n, n)) : []} labels={place?.facets} rest={[
+            formatJalaliDate(textMadeAt(deliverable)),
+            // who wrote it matters only where Mabda itself writes: with the managed AI off every text here is brought by her (§۱۰۷)
+            ai.managedEnabled && (sample ? 'نمونهٔ دستی' : <ModeBadge value={deliverable.executionMode} />),
+            // closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است»)
+            !open && !hasChecks && usedObjects.length === 0 && 'به موردی وصل نیست',
+            hasChecks && (passedAll ? `${formatNumber(deliverable.checks!.length)} معیار برقرار` : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>),
+          ]} />
         </div>
-        {excerpt && <p className="mb-output-excerpt body-sm max-w-reading text-text-subtle" data-testid="output-excerpt">{excerpt}</p>}
+        {/* «به‌روز نیست»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
+            (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
+        {stale && <div data-testid="output-stale" className={reasonAbove ? 'sr-only' : undefined}><StaleReasons reasons={stale.reasons} hidden={reasonAbove} /></div>}
+        {/* the text in the size and ink it has when it is open, so opening adds the rest of it and changes nothing else. The words
+            «بقیهٔ متن» say there is more; the button is the name (one control), and its area covers them */}
+        {excerpt && <div className="flex flex-col items-start gap-stack-xs">
+          <p className="mb-output-excerpt body max-w-reading text-text-default" data-testid="output-excerpt">{excerpt}</p>
+          <span aria-hidden="true" className="body-sm text-text-default underline underline-offset-2">بقیهٔ متن</span>
+        </div>}
       </div>
-
-      {/* «به‌روز نیست»: the reason and ONE action, as a line of the row. A filled box outweighed the closed row it was about, once per
-          row (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
-      {stale && (
-        <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
-          <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
-          {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
-            : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
-        </div>
-      )}
 
       {deliverable.validationFailed && (
         <Alert intent="warning" title="اعتبارسنج این خروجی را کامل تأیید نکرد">
@@ -212,7 +216,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
       {/* Main content (Markdown; blocks keep per-block actions) */}
       {open && <div id={bodyId} className="flex flex-col gap-stack-md">
-      <div className="mb-output-preview flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg text-text-default">
+      <div className="mb-output-preview flex flex-col gap-stack-md text-text-default">
         {deliverable.blocks && deliverable.blocks.length > 0 ? (
           deliverable.blocks.map((b) => (
             <BlockView key={b.id} block={b} variant="output" onAddToContext={(blk) => onOpenContextObject(contextDraftFromBlock(blk, deliverable.workspaceId))} />
@@ -326,10 +330,16 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 </div>
               </div>
             )}
-            {sample && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی.{ai.managedEnabled ? ' با «ساخت از این مورد» از همین مورد یک خروجی واقعی بساز.' : ''}</p>}
+            {sample && ai.managedEnabled && <p className="body-sm text-text-subtle">این یک نمونهٔ دستی است تا شکل یک خروجی را ببینی. با «ساخت از این مورد» از همین مورد یک خروجی واقعی بساز.</p>}
           </div>
         )}
       </div>
+      </div>}
+      {/* the step a row that is out of date asks for: its last line in every row, open or closed, whether its reason stands in the
+          row or once above several. Between the name and the text it cut one from the other (decisions §۱۰۷) */}
+      {stale && (canRebuild || onRerequest) && <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-again">
+        {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+          : <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest!(deliverable)}>درخواست دوباره</Button>}
       </div>}
       {earlier && deliverable.previous && (
         <Dialog open onClose={() => { if (!earlierBusy) setEarlier(false); }} size="lg" title={`متن قبلی «${deliverable.title}»`}

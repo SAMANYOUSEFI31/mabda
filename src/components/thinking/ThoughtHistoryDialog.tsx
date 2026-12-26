@@ -4,10 +4,11 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { Facts } from '../shared/Facts';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import type { ThoughtHistoryReport } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { Button, Dialog, Spinner, ThinkingBadge, thinkingLabel, formatNumber } from '../../ui';
+import { Button, Dialog, Spinner, thinkingLabel, formatNumber } from '../../ui';
 import { formatJalaliDate } from '../../ui/format';
 import { dataApi } from '../../services/dataApi';
 
@@ -42,11 +43,8 @@ export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, secti
       ) : (
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-            <span className="flex items-center gap-inline-xs">
-              <ThinkingBadge kind={report?.thought.kind ?? item.kind} />
-              <span className="caption text-text-subtle">وضعیت: {report?.thought.status === 'resolved' ? 'بسته' : 'باز'}</span>
-            </span>
             <p className="body text-text-default">{report?.thought.text ?? item.text}</p>
+            <Facts first={(report ? report.thought.status === 'resolved' : item.status === 'resolved') ? 'بسته' : 'باز'} thought={report?.thought.kind ?? item.kind} sections={[sectionName(item.nodeId)].filter(Boolean)} labels={item.facets} />
           </div>
 
           {report?.entries && report.entries.length > 0 && (
@@ -116,7 +114,7 @@ export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, secti
                 {report.derivedThoughts.map((dt) => (
                   <li key={dt.id} className="flex items-center justify-between gap-inline-xs rounded-control-sm border border-border-subtle bg-surface-page p-inset-sm">
                     <span className="body-sm text-text-default">{dt.text}</span>
-                    {dt.kind && <ThinkingBadge kind={dt.kind} />}
+                    {dt.kind && <Facts thought={dt.kind} className="shrink-0" />}
                   </li>
                 ))}
               </ul>
