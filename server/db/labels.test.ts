@@ -21,7 +21,7 @@ test('migration 40 adds the column and touches no thought', () => {
   const repo = new Repo(db); repo.saveWorkspace(U, ws('w1'));
   const s = { userId: U, workspaceId: 'w1' };
   const t = repo.insertThought(s, { nodeId: repo.listNodes(s)[0].id, kind: 'idea', text: 'پیش از برچسب' });
-  assert.deepEqual(migrate(db), [40]);
+  assert.deepEqual(migrate(db, 40), [40]);
   assert.deepEqual(repo.getThought(s, t.id), t);
 });
 

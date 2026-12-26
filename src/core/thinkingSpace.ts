@@ -151,8 +151,14 @@ export function openThoughtCount(input: { objects: ContextObject[]; notes: Pick<
   return v.waiting.filter((w) => w.object.nodeId === nodeId).length + v.due.filter((t) => t.nodeId === nodeId).length + v.thoughts.filter((t) => t.nodeId === nodeId).length;
 }
 
-/** what «فکر» can be filtered to: the kinds of thought, and the notes (raw text the thoughts come from; decisions §۸۴) */
-export type ThinkingFacet = SpaceKind | 'notes';
+/** what «فکر» can be filtered to: the kinds of thought, the notes (raw text she keeps; decisions §۸۴) and the closed thoughts (§۱۰۶) */
+export type ThinkingFacet = SpaceKind | 'notes' | 'closed';
+
+/** the thoughts that are closed (went to «مبنا», became a section, set aside, reviewed as wrong), newest first, in the same scope as the open ones */
+export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 'nodes'>, filter: Pick<SpaceFilter, 'nodeId' | 'own'> = {}): NoteThinkingItem[] {
+  const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(input.nodes, filter.nodeId)) : null;
+  return (input.thoughts ?? []).filter((t) => t.status === 'resolved' && (!ids || thoughtInScope(t, ids, input.objects, input.nodes))).reverse();
+}
 
 /**
  * The notes «فکر» shows (§۸۴: notes moved from the truth tab to «فکر», view only): with a section, that section (and its

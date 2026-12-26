@@ -13,6 +13,8 @@ import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 
 export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
   const { repo, router, scopeOf, body, metaOf, wrap } = ctx;
+  /** the note row a thought is kept in, as it is after the change (its section may have followed the thought) */
+  const recordOf = (s: ReturnType<typeof scopeOf>, t: { sourceNoteId?: string }) => { const note = t.sourceNoteId ? repo.getNote(s, t.sourceNoteId) : undefined; return note ? { note } : {}; };
   router.post('/workspaces/:wid/notes', wrap((req, res) => {
     const s = scopeOf(req);
     const note = repo.createNote(s, String(body(req).nodeId), String(body(req).content ?? ''));
@@ -29,7 +31,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (typeof b.expectedUpdatedAt === 'string') { const cur = repo.getThought(s, req.params.id); if (cur && cur.updatedAt !== b.expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
     const opts = { ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}), ...(Array.isArray(b.facets) ? { facets: b.facets } : {}) };
     const r = repo.reviseThought(s, req.params.id, String(b.text ?? ''), opts);
-    res.json(r);
+    res.json({ ...r, ...recordOf(s, r.thought) });
   }));
   router.post('/workspaces/:wid/thoughts/:id/reclassify', wrap((req, res) => {
     const b = body(req);
