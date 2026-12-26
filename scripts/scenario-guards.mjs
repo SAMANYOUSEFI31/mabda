@@ -1415,6 +1415,10 @@ try {
         assert.equal(await page.locator('.mb-output-preview').count(), 0, 'with several outputs none stands open');
         const card = page.getByRole('article', { name: 'متن نگهبان' });
         await card.getByText('به موردی وصل نیست').waitFor();
+        // the row opens by its words; its own buttons stay its buttons
+        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'تغییر نام' }).waitFor(); await page.keyboard.press('Escape');
+        await page.getByRole('menuitem', { name: 'تغییر نام' }).waitFor({ state: 'detached' });
+        assert.equal(await card.locator('.mb-output-preview').count(), 0, 'its menu does not open the text');
         await card.scrollIntoViewIfNeeded();
         const at = await card.getByTestId('output-excerpt').boundingBox();
         await page.mouse.click(at.x + at.width - 8, at.y + at.height / 2); // the words, not only the name

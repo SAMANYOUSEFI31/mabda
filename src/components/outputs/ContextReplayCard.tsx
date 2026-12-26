@@ -58,7 +58,7 @@ export function StaleReasons({ reasons, hidden = false }: { reasons: StaleAsset[
   if (hidden) return <div className="sr-only">این خروجی به‌روز نیست: {text}</div>;
   return (
     <div className="flex min-w-space-0 items-start gap-inline-xs body-sm text-text-default">
-      <Icon name="TriangleAlert" size="sm" className="mt-stack-xs shrink-0 text-icon-warning" />
+      <span className="mb-lead"><Icon name="TriangleAlert" size="sm" className="text-icon-warning" /></span>
       <div className="min-w-space-0"><span className="sr-only">به‌روز نیست: </span>{text}</div>
     </div>
   );
@@ -135,7 +135,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   return (
     // on the paper, not in a box: a hairline under each one, like the rows of «ساختار»
     <article className="flex flex-col gap-stack-md border-b border-border-subtle pb-inset-lg" aria-label={deliverable.title}>
-      {/* one shape for every row (coordinator's audit of #250): the name, its one quiet line of facts, then the opening words over the
+      {/* one shape for every row (decisions §۱۰۴): the name, its one quiet line of facts, then the opening words over the
           whole width of the row. The facts always sit under the name: beside it they fell to a second line under a long name only */}
       <div className={cx('flex flex-col gap-stack-xs', !open && 'mb-output-row')}>
         <div className="flex items-start gap-inline-sm">
@@ -183,7 +183,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       </div>
 
       {/* «به‌روز نیست»: the reason and ONE action, as a line of the row. A filled box outweighed the closed row it was about, once per
-          row (coordinator's audit of #250). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
+          row (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
       {stale && (
         <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
           <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
