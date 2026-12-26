@@ -44,7 +44,7 @@ export function useStarters(p: AppCoreScope) {
   const handleCreateObjects = async (drafts: ContextDraft[]): Promise<ContextObject[]> => {
     const out: ContextObject[] = [];
     for (const dr of drafts) {
-      const r = await dataApi.createObject(wid, { type: dr.type, status: dr.status, provenance: dr.provenance, title: dr.title, content: dr.content, nodeId: resolveNodeId(nodes, dr.nodeId) });
+      const r = await dataApi.createObject(wid, { type: dr.type, status: dr.status, provenance: dr.provenance, title: dr.title, content: dr.content, nodeId: resolveNodeId(nodes, dr.nodeId), ...(dr.slotKey ? { slotKey: dr.slotKey } : {}) });
       out.push(r.object);
     }
     patch((d) => ({ ...d, objects: [...out.slice().reverse(), ...d.objects] }));

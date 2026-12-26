@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * «افزودن» says only what it read (the precision rule, 2026-11-30) — on a REAL server + temp SQLite, 1280 and 390, light and dark:
- *   • words never set the kind (2026-12-01): «تخفیف … مجاز نیست» stays «واقعیت» and ASKS («"مجاز نیست"؛ قاعده است؟»), one
+ *   • words never set the kind (2026-12-01): «تخفیف … مجاز نیست» stays «واقعیت» and ASKS («"مجاز نیست"؛ خط قرمز است؟»), one
  *     tap sets it; «دفتر حضوری نداریم» says nothing; «هرگز … نمی‌دهیم» is asked the same way;
  *   • «ثبت پشت‌سرهم» in «حقیقت»: saved, the box is empty again and the footer counts; several thoughts have a row each with a
  *     place chip under one «کجا بروند؟»; «فایل» takes several files at once;
@@ -72,7 +72,7 @@ try {
     await box.fill('تخفیف بالای ۲۰ درصد مجاز نیست.');
     await dlg.getByTestId('kind-ask').waitFor();
     assert.equal(await kind('واقعیت').getAttribute('aria-checked'), 'true', 'asked, not set');
-    assert.match(await dlg.getByTestId('kind-ask').innerText(), /«مجاز نیست»؛ قاعده است؟/);
+    assert.match(await dlg.getByTestId('kind-ask').innerText(), /«مجاز نیست»؛ خط قرمز است؟/);
     assert.equal(await dlg.getByText('مطمئن نیستی؟', { exact: false }).count(), 0, 'with the switch on top, «فکر» is one tap away');
     assert.equal(await dlg.getByRole('button', { name: /کجا برود؟/ }).count(), 1, 'the same place field as «فکر»');
     await shot('2-truth-sure');

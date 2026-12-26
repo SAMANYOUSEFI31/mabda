@@ -3,7 +3,8 @@
  *   ۱) an EXPLICIT mark the AI was asked to write («Ref: id@vN» = this updates that knowledge; «Section: مسیر» = put it there).
  *      We sent those ids ourselves, so a match is exact; an older version number or an unknown id is said out loud.
  *   ۲) SIMILARITY by rules (title and text words, the same tokens the contradiction engine uses), only among the knowledge the answer's
- *      pack was built from (or everything, when there is no pack): «به‌روزرسانی X» / «تکراری X»; the section comes from the similar ones.
+ *      pack was built from (or everything, when there is no pack): «به‌روزرسانی X» / «تکراری X»; a section is only offered, when the
+ *      text names it or names an item that lives there.
  *   ۳) otherwise «تازه», with no section guess.
  * An AI is never the basis of a mapping. Every mapping carries a short reason the person reads, and she can change it. Pure.
  */
@@ -14,11 +15,11 @@ import type { ParsedBlock } from './answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
 import { stripAbout } from './thoughtAbout';
-import { claimTokens, jaccard, normalizeFa, titleTokens } from './contextEngine';
+import { jaccard, normalizeFa, titleTokens } from './contextEngine';
 import { sameStatement } from './quickCapture';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
-import { joinNames } from './said';
+import { nameLength, namedText } from './namedIn';
 
 export type MapAction = 'new' | 'update' | 'duplicate' | 'ignore';
 export interface BlockMapping {
@@ -27,18 +28,19 @@ export interface BlockMapping {
   /** the existing knowledge an update / duplicate is about */
   targetId?: string;
   /** the section a NEW item goes to ('' = none): set only from explicit evidence (the answer's «Section:», the thought it continues,
-   *  a heading named like a section). Shared words never fill it: they only offer `hintNodeId` (algorithm gates 3–5, 2026-12-02) */
+   *  a heading named like a section). A name in the text never fills it: it only offers `hintNodeId` (algorithm gates 3–5, 2026-12-02) */
   nodeId: string;
-  /** a section the WORDS point at (shared claim words with its knowledge, its name in the text): offered as one tap, never picked */
+  /** a section the text NAMES (its own name, or an item of it by its whole title): offered as one tap, never picked */
   hintNodeId?: string;
   basis: 'explicit' | 'similar' | 'none';
   /** a short sentence for the person, in her language */
   reason: string;
   /** the AI named an older version than the current one */
   staleRef?: boolean;
-  /** the look-alike (`targetId`) of a NEW item, by its evidence (gate 4): the title words the two share, or how many of the text's
-   *  words it has too. Said once, on its own line; never a bare «شبیه» */
-  alike?: { words: string[] } | { shared: number; of: number };
+  /** the look-alike (`targetId`) of a NEW item, by its evidence (gate 4): the title words the two share, or that nearly all the
+   *  words are the same (no count: the matcher drops «از»، «به»، «است»، so a number would not be the one she counts). Said once, on its
+   *  own line; never a bare «شبیه» */
+  alike?: { words: string[] } | { text: true };
   /** the item's text without the «Ref:» / «Section:» lines */
   body: string;
   /** the answer named a section that is not in the tree: a NEW section to make for it (her choice), under the named parent if that one exists */
@@ -53,7 +55,7 @@ export interface BlockMapping {
   closesThought?: boolean;
   /** thought only: the thoughts a NEW one continues (her request was made from them): kept as its sources, they stay as they are */
   parentIds?: string[];
-  /** a second section that fits about as well as `hintNodeId`: offered next to it, never picked for her */
+  /** a second section the text names just as fully as `hintNodeId`: offered next to it, never picked for her */
   altNodeId?: string;
   /** decision only: the options the answer says were looked at and set aside («Rejected: گزینه — دلیل»), kept in the decision's record */
   rejected?: Array<{ title: string; reason: string }>;
@@ -163,58 +165,41 @@ export function sectionFromHeadings(block: Pick<ParsedBlock, 'path' | 'title' | 
   return {};
 }
 
-/** the share of a section's own words (its name and path, and its description) that the text uses: a NEW space has no knowledge
- *  to compare with yet, but its sections have names and descriptions */
-function profileVotes(words: Set<string>, nodes: TreeNode[]): Map<string, number> {
-  const votes = new Map<string, number>();
-  if (!words.size) return votes;
-  // glue never counts («ها» of «خاستگاه‌ها» met the «ها» of «مشتری‌ها»: a section offered for a text that never named it, 2026-12-02)
-  const meaning = (t: Set<string>) => new Set([...t].filter((x) => !GLUE.has(x)));
-  const cover = (t0: Set<string>) => { const t = meaning(t0); if (!t.size) return 0; let k = 0; for (const x of t) if (words.has(x)) k++; return k / t.size; };
-  for (const n of nodes) {
-    // the section's WHOLE name is in the text, or it is no evidence: one word of «کارگاه برشته‌کاری» in «یک کارگاه آموزش …» is another
-    // workshop (the same-words rule of headings and of shared claim words)
-    const name = cover(titleTokens(n.label)) === 1 ? 1 : 0;
-    const path = cover(titleTokens(pathTo(nodes, n.id).map((c) => c.label).join(' ')));
-    const desc = cover(titleTokens(n.description ?? ''));
-    const sc = name * 1 + path * 0.3 + desc * 0.6;
-    // a name that is not in the text at all is not evidence, whatever the description shares
-    if (name > 0 && sc >= 0.6) votes.set(n.id, sc);
+/**
+ * The section a text points at, by NAME only (`namedIn.ts`), one rule for thoughts and knowledge. What a name proves depends on what
+ * it is made of, never on a list of common words (§۱۱۲):
+ *   - a name of two words or more, the section's own or the whole title of an item that lives there, is hardly ever said by chance;
+ *   - ONE word («کار»، «زندگی») is an ordinary word of the language. It counts only when the text points at it («بخش کار»، «کار: …»),
+ *     or when a second, different name of the same section stands in the text too («سلامت» and its item «باشگاه»; the two halves of
+ *     «ارسال و پرداخت», in any order: a list of names commutes, as in `sectionFromHeadings`).
+ * The strongest wins; a second section is offered only when it is just as strong; three or more point nowhere. It is a hint, never a
+ * choice: the field stays empty and the section is offered (a chip) with the name that points at it.
+ */
+function hintByName(text: string, ctx: MapContext): (Pick<BlockMapping, 'nodeId' | 'hintNodeId' | 'altNodeId' | 'basis'> & { say: string }) | null {
+  const said = namedText(text);
+  const long = (name: string) => nameLength(name) > 1 && titleTokens(name).size > 1;
+  const found = new Map<string, { size: number; say: string }>();
+  const ones = new Map<string, string[]>();
+  const see = (nodeId: string, name: string, say: string, enough: boolean) => {
+    if (!enough) { const l = ones.get(nodeId) ?? []; if (!l.some((x) => sameStatement(x, name))) ones.set(nodeId, [...l, name]); return; }
+    const size = nameLength(name);
+    if (size > (found.get(nodeId)?.size ?? 0)) found.set(nodeId, { size, say });
+  };
+  for (const n of ctx.nodes) {
+    if (said.has(n.label)) see(n.id, n.label, `نام بخش «${n.label}» در متن آمده`, long(n.label) || said.pointsAt(n.label));
+    else for (const half of n.label.split(/\s+و\s+/)) if (half !== n.label && said.has(half)) see(n.id, half, '', false);
   }
-  return votes;
-}
-
-/** the best section from the votes, and a close second (within 15%) to offer beside it */
-/** the words this text shares with the knowledge of a section, said as the evidence of «it may go there» (at most three, the longest
- *  first). Shared WORDS is all a likeness by rules knows; «it is about the same thing» would be a claim about meaning (2026-12-01) */
-const GLUE = new Set(['ها', 'های', 'هایی', 'است', 'می', 'هم', 'شد', 'شده', 'بود', 'باشد', 'کنیم', 'کند', 'شود']);
-function sharedWords(words: Set<string>, objects: ContextObject[], nodeId: string): string {
-  const there = new Set<string>();
-  for (const o of objects) if (o.nodeId === nodeId) for (const t of titleTokens(`${o.title} ${o.content}`)) there.add(t);
-  const hit = [...words].filter((w) => there.has(w) && !GLUE.has(w)).sort((a, b) => b.length - a.length || a.localeCompare(b)).slice(0, 3);
-  return joinNames(hit);
-}
-
-function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
-  const r = [...votes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  if (!r.length) return {};
-  return { top: r[0][0], ...(r[1] && r[1][1] >= r[0][1] * 0.85 ? { alt: r[1][0] } : {}) };
-}
-
-/** ONE rule for «this text is near that knowledge», for thoughts and knowledge alike: two shared claim words (amounts and glue out).
- *  One shared word («شیر» in «شیر کم‌چرب بخرم» and «قیمت شیر») is not the same subject (the rule of sharedTopic, mentions.ts) */
-function sharesTwo(claim: Set<string>, o: ContextObject): boolean {
-  let k = 0;
-  for (const w of claimTokens(`${o.title}\n${o.content}`)) if (claim.has(w) && !GLUE.has(w) && ++k >= 2) return true;
-  return false;
-}
-
-/** words are a hint, never a choice: the field stays empty and the section is offered (a chip) with the words that point at it */
-function hinted(nodes: TreeNode[], top: string, alt: string | undefined, byKnowledge: boolean, words: Set<string>, pool: ContextObject[]): Pick<BlockMapping, 'nodeId' | 'hintNodeId' | 'altNodeId' | 'basis'> & { say: string } {
-  const label = labelOf(nodes, top, '');
-  const shared = byKnowledge ? sharedWords(words, pool, top) : '';
-  const why = shared ? `${shared} در دانش «${label}» هم هست` : `نام «${label}» در متن آمده`;
-  return { nodeId: '', hintNodeId: top, ...(alt ? { altNodeId: alt } : {}), basis: 'similar', say: `بخش را خودت انتخاب کن؛ ${why}${alt ? `، «${labelOf(nodes, alt, '')}» هم به همان اندازه` : ''}.` };
+  for (const o of ctx.objects) {
+    if (!o.nodeId || !live(o) || !said.has(o.title)) continue;
+    const label = labelOf(ctx.nodes, o.nodeId, '');
+    if (label) see(o.nodeId, o.title, `«${o.title}» در متن آمده و جایش بخش «${label}» است`, long(o.title));
+  }
+  for (const [id, l] of ones) if (l.length > 1 && !found.has(id)) found.set(id, { size: 2, say: `«${l[0]}» و «${l[1]}» در متن آمده‌اند و هر دو نشانهٔ بخش «${labelOf(ctx.nodes, id, '')}»‌اند` });
+  const top = Math.max(0, ...[...found.values()].map((f) => f.size));
+  const best = [...found].filter(([, f]) => f.size === top);
+  if (!best.length || best.length > 2) return null;
+  const [[id, first], second] = best;
+  return { nodeId: '', hintNodeId: id, ...(second ? { altNodeId: second[0] } : {}), basis: 'similar', say: `بخش را خودت انتخاب کن؛ ${first.say}${second ? `، و ${second[1].say}` : ''}.` };
 }
 
 const DUP_CONTENT = 0.85;
@@ -235,7 +220,6 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     if (!isThoughtKind(block.kind) && block.kind !== 'paragraph') return { ...base, action: 'ignore', nodeId: '', basis: 'none', reason: 'این دانش نیست؛ با دکمه‌های خودش ذخیره می‌شود.' };
     const action: MapAction = block.kind === 'paragraph' ? 'ignore' : 'new';
     // the same thought is already open: never written twice (she can still pick «فکر تازه»)
-    const words = titleTokens(`${block.title} ${body}`);
     const same = block.kind === 'paragraph' ? undefined : open
       // the SAME thought only: the same text, or the same words in another order. A likeness («۲۰۰ هزار / ۳۰۰ هزار», «پایه / ویژه»)
       // was marked «تکراری» by default and silently not written (heuristicFixtures.ts; precision rule, 2026-11-30)
@@ -255,13 +239,8 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
     const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
     if (heads.fresh) return { ...base, ...from, action, nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.${fromNote}` };
     if (heads.node) return { ...base, ...from, action, nodeId: heads.node.id, basis: 'explicit', reason: `تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.${fromNote}` };
-    const pool = ctx.objects.filter((o) => live(o) && o.content.trim());
-    const votes = profileVotes(words, ctx.nodes);
-    const byKnowledge = new Set<string>();
-    const claim = claimTokens(`${block.title}\n${body}`);
-    for (const o of pool) { if (!sharesTwo(claim, o)) continue; const sc = jaccard(words, titleTokens(`${o.title} ${o.content}`)); votes.set(o.nodeId, (votes.get(o.nodeId) ?? 0) + sc); byKnowledge.add(o.nodeId); }
-    const { top, alt } = bestOf(votes);
-    if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), words, pool); return { ...base, ...from, action, ...at, reason: `${say}${fromNote}` }; }
+    const hint = hintByName(`${block.title}\n${body}`, ctx);
+    if (hint) { const { say, ...at } = hint; return { ...base, ...from, action, ...at, reason: `${say}${fromNote}` }; }
     return { ...base, ...from, action, nodeId: '', basis: 'none', reason: `بخشی برایش پیدا نشد؛ خودت انتخاب کن.${fromNote}` };
   }
   const known = withThought(mapKnowledge(block, ctx, meta, body, base, refThought), block, ctx, open, refThought);
@@ -272,7 +251,7 @@ export function mapBlock(block: ParsedBlock, ctx: MapContext): BlockMapping {
 
 /**
  * Knowledge that answers one of her open thoughts: the answer named it (Ref: the thought's id) → the suggestion closes it, on by
- * default; else the closest of the request's own thoughts it could close → offered, off by default (never another thought of the space).
+ * default; else the closest of the request's own thoughts it shares words with → offered, off by default (never another thought of the space).
  * Only thoughts that may become this kind of knowledge (promotionTypesForThought). An assumption never: it reaches truth only by
  * her own «درست بود» (decisions §۵۸), so an answer that names one is set aside with that sentence.
  */
@@ -291,9 +270,10 @@ function withThought(m: BlockMapping, block: ParsedBlock, ctx: MapContext, open:
   const pick = (list: typeof open, min: number) => list.filter(fits).map((t) => ({ t, sc: jaccard(words, titleTokens(t.text)) }))
     .filter((x) => x.sc >= min).sort((a, b) => b.sc - a.sc || a.t.id.localeCompare(b.t.id))[0]?.t;
   const fromList = open.filter((t) => fromIds.has(t.id));
-  // only the request's own thoughts (she sent THOSE to the other tool): the closest one, or the only one that fits. Any other open
+  // only the request's own thoughts (she sent THOSE to the other tool): the closest one. «The only thought that fits» is no evidence: it
+  // offered to close «شاید بسته‌بندی کوچک بزنیم» with every fact of the answer («برداشت از نیمهٔ آبان شروع می‌شود»; §۱۱۲). Any other open
   // thought of the space is never offered on shared words (a 30% overlap brought up unrelated thoughts; she has «Ref:» and «فکر»)
-  const near = pick(fromList, 0.15) ?? (fromList.filter(fits).length === 1 ? fromList.find(fits) : undefined);
+  const near = pick(fromList, 0.15);
   return near ? { ...m, thoughtId: near.id, closesThought: false } : m;
 }
 
@@ -338,7 +318,7 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const pre0 = unknownRef ? `${unknownRef} ` : '';
   // the same TEXT under another title is another item («ساعت کاری دفتر تهران / شیراز: از ۹ تا ۵»): the title counts too, unless
   // the item's title is only the start of its own text (an item without a heading of its own)
-  const titleFromBody = !block.title.trim() || norm(body).startsWith(norm(block.title));
+  const titleFromBody = !block.title.trim() || norm(body).startsWith(norm(block.title.replace(/…$/, '')));
   const sameItem = (o: ContextObject) => norm(`${o.title}\n${o.content}`) === norm(`${block.title}\n${body}`)
     || ((norm(o.content) === norm(body) || sameStatement(body, o.content)) && (titleFromBody || sameStatement(block.title, o.title)));
   // the same item is a fact about the text, so it is looked for in everything she has, not only in the pack; and when nothing is
@@ -358,8 +338,8 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   }
   const lookAlike = best && (best.c >= DUP_CONTENT || best.t >= SIMILAR_TITLE) ? best.o : undefined;
   // a likeness is said by its evidence, never as «شبیه» alone (gate 4: checkable at a glance): the shared title words (drawn inside
-  // the other title), or how many of the text's words the other one has too; once, on its own line, not in `reason` (1405/09/13)
-  const like = lookAlike ? { targetId: lookAlike.id, alike: likeEvidence(best!, tt, ct) } : {};
+  // the other title), or that the two texts have nearly the same words; once, on its own line, not in `reason` (1405/09/13)
+  const like = lookAlike ? { targetId: lookAlike.id, alike: likeEvidence(best!, tt) } : {};
 
   // ۳) new — the section: the one she named, else where the most similar knowledge lives, else none
   const pre = unknownRef ? `${unknownRef} ` : '';
@@ -369,23 +349,15 @@ function mapKnowledge(block: ParsedBlock, ctx: MapContext, meta: ReturnType<type
   const heads = sectionFromHeadings(block, ctx.nodes, ctx.pathCounts);
   if (heads.fresh) return { ...base, ...like, action: 'new', nodeId: '', basis: 'explicit', newSection: { label: heads.fresh.label, parentId: heads.fresh.parentId }, reason: `${pre}تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node!.label}» است و «${heads.fresh.heading}» زیرش هنوز بخش نیست؛ می‌شود آن را ساخت.` };
   if (heads.node) return { ...base, ...like, action: 'new', nodeId: heads.node.id, basis: 'explicit', reason: `${pre}تیتر «${heads.heading}» در پاسخ همان بخش «${heads.node.label}» است.` };
-  const blockWords = titleTokens(`${block.title} ${body}`);
-  const votes = profileVotes(blockWords, ctx.nodes);
-  const byKnowledge = new Set<string>();
-  // a piece of knowledge is evidence for its section only when it shares two claim words with the text (amounts and prepositions out):
-  // one shared word («شیر» in «شیر کم‌چرب بخرم» and «قیمت شیر») is not the same subject (the rule of sharedTopic, mentions.ts)
-  const claim = claimTokens(`${block.title}\n${body}`);
-  for (const x of scored.slice(0, 3)) { if (!sharesTwo(claim, x.o)) continue; votes.set(x.o.nodeId, (votes.get(x.o.nodeId) ?? 0) + x.score); byKnowledge.add(x.o.nodeId); }
-  const { top, alt } = bestOf(votes);
-  if (top) { const { say, ...at } = hinted(ctx.nodes, top, alt, byKnowledge.has(top), blockWords, pool); return { ...base, ...like, action: 'new', ...at, reason: `${pre}${say}${placeNote}` }; }
+  const hint = hintByName(`${block.title}\n${body}`, ctx);
+  if (hint) { const { say, ...at } = hint; return { ...base, ...like, action: 'new', ...at, reason: `${pre}${say}${placeNote}` }; }
   return { ...base, ...like, action: 'new', nodeId: '', basis: 'none', reason: `${pre}بخشی برایش پیدا نشد؛ خودت انتخاب کن.${placeNote}` };
 }
 
-/** what the look-alike shares, so she can check it: the same title words, or n of the text's m words */
-function likeEvidence(best: { o: ContextObject; t: number; c: number }, tt: Set<string>, ct: Set<string>): NonNullable<BlockMapping['alike']> {
+/** what the look-alike shares, so she can check it: the same title words, or nearly the whole text */
+function likeEvidence(best: { o: ContextObject; t: number }, tt: Set<string>): NonNullable<BlockMapping['alike']> {
   if (best.t >= SIMILAR_TITLE) { const other = titleTokens(best.o.title); return { words: [...tt].filter((w) => other.has(w)) }; }
-  const other = titleTokens(best.o.content);
-  return { shared: [...ct].filter((w) => other.has(w)).length, of: ct.size };
+  return { text: true };
 }
 
 /** a title cut into its words, each marked when it is one of `words` (the look-alike's shared title words, drawn in place) */

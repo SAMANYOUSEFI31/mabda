@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextChange, ContextObject, ContextRelationship, Contradiction, GeneratedDeliverable, Note, ThoughtKind, TreeNode } from '../../types';
 import { draftRenames } from '../../core/knowledgeGuess';
-import { STRUCTURE_REASON, proposalSteps } from '../../core/decisionOrder';
+import { proposalSteps, structureReason } from '../../core/decisionOrder';
 import { waitingBehind } from '../../core/decisionGraph';
 import type { ReviewNeed, WaitingDecisions as DecisionOrder } from '../../core/decisionGraph';
 import { staleTogether } from '../../core/impactEngine';
@@ -105,7 +105,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const reviews = view.waiting.filter((w) => w.type === 'review').map((w) => w.object);
   const drafts = view.waiting.filter((w) => w.type === 'draft').map((w) => w.object);
   /** one line under an item whose sub-sections have waiting items too: a hint about the ORDER, never a lock */
-  const reasonOf = (id: string) => (view.structure[id] ? `${STRUCTURE_REASON} (${formatNumber(view.structure[id])} مورد در زیربخش‌ها هم منتظر است)` : undefined);
+  const reasonOf = (id: string) => (view.structure[id] ? structureReason(formatNumber(view.structure[id])) : undefined);
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
   const orderedProposals = proposalSteps(proposalsHere.map((o) => o.id), p.order ?? { stages: [] }, formatNumber);
   const titleOf = (id: string) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id;

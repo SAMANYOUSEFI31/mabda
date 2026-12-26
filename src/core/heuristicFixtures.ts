@@ -50,7 +50,7 @@ export const TRUTH_KINDS: Array<[string, ContextType]> = [
   ['تحت هیچ شرایطی پول را نقد نمی‌گیریم.', 'Constraint'],
   ['به هیچ وجه بدون قرارداد کار شروع نمی‌شود.', 'Constraint'],
   ['تصمیم گرفتیم هرگز تبلیغات سیاسی قبول نکنیم.', 'Decision'], // a decision never to: «تصمیم» is right; «خط قرمز» is one tap,
-  // a habit said as a rule: ASKED about («قاعده است؟»), never set
+  // a habit said as a rule: ASKED about («خط قرمز است؟»), never set
   ['هرگز تخفیف بیش از ۲۰٪ نمی‌دهیم.', 'Constraint'],
   ['ما هیچ‌وقت اطلاعات مشتری را نمی‌فروشیم.', 'Constraint'],
   ['هرگز شب‌ها با مشتری تماس نمی‌گیریم.', 'Constraint'],
@@ -64,7 +64,7 @@ export const TRUTH_KINDS: Array<[string, ContextType]> = [
   ['هرگز نمی‌خواهیم شعبه بزنیم.', 'Fact'],
 ];
 
-/** truths whose words are a rule only MOST of the time: they may be asked about («قاعده است؟»), never set */
+/** truths whose words are a rule only MOST of the time: they may be asked about («خط قرمز است؟»), never set */
 export const ASK_ONLY: string[] = ['هیچ‌وقت دیر نمی‌رسیم.', 'نباید فراموش کنم قبض را بدهم.'];
 
 /** two thoughts (or a thought and a truth) and whether the second really is a duplicate of the first */
