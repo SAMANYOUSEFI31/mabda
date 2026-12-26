@@ -15,6 +15,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, Markdown, Switch, Textarea, for
 import { useAiStatus } from '../../services/aiStatus';
 import { logUi } from '../../services/activity';
 import { reveal } from '../../ui/keyboard';
+import { joinNames } from '../../core/said';
 
 interface Props {
   workspaceId: string;
@@ -140,7 +141,7 @@ export const DocumentImportDialog: React.FC<Props> = ({ workspaceId, onClose, on
               <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-sunken p-inset-md">
                 <Switch checked={withSections} onChange={(e) => setWithSections(e.target.checked)} label="بخش کردن تیترها" />
                 <p className="body-sm text-text-subtle">
-                  {withSections ? `بخش‌های تازه (یا هم‌نام موجود) زیر بخش پیش‌فرض: ${sectionNames.join('، ')}` : <>تیترها فقط پیشنهادند: <Names names={sectionNames} quote={false} first={6} />. تا نخواهی بخشی ساخته نمی‌شود.</>}
+                  {withSections ? `بخش‌های تازه (یا هم‌نام موجود) زیر بخش پیش‌فرض: ${joinNames(sectionNames)}` : <>تیترها فقط پیشنهادند: <Names names={sectionNames} first={6} />. تا نخواهی بخشی ساخته نمی‌شود.</>}
                 </p>
               </div>
             )}

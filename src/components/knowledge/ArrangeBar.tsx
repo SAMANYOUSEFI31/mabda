@@ -12,6 +12,7 @@ import { Button, Card, Dialog, IconButton, PHONE, formatNumber, useMedia } from 
 import { NodePicker } from '../structure/NodePicker';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { itemsMoveEffect } from '../../core/scopeMove';
+import { joinNames } from '../../core/said';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 
 export type Arrange = (items: ArrangeItem[], done: string) => Promise<boolean>;
@@ -93,7 +94,7 @@ const LabelDialog: React.FC<{ items: ContextObject[]; knownLabels: string[]; onC
       <div className="flex flex-col gap-stack-md">
         <LabelField value={field} alone />
         {/* what the field cannot show: a label only some of them have. It is left as it is, and said, so nobody thinks it is gone */}
-        {some.length > 0 && <p className="body-sm text-text-subtle">روی بعضی هست و می‌ماند: {some.map((l) => `«${l}»`).join('، ')}</p>}
+        {some.length > 0 && <p className="body-sm text-text-subtle">روی بعضی هست و می‌ماند: {joinNames(some)}</p>}
         {full > 0 && <p className="body-sm text-text-subtle" role="status">{formatNumber(full)} مورد جای برچسب تازه ندارد؛ اول یکی از برچسب‌هایش را بردار.</p>}
       </div>
     </Dialog>

@@ -8,6 +8,7 @@ import type { ContextObject, ContextRelationship } from '../../types';
 import { titleAfter } from '../../core/knowledgeGuess';
 import { planDecisions, unitBonds, unitOf } from '../../core/decisionGraph';
 import { Alert, Button, Card, Dialog, StatusBadge, TextField, Textarea, TypeBadge, knowledgeState } from '../../ui';
+import { joinNames } from '../../core/said';
 
 export interface TogetherEdit { id: string; title: string; content: string }
 
@@ -96,7 +97,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
         {/* the step this unit sits in: what it waits for outside itself (the order of decisions, AttentionPanel) */}
         {unit.blockedBy.length > 0 && (
           <p className="body-sm text-text-subtle" data-testid="together-waits">
-            پیش از این‌ها، {unit.blockedBy.map((id) => `«${titleOf(id)}»`).join('، ')} هنوز تأیید نشده است.{' '}
+            پیش از این‌ها، {joinNames(unit.blockedBy.map(titleOf))} هنوز تأیید نشده است.{' '}
             <Button size="sm" variant="ghost" onClick={() => onOpenOne(unit.blockedBy[0])}>باز کردن</Button>
           </p>
         )}
@@ -126,7 +127,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
                       <p className="body whitespace-pre-wrap text-text-default">{d?.content.trim() || o.content}</p>
                     </>
                   )}
-                  {restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر {restsOn.map((x) => `«${titleOf(x)}»`).join(' و ')}</p>}
+                  {restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر {joinNames(restsOn.map(titleOf))}</p>}
                   <div className="flex flex-wrap items-center gap-inline-xs">
                     <Button size="sm" variant="ghost" iconStart={isEditing ? undefined : 'Pencil'} onClick={() => setEditing(isEditing ? null : id)}>{isEditing ? 'بستن ویرایش' : 'ویرایش'}</Button>
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => onOpenOne(id)}>باز کردن</Button>

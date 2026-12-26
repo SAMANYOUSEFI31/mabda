@@ -16,6 +16,7 @@ import { stronglyConnected } from './graphAlgo';
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
 import { isRecordOfEvent } from './kinds';
+import { joinNames } from './said';
 
 export interface DepEdge { from: string; to: string }
 
@@ -290,12 +291,12 @@ export function flipFlops(objects: ContextObject[], changes: ContextChange[], mi
  * ««الف» عوض شده است» / ««الف» و «ب» عوض شده‌اند» for a changed dependency, or the reason given when it was marked by hand.
  */
 export function reviewReason(need: ReviewNeed, titleOf: (id: string) => string): string {
-  const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))].map((t) => `«${t}»`);
+  const deps = [...new Set(need.changedDependencies.map((d) => titleOf(d.id)))];
   // one far dependency: the items between are named, so the sentence says why it concerns this one; several: each has its own
   // block in ReviewEvidence (with its own path), and the summary sentence stays short
   const via = deps.length === 1 ? need.changedDependencies.find((d) => d.via?.length)?.via : undefined;
-  const through = via ? `از راه ${via.map((id) => `«${titleOf(id)}»`).join('، ')} ` : '';
-  if (deps.length) return `${deps.length === 1 ? deps[0] : `${deps.slice(0, -1).join('، ')} و ${deps[deps.length - 1]}`} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این ${through}به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
+  const through = via ? `از راه ${joinNames(via.map(titleOf))} ` : '';
+  if (deps.length) return `${joinNames(deps)} ${deps.length === 1 ? 'عوض شده است' : 'عوض شده‌اند'}، و این ${through}به ${deps.length === 1 ? 'آن' : 'آن‌ها'} تکیه دارد.`;
   return need.marked?.reason ? need.marked.reason : 'برای نگاه دوباره علامت خورده است.';
 }
 

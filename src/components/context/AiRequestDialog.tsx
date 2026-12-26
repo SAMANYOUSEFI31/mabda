@@ -27,6 +27,7 @@ import { BlockView } from '../shared/BlockView';
 import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
 import { copyWhenReady } from '../../services/clipboard';
 import { Facts } from '../shared/Facts';
+import { listNames } from '../../core/said';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
 interface Props {
@@ -219,7 +220,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const save = async () => {
     setBusy('save');
     try {
-      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => labelOf(nodes, id, '')).join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
+      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? listNames(scopes.map((id) => labelOf(nodes, id, ''))).slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
       toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هست و هر بار با دانش همان روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
@@ -371,7 +372,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {/* a «برچسب» is on (hers, or a saved pack's): said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
-            <span>فقط برچسب: {facets.join('، ')}</span>
+            <span>فقط برچسب: {listNames(facets)}</span>
             <Button type="button" size="sm" variant="ghost" iconStart="X" onClick={() => { setFacets([]); setExtraIds([]); }}>همهٔ برچسب‌ها</Button>
           </p>
         )}
@@ -384,7 +385,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             {answer.blocks.map((b) => <BlockView key={b.id} block={b} onAddToContext={answer.streaming ? undefined : onAddKnowledge} />)}
             {answer.blocks.length === 0 && !answer.streaming && answer.text && <p className="body whitespace-pre-line text-text-default">{answer.text}</p>}
             {thoughtIds.length > 0 && !answer.streaming && answer.text && onSaveAsThought && (
-              <Button size="sm" variant="secondary" iconStart={savedAsThought ? 'Check' : 'Lightbulb'} loading={savingThought} disabled={savedAsThought} onClick={() => void saveAsThought()}>
+              <Button size="sm" variant="secondary" iconStart={savedAsThought ? 'Check' : 'Thought'} loading={savingThought} disabled={savedAsThought} onClick={() => void saveAsThought()}>
                 {savedAsThought ? 'در «فکر» ماند' : 'نگه داشتن در «فکر»'}
               </Button>
             )}
@@ -403,7 +404,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               {result.counts.rejected > 0 && <Badge intent="neutral" icon={false}>{formatNumber(result.counts.rejected)} گزینهٔ ردشده</Badge>}
             </div>
             {result.longText && <p className="body-sm text-text-subtle">متن بلند است؛ از ابزار خواسته شده اول تکه‌های مرتبط را نقل کند.</p>}
-            {result.counts.thoughts > 0 && <Badge intent="neutral" icon="Lightbulb">{formatNumber(result.counts.thoughts)} فکرِ انتخاب‌شده (تأییدنشده)</Badge>}
+            {result.counts.thoughts > 0 && <Badge intent="neutral" icon="Thought">{formatNumber(result.counts.thoughts)} فکرِ انتخاب‌شده (تأییدنشده)</Badge>}
             <ClosedSection title="شامل شد" count={result.included.length}>
               <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="شامل‌شده‌ها">
                 {result.included.map((i) => (

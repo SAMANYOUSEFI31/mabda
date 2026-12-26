@@ -19,6 +19,7 @@ import { renderAiRequest } from '../aiRequests.ts';
 import { toAiError } from '../../ai/errors.ts';
 import { userOf as aiUserOf } from '../../ai/routes.ts';
 import { LIMITS, importTextLimitMessage } from '../../../src/core/limits.ts';
+import { listNames } from '../../../src/core/said.ts';
 
 export function registerPacksRoutes(ctx: RouteContext): void {
   const { repo, ai, clock, router, scopeOf, body, wrap, userOf } = ctx;
@@ -62,7 +63,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     }, clock());
     // the line is optional (decisions §۲۴): without it the record is named by where it is about, like a saved pack is
     const scopeIds = Array.isArray(b.scopeNodeIds) ? b.scopeNodeIds.filter((x): x is string => typeof x === 'string').slice(0, 40) : typeof b.scopeNodeId === 'string' && b.scopeNodeId ? [b.scopeNodeId] : [];
-    const where = scopeIds.length ? scopeIds.map((id) => repo.listNodes(s).find((n) => n.id === id)?.label ?? '').filter(Boolean).join('، ').slice(0, 60) : `کل ${ws.name}`;
+    const where = scopeIds.length ? listNames(scopeIds.map((id) => repo.listNodes(s).find((n) => n.id === id)?.label ?? '').filter(Boolean)).slice(0, 60) : `کل ${ws.name}`;
     // what was asked, kept with the record so «درخواست دوباره» opens the same request (kind, line, sections), not an empty one
     // «درخواست دوباره» of an output: the answer is offered as an update of that output (only one of this space's own)
     const replaces = typeof b.replaces === 'string' && repo.getDeliverable(s, b.replaces) ? b.replaces : undefined;

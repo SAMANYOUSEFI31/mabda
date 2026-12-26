@@ -4,6 +4,7 @@
  */
 
 import type { DeliverableSpec, WorkstreamSpec } from '../types';
+import { joinNames } from './said';
 
 type Node = Pick<DeliverableSpec, 'id' | 'order' | 'dependsOn'>;
 
@@ -62,7 +63,7 @@ export function lockOf(d: DeliverableSpec, all: DeliverableSpec[], builtIds: Set
 }
 
 export const lockReason = (info: LockInfo): string =>
-  info.locked ? `ابتدا بساز: ${info.missing.map((m) => `«${m.title}»`).join('، ')}` : '';
+  info.locked ? `ابتدا بساز: ${joinNames(info.missing.map((m) => m.title))}` : '';
 
 export interface SpecIssue { path: string; message: string }
 

@@ -17,6 +17,7 @@ import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, T
 import { TextBody, Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { joinNames } from '../../core/said';
 
 const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
 
@@ -161,7 +162,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                 </>
               );
             })()}
-            {(() => { const others = together?.(o.id); return others && onTogether ? <p className="body-sm text-text-subtle">با {others.map((x) => `«${(context ?? objects).find((c) => c.id === x)?.title ?? x}»`).join(' و ')} با هم تصمیم گرفته می‌شود.</p> : null; })()}
+            {(() => { const others = together?.(o.id); return others && onTogether ? <p className="body-sm text-text-subtle">با {joinNames(others.map((x) => (context ?? objects).find((c) => c.id === x)?.title ?? x))} با هم تصمیم گرفته می‌شود.</p> : null; })()}
             {o.source?.reason && <p className="body-sm text-text-subtle">دلیل پیشنهاد: {o.source.reason}</p>}
             {(() => {
               const { replaces, sameTitle } = proposalContext(o, context ?? objects);

@@ -985,7 +985,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
           { divider: true, heading: 'چیدمان' },
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
-          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی بخش…', icon: 'FolderTree' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
+          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی بخش…', icon: 'Move' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
           // the free board is arranged by her hand: tidying keeps her order and every section, one frame each, and is undone with «واگرد»
           layoutEff === 'free'
             ? { label: 'مرتب کردن', icon: 'LayoutGrid', disabled: !scene.items.some((i) => !i.unplaced), onSelect: tidy }

@@ -18,6 +18,7 @@ import { claimTokens, jaccard, normalizeFa, titleTokens } from './contextEngine'
 import { sameStatement } from './quickCapture';
 import { pathTo } from './nodeFocus';
 import { isActiveContext } from './contextStatus';
+import { joinNames } from './said';
 
 export type MapAction = 'new' | 'update' | 'duplicate' | 'ignore';
 export interface BlockMapping {
@@ -191,7 +192,7 @@ function sharedWords(words: Set<string>, objects: ContextObject[], nodeId: strin
   const there = new Set<string>();
   for (const o of objects) if (o.nodeId === nodeId) for (const t of titleTokens(`${o.title} ${o.content}`)) there.add(t);
   const hit = [...words].filter((w) => there.has(w) && !GLUE.has(w)).sort((a, b) => b.length - a.length || a.localeCompare(b)).slice(0, 3);
-  return hit.map((w) => `«${w}»`).join('، ');
+  return joinNames(hit);
 }
 
 function bestOf(votes: Map<string, number>): { top?: string; alt?: string } {
