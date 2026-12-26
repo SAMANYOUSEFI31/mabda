@@ -389,7 +389,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
 
   const showSource = !res || editingSource;
-  /** «یک یادداشت»: nothing is cut or read; the review holds one note, and she only says where it goes */
+  /** «نگه داشتن به‌عنوان یادداشت»: nothing is cut or read; the review holds one note, and she only says where it goes */
   const keepAsNote = () => {
     if (text.trim().length > LIMITS.importTextChars) { logUi('validation_error', { form: 'import_answer', field: 'text_limit' }); setParseError(importTextLimitMessage()); return; }
     setParseError(null); setBlockErrors({});
@@ -462,18 +462,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                   hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
                   options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.createdAt ? `${p.title}، ${formatJalaliDate(p.createdAt)}` : p.title }))]} />
               </div>}
-              <div className="flex flex-wrap items-center gap-inline-xs">
+              <div className="flex flex-wrap items-center gap-inline-xs sm:flex-1">
                 {res && editingSource && <Button variant="ghost" disabled={busy} onClick={() => setEditingSource(false)}>برگشت به موردها</Button>}
                 <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>{res ? 'جدا کردن دوباره' : 'جدا کردن موردها'}</Button>
+                {/* the other answer to «what should become of this text?», beside the first and in the words «فکر» uses for the same act (§۱۱۰) */}
+                {onSaveNote && !res && text.trim() && <Button variant="ghost" iconStart="StickyNote" data-testid="keep-as-note" onClick={keepAsNote}>نگه داشتن به‌عنوان یادداشت</Button>}
+                {onSaveNote && !res && canSaveInPieces && <Button variant="ghost" iconStart="Split" onClick={saveAsNotes}>نگه داشتن در چند یادداشت</Button>}
               </div>
             </div>
-            {onSaveNote && !res && text.trim() && (
-              <div className="flex flex-wrap items-center gap-inline-xs border-t border-border-subtle pt-stack-sm" data-testid="keep-as-note">
-                <span className="body-sm text-text-subtle">می‌خواهی این متن فقط نگه داشته شود؟</span>
-                <Button size="sm" variant="ghost" iconStart="StickyNote" onClick={keepAsNote}>یک یادداشت</Button>
-                {canSaveInPieces && <Button size="sm" variant="ghost" iconStart="Split" onClick={saveAsNotes}>چند یادداشت</Button>}
-              </div>
-            )}
           </div>
         )}
 

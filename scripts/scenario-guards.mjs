@@ -34,6 +34,8 @@ let browser;
 const open = async (width, height) => {
   const mobile = width < 768;
   const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
+  // the dev server sends every module by itself; past 250 the browser stops noting requests, and guards read the space's id from them
+  await ctx.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   const page = await ctx.newPage();
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByText(/^خانه: /).waitFor();
@@ -924,7 +926,7 @@ try {
         await (width < 768 ? page.getByTestId('quick-capture-fab') : page.getByRole('button', { name: 'افزودن' }).first()).click();
         await page.getByRole('dialog').getByText('وارد کردن', { exact: true }).click();
         const dlg = page.getByRole('dialog'); await dlg.getByLabel('متن', { exact: true }).fill(letter);
-        await dlg.getByTestId('keep-as-note').getByRole('button', { name: 'یک یادداشت' }).click();
+        await dlg.getByRole('button', { name: 'نگه داشتن به‌عنوان یادداشت' }).click();
         assert.equal(await dlg.getByLabel('چیست؟').inputValue(), 'note');
         assert.equal(await dlg.getByTestId('answer-block').count(), 1, 'the text was cut');
         await dlg.getByRole('button', { name: 'ثبت یادداشت' }).click();

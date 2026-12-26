@@ -66,7 +66,7 @@ export const pendingImportFile = (): File | null => pendingImport;
 /** the files «سند به یادداشت‌ها» can read (DocumentImportDialog's picker) */
 export const importableFile = (name: string): boolean => /\.(txt|md|pdf|docx)$/i.test(name);
 
-/** text handed over when the user chooses «ذخیره به‌عنوان یادداشت» inside «وارد کردن متن» */
+/** text handed over when the user chooses «نگه داشتن در چند یادداشت» inside «وارد کردن متن» */
 let pendingDoc = '';
 let pendingDocFile = '';
 export const setPendingDocText = (t: string, fileName = '') => { pendingDoc = t; pendingDocFile = fileName; };

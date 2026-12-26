@@ -188,7 +188,7 @@
 | --- | --- |
 | `deleteNode` (nodes) | بخش + دانش + یادداشت + فکر + فایل + Change |
 | `nodesFromNote` (nodes) | بخش + یادداشت + Change |
-| `importNote`، `createNote`، `updateNote` (notes) | یادداشت + فکرهای همگام‌شده |
+| `importNote`، `createNote`، `updateNote`، `noteToThought`، `undoNoteToThought` (notes) | یادداشت + فکرهای همگام‌شده |
 | `restoreNote` (notes) | یادداشت + فکر + بوم |
 | `deleteNote` (notes) | یادداشت + پاک‌کردن اختیاری فکرها |
 | `createObject` (objects) | دانش + فکرِ ارتقاداده‌شده (حل‌شدن) + Change |
