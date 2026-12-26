@@ -86,7 +86,7 @@ try {
       await page.reload({ waitUntil: 'networkidle' }); await wait(1200);
       await nav('خروجی‌ها');
       await page.getByRole('button', { name: 'از صفر', exact: true }).click();
-      await page.getByRole('button', { name: 'تغییر بخش‌ها' }).click();
+      await page.getByRole('button', { name: /^تغییر بخش/ }).click();
       await page.getByLabel('جستجوی بخش').fill('برند');
       await wait(300);
       const shown = await page.getByTestId('ai-scope-list').locator('label').allInnerTexts();

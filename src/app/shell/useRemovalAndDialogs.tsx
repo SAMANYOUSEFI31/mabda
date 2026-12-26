@@ -26,6 +26,7 @@ import type { ThinkingItemsScope } from '../thinking/useThinkingItems';
 import type { UsageCountersScope } from './useUsageCounters';
 
 /** the canvas is a separate chunk: loaded the first time a canvas is opened */
+type CanvasFilter = import('../../components/canvas/ContextCanvas').CanvasProps['filter'];
 const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCanvas'), 'ContextCanvas', { warm: true });
 
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
@@ -212,12 +213,13 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
     </div>
   );
-  const renderCanvas = (mode: 'truth' | 'thinking') => (
+  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter) => (
     <div className="flex flex-col gap-stack-sm">
     {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
     {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
+      filter={filter}
       previewNonce={mode === 'truth' ? previewNonce : undefined}
       lineageObjects={workspaceContexts}
       revealObject={mode === 'truth' ? canvasReveal ?? undefined : undefined}

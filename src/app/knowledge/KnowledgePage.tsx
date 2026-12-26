@@ -9,7 +9,14 @@ import { ContextTreeDocView } from '../../components/knowledge/ContextTreeDocVie
 import { labelOf } from '../../core/nodeTree';
 import { effectiveObjects } from '../../core/effectiveContext';
 import { dataApi } from '../../services/dataApi';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { labelsOf } from '../../core/labels';
+import { inDocument } from '../../core/contextMarkdown';
+import { isActiveContext } from '../../core/contextStatus';
+import { filterOn, inSection, inTruthFilter } from '../../core/truthFilter';
+import type { TruthFilter } from '../../core/truthFilter';
+import { TRUTH_FILTER_SLOT, TruthFilters, filterWords } from '../../components/knowledge/TruthFilters';
+import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import type { SectionCounts } from '../../components/knowledge/ContextTreeDocView';
 import { NodePicker } from '../../components/structure/NodePicker';
@@ -28,11 +35,12 @@ const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorks
 const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 'FilesPanel');
 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
+const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, filesOpen, setFilesOpen, focusNodeId, goFocus, handleDeleteFile, handleDeleteSamples, handleMoveFile, handleProcessFile, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, quota, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, patch, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -79,6 +87,42 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
                   { divider: true },
                   { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: () => setArchiveOpen(true) },
                 ];
+  // «فیلترها» (§۱۱۳): one choice of kind, state and label for the four views, beside «بخش», and it stays when the view changes
+  const [filter, setFilter] = useState<TruthFilter>({});
+  const clearFilter = () => setFilter({});
+  // «نشان دادن روی نما» of one item: what she came for is never hidden behind a filter
+  useEffect(() => { if (canvasReveal) setFilter({}); }, [canvasReveal]);
+  const filtering = filterOn(filter) > 0;
+  const words = filterWords(filter);
+  /** what this view can show before it is narrowed: each view has its own share of the space (the document only the truth in force) */
+  const inView = useMemo(() => {
+    const here = inSection(nodes, focusNodeId);
+    if (contextViewMode === 'table') return [...workspaceContexts, ...(data.samples ?? [])].filter(here);
+    if (contextViewMode === 'read') return workspaceContexts.filter((o) => here(o) && inDocument(o));
+    if (contextViewMode === 'canvas') return workspaceContexts.filter((o) => here(o) && isActiveContext(o));
+    return workspaceContexts.filter((o) => here(o) && (isActiveContext(o) || (o.status === 'Superseded' && (showPast || filter.state === 'Superseded'))));
+  }, [nodes, focusNodeId, contextViewMode, workspaceContexts, data.samples, showPast, filter.state]);
+  const left = useMemo(() => (filtering ? inView.filter((o) => inTruthFilter(o, filter, reviewIdSet)) : inView), [filtering, inView, filter, reviewIdSet]);
+  const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
+  const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
+  /** several items labelled or moved at once: done, said, and taken back by one press (their places and labels as they were) */
+  const arrange: Arrange = async (items, done) => {
+    const before = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const send = async (list: typeof items) => {
+      const res = await attempt(() => dataApi.arrangeObjects(wid, list));
+      if (!res) return undefined;
+      const now = new Map(res.objects.map((o) => [o.id, o]));
+      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), changes: res.changes, stale: res.stale } : d));
+      return res.objects;
+    };
+    const made = await send(items);
+    if (!made) return false;
+    toast.show({ intent: 'success', message: done, duration: 10000, action: { label: 'واگرد', onClick: () => {
+      void send(made.map((o) => { const was = before.get(o.id)!; return { id: o.id, nodeId: was.nodeId, alsoIn: was.alsoIn ?? null, facets: was.facets ?? null, expectedUpdatedAt: o.updatedAt }; }))
+        .then((back) => { if (back) toast.show({ intent: 'success', message: 'برگشت.' }); });
+    } } });
+    return true;
+  };
   const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;
   return (
         <div className="space-y-stack-lg">
@@ -88,7 +132,7 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
             title="مبنا" context={currentWorkspace.name}
             info={{ term: 'مبنا', text: 'آنچه از آن مطمئنی، در بخش‌های یک درخت؛ هر خروجی از همین ساخته می‌شود. ◆ تأییدشده: در خروجی‌ها به کار می‌رود. ◇ پیشنهاد: هنوز تأیید نشده و در خروجی‌ها به کار نمی‌رود. نشان دوتایی زرد یعنی قدیمی: پیش از استفاده یک نگاه می‌خواهد.' }}
             // the structure's tally («۴۳ حقیقت · ۱ قدیمی»): ContextTreeDocView puts it here, by the title (its numbers are the view's)
-            tools={scope}
+            tools={<>{scope}<span id={TRUTH_FILTER_SLOT} className="contents" /></>}
             // saved requests are reused now and then, not a step of reading or writing truth: «⋯» at every width, as on Outputs and
             // Home (buttons.md «پیدا یا زیر ⋯»; it was a button on a computer and in «⋯» on a phone, the place decided by the room)
             moreLabel="کارهای دیگر مبنا"
@@ -107,9 +151,10 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
             />}
           /></div>
 
+          <div className="mb-page-frame empty:hidden"><TruthFilters objects={inView} reviews={reviewIdSet} value={filter} onChange={setFilter} shown={contextViewMode === 'canvas' ? undefined : left.length} /></div>
           {/* keyed by the view: a new view fades in place like a new page (taste-review.md «تعویض نما»), built in a transition */}
           <div key={contextViewMode} className={viewEnterClass} data-axis={axis}>
-          {contextViewMode === 'canvas' ? renderCanvas('truth') : <div className="mb-page-frame space-y-stack-lg">
+          {contextViewMode === 'canvas' ? renderCanvas('truth', filtering ? { keep, words, pending: filter.state === 'Proposed', onClear: clearFilter } : undefined) : <div className="mb-page-frame space-y-stack-lg">
           {contextViewMode === 'read' ? (
             // a section chosen in the side bar is a new place, like a page: it arrives with the page's own entrance (motion.md);
             // «ساختار» has its own («رفتن به عمق»), «سند» and «جدول» had none, so a click there seemed to do nothing (round 4)
@@ -125,12 +170,14 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
                 onAddToNode={(nodeId) => openContext(null, nodeId)}
                 onOpenSuggestions={() => openThinkingSpace()}
                 focusNodeId={focusNodeId}
-                onShowAll={() => goFocus(null)}
+                onShowAll={() => { goFocus(null); clearFilter(); }}
+                only={filtering ? { objects: left, words: words.join('، '), onClear: clearFilter } : undefined}
               /></PageSuspense>
             </div>
           ) : contextViewMode === 'doc' ? (
             <ContextTreeDocView
               showPast={showPast}
+              only={filtering ? { objects: left, onClear: clearFilter } : undefined}
               objects={workspaceContexts}
               conflicts={contradictions}
               deliverables={deliverables}
@@ -166,14 +213,18 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
           ) : (
             <div key={focusNodeId ?? ''} className={sectionEnter}>
             <PageSuspense><ContextTableView
-                objects={workspaceContexts}
+                objects={left}
+                known={workspaceContexts}
                 conflicts={contradictions}
                 reviews={reviewIdSet}
                 nodes={nodes}
                 onSelectObject={(obj) => openContext(obj)}
-                samples={data.samples ?? []}
-                focusNodeId={focusNodeId}
                 empty={basisEmpty}
+                onClearFilters={filtering ? clearFilter : undefined}
+                relationships={data.relationships ?? NO_RELATIONS}
+                onArrange={arrange}
+                knownLabels={knownLabels}
+                onCreateSection={createSection}
               /></PageSuspense>
             </div>
           )}

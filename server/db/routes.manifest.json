@@ -26,6 +26,7 @@
  "POST /account/delete-all",
  "POST /workspaces/:wid/objects",
  "PATCH /workspaces/:wid/objects/:id",
+ "POST /workspaces/:wid/objects/arrange",
  "POST /workspaces/:wid/objects/:id/draft/approve",
  "DELETE /workspaces/:wid/objects/:id/draft",
  "POST /workspaces/:wid/objects/:id/supersede",

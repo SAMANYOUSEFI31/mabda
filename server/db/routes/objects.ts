@@ -30,6 +30,20 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
     res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
   }));
+  /** several items labelled or moved together (decisions §۱۱۳): all of them or none, so a stop in the middle never leaves half. Only
+   *  what gathers and places an item is taken here; its text, kind and status are answered one by one. */
+  router.post('/workspaces/:wid/objects/arrange', wrap((req, res) => {
+    const s = scopeOf(req);
+    const items = (Array.isArray(body(req).items) ? body(req).items : []) as Array<Record<string, unknown>>;
+    if (!items.length) throw new RepoError('invalid', 'موردی انتخاب نشده.');
+    const objects = repo.transaction(() => items.map((item) => {
+      const id = String(item?.id ?? '');
+      expectFresh(s, id, item.expectedUpdatedAt);
+      const patch = Object.fromEntries((['facets', 'nodeId', 'alsoIn'] as const).filter((k) => k in item).map((k) => [k, item[k]]));
+      return repo.updateObject(s, id, patch, metaOf({})).object;
+    }));
+    res.json({ objects, stale: stale(s), changes: repo.listChanges(s) });
+  }));
   /** an unapproved edit of confirmed knowledge: approve (it replaces the text) or reject (it is thrown away) */
   router.post('/workspaces/:wid/objects/:id/draft/approve', wrap((req, res) => {
     const s = scopeOf(req);
