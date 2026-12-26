@@ -31,7 +31,7 @@ function Marks({ item }: { item: SceneItem }) {
 /** what a free card is called: the thought's own kind (سؤال، فرض، …؛ «فکر» without one), or «یادداشت» (§۹۳) */
 export const noteName = (item: SceneItem): string => (item.thought ? thinkingLabel(item.thought.kind) : 'یادداشت');
 /** the same with what a note holds: «یادداشت، ۲ فکر» */
-export const noteTag = (item: SceneItem): string => (item.thoughtCount ? `یادداشت، ${formatNumber(item.thoughtCount)} فکر` : noteName(item));
+export const noteTag = (item: SceneItem): string => (item.thoughtsOnly ? `${formatNumber(item.thoughtCount ?? 0)} فکر` : item.thoughtCount ? `یادداشت، ${formatNumber(item.thoughtCount)} فکر` : noteName(item));
 const noteIcon = (item: SceneItem) => (item.thought ? thinkingIcon(item.thought.kind) : 'StickyNote' as const);
 /** «به مبنا» is offered where it can be done: any note, and a thought that may become truth (an assumption only by its review, §۵۸) */
 export const canGoToTruth = (item: SceneItem): boolean => (item.thought ? !!item.thought.id && promotionTypesForThought(item.thought.kind).length > 0 : !!item.noteId);

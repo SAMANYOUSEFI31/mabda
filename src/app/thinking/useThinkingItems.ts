@@ -5,7 +5,7 @@
 
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { ContextObject, ThoughtKind } from '../../types';
+import type { ContextObject, Note, Thought, ThoughtKind } from '../../types';
 import { assumptionsDue, decisionsDue } from '../../core/assumptions';
 import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
@@ -33,6 +33,8 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     patch((d) => ({ ...d, objects: r.objects, thoughts: r.thoughts }));
     sayWentToTruth(r.object);
   };
+  /** a changed thought, with the row it is kept in: its section follows the thought (§۱۰۶) */
+  const taken = (r: { thought: Thought; note?: Note }) => <D extends { thoughts: Thought[]; notes: Note[] }>(d: D): D => ({ ...d, thoughts: d.thoughts.map((t) => (t.id === r.thought.id ? r.thought : t)), ...(r.note ? { notes: d.notes.map((n) => (n.id === r.note!.id ? r.note! : n)) } : {}) });
   const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]): Promise<boolean> => {
     if (!item.id) return false;
     // «دربارهٔ» after the fact (§۵۳ ۱۱): the durable link (thought_about), not the text, so the words she wrote stay hers
@@ -51,12 +53,12 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       const r = await attempt(() => dataApi.reviseThought(wid, item.id!, text, seen, nodeChanged ? nodeId : undefined, facets));
       if (!r) return false;
       seen = r.thought.updatedAt;
-      patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
+      patch(taken(r));
     }
     if (kind !== item.kind) {
       const r = await attempt(() => dataApi.reclassifyThought(wid, item.id!, kind));
       if (!r) return false;
-      patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => t.id === item.id ? r.thought : t) }));
+      patch(taken(r));
     }
     if (nodeChanged && nodeId) {
       const id = item.id!;
@@ -71,7 +73,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
           onClick: () => {
             void attempt(() => dataApi.reviseThought(wid, id, text, undefined, prevNodeId)).then((u) => {
               if (u) {
-                patch((d) => ({ ...d, thoughts: d.thoughts.map((t) => (t.id === id ? u.thought : t)) }));
+                patch(taken(u));
                 toast.show({ intent: 'success', message: `برگشت به «${labelOf(nodes, prevNodeId, 'بخش قبلی')}».` });
               }
             });
@@ -117,7 +119,15 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     const r = await attempt(() => dataApi.setAsideThought(wid, id));
     if (!r) return;
     patch((d) => ({ ...d, thoughts: r.thoughts }));
-    toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ در تاریخچه می‌ماند.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.reopenThought(wid, id)).then((u) => { if (u) patch((d) => ({ ...d, thoughts: u.thoughts })); }); } } });
+    toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ در «فکرهای بسته» می‌ماند.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.reopenThought(wid, id)).then((u) => { if (u) patch((d) => ({ ...d, thoughts: u.thoughts })); }); } } });
+  };
+  /** a closed thought she wants back (from «فکرهای بسته»): open again, as it was */
+  const handleReopenThought = async (item: NoteThinkingItem) => {
+    if (!item.id) return;
+    const r = await attempt(() => dataApi.reopenThought(wid, item.id!));
+    if (!r) return;
+    patch((d) => ({ ...d, thoughts: r.thoughts }));
+    toast.show({ intent: 'success', message: 'دوباره باز شد و در «فکرهای باز» است.' });
   };
   const handleSplitNote = async (noteId: string) => {
     const r = await attempt(() => dataApi.splitNote(wid, noteId));
@@ -156,5 +166,5 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions §۵۸)
   const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
-  return { thinking, handleSetAsideThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
+  return { thinking, handleSetAsideThought, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions };
 }

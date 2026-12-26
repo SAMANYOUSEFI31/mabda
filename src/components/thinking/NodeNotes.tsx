@@ -98,7 +98,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
         </ul>
       )}
 
-      <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder={managedEnabled ? 'هر چیزی که هنوز شکل نگرفته؛ بعداً می‌شود از آن فکر بیرون کشید.' : 'هر چیزی که هنوز شکل نگرفته.'} hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک مورد نام ببر." />
+      <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder="صورت‌جلسه، یک پیام، یا هر متنی که می‌خواهی نگه داری." hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک مورد نام ببر." />
       <div className="flex justify-end">
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>

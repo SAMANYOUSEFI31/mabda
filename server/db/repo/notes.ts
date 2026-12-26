@@ -6,6 +6,10 @@
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
 import type { Note } from '../../../src/types/index.ts';
+import { writtenAsThought } from '../../../src/core/noteRecord.ts';
+
+/** the column of `Note.asThought`: absent (a note from before it was recorded) stays absent */
+const asColumn = (v: unknown): number | null => (typeof v === 'boolean' ? Number(v) : null);
 
 export interface EarlierText { content: string; backupDay: string; proof: string; createdAt: string }
 
@@ -13,7 +17,7 @@ export const notesMethods = {
   importNote(this: Repo, s: Scope, n: Note) {
     this.db.transaction(() => {
       claimId(this.db, 'notes', n.id, s);
-      this.db.prepare('INSERT OR REPLACE INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, n.nodeId, n.content, n.createdAt, n.updatedAt);
+      this.db.prepare('INSERT OR REPLACE INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, n.nodeId, n.content, n.createdAt, n.updatedAt, asColumn(n.asThought));
       this.syncNoteThoughts(s, n, true);
     })();
   },
@@ -32,9 +36,9 @@ export const notesMethods = {
     this.assertRoom(s.userId, content.length * 2); // the note and the thoughts read from it
     nodeId = this.placeNode(s, nodeId);
     const t = now();
-    const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, createdAt: t, updatedAt: t };
+    const n: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: writtenAsThought(content), createdAt: t, updatedAt: t };
     this.db.transaction(() => {
-      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, content, t, t);
+      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, content, t, t, asColumn(n.asThought));
       this.syncNoteThoughts(s, n);
     })();
     return n;
@@ -45,9 +49,10 @@ export const notesMethods = {
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
     this.assertRoom(s.userId, (content.length - cur.content.length) * 2);
     const t = now();
-    const updated = { ...cur, content, updatedAt: t };
+    // a note from before `asThought`: what it was is settled by its text BEFORE this edit, so marking its last line does not take it away
+    const updated = { ...cur, content, asThought: cur.asThought ?? writtenAsThought(cur.content), updatedAt: t };
     this.db.transaction(() => {
-      this.db.prepare('UPDATE notes SET content = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, t, id, s.workspaceId, s.userId);
+      this.db.prepare('UPDATE notes SET content = ?, as_thought = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, asColumn(updated.asThought), t, id, s.workspaceId, s.userId);
       this.syncNoteThoughts(s, updated, false, cur.content);
     })();
     return updated;
@@ -78,7 +83,7 @@ export const notesMethods = {
     const { earlier, ...note } = n;
     const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {
-      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, restored.content, n.createdAt, n.updatedAt);
+      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, restored.content, n.createdAt, n.updatedAt, asColumn(n.asThought));
       this.syncNoteThoughts(s, restored);
       if (earlier) this.db.prepare('INSERT OR IGNORE INTO note_earlier_texts (note_id, user_id, workspace_id, content, backup_day, proof, created_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, String(earlier.content), String(earlier.backupDay), String(earlier.proof), String(earlier.createdAt));
     })();
