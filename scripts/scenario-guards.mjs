@@ -860,6 +860,10 @@ try {
       await page.keyboard.press('Escape');
       const closed = page.getByTestId('thinking-closed').locator('li').filter({ hasText: text });
       await closed.waitFor();
+      await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
+      await closed.getByRole('button', { name: 'تاریخچه' }).click();
+      await page.getByRole('dialog').getByText('متنی که از آن آمد').waitFor();
+      await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).last().click();
       await closed.getByRole('button', { name: 'باز کردن دوباره' }).click();
       await closed.waitFor({ state: 'detached' });
     } finally { await ctx.close(); }

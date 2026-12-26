@@ -16,6 +16,22 @@ import { keepsThoughtsOnly } from '../../../src/core/noteRecord.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
 
+type ClosedAs = NonNullable<Thought['closedAs']>;
+/** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
+function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
+  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
+    .all(...[s.workspaceId, s.userId, ...(thoughtId ? [thoughtId] : [])]) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
+  const out = new Map<string, ClosedAs>();
+  for (const r of rows) {
+    if (r.event_kind === 'set_aside') out.set(r.thought_id, { how: 'set_aside' });
+    else if (r.after_value) out.set(r.thought_id, { how: 'section', nodeId: r.after_value });
+    else out.delete(r.thought_id);
+  }
+  return out;
+}
+/** only where the row itself does not say it: open, turned into an item, or reviewed as wrong are all on the row */
+const withClosing = (t: Thought, how: ClosedAs | undefined): Thought => (how && t.status === 'resolved' && !t.resolvedObjectId && !t.resolvedRemoved && !t.refutedAt ? { ...t, closedAs: how } : t);
+
 export const thoughtsMethods = {
   listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean } = {}): Thought[] {
     const status = opts.includeResolved ? '' : " AND status = 'open'";
@@ -28,7 +44,8 @@ export const thoughtsMethods = {
       if (a.target_kind === 'object') cur.objectIds.push(a.target_id);
       else if (a.target_kind === 'node') cur.nodeIds.push(a.target_id);
     }
-    return rows.map((r) => rowToThought(r, aboutMap.get(r.id as string)));
+    const closed = opts.includeResolved ? closings(this, s) : undefined;
+    return rows.map((r) => withClosing(rowToThought(r, aboutMap.get(r.id as string)), closed?.get(r.id as string)));
   },
 
   getThought(this: Repo, s: Scope, id: string): Thought | undefined {
@@ -40,7 +57,7 @@ export const thoughtsMethods = {
       objectIds: aboutRows.filter((a) => a.target_kind === 'object').map((a) => a.target_id),
       nodeIds: aboutRows.filter((a) => a.target_kind === 'node').map((a) => a.target_id),
     };
-    return rowToThought(r, about);
+    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, id).get(id) : undefined);
   },
 
   insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }>; working?: boolean; reviewBy?: string }): Thought {

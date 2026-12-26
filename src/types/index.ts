@@ -51,6 +51,8 @@ export interface Thought {
   resolvedObjectId?: string;
   /** the knowledge this thought became was erased for good: the pointer is gone, the thought says «منبع حذف‌شده» */
   resolvedRemoved?: boolean;
+  /** a closed thought that became no item: she set it aside, or it became this section. Read from its history; absent = not recorded */
+  closedAs?: { how: 'set_aside' } | { how: 'section'; nodeId: string };
   /** where it came from is no longer there: its line was removed from the note, or the note was deleted (the thought stays) */
   sourceState?: 'line_deleted' | 'note_deleted';
   aboutObjectIds?: string[];

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
+import { purgeImpact, purgeObject } from './removal.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 import { ownNotes } from '../../src/core/noteRecord.ts';
 import { addOption, optionsOf } from '../../src/core/decisionOptions.ts';
@@ -84,4 +85,56 @@ test('what a note was written as survives a deleted note brought back, and a bac
   assert.equal(repo.getNote(s, n.id)!.asThought, false);
   const s2 = { userId: U, workspaceId: restoreWorkspace(repo, U, JSON.parse(JSON.stringify(exportWorkspace(repo, s)))).id };
   assert.equal(repo.listNotes(s2).filter((x) => x.asThought === false).length, 1);
+});
+
+test('how a thought was closed is read from its history: set aside, made a section, became an item; opened again it says nothing', () => {
+  const { repo, s, nodeId } = fresh();
+  const make = (text: string) => { const n = repo.createNote(s, nodeId, `[فکر] ${text}`); return repo.listThoughts(s).find((t) => t.sourceNoteId === n.id)!.id; };
+  const [aside, section] = [make('الف'), make('ب')];
+  const how = (id: string) => { const one = repo.getThought(s, id)!.closedAs; assert.deepEqual(repo.listThoughts(s, { includeResolved: true }).find((t) => t.id === id)!.closedAs, one); return one; };
+  repo.setAsideThought(s, aside); repo.resolveThought(s, section, { nodeId });
+  assert.deepEqual([how(aside), how(section)], [{ how: 'set_aside' }, { how: 'section', nodeId }]);
+  repo.reopenThought(s, aside);
+  assert.equal(how(aside), undefined);
+});
+
+test('edited after it was written: the first words are in its history, open and closed', () => {
+  const { repo, s, nodeId } = fresh();
+  repo.createNote(s, nodeId, '[فکر] از دو تأمین‌کننده بخریم');
+  const t = repo.listThoughts(s)[0];
+  repo.reviseThought(s, t.id, 'فقط از علی بخریم');
+  for (const close of [false, true]) {
+    if (close) repo.setAsideThought(s, t.id);
+    const h = repo.getThoughtHistory(s, t.id).entries;
+    assert.equal(h.find((e) => e.kind === 'revision')!.details.beforeText, 'از دو تأمین‌کننده بخریم');
+    assert.equal(h.find((e) => e.kind === 'created')!.details.sourceQuote, 'از دو تأمین‌کننده بخریم');
+  }
+});
+
+test('several lines, only some of them thoughts: the whole text stays a listed note, whatever becomes of its thoughts', () => {
+  const f = fresh(); const { repo, s, nodeId } = f;
+  const text = 'جلسه با علی\n[ایده] تخفیف پلکانی\nقیمت تا پایان ماه ثابت است\n[سؤال] حمل با کیست؟';
+  repo.createNote(s, nodeId, text);
+  assert.deepEqual(hers(f), [text]);
+  const [a, b] = repo.listThoughts(s);
+  repo.setAsideThought(s, a.id); repo.eraseThoughts(s, [b.id]);
+  assert.deepEqual(hers(f), [text]);
+});
+
+test('erased for good with the item it said: its own row goes too, with its first words and options; the thoughts beside it stay', () => {
+  const f = fresh(); const { db, repo, s, nodeId } = f;
+  repo.createNote(s, nodeId, '[ایده] رمز گاوصندوق ۴۸۲۱\n[ایده] رنگ تازهٔ بسته');
+  const d = repo.createNote(s, nodeId, '[تصمیم باز] کدام گاوصندوق؟\n- رمز گاوصندوق ۴۸۲۱\n- دومی');
+  const said = repo.listThoughts(s).find((t) => t.text.includes('۴۸۲۱'))!;
+  repo.reviseThought(s, said.id, 'چیز دیگری');
+  const o = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'گاوصندوق', content: 'رمز گاوصندوق ۴۸۲۱', nodeId });
+  repo.updateObject(s, o.id, { status: 'Archived' });
+  const { copies } = purgeImpact(repo, s, o.id);
+  const decision = repo.listThoughts(s).find((t) => t.sourceNoteId === d.id)!;
+  assert.deepEqual(copies.notes, [], 'a thought is not offered a second time as a note');
+  assert.deepEqual(copies.thoughts.map((t) => t.id).sort(), [said.id, decision.id].sort());
+  purgeObject(repo, s, o.id, { thoughts: copies.thoughts.map((t) => t.id) });
+  assert.deepEqual(hers(f), [], 'nothing comes back to sight as a note');
+  assert.deepEqual(repo.listThoughts(s, { includeResolved: true }).map((t) => [t.text, t.sourceState]), [['رنگ تازهٔ بسته', undefined]]);
+  assert.ok(!JSON.stringify(repo.db.tables().map((t) => db.prepare(`SELECT * FROM "${t}"`).all())).match(/۴۸۲۱|4821/), 'no trace in any table');
 });

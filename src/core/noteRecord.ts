@@ -16,21 +16,34 @@ const BULLET = /^[\s\u200c\u200f]*(?:[-*•–—]|گزینه\s*[\d۰-۹٠-٩]*\
 
 type Line = Pick<Thought, 'sourceNoteId' | 'sourceLineKey' | 'sourceState' | 'kind'>;
 
-/**
- * The hashes of the thoughts a text is made of, or null when it holds anything else: a line without a marker is a note's own words
- * (also a question found by its «؟»: she did not write it as a thought). The options under an open decision belong to it.
- */
-function thoughtsOnly(content: string, isDecision: (hash: string) => boolean): string[] | null {
+/** the thoughts written in a text, each with every line that is its own: the lines it goes on over, and the options under an open decision */
+function blocks(content: string, isDecision: (hash: string) => boolean): Array<{ hash: string; from: number; to: number }> {
   const lines = content.split(/\r?\n/);
   const items = parseThinking(content).filter((i) => !i.inferred);
-  if (!items.length) return null;
-  const covered = new Set<number>();
-  for (const it of items) {
-    const end = it.endLine ?? it.line;
-    for (let l = it.line; l <= end; l++) covered.add(l);
-    if (it.kind === 'open_decision' || isDecision(it.hash)) for (let l = end + 1; l < lines.length && !covered.has(l) && BULLET.test(lines[l]); l++) covered.add(l);
-  }
-  return lines.every((l, i) => covered.has(i) || !l.trim()) ? items.map((i) => i.hash) : null;
+  const starts = new Set(items.map((i) => i.line));
+  return items.map((it) => {
+    let to = it.endLine ?? it.line;
+    if (it.kind === 'open_decision' || isDecision(it.hash)) while (to + 1 < lines.length && !starts.has(to + 1) && BULLET.test(lines[to + 1])) to++;
+    return { hash: it.hash, from: it.line, to };
+  });
+}
+
+/**
+ * The hashes of the thoughts a text is made of, or null when it holds anything else: a line without a marker is a note's own words
+ * (also a question found by its «؟»: she did not write it as a thought).
+ */
+function thoughtsOnly(content: string, isDecision: (hash: string) => boolean): string[] | null {
+  const own = blocks(content, isDecision);
+  if (!own.length) return null;
+  return content.split(/\r?\n/).every((l, i) => !l.trim() || own.some((b) => i >= b.from && i <= b.to)) ? own.map((b) => b.hash) : null;
+}
+
+/** what a thought's row holds of it, as she wrote it, and the row without it (erasing a thought for good takes both, §۱۰۶) */
+export function recordOf(content: string, thought: Pick<Thought, 'sourceLine' | 'sourceLineKey' | 'kind'>): { text: string; rest: string } | null {
+  const b = blocks(content, (h) => h === thought.sourceLineKey && thought.kind === 'open_decision').find((x) => x.from === thought.sourceLine && x.hash === thought.sourceLineKey);
+  if (!b) return null;
+  const lines = content.split(/\r?\n/);
+  return { text: lines.slice(b.from, b.to + 1).join('\n'), rest: [...lines.slice(0, b.from), ...lines.slice(b.to + 1)].join('\n') };
 }
 
 /** is this text, as it is saved, thoughts and nothing else? (what the server records on a new note) */

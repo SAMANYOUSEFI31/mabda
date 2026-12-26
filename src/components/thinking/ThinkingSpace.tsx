@@ -280,7 +280,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {showClosed && closed.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای بسته" data-testid="thinking-closed">
           <h2 className="title-3 text-text-default">فکرهای بسته ({formatNumber(closed.length)})</h2>
-          <ClosedThoughts items={closed} objects={p.objects} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
+          <ClosedThoughts items={closed} objects={p.objects} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
         </section>
       )}
 

@@ -41,6 +41,7 @@ export interface NoteThinkingItem extends ThinkingItem {
   resolvedRemoved?: boolean;
   /** a closed thought: the item of «مبنا» it became, or that it was reviewed as wrong */
   resolvedObjectId?: string;
+  closedAs?: import('../types').Thought['closedAs'];
   refutedAt?: string;
   noteId: string;
   nodeId: string;
@@ -70,6 +71,7 @@ export function thoughtItem(thought: import('../types').Thought): NoteThinkingIt
     ...(thought.sourceState ? { sourceState: thought.sourceState } : {}),
     ...(thought.resolvedRemoved ? { resolvedRemoved: true } : {}),
     ...(thought.resolvedObjectId ? { resolvedObjectId: thought.resolvedObjectId } : {}),
+    ...(thought.closedAs ? { closedAs: thought.closedAs } : {}),
     ...(thought.refutedAt ? { refutedAt: thought.refutedAt } : {}),
     ...(thought.aboutObjectIds ? { aboutObjectIds: thought.aboutObjectIds } : {}),
     ...(thought.aboutNodeIds ? { aboutNodeIds: thought.aboutNodeIds } : {}),
