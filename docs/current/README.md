@@ -9,7 +9,7 @@
 | سند | پرسشی که جواب می‌دهد |
 | --- | --- |
 | [product/product.md](product/product.md) | مبدأ چیست، امروز چه می‌کند و چه نیست؟ |
-| [product/glossary.md](product/glossary.md) | هر واژه یعنی چه و در کد چه نامی دارد؟ |
+| [product/glossary.md](product/glossary.md) | هر چیز چیست، چه نیست، و در کد چه نامی دارد؟ آیا این مفهوم تازه است؟ |
 | [product/domain-rules.md](product/domain-rules.md) | چه قاعده‌ای همه‌جای محصول یکسان است؟ |
 | [product/removal.md](product/removal.md) | بایگانی و حذف چه می‌کنند؟ |
 | [product/product-scope.md](product/product-scope.md) | آیا این قابلیت در محصول جا دارد؟ |
