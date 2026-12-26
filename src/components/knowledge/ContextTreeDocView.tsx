@@ -259,7 +259,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
-            <p className="body-sm text-text-subtle">هنوز چیزی از مبنا در این شاخه نیست.</p>
+            <p className="body-sm text-text-subtle">هنوز چیزی از مبنا در این بخش نیست.</p>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}

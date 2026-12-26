@@ -113,7 +113,7 @@ export function KnowledgeDialogs({ activeTab, createSection, archiveOpen, archiv
       onOverride={async (byId, targetId, reason) => {
         const r = await dataApi.setOverride(wid, byId, targetId, reason);
         patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
-        toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ برای این بخش و زیرشاخه‌هایش دیگر اثر ندارد.' });
+        toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ برای این بخش و زیربخش‌هایش دیگر اثر ندارد.' });
       }}
       onRemoveOverride={async (byId, targetId) => {
         const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));

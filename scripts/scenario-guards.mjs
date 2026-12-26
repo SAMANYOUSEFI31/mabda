@@ -1501,6 +1501,26 @@ try {
     } finally { await ctx.close(); }
   }
 
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`rows at ${width}: «درخواست دوباره» is the last line of a row out of date; a line between every two facts, none before the first of a line`, async () => {
+        await nav(page, 'خروجی‌ها');
+        const again = page.getByTestId('output-again'); await again.first().waitFor();
+        assert.ok(await again.evaluateAll((els) => els.every((e) => e === e.closest('article').lastElementChild)));
+        await nav(page, 'فکر'); await page.getByTestId('facts').first().waitFor();
+        const bad = await page.getByTestId('facts').evaluateAll((els) => els.flatMap((box) => {
+          const edge = box.getBoundingClientRect().right;
+          return [...box.querySelectorAll('.mb-fact')].filter((f, i, all) => {
+            const first = !i || f.getBoundingClientRect().top > all[i - 1].getBoundingClientRect().bottom - 2;
+            return first !== f.getBoundingClientRect().right > edge + 1; // the first of a line has its rule outside the box, where it is clipped
+          }).map((f) => f.textContent);
+        }));
+        assert.deepEqual(bad, []);
+      });
+    } finally { await ctx.close(); }
+  }
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

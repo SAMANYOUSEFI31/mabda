@@ -205,7 +205,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         <>
           <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
           <Button variant="danger" iconStart={archiveMode ? 'Archive' : 'Trash2'} loading={busy} disabled={!plan.ok} onClick={() => run(() => onDelete(node.id, empty ? undefined : chosen || undefined, delMode))}>
-            {empty ? 'حذف' : archiveMode ? 'بایگانی شاخه' : 'حذف و بردن محتوا'}
+            {empty ? 'حذف' : archiveMode ? 'بایگانی بخش' : 'حذف و بردن محتوا'}
           </Button>
         </>
       }
@@ -220,7 +220,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
                 legend="محتوای این بخش کجا برود؟" name="node-delete-mode" value={delMode} onChange={(v) => setDelMode(v as RemovalMode)}
                 options={[
                   { value: 'move', label: `محتوا و زیربخش‌ها به «${dest || 'جای دیگر'}» بروند` },
-                  { value: 'archive', label: 'همهٔ این شاخه بایگانی شود' },
+                  { value: 'archive', label: 'این بخش با زیربخش‌هایش بایگانی شود' },
                 ]}
                 hint={archiveMode
                   ? `${formatNumber(plan.counts.archived || content.objects)} مورد بایگانی می‌شود (برمی‌گردد)؛ ${hasBranch ? `${formatNumber(plan.counts.branchNodes)} بخش برداشته می‌شود؛ ` : ''}یادداشت‌ها، فکرها و فایل‌ها به «${dest || 'جای دیگر'}» می‌روند.`

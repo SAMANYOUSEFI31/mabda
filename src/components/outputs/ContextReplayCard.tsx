@@ -197,15 +197,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             hasChecks && (passedAll ? `${formatNumber(deliverable.checks!.length)} معیار برقرار` : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>),
           ]} />
         </div>
-        {/* «به‌روز نیست»: the reason and ONE action, as a line of the row. A filled box outweighed the closed row it was about, once per
-            row (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
-        {stale && (
-          <div className="mb-output-acts flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs" data-testid="output-stale">
-            <StaleReasons reasons={stale.reasons} hidden={reasonAbove} />
-            {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
-              : onRerequest ? <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button> : null}
-          </div>
-        )}
+        {/* «به‌روز نیست»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
+            (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
+        {stale && <div data-testid="output-stale" className={reasonAbove ? 'sr-only' : undefined}><StaleReasons reasons={stale.reasons} hidden={reasonAbove} /></div>}
         {/* the text in the size and ink it has when it is open, so opening adds the rest of it and changes nothing else. The words
             «بقیهٔ متن» say there is more; the button is the name (one control), and its area covers them */}
         {excerpt && <div className="flex flex-col items-start gap-stack-xs">
@@ -340,6 +334,12 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </div>
         )}
       </div>
+      </div>}
+      {/* the step a row that is out of date asks for: its last line in every row, open or closed, whether its reason stands in the
+          row or once above several. Between the name and the text it cut one from the other (decisions §۱۰۷) */}
+      {stale && (canRebuild || onRerequest) && <div data-testid="output-again">
+        {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+          : <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest!(deliverable)}>درخواست دوباره</Button>}
       </div>}
       {earlier && deliverable.previous && (
         <Dialog open onClose={() => { if (!earlierBusy) setEarlier(false); }} size="lg" title={`متن قبلی «${deliverable.title}»`}

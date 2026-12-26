@@ -676,7 +676,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             said beside its section, never only inside «جزئیات بیشتر» */}
         {hasReachChoice(type) && (
           <div className="flex flex-col gap-stack-xs">
-            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: alsoIn.some((x) => x !== nodeId) ? 'فقط بخش‌های خودش' : 'فقط این بخش و زیرشاخه‌ها' }]} />
+            <SegmentedControl label={`محدودهٔ اثر این ${kindWord(type)}`} value={reach} onChange={(v) => setReach(v as 'global' | 'position')} items={[{ id: 'global', label: 'همه‌جا' }, { id: 'position', label: alsoIn.some((x) => x !== nodeId) ? 'فقط بخش‌های خودش' : 'فقط این بخش و زیربخش‌ها' }]} />
             <p className="body-sm text-text-default" data-testid="reach-sentence">{reachSentence({ nodeId, type, reach, alsoIn: alsoIn.filter((x) => x !== nodeId) }, nodes)}</p>
           </div>
         )}

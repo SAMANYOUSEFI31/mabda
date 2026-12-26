@@ -147,7 +147,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
               })}
             </ul>)}
           {data && section === 'removals' && (data.removals.length === 0
-            ? <EmptyState title="حذف تازه‌ای نیست" description="بخشی که حذف یا با شاخه‌اش بایگانی کنی تا وقتی برنگردانی اینجا می‌ماند." />
+            ? <EmptyState title="حذف تازه‌ای نیست" description="بخشی که حذف یا با زیربخش‌هایش بایگانی کنی تا وقتی برنگردانی اینجا می‌ماند." />
             : <ul className="flex flex-col gap-stack-xs" aria-label="حذف‌های اخیر">
               {data.removals.map((r) => row(r.id, <span className="body text-text-default">{r.label}</span>, formatJalaliDate(r.createdAt),
                 <>

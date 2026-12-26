@@ -284,7 +284,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table th{padding:var(--inset-sm) var(--inset-lg);text-align:start;color:var(--text-subtle);background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default);white-space:nowrap}
 /* a table that fits (data-fit, measured in Table): clip, not a scroller, so its column names stay under the app's bars on a long table */
 .mb-table-wrap[data-fit]{overflow-x:clip}
-.mb-table-wrap[data-fit] thead th{position:sticky;inset-block-start:calc(var(--sticky-top,0px) + var(--sticky-secondary,0px));z-index:var(--layer-raised);box-shadow:0 var(--border-width-thin) 0 var(--border-default);transition:inset-block-start var(--duration-base) var(--ease-standard)}
+.mb-table-wrap[data-fit] thead :is(th,td){position:sticky;inset-block-start:calc(var(--sticky-top,0px) + var(--sticky-secondary,0px));z-index:var(--layer-raised);box-shadow:0 var(--border-width-thin) 0 var(--border-default);transition:inset-block-start var(--duration-base) var(--ease-standard)}
 .mb-table td{padding:var(--inset-md) var(--inset-lg);border-block-end:var(--border-width-thin) solid var(--border-subtle);word-break:normal;overflow-wrap:normal}
 .mb-table tbody tr:last-child td{border-block-end:0}
 .mb-table tbody tr.is-clickable{cursor:pointer}
@@ -292,6 +292,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table tbody tr.is-clickable:active{background:var(--interaction-pressed)}
 .mb-table tr.is-clickable:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:calc(var(--focus-width) * -1)}
 .mb-table__empty{padding:var(--inset-xl);text-align:center;color:var(--text-subtle)}
+.mb-table .is-name{inline-size:24%}
+.mb-table .is-text{inline-size:36%}
+.mb-table .is-go{inline-size:var(--icon-md);padding-inline-start:0}
+.mb-table thead .is-go{background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default)}
 .mb-table .is-num{text-align:end;font-variant-numeric:tabular-nums}
 
 /* ---------- Fields ---------- */
@@ -1163,6 +1167,12 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
 /* an output's name opens and closes it; while it is closed the row's own words (day, opening lines) answer the same tap, so the
    target is the row a person sees and not one line of it. The button's ring is drawn round what it covers */
 @layer components{
+  /* the facts beside an item (Facts.tsx): a hairline stands between every two, whether they have an icon or not. Each fact carries the
+     one before it; the first of a line has its own just outside the box, where it is clipped, so a wrapped line starts clean */
+  .mb-facts{overflow-x:clip}
+  .mb-facts__line{display:flex;flex-wrap:wrap;align-items:flex-start;row-gap:var(--stack-xs);column-gap:var(--inline-sm);margin-inline-start:calc(-1*var(--inline-sm))}
+  .mb-fact{position:relative;padding-inline-start:var(--inline-sm)}
+  .mb-fact::before{content:"";position:absolute;inset-inline-start:calc(-1*var(--border-width-thin));inset-block:.35em;border-inline-start:var(--border-width-thin) solid var(--border-default)}
   .mb-output-row{position:relative}
   /* its own buttons come after the area that opens the row, so positioned they lie above it */
   .mb-output-row .mb-output-acts{position:relative}
