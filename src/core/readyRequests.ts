@@ -104,7 +104,14 @@ export const READY_FOR_ALL: readonly ReadyRequest[] = [
 export const readyLine = (x: Pick<ReadyRequest, 'line'>): string => `${x.line} ${ASK_FIRST}`;
 
 export interface ReadyOffer extends ReadyRequest { scopeNodeIds: string[] }
+/**
+ * A group says what its requests are ABOUT, in the words she met when she made the space. «برای این فضا» read as «made from what I
+ * wrote here», and nothing in a ready request is (decisions §۱۰۴): it comes with the template she picked. The general template of a
+ * kind is called by the kind («کسب‌وکار», not «کسب‌وکار محصولی»): it also stands in for a space with no template.
+ */
 export interface ReadyGroup { id: 'space' | 'all'; title: string; items: ReadyOffer[] }
+
+const KIND_WORDS: Readonly<Record<string, string>> = { default: 'کسب‌وکار', personal: 'زندگی روزمره', project: 'پروژه' };
 
 const k = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 
@@ -130,9 +137,10 @@ export function readyRequestsFor(purpose: WorkspacePurpose | undefined, template
   // the work ones. Its sections are the blank tree's, never the template's, so `resolve` fills none in and they read the whole space
   // (never wrong, only wider). Only a space of kind «دیگر» has no kind to go by: it gets the ones for every space
   const mine = (READY_BY_TEMPLATE[t.id] ?? READY_BY_TEMPLATE[startTemplateFor(purpose).id] ?? []).map(resolve);
+  const about = READY_BY_TEMPLATE[t.id] ? KIND_WORDS[t.id] ?? t.title : KIND_WORDS[startTemplateFor(purpose).id];
   return [
-    ...(mine.length ? [{ id: 'space' as const, title: 'برای این فضا', items: mine }] : []),
-    { id: 'all' as const, title: 'برای هر فضا', items: READY_FOR_ALL.map(resolve) },
+    ...(mine.length ? [{ id: 'space' as const, title: `برای ${about}`, items: mine }] : []),
+    { id: 'all' as const, title: 'برای هر موضوع', items: READY_FOR_ALL.map(resolve) },
   ];
 }
 
