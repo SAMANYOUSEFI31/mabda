@@ -3274,26 +3274,6 @@
    "dark": "1000ms"
   },
   {
-   "token": "ease.hand",
-   "css": "--ease-hand",
-   "level": "semantic",
-   "type": "cubicBezier",
-   "description": "a hand or a pendulum: it starts and stops softly. Only living figures (figures.md)",
-   "alias": null,
-   "light": [
-    0.45,
-    0,
-    0.55,
-    1
-   ],
-   "dark": [
-    0.45,
-    0,
-    0.55,
-    1
-   ]
-  },
-  {
    "token": "ease.standard",
    "css": "--ease-standard",
    "level": "semantic",
