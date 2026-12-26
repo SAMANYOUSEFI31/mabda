@@ -30,6 +30,7 @@ import { BeforeAfter } from '../shared/BeforeAfter';
 import { defaultReach, kindWord } from '../../core/kinds';
 import { reachOf } from '../../core/effectiveContext';
 import { Facts } from '../shared/Facts';
+import { listNames } from '../../core/said';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
  *  sub-tree (a closed «زیربخش‌ها» card) — docs/decisions/roots.md ر۷ */
@@ -122,7 +123,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
-    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="proposed" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
+    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="revised" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
     // every claim it disagrees with, not only the first found (three rents: «و ۱ مورد دیگر»); the way to settle it is the note's own
     // action, to where the pair waits («فکر › منتظر تو»), not an instruction with nowhere to do it
     const rivals = conflictWith.get(obj.id);
@@ -229,7 +230,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 // a long menu of three kinds of work: each is a group with a line and a short heading (overlays.md «منو»), so the rows
                 // can be one or two words; the last, «حذف», is alone after its own line
                 { divider: true, heading: 'این بخش' },
-                { label: 'فکر کردن', icon: 'Lightbulb', onSelect: () => props.onOpenThinking(node.id) },
+                { label: 'فکر کردن', icon: 'Thought', onSelect: () => props.onOpenThinking(node.id) },
                 { label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen', onSelect: () => props.onOpenAiRequest(node.id) },
                 { label: 'خواندن', icon: 'BookOpenText', onSelect: () => props.onReadNode(node.id) },
                 ...(managedEnabled ? [{ label: 'گفتگوی متمرکز', icon: 'MessageSquare' as const, onSelect: () => props.onOpenThread(node.id) }] : []),
@@ -238,7 +239,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 // heading already says «add»: each row shows WHAT it adds, by that thing's own icon (iconography.md «افزودن»)
                 { divider: true, heading: 'افزودن' },
                 ...(narrow && !focused ? [{ label: 'افزودن به مبنا', icon: 'BookOpen' as const, onSelect: () => props.onAddNewToNode(node.id) }] : []),
-                { label: 'فکر', icon: 'Lightbulb', onSelect: () => props.onNewThought(node.id) },
+                { label: 'فکر', icon: 'Thought', onSelect: () => props.onNewThought(node.id) },
                 { label: 'یادداشت', icon: 'StickyNote', onSelect: () => props.onOpenNotes(node.id, true) },
                 ...(managedEnabled ? [{ label: 'فایل', icon: 'Upload' as const, onSelect: () => requestAdd({ kind: 'file', nodeId: node.id, scoped: true }) }] : []),
                 { label: 'زیربخش', icon: 'SubSection', onSelect: () => props.onNodeAction({ kind: 'create', parentId: node.id }) },
@@ -302,7 +303,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                   {/* each number opens «فکر» on this section with exactly what it counted: «فکر باز» was the node's thoughts AND its
                       proposals, and opened the sub-tree with contradictions too (a root's «۱ فکر باز» listed 23 items) */}
                   {/* the section ALONE, like «N یادداشت» beside it: its sub-sections have their own row right below (or their card) */}
-                  {open.thoughts > 0 && <Button size="sm" variant="ghost" iconStart="Lightbulb" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id, THOUGHT_SPACE_KINDS, true)}>{formatNumber(open.thoughts)} فکر باز</Button>}
+                  {open.thoughts > 0 && <Button size="sm" variant="ghost" iconStart="Thought" data-testid="open-thoughts" onClick={() => props.onOpenThinking(node.id, THOUGHT_SPACE_KINDS, true)}>{formatNumber(open.thoughts)} فکر باز</Button>}
                   {open.waiting > 0 && <Button size="sm" variant="ghost" iconStart="Inbox" data-testid="open-waiting" onClick={() => props.onOpenThinking(node.id, ['waiting'], true)}>{formatNumber(open.waiting)} منتظر تو</Button>}
                   {nodeNotes.length > 0 && <Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="open-notes" onClick={() => props.onOpenNotes(node.id)}>{formatNumber(nodeNotes.length)} یادداشت</Button>}
                 </div>
@@ -326,7 +327,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
             {(nodeFiles.length > 0 || sources.length > 0) && (
               <section className="flex flex-col gap-stack-xs" aria-label={`از کجا آمده: ${node.label}`}>
                 <h4 className="label text-text-default">از کجا آمده</h4>
-                {nodeFiles.length > 0 && <p className="caption text-text-subtle">فایل‌های این بخش: {nodeFiles.map((f) => f.name).join('، ')}</p>}
+                {nodeFiles.length > 0 && <p className="caption text-text-subtle">فایل‌های این بخش: {listNames(nodeFiles.map((f) => f.name))}</p>}
                 {sources.length > 0 && <p className="body-sm text-text-subtle">ورودی‌ها: {sources.map(([label, n]) => `${label} (${formatNumber(n)})`).join('، ')}</p>}
               </section>
             )}

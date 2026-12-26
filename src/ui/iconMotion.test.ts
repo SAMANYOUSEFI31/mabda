@@ -9,7 +9,7 @@ import { Icon, ICON_NAMES, GO, GOES, type IconName } from './Icon.tsx';
 const html = (name: IconName, draw = false) => renderToStaticMarkup(createElement(Icon, { name, draw }));
 
 test('destinations and checks have one stroke to write in, with pathLength 1', () => {
-  for (const name of ['Package', 'Check', 'CircleCheck'] as IconName[]) {
+  for (const name of ['Thought', 'Package', 'Check', 'CircleCheck'] as IconName[]) {
     const out = html(name);
     assert.equal(out.match(/class="mb-ink"/g)?.length, 1, `${name}: one ink stroke`);
     assert.match(out, /pathLength="1"/, `${name}: pathLength`);
@@ -28,9 +28,8 @@ test('«حقیقت» turns a page instead: one leaf, hidden until it turns', () 
   assert.doesNotMatch(out, /mb-ink/);
 });
 
-test('«خانه» swings its door, «فکر» has four hidden rays', () => {
+test('«خانه» swings its door', () => {
   assert.equal(html('House').match(/class="mb-door"/g)?.length, 1);
-  assert.equal(html('Lightbulb').match(/class="mb-ray"/g)?.length, 4);
 });
 
 // motion.md «پاسخ به نشانگر»: pointing never moves a BUTTON's icon (its answer is the hover layer and the press, the same for every

@@ -12,6 +12,7 @@ import { DELETED_SECTION } from '../../core/nodeTree';
 import type { NuqtaState } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { kindWord } from '../../core/kinds';
+import { joinNames, listNames } from '../../core/said';
 
 // every field a Change can carry has a name here: a field without one used to print its raw key and value («overrides: ← dm_…»,
 // decisions §۴۹). A value is always said in words (a title, a date, a label), never as an id
@@ -32,14 +33,14 @@ function shown(field: string, v: unknown, l: Lookups): string {
   if (field === 'status') return STATUS_META[v as keyof typeof STATUS_META]?.label ?? String(v);
   if (field === 'nodeId') return l.nodeLabel?.(String(v)) ?? DELETED_SECTION; // a deleted section is named so, never by its id
   const title = (id: string) => `«${l.titleOf?.(id) ?? 'موردی که دیگر نیست'}»`;
-  if (field === 'dependsOn' || field === 'overrides') return ids(v).length ? ids(v).map(title).join('، ') : 'هیچ‌چیز';
+  if (field === 'dependsOn' || field === 'overrides') return ids(v).length ? joinNames(ids(v).map(title)) : 'هیچ‌چیز';
   if (field === 'supersededById' || field === 'supersedes') return title(String(v));
-  if (field === 'alsoIn') return ids(v).length ? ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION).join('، ') : 'هیچ بخش دیگری';
+  if (field === 'alsoIn') return ids(v).length ? listNames(ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION)) : 'هیچ بخش دیگری';
   if (field === 'reach') return v === 'global' ? 'همه‌جا' : 'همین بخش و زیربخش‌ها';
   if (field === 'validUntil' || field === 'reviewBy') return formatJalaliDate(String(v));
   if (field === 'assumption') return v ? 'بله' : 'نه';
   if (field === 'verdict') return VERDICT_FA[v as keyof typeof VERDICT_FA] ?? 'ثبت شد';
-  if (field === 'facets') return ids(v).length ? ids(v).join('، ') : 'هیچ';
+  if (field === 'facets') return ids(v).length ? listNames(ids(v)) : 'هیچ';
   if (field === 'examples') return Array.isArray(v) ? (v.length ? `${formatNumber(v.length)} مثال` : 'هیچ') : 'عوض شد';
   if (field === 'provenance') return PROVENANCE_LABEL[v as keyof typeof PROVENANCE_LABEL] ?? 'منبع دیگر'; // the one dictionary (ui/mabda.tsx)
   // a structured or unknown value (a decision record, a slot key) is not shown raw: only that it changed

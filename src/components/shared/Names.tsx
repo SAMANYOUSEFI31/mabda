@@ -5,24 +5,23 @@
 
 import React, { useState } from 'react';
 import { formatNumber } from '../../ui';
-import { joinNames } from '../../core/said';
+import { joinNames, listNames } from '../../core/said';
 import type { Said } from '../../core/said';
 
 /**
  * Names said inside a sentence («در ۵ خروجی: «الف»، «ب»، «ج» و ۲ مورد دیگر»). A sentence names a few, so it stays a sentence; the
  * rest are never only counted: «و N مورد دیگر» is the way to them, and one tap says them all in place (§۷۸: a count with no way
  * to its items made her guess a word to search for). For a list of rows, show the rows (or a «نمایش بیشتر» that adds them).
+ * `list`: a quiet list, not a sentence (the facts beside an item): bare names with commas only, «الف، ب، و ۲ مورد دیگر» (§۱۱۰).
  */
-export const Names: React.FC<{ names: string[]; first?: number; quote?: boolean }> = ({ names, first = 3, quote = true }) => {
+export const Names: React.FC<{ names: string[]; first?: number; list?: boolean }> = ({ names, first = 3, list = false }) => {
   const [all, setAll] = useState(false);
-  const q = (n: string) => (quote ? `«${n}»` : n);
   const shown = all || names.length <= first + 1 ? names : names.slice(0, first);
   const rest = names.length - shown.length;
-  if (rest === 0) return <>{joinNames(shown, quote)}</>;
+  if (rest === 0) return <>{list ? listNames(shown) : joinNames(shown)}</>;
   return (
     <>
-      {shown.map(q).join('، ')}
-      {' و '}<button type="button" className="mb-link" aria-expanded={false} onClick={() => setAll(true)}>{formatNumber(rest)} مورد دیگر</button>
+      {list ? `${listNames(shown)}، و ` : `${shown.map((n) => joinNames([n])).join('، ')} و `}<button type="button" className="mb-link" aria-expanded={false} onClick={() => setAll(true)}>{formatNumber(rest)} مورد دیگر</button>
     </>
   );
 };

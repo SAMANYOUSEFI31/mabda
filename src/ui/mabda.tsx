@@ -30,7 +30,7 @@ function MabdaLabel({ entry, className, iconOnly = false }: { entry: Entry; clas
 
 
 export const TYPE_META: Record<ContextType, Entry> = {
-  Fact: { label: 'واقعیت', icon: 'FileText', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
+  Fact: { label: 'واقعیت', icon: 'Ruler', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Observation: { label: 'مشاهده', icon: 'Binoculars', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Decision: { label: 'تصمیم', icon: 'Target', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
   Principle: { label: 'اصل', icon: 'Signpost', cls: 'bg-bg-neutral-subtle text-text-subtle border-border-default' },
@@ -153,7 +153,7 @@ const THINKING: Record<'idea' | 'question' | 'assumption' | 'open_decision', Ent
   open_decision: { label: 'تصمیم باز', icon: 'Target', cls: 'bg-surface-sunken text-text-default border-border-default' },
 };
 /** a thought with no kind yet (decisions §۸۴): it is simply «فکر» */
-const UNTYPED: Entry = { label: 'فکر', icon: 'Pencil', cls: 'bg-surface-sunken text-text-default border-border-default' };
+const UNTYPED: Entry = { label: 'فکر', icon: 'Thought', cls: 'bg-surface-sunken text-text-default border-border-default' };
 export function ThinkingBadge({ kind, className }: { kind: keyof typeof THINKING | null; className?: string }) {
   return <MabdaLabel entry={kind ? THINKING[kind] : UNTYPED} className={className} />;
 }

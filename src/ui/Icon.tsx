@@ -16,6 +16,7 @@ import {
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
   Heading, Bold, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
+  Lightbulb, Ruler, Hourglass, ClipboardCheck,
   createLucideIcon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -24,7 +25,7 @@ import { cx } from './cx.ts';
 /**
  * Icons that move a PART of themselves (motion.md «آیکن و نشان»). Same drawing as lucide (ISC, v0.546), with a class on the one
  * stroke that carries the meaning, so CSS can move or write just that stroke. Nothing here moves unless an ancestor asks for it:
- *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the door of the house, the glass of the bulb, the spine of the book,
+ *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the door of the house, the outline of the thought, the spine of the book,
  *              the fold of the box when a destination becomes the current one; the tick of a check when something is done.
  */
 const ink = { className: 'mb-ink', pathLength: '1' } as const;
@@ -33,16 +34,12 @@ const InkHouse = createLucideIcon('house', [
   ['path', { d: 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', key: 'r6nss1' }],
   ['path', { d: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', key: '5wwlr5', className: 'mb-door' }],
 ]);
-// «فکر»: the bulb lights: four short rays are drawn out from it and fade (they are not there otherwise)
-const ray = { className: 'mb-ray', pathLength: '1' } as const;
-const InkLightbulb = createLucideIcon('lightbulb', [
-  ['path', { d: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', key: '1gvzjb' }],
-  ['path', { d: 'M9 18h6', key: 'x1upvd' }],
-  ['path', { d: 'M10 22h4', key: 'ceow96' }],
-  ['path', { d: 'M3.6 8.5H1.6', key: 'mb-ray-1', ...ray }],
-  ['path', { d: 'M20.4 8.5h2', key: 'mb-ray-2', ...ray }],
-  ['path', { d: 'M5 3.4 3.6 2', key: 'mb-ray-3', ...ray }],
-  ['path', { d: 'M19 3.4 20.4 2', key: 'mb-ray-4', ...ray }],
+// «فکر»: the thought bubble, drawn here because lucide has none (the bulb is «ایده», one kind of thought; decisions §۱۱۰). Becoming the
+// current place, its outline is written in
+const InkThought = createLucideIcon('thought', [
+  ['path', { d: 'M20.6 8.8a3.2 3.2 0 0 1-4 4.68 4.16 4.16 0 0 1-8 0A3.2 3.2 0 0 1 4.6 8.8a3.2 3.2 0 0 1 4-4.68 4.16 4.16 0 0 1 8 0A3.2 3.2 0 0 1 20.6 8.8Z', key: 'cloud', ...ink }],
+  ['circle', { cx: '6.2', cy: '19', r: '1.4', key: 'd1' }],
+  ['path', { d: 'M2.9 21.9h.01', key: 'd2' }],
 ]);
 // «حقیقت» is read: when it becomes the current place a page turns, the left leaf lifting over the spine to the right, the way a
 // Persian book is read. The leaf (`mb-turn`) is a copy of the left page's outline, invisible except while it turns.
@@ -94,10 +91,6 @@ const ListPlusRtl = createLucideIcon('list-plus-rtl', [
   ['path', { d: 'M8 5h13', key: 'l1' }], ['path', { d: 'M13 12h8', key: 'l2' }], ['path', { d: 'M8 19h13', key: 'l3' }],
   ['path', { d: 'M6 9v6', key: 'p1' }], ['path', { d: 'M3 12h6', key: 'p2' }],
 ]);
-const FileTextRtl = createLucideIcon('file-text-rtl', [
-  ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }], ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
-  ['path', { d: 'M16 9h-2', key: 'l1' }], ['path', { d: 'M16 13H8', key: 'l2' }], ['path', { d: 'M16 17H8', key: 'l3' }],
-]);
 const InkOutput = createLucideIcon('output', [
   ['path', { d: 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z', key: 'f' }],
   ['path', { d: 'M14 2v4a2 2 0 0 0 2 2h4', key: 'fold' }],
@@ -132,8 +125,8 @@ const ICONS = {
   Check: InkCheck, X, TriangleAlert, OctagonAlert, Info, CircleCheck: InkCircleCheck, ChevronDown, ChevronLeft, ChevronRight, LoaderCircle,
   Minus, ArrowLeft, Plus, Flame, Search, Trash2, Bell, House: InkHouse, CalendarDays, ChartColumn, User, Settings, Ellipsis,
   Copy, Inbox, Pencil, Share2, LogOut, ExternalLink,
-  ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb: InkLightbulb, Network, Palette, TagIcon,
-  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, FileText: FileTextRtl, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
+  ChevronUp, ArrowRight, Menu, Download, Building2, MessageSquare, Lightbulb, Thought: InkThought, Ruler, Hourglass, ClipboardCheck, Network, Palette, TagIcon,
+  Shield, BookOpen: InkBookOpen, CreditCard, TrendingUp, Target, Package: InkOutput, Send, RefreshCw, Eye, Lock,
   Layers, Table2, Upload, History, Wallet, Undo2, Clock, FolderTree, ListChecks: ListChecksRtl, Link2, Archive,
   CircleDot, ZoomIn, ZoomOut, Maximize, Workflow,
   CircleHelp: CircleHelpFa, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, Fullscreen, PictureInPicture2, CornerDownLeft,
