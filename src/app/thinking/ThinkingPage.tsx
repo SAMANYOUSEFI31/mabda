@@ -16,6 +16,7 @@ import type { ReadyScope } from '../shared';
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { canvasWaiting, spaceCounter } from '../../core/thinkingSpace';
 import { formatNumber } from '../../ui/format';
+import { labelsOf } from '../../core/labels';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ThinkingSpace = lazyNamed(() => import('../../components/thinking/ThinkingSpace'), 'ThinkingSpace', { warm: true });
@@ -26,6 +27,7 @@ export type ThinkingPageProps = Pick<ReadyScope, 'contradictions' | 'vf' | 'curr
 
 export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, reviewNeeds, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleDeriveThought, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
+  const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
   const reviewsOnly = useMemo(() => reviewsOutsideConflict(reviewNeeds, conflictPartners(workspaceContexts, contradictions)), [reviewNeeds, workspaceContexts, contradictions]);
   // §۷۶/§۸۳: the canvas is for arranging thoughts; what waits for a decision is decided on Home. The canvas names that group with
   // the same count (spaceCounter: what Home's «منتظر تو» counts) and opens it there
@@ -76,6 +78,7 @@ export function ThinkingPage({ contradictions, vf, currentWorkspace, data, focus
         optionCount={(item) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes).length}
         onToKnowledge={handleConvertItem}
         onReviseThought={handleReviseThought}
+        knownLabels={knownLabels}
         onCreateSection={createSection}
         onDeriveThought={handleDeriveThought}
         onSetAside={(item) => void handleSetAsideThought(item)}

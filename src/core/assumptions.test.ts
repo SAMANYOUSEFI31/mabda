@@ -114,12 +114,12 @@ test('the horizon counts from the last look, not from when the item was written'
   assert.equal(nextLookDays({ decidedAt: item.createdAt, reviewOn: '2026-03-15' }), 90, 'from creation it would have been the cap');
 });
 
-test('a pack that picked dimensions still carries the working assumptions of its sections (an assumption has none), only with its switch', () => {
-  const objects = withAssumptions([o('f', { facets: ['قیمت'] }), o('g', { facets: ['ارسال'] })], [th('w', { workingSince: '2026-02-01' })]);
+test('a pack that picked labels carries what has one of them: a working assumption too (§۱۰۵), and only with its own switch', () => {
+  const objects = withAssumptions([o('f', { facets: ['قیمت'] }), o('g', { facets: ['ارسال'] })], [th('w', { workingSince: '2026-02-01', facets: ['قیمت'] }), th('x', { workingSince: '2026-02-01' })]);
   const pack = (includeAssumptions: boolean) => buildContextPack({ packId: 'p', workspaceName: 'x', nodes: DEFAULT_TREE_NODES, objects, relationships: [], now: new Date('2026-03-01'), targetNodeIds: ['business'], facets: ['قیمت'], statuses: [], includeAssumptions });
   const on = pack(true);
-  assert.ok(on.markdown.includes('f@') && !on.markdown.includes('g@'), 'the dimension still filters the truth');
-  assert.equal(on.counts.assumptions, 1);
+  assert.ok(on.markdown.includes('f@') && !on.markdown.includes('g@'), 'the label filters the truth');
+  assert.deepEqual(on.refs.filter((r) => r.id === 'w' || r.id === 'x').map((r) => r.id), ['w'], 'and the assumptions alike');
   assert.equal(pack(false).counts.assumptions, 0);
 });
 

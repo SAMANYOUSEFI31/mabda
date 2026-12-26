@@ -88,7 +88,7 @@ for (const n of [1, 2, 3, 4, 5, 6]) {
   pairs.push({ fg: [`swatch.${n}-chip`], bg: ['surface.overlay'], wcag: 3, apca: 0, why: `space ${n} swatch in the colour menu` });
   for (const s of ['surface.sunken', 'surface.page', 'surface.overlay', 'surface.bar']) pairs.push({ fg: ['text.default'], bg: [`swatch.${n}-selected`, s], wcag: 7, apca: 70, why: `selected place in space ${n}` });
   pairs.push({ fg: ['icon.default'], bg: [`swatch.${n}-selected`, 'surface.sunken'], wcag: 4.5, apca: 0, why: `selected place icon in space ${n}` });
-  // the same six as a quiet wash for a group of cards on the canvas (its «بُعدها»), text on it as on any card
+  // the same six as a quiet wash for a group of cards on the canvas (its «برچسب‌ها»), text on it as on any card
   for (const t of ['text.default', 'text.subtle']) pairs.push({ fg: [t], bg: [`swatch.${n}-wash`], wcag: t === 'text.default' ? 7 : 4.5, apca: t === 'text.default' ? 75 : 60, why: `${t} on canvas group ${n}` });
 }
 for (const e of ['edge-dependency', 'edge-lineage', 'edge-supersedes']) pairs.push({ fg: [`mabda.${e}`], bg: ['surface.sunken'], wcag: 3, apca: 0, why: 'canvas line' });

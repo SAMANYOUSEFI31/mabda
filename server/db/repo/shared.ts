@@ -4,6 +4,7 @@ import type { ContextChangeActor, ContextChangeKind, ContextObject, ContextProve
 import crypto from 'node:crypto';
 import { nowIso } from '../clock.ts';
 import { tehranDay } from '../../../src/core/tehranDate.ts';
+import { LABELS_PER_ITEM, cleanLabel } from '../../../src/core/labels.ts';
 
 export interface Scope { userId: string; workspaceId: string }
 
@@ -73,10 +74,10 @@ export function cleanAlsoIn(v: unknown, home: string, nodeIds: ReadonlySet<strin
   const out = [...new Set(v.filter((x): x is string => typeof x === 'string' && x !== home && nodeIds.has(x)))].slice(0, 8);
   return out.length ? out : undefined;
 }
-/** facets: trimmed, de-duplicated, short names; at most 8 per object (one free axis, no hierarchy) */
+/** «برچسب»ها (decisions §۱۰۵), of an item, a thought or an output: trimmed, de-duplicated, short, a few (src/core/labels.ts) */
 export function cleanFacets(v: unknown): string[] | undefined {
   if (!Array.isArray(v)) return undefined;
-  const out = [...new Set(v.map((x) => (typeof x === 'string' ? x.replace(/\s+/g, ' ').trim().slice(0, 40) : '')).filter(Boolean))].slice(0, 8);
+  const out = [...new Set(v.map((x) => (typeof x === 'string' ? cleanLabel(x) : '')).filter(Boolean))].slice(0, LABELS_PER_ITEM);
   return out.length ? out : undefined;
 }
 /**
@@ -122,6 +123,7 @@ export const rowToThought = (r: Record<string, unknown>, about?: { objectIds: st
   ...(r.review_by ? { reviewBy: r.review_by as string } : {}),
   ...(r.refuted_at ? { refutedAt: r.refuted_at as string } : {}),
   ...(typeof r.version === 'number' && r.version > 1 ? { version: r.version } : {}),
+  ...(r.facets ? { facets: JSON.parse(r.facets as string) as string[] } : {}),
   createdAt: r.created_at as string, updatedAt: r.updated_at as string,
 });
 export const rowToFile = (r: Record<string, unknown>, chunkCount: number): StoredFile => ({

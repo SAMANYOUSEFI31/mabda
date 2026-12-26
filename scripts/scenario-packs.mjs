@@ -76,12 +76,12 @@ try {
     assert.ok(!clip.includes('نمونه‌ها (جزو دانش نیستند)'));
     await page.keyboard.press('Escape');
 
-    step(`[${width}] map: the overview has rows = sections; «بُعد» makes the rows facets; colouring by facet shows the name`);
+    step(`[${width}] map: the overview has rows = sections; «برچسب» makes the rows facets; colouring by facet shows the name`);
     await nav('مبنا', 'مبنا');
     await page.locator('[role=radio]').filter({ hasText: /^نمای کلی$/ }).first().evaluate((n) => n.click());
     await page.getByRole('application', { name: /نمای کلی مبنا/ }).waitFor();
     await page.getByRole('button', { name: /^گزینه‌ها/ }).click();
-    await page.getByRole('radio', { name: /^بُعد/ }).check({ force: true });
+    await page.getByRole('radio', { name: /^برچسب/ }).check({ force: true });
     await page.keyboard.press('Escape');
     await page.getByTestId('row-rail').filter({ hasText: 'مشتری ماهانه' }).first().waitFor();
     await shot('3-map-facet');

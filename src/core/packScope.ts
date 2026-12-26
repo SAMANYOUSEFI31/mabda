@@ -125,7 +125,7 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
   child: 'در زیربخشی که انتخاب نشد',
   expired: 'اعتبارش گذشته',
   overridden: 'در این بخش به کار نمی‌رود (کنار گذاشته شده)',
-  facet: 'بُعد دیگری دارد',
+  facet: 'این برچسب را ندارد',
   status: 'تأییدنشده؛ تیکش نخورده',
   assumption: 'فرض است؛ تیکش نخورده',
   budget: 'جا نشد',

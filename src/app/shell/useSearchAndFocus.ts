@@ -34,7 +34,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   // THE «قدیمی» (decisionGraph.needsReview): a changed dependency or a stored «Needs Review»; every count, list and marker reads this
   const reviewNeeds = useMemo(() => needsReview(data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []), [data?.objects, data?.relationships, data?.changes]);
   const reviewIdSet = useMemo(() => new Set(reviewNeeds.keys()), [reviewNeeds]);
-  const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, reviews: reviewIdSet, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, reviewIdSet, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
+  const searchIdx = useMemo(() => buildSearchIndex({ nodes, objects: workspaceContexts, conflicts: contradictions, reviews: reviewIdSet, deliverables: (data?.deliverables ?? []).filter((d) => !d.archivedAt).map((d) => ({ ...d, facets: d.facets ?? d.madeFrom?.facets })), notes: data?.notes ?? [], thoughts: data?.thoughts ?? [], files: data?.files ?? [] }), [nodes, workspaceContexts, contradictions, reviewIdSet, data?.deliverables, data?.notes, data?.thoughts, data?.files]);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); setPaletteOpen((o) => !o); return; }

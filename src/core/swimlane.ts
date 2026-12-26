@@ -50,7 +50,7 @@ export const SUBGAP = 24;
 export const MAX_ROW_DEPTH = 2;
 /** the depth (from the tree's top) below which sections roll up into their parent's row */
 export const rowDepthOf = (nodes: TreeNode[]): number => MAX_ROW_DEPTH + primaryDepth(nodes);
-export const NO_FACET_ROW = 'بدون بُعد';
+export const NO_FACET_ROW = 'بدون برچسب';
 
 export interface OverviewOptions {
   /** suggestions and things that need a look are drawn too (faint) */
@@ -63,7 +63,7 @@ export interface OverviewOptions {
   opened?: Set<string>;
   /** the user's order of rows (display only); sections not listed follow in tree order */
   rowOrder?: string[];
-  /** what the rows are: the tree (default) or the first facet («بُعد»: audience, channel, season…) — a cross-cutting axis the tree does not have */
+  /** what the rows are: the tree (default) or the first facet («برچسب»: audience, channel, season…) — a cross-cutting axis the tree does not have */
   rowsBy?: 'domain' | 'facet';
   /** a section the view is «inside»: only it and its sub-sections */
   scopeNodeId?: string;
@@ -152,7 +152,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
     for (const c of childrenOf(input.nodes, n.id)) walk(c, depth + 1);
   };
   for (const r of input.nodes.filter((n) => !n.parentId || !nodeById.has(n.parentId)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.id.localeCompare(b.id))) walk(r, 0);
-  if (byFacet) { // rows = facets, A–Z, «بدون بُعد» last; no tree, no depth
+  if (byFacet) { // rows = facets, A–Z, «بدون برچسب» last; no tree, no depth
     order.length = 0;
     const names = [...rowObjects.keys()].sort((a, b) => (a === NO_FACET_ROW ? 1 : b === NO_FACET_ROW ? -1 : a.localeCompare(b)));
     for (const nm of names) order.push({ node: { id: nm, label: nm, description: '' }, depth: 0 });
@@ -191,7 +191,7 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
       const it: SceneItem = {
         id: `o:${o.id}`, kind: 'object', label: o.title, summary: extract(o.content), x: colX(l) + (subcols[l] - 1 - Math.floor(j / MAX_STACK)) * (CARD_W + SUBGAP), y: y + ROW_HEAD + (j % MAX_STACK) * (CARD_H + GAP_Y), w: CARD_W, h: CARD_H,
         objectId: o.id, nodeId: o.nodeId, type: o.type, status: o.status, ...badges(o, input.reviewIds.has(o.id), now),
-        // its first facet: «رنگ بر اساس بُعد» colours by it (without it that switch changed nothing)
+        // its first facet: «رنگ بر اساس برچسب» colours by it (without it that switch changed nothing)
         ...(o.facets?.[0] ? { facet: o.facets[0] } : {}),
         ...(isProposal(o) ? { pending: true } : {}), ...(together.has(o.id) ? { together: together.get(o.id) } : {}), rowId: node.id,
       };

@@ -932,6 +932,13 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 40,
+    name: 'thoughts.facets: the labels («برچسب») of a thought, the same as an item of «مبنا» has (decisions §۱۰۵). Additive (docs/architecture.md §۱۲): NULL on every existing row; a build before it ignores the column',
+    up(db) {
+      db.exec('ALTER TABLE thoughts ADD COLUMN facets TEXT');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

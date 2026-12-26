@@ -17,6 +17,9 @@ import { rerequestOf } from '../../core/rerequest';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { ReadyRequestList } from '../../components/outputs/ReadyRequests';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
+import { OutputPlaceDialog } from '../../components/outputs/OutputPlaceDialog';
+import { chosenPlace, outputPlace } from '../../core/outputPlace';
+import { labelsOf } from '../../core/labels';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
@@ -52,6 +55,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
+  const [placing, setPlacing] = useState<GeneratedDeliverable | null>(null);
+  const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, deliverables), [data.objects, data.thoughts, deliverables]);
   // new links are today's versions, the ones already there keep theirs (core/outputBasis): from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
   const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
     const used = basisRefs(d.usedContext, ids, workspaceContexts, (n) => placeOf(nodes, n));
@@ -111,6 +116,9 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         title="خروجی‌ها" context={currentWorkspace.name}
         info={{ term: 'خروجی‌ها', text: 'هرچه از مبنایت ساختی این‌جا می‌ماند؛ اگر موردی که در آن هست عوض شود، خبرت می‌کند.' }}
         moreLabel="بیشتر دربارهٔ خروجی‌ها"
+        // the list's «فیلترها (n)», the same control in the same place as «فکر» (AssetLibrary puts it here: its state is the list's)
+        tools={<span id="outputs-filter-slot" className="contents" />}
+        toolsEnd
         actions={[
           // the page's two main steps, with their words at every width (PageHead: a row of their own on a phone); the answer's way
           // back is also «افزودن › پاسخ ابزار»
@@ -133,6 +141,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         // an output made with a working assumption lists it in «از چه ساخته شد» (and says so when it changed or was reviewed): the
         // same view of it the request and Context Replay use (core/assumptions.ts), else it was missing from the list
         allContextObjects={withThoughts}
+        nodes={nodes}
+        onPlace={setPlacing}
         stale={stale}
         changes={data.changes}
         onArchive={handleArchiveDeliverable}
@@ -156,6 +166,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         }}
       /></PageSuspense>
       <OutputBasisDialog output={linking} objects={workspaceContexts} nodes={nodes} onClose={() => setLinking(null)} onSave={linkBasis} />
+      {placing && <OutputPlaceDialog key={placing.id} title={placing.title} place={outputPlace(placing, withThoughts, nodes)} nodes={nodes} knownLabels={knownLabels} onClose={() => setPlacing(null)}
+        onSave={(choice) => persistDeliverable({ ...placing, ...chosenPlace(placing, choice, withThoughts, nodes) })} />}
     </div>
   );
 }

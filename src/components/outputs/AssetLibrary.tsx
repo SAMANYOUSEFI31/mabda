@@ -3,19 +3,24 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
-import { ContextChange, ContextObject, GeneratedDeliverable, Workspace } from '../../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { ContextReplayCard, StaleReasons } from './ContextReplayCard';
+import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
+import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
 import { byTextAge } from '../../core/outputText';
-import { Button, EmptyState, formatNumber } from '../../ui';
+import { Button, EmptyState, Select, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
   currentWorkspace: Workspace;
   deliverables: GeneratedDeliverable[];
   allContextObjects: ContextObject[];
+  nodes: TreeNode[];
+  /** «بخش و برچسب» of one output (OutputPlaceDialog) */
+  onPlace?: (d: GeneratedDeliverable) => void;
   onOpenContextModal: (obj: ContextObject) => void;
   /** proposes knowledge (Proposed + quote) from the output's text; the output itself never becomes Context */
   onExtractKnowledge: (del: GeneratedDeliverable) => void;
@@ -48,13 +53,15 @@ interface AssetLibraryProps {
 
 /**
  * «خروجی‌ها» at its core (docs/current/product/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
- * which truths it rests on (the trail) and whether it is still up to date (Context Replay). One filter only: «به‌روز نیست».
+ * which truths it rests on (the trail) and whether it is still up to date (Context Replay). «به‌روز نیست» comes first, and «فیلترها» (section, label; §۱۰۵) narrows the list before it is grouped.
  * The production workshop (workstreams, specs, acceptance criteria, the library) is not on this page any more; its data stays.
  */
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   currentWorkspace,
   deliverables,
   allContextObjects,
+  nodes,
+  onPlace,
   onOpenContextModal,
   onExtractKnowledge,
   extractingId,
@@ -74,18 +81,35 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   emptyDescription,
 }) => {
   const { managedEnabled } = useAiStatus();
+  // «بخش» and «برچسب» (decisions §۱۰۵): the outputs sort themselves, from the request each came from; here she only narrows the list
+  const [section, setSection] = useState(ALL);
+  const [label, setLabel] = useState(ALL);
   // a list is for choosing, so each output is a closed row until she opens it; an only output is not a list, so it stands open (§۱۰۴).
   // What she opened or closed herself wins over both
   const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!focus) return undefined;
+    setSection(ALL); setLabel(ALL); // the one she came for is never hidden behind a filter
     setOpened((o) => ({ ...o, [focus.id]: true }));
     const t = setTimeout(() => { const el = document.getElementById(`asset-${focus.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 80);
     return () => clearTimeout(t);
   }, [focus]);
 
-  const live = byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt));
-  const isOpen = (id: string) => opened[id] ?? live.length === 1;
+  const all = useMemo(() => byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt)), [deliverables, currentWorkspace.id]);
+  const places = useMemo(() => new Map(all.map((d) => [d.id, outputPlace(d, allContextObjects, nodes)])), [all, allContextObjects, nodes]);
+  const filters = useMemo(() => outputFilters([...places.values()], nodes), [places, nodes]);
+  // a choice that is no longer there (its last output left, the section is gone) is no filter
+  const at = filters.sections.some((x) => x.value === section) ? section : ALL;
+  const tagged = filters.labels.some((x) => x.value === label) ? label : ALL;
+  const counts = useMemo(() => filterCounts(filters, [...places.values()], at, tagged, nodes), [filters, places, at, tagged, nodes]);
+  const live = all.filter((d) => inFilter(places.get(d.id)!, at, tagged, nodes));
+  const clearFilters = () => { setSection(ALL); setLabel(ALL); };
+  const chips = [
+    ...(at !== ALL ? [{ id: 'section', label: filters.sections.find((x) => x.value === at)!.label.trim(), onRemove: () => setSection(ALL) }] : []),
+    ...(tagged !== ALL ? [{ id: 'label', label: `برچسب: ${tagged}`, onRemove: () => setLabel(ALL) }] : []),
+  ];
+  // «the only output» is about the space, not about what a filter leaves: narrowing the list opens nothing by itself
+  const isOpen = (id: string) => opened[id] ?? all.length === 1;
   const staleIds = new Set(stale.map((x) => x.deliverableId));
   const staleLive = live.filter((d) => staleIds.has(d.id));
   const rest = live.filter((d) => !staleIds.has(d.id));
@@ -93,6 +117,9 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     <div key={del.id} id={`asset-${del.id}`} tabIndex={-1} className="doc-anchor flex flex-col gap-stack-sm">
       <ContextReplayCard
         deliverable={del}
+        place={places.get(del.id)!}
+        nodes={nodes}
+        onPlace={onPlace}
         allContextObjects={allContextObjects}
         stale={stale.find((x) => x.deliverableId === del.id)}
         reasonAbove={reasonAbove}
@@ -123,7 +150,20 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     <div className="flex flex-col gap-stack-lg">
       {/* «به‌روز نیست» is a group that needs her, not a second place (root-cause audit «نقش‌کور»): no tabs that read as two
           pages when one is part of the other. It comes first under its own heading, the rest under theirs (iOS Settings, Mail) */}
-      {live.length === 0 ? (
+      {(filters.sections.length > 0 || filters.labels.length > 0) && <>
+        <ListFilters slotId="outputs-filter-slot" title="فیلتر خروجی‌ها" active={chips.length} shown={live.length} onClear={clearFilters} testId="outputs">
+          <div className="flex flex-col gap-stack-lg">
+            {filters.sections.length > 0 && <Select label="کدام بخش؟" value={at} onChange={(e) => setSection(e.target.value)}
+              options={[{ value: ALL, label: `همهٔ بخش‌ها (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
+            {filters.labels.length > 0 && <Select label="کدام برچسب؟" value={tagged} onChange={(e) => setLabel(e.target.value)}
+              options={[{ value: ALL, label: `همهٔ برچسب‌ها (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
+          </div>
+        </ListFilters>
+        <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
+      </>}
+      {all.length > 0 && live.length === 0 ? (
+        <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />
+      ) : live.length === 0 ? (
         <EmptyState
           figure="outputs"
           title="خروجی‌ای نداری"

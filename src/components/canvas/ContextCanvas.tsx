@@ -945,11 +945,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div className="flex min-w-overlay-xs flex-col gap-stack-sm p-inset-sm" role="group" aria-label="گزینه‌های نما">
       <p className="body-sm text-text-subtle">فقط نمایش؛ چیزی ذخیره نمی‌شود.</p>
       {(layoutEff === 'overview' || layoutEff === 'lineage') && <Switch label="نشان بده چه در راه است" checked={showPending} onChange={(e) => setShowPending(e.target.checked)} />}
-      {layoutEff === 'overview' && facetNames.length > 0 && <RadioGroup legend="ردیف‌ها" value={rowsBy} onChange={(v) => setRowsBy(v as 'domain' | 'facet')} options={[{ value: 'domain', label: 'بخش‌ها' }, { value: 'facet', label: 'بُعد (مثل مخاطب یا کانال)' }]} />}
+      {layoutEff === 'overview' && facetNames.length > 0 && <RadioGroup legend="ردیف‌ها" value={rowsBy} onChange={(v) => setRowsBy(v as 'domain' | 'facet')} options={[{ value: 'domain', label: 'بخش‌ها' }, { value: 'facet', label: 'برچسب‌ها' }]} />}
       {layoutEff === 'overview' && <RadioGroup legend="نوع" value={only} onChange={(v) => setOnly(v as '' | 'constraint' | 'pending')} options={[{ value: '', label: 'همه' }, { value: 'constraint', label: 'فقط خط قرمزها' }, { value: 'pending', label: 'فقط پیشنهادها (با «در راه»)' }]} />}
       <Switch label="فقط قدیمی‌ها" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} />
       {scene.edges.length > 0 && <Switch label="نمایش همهٔ خط‌ها" checked={showAllEdges} onChange={(e) => setShowAllEdges(e.target.checked)} />}
-      {facetNames.length > 0 && layout !== 'free' && <Switch label="رنگ بر اساس بُعد" checked={colorFacet} onChange={(e) => setColorFacet(e.target.checked)} />}
+      {facetNames.length > 0 && layout !== 'free' && <Switch label="رنگ بر اساس برچسب" checked={colorFacet} onChange={(e) => setColorFacet(e.target.checked)} />}
     </div>
   );
   // the toolbar is grouped, not long (Gestalt): view [layout · search · options] · history [undo / redo] · camera [zoom · fit · full screen] · [new note] · [details panel] · «⋯».
@@ -1134,7 +1134,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {/* the question this layout answers: a line where there is room; on a phone it is one tap away («⋯» › «این چیدمان چیست؟»),
               since a standing sentence is read once and takes a row every time (research س۱) */}
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
-          {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: بُعد' : ''].filter(Boolean).join('، ')}</span>}
+          {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: برچسب' : ''].filter(Boolean).join('، ')}</span>}
           {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی مبنا" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
         </div>
       )}

@@ -55,6 +55,7 @@ import { NodePicker, NodePickerField } from '../structure/NodePicker';
 import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
 import { todayIso } from '../../core/tehranDate';
+import { LabelField, useLabelDraft } from '../shared/LabelField';
 
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
@@ -96,6 +97,8 @@ interface ContextDetailModalProps {
   onRemoveNumber?: (measurementId: string) => Promise<void>;
 
   allObjects?: ContextObject[];
+  /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۵) */
+  knownLabels?: string[];
   relationships?: ContextRelationship[];
   onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<void> | void;
   /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
@@ -151,6 +154,7 @@ const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicat
  * kinds of «افزودن»: a steady dialog over <html data-add-switch>). A fresh form, not a reset of thirty fields one by one, so nothing
  * of the last truth (a date, an example, a dependency) can ride into the next one.
  */
+const NO_LABELS: string[] = [];
 export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => {
   const [round, setRound] = useState<{ n: number; node: string; saved: number; switchable: boolean }>({ n: 0, node: '', saved: 0, switchable: false });
   useEffect(() => { if (!props.isOpen) setRound((r) => (r.n ? { n: 0, node: '', saved: 0, switchable: false } : r)); }, [props.isOpen]);
@@ -194,6 +198,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   workspaceId,
   defaultNodeId: defaultNodeIdProp = '',
   allObjects = [],
+  knownLabels = NO_LABELS,
   metrics = [],
   measurements = [],
   workspaceChanges = [],
@@ -284,14 +289,13 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // an observation says the day it happened (decisions §۸۳): today unless she says another day
   const [observedOn, setObservedOn] = useState(object?.observedOn ?? todayIso());
   const [validUntil, setValidUntil] = useState(object?.validUntil ?? '');
-  const [facets, setFacets] = useState<string[]>(object?.facets ?? []);
+  const labels = useLabelDraft(object?.facets, knownLabels);
   const [examples, setExamples] = useState<RedlineExample[]>(object?.examples ?? []); // the draft's examples come with «ادامهٔ ویرایش پیش‌نویس»
   const continueDraft = () => {
     if (!object?.draft) return;
     setContent(object.draft.content); setTitle(object.draft.title ?? object.title); setTitleTouched(!isAutoTitle(object.draft.title ?? object.title, object.draft.content)); if (object.draft.examples) setExamples(object.draft.examples); setOnDraft(true);
     setTimeout(() => { const el = document.getElementById('context-content') as HTMLTextAreaElement | null; el?.focus({ preventScroll: true }); reveal(el); }, 30);
   };
-  const [facetDraft, setFacetDraft] = useState('');
   // «بخش‌های دیگر» (decisions §۸۷): other sections this item belongs to; set on an item she already has, never while adding
   const [alsoIn, setAlsoIn] = useState<string[]>(object?.alsoIn ?? []);
   const [recordOpen, setRecordOpen] = useState(false);
@@ -319,7 +323,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
   // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
-  const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, facets, facetDraft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
+  const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
   const [restAtOpen] = useState(rest);
   const plan = isEditing && object ? planDecisions(allObjects, relationships) : null;
   const unit = plan?.layers.flat().find((u) => u.ids.includes(object!.id));
@@ -379,8 +383,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     return () => { live = false; };
   }, [isEditing, object]);
 
-  const addFacet = (raw: string) => { const f = raw.replace(/\s+/g, ' ').trim().slice(0, 40); if (f) setFacets((l) => (l.includes(f) || l.length >= 8 ? l : [...l, f])); setFacetDraft(''); };
-  const facetsFinal = () => { const f = facetDraft.replace(/\s+/g, ' ').trim().slice(0, 40); return f && !facets.includes(f) && facets.length < 8 ? [...facets, f] : facets; };
   const partners = useMemo(() => conflictPartners(allObjects, conflicts), [allObjects, conflicts]);
   const conflictWith = object ? partners.get(object.id) : undefined;
   // the other live items under this title (§۹۴); one already named as a contradiction above is not named twice
@@ -389,7 +391,6 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, new Date(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
   const broken = useMemo(() => brokenRedLines({ type, title: title.trim() || guessTitle(body), content: body, nodeId }, redLines).filter((x) => !conflictWith?.some((c) => c.id === x.constraint.id)), [type, title, body, nodeId, redLines, conflictWith]);
   const shownState = object ? displayState(object, partners, { has: (id) => !!reviewNeed && id === object.id }) : 'truth';
-  const knownFacets = useMemo(() => [...new Set(allObjects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [allObjects]);
 
   // editing the TEXT of confirmed knowledge: the user chooses — keep it as a draft (nothing downstream sees it) or replace the text now.
   // There is ONE way to change a truth's text: «جایگزین کردن» in «بیشتر» was a second door to the same result (the new text in use,
@@ -414,7 +415,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       ...(hasReachChoice(type) ? { reach } : object?.reach ? { reach: object.reach } : {}),
       ...(validUntil && type !== 'Observation' ? { validUntil } : {}),
       ...(type === 'Observation' ? { observedOn } : {}),
-      ...(facetsFinal().length ? { facets: facetsFinal() } : {}),
+      ...(labels.final().length ? { facets: labels.final() } : {}),
       ...(isEditing ? { alsoIn: alsoIn.filter((x) => x !== nodeId) } : {}),
       ...(canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) && cleanExamples(examples) ? { examples: cleanExamples(examples) } : {}),
       ...(type === 'Decision' && (question.trim() || options.some((o) => o.title.trim()) || expectation.trim() || reviewOn || (expMetric && expBy))
@@ -735,7 +736,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-more'))) setMoreOpen((v) => !v); }}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'بُعد', isEditing ? 'بخش‌های دیگر' : null].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'برچسب', isEditing ? 'بخش‌های دیگر' : null].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
@@ -768,11 +769,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد.</p>
           </div>
         )}
-        <div className="flex flex-col gap-stack-xs" role="group" aria-label="بُعدها">
-          <TextField label="بُعد (اختیاری)" value={facetDraft} onChange={(e) => setFacetDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',' || e.key === '،') { e.preventDefault(); addFacet(facetDraft); } }} hint="برچسبی آزاد که روی مورد هر بخشی می‌شود زد، مثل «فصل پاییز». بعد Enter بزن." />
-          {facets.length > 0 && <div className="flex flex-wrap gap-inline-xs">{facets.map((f) => <Button personal key={f} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`حذف بُعد ${f}`} onClick={() => setFacets((l) => l.filter((x) => x !== f))}>{f}</Button>)}</div>}
-          {knownFacets.filter((f) => !facets.includes(f)).length > 0 && <div className="flex flex-wrap items-center gap-inline-xs"><span className="caption text-text-subtle">پیشنهاد از بُعدهای موجود:</span>{knownFacets.filter((f) => !facets.includes(f)).map((f) => <Button personal key={f} type="button" size="sm" variant="ghost" onClick={() => addFacet(f)}>{f}</Button>)}</div>}
-        </div>
+        <LabelField value={labels} />
         {canMonitor && <MonitorFields value={monitor} onChange={setMonitor} existing={!!currentMonitor} unlinked={currentMonitor ? [] : linkable} />}
         {type === 'Decision' && (
           <div className="flex flex-col gap-stack-sm">

@@ -157,10 +157,10 @@ test('a crowded cell wraps into more columns instead of growing into a tower; sm
   assert.equal(new Set(few.items.map((i) => i.x)).size, 1, 'six or fewer stay in one column');
 });
 
-test('rows can be a facet («بُعد») instead of the tree: a cross-cutting axis; «بدون بُعد» last', () => {
+test('rows can be a facet («برچسب») instead of the tree: a cross-cutting axis; «بدون برچسب» last', () => {
   const objs = [obj('a', 'ship', { facets: ['مخاطب'] }), obj('b', 'sub', { facets: ['مخاطب'] }), obj('c', 'brand', { facets: ['کانال'] }), obj('d', 'brand')];
   const s = buildOverviewScene(input(objs), { rowsBy: 'facet' });
-  assert.deepEqual(s.overview!.rows.map((r) => r.label), ['کانال', 'مخاطب', 'بدون بُعد']);
+  assert.deepEqual(s.overview!.rows.map((r) => r.label), ['کانال', 'مخاطب', 'بدون برچسب']);
   assert.equal(s.overview!.rows.find((r) => r.label === 'مخاطب')!.counts.knowledge, 2, 'cards of two sections share the row');
   assert.equal(s.items.length, 4);
 });
@@ -173,7 +173,7 @@ test('it reads nothing but the objects, relations and notes it is given and chan
   assert.equal(JSON.stringify({ objs, rels }), snap);
 });
 
-test('a card carries its first facet, so «رنگ بر اساس بُعد» has something to colour by', () => {
+test('a card carries its first facet, so «رنگ بر اساس برچسب» has something to colour by', () => {
   const s = buildOverviewScene(input([obj('a', 'ship', { facets: ['مالی', 'خانواده'] }), obj('b', 'ship')]));
   assert.equal(s.items.find((i) => i.objectId === 'a')?.facet, 'مالی');
   assert.equal(s.items.find((i) => i.objectId === 'b')?.facet, undefined);

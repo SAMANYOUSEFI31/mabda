@@ -5,7 +5,9 @@
 
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
-import { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
+import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
+import type { OutputPlace } from '../../core/outputPlace';
+import { labelOf } from '../../core/nodeTree';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { Alert, Badge, Button, Dialog, Icon, IconButton, cx, Markdown, TextBody, TextField, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
@@ -22,6 +24,10 @@ import { outputExcerpt, textMadeAt } from '../../core/outputText';
 interface ContextReplayCardProps {
   deliverable: GeneratedDeliverable;
   allContextObjects: ContextObject[];
+  /** where it belongs: its sections and labels (core/outputPlace.ts), said in the line of facts, changed from «⋯» */
+  place?: OutputPlace;
+  nodes?: TreeNode[];
+  onPlace?: (deliverable: GeneratedDeliverable) => void;
   onOpenContextObject: (obj: ContextObject) => void;
   onRebuild: (deliverable: GeneratedDeliverable) => void;
   isRebuilding?: boolean;
@@ -67,6 +73,9 @@ export function StaleReasons({ reasons, hidden = false, covers }: { reasons: Sta
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   deliverable,
   allContextObjects,
+  place,
+  nodes = [],
+  onPlace,
   onOpenContextObject,
   onRebuild,
   isRebuilding = false,
@@ -150,6 +159,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           {sample ? <span>نمونهٔ دستی</span> : (ai.managedEnabled && <ModeBadge value={deliverable.executionMode} />)}
           {(sample || ai.managedEnabled) && <span aria-hidden="true" className="-ms-inline-xs">،</span>}
           <span>{formatJalaliDate(textMadeAt(deliverable))}</span>
+          {place && place.kind !== 'none' && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span data-testid="output-place">{place.kind === 'whole' ? 'کل فضا' : <Names quote={false} first={2} names={place.nodeIds.map((n) => labelOf(nodes, n, n))} />}</span></>}
+          {!!place?.facets.length && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>برچسب: <Names quote={false} names={place.facets} /></span></>}
           {/* closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است») */}
           {!open && !hasChecks && usedObjects.length === 0 && <><span aria-hidden="true" className="-ms-inline-xs">،</span><span>به موردی وصل نیست</span></>}
           {hasChecks && <><span aria-hidden="true" className="-ms-inline-xs">،</span>{passedAll ? <span>{formatNumber(deliverable.checks!.length)} معیار برقرار</span> : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>}</>}
@@ -169,10 +180,11 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
                 ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Lightbulb' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
                 ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
+                ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
                 ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
                 ...(deliverable.previous && onRestoreText ? [{ label: 'متن قبلی', icon: 'History' as const, onSelect: () => setEarlier(true) }] : []),
                 // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                 ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                 ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
               ]}

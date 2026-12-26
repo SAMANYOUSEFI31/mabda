@@ -92,7 +92,7 @@ test('board columns and rows are changeable views: columns = status | dependency
   const dom = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map() });
   assert.deepEqual([dom.columns, dom.rows_], ['status', 'domain']);
   const fac = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map(), rows: 'facet' });
-  assert.deepEqual(fac.rows.map((r) => r.label), ['مخاطب سازمانی', 'بدون بُعد']);
+  assert.deepEqual(fac.rows.map((r) => r.label), ['مخاطب سازمانی', 'بدون برچسب']);
   assert.deepEqual(fac.cards.filter((c) => fac.rows[0] && c.y >= fac.rows[0].y && c.y < fac.rows[0].y + fac.rows[0].h).map((c) => c.objectId).sort(), ['c', 'p1']);
   const layer = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map(), columns: 'layer', rows: 'none', relationships: rel });
   assert.deepEqual(layer.lanes.map((l) => [l.lane, l.label]), [['L0', 'پایه'], ['L1', 'لایهٔ 1']]);
@@ -100,7 +100,7 @@ test('board columns and rows are changeable views: columns = status | dependency
   assert.deepEqual([colOf(layer, 'p1'), colOf(layer, 'c'), colOf(layer, 'z')], ['L0', 'L1', 'L0'], 'the depended-on thing is in the first layer');
   assert.ok(layer.lanes[0].x > layer.lanes[1].x, 'RTL: the first layer is the rightmost');
   const byFacet = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map(), columns: 'facet', rows: 'domain' });
-  assert.deepEqual(byFacet.lanes.map((l) => l.lane), ['مخاطب سازمانی', 'بدون بُعد']);
+  assert.deepEqual(byFacet.lanes.map((l) => l.lane), ['مخاطب سازمانی', 'بدون برچسب']);
   const flat = buildCanvasModel({ nodes, objects, reviewIds: none, ranks: new Map(), columns: 'none', rows: 'none' });
   assert.deepEqual([flat.lanes.length, flat.rows.length, flat.cards.length], [1, 1, 3], 'no grouping at all: one cell');
   // columns of the status view are the same in every row grouping: status decides x, never the row

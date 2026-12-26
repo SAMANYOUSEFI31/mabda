@@ -65,6 +65,8 @@ export interface Thought {
   reviewBy?: string;
   /** «غلط بود»: the working assumption was reviewed and found wrong (status 'resolved', kept in history) */
   refutedAt?: string;
+  /** «برچسب»ها (decisions §۱۰۵): the same free labels an item of «مبنا» and an output carry (core/labels.ts) */
+  facets?: string[];
   /** +1 on every revision of the text; what an output carried is compared with it (Context Replay). Absent = 1 */
   version?: number;
   createdAt: string;
@@ -441,6 +443,12 @@ export interface GeneratedDeliverable {
   /** made outside Mabda (for example a pasted answer): which AI, and the Context pack it was built from */
   source?: ObjectSource;
   sourcePackId?: string;
+  /** what the request it came from was for: its sections (empty = the whole space) and labels. Read from the request's record by the
+   *  server on every read, never stored on the output (core/outputPlace.ts, decisions §۱۰۵) */
+  madeFrom?: { nodeIds: string[]; facets?: string[] };
+  /** «بخش و برچسب» she set herself; absent = what the records say (core/outputPlace.ts). An empty list is her choice of none */
+  nodeIds?: string[];
+  facets?: string[];
   /** per-criterion / per-guardrail validator results shown under the output */
   checks?: import('./ai').CheckResult[];
   critiqueFeedback?: {
@@ -542,6 +550,8 @@ export interface PackSelection {
   includeAssumptions: boolean;
   /** the sub-sections of the picked sections are read too (src/core/packScope.ts). Absent = no: a pack saved before this switch keeps what it had */
   withChildren?: boolean;
+  /** `facets` chooses the assumptions too (§۱۰۵). Absent = no: when the pack was saved an assumption could carry no label, so she never chose to leave one out; an unlabelled one still comes */
+  assumptionsByLabel?: boolean;
 }
 export interface SavedPack {
   id: string; workspaceId: string; name: string; selection: PackSelection; /** a short instruction for the AI that opens the pack */ instruction: string; createdAt: string; updatedAt: string;

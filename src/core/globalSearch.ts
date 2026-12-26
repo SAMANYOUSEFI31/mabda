@@ -41,6 +41,8 @@ export interface SearchHit {
   score: number;
   /** the match is not in the title, so a snippet belongs under it (cut with `snippetFor` when not already present) */
   wantsSnippet?: boolean;
+  /** the labels («برچسب») a typed word was found in, when its title and text do not have that word: the row says why it is here */
+  labels?: string[];
   /** how many of the typed words this hit contains (the first sort key) */
   covered?: number;
 }
@@ -78,7 +80,7 @@ export const allCommands = (): SearchCommand[] => [...COMMANDS, ...extraCommands
 /** the action of a command registered from outside, if this id is one */
 export const registeredCommand = (id: string): SearchCommand | undefined => extraCommands.get(id);
 
-interface Doc { kind: Exclude<SearchKind, 'command'>; id: string; title: string; text: string; subtitle?: string; state?: HitState; content: string; ftitle: string; tf: Map<string, number>; len: number }
+interface Doc { kind: Exclude<SearchKind, 'command'>; id: string; title: string; text: string; subtitle?: string; state?: HitState; content: string; labels?: string[]; ftitle: string; tf: Map<string, number>; len: number }
 /** `postings`: word → [doc, count, doc, count …] — a keystroke only walks the lists of the words it matches, never every text */
 export interface SearchIndex { docs: Doc[]; vocab: string[]; df: Map<string, number>; avg: number; postings: Map<string, number[]> }
 
@@ -91,9 +93,9 @@ const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean
 export function buildSearchIndex(input: {
   nodes: TreeNode[];
   objects: ContextObject[];
-  deliverables?: Array<{ id: string; title: string; content: string }>;
+  deliverables?: Array<{ id: string; title: string; content: string; facets?: string[] }>;
   notes?: Array<Pick<Note, 'id' | 'nodeId' | 'content'>>;
-  thoughts?: Array<Pick<Thought, 'id' | 'nodeId' | 'text' | 'status' | 'kind'>>;
+  thoughts?: Array<Pick<Thought, 'id' | 'nodeId' | 'text' | 'status' | 'kind' | 'facets'>>;
   files?: Array<Pick<StoredFile, 'id' | 'name' | 'nodeId' | 'summary'>>;
   /** the app's unresolved contradictions (displayState.conflictPartners) */
   conflicts?: Contradiction[];
@@ -112,13 +114,13 @@ export function buildSearchIndex(input: {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     const state = displayState(o, partners, input.reviews);
     const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
-    raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state });
+    raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state, labels: o.facets });
   }
   for (const t of input.thoughts ?? []) {
     const title = clip(firstLine(t.text), 90);
-    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought' });
+    raw.push({ kind: 'thought', id: t.id, title, content: t.text, text: `${title} ${t.text} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
-  for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content}` });
+  for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });
   for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { subtitle: path(f.nodeId) } : {}) });
   for (const n of input.notes ?? []) {
     // a marked line («[ایده] …») is a thought and already comes as one: the note keeps only its other text, and a note that is only thoughts is not listed twice
@@ -194,6 +196,14 @@ export function snippetFor(index: SearchIndex, query: string, hit: SearchHit): s
   return snippetOf(d.content, typed);
 }
 
+/** the labels that explain a hit: each typed word that neither the title nor the text has, looked up in the labels (as `expandQuery` matches: a start, or a part from 3 letters) */
+function matchedLabels(d: Doc, typed: string[]): string[] {
+  if (!d.labels?.length) return [];
+  const body = fold(d.content);
+  const unexplained = typed.filter((t) => !d.ftitle.includes(t) && !body.includes(t));
+  return unexplained.length ? d.labels.filter((l) => tokenize(l).some((w) => unexplained.some((t) => w.startsWith(t) || (t.length >= 3 && w.includes(t))))) : [];
+}
+
 export function searchIndex(index: SearchIndex, query: string, opts: { limitPerGroup?: number; commands?: SearchCommand[] } = {}): SearchGroups {
   const limit = opts.limitPerGroup ?? Infinity;
   const out: SearchGroups = { command: [], node: [], object: [], thought: [], note: [], asset: [], file: [] };
@@ -247,7 +257,8 @@ export function searchIndex(index: SearchIndex, query: string, opts: { limitPerG
     const inTitle = typed.some((t) => d.ftitle.includes(t));
     const wantsSnippet = !inTitle || d.kind === 'note' || d.kind === 'thought';
     const snippet = wantsSnippet && g.length < EAGER_SNIPPETS ? snippetOf(d.content, typed) : undefined;
-    g.push({ kind: d.kind, id: d.id, title: d.title, ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.state ? { state: d.state } : {}), ...(snippet ? { snippet } : {}), ...(wantsSnippet ? { wantsSnippet } : {}), score: sc, covered: cv });
+    const labels = matchedLabels(d, typed);
+    g.push({ kind: d.kind, id: d.id, title: d.title, ...(labels.length ? { labels } : {}), ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.state ? { state: d.state } : {}), ...(snippet ? { snippet } : {}), ...(wantsSnippet ? { wantsSnippet } : {}), score: sc, covered: cv });
   }
   return out;
 }

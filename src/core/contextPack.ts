@@ -16,6 +16,7 @@ import { guardrailText } from './redlineExamples';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
 import { isChoice } from './kinds';
+import { labelLets } from './labels';
 
 export interface PackInput {
   packId: string;
@@ -34,6 +35,8 @@ export interface PackInput {
   /** a saved pack: the nodes it is for (several), a facet filter, the extra statuses, assumptions yes / no, and a short instruction */
   targetNodeIds?: string[];
   facets?: string[];
+  /** do the labels choose the assumptions too? (default yes; false = a pack saved before an assumption could have one, `PackSelection.assumptionsByLabel`) */
+  assumptionsByLabel?: boolean;
   statuses?: Array<'Proposed' | 'Needs Review'>;
   /** the truths that need a look («قدیمی»: decisionGraph.needsReview, the ONE definition the tree, Home and «فکر» use). Absent = the
    *  stored status alone. «Needs Review» in `statuses` means exactly these: never presented as confirmed fact */
@@ -78,12 +81,12 @@ export function buildContextPack(input: PackInput): ContextPack {
   const inForce = (o: ContextObject) => { const st = standing.get(o.id); return !!st && IN_FORCE.has(st.origin); };
   const facetSet = new Set(input.facets ?? []);
   const extra = new Set<string>(input.statuses ?? ['Proposed', 'Needs Review']);
-  // a working assumption is a thought of «فکر» (decisions §۵۸) and has no dimensions: it comes by its section and its own switch,
-  // so a pack that picked dimensions still carries the assumptions of its sections when the switch is on
-  const facetOk = (o: ContextObject) => !facetSet.size || !!o.assumption || (o.facets ?? []).some((f) => facetSet.has(f));
   const stale = (o: ContextObject) => (input.reviews ? input.reviews.has(o.id) : o.status === 'Needs Review') && (o.status === 'Confirmed' || o.status === 'Needs Review');
   // the state the tree shows: a truth whose base changed is «قدیمی» (with the Needs Review switch), one marked and accepted is truth
   const stateOf = (o: ContextObject): string => stale(o) ? 'Needs Review' : o.status === 'Needs Review' ? 'Confirmed' : o.status;
+  // a pack that picked labels carries what has one of them, a working assumption too (§۱۰۵). A red line in force comes whatever its
+  // label, the same rule as a request (aiRequest.ts): a label gathers, it never decides which rules hold
+  const facetOk = (o: ContextObject) => labelLets(o, facetSet, input.assumptionsByLabel) || (o.type === 'Constraint' && stateOf(o) === 'Confirmed');
   const statusOk = (o: ContextObject) => stateOf(o) === 'Confirmed' || extra.has(stateOf(o)) || (!!o.assumption && input.includeAssumptions !== false); // active assumptions come with their own switch, whatever their status
   const assumptionOk = (o: ContextObject) => input.includeAssumptions !== false || !o.assumption;
   const relevant = input.objects.filter((o) => inForce(o) && facetOk(o) && statusOk(o) && assumptionOk(o));

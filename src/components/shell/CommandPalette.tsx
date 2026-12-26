@@ -104,6 +104,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
         <span className="flex min-w-space-0 flex-1 flex-col">
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
+          {h.labels && <span className="body-sm text-text-subtle" data-testid="hit-label">{`برچسب: ${h.labels.join('، ')}`}</span>}
           {h.subtitle && <span className="body-sm truncate text-text-subtle" title={h.subtitle}>{shortPath(h.subtitle)}</span>}
         </span>
       </div>

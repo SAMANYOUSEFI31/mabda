@@ -76,14 +76,14 @@ export interface MapOptions {
    * what the drawing is GROUPED by (a changeable view, never stored):
    *  · domain     — boxes are the tree's nodes (default of the model)
    *  · dependency — no boxes: columns come from depends_on alone
-   *  · facet      — one swimlane per facet name (an object sits in its first facet; none = «بدون بُعد»)
+   *  · facet      — one swimlane per facet name (an object sits in its first facet; none = «بدون برچسب»)
    *  · status     — one swimlane per status
    * Columns are ALWAYS the dependency layers; lanes (boxes) only say what the rows are.
    */
   groupBy?: MapGroupBy;
 }
 export type MapGroupBy = 'domain' | 'dependency' | 'facet' | 'status';
-export const NO_FACET = 'بدون بُعد';
+export const NO_FACET = 'بدون برچسب';
 const STATUS_ORDER: ContextObject['status'][] = ['Confirmed', 'Needs Review', 'Proposed', 'Superseded', 'Archived'];
 const STATUS_FA: Record<string, string> = { Confirmed: 'تأییدشده', 'Needs Review': 'قدیمی', Proposed: 'پیشنهاد', Superseded: 'گذشته', Archived: 'بایگانی‌شده' } // the knowledge states' own words (DISPLAY_LABEL), not a second vocabulary;
 

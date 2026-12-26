@@ -59,7 +59,7 @@ export interface CanvasInput {
 }
 export type BoardColumns = 'status' | 'layer' | 'facet' | 'none';
 export type BoardRows = 'domain' | 'facet' | 'none';
-export const NO_FACET_ROW = 'بدون بُعد';
+export const NO_FACET_ROW = 'بدون برچسب';
 export interface CanvasCard { id: string; objectId: string; /** the status column (always known) */ lane: Lane; /** the column this card is drawn in (= lane when columns = status) */ col: string; nodeId: string; rank: number; x: number; y: number; w: number; h: number; review: boolean }
 /** `nodeId` is the ROW key: a tree node for rows = domain, otherwise a facet name / «all» (a row never means «move the object» unless it is a node) */
 export interface CanvasRow { nodeId: string; label: string; depth: number; y: number; h: number }

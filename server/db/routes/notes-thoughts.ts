@@ -27,7 +27,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const b = body(req); const s = scopeOf(req);
     // the text she rewrote must be the one she saw: a thought changed in another tab since → 409, never overwritten in silence
     if (typeof b.expectedUpdatedAt === 'string') { const cur = repo.getThought(s, req.params.id); if (cur && cur.updatedAt !== b.expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE); }
-    const opts = typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : undefined;
+    const opts = { ...(typeof b.nodeId === 'string' ? { nodeId: b.nodeId } : {}), ...(Array.isArray(b.facets) ? { facets: b.facets } : {}) };
     const r = repo.reviseThought(s, req.params.id, String(b.text ?? ''), opts);
     res.json(r);
   }));
@@ -104,6 +104,8 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const said = (k: string, or: string) => (typeof form[k] === 'string' && (form[k] as string).trim() ? form[k] as string : or);
     const content = said('content', thought.text);
     const object = repo.createObject(s, {
+      // the thought's labels go with it (§۱۰۵); a form showed them, so there what it says holds
+      ...(!b.form && thought.facets ? { facets: thought.facets } : {}),
       ...Object.fromEntries(['reach', 'validUntil', 'record', 'facets', 'examples'].filter((k) => form[k] !== undefined).map((k) => [k, form[k]])),
       type, status: 'Confirmed', provenance: 'User Input', title: said('title', guessTitle(content)), content, nodeId: said('nodeId', thought.nodeId),
       // with no day said, what she saw is dated by the day she wrote it down, not the day she sorted it
@@ -151,7 +153,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     if (!(CONTEXT_TYPES as string[]).includes(String(b.type))) throw new RepoError('invalid', 'نوع مقصد را انتخاب کن.');
     const title = guessTitle(thought.text);
     const object = repo.createObject(s, {
-      type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId,
+      type: b.type as import('../../../src/types/index.ts').ContextType, status: 'Confirmed', provenance: 'User Input', title, content: thought.text, nodeId: thought.nodeId, ...(thought.facets ? { facets: thought.facets } : {}),
       ...(b.type === 'Observation' ? { observedOn: tehranDay(thought.createdAt) } : {}),
       source: { kind: 'note', label: 'یادداشت', thoughtId: thought.id, noteId: note.id, lineKey: thought.sourceLineKey, quote: thought.text, at: nowIso() },
     }, metaOf(b), { byHand: true });
