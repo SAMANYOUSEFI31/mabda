@@ -441,7 +441,7 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
 }
 
 function gapsSection(gaps: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>>): string {
-  return ['## جاهای خالی (چیزهایی که هنوز ثبت یا روشن نشده)', ...gaps.map((g) => `- ${g.status === 'missing' ? 'ثبت‌نشده' : 'مبهم'}${g.importance === 'required' ? ' (ضروری)' : ''}: **${safe(g.label)}** — ${safe(g.question)}`)].join('\n');
+  return ['## جاهای خالی (چیزهایی که هنوز ثبت یا روشن نشده)', ...gaps.map((g) => `- ${g.status === 'missing' ? 'ثبت‌نشده' : 'مبهم'}${g.importance === 'required' ? ' (ضروری)' : ''}: **${safe(g.label)}**${g.question ? ` — ${safe(g.question)}` : ''}`)].join('\n');
 }
 
 const CHANGE_KIND_FA: Partial<Record<string, string>> = { created: 'ساخته شد', edited: 'ویرایش شد', status_changed: 'وضعیت عوض شد', superseded: 'جایگزین شد', archived: 'بایگانی شد', proposal_accepted: 'پیشنهاد پذیرفته شد', imported: 'وارد شد' };

@@ -43,7 +43,7 @@ const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
 const METHOD_FA = { headings: 'بر اساس سرتیترها', structure: 'بر اساس ساختار خود متن', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
 /** the action-menu value of «به‌روزرسانی حقیقتی دیگر…»: an update whose target she picks */
 const UPDATE_OTHER = 'update-other';
-const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانهٔ صریح', similar: 'شباهت', none: 'بدون سرنخ' };
+const BASIS_FA: Record<BlockMapping['basis'], string> = { explicit: 'نشانهٔ صریح', similar: 'از روی متن', none: 'بدون سرنخ' };
 
 interface Props {
   open: boolean;
@@ -618,7 +618,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                           <p className="body-sm truncate text-text-subtle" title={titleOf(m.targetId)}>
                             {'words' in m.alike
                               ? <>واژه‌های مشترک با «{markWords(titleOf(m.targetId), m.alike.words).map((w, i) => (w.shared ? <span key={i} className="label-sm text-text-default">{w.text}</span> : w.text))}»</>
-                              : <>{formatNumber(m.alike.shared)} از {formatNumber(m.alike.of)} واژهٔ متن مشترک با «<span className="text-text-default">{titleOf(m.targetId)}</span>»</>}
+                              : <>بیشتر واژه‌های این متن در «<span className="text-text-default">{titleOf(m.targetId)}</span>» هم هست</>}
                           </p>
                         )}
                         {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (

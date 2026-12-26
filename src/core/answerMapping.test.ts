@@ -81,9 +81,10 @@ test('دامنه: با بسته فقط داخل دانش همان بسته می�
 
 test('مورد تازه: بخش از Section؛ موارد مشابه فقط بخشی را پیشنهاد می‌کنند (فیلد خالی می‌ماند)؛ وگرنه هیچ', () => {
   assert.deepEqual([mapBlock(blk('Section: برند\nچیزی کاملاً نامربوط به همه', 'ایدهٔ نو'), { objects, nodes }).nodeId], ['brand']);
-  const sim = mapBlock(blk('گرم بودن لحن در شبکه‌های اجتماعی مهم است', 'لحن در شبکه'), { objects, nodes });
+  const sim = mapBlock(blk('لحن برند در شبکه‌های اجتماعی هم همین باشد', 'شبکه‌ها'), { objects, nodes });
   assert.equal(sim.action, 'new');
-  assert.deepEqual([sim.nodeId, sim.hintNodeId, sim.basis], ['', 'brand', 'similar'], 'shared words are a one-tap hint, never a choice (gate 3)');
+  assert.deepEqual([sim.nodeId, sim.hintNodeId, sim.basis], ['', 'brand', 'similar'], 'an item named in the text is a one-tap hint, never a choice (gate 3)');
+  assert.equal(mapBlock(blk('گرم بودن لحن در شبکه‌های اجتماعی مهم است', 'لحن در شبکه'), { objects, nodes }).hintNodeId, undefined, 'one shared word names nothing (§۱۱۲)');
   const none = mapBlock(blk('کاملاً بی‌ربط qwerty', 'zzz'), { objects, nodes });
   assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
 });
@@ -118,7 +119,7 @@ test('سؤالِ پاسخ یک فکر است، نه دانش: بخشش را مث
   assert.deepEqual([near.action, near.nodeId, near.hintNodeId, near.basis], ['new', '', 'price', 'similar']);
   const none = mapBlock(blk('هوا فردا چطور است؟', 'هوا', 'question'), { objects, nodes });
   assert.deepEqual([none.action, none.nodeId, none.basis], ['new', '', 'none']);
-  const para = mapBlock(blk('اشتراک ماهانه را باید بازبینی کرد', 'متن', 'paragraph'), { objects, nodes });
+  const para = mapBlock(blk('قیمت اشتراک ماهانه را باید بازبینی کرد', 'متن', 'paragraph'), { objects, nodes });
   assert.deepEqual([para.action, para.nodeId, para.hintNodeId], ['ignore', '', 'price'], 'a paragraph is not saved unless she asks; its section is offered if she does');
   assert.equal(mapBlock(blk('خروجی', 'خروجی', 'asset'), { objects, nodes }).action, 'ignore');
 });
@@ -182,6 +183,9 @@ test('بدون نشانهٔ صریح: نزدیک‌ترین فکرِ درخوا�
   assert.deepEqual([d.action, d.thoughtId, d.closesThought], ['new', 't_od', false]);
   const none = mapBlock(blk('ارسال با پست پیشتاز', 'ارسال', 'decision'), { objects, nodes, thoughts });
   assert.equal(none.thoughtId, undefined, 'nothing similar, no marker: no thought');
+  // «the only thought that fits» is no evidence (§۱۱۲): a fact of the answer is not an answer to her idea because she sent one idea
+  const idea = [th('t_i', 'idea', 'شاید برای زعفران بسته‌بندی کوچک بزنیم')];
+  assert.equal(mapBlock(blk('برداشت از نیمهٔ آبان شروع می‌شود.', 'برداشت', 'fact'), { objects, nodes, thoughts: idea, fromThoughts: ['t_i'] }).thoughtId, undefined);
 });
 
 test('گزینه‌های ردشدهٔ تصمیم از متن جدا و در پرونده نگه داشته می‌شوند', () => {
@@ -215,4 +219,30 @@ test('five kinds: «مشاهده» and «اصل» are read from an explicit head
   for (const md of ['## مشاهدات هفته\nمتن', '## اصل ماجرا\nمتن', '## اصل‌های طراحی\nمتن', '## Principles of design\nمتن', 'اصل حرفش این بود که مشاهده کردیم فروش افتاد.']) assert.equal(kinds(md), null, md);
   assert.deepEqual(['observation', 'principle'].map((k) => contextTypeOf(k as 'observation')), ['Observation', 'Principle']);
   assert.ok(isContextKind('observation') && isContextKind('principle'));
+});
+
+test('§۱۱۲: a section is offered only by a name standing in the text, and the sentence quotes that name as she wrote it', () => {
+  const tree = [{ id: 'h', label: 'سلامت' }, { id: 'm', label: 'مالی شخصی' }, { id: 'e', label: 'مدرسه' }] as unknown as TreeNode[];
+  const mine = [
+    ob('a', { title: 'قرص آهن', content: 'روزی یک قرص آهن بعد از ناهار', nodeId: 'h' }),
+    ob('b', { title: 'قسط ماشین', content: 'هر ماه ۱۵ام ۸ میلیون', nodeId: 'm' }),
+    ob('c', { title: 'مدرسهٔ آرتین', content: 'ساعت ۷ و نیم شروع می‌شود', nodeId: 'e' }),
+  ];
+  for (const kind of ['fact', 'idea'] as const) {
+    const at = (t: string) => mapBlock(blk(t, t, kind), { objects: mine, nodes: tree });
+    // everyday words («ساعت»، «ماه»، «شروع») are in every text: they name nothing
+    for (const t of ['جلسه ساعت ۷ شروع می‌شود', 'ماشین را هر ماه ببرم کارواش', 'یک قرص بعد از ناهار']) assert.equal(at(t).hintNodeId, undefined, t);
+    const iron = at('قرص آهن را با چای نخورم');
+    assert.equal(iron.hintNodeId, 'h');
+    assert.equal(iron.reason, 'بخش را خودت انتخاب کن؛ «قرص آهن» در متن آمده و جایش بخش «سلامت» است.');
+    // one ordinary word standing in the text proves nothing; the text has to point at it, or a second name of the section agree
+    for (const t of ['برنامهٔ سلامت امسال', 'سلامت باشید', 'تا سلامت شوم، صبر می‌کنم']) assert.equal(at(t).hintNodeId, undefined, t);
+    for (const t of ['سلامت: نوبت دکتر را عقب انداختم', 'این را در بخش سلامت بگذار', '## سلامت\nهر شش ماه آزمایش خون']) assert.equal(at(t).reason, 'بخش را خودت انتخاب کن؛ نام بخش «سلامت» در متن آمده.', t);
+    const pair = mapBlock(blk('سلامت و متفورمین', 'x', kind), { objects: [...mine, ob('d', { title: 'متفورمین', content: 'روزی دو تا', nodeId: 'h' })], nodes: tree });
+    assert.equal(pair.reason, 'بخش را خودت انتخاب کن؛ «سلامت» و «متفورمین» در متن آمده‌اند و هر دو نشانهٔ بخش «سلامت»‌اند.');
+    // two names of the same length: both, each with its own evidence; never «هم به همان اندازه»
+    const two = at('قسط ماشین و قرص آهن یادم نرود');
+    assert.deepEqual([two.hintNodeId, two.altNodeId].sort(), ['h', 'm']);
+    assert.doesNotMatch(two.reason, /اندازه|دانش/);
+  }
 });

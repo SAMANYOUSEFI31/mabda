@@ -10,7 +10,7 @@ import { dataApi, DataApiError } from '../../services/dataApi';
 import { asAiError, generateDeliverableApi } from '../../services/apiClient';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
-import { openQuickStartOnQuestions, quickStartOnQuestions, quickStartQuestions, quickStartSummary } from '../../core/quickStartSummary';
+import { openQuickStartOnQuestions, quickStartOnQuestions, quickStartQuestions, quickStartSlot, quickStartSummary } from '../../core/quickStartSummary';
 import { defaultNodeId } from '../../core/nodeTree';
 import { Alert, Badge, Button, Checkbox, Dialog, Markdown, TextBody, OptionCard, Progress, Select, Spinner, TextField, Textarea, TypeBadge, formatNumber, useToast, wordCount } from '../../ui';
 import { clientId } from '../../core/ids';
@@ -90,7 +90,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
   const saveAnswers = async () => {
     setBusy(true); setError(null);
     try {
-      saved.current ??= await onCreateObjects(answered.map((q) => ({ workspaceId, type: q.type, status: 'Confirmed', provenance: 'Onboarding', title: q.title, content: answers[q.key].trim(), nodeId: q.nodeId })));
+      saved.current ??= await onCreateObjects(answered.map((q) => ({ workspaceId, type: q.type, status: 'Confirmed', provenance: 'Onboarding', title: q.title, content: answers[q.key].trim(), nodeId: q.nodeId, ...quickStartSlot(q, answers) })));
       setStep('pack');
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
