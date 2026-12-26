@@ -1100,6 +1100,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* the head is one row (a bar): where it is short, the title keeps its words and ⓘ, and a tool's label (the chosen section's name) ends in
    «…» instead of wrapping or pushing the row past the screen; its full name is its accessible name and the picker it opens */
 /* two or more page steps on a narrow head: a row of their own under the title, sharing it by their words (auto basis: a long label gets more room, so both stay one line at 360+), words kept */
+/* one page step shares the title's row; with text enlarged (WCAG 1.4.4, 200%) the row wraps, or the step is cut at the screen's edge */
+.mb-page-head__title--step{flex-wrap:wrap}
 .mb-page-head__steps{gap:var(--inline-sm);inline-size:100%}
 .mb-page-head__steps > .mb-btn{flex:1 1 auto;min-inline-size:0}
 .mb-page-head__tools .mb-btn__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1158,6 +1160,20 @@ html:has(.mb-dialog-layer:not(.is-inline):not([data-state=closed])){overscroll-b
 /* a block of reading text inside a wider frame (an output's text on a wide screen): its lines stop at the reading measure
    (680px ≈ 75 characters; WCAG 1.4.8 ≤ 80, Bringhurst 45–75), the box around it keeps the frame's width */
 .mb-output-preview > *{max-inline-size:var(--container-reading)}
+/* an output's name opens and closes it; while it is closed the row's own words (day, opening lines) answer the same tap, so the
+   target is the row a person sees and not one line of it. The button's ring is drawn round what it covers */
+@layer components{
+  .mb-output-row{position:relative}
+  /* its own buttons come after the area that opens the row, so positioned they lie above it */
+  .mb-output-row .mb-output-acts{position:relative}
+  /* two whole lines: the text ends where the line breaks, at a word. line-clamp puts its «…» inside a word */
+  .mb-output-excerpt{max-block-size:calc(2 * var(--type-body-sm-size) * var(--type-body-sm-lh));overflow:hidden}
+  .mb-output-toggle{text-align:start;border-radius:var(--radius-control-sm);cursor:pointer}
+  .mb-output-toggle__chev{display:inline-block;vertical-align:middle;margin-inline-start:var(--inline-xs)}
+  .mb-output-row .mb-output-toggle{position:static}
+  /* the shared 44px hit area of a button, here the size of the row instead (its own centring and size taken back) */
+  .mb-output-row .mb-output-toggle::after,.mb-output-row .mb-output-toggle:dir(rtl)::after{inset:0;inline-size:auto;block-size:auto;translate:none}
+}
 /* a section of an output (its level-1 heading) starts a new group: room above it, never above the first line of the text */
 @layer components{ .mb-md-section:not(:first-child){margin-block-start:var(--stack-md)} }
 /* a thin upright line between two groups of chips in one row (a state, then kinds): grouping by a line, not by a gap */

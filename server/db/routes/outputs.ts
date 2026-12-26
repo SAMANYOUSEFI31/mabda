@@ -5,6 +5,7 @@
 import type { ChatSession, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../../src/types/index.ts';
 import type { RouteContext } from './context.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
+import { withEarlierText } from '../../../src/core/outputText.ts';
 import { validateSpec } from '../../../src/core/specGraph.ts';
 
 export function registerOutputsRoutes(ctx: RouteContext): void {
@@ -19,7 +20,7 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
     const { expectedUpdatedAt, ...rest } = d as GeneratedDeliverable & { expectedUpdatedAt?: unknown };
     const cur = repo.getDeliverable(s, d.id);
     if (cur && typeof expectedUpdatedAt === 'string' && (cur.updatedAt ?? cur.createdAt) !== expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE);
-    res.json({ deliverable: repo.saveDeliverable(s, { ...rest, updatedAt: new Date().toISOString() }), stale: stale(s) });
+    res.json({ deliverable: repo.saveDeliverable(s, { ...withEarlierText(rest, cur), updatedAt: new Date().toISOString() }), stale: stale(s) });
   }));
   router.post('/workspaces/:wid/ledger', wrap((req, res) => { res.json({ entry: repo.addLedger(scopeOf(req), body(req) as LedgerEntry) }); }));
   router.put('/workspaces/:wid/sessions/:id', wrap((req, res) => { res.json({ session: repo.saveSession(scopeOf(req), body(req) as ChatSession) }); }));

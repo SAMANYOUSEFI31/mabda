@@ -46,6 +46,7 @@ try {
     const card = page.getByRole('article', { name: title });
     await card.waitFor();
     const box = card.locator('.mb-output-preview');
+    if (!(await box.count())) await card.getByRole('button', { name: title, exact: true }).click(); // a row until it is opened (§۱۰۴)
     const titleSize = await card.locator('h2').first().evaluate((e) => [parseFloat(getComputedStyle(e).fontSize), Number(getComputedStyle(e).fontWeight)]);
     const o = await box.evaluate((r) => {
       const s = (e) => { const t = getComputedStyle(e.querySelector('span') ?? e); return [parseFloat(t.fontSize), Number(t.fontWeight)]; };

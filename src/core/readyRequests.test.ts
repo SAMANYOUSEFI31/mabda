@@ -71,3 +71,12 @@ test('every ready line ends by asking her first when the space lacks what the wo
   assert.match(ASK_FIRST, /بپرس/);
   assert.match(ASK_FIRST, /قالب/);
 });
+
+test('a group is named by what it is about: the template she picked, or the kind of a space with none; never «این فضا»', () => {
+  const names = (p: Parameters<typeof readyRequestsFor>[0], t?: string) => readyRequestsFor(p, t, []).map((g) => g.title);
+  assert.deepEqual(names('personal', 'health'), ['برای سلامت و درمان', 'برای هر موضوع']);
+  assert.deepEqual(names('work', 'blank'), ['برای کسب‌وکار', 'برای هر موضوع']);
+  assert.deepEqual(names('project', 'blank'), ['برای پروژه', 'برای هر موضوع']);
+  assert.deepEqual(names('personal', undefined), ['برای زندگی روزمره', 'برای هر موضوع']);
+  assert.deepEqual(names('other', 'blank'), ['برای هر موضوع']);
+});

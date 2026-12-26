@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, Workspace } from '../../types';
-import { ContextReplayCard } from './ContextReplayCard';
+import { ContextReplayCard, StaleReasons } from './ContextReplayCard';
+import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
+import { byTextAge } from '../../core/outputText';
 import { Button, EmptyState, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
@@ -26,6 +28,8 @@ interface AssetLibraryProps {
   onThinkAbout?: (d: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «تغییر نام»: a new title for an output (its text and lineage stay) */
   onRename?: (d: GeneratedDeliverable, title: string) => Promise<boolean>;
+  /** the text an output had before, back on it */
+  onRestoreText?: (d: GeneratedDeliverable) => Promise<boolean>;
   /** per output: the required truths its recipe still lacks («چه کم است») */
   missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
@@ -58,6 +62,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onRerequest,
   onThinkAbout,
   onRename,
+  onRestoreText,
   missingOf,
   stale,
   changes,
@@ -69,35 +74,44 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   emptyDescription,
 }) => {
   const { managedEnabled } = useAiStatus();
+  // a list is for choosing, so each output is a closed row until she opens it; an only output is not a list, so it stands open (§۱۰۴).
+  // What she opened or closed herself wins over both
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
   useEffect(() => {
     if (!focus) return undefined;
+    setOpened((o) => ({ ...o, [focus.id]: true }));
     const t = setTimeout(() => { const el = document.getElementById(`asset-${focus.id}`); el?.scrollIntoView({ block: 'start' }); el?.focus({ preventScroll: true }); }, 80);
     return () => clearTimeout(t);
   }, [focus]);
 
-  const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
+  const live = byTextAge(deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt));
+  const isOpen = (id: string) => opened[id] ?? live.length === 1;
   const staleIds = new Set(stale.map((x) => x.deliverableId));
   const staleLive = live.filter((d) => staleIds.has(d.id));
   const rest = live.filter((d) => !staleIds.has(d.id));
-  const card = (del: GeneratedDeliverable) => (
+  const card = (del: GeneratedDeliverable, reasonAbove = false) => (
     <div key={del.id} id={`asset-${del.id}`} tabIndex={-1} className="doc-anchor flex flex-col gap-stack-sm">
       <ContextReplayCard
         deliverable={del}
         allContextObjects={allContextObjects}
         stale={stale.find((x) => x.deliverableId === del.id)}
+        reasonAbove={reasonAbove}
         changes={changes}
         onOpenContextObject={onOpenContextModal}
         onRebuild={onRebuild}
         onRerequest={onRerequest}
         onThinkAbout={onThinkAbout}
         onRename={onRename}
+        onRestoreText={onRestoreText}
+        open={isOpen(del.id)}
+        onToggle={() => setOpened((o) => ({ ...o, [del.id]: !isOpen(del.id) }))}
         missing={missingOf?.(del)}
         onArchive={onArchive}
         onDelete={onDelete}
         onLinkBasis={onLinkBasis}
       />
       {/* reading knowledge out of an output needs the managed AI: with it off the button is not offered (no dead end) */}
-      {managedEnabled && <div className="flex flex-wrap items-center justify-end">
+      {managedEnabled && isOpen(del.id) && <div className="flex flex-wrap items-center justify-end">
         <Button variant="secondary" size="sm" iconStart="ScanText" loading={extractingId === del.id} onClick={() => onExtractKnowledge(del)}>
           پیشنهاد دانش
         </Button>
@@ -117,16 +131,25 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           action={emptyAction}
         />
       ) : staleLive.length === 0 ? (
-        <div className="flex flex-col gap-stack-lg">{live.map(card)}</div>
+        <div className="flex flex-col gap-stack-lg">{live.map((d) => card(d))}</div>
       ) : (
         <>
           <section aria-labelledby="assets-stale" className="flex flex-col gap-stack-md">
             <h2 id="assets-stale" className="title-3 text-text-default">به‌روز نیست ({formatNumber(staleLive.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">{staleLive.map(card)}</div>
+            <div className="flex flex-col gap-stack-lg">
+              {/* one change can leave several outputs behind: it is said once, above the rows it is about */}
+              {staleTogether(staleLive, stale).map((g, _i, all) => g.outputs.length === 1 ? card(g.outputs[0]) : (
+                <div key={g.outputs[0].id} className="flex flex-col gap-stack-md" role="group" aria-label={g.reasons.map((r) => r.message).join(' ')} data-testid="stale-together">
+                  {/* under «به‌روز نیست (۵)» it must not read as the reason of all five */}
+                  <StaleReasons reasons={g.reasons} covers={all.length > 1 ? g.outputs.length : undefined} />
+                  <div className="flex flex-col gap-stack-lg">{g.outputs.map((d) => card(d, true))}</div>
+                </div>
+              ))}
+            </div>
           </section>
           {rest.length > 0 && <section aria-labelledby="assets-rest" className="flex flex-col gap-stack-md">
             <h2 id="assets-rest" className="title-3 text-text-default">بقیه ({formatNumber(rest.length)})</h2>
-            <div className="flex flex-col gap-stack-lg">{rest.map(card)}</div>
+            <div className="flex flex-col gap-stack-lg">{rest.map((d) => card(d))}</div>
           </section>}
         </>
       )}

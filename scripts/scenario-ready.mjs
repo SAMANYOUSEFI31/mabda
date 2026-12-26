@@ -65,7 +65,7 @@ try {
       await shot('2-dialog');
       // «شروع از» holds the ready ones in a group of their own
       const groups = await page.locator('select optgroup').evaluateAll((g) => g.map((x) => x.getAttribute('label')));
-      check(`[${suffix}] «شروع از» has the ready groups`, groups.includes('آماده برای این فضا') && groups.includes('آماده برای هر فضا'));
+      check(`[${suffix}] «شروع از» has the ready groups`, groups.includes('آماده برای کسب‌وکار') && groups.includes('آماده برای هر موضوع'));
       // back to «از صفر»: the form follows the menu (the ready line, its kind and its section all go)
       await page.locator('select').first().selectOption('');
       await wait(300);

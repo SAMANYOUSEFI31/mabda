@@ -44,7 +44,7 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
   const narrowInTitle = actions.length === 1;
   return (
     <div className="mb-page-head">
-      <div className="mb-page-head__title flex items-start gap-inline-sm">
+      <div className={`mb-page-head__title flex items-start gap-inline-sm ${narrowInTitle && !tools ? 'mb-page-head__title--step' : ''}`}>
         <div className="min-w-min">
           {/* ⓘ is glued to the title's last word (one no-wrap run), so it never wraps to a line of its own. It sits in the heading
               for that, and the heading's name stays the title alone (aria-label) */}
@@ -57,8 +57,13 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
           </h1>
         </div>
         {tools && <span className={`mb-page-head__tools flex min-w-space-0 shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
-        {narrowInTitle && <span className={`mb-page-head__overflow--narrow shrink-0 ${toolsEnd && tools ? '' : 'ms-auto'}`}><Button size="sm" variant="secondary" iconStart={actions[0].icon} onClick={actions[0].onSelect}>{actions[0].label}</Button></span>}
-        {more.length > 0 && <span className={`mb-page-head__overflow--narrow ${(toolsEnd && tools) || narrowInTitle ? '' : 'ms-auto'}`}><Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={more} /></span>}
+        {/* the step and «⋯» are one group: when enlarged text leaves no room beside the title, they go under it together */}
+        {(narrowInTitle || more.length > 0) && (
+          <span className={`mb-page-head__overflow--narrow shrink-0 items-center gap-inline-sm ${toolsEnd && tools ? '' : 'ms-auto'}`}>
+            {narrowInTitle && <Button size="sm" variant="secondary" iconStart={actions[0].icon} onClick={actions[0].onSelect}>{actions[0].label}</Button>}
+            {more.length > 0 && <Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={more} />}
+          </span>
+        )}
       </div>
       {actions.length > 1 && <div className="mb-page-head__steps mb-page-head__overflow--narrow">{actions.map((a) => <Button key={a.label} size="sm" variant="secondary" iconStart={a.icon} onClick={a.onSelect}>{a.label}</Button>)}</div>}
       {(views || actions.length > 0 || more.length > 0) && (
