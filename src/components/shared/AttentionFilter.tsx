@@ -17,7 +17,7 @@ export const ATTENTION_FA = { outputs: 'خروجی به‌روز نیست', assu
  * Nothing to look at, no line at all (gate 2: no «۰», no «همه‌چیز مرتب است»). While it is on it reads as a filter, with its own way out.
  */
 export const AttentionFilter: React.FC<{ of: keyof typeof ATTENTION_FA; count: number; on: boolean; onToggle: () => void; testId: string; detail?: string }> = ({ of, count, on, onToggle, testId, detail }) => count === 0 ? null : (
-  <div className="flex flex-wrap items-center gap-x-inline-md">
+  <div className="flex flex-wrap items-center gap-x-inline-md gap-y-stack-xs">
     <Button size="sm" variant={on ? 'secondary' : 'ghost'} className={on ? undefined : '-ms-inset-md'} iconStart="TriangleAlert" iconEnd={on ? 'X' : undefined} aria-pressed={on} data-testid={testId} onClick={onToggle}>{`${formatNumber(count)} ${ATTENTION_FA[of]}`}</Button>
     {detail && <span className="body-sm text-text-subtle" data-testid={`${testId}-detail`}>{detail}</span>}
   </div>
