@@ -34,7 +34,7 @@ erDiagram
 | `context_object_versions` | متن هر نسخهٔ یک مورد | مورد و شمارهٔ نسخه |
 | `context_changes` | دفتر تغییر، فقط‌افزودنی | مورد؛ برای بخش `node:<id>` و برای پایش `metric:<id>` |
 | `context_relationships` | رابطه‌های ذخیره‌شده: `depends_on`، `overrides`، `supersedes`، و `derived_from` برای مشاهده‌ای که از نتیجهٔ یک تصمیم آمد | دو مورد (`source_id`، `target_id`) |
-| `notes` | یادداشت، و ظرف خط‌های هر فکرِ «افزودن» (`as_thought`: ۱ فکر، ۰ یادداشت، خالی = پیش از ثبت؛ راهی که با آن نوشته شد می‌گوید، نه متن، decisions §۱۱۰؛ فقط `ownNotes` یادداشت حساب می‌شود، decisions §۱۰۶) | بخش؛ فایلی که از آن آمده (`source_file_id`) |
+| `notes` | یادداشت، و ظرف خط‌های هر فکرِ «افزودن» (`as_thought`: ۱ فکر، ۰ یادداشت، خالی = پیش از ثبت؛ راهی که با آن نوشته شد می‌گوید، نه متن، و تبدیل یکی به دیگری همین ردیف را عوض می‌کند، decisions §۱۱۰؛ فقط `ownNotes` یادداشت حساب می‌شود، decisions §۱۰۶) | بخش؛ فایلی که از آن آمده (`source_file_id`) |
 | `note_earlier_texts` | متن یادداشت پیش از آنکه بوم کوتاهش کند، از پشتیبان همان روز (decisions §۹۶)؛ هنوز در برنامه دیده نمی‌شود | یادداشت؛ با آن پاک می‌شود |
 | `thoughts` | فکر | بخش؛ خط یادداشت (`source_note_id`)؛ موردی که به آن تبدیل شد (`resolved_object_id`) |
 | `thought_revisions` · `thought_events` | تغییر متن فکر · هر رخداد دیگرش | فکر |
