@@ -30,7 +30,7 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     // its record of changes comes back with it: «قبل و بعد» of an output it made «قدیمی» is read from these, at once, not after a reload
     res.json({ ...r, stale: stale(s), changes: repo.listChanges(s, { objectId: req.params.id }), ...(r.object.source?.thoughtId ? { thoughts: repo.listThoughts(s, { includeResolved: true }) } : {}) });
   }));
-  /** several items labelled or moved together (decisions §۱۱۲): all of them or none, so a stop in the middle never leaves half. Only
+  /** several items labelled or moved together (decisions §۱۱۳): all of them or none, so a stop in the middle never leaves half. Only
    *  what gathers and places an item is taken here; its text, kind and status are answered one by one. */
   router.post('/workspaces/:wid/objects/arrange', wrap((req, res) => {
     const s = scopeOf(req);

@@ -21,7 +21,7 @@ export const filterWords = (f: TruthFilter): string[] => [
 ];
 
 /**
- * «فیلترها» of «مبنا» (decisions §۱۱۲): the same control, chips and shape as «فکر» and «خروجی‌ها», one for the four views. It was the
+ * «فیلترها» of «مبنا» (decisions §۱۱۳): the same control, chips and shape as «فکر» and «خروجی‌ها», one for the four views. It was the
  * table's own three selects, forgotten on the way to «سند», so a label could gather things in a table and nowhere they are read.
  * Nothing to tell apart (one item, one kind, no label) = no control.
  */

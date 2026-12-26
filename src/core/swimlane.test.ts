@@ -186,3 +186,14 @@ test('few columns: the base stands beside its row name (the start side), the spa
     assert.equal(s.width - (base.x + CARD_W), PAD + GUTTER);
   }
 });
+
+test('narrowed by the page\'s filter, a row counts only what it shows: no thought, and only the chosen suggestions', () => {
+  const thoughts = [{ id: 't1', workspaceId: 'w', nodeId: 'ship', kind: 'idea', text: 'شاید دو انبار', status: 'open', createdAt: '', updatedAt: '' }] as never;
+  const all = input([obj('a', 'ship'), obj('p', 'ship', { status: 'Proposed' }), obj('q', 'ship', { status: 'Proposed' }), obj('b', 'sub')], [], { thoughts });
+  const whole = buildOverviewScene(all).overview!.rows.find((r) => r.nodeId === 'ship')!.counts;
+  assert.equal(whole.waiting, 2);
+  assert.equal(whole.openThoughts, 1);
+  const s = buildOverviewScene(all, { keep: new Set(['a', 'p']) });
+  assert.deepEqual(s.overview!.rows.map((r) => r.nodeId), ['ship']);
+  assert.deepEqual([s.overview!.rows[0].counts.knowledge, s.overview!.rows[0].counts.waiting, s.overview!.rows[0].counts.openThoughts], [1, 1, 0]);
+});

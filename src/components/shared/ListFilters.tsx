@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { Button, Dialog, PHONE, Popover, Tag, formatNumber, useMedia } from '../../ui';
 
 /**
- * The ONE way a list of a page is narrowed («فکر», «خروجی‌ها», «مبنا»; decisions §۱۰۵، §۱۱۲): one control in the page's title row, «فیلترها (n)», and what
+ * The ONE way a list of a page is narrowed («فکر», «خروجی‌ها», «مبنا»; decisions §۱۰۵، §۱۱۳): one control in the page's title row, «فیلترها (n)», and what
  * is on stays above the list as chips. The list owns the filters, the head owns the row, so the button is put in the head's slot
  * (`slotId`, a `PageHead` tool). The same fields open in the place that fits the device: a phone gets a sheet with «نمایش N مورد» (iOS
  * Mail, Android Gmail, Divar); a tablet or a computer gets a panel held against the button (Gmail, Linear), so the list stays in view.

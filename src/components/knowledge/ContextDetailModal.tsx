@@ -4,6 +4,7 @@
  */
 
 import { Names, SaidText } from '../shared/Names';
+import { MoveEffectNote } from '../shared/MoveEffectNote';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
@@ -12,7 +13,7 @@ import { ReviewEvidence } from './ReviewEvidence';
 import { logUi } from '../../services/activity';
 import type { ReviewNeed } from '../../core/decisionGraph';
 import { DELETED_SECTION, defaultNodeId , labelOf } from '../../core/nodeTree';
-import { scopeEffect } from '../../core/scopeMove';
+import { itemsMoveEffect, scopeEffect } from '../../core/scopeMove';
 import { indirectReach, redundantLinks } from '../../core/dependencyReduction';
 import { thoughtsAbout, stripAbout } from '../../core/thoughtAbout';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
@@ -395,6 +396,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   // the other live items under this title (§۹۴); one already named as a contradiction above is not named twice
   const namesakes = object && ['Confirmed', 'Needs Review', 'Proposed'].includes(object.status) ? sameTitled(object, allObjects).filter((o) => !conflictWith?.some((c) => c.id === o.id)) : [];
   // the red lines that apply where this will stand (§۹۵); one already said above as a contradiction is not explained twice
+  // «در: …» with another section chosen and not saved yet: what the move changes is said there, before «ذخیره»
+  const moveSaid = useMemo(() => (object?.id && nodeId !== object.nodeId ? itemsMoveEffect([object], nodeId, allObjects, nodes, relationships ?? [], new Date()) : null), [object, nodeId, allObjects, nodes, relationships]);
   const redLines = useMemo(() => (type === 'Constraint' ? [] : governingRedLines([nodeId, ...alsoIn.filter((x) => x !== nodeId)], allObjects, nodes, relationships, new Date(), object?.id || undefined)), [type, nodeId, alsoIn, allObjects, nodes, relationships, object?.id]);
   const broken = useMemo(() => brokenRedLines({ type, title: title.trim() || guessTitle(body), content: body, nodeId }, redLines).filter((x) => !conflictWith?.some((c) => c.id === x.constraint.id)), [type, title, body, nodeId, redLines, conflictWith]);
   const shownState = object ? displayState(object, partners, { has: (id) => !!reviewNeed && id === object.id }) : 'truth';
@@ -699,6 +702,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         </div>
         {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
         {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
+        {moveSaid && <MoveEffectNote said={[...moveSaid.redLines, ...moveSaid.reach]} />}
         {type === 'Observation' && <DateField label="کی؟" value={observedOn} max={todayIso()} required onValueChange={setObservedOn} hint="روزی که این اتفاق افتاد یا دیده شد." />}
         {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
             said beside its section, never only inside «جزئیات بیشتر» */}
@@ -852,6 +856,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 <div className="flex flex-col gap-stack-sm rounded-control border border-border-selected p-inset-lg" role="group" aria-label="کجا به کار برود">
                   <NodePickerField label="این مورد مال کدام بخش است؟" nodes={nodes} value={promote.to} onChange={(v) => setPromote({ ...promote, to: v })} extra={[{ value: 'global', label: 'همه‌جا' }]} marks={object.nodeId && object.reach !== 'global' ? { [object.nodeId]: 'الان' } : undefined} hint="هرچه بالاتر، بخش‌های بیشتری آن را می‌بینند. برای چند بخش، بخش بالاتری را بزن که همه زیر آن‌اند." />
                   <p className="body-sm text-text-default" aria-live="polite" data-testid="scope-effect">{unchanged ? 'همین‌جاست؛ چیزی عوض نمی‌شود.' : <SaidText said={eff.said} />}</p>
+                  {/* the sections are said just above; here only the red lines the move brings or leaves */}
+                  {promote.to !== 'global' && !unchanged && <MoveEffectNote said={itemsMoveEffect([object], promote.to, allObjects, nodes, relationships ?? [], new Date()).redLines} />}
                   <Textarea label={reachChanges ? 'دلیل (لازم)' : 'دلیل (اختیاری)'} rows={2} value={promote.reason} onChange={(e) => setPromote({ ...promote, reason: e.target.value })} />
                   <div><Button type="button" size="sm" variant="secondary" disabled={unchanged || (reachChanges && !promote.reason.trim())} onClick={aside(async () => { if (await onPatchObject(object.id, promote.to === 'global' ? { reach: 'global', reason: promote.reason.trim() } : { nodeId: promote.to, ...(object.reach === 'global' ? { reach: 'position' as const } : {}), reason: promote.reason.trim() })) onClose(); })}>انتقال</Button></div>
                 </div>

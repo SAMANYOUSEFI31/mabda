@@ -79,7 +79,7 @@ interface ContextTreeDocViewProps {
   onSaveAsTemplate: (nodeId: string) => void;
   onOpenThread: (nodeId: string) => void;
   onOpenAiRequest: (nodeId: string) => void;
-  /** the page's «فیلترها» (§۱۱۲): the items left, listed under their sections' names; absent = the whole tree */
+  /** the page's «فیلترها» (§۱۱۳): the items left, listed under their sections' names; absent = the whole tree */
   only?: { objects: ContextObject[]; onClear: () => void };
   /** adds a file to a node (it is processed later, from the files list) */
   onUploadFile: (file: File, nodeId: string) => Promise<void>;

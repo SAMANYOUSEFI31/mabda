@@ -30,7 +30,7 @@ interface Props {
   onOpenSuggestions?: () => void;
   /** the section she was in («رفتن به بخش» in «ساختار»): the document opens on its tab, at its heading — a view changes how, not where */
   focusNodeId?: string | null;
-  /** the page's «فیلترها» (§۱۱۲): the document is of these only, and says so; absent = everything */
+  /** the page's «فیلترها» (§۱۱۳): the document is of these only, and says so; absent = everything */
   only?: { objects: ContextObject[]; words: string; onClear: () => void };
   /** leave the chosen section for the whole document (an address that lives elsewhere) */
   onShowAll?: () => void;

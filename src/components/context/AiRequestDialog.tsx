@@ -358,7 +358,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           {scopesExpanded && (
             <>
               <SectionChecklist nodes={nodes} picked={scopes} covered={coveredScopes} onToggle={toggleScope} testId="ai-scope-list" />
-              {/* «برچسب» crosses the sections, so it is chosen where they are (§۱۱۲): a saved pack was the only way to ask about one */}
+              {/* «برچسب» crosses the sections, so it is chosen where they are (§۱۱۳): a saved pack was the only way to ask about one */}
               {labelNames.length > 0 && (
                 <fieldset className="mt-stack-sm flex flex-col gap-stack-xs" data-testid="request-labels"><legend className="label text-text-default">فقط این برچسب‌ها (هیچ‌کدام = همه)</legend>
                   <div className="flex flex-wrap gap-x-inline-md">{labelNames.map((l) => <Checkbox key={l} label={l} checked={facets.includes(l)} onChange={(e) => { const on = e.target.checked; setFacets((x) => (on ? [...x, l] : x.filter((y) => y !== l))); setExtraIds([]); }} />)}</div>

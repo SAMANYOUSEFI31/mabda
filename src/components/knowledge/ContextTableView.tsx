@@ -4,7 +4,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import type { Contradiction, ContextObject, TreeNode } from '../../types';
+import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { persianFold, restatesTitle } from '../../core/persianFold';
 import { markdownPlain } from '../../core/markdownPlain';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
@@ -33,7 +33,8 @@ interface ContextTableViewProps {
   empty: React.ReactNode;
   /** the page's filters are on: an empty table is theirs, with the way out */
   onClearFilters?: () => void;
-  /** labels or moves several at once (decisions §۱۱۲) */
+  /** labels or moves several at once (decisions §۱۱۳) */
+  relationships: ContextRelationship[];
   onArrange: Arrange;
   knownLabels: string[];
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
@@ -43,7 +44,7 @@ type Row = Record<string, unknown> & ContextObject;
 /** an example is not hers yet, and what was replaced or archived is history: neither is arranged */
 const canArrange = (o: ContextObject) => !o.sample && isActiveContext(o);
 
-export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, onArrange, knownLabels, onCreateSection }) => {
+export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
   const [search, setSearch] = useState('');
   const partners = useMemo(() => conflictPartners(known, conflicts), [known, conflicts]);
   // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»; its labels too
@@ -68,7 +69,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
       <h2 className="sr-only">جدول مبنا</h2>
       <TextField className="w-full md:max-w-overlay-sm" label="جستجو" iconStart="Search" placeholder="عنوان، متن یا برچسب…" value={search} onChange={(e) => setSearch(e.target.value)} />
 
-      {picked.length > 0 && <ArrangeBar items={picked} nodes={nodes} knownLabels={knownLabels} onArrange={onArrange} onCreateSection={onCreateSection} onClear={() => setTicked(new Set())} />}
+      {picked.length > 0 && <ArrangeBar items={picked} nodes={nodes} objects={known} relationships={relationships} knownLabels={knownLabels} onArrange={onArrange} onCreateSection={onCreateSection} onClear={() => setTicked(new Set())} />}
 
       {found.length === 0 && (
         <EmptyState kind="filtered" title={onClearFilters ? 'با این فیلترها چیزی نیست' : 'چیزی با این عبارت نیست'} action={<Button variant="secondary" onClick={clear}>{onClearFilters ? 'پاک کردن فیلترها' : 'پاک کردن جستجو'}</Button>} />

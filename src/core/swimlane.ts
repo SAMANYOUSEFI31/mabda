@@ -139,10 +139,13 @@ export function buildOverviewScene(input: SceneInput, opts: OverviewOptions = {}
   const rowObjects = new Map<string, ContextObject[]>();
   for (const o of objects) rowObjects.set(rowKeyOfObject(o), [...(rowObjects.get(rowKeyOfObject(o)) ?? []), o]);
   const rowThoughts = new Map<string, number>();
-  if (!byFacet) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
+  // narrowed («فیلترها», «فقط قدیمی‌ها»): a row's name counts what the row shows. A thought is not in that choice, and a suggestion
+  // is counted only when it is one of the chosen ones; otherwise «۲ فکر باز» beside three filtered cards spoke of the whole section
+  const narrowed = Boolean(opts.keep || opts.onlyReview);
+  if (!byFacet && !narrowed) for (const t of openThoughts({ thoughts: input.thoughts, notes: input.notes, objects: input.objects })) if (nodeById.has(t.nodeId) && inScope(t.nodeId)) rowThoughts.set(rowKeyOf(t.nodeId), (rowThoughts.get(rowKeyOf(t.nodeId)) ?? 0) + 1);
   // a suggestion is not a thought: counted on its own, so «فکر باز» never says more than the thoughts there are
   const rowWaiting = new Map<string, number>();
-  if (!byFacet) for (const o of input.objects) if (isProposal(o) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
+  if (!byFacet) for (const o of input.objects) if (isProposal(o) && (!opts.keep || opts.keep.has(o.id)) && (!opts.onlyReview || stale(o)) && !o.sample && nodeById.has(o.nodeId) && inScope(o.nodeId) && !shown.has(o.id)) rowWaiting.set(rowKeyOf(o.nodeId), (rowWaiting.get(rowKeyOf(o.nodeId)) ?? 0) + 1);
 
   const order: Array<{ node: TreeNode; depth: number }> = [];
   const rowDepth = rowDepthOf(input.nodes);

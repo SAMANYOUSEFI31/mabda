@@ -4,7 +4,7 @@
  */
 
 /**
- * What «مبنا» is narrowed by (decisions §۱۱۲): kind, state and label, ONE choice for all four views, as «بخش» is. A view changes how
+ * What «مبنا» is narrowed by (decisions §۱۱۳): kind, state and label, ONE choice for all four views, as «بخش» is. A view changes how
  * things are shown, never which. Search stays the table's own: it looks for one thing, a filter gathers a group. Pure.
  */
 import type { ContextObject, ContextStatus, ContextType, TreeNode } from '../types';

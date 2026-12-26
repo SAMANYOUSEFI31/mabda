@@ -12,12 +12,14 @@ import type { ContextObject, ContextRelationship, ContextType, GeneratedDelivera
 import { KIND_ORDER, kindWord } from '../../core/kinds';
 import type { CanvasItem } from '../../types/state';
 import { LANE_FA, LANES, moveEffect } from '../../core/canvasModel';
+import { itemsMoveEffect } from '../../core/scopeMove';
+import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
 import { buildScene, cardEditText, HEAD, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W, placeable } from '../../core/canvasScene';
 import type { CanvasLayout, Scene, SceneItem } from '../../core/canvasScene';
 import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/canvasHistory';
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
-import { clusterItems, edgeBudget, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
+import { clusterItems, edgeBudget, firstX, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
 import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
@@ -46,7 +48,7 @@ export interface MovePayload { objectId: string; lane: Lane; nodeId?: string; be
 export interface CanvasProps {
   nodes: TreeNode[];
   objects: ContextObject[];
-  /** the page's «فیلترها» on the truth map (decisions §۱۱۲): what it leaves, in words, and the way out */
+  /** the page's «فیلترها» on the truth map (decisions §۱۱۳): what it leaves, in words, and the way out */
   filter?: { keep: ReadonlySet<string>; words: string[]; pending: boolean; onClear: () => void };
   relationships: ContextRelationship[];
   deliverables: GeneratedDeliverable[];
@@ -204,8 +206,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const facetNames = useMemo(() => [...new Set(p.objects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [p.objects]);
   const placedIds = useMemo(() => new Set(p.canvas.free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4))), [p.canvas.free]);
 
-  // the row labels pinned at the stage's end edge: the board's own end margin (the gutter beyond the base column) covers part of their room
-  const overviewInset = useCallback((w: number, k: number) => (layoutEff === 'overview' ? Math.max(0, railInset(w) - (GUTTER + PAD) * k) : 0), [layoutEff]);
+  // the row labels pinned at the stage's end edge: the board's own end margin (the gutter beyond the base column) covers part of
+  // their room, or more than it (then this is negative and the margin runs off the stage, so the base column always starts beside the label)
+  const overviewInset = useCallback((w: number, k: number) => (layoutEff === 'overview' ? railInset(w) - (GUTTER + PAD) * k : null), [layoutEff]);
   const shapeKey = `${layoutEff}|${lineage?.id ?? ''}|${lineage?.depth ?? 0}|${p.filter?.words.join() ?? ''}|${rowsBy}|${rowOrder.join(',')}|${onlyReview}|${pendingShown}|${scene.items.length}`;
   // the overview's far level is its own representation, a list of rows (§۵۰): the board zooms continuously down to where the far level
   // begins, and one more step out (or «متناسب‌سازی» when the whole does not fit there) shows the list; a step in on a row opens it
@@ -415,10 +418,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     }
     const row = rows.find((r) => r.nodeId === id);
     const k = range.min;
-    const w = size.w - overviewInset(size.w, k);
-    const cw = scene.width * k;
     const y = row ? (atY ?? 16) - row.y * k : 16;
-    setView({ k, x: cw <= w - 32 ? (w - cw) / 2 : w - 16 - cw, y });
+    setView({ k, x: firstX(size.w, scene.width * k, overviewInset(size.w, k)), y });
   }, [scene.overview, scene.width, range.min, size.w, overviewInset, setView]);
   stepIntent.current = (f, x, y, atFloor) => {
     if (farList) {
@@ -534,6 +535,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         if (!o) return;
         if (at) void p.onPlaceObject(item.objectId, at.x, at.y);
         await request({ objectId: o.id, lane: o.status === 'Confirmed' ? 'confirmed' : 'thinking', nodeId });
+        // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
+        const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, new Date()).redLines;
+        if (lines.length) toast.show({ intent: 'info', message: lines.map(saidText).join(' ') });
       }
     } finally { setBusy(false); }
   };
@@ -1005,7 +1009,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         <Button id="canvas-fs" size="sm" variant="secondary" iconStart="X" aria-label="بستن تمام‌صفحه (ESC)" onClick={() => setFullscreen(false)}>بستن</Button>
         <p className="label min-w-space-0 flex-1 truncate px-inset-xs text-text-default">{mode === 'truth' ? 'نمای کلی' : 'بوم فکر'}</p>
         <IconButton icon="Search" label="جستجوی کارت" aria-pressed={searchOpen} aria-expanded={searchOpen} onClick={() => setSearchOpen((v) => !v)} />
-        <Popover label="گزینه‌های نما" align="end" trigger={<IconButton icon="Filter" label={`گزینه‌های نما${optionsCount ? ` (${formatNumber(optionsCount)} روشن)` : ''}`} />}>{options}</Popover>
+        <Popover label="گزینه‌های نما" align="end" trigger={<IconButton icon="SlidersHorizontal" label={`گزینه‌های نما${optionsCount ? ` (${formatNumber(optionsCount)} روشن)` : ''}`} />}>{options}</Popover>
         <IconButton icon="Plus" label={addLabel} onClick={addHere} />
         <Menu label="بیشتر" align="end" trigger={<IconButton icon="Ellipsis" label="بیشتر" />} items={[
           { divider: true, heading: 'روی بوم' },
@@ -1033,7 +1037,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div role="toolbar" aria-label="نوار ابزار بوم" data-testid="canvas-toolbar" className={`flex flex-col gap-stack-xs ${sheet ? 'order-last border-t border-border-default pt-inset-sm' : ''}`}>
       <div className="flex items-center gap-inline-xs">
         <IconButton icon="Search" label="جستجوی کارت" aria-pressed={searchOpen} aria-expanded={searchOpen} onClick={() => setSearchOpen((v) => !v)} />
-        <Popover label="گزینه‌های نما" align="start" trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
+        <Popover label="گزینه‌های نما" align="start" trigger={<Button size="sm" variant="secondary" iconStart="SlidersHorizontal">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
         <IconButton icon="Fullscreen" label="متناسب‌سازی" onClick={fitAll} />
         <IconButton id="canvas-fs" icon="Maximize" label="تمام‌صفحه (F)" aria-pressed={fullscreen} onClick={() => setFullscreen(true)} />
         <span className="ms-auto">
@@ -1054,7 +1058,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div className={`flex flex-wrap items-center gap-inline-sm ${sheet ? 'order-last border-t border-border-default pt-inset-sm' : ''}`} role="toolbar" aria-label="نوار ابزار بوم" data-testid="canvas-toolbar">
       {layouts.length > 1 && <SegmentedControl label="چیدمان بوم" value={layout} onChange={(id) => { setLayout(id as CanvasLayout); clearSelection(); }} items={layouts.map((k) => ({ id: k, label: LAYOUT_FA[k] }))} />}
       {searchBox(false)}
-      <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
+      <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="SlidersHorizontal">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
       {!lineage && (isMobile
         ? <IconButton icon="Link2" label="وصل کردن" aria-pressed={connectMode} onClick={toggleConnect} />
         : <Button size="sm" variant={connectMode ? 'secondary' : 'ghost'} iconStart="Link2" aria-pressed={connectMode} onClick={toggleConnect}>وصل کردن</Button>)}

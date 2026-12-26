@@ -13,6 +13,7 @@ import { nodeRemovalPlan } from '../../core/removal';
 import type { RemovalMode } from '../../core/removal';
 import { ClosedSection } from '../shared/ClosedSection';
 import { SaidText } from '../shared/Names';
+import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { CoachPanel } from '../knowledge/CoachPanel';
 import { useAiStatus } from '../../services/aiStatus';
 import type { LedgerEntry } from '../../types';
@@ -171,11 +172,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
           <NodePickerField label="کجا برود؟" nodes={nodes} value={target} onChange={setTarget} placeholder="انتخاب کن…" extra={[{ value: ROOT_TARGET, label: 'سطح اصلی (بخش اصلی)' }]} disabledIds={exclude} disabledReason="خودش یا زیرش" />
           {!check.ok && check.reason && <Alert intent="warning">{check.reason}</Alert>}
           {effect && effect.sentences.length > 0 && (
-            <div data-testid="move-effect">
-              <Alert intent="warning" title="بعد از جابه‌جایی چیزی عوض می‌شود">
-                <ul className="list-inside list-disc">{effect.said.map((x, i) => <li key={effect.sentences[i]}><SaidText said={x} /></li>)}</ul>
-              </Alert>
-            </div>
+            <MoveEffectNote said={effect.said} />
           )}
           {effect && effect.sentences.length === 0 && <p className="body-sm text-text-subtle" data-testid="move-effect">چیزی از بیرون روی این بخش‌ها عوض نمی‌شود.</p>}
           {effect && check.ok && target && <p className="body-sm text-text-subtle" data-testid="move-effect-boundary">چیزی «قدیمی» نمی‌شود؛ فقط ممکن است خط قرمزها و تصمیم‌هایی که از بالا به این بخش‌ها می‌رسند عوض شوند.</p>}

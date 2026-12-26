@@ -35,6 +35,7 @@ const DocWorkspace = lazyNamed(() => import('../../components/knowledge/DocWorks
 const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 'FilesPanel');
 
 const NO_COUNTS: SectionCounts = { thoughts: 0, waiting: 0 };
+const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
 export type KnowledgePageProps = Pick<ReadyScope, 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'filesOpen' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteFile' | 'handleDeleteSamples' | 'handleMoveFile' | 'handleProcessFile' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'quota' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
@@ -86,7 +87,7 @@ export function KnowledgePage({ myNotes, approvals, contextViewMode, contradicti
                   { divider: true },
                   { label: 'بایگانی و حذف‌های اخیر', icon: 'Archive', onSelect: () => setArchiveOpen(true) },
                 ];
-  // «فیلترها» (§۱۱۲): one choice of kind, state and label for the four views, beside «بخش», and it stays when the view changes
+  // «فیلترها» (§۱۱۳): one choice of kind, state and label for the four views, beside «بخش», and it stays when the view changes
   const [filter, setFilter] = useState<TruthFilter>({});
   const clearFilter = () => setFilter({});
   // «نشان دادن روی نما» of one item: what she came for is never hidden behind a filter
@@ -220,6 +221,7 @@ export function KnowledgePage({ myNotes, approvals, contextViewMode, contradicti
                 onSelectObject={(obj) => openContext(obj)}
                 empty={basisEmpty}
                 onClearFilters={filtering ? clearFilter : undefined}
+                relationships={data.relationships ?? NO_RELATIONS}
                 onArrange={arrange}
                 knownLabels={knownLabels}
                 onCreateSection={createSection}

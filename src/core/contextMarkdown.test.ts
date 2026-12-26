@@ -166,7 +166,7 @@ test('the headings inside an item sit under its own heading, in their own steps 
   assert.equal(nestHeadings('بی‌تیتر', 3), 'بی‌تیتر');
 });
 
-test('§۱۱۲: a document of a filtered part says so under its title, and a reference to one left out keeps its name', () => {
+test('§۱۱۳: a document of a filtered part says so under its title, and a reference to one left out keeps its name', () => {
   const [a, b] = [o({ id: 'a', nodeId: 'offer', title: 'مهلت' }), o({ id: 'b', nodeId: 'offer', title: 'لحن' })];
   const relationships = [{ id: 'r', workspaceId: 'w', sourceId: 'a', targetId: 'b', type: 'depends_on' as const, createdAt: '' }];
   const md = contextDoc({ nodes: DEFAULT_TREE_NODES, objects: [a], known: [a, b], title: 'کارگاه', only: 'برچسب: زمستان', refs: true, relationships }).markdown;

@@ -1,4 +1,4 @@
-/** Several items of «مبنا» labelled or moved together (decisions §۱۱۲): all or none, only their place and labels, never their text. */
+/** Several items of «مبنا» labelled or moved together (decisions §۱۱۳): all or none, only their place and labels, never their text. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';

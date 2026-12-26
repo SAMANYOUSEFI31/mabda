@@ -187,7 +187,7 @@ export const dataApi = {
     call<{ object: ContextObject; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/objects`, input),
   updateObject: (id: string, objectId: string, patch: Partial<Pick<ContextObject, 'type' | 'title' | 'content' | 'nodeId' | 'status' | 'provenance' | 'slotKey'>> & { reach?: ContextObject['reach'] | null; validUntil?: string | null; assumption?: boolean; reviewBy?: string | null; record?: import('../types').DecisionRecord | null; facets?: string[] | null; alsoIn?: string[] | null; examples?: import('../types').RedlineExample[] | null; reason?: string; asDraft?: boolean; expectedUpdatedAt?: string }) =>
     call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[]; changes?: ContextChange[]; thoughts?: import('../types').Thought[] }>('PATCH', `${ws(id)}/objects/${objectId}`, patch),
-  /** several items labelled or moved together: all or none (decisions §۱۱۲) */
+  /** several items labelled or moved together: all or none (decisions §۱۱۳) */
   arrangeObjects: (id: string, items: ArrangeItem[]) => call<{ objects: ContextObject[]; stale: StaleAsset[]; changes: ContextChange[] }>('POST', `${ws(id)}/objects/arrange`, { items }),
   approveDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject; impact: ImpactInfo; stale: StaleAsset[] }>('POST', `${ws(id)}/objects/${objectId}/draft/approve`, expectedUpdatedAt ? { expectedUpdatedAt } : {}),
   rejectDraft: (id: string, objectId: string, expectedUpdatedAt?: string) => call<{ object: ContextObject }>('DELETE', `${ws(id)}/objects/${objectId}/draft`, expectedUpdatedAt ? { expectedUpdatedAt } : undefined),
