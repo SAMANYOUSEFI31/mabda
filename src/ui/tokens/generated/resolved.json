@@ -4344,28 +4344,18 @@
    "dark": "28px"
   },
   {
-   "token": "figure-size.sm",
-   "css": "--figure-size-sm",
+   "token": "figure-size.min",
+   "css": "--figure-size-min",
    "level": "semantic",
    "type": "dimension",
    "description": null,
    "alias": null,
-   "light": "52px",
-   "dark": "52px"
+   "light": "44px",
+   "dark": "44px"
   },
   {
-   "token": "figure-size.md",
-   "css": "--figure-size-md",
-   "level": "semantic",
-   "type": "dimension",
-   "description": null,
-   "alias": null,
-   "light": "78px",
-   "dark": "78px"
-  },
-  {
-   "token": "figure-size.lg",
-   "css": "--figure-size-lg",
+   "token": "figure-size.max",
+   "css": "--figure-size-max",
    "level": "semantic",
    "type": "dimension",
    "description": null,

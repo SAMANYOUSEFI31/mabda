@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { bringToLife } from './figureHand.ts';
 import { prefersReducedMotion } from './motion.ts';
 import { NuqtaShape } from './Nuqta.tsx';
 import type { NuqtaState } from './Nuqta.tsx';
@@ -9,7 +10,8 @@ import type { NuqtaState } from './Nuqta.tsx';
  * compass turns about a fixed point (مبنا), a straightedge rules a sheet whose every line starts from such a point (خروجی‌ها).
  * Lapis has one meaning in it: «مبنا». So it is only on that point and on what rests on it, never on a thought.
  *
- * It stands only in an empty main place, moves once when it is first seen, then rests on a frame complete by itself; with «کاهش
+ * It stands only in an empty main place, moves once when it is first seen, then rests on a frame complete by itself and
+ * answers the hand (figureHand.ts); with «کاهش
  * حرکت» it is that frame from the start. It says nothing the words beside it do not, so a screen reader skips it.
  */
 export type FigureName = 'start' | 'thinking' | 'basis' | 'outputs';
@@ -155,34 +157,12 @@ const played = new Set<FigureName>();
 
 export function Figure({ name, className }: { name: FigureName; className?: string }) {
   const svg = useRef<SVGSVGElement>(null);
-  const [state, setState] = useState<'wait' | 'run' | 'rest'>(() => (played.has(name) || prefersReducedMotion() ? 'rest' : 'wait'));
-  const [turn, setTurn] = useState(0);
-  // it waits until it is really in view (below the fold on a small phone nobody would see it play)
-  useEffect(() => {
-    const el = svg.current;
-    if (state !== 'wait' || !el) return;
-    if (typeof IntersectionObserver === 'undefined') { setState('rest'); return; }
-    const o = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) setState('run'); }, { threshold: 0.9 });
-    o.observe(el);
-    return () => o.disconnect();
-  }, [state, turn]);
-  useEffect(() => {
-    const el = svg.current;
-    if (state !== 'run' || !el) return;
-    let on = true;
-    const watch = () => {
-      void Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)).then(
-        () => { if (on) { played.add(name); setState('rest'); } },
-        () => { if (on) requestAnimationFrame(watch); }, // the page was hidden midway and the scene starts over: wait for that one
-      );
-    };
-    watch();
-    return () => { on = false; };
-  }, [state, turn, name]);
-  const again = () => { if (state === 'rest' && !prefersReducedMotion()) { setTurn((t) => t + 1); setState('wait'); } };
+  const [first] = useState(() => (played.has(name) || prefersReducedMotion() ? 'rest' : 'wait'));
   const v = VIEW[name];
+  // from here on `data-play` belongs to the scene (figureHand.ts): React never writes it again
+  useEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(name), add: () => played.add(name) }); }, [name]);
   return (
-    <svg ref={svg} key={turn} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={['mb-figure', className].filter(Boolean).join(' ')} style={vars({ '--w': v.w, '--h': v.h })} data-figure={name} data-play={state} aria-hidden="true" focusable="false" onClick={again}>
+    <svg ref={svg} key={name} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={['mb-figure', className].filter(Boolean).join(' ')} style={vars({ '--w': v.w, '--h': v.h })} data-figure={name} data-play={first} aria-hidden="true" focusable="false">
       {DRAW[name](ACTS[name])}
     </svg>
   );

@@ -230,37 +230,33 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-empty__title{margin:0;color:var(--text-default)}
 .mb-empty__desc{margin:0;color:var(--text-subtle);max-inline-size:var(--overlay-width-sm)}
 .mb-empty__action{margin-block-start:var(--stack-xs)}
-/* «طرح زنده» in an empty main place (figures.md): it stands in the room the page leaves empty, so it never pushes the words or the button down.
- * Wide enough for both (a tablet and up): beside the words, the same on every page. A phone: under the words where the page ends with them
- * (فکر, مبنا); in the margin of the title where the page goes on (Home); where neither is empty (outputs, Home under a notice) the dot stays */
-.mb-empty--figure{position:relative}
-.mb-empty__figure{margin-block-start:var(--stack-xl)}
-.mb-empty--figure:has(.mb-empty__figure:is([data-figure=thinking],[data-figure=basis])) > .mb-empty__dot{display:none}
-@container mb-frame (max-width: 37.98rem){
-  .mb-empty__figure:is([data-figure=start],[data-figure=outputs]){display:none}
-  .mb-page-head + .mb-empty--figure:has([data-figure=start]) > .mb-empty__dot{visibility:hidden}
-  .mb-page-head + .mb-empty--figure > .mb-empty__figure[data-figure=start]{display:block;position:absolute;inset-inline-end:0;inset-block-end:calc(100% - var(--inset-xl) - var(--nuqta-size-xl) - var(--stack-xs));margin:0;--scale:var(--figure-size-sm)}
-}
+/* «طرح زنده» in an empty main place (figures.md): ONE layout on every page at every width. The words, and beside them, from the title's
+ * own line, the picture at the end edge. Its column is the same for all four drawings, so the words break at the same place and
+ * switching the page moves nothing. Small, its lines are drawn heavier (--ink), as small type is. The step under the words takes the whole width while the column of words is narrow */
+.mb-empty--figure{--ink:1.4;--scale:clamp(var(--figure-size-min),12.5cqi,var(--figure-size-max));display:grid;grid-template-columns:minmax(0,var(--overlay-width-md)) calc(var(--scale) * 2.32);justify-content:space-between;align-items:start;grid-template-rows:auto 1fr;column-gap:var(--space-4)}
+.mb-empty--figure > .mb-empty__dot{display:none}
+.mb-empty--figure > :is(.mb-empty__title,.mb-empty__desc){grid-column:1}
+.mb-empty--figure > .mb-empty__action{grid-column:1 / -1;margin-block-start:var(--stack-sm)}
+.mb-empty--figure > .mb-empty__figure{grid-column:2;grid-row:1 / span 2;justify-self:end}
+/* words so large, or a frame so narrow, that a line beside it would hold two or three words: the words come first */
+@container mb-frame (max-width: 16.98rem){ .mb-empty--figure{grid-template-columns:minmax(0,1fr)} .mb-empty--figure > .mb-empty__figure{display:none} }
 @container mb-frame (min-width: 38rem){
-  .mb-empty--figure{display:grid;grid-template-columns:minmax(0,var(--overlay-width-md)) auto;justify-content:start;column-gap:var(--space-8);grid-auto-rows:max-content}
-  .mb-empty--figure > *{grid-column:1}
-  .mb-empty--figure.mb-empty--figure > .mb-empty__dot{display:none}
-  .mb-empty--figure > .mb-empty__figure{grid-column:2;grid-row:1 / span 5;margin:0}
+  .mb-empty--figure{--ink:1;column-gap:var(--space-8);justify-content:start;grid-template-rows:auto auto 1fr}
+  .mb-empty--figure > .mb-empty__action{grid-column:1;margin-block-start:var(--stack-xs)}
+  .mb-empty--figure > .mb-empty__figure{grid-row:1 / span 3}
 }
-@container mb-frame (min-width: 54rem){
-  .mb-empty--figure{column-gap:var(--space-16)}
-  .mb-empty--figure > .mb-empty__figure{--scale:var(--figure-size-lg)}
-}
+@container mb-frame (min-width: 54rem){ .mb-empty--figure{column-gap:var(--space-16)} }
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------
  * Ink lines on the page's own paper: every solid part is filled with the page, so what is in front hides what is behind, in both themes.
  * The resting frame is the plain CSS; a part only ever moves INTO it. --at and --takes are in units of --duration-write; a drawing
  * holds still while the page under a dialog or the walk is inert. */
-.mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--scale,var(--figure-size-md)) / 100);block-size:calc(var(--h) * var(--scale,var(--figure-size-md)) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round}
-.mb-figure :is(.is-solid,.is-line,.is-fine,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:1.6}
+.mb-figure{display:block;flex:none;inline-size:calc(var(--w) * var(--scale,var(--figure-size-max)) / 100);block-size:calc(var(--h) * var(--scale,var(--figure-size-max)) / 100);overflow:visible;color:var(--nuqta-truth);stroke-linecap:round;stroke-linejoin:round;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+@media (hover:hover){.mb-figure:not([data-play=wait]){cursor:grab}.mb-figure[data-held]{cursor:grabbing}}
+.mb-figure :is(.is-solid,.is-line,.is-fine,.is-rule,.is-ink){fill:none;stroke:currentColor;stroke-width:calc(1.6 * var(--ink,1))}
 .mb-figure .is-solid{fill:var(--surface-page)}
-.mb-figure .is-fine{stroke-width:1.1;opacity:.75}
-.mb-figure .is-rule{stroke-width:1.2;opacity:.32}
+.mb-figure .is-fine{stroke-width:calc(1.1 * var(--ink,1));opacity:.75}
+.mb-figure .is-rule{stroke-width:calc(1.2 * var(--ink,1));opacity:.32}
 .mb-figure .is-ink{stroke-width:3}
 .mb-figure .is-ink-fill{fill:currentColor}
 .mb-figure .is-basis{color:var(--nuqta-brand)}
