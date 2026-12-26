@@ -5,6 +5,7 @@ import Database from 'better-sqlite3';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
+import { renderSavedPack } from './packs.ts';
 import { buildContextPack } from '../../src/core/contextPack.ts';
 import { withAssumptions } from '../../src/core/assumptions.ts';
 import { outputPlace } from '../../src/core/outputPlace.ts';
@@ -68,4 +69,36 @@ test('her own «بخش و برچسب» on an output is cleaned, and a full backu
   assert.deepEqual(repo.listThoughts(s2).map((x) => x.facets), [['نوروز']]);
   const [d2] = repo.listDeliverables(s2);
   assert.equal(repo.listNodes(s2).find((x) => x.id === d2.nodeIds?.[0])?.label, 'مهمانی');
+  assert.deepEqual(d2.facets, ['نوروز']);
+});
+
+test('a backup from before labels on thoughts and outputs still comes back, whole and with no label made up', () => {
+  const { repo, s, nodeId } = fresh();
+  repo.insertThought(s, { nodeId, kind: 'idea', text: 'سبزه' });
+  repo.saveDeliverable(s, out('d1', { title: 'منو' }));
+  repo.saveSavedPack(s, { name: 'قدیمی', selection: { nodeIds: [nodeId], facets: ['نوروز'], includeAssumptions: true } });
+  const old = JSON.parse(JSON.stringify(exportWorkspace(repo, s))); // schema 39: the column was not there at all
+  old.schemaVersion = 39;
+  for (const row of old.tables.thoughts) delete row.facets;
+  const s2 = { userId: U, workspaceId: restoreWorkspace(repo, U, old).id };
+  assert.deepEqual(repo.listThoughts(s2).map((t) => [t.text, t.facets]), [['سبزه', undefined]]);
+  assert.deepEqual(repo.listDeliverables(s2).map((d) => [d.title, d.facets, d.nodeIds]), [['منو', undefined, undefined]]);
+  assert.equal(repo.listSavedPacks(s2)[0].selection.assumptionsByLabel, undefined, 'its pack stays an older pack');
+});
+
+test('a pack saved before an assumption could have a label keeps bringing the unlabelled ones; red lines come whatever the label', () => {
+  const { db, repo, s, nodeId } = fresh();
+  const add = (title: string, type: 'Fact' | 'Constraint', facets?: string[]) => repo.insertObject(s, { id: title, workspaceId: 'w1', version: 1, createdAt: '2026-01-01', updatedAt: '2026-01-01', type, status: 'Confirmed', provenance: 'User Input', title, content: title, nodeId, ...(facets ? { facets } : {}) });
+  const red = 'خرج از پس‌انداز نباشد';
+  add('مهمان بیست نفر است', 'Fact', ['نوروز']); add('اجاره هفت تومان است', 'Fact'); add(red, 'Constraint');
+  const guess = (text: string, facets?: string[]) => { const t = repo.insertThought(s, { nodeId, kind: 'assumption', text, working: true }); if (facets) repo.reviseThought(s, t.id, text, { facets }); return t.id; };
+  const bare = guess('عصر می‌آیند'), mine = guess('ماهی گران می‌شود', ['نوروز']), other = guess('بلیت ارزان می‌شود', ['سفر']);
+  const now = new Date('2026-03-01');
+  for (const kind of [undefined, 'draft'] as const) for (const nodeIds of [[nodeId], []]) {
+    const pack = repo.saveSavedPack(s, { name: 'بسته', kind, template: 'متن', selection: { nodeIds, facets: ['نوروز'], includeAssumptions: true, withChildren: true, assumptionsByLabel: true } });
+    const has = () => { const r = renderSavedPack(repo, s, repo.getSavedPack(s, pack.id)!, now); const ids = r.refs.map((x) => x.id); assert.ok(r.markdown.includes('پس‌انداز') && ids.includes(red), 'the red line'); assert.ok(!r.markdown.includes('اجاره'), 'an unlabelled truth stays out'); return [bare, mine, other].map((id) => ids.includes(id)); };
+    assert.deepEqual(has(), [false, true, false], 'today: the labels choose');
+    db.prepare("UPDATE saved_packs SET selection = json_remove(selection, '$.assumptionsByLabel') WHERE id = ?").run(pack.id);
+    assert.deepEqual(has(), [true, true, false], 'older: only one she labelled otherwise since is left out');
+  }
 });

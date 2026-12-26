@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode, Workspace } from '../../types';
 import { ContextReplayCard } from './ContextReplayCard';
+import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
@@ -93,6 +94,11 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   const tagged = filters.labels.some((x) => x.value === label) ? label : ALL;
   const counts = useMemo(() => filterCounts(filters, [...places.values()], at, tagged, nodes), [filters, places, at, tagged, nodes]);
   const live = all.filter((d) => inFilter(places.get(d.id)!, at, tagged, nodes));
+  const clearFilters = () => { setSection(ALL); setLabel(ALL); };
+  const chips = [
+    ...(at !== ALL ? [{ id: 'section', label: filters.sections.find((x) => x.value === at)!.label.trim(), onRemove: () => setSection(ALL) }] : []),
+    ...(tagged !== ALL ? [{ id: 'label', label: `برچسب: ${tagged}`, onRemove: () => setLabel(ALL) }] : []),
+  ];
   const staleIds = new Set(stale.map((x) => x.deliverableId));
   const staleLive = live.filter((d) => staleIds.has(d.id));
   const rest = live.filter((d) => !staleIds.has(d.id));
@@ -129,16 +135,19 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
     <div className="flex flex-col gap-stack-lg">
       {/* «به‌روز نیست» is a group that needs her, not a second place (root-cause audit «نقش‌کور»): no tabs that read as two
           pages when one is part of the other. It comes first under its own heading, the rest under theirs (iOS Settings, Mail) */}
-      {(filters.sections.length > 0 || filters.labels.length > 0) && (
-        <div className={`grid gap-inline-md sm:max-w-reading ${filters.sections.length && filters.labels.length ? 'grid-cols-2' : 'grid-cols-1'}`} role="group" aria-label="فیلتر خروجی‌ها" data-testid="output-filters">
-          {filters.sections.length > 0 && <Select label="بخش" value={at} onChange={(e) => setSection(e.target.value)}
-            options={[{ value: ALL, label: `همه (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
-          {filters.labels.length > 0 && <Select label="برچسب" value={tagged} onChange={(e) => setLabel(e.target.value)}
-            options={[{ value: ALL, label: `همه (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
-        </div>
-      )}
+      {(filters.sections.length > 0 || filters.labels.length > 0) && <>
+        <ListFilters slotId="outputs-filter-slot" title="فیلتر خروجی‌ها" active={chips.length} shown={live.length} onClear={clearFilters} testId="outputs">
+          <div className="flex flex-col gap-stack-lg">
+            {filters.sections.length > 0 && <Select label="کدام بخش؟" value={at} onChange={(e) => setSection(e.target.value)}
+              options={[{ value: ALL, label: `همهٔ بخش‌ها (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
+            {filters.labels.length > 0 && <Select label="کدام برچسب؟" value={tagged} onChange={(e) => setLabel(e.target.value)}
+              options={[{ value: ALL, label: `همهٔ برچسب‌ها (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
+          </div>
+        </ListFilters>
+        <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
+      </>}
       {all.length > 0 && live.length === 0 ? (
-        <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={() => { setSection(ALL); setLabel(ALL); }}>پاک کردن فیلترها</Button>} />
+        <EmptyState kind="filtered" title="با این فیلترها خروجی‌ای نیست" action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />
       ) : live.length === 0 ? (
         <EmptyState
           figure="outputs"

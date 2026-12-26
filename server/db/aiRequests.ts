@@ -15,6 +15,8 @@ export interface AiRequestOptions {
   withChildren?: boolean;
   /** a saved pack's dimensions, when the request starts from it */
   facets?: string[];
+  /** false for a saved request older than labels on assumptions (types `PackSelection.assumptionsByLabel`) */
+  assumptionsByLabel?: boolean;
   tokenBudget?: number;
   extraIds?: string[];
   /** taken off by hand (core/aiRequest.ts `excludeIds`) */
@@ -40,7 +42,7 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   const specs = [...repo.listSpecs(s), ...enabledBuiltInSpecs(ws)];
   const relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildAiRequest({
-    kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
+    kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, assumptionsByLabel: o.assumptionsByLabel, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
     relationships, now, extraIds: o.extraIds, excludeIds: o.excludeIds, focusObjectId: o.focusObjectId, packId: o.packId,
     reviews: new Set(needsReview(objects, relationships, changes).keys()), // «قدیمی» by the one definition (decisionGraph.ts): never sent as fact
     thoughts: availableThoughts.map(({ id, kind, text, nodeId }) => ({ id, kind, text, nodeId })),

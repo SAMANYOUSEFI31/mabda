@@ -216,7 +216,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const save = async () => {
     setBusy('save');
     try {
-      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => labelOf(nodes, id, '')).join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets: [], statuses: [], includeAssumptions: true, withChildren }, kind, template: request.trim() });
+      await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? scopes.map((id) => labelOf(nodes, id, '')).join('، ').slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
       toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هست و هر بار با دانش همان روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };

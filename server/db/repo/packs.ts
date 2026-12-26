@@ -42,6 +42,7 @@ export const packsMethods = {
       statuses: (['Proposed', 'Needs Review'] as const).filter((st) => Array.isArray(sel?.statuses) && (sel!.statuses as string[]).includes(st)),
       includeAssumptions: sel?.includeAssumptions !== false,
       withChildren: sel?.withChildren === true,
+      ...(sel?.assumptionsByLabel === true ? { assumptionsByLabel: true } : {}),
     };
   },
 

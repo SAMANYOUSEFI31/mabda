@@ -31,6 +31,7 @@ import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { bm25Rank } from './retrieval';
 import { estimateTokens } from './tokens';
 import { isChoice } from './kinds';
+import { labelLets } from './labels';
 
 export type RequestKind = 'question' | 'audit' | 'draft' | 'decision' | 'change_review' | 'free';
 
@@ -158,6 +159,8 @@ export interface AiRequestInput {
   /** only knowledge with one of these dimensions (a saved pack's «برچسب»); red lines in force come whatever their dimension, the same
    *  rule as the saved pack itself (contextPack.ts), so starting a request from a pack reads what the pack reads */
   facets?: string[];
+  /** see `PackSelection.assumptionsByLabel`; default yes */
+  assumptionsByLabel?: boolean;
   /** tokens for the data blocks (always-included items may exceed it; `overBudget` says so) */
   tokenBudget?: number;
   workspaceName: string;
@@ -278,7 +281,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     else if (st.origin === 'overridden') leave(o, 'overridden');
     else if (!IN_FORCE.has(st.origin)) leave(o, 'scope');
     else if ((o.status !== 'Confirmed' && o.status !== 'Needs Review') || stale(o)) leave(o, 'unconfirmed');
-    else if (facetSet.size && o.type !== 'Constraint' && !(o.facets ?? []).some((f) => facetSet.has(f))) leave(o, 'facet');
+    else if (o.type !== 'Constraint' && !labelLets(o, facetSet, input.assumptionsByLabel)) leave(o, 'facet');
     else if (kind === 'question' && isAssumption(o)) leave(o, 'kind');
     else if (removed.has(o.id) && o.type !== 'Constraint' && !(isChoice(o.type) && reachOf(o) === 'global')) leave(o, 'removed');
     else candidates.push(o);

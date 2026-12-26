@@ -22,7 +22,7 @@ type PackRow = SavedPack & { tokens: number; /** the same count as the preview's
 interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void; /** «درخواست»: a request for another tool that starts from this pack (and can take open thoughts along) */ onRequest?: (packId: string) => void }
 
 /** a new pack reads the sub-sections of what is picked (the rule of the node chat and of the audit's gaps); an old one keeps what it had */
-const EMPTY: PackSelection = { nodeIds: [], facets: [], statuses: [], includeAssumptions: true, withChildren: true };
+const EMPTY: PackSelection = { nodeIds: [], facets: [], statuses: [], includeAssumptions: true, withChildren: true, assumptionsByLabel: true };
 
 /** print-friendly copy: a new window with the Markdown as plain RTL text */
 export function printPack(name: string, markdown: string) {
@@ -91,6 +91,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
   const toggle = <K extends 'nodeIds' | 'facets'>(key: K, v: string) => setEditing((e) => (e ? { ...e, selection: { ...e.selection, [key]: e.selection[key].includes(v) ? e.selection[key].filter((x) => x !== v) : [...e.selection[key], v] } } : e));
+  // choosing the labels of an old pack again is a choice made with today's rule, in front of the live preview
+  const toggleLabel = (f: string) => { toggle('facets', f); setEditing((e) => (e ? { ...e, selection: { ...e.selection, assumptionsByLabel: true } } : e)); };
   const coveredNodes = useMemo(() => (editing ? coveredDescendants(nodes, editing.selection.nodeIds, editing.selection.withChildren === true) : new Set<string>()), [nodes, editing]);
   const hasSelectedKids = editing ? editing.selection.nodeIds.some((id) => nodes.some((n) => n.parentId === id)) : false;
 
@@ -140,7 +142,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             <div className="mt-stack-xs flex flex-col gap-stack-md">
               {facetNames.length > 0 && (
                 <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">فقط این برچسب‌ها (هیچ‌کدام = همه)</legend>
-                  <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggle('facets', f)} />)}</div>
+                  <div className="flex flex-wrap gap-inline-md">{facetNames.map((f) => <Checkbox key={f} label={f} checked={editing.selection.facets.includes(f)} onChange={() => toggleLabel(f)} />)}</div>
                 </fieldset>
               )}
               <fieldset className="flex flex-col gap-stack-xs"><legend className="label text-text-default">غیر از مبنا، چه چیز دیگری بیاید؟</legend>

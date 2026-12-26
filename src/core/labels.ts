@@ -35,3 +35,10 @@ export const hasLabel = (x: { facets?: string[] }, label: string | undefined): b
 export const sameLabels = (a: readonly string[] = [], b: readonly string[] = []): boolean => a.length === b.length && a.every((x) => b.includes(x));
 /** does a label fit what is being typed? (nothing typed = every label) */
 export const labelMatches = (label: string, typed: string): boolean => key(label).includes(key(typed));
+
+/**
+ * Does a selection's label filter let this one in? No label picked = everything. `assumptionsByLabel` false: the pack was saved when an
+ * assumption could carry no label, so one without a label still comes; one she has labelled since is chosen by it.
+ */
+export const labelLets = (o: { facets?: string[]; assumption?: boolean }, picked: ReadonlySet<string>, assumptionsByLabel = true): boolean =>
+  !picked.size || (o.facets ?? []).some((f) => picked.has(f)) || (!assumptionsByLabel && !!o.assumption && !o.facets?.length);

@@ -138,3 +138,15 @@ test('a thought with no kind is found like any thought (free writing is a though
   const index = buildSearchIndex({ nodes: [], objects: [], thoughts: [{ id: 't1', nodeId: '', text: 'شاید بسته‌بندی کاغذی بهتر باشد', status: 'open', kind: null }] });
   assert.equal(totalHits(searchIndex(index, 'کاغذی')), 1);
 });
+
+test('a hit found by its label says which label (§۱۰۵); one whose own words match does not repeat it', () => {
+  const index = buildSearchIndex({
+    nodes: [], objects: [{ ...o('a'), title: 'تعداد مهمان‌ها', content: 'بیست نفر', facets: ['نوروز', 'سفر'] }],
+    thoughts: [{ id: 't1', nodeId: '', text: 'برای نوروز کتاب بدهیم', status: 'open', kind: null, facets: ['نوروز'] }],
+    deliverables: [{ id: 'd1', title: 'منوی مهمانی', content: 'سبزی‌پلو', facets: ['نوروز'] }],
+  });
+  const labels = (q: string) => { const g = searchIndex(index, q); return [g.object[0]?.labels, g.thought[0]?.labels, g.asset[0]?.labels]; };
+  assert.deepEqual(labels('نورو'), [['نوروز'], undefined, ['نوروز']]);
+  assert.deepEqual(labels('منوی نوروز')[2], ['نوروز'], 'one word in the title, the other in the label');
+  assert.equal(searchIndex(index, 'منوی').asset[0].labels, undefined);
+});
