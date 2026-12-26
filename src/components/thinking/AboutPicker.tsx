@@ -48,7 +48,7 @@ export const AboutPicker: React.FC<Props> = ({ objects, nodes, value, onChange }
         </div>
       )}
       <TextField label="بخش یا مورد" iconStart="Search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="چند حرف از نام…" disabled={value.length >= MAX} hint={value.length >= MAX ? 'بیشتر از ۸ مورد لازم نیست.' : 'فکر در فیلتر هرکدام از این‌ها هم دیده می‌شود.'} />
-      {!q.trim() && value.length < MAX && <div><Button type="button" size="sm" variant="ghost" iconStart={browse ? 'ChevronUp' : 'List'} aria-expanded={browse} onClick={() => setBrowse((v) => !v)}>{browse ? 'بستن فهرست' : 'دیدن همه'}</Button></div>}
+      {!q.trim() && value.length < MAX && <div><Button type="button" size="sm" variant="ghost" iconStart={browse ? 'ChevronUp' : 'ChevronDown'} aria-expanded={browse} onClick={() => setBrowse((v) => !v)}>{browse ? 'بستن فهرست' : 'دیدن همه'}</Button></div>}
       {matches.length > 0 && (
         <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto overscroll-contain" aria-label={q.trim() ? 'نتیجهٔ جستجو' : 'همهٔ بخش‌ها و موردها'}>
           {matches.map((t) => (

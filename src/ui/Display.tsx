@@ -110,9 +110,9 @@ export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onClick
   children: ReactNode;
 }
 
-/** thought (light, temporary) · proposed (on its way) · truth (seated) · stale (aged, needs a look) · past (replaced or archived) */
+/** thought (light, temporary) · proposed (on its way) · truth (seated) · revised (seated, with a new text waiting) · stale (aged, needs a look) · past (replaced or archived) */
 /** sample: an example Mabda wrote to show the shape of things; not the user's knowledge, not a thought of theirs */
-export type KnowledgeState = 'thought' | 'proposed' | 'truth' | 'stale' | 'conflict' | 'past' | 'gap' | 'sample';
+export type KnowledgeState = 'thought' | 'proposed' | 'truth' | 'revised' | 'stale' | 'conflict' | 'past' | 'gap' | 'sample';
 
 export function Card({ interactive = false, href, selected, knowledge, lead, padding = 'lg', panel = false, className, children, onClick, ...rest }: CardProps) {
   const isInteractive = interactive || Boolean(href) || Boolean(onClick);

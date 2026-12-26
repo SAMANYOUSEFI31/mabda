@@ -23,6 +23,7 @@ import { subtreeIds , labelOf } from './nodeTree';
 import { diffWords, isSame } from './textDiff';
 import type { DiffSegment } from './textDiff';
 import { isChoice } from './kinds';
+import { joinNames } from './said';
 
 export interface TruthItem { id: string; title: string; content: string; type: ContextObject['type']; nodeId: string; reach: 'global' | 'position'; version: number; assumption: boolean }
 export type TruthSet = Map<string, TruthItem>;
@@ -244,7 +245,7 @@ export function toMarkdown(c: TruthComparison, nodes: TreeNode[], title: string,
     }
     lines.push('');
   }
-  if (outputs.length) { lines.push('## خروجی‌هایی که باید دوباره دیده شوند'); for (const o of outputs) lines.push(`- ${o.title} (از روی: ${o.because.join('، ')})`); }
+  if (outputs.length) { lines.push('## خروجی‌هایی که باید دوباره دیده شوند'); for (const o of outputs) lines.push(`- ${o.title} (از روی: ${joinNames(o.because)})`); }
   return lines.join('\n').trim();
 }
 

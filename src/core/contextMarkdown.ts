@@ -9,6 +9,7 @@ import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from '
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
 import { kindWord } from './kinds';
+import { joinNames } from './said';
 
 const STATUS_FA: Record<ContextStatus, string> = {
   Confirmed: 'تأییدشده', Proposed: 'پیشنهادی (تأییدنشده)', 'Needs Review': 'قدیمی', Superseded: 'جایگزین‌شده', Archived: 'بایگانی',
@@ -62,7 +63,6 @@ const inDocument = (o: ContextObject, now: Date | string | number | undefined): 
 
 interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[]; withChildren: boolean; written: Set<string>; /** the sections this document prints (undefined: all) */ inDoc?: Set<string>; /** items printed away from their home, once each */ printed?: Set<string> }
 
-const quoted = (titles: string[]) => titles.map((t) => `«${t}»`).join('، ');
 
 function refLines(o: ContextObject, ctx: Ctx): string[] {
   if (!ctx.refs) return [];
@@ -76,8 +76,8 @@ function refLines(o: ContextObject, ctx: Ctx): string[] {
     ...(o.source?.kind === 'asset' && o.source.label ? [`خروجی ${o.source.label}`] : []),
   ];
   const out: string[] = [];
-  if (deps.length) out.push(`وابسته به: ${quoted(deps)}`, '');
-  if (from.length) out.push(`برگرفته از: ${quoted([...new Set(from)])}`, '');
+  if (deps.length) out.push(`وابسته به: ${joinNames(deps)}`, '');
+  if (from.length) out.push(`برگرفته از: ${joinNames([...new Set(from)])}`, '');
   return out;
 }
 

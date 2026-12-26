@@ -284,7 +284,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           {sideGlide.glide}
           <NavItem icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
           {/* counters only for «منتظر تو» (navigation.md): a destination never shows how much it holds */}
-          <NavItem icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
+          <NavItem icon="Thought" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
           {/* places only (navigation.md). «حقیقت» lists no sections under it: the page's own «بخش» control chooses one, on every
               device (a phone has no sidebar), so a second list here was the same choice twice (round 4, the user: cognitive load) */}
           <NavItem icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => { go('context'); p.onOpenSection(null); }} />
@@ -344,7 +344,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
           <nav ref={railGlide.ref} className="mb-rail__nav mb-nav-glided flex min-h-space-0 w-full flex-1 flex-col overflow-y-auto" aria-label="بخش‌های اصلی نرم‌افزار">
             {railGlide.glide}
             <NavItem compact icon="House" label="خانه" selected={activeTab === 'home'} onClick={() => go('home')} />
-            <NavItem compact icon="Lightbulb" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
+            <NavItem compact icon="Thought" label="فکر" selected={activeTab === 'thinking'} onClick={() => go('thinking')} />
             <NavItem compact icon="BookOpen" label="مبنا" selected={activeTab === 'context'} onClick={() => go('context')} />
             <NavItem compact icon="Package" label="خروجی‌ها" selected={inOutputs} onClick={() => go('assets')} />
           </nav>
@@ -397,7 +397,7 @@ export const AppNavigation: React.FC<AppNavigationProps> = (p) => {
         onChange={(id) => (id === 'capture' ? requestAdd({ kind: defaultAddKind(activeTab) }) : go(id))}
         items={[
           { id: 'home', label: 'خانه', icon: 'House' },
-          { id: 'thinking', label: 'فکر', icon: 'Lightbulb' },
+          { id: 'thinking', label: 'فکر', icon: 'Thought' },
           // capture lives in the bar itself: always reachable, and it never floats over the page
           { id: 'capture', label: 'افزودن', icon: 'Plus', action: true, testId: 'quick-capture-fab' },
           { id: 'context', label: 'مبنا', icon: 'BookOpen' },
