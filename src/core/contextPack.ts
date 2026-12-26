@@ -17,6 +17,7 @@ import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
 import { isChoice } from './kinds';
 import { labelLets } from './labels';
+import { joinNames } from './said';
 
 export interface PackInput {
   packId: string;
@@ -124,7 +125,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     if (deliverable) {
       task.push(`- خروجی درخواستی: ${deliverable.title}${deliverable.description ? ` — ${deliverable.description}` : ''}`);
       if (deliverable.outputBand) task.push(`- طول: ${{ short: 'کوتاه', medium: 'متوسط', long: 'بلند' }[deliverable.outputBand]}`);
-      if (depTitles.length) task.push(`- ورودی‌ها (خروجی‌های قبلی همین جریان): ${depTitles.join('، ')}`);
+      if (depTitles.length) task.push(`- ورودی‌ها (خروجی‌های قبلی همین جریان): ${joinNames(depTitles.filter((t) => t !== undefined))}`);
       task.push('', '### معیارهای پذیرش', ...deliverable.acceptanceCriteria.map((c) => `- ${c}`));
     } else {
       task.push('', '### خروجی‌های این جریان کار', ...spec.deliverables.map((d) => `- ${d.title}: ${d.acceptanceCriteria.join('؛ ')}`));

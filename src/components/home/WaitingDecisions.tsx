@@ -22,7 +22,7 @@ import { Button, Card, EmptyState, Icon, InfoTip, ListItem, Menu, Nuqta, Tag, fo
 import type { NuqtaState } from '../../ui';
 
 /** each group's mark: the state its items are in (iconography.md: a nuqta says a state; an output is not knowledge, so it has its own icon) */
-const GROUP_NUQTA: Record<Exclude<WaitingGroup, 'outputs'>, NuqtaState> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'proposed', due: 'thought' };
+const GROUP_NUQTA: Record<Exclude<WaitingGroup, 'outputs'>, NuqtaState> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'revised', due: 'thought' };
 import { StaleReasons } from '../outputs/StaleReasons';
 import { Names } from '../shared/Names';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
@@ -32,6 +32,7 @@ import { ThinkingList } from '../thinking/ThinkingList';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { joinNames } from '../../core/said';
 
 /** past this many, the head of an open group has left a phone's screen: its end offers the way to close it */
 const LONG_GROUP = 3;
@@ -108,7 +109,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const proposalHints = Object.fromEntries(proposalsHere.map((o) => [o.id, reasonOf(o.id)]).filter(([, r]) => r)) as Record<string, string>;
   const orderedProposals = proposalSteps(proposalsHere.map((o) => o.id), p.order ?? { stages: [] }, formatNumber);
   const titleOf = (id: string) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id;
-  for (const [id, on] of Object.entries(orderedProposals.waitsFor)) proposalHints[id] = [`منتظر ${on.map((x) => `«${titleOf(x)}»`).join('، ')}`, proposalHints[id]].filter(Boolean).join('؛ ');
+  for (const [id, on] of Object.entries(orderedProposals.waitsFor)) proposalHints[id] = [`منتظر ${joinNames(on.map(titleOf))}`, proposalHints[id]].filter(Boolean).join('؛ ');
   // an output belongs to no one section, so a section's scope does not ask about it (spaceCounter counts it the same way)
   const outputs = p.nodeId ? [] : (p.stale ?? []).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId));
   const count = waitingTotal(view) + outputs.length;
@@ -119,7 +120,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   // a contradiction is ONE thing to decide however many pairs it holds (contradictionGroups)
   const conflictGroups = contradictionGroups(view.contradictions);
   const draftCard = (o: ContextObject) => (
-    <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
+    <Card key={o.id} padding="md" knowledge="revised" className="flex flex-col gap-stack-sm" aria-label={`تغییر در انتظار تأیید: ${o.title}`}>
       <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="تغییر" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} /></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
       {draftRenames(o) && (
@@ -143,7 +144,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     const all = new Map([...(p.allReviews ?? [])].filter(([k, n]) => p.reviews?.has(k) || n.behind));
     const behind = waitingBehind(id, all);
     // one that waits for a second answer too says so: this answer alone does not settle it
-    const also = (ids: string[]) => { const rest = [...new Set(ids)].filter((x) => x !== id && p.reviews?.has(x)); return rest.length ? ` (و جواب ${rest.map((x) => `«${titleOf(x)}»`).join('، ')})` : ''; };
+    const also = (ids: string[]) => { const rest = [...new Set(ids)].filter((x) => x !== id && p.reviews?.has(x)); return rest.length ? ` (و جواب ${joinNames(rest.map(titleOf))})` : ''; };
     const gatesOf = (x: string) => (p.reviews?.has(x) ? [x] : all.get(x)?.behind ?? []);
     const items = behind.map((k) => `«${titleOf(k)}»${also(gatesOf(k))}`);
     const outs = (p.allStale ?? []).filter((s) => !p.stale?.some((x) => x.deliverableId === s.deliverableId)).flatMap((s) => {
@@ -151,7 +152,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       return gates.includes(id) ? (p.outputs ?? []).filter((d) => d.id === s.deliverableId).map((d) => `خروجی «${d.title}»${also(gates)}`) : [];
     });
     const names = [...items, ...outs];
-    return names.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: <Names quote={false} names={names} /></span>;
+    return names.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: <Names names={names} /></span>;
   };
   const outputCard = (d: GeneratedDeliverable, reasons: StaleAsset['reasons'], reasonAbove: boolean) => (
     <li key={d.id}>

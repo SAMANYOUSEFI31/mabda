@@ -99,7 +99,7 @@ const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 /**
  * The text of a monitored truth still says a number this monitor recorded EARLIER, and the last one is another (§۴۲, narrowed in §۱۱۲):
- * «متن هنوز یک عدد قبلی را می‌گوید». The unit alone does not say an amount is the monitored one: «ماهی ۲ میلیون می‌دهم» in the text of a
+ * «متن هنوز عدد قبلی «…» را می‌گوید». The unit alone does not say an amount is the monitored one: «ماهی ۲ میلیون می‌دهم» in the text of a
  * debt of 50, «باید به ۲۰۰ مشترک برسیم»، «اگر زیر ۲٪ رفت» were called the old number, and «به‌روز کردن متن» would have overwritten them.
  * Deterministic: exactly one amount equal to an earlier record, and none equal to the last.
  */

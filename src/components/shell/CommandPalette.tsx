@@ -11,8 +11,9 @@ import type { SearchCommand, SearchHit, SearchIndex, SearchKind } from '../../co
 import { Button, Dialog, Icon, Nuqta, formatNumber } from '../../ui';
 import type { IconName } from '../../ui';
 import { reveal } from '../../ui/keyboard';
+import { listNames } from '../../core/said';
 
-const ICON: Record<SearchHit['kind'], IconName> = { command: 'CornerDownLeft', node: 'FolderTree', object: 'BookOpen', asset: 'Package', note: 'StickyNote', thought: 'Lightbulb', file: 'FileText' };
+const ICON: Record<SearchHit['kind'], IconName> = { command: 'CornerDownLeft', node: 'FolderTree', object: 'BookOpen', asset: 'Package', note: 'StickyNote', thought: 'Thought', file: 'Paperclip' };
 
 type Row = { type: 'hit'; hit: SearchHit } | { type: 'more'; kind: SearchKind; remaining: number };
 
@@ -104,7 +105,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
         <span className="flex min-w-space-0 flex-1 flex-col">
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
-          {h.labels && <span className="body-sm text-text-subtle" data-testid="hit-label">{`برچسب: ${h.labels.join('، ')}`}</span>}
+          {h.labels && <span className="body-sm text-text-subtle" data-testid="hit-label">{`برچسب: ${listNames(h.labels)}`}</span>}
           {h.subtitle && <span className="body-sm truncate text-text-subtle" title={h.subtitle}>{shortPath(h.subtitle)}</span>}
         </span>
       </div>
@@ -128,7 +129,7 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
         {flat.length === 0 && (
             <div className="flex flex-col items-start gap-stack-sm" role="status">
               <p className="body text-text-subtle">{query.trim() ? `چیزی با «${query.trim()}» پیدا نشد.` : 'با چند حرف هر چیزی را پیدا کن یا یک کار را انجام بده.'}</p>
-              {query.trim() && onAddThought && <Button size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => { onAddThought(query.trim()); onClose(); }}>افزودن به‌عنوان فکر</Button>}
+              {query.trim() && onAddThought && <Button size="sm" variant="secondary" iconStart="Thought" onClick={() => { onAddThought(query.trim()); onClose(); }}>افزودن به‌عنوان فکر</Button>}
             </div>
           )}
         {/* the number of results is announced as she types (accessibility.md «اعلام‌های زنده») */}

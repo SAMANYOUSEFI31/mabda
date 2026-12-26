@@ -34,7 +34,7 @@ test('a deliverable is locked, with the reason, until every dependency has been 
   const all = [d('a', 1), d('b', 2), d('c', 3, ['a', 'b'])];
   const none = lockOf(all[2], all, new Set());
   assert.equal(none.locked, true);
-  assert.equal(lockReason(none), 'ابتدا بساز: «خروجی a»، «خروجی b»');
+  assert.equal(lockReason(none), 'ابتدا بساز: «خروجی a» و «خروجی b»');
   assert.deepEqual(lockOf(all[2], all, new Set(['a'])).missing.map((m) => m.id), ['b']);
   assert.equal(lockOf(all[2], all, new Set(['a', 'b'])).locked, false);
   assert.equal(lockOf(all[0], all, new Set()).locked, false);

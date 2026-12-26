@@ -126,7 +126,7 @@ export const MonitorPanel: React.FC<PanelProps> = ({ metric, measurements, objec
       {/* the text and the number say two things: one calm line, no warning colour, nothing on Home (owner decision, §۴۲) */}
       {mismatch && (
         <div className="flex flex-wrap items-center gap-inline-sm" data-testid="monitor-text-mismatch">
-          <p className="body-sm text-text-subtle">{MX.textDiffers} («{mismatch.written}»)؛ {MX.last}: {formatNumber(last!.value, 2)}{unit}</p>
+          <p className="body-sm text-text-subtle">{MX.textDiffers(mismatch.written)}</p>
           {onUseText && <Button type="button" size="sm" variant="ghost" iconStart="Pencil" onClick={() => { onUseText(mismatch.replaced); setTextSet(true); }}>{MX.updateText}</Button>}
         </div>
       )}
