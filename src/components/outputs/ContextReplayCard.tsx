@@ -337,7 +337,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       </div>}
       {/* the step a row that is out of date asks for: its last line in every row, open or closed, whether its reason stands in the
           row or once above several. Between the name and the text it cut one from the other (decisions §۱۰۷) */}
-      {stale && (canRebuild || onRerequest) && <div data-testid="output-again">
+      {stale && (canRebuild || onRerequest) && <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-again">
         {canRebuild ? <Button variant="secondary" size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
           : <Button variant="secondary" size="sm" iconStart="RefreshCw" onClick={() => onRerequest!(deliverable)}>درخواست دوباره</Button>}
       </div>}

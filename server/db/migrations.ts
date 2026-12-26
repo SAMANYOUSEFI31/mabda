@@ -939,6 +939,13 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE thoughts ADD COLUMN facets TEXT');
     },
   },
+  {
+    version: 41,
+    name: 'notes.as_thought: was it written as thoughts (1) or as a note (0); decisions §۱۰۶. Additive (docs/architecture.md §۱۲): NULL on every existing row, whose text then decides; a build before it ignores the column',
+    up(db) {
+      db.exec('ALTER TABLE notes ADD COLUMN as_thought INTEGER');
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

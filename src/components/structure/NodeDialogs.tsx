@@ -30,6 +30,8 @@ interface Props {
   nodes: TreeNode[];
   objects: ContextObject[];
   notes: Note[];
+  /** the ones she wrote as notes: what the dialog calls «یادداشت» (`notes` also has the rows thoughts are kept in) */
+  myNotes?: Note[];
   thoughts?: Thought[];
   files?: Array<{ nodeId?: string }>;
   onClose: () => void;
@@ -53,7 +55,7 @@ interface Props {
 /** The dialogs of the node tree: create under any node, rename (system nodes too), move, delete (empty or with transfer). */
 export const NodeDialogs: React.FC<Props> = (props) => (props.state ? <NodeDialogBody key={`${props.state.kind}-${'nodeId' in props.state ? props.state.nodeId : props.state.parentId}`} {...props} state={props.state} /> : null);
 
-const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onLedger, onRename, onMove, onReorder, onDelete, onThoughtSectioned }) => {
+const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> = ({ state, nodes, objects, notes, myNotes = notes, thoughts = [], files = [], relationships = [], workspaceId, onClose, onCreate, onOpenCoach, onSaveProposals, onLedger, onRename, onMove, onReorder, onDelete, onThoughtSectioned }) => {
   const node = 'nodeId' in state ? nodes.find((n) => n.id === state.nodeId) : undefined;
   const [label, setLabel] = useState(state.kind === 'rename' ? node?.label ?? '' : state.kind === 'create' ? state.label ?? '' : '');
   const [createParent, setCreateParent] = useState(state.kind === 'create' ? state.parentId : '');
@@ -94,7 +96,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
         size="sm"
         activityKey="node_manage"
         title={state.kind === 'create' ? (parent ? `بخش تازه زیر «${parent.label}»` : 'بخش اصلی تازه') : `تغییر نام «${node?.label ?? ''}»`}
-        description={state.kind === 'create' ? (state.thought ? 'فکر بسته می‌شود؛ یادداشت اصلی دست نمی‌خورد.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
+        description={state.kind === 'create' ? (state.thought ? 'فکر بسته می‌شود؛ متنش در «فکرهای بسته» می‌ماند.' : managedEnabled ? 'بعد از افزودن بخش، مربی دانش برای روشن‌کردن آن باز می‌شود.' : undefined) : undefined}
         footer={
           <>
             <Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button>
@@ -191,7 +193,7 @@ const NodeDialogBody: React.FC<Props & { state: NonNullable<NodeDialogState> }> 
   const empty = content.objects + content.notes + content.thoughts + content.files + content.children === 0;
   const plan = nodeRemovalPlan({ nodes, objects, notes, files, thoughts, relationships, id: node.id, mode: delMode, transferTo: empty ? undefined : chosen || undefined });
   const dest = labelOf(nodes, chosen, '');
-  const parts = [[content.objects, 'مورد'], [content.notes, 'یادداشت'], [content.thoughts, 'فکر'], [content.files, 'فایل'], [content.children, 'زیربخش']].filter(([n]) => (n as number) > 0).map(([n, w]) => `${formatNumber(n as number)} ${w}`).join('، ');
+  const parts = [[content.objects, 'مورد'], [myNotes.filter((n) => n.nodeId === node.id).length, 'یادداشت'], [content.thoughts, 'فکر'], [content.files, 'فایل'], [content.children, 'زیربخش']].filter(([n]) => (n as number) > 0).map(([n, w]) => `${formatNumber(n as number)} ${w}`).join('، ') || 'متن چند فکر';
   const archiveMode = delMode === 'archive';
   return (
     <Dialog

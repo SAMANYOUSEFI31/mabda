@@ -5,8 +5,8 @@
 
 import { ThoughtKindPicker } from './ThoughtKindPicker';
 import React, { useMemo, useState } from 'react';
-import { BeforeAfter } from '../shared/BeforeAfter';
-import type { ContextObject, ThoughtHistoryReport, ThoughtKind, TreeNode } from '../../types';
+import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
+import type { ContextObject, ThoughtKind, TreeNode } from '../../types';
 import { convertedTo } from '../../core/thinkingMarkers';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { promotionTypesForThought, THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
@@ -17,17 +17,13 @@ import { AboutPicker } from './AboutPicker';
 import { NodePickerField } from '../structure/NodePicker';
 import { AssumptionActions } from './AssumptionActions';
 import type { AssumptionHandlers } from './AssumptionActions';
-import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Spinner, Textarea, ThinkingBadge, thinkingLabel, formatNumber, Nuqta, cx, useLeaving, typeMeta } from '../../ui';
+import { Badge, Button, Checkbox, Dialog, IconButton, Markdown, Menu, SegmentedControl, Textarea, ThinkingBadge, thinkingLabel, formatNumber, Nuqta, cx, useLeaving, typeMeta } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { formatJalaliDate } from '../../ui/format';
-import { dataApi } from '../../services/dataApi';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import { labelsOf, sameLabels } from '../../core/labels';
 import { Facts } from '../shared/Facts';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
-
-/** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions §۵۸) */
-const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
 
 interface Props {
   items: NoteThinkingItem[];
@@ -76,8 +72,6 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
   const labels = useLabelDraft(undefined, known);
   const labelsChanged = (it: NoteThinkingItem) => !sameLabels(labels.final(), it.facets);
   const [historyItem, setHistoryItem] = useState<NoteThinkingItem | null>(null);
-  const [historyReport, setHistoryReport] = useState<ThoughtHistoryReport | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
 
   const label = (id: string) => nodes?.find((n) => n.id === id)?.label ?? DELETED_SECTION;
   const run = async (item: NoteThinkingItem, type: ContextObject['type']) => { setBusy(item.key); try { await onConvert(item, type); } finally { setBusy(null); } };
@@ -92,24 +86,6 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
         : await onDerive?.(manage.item, draftText, draftKind);
       if (saved) setManage(null);
     } finally { setBusy(null); }
-  };
-
-  const openHistory = async (it: NoteThinkingItem) => {
-    if (!it.id) return;
-    setHistoryItem(it);
-    setHistoryReport(null);
-    setHistoryLoading(true);
-    try {
-      const wid = workspaceId || objects[0]?.workspaceId || '';
-      if (wid) {
-        const report = await dataApi.thoughtHistory(wid, it.id);
-        setHistoryReport(report);
-      }
-    } catch {
-      // Fallback: report remains null and simple card is shown
-    } finally {
-      setHistoryLoading(false);
-    }
   };
 
   // a thought that leaves this list (made into a proposal, deleted, moved) fades and its gap closes; one just captured comes in
@@ -177,7 +153,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     { divider: true },
                     ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در مبنا', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),
                     ...(!done && it.id && onThinkWithAi ? [{ label: 'درخواست برای ابزار دیگر', icon: 'PackageOpen' as const, onSelect: () => { if (it.id) onThinkWithAi([it.id]); } }] : []),
-                    ...(it.id ? [{ label: 'تاریخچه', icon: 'History' as const, onSelect: () => void openHistory(it) }] : []),
+                    ...(it.id ? [{ label: 'تاریخچه', icon: 'History' as const, onSelect: () => setHistoryItem(it) }] : []),
                     // the quiet way out of the list for a thought that no longer matters (an assumption has its own: «غلط بود»)
                     ...(!done && it.id && onSetAside && it.kind !== 'assumption' ? [{ divider: true as const }, { label: 'کنار گذاشتن', icon: 'Archive' as const, onSelect: () => onSetAside(it) }] : []),
                   ]}
@@ -221,111 +197,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
         </Dialog>
       )}
 
-      {historyItem && (
-        <Dialog
-          open
-          onClose={() => setHistoryItem(null)}
-          size="md"
-          title="تاریخچهٔ فکر"
-          description="این فکر از کجا آمد و چطور عوض شد."
-          footer={<Button variant="ghost" data-cancel onClick={() => setHistoryItem(null)}>بستن</Button>}
-        >
-          {historyLoading ? (
-            <div className="flex justify-center p-inset-lg"><Spinner size="md" /></div>
-          ) : (
-            <div className="flex flex-col gap-stack-md">
-              <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">
-                <span className="flex items-center gap-inline-xs">
-                  <ThinkingBadge kind={historyReport?.thought.kind ?? historyItem.kind} />
-                  <span className="caption text-text-subtle">وضعیت: {historyReport?.thought.status === 'resolved' ? 'بسته' : 'باز'}</span>
-                </span>
-                <p className="body text-text-default">{historyReport?.thought.text ?? historyItem.text}</p>
-              </div>
-
-              {historyReport?.entries && historyReport.entries.length > 0 && (
-                <div className="flex flex-col gap-stack-xs">
-                  <h4 className="label-sm text-text-default">رخدادهای ثبت‌شده ({formatNumber(historyReport.entries.length)})</h4>
-                  <ul className="flex flex-col gap-stack-xs">
-                    {historyReport.entries.map((entry, idx) => (
-                      <li key={idx} className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-page p-inset-sm">
-                        <span className="flex items-center justify-between gap-inline-xs">
-                          <span className="label-xs text-text-subtle">
-                            {entry.kind === 'created' ? 'ایجاد اولیه'
-                              : entry.kind === 'revision' ? 'بازنگری متن'
-                              : entry.kind === 'reclassification' ? 'تغییر نوع'
-                              : entry.kind === 'resolved' ? 'به نتیجه رسیدن'
-                              : entry.kind === 'derived' ? 'اشتقاق'
-                              : entry.kind === 'source_line_deleted' ? 'خط از یادداشت حذف شد'
-                              : entry.kind === 'source_note_deleted' ? 'یادداشت حذف شد'
-                              : entry.kind === 'moved' ? 'جابه‌جایی بخش'
-                              : entry.kind === 'working' ? 'رویش کار می‌کنم'
-                              : entry.kind === 'not_working' ? 'دیگر رویش کار نمی‌کنم'
-                              : entry.kind === 'review_date' ? 'تاریخ بازبینی'
-                              : entry.kind === 'confirmed' ? 'بازبینی: درست بود'
-                              : entry.kind === 'refuted' ? 'بازبینی: غلط بود'
-                              : entry.kind === 'truth_history' ? 'از وقتی در «مبنا» نگه داشته می‌شد'
-                              : entry.kind === 'set_aside' ? 'کنار گذاشته شد'
-                              : entry.kind === 'reopened' ? 'دوباره باز شد'
-                              : 'به‌روزرسانی'}
-                          </span>
-                          <span className="caption text-text-subtle">{formatJalaliDate(entry.at)}</span>
-                        </span>
-                        {/* the same «قبل / بعد» as a truth's versions: only the words that changed are marked (decisions §۵۱) */}
-                        {entry.kind === 'revision' && entry.details.beforeText && (
-                          <BeforeAfter before={entry.details.beforeText} after={entry.details.afterText ?? ''} />
-                        )}
-                        {entry.kind === 'moved' && entry.details.beforeNodeId && entry.details.afterNodeId && (
-                          <p className="body-sm text-text-subtle">از «{label(entry.details.beforeNodeId)}» به «{label(entry.details.afterNodeId)}»</p>
-                        )}
-                        {entry.kind === 'reclassification' && entry.details.beforeKind !== entry.details.afterKind && (
-                          <p className="body-sm text-text-subtle">
-                            از {thinkingLabel(entry.details.beforeKind ?? null)} به {thinkingLabel(entry.details.afterKind ?? null)}
-                          </p>
-                        )}
-                        {entry.kind === 'created' && entry.details.sourceQuote && (
-                          <p className="body-sm text-text-subtle">
-                            برگرفته از نقل یادداشت: «{entry.details.sourceQuote}»
-                          </p>
-                        )}
-                        {(entry.kind === 'working' || entry.kind === 'review_date') && entry.details.reviewBy && <p className="body-sm text-text-subtle">بازبینی {formatJalaliDate(entry.details.reviewBy)}</p>}
-                        {(entry.kind === 'confirmed' || entry.kind === 'refuted') && entry.details.note && <p className="body-sm text-text-subtle">{entry.kind === 'confirmed' ? 'شاهد' : 'چرا'}: {entry.details.note}</p>}
-                        {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا در «مبنا» است.</p>}
-                        {entry.kind === 'truth_history' && entry.details.change && <p className="body-sm text-text-subtle">{entry.details.change.reason ?? TRUTH_HISTORY_FA[entry.details.change.kind] ?? 'تغییر'}</p>}
-                        {entry.kind === 'resolved' && (
-                          <p className="body-sm text-text-subtle">
-                            تبدیل به پیشنهاد یا بخش در درخت
-                          </p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {historyReport?.derivedThoughts && historyReport.derivedThoughts.length > 0 && (
-                <div className="flex flex-col gap-stack-xs">
-                  <h4 className="label-sm text-text-default">فکرهای مشتق‌شده ({formatNumber(historyReport.derivedThoughts.length)})</h4>
-                  <ul className="flex flex-col gap-stack-xs">
-                    {historyReport.derivedThoughts.map((dt) => (
-                      <li key={dt.id} className="flex items-center justify-between gap-inline-xs rounded-control-sm border border-border-subtle bg-surface-page p-inset-sm">
-                        <span className="body-sm text-text-default">{dt.text}</span>
-                        {dt.kind && <ThinkingBadge kind={dt.kind} />}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {historyReport?.proposedObject && (
-                <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-                  <span className="label-xs text-text-subtle">پیشنهادهای ایجادشده:</span>
-                  <span className="body text-text-default">{historyReport.proposedObject.title}</span>
-                </div>
-              )}
-            </div>
-          )}
-        </Dialog>
-      )}
+      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={workspaceId || objects[0]?.workspaceId || ''} sectionName={label} onClose={() => setHistoryItem(null)} />}
     </ul>
   );
 };

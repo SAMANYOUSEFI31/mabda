@@ -12,8 +12,25 @@ import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 import { normalizeFa } from '../../../src/core/contextEngine.ts';
 import { lineOrigins } from '../../../src/core/noteEdits.ts';
+import { keepsThoughtsOnly } from '../../../src/core/noteRecord.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
+
+type ClosedAs = NonNullable<Thought['closedAs']>;
+/** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
+function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
+  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
+    .all(...[s.workspaceId, s.userId, ...(thoughtId ? [thoughtId] : [])]) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
+  const out = new Map<string, ClosedAs>();
+  for (const r of rows) {
+    if (r.event_kind === 'set_aside') out.set(r.thought_id, { how: 'set_aside' });
+    else if (r.after_value) out.set(r.thought_id, { how: 'section', nodeId: r.after_value });
+    else out.delete(r.thought_id);
+  }
+  return out;
+}
+/** only where the row itself does not say it: open, turned into an item, or reviewed as wrong are all on the row */
+const withClosing = (t: Thought, how: ClosedAs | undefined): Thought => (how && t.status === 'resolved' && !t.resolvedObjectId && !t.resolvedRemoved && !t.refutedAt ? { ...t, closedAs: how } : t);
 
 export const thoughtsMethods = {
   listThoughts(this: Repo, s: Scope, opts: { includeResolved?: boolean } = {}): Thought[] {
@@ -27,7 +44,8 @@ export const thoughtsMethods = {
       if (a.target_kind === 'object') cur.objectIds.push(a.target_id);
       else if (a.target_kind === 'node') cur.nodeIds.push(a.target_id);
     }
-    return rows.map((r) => rowToThought(r, aboutMap.get(r.id as string)));
+    const closed = opts.includeResolved ? closings(this, s) : undefined;
+    return rows.map((r) => withClosing(rowToThought(r, aboutMap.get(r.id as string)), closed?.get(r.id as string)));
   },
 
   getThought(this: Repo, s: Scope, id: string): Thought | undefined {
@@ -39,7 +57,7 @@ export const thoughtsMethods = {
       objectIds: aboutRows.filter((a) => a.target_kind === 'object').map((a) => a.target_id),
       nodeIds: aboutRows.filter((a) => a.target_kind === 'node').map((a) => a.target_id),
     };
-    return rowToThought(r, about);
+    return withClosing(rowToThought(r, about), r.status === 'resolved' ? closings(this, s, id).get(id) : undefined);
   },
 
   insertThought(this: Repo, s: Scope, input: { id?: string; nodeId: string; kind: ThoughtKind | null; text: string; sourceNoteId?: string; sourceLine?: number; sourceLineKey?: string; sourceQuote?: string; inferred?: boolean; status?: Thought['status']; resolvedObjectId?: string; at?: string; about?: Array<{ kind: 'object' | 'node'; id: string }>; working?: boolean; reviewBy?: string }): Thought {
@@ -118,6 +136,13 @@ export const thoughtsMethods = {
         ?? anchored.find((t) => !used.has(t.id) && t.sourceLineKey === p.item.hash);
       if (hit) { used.add(hit.id); p.thought = hit; }
     }
+    // the kind follows the line only when THIS save changed the line's own kind (a marker, a «؟»). She may have given the thought
+    // another kind in «فکر» since (`reclassifyThought` leaves the line alone); saving another line must not take it back (§۱۰۶)
+    const kindWas = new Map((before === undefined ? [] : parseThinking(before)).map((i) => [i.line, i]));
+    const keepsKind = (thought: Thought, item: { kind: ThoughtKind | null; inferred?: boolean }) => {
+      const was = thought.sourceLine === undefined ? undefined : kindWas.get(thought.sourceLine);
+      return !!was && was.kind === item.kind && !!was.inferred === !!item.inferred;
+    };
     // the note as it was: without it (a new, imported or restored note) only the exact match above pairs a line
     const edits = before === undefined ? new Map<number, number>() : lineOrigins(before, note.content);
     for (const p of pairs) { // 2 & 3. a thought whose first line was kept or edited in place (its text changed)
@@ -139,15 +164,18 @@ export const thoughtsMethods = {
         });
         continue;
       }
+      const kept = keepsKind(thought, item);
+      const kind = kept || thought.status !== 'open' ? thought.kind : item.kind;
+      const inferred = (kept || thought.status !== 'open' ? thought.inferred : item.inferred) ? 1 : 0;
       if (p.edited) {
         if (thought.status === 'open') this.reviseThought(s, thought.id, item.text); // same id; cosmetic changes record nothing
         this.db.prepare('UPDATE thoughts SET kind = ?, inferred = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-          .run(thought.status === 'open' ? item.kind : thought.kind, thought.status === 'open' ? (item.inferred ? 1 : 0) : (thought.inferred ? 1 : 0), item.line, item.hash, item.text, at, thought.id, s.workspaceId, s.userId);
+          .run(kind, inferred, item.line, item.hash, item.text, at, thought.id, s.workspaceId, s.userId);
         continue;
       }
-      if (thought.kind !== item.kind || thought.inferred !== item.inferred || thought.sourceLine !== item.line || thought.sourceState) {
+      if (thought.kind !== kind || !!thought.inferred !== !!inferred || thought.sourceLine !== item.line || thought.sourceState) {
         this.db.prepare('UPDATE thoughts SET kind = ?, inferred = ?, source_line = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-          .run(item.kind, item.inferred ? 1 : 0, item.line, at, thought.id, s.workspaceId, s.userId);
+          .run(kind, inferred, item.line, at, thought.id, s.workspaceId, s.userId);
       }
     }
     for (const t of anchored) { // the line is gone: the thought stays, open, and says so
@@ -234,6 +262,7 @@ export const thoughtsMethods = {
       this.db.prepare('UPDATE thoughts SET text = ?, node_id = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, nextNodeId, at, bump, id, s.workspaceId, s.userId);
       // her labels, only when the caller names them (an old client does not, and must not clear them)
       if (Array.isArray(opts?.facets)) { const f = cleanFacets(opts.facets); this.db.prepare('UPDATE thoughts SET facets = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(f ? JSON.stringify(f) : null, id, s.workspaceId, s.userId); }
+      if (moved) this.recordFollowsThoughts(s, cur.sourceNoteId);
     })();
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
   },
@@ -247,6 +276,19 @@ export const thoughtsMethods = {
     this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(newId('th_ev'), id, s.userId, s.workspaceId, 'reclassified', cur.kind, kind, 'user', at);
     return this.getThought(s, id)!;
+  },
+
+  /**
+   * A row that only keeps thoughts (core/noteRecord.ts) goes with them: once all of them are in one other section, so is it. Left
+   * behind, it was a «note» nobody sees that still made an empty section not empty.
+   */
+  recordFollowsThoughts(this: Repo, s: Scope, noteId: string | undefined): void {
+    const note = noteId ? this.getNote(s, noteId) : undefined;
+    if (!note) return;
+    const mine = this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === note.id);
+    const [to, ...others] = [...new Set(mine.map((t) => t.nodeId))];
+    if (!to || others.length || to === note.nodeId || !keepsThoughtsOnly(note, mine)) return;
+    this.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(to, note.id, s.workspaceId, s.userId);
   },
 
   setThoughtAbout(this: Repo, s: Scope, thoughtId: string, targets: Array<{ kind: 'object' | 'node'; id: string }>): Thought {
@@ -519,9 +561,9 @@ export const thoughtsMethods = {
     this.assertRoom(s.userId, content.length * 2);
     const nodeId = this.placeNode(s, cur.nodeId);
     const at = now();
-    const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, createdAt: at, updatedAt: at };
+    const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: true, createdAt: at, updatedAt: at };
     this.db.transaction(() => {
-      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(note.id, s.userId, s.workspaceId, nodeId, content, at, at);
+      this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,1)').run(note.id, s.userId, s.workspaceId, nodeId, content, at, at);
       this.db.prepare('UPDATE thoughts SET source_note_id = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
         .run(note.id, item.line, item.hash, item.text, at, id, s.workspaceId, s.userId);
     })();
@@ -544,6 +586,7 @@ export const thoughtsMethods = {
     this.db.prepare('UPDATE thoughts SET node_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, at, id, s.workspaceId, s.userId);
     this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
       .run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', cur.nodeId, nodeId, 'user', at);
+    this.recordFollowsThoughts(s, cur.sourceNoteId);
     return this.getThought(s, id)!;
   },
 
