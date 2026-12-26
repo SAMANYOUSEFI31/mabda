@@ -61,7 +61,7 @@ try {
       check(`[${suffix}] the line is filled in and asks her first`, /پروفایل مشتری ایدئال/.test(await line.inputValue()) && /اول تا پنج سؤال/.test(await line.inputValue()));
       check(`[${suffix}] its section is the template's own`, (await page.locator('#ai-scope-hint').innerText()).trim() === 'کسب‌وکار');
       check(`[${suffix}] «شروع از» names the ready request it opened with`, await page.locator('select').first().evaluate((x) => x.selectedOptions[0]?.textContent) === 'پروفایل مشتری');
-      check(`[${suffix}] kind is «پیش‌نویس»`, await page.getByRole('radio', { name: 'پیش‌نویس' }).getAttribute('aria-checked') === 'true');
+      check(`[${suffix}] kind is «نوشتن متن»`, await page.getByRole('radio', { name: 'نوشتن متن' }).getAttribute('aria-checked') === 'true');
       await shot('2-dialog');
       // «شروع از» holds the ready ones in a group of their own
       const groups = await page.locator('select optgroup').evaluateAll((g) => g.map((x) => x.getAttribute('label')));

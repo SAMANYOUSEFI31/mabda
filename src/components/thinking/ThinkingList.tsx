@@ -28,6 +28,7 @@ import { RelationPicker } from '../knowledge/RelationPicker';
 import type { DecisionRuns } from '../../core/decisionOrder';
 import { livingRelations, restCandidates, thoughtTitle } from '../../core/openDecisions';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
+import { joinMarked, joinNames } from '../../core/said';
 
 interface Props {
   items: NoteThinkingItem[];
@@ -130,9 +131,9 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               <Facts thought={it.kind} sections={nodes ? [label(it.nodeId)] : []} labels={it.facets} rest={[
                 it.kind === 'assumption' && it.workingSince && 'رویش کار می‌کنم',
                 it.kind === 'assumption' && it.workingSince && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
-                !done && it.id && !!runs?.waitsFor[it.id]?.length && `منتظر ${runs.waitsFor[it.id].map(waitName).join('، ')}`,
+                !done && it.id && !!runs?.waitsFor[it.id]?.length && `منتظر ${joinMarked(runs.waitsFor[it.id].map(waitName))}`,
                 done && 'به مبنا رفت',
-                nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `دربارهٔ ${t.map((x) => x.label).join('، ')}` : ''; })(),
+                nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `دربارهٔ ${joinNames(t.map((x) => x.label))}` : ''; })(),
               ]} />
               {/* UX-STR-01: an open decision shows what it is choosing between, not only how many */}
               {!done && it.kind === 'open_decision' && (optionTitles?.(it).length ?? 0) > 0 && (

@@ -76,18 +76,18 @@ export const AssumptionActions: React.FC<{
             <span className="flex flex-wrap gap-inline-xs">
               <Button size="sm" variant="secondary" iconStart="Check" onClick={() => open('right')}>درست بود</Button>
               <Button size="sm" variant="secondary" iconStart="X" onClick={() => open('wrong')}>غلط بود</Button>
-              <Button size="sm" variant="ghost" iconStart="Clock" loading={busy === 'later'} onClick={later}>هنوز زود است</Button>
+              <Button size="sm" variant="ghost" iconStart="Hourglass" loading={busy === 'later'} onClick={later}>هنوز زود است</Button>
             </span>
           )
           : (
             <Menu
               label="بازبینی فرض"
               align="end"
-              trigger={<Button size="sm" variant="secondary" iconStart="ListChecks" iconEnd="ChevronDown" loading={busy === 'later'}>بازبینی</Button>}
+              trigger={<Button size="sm" variant="secondary" iconStart="ClipboardCheck" iconEnd="ChevronDown" loading={busy === 'later'}>بازبینی</Button>}
               items={[
                 { label: 'درست بود…', icon: 'Check', onSelect: () => open('right') },
                 { label: 'غلط بود…', icon: 'X', onSelect: () => open('wrong') },
-                { label: 'هنوز زود است', icon: 'Clock', onSelect: later },
+                { label: 'هنوز زود است', icon: 'Hourglass', onSelect: later },
                 { label: 'تاریخ بازبینی…', icon: 'CalendarDays', onSelect: () => open('date') },
                 { label: 'دیگر رویش کار نمی‌کنم', icon: 'Undo2', onSelect: () => void run('stop', () => handlers.onWork(id, { working: false })) },
               ]}

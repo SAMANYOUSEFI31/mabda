@@ -23,7 +23,7 @@ function Marks({ item }: { item: SceneItem }) {
     <>
       {item.review && <Caution>بازبینی</Caution>}
       {item.expired && <span className={small} title="اعتبارش گذشته" role="img" aria-label="اعتبارش گذشته"><Icon name="CalendarX" size="xs" /></span>}
-      {item.global && <span className={small} title="برای کل درخت" role="img" aria-label="دامنهٔ کل"><Icon name="Globe" size="xs" /></span>}
+      {item.global && <span className={small} title="برای کل درخت" role="img" aria-label="دامنهٔ کل"><Icon name="Layers" size="xs" /></span>}
     </>
   );
 }

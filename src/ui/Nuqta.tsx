@@ -3,18 +3,18 @@ import { cx } from './cx.ts';
 
 /**
  * نقطه: the reed-pen diamond that says what state a piece of knowledge is in (docs/current/design/system/iconography.md «نقطه»).
- * Shape carries the meaning; colour (nuqta-* tokens) only reinforces it, so all seven read apart in black and white.
+ * Shape carries the meaning; colour (nuqta-* tokens) only reinforces it, so all of them read apart in black and white.
  * It is only ever about knowledge: never a bullet, «new» or decoration.
  */
-export type NuqtaState = 'thought' | 'proposed' | 'truth' | 'stale' | 'conflict' | 'past' | 'gap' | 'brand';
+export type NuqtaState = 'thought' | 'proposed' | 'truth' | 'revised' | 'stale' | 'conflict' | 'past' | 'gap' | 'brand';
 export type NuqtaSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export const NUQTA_LABEL: Record<NuqtaState, string> = {
-  thought: 'فکر', proposed: 'پیشنهاد', truth: 'تأییدشده', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته', gap: 'جای خالی', brand: 'مبدأ',
+  thought: 'فکر', proposed: 'پیشنهاد', truth: 'تأییدشده', revised: 'پیش‌نویس منتظر تأیید', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته', gap: 'جای خالی', brand: 'مبدأ',
 };
 
 const COLOR: Record<NuqtaState, string> = {
-  thought: 'is-pending', proposed: 'is-pending', past: 'is-pending', gap: 'is-pending', truth: 'is-truth', stale: 'is-stale', conflict: 'is-conflict', brand: 'is-brand',
+  thought: 'is-pending', proposed: 'is-pending', past: 'is-pending', gap: 'is-pending', truth: 'is-truth', revised: 'is-truth', stale: 'is-stale', conflict: 'is-conflict', brand: 'is-brand',
 };
 
 const OUTLINE = 'M6 1.4 10.6 6 6 10.6 1.4 6z';
@@ -27,6 +27,9 @@ export function NuqtaShape({ state }: { state: NuqtaState }) {
     case 'truth': case 'brand': return <path d={SOLID} fill="currentColor" />;
     case 'thought': return <path d={OUTLINE} {...line} />;
     case 'proposed': return <><path d={OUTLINE} {...line} /><path d="M1.4 6h9.2L6 10.6z" fill="currentColor" /></>;
+    // a truth still in force, with a new text of it waiting beside it (§۱۱۱): the solid dot, and the edge of the next one waiting under it. Not a small
+    // diamond beside a large one: that is the «made by AI» sparkle of other products
+    case 'revised': return <><path d="M6 0 10.3 4.3 6 8.6 1.7 4.3z" fill="currentColor" /><path d="M1.9 7.4 6 11.3l4.1-3.9" {...line} strokeWidth={1.3} /></>;
     case 'stale': return <><path d="M6 .6 10.5 5.1h-9z" fill="currentColor" /><path d="M1.5 6.9h9L6 11.4z" fill="currentColor" /></>;
     case 'conflict': return <><path d="M4.2 2.2 8 6 4.2 9.8.4 6z" fill="currentColor" /><path d="M7.8 2.9 10.9 6 7.8 9.1 4.7 6z" {...line} /></>;
     case 'past': return <><path d={OUTLINE} {...line} /><path d="M3.9 6h4.2" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" /></>;

@@ -13,7 +13,7 @@ import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, notesInScope, thinkingSpa
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
 import { decisionRuns } from '../../core/decisionOrder';
-import type { WaitingDecisions } from '../../core/decisionGraph';
+import type { waitingDecisions } from '../../core/decisionGraph';
 import { subtreeIds , labelOf } from '../../core/nodeTree';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
@@ -61,7 +61,7 @@ interface Props {
   /** every label of the space (one list for «مبنا», «فکر» and «خروجی‌ها») */
   knownLabels?: string[];
   /** what waits, open decisions included, in the steps its relations give (decisionGraph.waitingDecisions) */
-  order?: WaitingDecisions;
+  order?: ReturnType<typeof waitingDecisions>;
   onSetRest?: (item: NoteThinkingItem, dependsOn: string[]) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;

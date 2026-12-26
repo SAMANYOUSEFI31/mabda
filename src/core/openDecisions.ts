@@ -38,7 +38,7 @@ export function livingRelations(relationships: ContextRelationship[], thoughts: 
 /** what an open decision can be said to rest on: the other open thoughts that have an answer to come, and the active items of «مبنا» */
 export function restCandidates(id: string | undefined, objects: ContextObject[], thoughts: NoteThinkingItem[]): Array<Pick<ContextObject, 'id' | 'title' | 'content' | 'nodeId'> & { thought?: ThinkingKind }> {
   return [
-    ...openThoughts({ thoughts, notes: [], objects }).filter((t) => t.id && t.id !== id && !!t.kind && WAITED_KINDS.includes(t.kind)).map((t) => ({ id: t.id!, title: thoughtTitle(t), content: t.text, nodeId: t.nodeId, thought: t.kind! })),
+    ...openThoughts({ thoughts, notes: [], objects }).filter((t) => t.id && t.id !== id && !!t.kind && WAITED_KINDS.includes(t.kind)).map((t) => ({ id: t.id!, title: thoughtTitle(t), content: t.text === thoughtTitle(t) ? '' : t.text, nodeId: t.nodeId, thought: t.kind! })),
     ...objects.filter((o) => isActiveContext(o) && !o.sample).map(({ id: oid, title, content, nodeId }) => ({ id: oid, title, content, nodeId })),
   ];
 }

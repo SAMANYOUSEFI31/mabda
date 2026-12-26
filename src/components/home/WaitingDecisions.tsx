@@ -12,7 +12,7 @@ import type { ReviewNeed, WaitingDecisions as DecisionOrder } from '../../core/d
 import { staleTogether } from '../../core/impactEngine';
 import type { StaleAsset } from '../../core/impactEngine';
 import { thinkingSpace } from '../../core/thinkingSpace';
-import { UPKEEP_GROUPS, WAITING_GROUPS, WAITING_GROUP_FA, upkeepOneWhy, waitingGroupWhy, openGroupOf } from '../../core/homeActions';
+import { UPKEEP_ACT_FA, UPKEEP_GROUPS, WAITING_GROUPS, WAITING_GROUP_FA, upkeepOneWhy, waitingGroupWhy, openGroupOf } from '../../core/homeActions';
 import type { WaitingGroup } from '../../core/homeActions';
 import type { UpkeepItem, UpkeepKind } from '../../core/upkeep';
 import { thoughtTitle } from '../../core/openDecisions';
@@ -25,10 +25,8 @@ import type { IconName, NuqtaState } from '../../ui';
 
 /** each group's mark (iconography.md): a nuqta says the state its items are in; what is asked by a date, a number or an output is not a
  *  state of knowledge, so it wears its own icon */
-const GROUP_NUQTA: Partial<Record<WaitingGroup, NuqtaState>> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'proposed', due: 'thought' };
+const GROUP_NUQTA: Partial<Record<WaitingGroup, NuqtaState>> = { contradictions: 'conflict', reviews: 'stale', proposals: 'proposed', drafts: 'revised', due: 'thought' };
 const GROUP_ICON: Partial<Record<WaitingGroup, IconName>> = { outputs: 'Package', expired: 'CalendarX', outcomes: 'CalendarDays', suggested: 'TrendingUp', numbers: 'TrendingUp', unlinked: 'Link2' };
-/** what the button beside one of these does: a noun of the act (§۷۶) */
-const UPKEEP_ACT: Record<Exclude<UpkeepKind, 'outcomes'>, string> = { expired: 'باز کردن', suggested: 'باز کردن', numbers: 'ثبت عدد', unlinked: 'وصل کردن' };
 import { StaleReasons } from '../outputs/StaleReasons';
 import { Names } from '../shared/Names';
 import { ReviewEvidence } from '../knowledge/ReviewEvidence';
@@ -39,6 +37,7 @@ import { ThinkingList } from '../thinking/ThinkingList';
 import type { AssumptionHandlers } from '../thinking/AssumptionActions';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { joinMarked, joinNames } from '../../core/said';
 
 /** past this many, the head of an open group has left a phone's screen: its end offers the way to close it */
 const LONG_GROUP = 3;
@@ -122,8 +121,8 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   const titleOf = (id: string) => (p.allObjects ?? p.objects).find((x) => x.id === id)?.title ?? id;
   // an item can wait for an open thought too (§۱۱۴): it is named with what it is, for it is not in this list
   const nameOf = (id: string) => { const t = p.thoughts?.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${titleOf(id)}»`; };
-  for (const [id, on] of Object.entries(runs.waitsFor)) proposalHints[id] = [`منتظر ${on.map(nameOf).join('، ')}`, proposalHints[id]].filter(Boolean).join('؛ ');
-  for (const [id, others] of Object.entries(runs.withOthers)) { const th = others.filter((x) => p.thoughts?.some((t) => t.id === x)); if (th.length) proposalHints[id] = [`با ${th.map(nameOf).join('، ')} با هم روشن می‌شود`, proposalHints[id]].filter(Boolean).join('؛ '); }
+  for (const [id, on] of Object.entries(runs.waitsFor)) proposalHints[id] = [`منتظر ${joinMarked(on.map(nameOf))}`, proposalHints[id]].filter(Boolean).join('؛ ');
+  for (const [id, others] of Object.entries(runs.withOthers)) { const th = others.filter((x) => p.thoughts?.some((t) => t.id === x)); if (th.length) proposalHints[id] = [`با ${joinMarked(th.map(nameOf))} با هم روشن می‌شود`, proposalHints[id]].filter(Boolean).join('؛ '); }
   // an output belongs to no one section, so a section's scope does not ask about it (spaceCounter counts it the same way)
   const outputs = p.nodeId ? [] : (p.stale ?? []).flatMap((s) => (p.outputs ?? []).filter((d) => d.id === s.deliverableId));
   const here = p.nodeId ? new Set(p.own ? [p.nodeId] : subtreeIds(p.nodes, p.nodeId)) : null;
@@ -137,7 +136,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   // a contradiction is ONE thing to decide however many pairs it holds (contradictionGroups)
   const conflictGroups = contradictionGroups(view.contradictions);
   const draftCard = (o: ContextObject) => (
-    <Card key={o.id} padding="md" knowledge="proposed" className="flex flex-col gap-stack-sm" aria-label={`پیش‌نویس در انتظار تأیید: ${o.title}`}>
+    <Card key={o.id} padding="md" knowledge="revised" className="flex flex-col gap-stack-sm" aria-label={`پیش‌نویس در انتظار تأیید: ${o.title}`}>
       <span className="flex flex-col gap-stack-xs"><span className="headline text-text-default">{o.title}</span><Facts first="پیش‌نویس" type={o.type} sections={[nodeLabel(o.nodeId)]} labels={o.facets} rest={[o.provenance === 'Sample' && PROVENANCE_LABEL.Sample]} /></span>
       {reasonOf(o.id) && <p className="body-sm text-text-subtle">{reasonOf(o.id)}</p>}
       {draftRenames(o) && (
@@ -161,7 +160,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     const all = new Map([...(p.allReviews ?? [])].filter(([k, n]) => p.reviews?.has(k) || n.behind));
     const behind = waitingBehind(id, all);
     // one that waits for a second answer too says so: this answer alone does not settle it
-    const also = (ids: string[]) => { const rest = [...new Set(ids)].filter((x) => x !== id && p.reviews?.has(x)); return rest.length ? ` (و جواب ${rest.map((x) => `«${titleOf(x)}»`).join('، ')})` : ''; };
+    const also = (ids: string[]) => { const rest = [...new Set(ids)].filter((x) => x !== id && p.reviews?.has(x)); return rest.length ? ` (و جواب ${joinNames(rest.map(titleOf))})` : ''; };
     const gatesOf = (x: string) => (p.reviews?.has(x) ? [x] : all.get(x)?.behind ?? []);
     const items = behind.map((k) => `«${titleOf(k)}»${also(gatesOf(k))}`);
     const outs = (p.allStale ?? []).filter((s) => !p.stale?.some((x) => x.deliverableId === s.deliverableId)).flatMap((s) => {
@@ -169,7 +168,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       return gates.includes(id) ? (p.outputs ?? []).filter((d) => d.id === s.deliverableId).map((d) => `خروجی «${d.title}»${also(gates)}`) : [];
     });
     const names = [...items, ...outs];
-    return names.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: <Names quote={false} names={names} /></span>;
+    return names.length > 0 && <span className="body-sm text-text-subtle" data-testid="review-behind">منتظر همین جواب: <Names names={names} /></span>;
   };
   const outputCard = (d: GeneratedDeliverable, reasons: StaleAsset['reasons'], reasonAbove: boolean) => (
     <li key={d.id}>
@@ -222,7 +221,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
       : <ul className="flex flex-col divide-y divide-border-subtle" aria-label={WAITING_GROUP_FA[k]}>{upkeepIn(k).map((u) => (
         <li key={u.id} className="body flex items-start justify-between gap-inline-md py-stack-sm">
           <span className="min-w-space-0 flex-1 text-text-default">{u.title}</span>
-          <span className="mb-lead"><Button size="sm" variant="ghost" aria-label={`${UPKEEP_ACT[k]}: ${u.title}`} onClick={() => p.onUpkeep?.([u])}>{UPKEEP_ACT[k]}</Button></span>
+          <span className="mb-lead"><Button size="sm" variant="ghost" aria-label={`${UPKEEP_ACT_FA[k]}: ${u.title}`} onClick={() => p.onUpkeep?.([u])}>{UPKEEP_ACT_FA[k]}</Button></span>
         </li>))}</ul>) })),
   ];
   /** a question answered in a form of its own is not a list to open first: one of a kind, or the numbers filled in together, go straight

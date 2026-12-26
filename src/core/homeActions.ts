@@ -12,6 +12,7 @@ import type { ContextObject, GapItem } from '../types';
 import type { ReviewNeed } from './decisionGraph';
 import type { UpkeepKind } from './upkeep';
 import { formatNumber } from '../ui/format';
+import { joinNames } from './said';
 
 export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'suggested' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
@@ -68,6 +69,8 @@ export const UPKEEP_GROUPS: readonly UpkeepKind[] = ['expired', 'outcomes', 'sug
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
  *  is made from the items it stands over (waitingGroupWhy) */
 const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.', outputs: 'مبنای پشتشان عوض شده.', expired: 'دیگر در خروجی‌ها به کار نمی‌روند.', outcomes: 'وقت گفتن اینکه چه شد رسیده.', suggested: 'تا تأیید نکنی، حساب نمی‌شوند.', numbers: 'وقت ثبت عدد تازه رسیده.', unlinked: 'هنوز به موردی در مبنا وصل نیستند.' };
+/** what the button beside one of these does: a noun of the act (§۷۶) */
+export const UPKEEP_ACT_FA: Record<Exclude<UpkeepKind, 'outcomes'>, string> = { expired: 'باز کردن', suggested: 'باز کردن', numbers: 'ثبت عدد', unlinked: 'وصل کردن' };
 /** the same line when there is ONE of them: it names it, for the row goes straight to it */
 export const upkeepOneWhy = (kind: Exclude<UpkeepKind, 'outcomes'>, title: string): string => ({
   expired: `${q(title)} دیگر در خروجی‌ها به کار نمی‌رود.`, suggested: `عدد ${q(title)} تا تأیید نکنی حساب نمی‌شود.`,
@@ -107,7 +110,7 @@ function allActions(input: HomeInput): HomeAction[] {
   // sentence and opens that one thing
   if (input.contradictions.length === 1) { const c = input.contradictions[0]; all.push({ id: `contradiction:${c.id}`, kind: 'contradiction', text: `${claimsPhrase(c.titles)} با هم نمی‌خوانند.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 }); }
   else if (input.contradictions.length > 1) all.push({ id: 'contradictions', kind: 'contradiction', text: `${fa(input.contradictions.length)} تناقض منتظر توست.`, button: 'بررسی', target: { type: 'contradictions' }, score: 85 });
-  if (input.reviews.length === 1) { const r = input.reviews[0]; all.push({ id: `review:${r.id}`, kind: 'review', text: r.because.length ? `${q(r.title)} به‌خاطر تغییر ${r.because.map(q).join('، ')} یک نگاه می‌خواهد.` : `${q(r.title)} یک نگاه می‌خواهد${r.reason ? `: ${r.reason.replace(/[.。]$/, '')}` : ''}.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 }); }
+  if (input.reviews.length === 1) { const r = input.reviews[0]; all.push({ id: `review:${r.id}`, kind: 'review', text: r.because.length ? `${q(r.title)} به‌خاطر تغییر ${joinNames(r.because)} یک نگاه می‌خواهد.` : `${q(r.title)} یک نگاه می‌خواهد${r.reason ? `: ${r.reason.replace(/[.。]$/, '')}` : ''}.`, button: 'باز کردن', target: { type: 'object', id: r.id }, score: 80 }); }
   else if (input.reviews.length > 1) all.push({ id: 'reviews', kind: 'review', text: `${fa(input.reviews.length)} مورد یک نگاه می‌خواهند.`, button: 'مرور', target: { type: 'reviews' }, score: 80 });
   // a proposal whose prerequisites are all confirmed is still ONE proposal: «تصمیم X آماده است» was a second row for an item this
   // line already counts (and opened the editor instead of the inbox). «فکر» lists the ready ones first (decisionOrder.ts)
@@ -139,8 +142,7 @@ function claimsPhrase(titles: string[]): string {
   const t = titles.map((x) => x.trim());
   const n = t.length;
   if (new Set(t).size === 1) return `${n === 2 ? 'دو' : formatNumber(n)} مورد ${q(t[0])}`;
-  if (n === 2) return `${q(t[0])} و ${q(t[1])}`;
-  if (n === 3) return `${q(t[0])}، ${q(t[1])} و ${q(t[2])}`;
+  if (n <= 3) return joinNames(t);
   return `${q(t[0])}، ${q(t[1])} و ${formatNumber(n - 2)} مورد دیگر`;
 }
 

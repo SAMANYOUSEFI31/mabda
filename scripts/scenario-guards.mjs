@@ -35,6 +35,8 @@ const open = async (width, height) => {
   const mobile = width < 768;
   const ctx = await browser.newContext({ viewport: { width, height: height ?? (mobile ? 844 : 900) }, locale: 'fa-IR', hasTouch: mobile, isMobile: mobile });
   const page = await ctx.newPage();
+  // the dev server serves each module on its own: past 250 the browser stops recording requests, and some guards read them
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByText(/^خانه: /).waitFor();
   return { ctx, page };
@@ -1627,7 +1629,7 @@ try {
         await nav(page, 'خانه');
         await page.getByRole('button', { name: 'همهٔ تغییرها' }).first().click();
         const list = page.getByTestId('all-changes'); await list.waitFor();
-        const row = list.locator('button').last(); await row.scrollIntoViewIfNeeded();
+        const row = list.locator('li button').last(); await row.scrollIntoViewIfNeeded();
         const top = () => list.evaluate((e) => e.closest('.mb-dialog__body').scrollTop); const was = await top();
         await row.click(); await list.waitFor({ state: 'detached' });
         await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape');
@@ -1655,7 +1657,8 @@ try {
         const second = await add(b); await revise(second);
         const rest = page.getByRole('group', { name: 'بر چه تکیه دارد؟' });
         await rest.getByRole('button').last().click();
-        await rest.getByText(`تصمیم باز: ${a}`).first().click(); await save();
+        await rest.getByRole('searchbox').or(rest.getByRole('textbox')).or(rest.getByRole('combobox')).first().fill(a);
+        await rest.getByRole('checkbox').first().check(); await save();
         await second.getByText(`منتظر تصمیم باز «${a}»`).waitFor();
         const order = await page.locator('main li').evaluateAll((els, names) => els.map((e) => (e.dataset.testid === 'decision-run' ? 'run' : e.dataset.testid === 'decision-stage' ? 'stage' : names.findIndex((n) => e.dataset.knowledge && e.textContent.includes(n)))).filter((x) => x !== -1), [a, b]);
         const at = order.indexOf('run'); assert.deepEqual(order.slice(at, at + 5).slice(0, 4), ['run', 'stage', 0, 'stage'], JSON.stringify(order));

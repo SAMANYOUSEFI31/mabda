@@ -13,6 +13,7 @@ import { Alert, Badge, Button, Dialog, IconButton, Textarea, formatNumber } from
 import { governingRedLines } from '../../core/governingRedLines';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import { MentionTextarea } from '../shared/MentionTextarea';
+import { joinNames } from '../../core/said';
 
 interface Props {
   open: boolean;
@@ -83,8 +84,8 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
                       <p className="headline min-w-space-0 flex-1 text-text-default">{o.title}</p>
                       <IconButton icon="X" label={`برداشتن گزینه «${o.title}»`} size="sm" onClick={() => void run(() => p.onChangeNote(removeOption(p.noteContent, o.line)))} />
                     </div>
-                    {o.restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر: {o.restsOn.map((id) => `«${title(id)}»`).join('، ')}</p>}
-                    {aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').length > 0 && <p className="body-sm text-text-subtle">دربارهٔ: {aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').map((t) => t.label).join('، ')}</p>}
+                    {o.restsOn.length > 0 && <p className="body-sm text-text-subtle">تکیه دارد بر: {joinNames(o.restsOn.map(title))}</p>}
+                    {aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').length > 0 && <p className="body-sm text-text-subtle">دربارهٔ: {joinNames(aboutTargets(o.text, p.objects, p.nodes).filter((t) => t.kind === 'node').map((t) => t.label))}</p>}
                     {/* only a conflict the rules can prove is said; finding none is NOT «no conflict» (the rules read the same sentence
                         said and denied, not meaning), so nothing is said then */}
                     {conflicts[i].length > 0 && <div className="flex flex-col gap-stack-xs" data-testid="option-conflict">{conflicts[i].map((c) => <Badge key={c.constraint.id} intent="warning" icon="TriangleAlert">با «{c.constraint.title}» تناقض دارد</Badge>)}<p className="body-sm text-text-subtle">{conflicts[i][0].reason}</p></div>}

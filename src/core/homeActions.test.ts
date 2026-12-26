@@ -38,7 +38,7 @@ test('every action is one sentence and one button, in plain words (no ids, no ma
     assert.ok(a.text.length > 8 && a.button.length > 1, a.id);
     assert.ok(!/\bid\b|@v|Object|Proposed|Confirmed|Gap|stale/i.test(a.text + a.button), a.text);
   }
-  assert.match(r.top.find((a) => a.kind === 'review')!.text, /«قیمت پایه»، «لحن»/);
+  assert.match(r.top.find((a) => a.kind === 'review')!.text, /«قیمت پایه» و «لحن»/);
 });
 
 test('an output left behind ranks below a contradiction whenever it was made: the truth is settled before the text built on it', () => {

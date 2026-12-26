@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
 import { Button, formatNumber } from '../../ui';
 import { TruthList } from '../shared/TruthList';
@@ -25,6 +25,9 @@ interface Props {
  */
 export const RelationPicker: React.FC<Props> = ({ label, hint, options, nodes, selected, onChange, titleOf }) => {
   const [open, setOpen] = useState(false);
+  // it opens at the foot of a long form: what she just asked for is brought into sight, not left under the form's buttons
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) list.current?.scrollIntoView({ block: 'nearest' }); }, [open]);
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   return (
     <div className="flex flex-col gap-stack-xs" role="group" aria-label={label}>
@@ -36,7 +39,7 @@ export const RelationPicker: React.FC<Props> = ({ label, hint, options, nodes, s
         </div>
       )}
       <div><Button type="button" size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'Plus'} aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'بستن فهرست' : 'افزودن'}</Button></div>
-      {open && <TruthList bounded autoFocus items={options} nodes={nodes} label={label} mode="multi" selected={selected} onToggle={toggle} empty="موردی نیست." />}
+      {open && <div ref={list}><TruthList bounded autoFocus items={options} nodes={nodes} label={label} mode="multi" selected={selected} onToggle={toggle} empty="موردی نیست." /></div>}
     </div>
   );
 };

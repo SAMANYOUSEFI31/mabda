@@ -31,7 +31,7 @@ export function ThinkingPage({ upkeep, waiting, handleSetThoughtRest, myNotes, h
   // the same count (spaceCounter: what Home's «منتظر تو» counts) and opens it there
   const canvasWait = useMemo(() => canvasWaiting(spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: openReviews, outputs: openStale.length, upkeep })), [workspaceContexts, data.notes, thinking, nodes, data.relationships, vf.contradictions, contradictions, openReviews, openStale, upkeep]);
   const toWaiting = canvasWait.count > 0
-    ? <Button size="sm" variant="ghost" iconStart="ListChecks" onClick={() => openWaiting()}>{`منتظر تو (${formatNumber(canvasWait.count)})`}</Button>
+    ? <Button size="sm" variant="ghost" iconStart="Inbox" onClick={() => openWaiting()}>{`منتظر تو (${formatNumber(canvasWait.count)})`}</Button>
     : undefined;
   return (
         <div className="space-y-stack-lg">
