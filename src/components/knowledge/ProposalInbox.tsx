@@ -16,6 +16,7 @@ import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, TreeNode } from '../../types';
 import { TextBody, Badge, Button, Card, IconButton, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
+import { Facts } from '../shared/Facts';
 
 const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
 
@@ -117,7 +118,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             <div className="flex flex-wrap items-center justify-between gap-inline-sm">
               <div className="flex flex-col gap-stack-xs">
                 <span className="headline text-text-default">{o.title}</span>
-                <span className="body-sm text-text-subtle">{kindWord(o.type)}، {label(o.nodeId)}</span>
+                <Facts type={o.type} sections={[label(o.nodeId)]} labels={o.facets} />
               </div>
             </div>
             {hints?.[o.id] && <p className="body-sm text-text-subtle">{hints[o.id]}</p>}

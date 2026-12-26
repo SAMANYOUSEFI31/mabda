@@ -11,6 +11,7 @@ import { NodePickerField } from '../structure/NodePicker';
 import { useAiStatus } from '../../services/aiStatus';
 import { DangerDialog } from '../shared/Removal';
 import { Alert, Badge, Button, Card, EmptyState, IconButton, Progress, formatNumber } from '../../ui';
+import { Facts } from '../shared/Facts';
 
 interface Props {
   files: StoredFile[];
@@ -106,7 +107,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
                 <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
                   <span className="label text-text-default">{f.name}</span>
                   {managed && <Badge icon={false}>{STATUS[f.status].label}</Badge>}
-                  <span className="body-sm text-text-subtle">{nodeLabel(f.nodeId) ? `${nodeLabel(f.nodeId)}، ` : ''}{kb(f.sizeBytes)}{managed ? `، حدود ${formatNumber(f.tokens)} توکن${f.chunkCount ? `، ${formatNumber(f.chunkCount)} قطعه` : ''}` : ''}</span>
+                  <Facts sections={nodeLabel(f.nodeId) ? [nodeLabel(f.nodeId)!] : []} rest={[kb(f.sizeBytes), managed && `حدود ${formatNumber(f.tokens)} توکن${f.chunkCount ? `، ${formatNumber(f.chunkCount)} قطعه` : ''}`]} />
                 </div>
                 <div className="flex items-center gap-inline-xs">
                   {managed && (f.status === 'uploaded' || f.status === 'failed') && (

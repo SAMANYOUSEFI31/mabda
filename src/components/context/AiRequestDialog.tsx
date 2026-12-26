@@ -23,8 +23,9 @@ import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
 import { BlockView } from '../shared/BlockView';
-import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, ThinkingBadge, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
+import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
 import { copyWhenReady } from '../../services/clipboard';
+import { Facts } from '../shared/Facts';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
 interface Props {
@@ -305,7 +306,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             {hasMissingThoughts ? <Alert intent="warning">یکی از فکرهای انتخاب‌شده دیگر باز نیست؛ فهرست را تازه کن و دوباره انتخاب کن.</Alert> : (
               <ul className="flex flex-col gap-stack-xs">{selectedThoughts.map((t) => (
                 <li key={t.id} className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-                  <span className="flex items-center gap-inline-xs"><ThinkingBadge kind={t.kind} /><span className="caption text-text-subtle">{labelOf(nodes, t.nodeId, t.nodeId)}</span></span>
+                  <Facts thought={t.kind} sections={[labelOf(nodes, t.nodeId, t.nodeId)]} labels={t.facets} />
                   <p className="body-sm whitespace-pre-wrap text-text-default">{t.text}</p>
                 </li>
               ))}</ul>
@@ -322,7 +323,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
               <div className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto rounded-control border border-border-default p-inset-sm">
                 {openThoughts.map((t) => (
                   <Checkbox key={t.id} checked={thoughtIds.includes(t.id!)} disabled={!thoughtIds.includes(t.id!) && thoughtIds.length >= 12} onChange={(e) => toggleThought(t.id!, e.target.checked)}
-                    label={<span className="flex flex-col"><span className="flex items-center gap-inline-xs"><ThinkingBadge kind={t.kind} /><span className="caption text-text-subtle">{labelOf(nodes, t.nodeId, t.nodeId)}</span></span><span className="body-sm text-text-default">{t.text.length > 140 ? `${t.text.slice(0, 140)}…` : t.text}</span></span>} />
+                    label={<span className="flex flex-col"><Facts thought={t.kind} sections={[labelOf(nodes, t.nodeId, t.nodeId)]} labels={t.facets} /><span className="body-sm text-text-default">{t.text.length > 140 ? `${t.text.slice(0, 140)}…` : t.text}</span></span>} />
                 ))}
               </div>
             </fieldset>

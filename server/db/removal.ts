@@ -424,7 +424,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
     } else {
       for (const x of objects.filter((x) => ownNodes.has(x.nodeId) && x.status !== 'Archived' && x.status !== 'Superseded')) {
         batch.archived[x.id] = x.status;
-        repo.updateObject(s, x.id, { status: 'Archived' }, { actor: 'user', reason: `بخش «${here.label}» با شاخه‌اش بایگانی شد` });
+        repo.updateObject(s, x.id, { status: 'Archived' }, { actor: 'user', reason: `بخش «${here.label}» با زیربخش‌هایش بایگانی شد` });
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; repo.db.prepare('UPDATE thoughts SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
@@ -437,7 +437,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
       for (const n of [...batch.nodes].reverse()) repo.db.prepare('DELETE FROM tree_nodes WHERE workspace_id = ? AND user_id = ? AND id = ?').run(s.workspaceId, s.userId, n.id);
     }
     const removalId = newId('rm');
-    const label = mode === 'archive' ? `«${here.label}» با شاخه‌اش بایگانی شد` : `«${here.label}» حذف شد`;
+    const label = mode === 'archive' ? `«${here.label}» با زیربخش‌هایش بایگانی شد` : `«${here.label}» حذف شد`;
     repo.db.prepare('INSERT INTO removal_batches (id, user_id, workspace_id, kind, label, payload, created_at) VALUES (?,?,?,?,?,?,?)').run(removalId, s.userId, s.workspaceId, 'node', label, JSON.stringify(batch), now());
     return { nodes: repo.listNodes(s), removal: { id: removalId, label }, plan };
   })();

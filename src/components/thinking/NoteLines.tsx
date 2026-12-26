@@ -22,7 +22,8 @@ interface Props {
 
 /**
  * A note shown line by line. The system's reading of each line is a quiet badge (a line that ends with «؟» is a question by
- * itself); hovering a line — or holding it on a phone — opens a small menu «علامت‌گذاری» that writes the marker for the user.
+ * itself); the «⋯» at its end (or holding the line on a phone) opens a small menu «علامت‌گذاری» that writes the marker for the user.
+ * It is there at rest: seen only under a pointer, nobody knew a line could be more than text (decisions §۱۰۷).
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
 export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made }) => {
@@ -61,7 +62,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made 
             <Menu
               label="علامت‌گذاری"
               align="end"
-              trigger={<IconButton icon="TagIcon" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
+              trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
               items={[
                 // «فکر»: a thought, no kind chosen (the default of free writing, §۸۴); a kind is one tap more
                 { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: isThought && !kind ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, 'untyped')) },

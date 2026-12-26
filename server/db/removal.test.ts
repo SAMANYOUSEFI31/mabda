@@ -138,7 +138,7 @@ test('node delete (archive the branch): the branch\'s knowledge is archived with
   assert.equal(repo.listNodes(s).some((x) => x.label === 'کارگاه'), false);
   assert.equal(repo.getObjectAny(s, k1.id)!.status, 'Archived');
   assert.equal(repo.getObjectAny(s, k2.id)!.status, 'Archived');
-  assert.ok(repo.listChanges(s, { objectId: k1.id }).some((c) => /با شاخه‌اش بایگانی شد/.test(c.reason ?? '')), 'a reason is on record');
+  assert.ok(repo.listChanges(s, { objectId: k1.id }).some((c) => /با زیربخش‌هایش بایگانی شد/.test(c.reason ?? '')), 'a reason is on record');
   assert.equal(repo.listNotes(s).find((x) => x.id === note.id)!.nodeId, root, 'notes are not lost: they go to the parent');
   undoRemoval(repo, s, r.removal.id);
   assert.equal(repo.getObjectAny(s, k1.id)!.status, 'Confirmed');

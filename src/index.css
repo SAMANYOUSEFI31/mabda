@@ -137,11 +137,11 @@ section[data-reading] { border-inline-start-color: var(--icon-subtle); }
 /* a menu with many items (the tree's sections) scrolls instead of running off the screen */
 .scroll-menu .mb-menu { max-block-size: 50dvh; overflow-y: auto; }
 
-/* a note line: its «علامت‌گذاری» button shows on hover / focus (and stays reachable by long-press on touch) */
-.note-line .note-mark { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
-.note-line:hover .note-mark, .note-line:focus-within .note-mark, .note-line .note-mark[aria-expanded='true'] { opacity: 1; }
-/* touch: nothing is hover-only — the «علامت‌گذاری» button is always visible and tappable (long-press stays as a shortcut) */
-@media (hover: none) { .note-line .note-mark { opacity: 1; } }
+/* THE hover rule (decisions §۱۰۷; hover.test.ts holds it): what she can do with a row is there at rest, at every width. Hover may
+   change how a thing looks and may explain it (a tooltip); it never brings out a step that is nowhere else */
+/* one «⋯» per line of a note: there, and quieter than the words */
+.note-line .note-mark { color: var(--icon-subtle); }
+.note-line .note-mark:is(:hover, :focus-visible, [aria-expanded='true']) { color: var(--icon-default); }
 
 /* entering a section: a short slide that follows the reading direction (RTL: deeper = from the start side) */
 /* «رفتن به عمق»: the new section comes from the end edge (the left in RTL) */
@@ -171,12 +171,8 @@ html { scroll-padding-block-end: calc(var(--fixed-bottom-inset, 0px) + var(--spa
    (layout.md «چرخش و قد کوتاه»: what orients her stays, only spacing gives way) */
 @media (max-height: 559px) { #main { padding-block-start: var(--inset-md); } }
 
-/* a thought's selection box (decisions §۵۴ ۱۵): quiet on a desk until its row is pointed at or focused, or something is ticked;
-   always there on touch and in forced colours. opacity, not display: it keeps its place, so nothing moves when it appears */
+/* a thought's selection box: against the row's far edge at every width, so the boxes are one column (decisions §۱۰۷) */
+.think-pick { margin-inline-start: auto; }
 .think-pick .mb-check { min-inline-size: var(--touch-target-min); justify-content: center; gap: 0; } /* the box stays small; its hit area is a full touch target (44 × 44) */
-.think-pick { opacity: 0; transition: opacity var(--duration-fast) var(--ease-standard); }
-li:hover .think-pick, li:focus-within .think-pick, [data-selecting] .think-pick { opacity: 1; }
-@media (hover: none) { .think-pick { opacity: 1; } }
-@media (forced-colors: active) { .think-pick { opacity: 1; } }
 /* what to do with the ticked thoughts stays in view while she ticks further down the list */
 .think-bar { position: sticky; inset-block-start: calc(var(--sticky-top, 0px) + var(--space-2)); z-index: var(--layer-sticky); }

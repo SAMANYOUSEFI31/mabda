@@ -121,7 +121,7 @@ const SpecEditor: React.FC<Props> = ({ onClose, onSaveSpec, nodes, specs, initia
         render={(it, patch) => (
           <div className="grid grid-cols-1 gap-inline-sm sm:grid-cols-2">
             <TextField label="نام دانش لازم" value={it.label} onChange={(e) => patch({ label: e.target.value })} />
-            <NodePickerField label="شاخه" nodes={nodes} value={it.nodeId} onChange={(v) => patch({ nodeId: v })} />
+            <NodePickerField label="بخش" nodes={nodes} value={it.nodeId} onChange={(v) => patch({ nodeId: v })} />
             <div className="sm:col-span-2"><TextField label="توضیح (برای پرسش جای خالی)" value={it.description} onChange={(e) => patch({ description: e.target.value })} /></div>
           </div>
         )}

@@ -111,7 +111,8 @@ try {
 
     step(`[${width}] assets: three hand-made samples, two need a review, no «ساخت با AI» (internal AI is off)`);
     await nav('خروجی‌ها', 'خروجی‌ها');
-    assert.equal(await page.getByText('نمونهٔ دستی', { exact: true }).count(), 3);
+    assert.equal(await page.locator('main article').count(), 3);
+    assert.equal(await page.getByText(/هوش مصنوعی نساخته|نمونهٔ دستی/).count(), 0); // nothing is assumed about who wrote a text (decisions §۱۰۷)
     await page.getByRole('heading', { name: /^به‌روز نیست \(۲\)/ }).waitFor();
     assert.equal(await page.getByTestId('output-stale').count(), 2, 'two stale outputs, each with its reason');
     assert.equal(await page.getByRole('button', { name: 'ساخت با AI' }).count(), 0, 'internal AI is frozen: no build button on a sample');

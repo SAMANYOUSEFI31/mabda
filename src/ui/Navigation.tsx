@@ -112,7 +112,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
 }
 
 /* ---------------- Table ---------------- */
-export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; render?: (row: Row) => ReactNode }
+export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode }
 export interface TableProps<Row extends Record<string, unknown>> {
   caption?: string; columns: Array<TableColumn<Row>>; rows: Row[]; onRowClick?: (row: Row) => void; empty?: ReactNode; className?: string;
 }
@@ -135,10 +135,10 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
       <table className="mb-table">
         {caption && <caption className="mb-table__caption label">{caption}</caption>}
         <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('label-sm', c.numeric && 'is-num')}>{c.label}</th>)}</tr>
+          <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx('label-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{c.label}</th>)}{clickable && <td className="is-go" />}</tr>
         </thead>
         <tbody>
-          {rows.length === 0 && empty && <tr><td colSpan={columns.length} className="mb-table__empty">{empty}</td></tr>}
+          {rows.length === 0 && empty && <tr><td colSpan={columns.length + (clickable ? 1 : 0)} className="mb-table__empty">{empty}</td></tr>}
           {rows.map((row, i) => (
             <tr
               key={(row.id as string) || i}
@@ -148,8 +148,10 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
               onKeyDown={clickable ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onRowClick!(row); } } : undefined}
             >
               {columns.map((c) => (
-                <td key={c.key} className={cx('body-sm', c.numeric && 'is-num')}>{c.render ? c.render(row) : (row[c.key] as ReactNode)}</td>
+                <td key={c.key} className={cx('body-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{c.render ? c.render(row) : (row[c.key] as ReactNode)}</td>
               ))}
+              {/* a row that opens says so at rest, with the mark a list row and a card have */}
+              {clickable && <td className="is-go"><Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" /></td>}
             </tr>
           ))}
         </tbody>

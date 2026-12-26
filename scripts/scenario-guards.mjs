@@ -895,7 +895,7 @@ try {
       await menu('بازنگری');
       await page.getByRole('dialog').getByTestId('thought-kind').getByText('ایده', { exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click();
-      await row.getByText(/^ایده/).waitFor();
+      await row.getByTestId('facts').getByText('ایده').waitFor();
       assert.equal(await noteLink(), notesBefore, 'a kind made it a note');
       await menu('کنار گذاشتن');
       await row.waitFor({ state: 'detached' });
@@ -1545,13 +1545,20 @@ try {
           const r = await fetch(`/api/workspaces/${ws.id}/deliverables/${d.id}`, { method: 'PUT', headers, body: JSON.stringify(d) });
           if (!r.ok) throw new Error(`PUT ${r.status}`);
         }, over);
-        await put({ content: 'متن اول نگهبان.\n\nپاراگراف پایانی اول.' });
+        const body = (n) => `متن ${n} نگهبان.\n\n${'یک جملهٔ میانی که متن را بلند می‌کند. '.repeat(9)}\n\nپاراگراف پایانی ${n}.`;
+        await put({ content: body('اول') });
+        await put({ id: `guard106-${width}`, title: 'متن کوتاه نگهبان', content: 'یک جمله، همین.' });
         // an answer to «درخواست دوباره»: the same output, a new text
-        await put({ content: 'متن دوم نگهبان.\n\nپاراگراف پایانی دوم.', rebuildCount: 1, source: { kind: 'paste', at: new Date().toISOString() } });
+        await put({ content: body('دوم'), rebuildCount: 1, source: { kind: 'paste', at: new Date().toISOString() } });
         await page.reload({ waitUntil: 'networkidle' });
         await nav(page, 'خروجی‌ها');
-        assert.equal(await page.locator('.mb-output-preview').count(), 0, 'with several outputs none stands open');
-        const card = page.getByRole('article', { name: 'متن نگهبان' });
+        const card = page.getByRole('article', { name: 'متن نگهبان', exact: true });
+        await card.waitFor();
+        assert.equal(await card.locator('.mb-output-preview').count(), 0, 'with several outputs a long one is closed');
+        // §۱۰۷: a text that fits stands whole in its row, with no control that would open the same words again
+        const short = page.getByRole('article', { name: 'متن کوتاه نگهبان', exact: true });
+        await short.locator('.mb-output-preview').getByText('یک جمله، همین.').waitFor();
+        assert.equal(await short.locator('.mb-output-toggle').count(), 0, 'a short text has nothing to open');
         await card.getByText('به موردی وصل نیست').waitFor();
         // the row opens by its words; its own buttons stay its buttons
         await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'تغییر نام' }).waitFor(); await page.keyboard.press('Escape');
@@ -1570,6 +1577,44 @@ try {
         await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
         await page.getByRole('menuitem', { name: 'متن قبلی' }).click();
         await page.getByRole('dialog').getByText('پاراگراف پایانی دوم.').waitFor(); // the two swapped: nothing was lost
+      });
+    } finally { await ctx.close(); }
+  }
+
+  step('§۱۰۷ · at rest, with no pointer over a row, every step of it is there');
+  {
+    const { ctx, page } = await open(1280); await sample(page);
+    try {
+      await guard('a thought\'s box and a note line\'s «⋯» are seen at 1280 without hovering', async () => {
+        await nav(page, 'فکر');
+        const seen = (sel) => page.locator(sel).first().evaluate((el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; });
+        await page.locator('.think-pick').first().waitFor(); await page.mouse.move(2, 450); await page.waitForTimeout(400);
+        assert.equal(await seen('.think-pick'), 1);
+        const lefts = await page.locator('.think-pick').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
+        assert.equal(lefts.length, 1, `the boxes are one column, not ${lefts}`);
+        await page.getByRole('button', { name: /یادداشت$/ }).first().click();
+        await page.locator('.note-mark').first().waitFor(); await page.mouse.move(2, 450); await page.waitForTimeout(400);
+        assert.equal(await seen('.note-mark'), 1);
+      });
+    } finally { await ctx.close(); }
+  }
+
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`rows at ${width}: «درخواست دوباره» is the last line of a row out of date; a line between every two facts, none before the first of a line`, async () => {
+        await nav(page, 'خروجی‌ها');
+        const again = page.getByTestId('output-again'); await again.first().waitFor();
+        assert.ok(await again.evaluateAll((els) => els.every((e) => e === e.closest('article').lastElementChild)));
+        await nav(page, 'فکر'); await page.getByTestId('facts').first().waitFor();
+        const bad = await page.getByTestId('facts').evaluateAll((els) => els.flatMap((box) => {
+          const edge = box.getBoundingClientRect().right;
+          return [...box.querySelectorAll('.mb-fact')].filter((f, i, all) => {
+            const first = !i || f.getBoundingClientRect().top > all[i - 1].getBoundingClientRect().bottom - 2;
+            return first !== f.getBoundingClientRect().right > edge + 1; // the first of a line has its rule outside the box, where it is clipped
+          }).map((f) => f.textContent);
+        }));
+        assert.deepEqual(bad, []);
       });
     } finally { await ctx.close(); }
   }

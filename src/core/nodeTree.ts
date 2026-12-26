@@ -81,7 +81,7 @@ export function canMove(nodes: TreeNode[], id: string, newParentId: string): Che
   if (!node) return no('این بخش وجود ندارد.');
   if (!newParentId) return { ok: true };
   if (!nodes.some((n) => n.id === newParentId)) return no('مقصد وجود ندارد.');
-  if (subtreeIds(nodes, id).includes(newParentId)) return no('بخش را نمی‌شود زیر خودش یا زیرشاخه‌هایش گذاشت.');
+  if (subtreeIds(nodes, id).includes(newParentId)) return no('بخش را نمی‌شود زیر خودش یا زیربخش‌هایش گذاشت.');
   return { ok: true };
 }
 
@@ -140,7 +140,7 @@ export function canDelete(
   if (empty) return { ok: true };
   if (!transferTo) return { ok: false, reason: 'این بخش خالی نیست؛ محتوایش را به بخش دیگری ببر.', needsTransfer: true, content };
   if (!nodes.some((n) => n.id === transferTo)) return no('بخش مقصد وجود ندارد.');
-  if (subtreeIds(nodes, id).includes(transferTo)) return no('مقصد نمی‌تواند خودِ بخش یا زیرشاخه‌اش باشد.');
+  if (subtreeIds(nodes, id).includes(transferTo)) return no('مقصد نمی‌تواند خودِ بخش یا زیربخش‌هایش باشد.');
   return { ok: true };
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byTextAge, outputExcerpt, restoreEarlierText, textMadeAt, withEarlierText } from './outputText';
+import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, restoreEarlierText, textMadeAt, withEarlierText } from './outputText';
 import { answerStale, askedOutputs, computeStaleAssets } from './impactEngine';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
 import { staleTogether } from './impactEngine';
@@ -86,4 +86,11 @@ test('an output that only waits for an item she is already asked about is not a 
   const stale = [{ deliverableId: 'waits', signature: '', reasons: [reason('a', 'dependency_changed')] }, { deliverableId: 'both', signature: '', reasons: [reason('a', 'dependency_changed'), reason('b', 'version_changed')] }];
   assert.deepEqual(askedOutputs(stale, new Set(['a'])).map((s) => s.deliverableId), ['both']);
   assert.deepEqual(askedOutputs(stale, new Set()).map((s) => s.deliverableId), ['waits', 'both'], 'nobody asks about the item: the output is asked itself');
+});
+
+test('a short text is shown whole, so its row has nothing to open; a long or many-lined one is opened (§۱۰۷)', () => {
+  assert.equal(textFits('قهوهٔ تازه، هر ماه درِ خانه.'), true);
+  assert.equal(textFits('**پست:** یک\n**استوری:** دو'), true);
+  assert.equal(textFits('الف'.repeat(EXCERPT_CHARS)), false);
+  assert.equal(textFits('- یک\n- دو\n- سه\n- چهار\n- پنج'), false, 'five lines are a list to open');
 });
