@@ -19,6 +19,8 @@ import { titleFromMarkdown } from '../../core/blocks';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import { clientId } from '../../core/ids';
+import { answerStale } from '../../core/impactEngine';
+import type { StaleReason } from '../../core/impactEngine';
 
 export type WorkspaceAssetsScope = ReturnType<typeof useWorkspaceAssets>;
 
@@ -33,6 +35,16 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     const saved = r.deliverable;
     patch((d) => ({ ...d, deliverables: d.deliverables.some((x) => x.id === saved.id) ? d.deliverables.map((x) => (x.id === saved.id ? saved : x)) : [saved, ...d.deliverables], stale: r.stale }));
     return true;
+  };
+  /** «هنوز درست است» on an output: the reasons on screen are answered, with a way back. «واگرد» takes the version this answer made */
+  const handleOutputStillRight = async (del: GeneratedDeliverable, reasons: StaleReason[]) => {
+    const put = (d: GeneratedDeliverable, seen: GeneratedDeliverable) => attempt(async () => {
+      const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
+      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === r.deliverable.id ? r.deliverable : y)), stale: r.stale }));
+      return r.deliverable;
+    });
+    const saved = await put(answerStale(del, reasons), del);
+    if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
   };
   const persistLedger = async (entry: LedgerEntry) => {
     const r = await attempt(() => dataApi.addLedger(wid, entry));
@@ -200,5 +212,5 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
 
-  return { persistDeliverable, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
+  return { persistDeliverable, handleOutputStillRight, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
 }

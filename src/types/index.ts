@@ -422,6 +422,9 @@ export interface Contradiction {
 
 export type ExecutionMode = 'fast' | 'auto' | 'critique' | 'sensitive';
 
+/** one change she saw behind an output and answered «هنوز درست است»: the exact change (core/impactEngine.ts staleKey), so a later one asks again */
+export interface AnsweredChange { ids: string[]; state: string }
+
 /** a text an output had before, with its own basis and source */
 export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId'>;
 
@@ -464,6 +467,9 @@ export interface GeneratedDeliverable {
   /** the text this one took the place of («درخواست دوباره» puts the new answer on the same output), with what THAT text rested on, so
    *  bringing it back is whole. Set only by the server, one step back; bringing it back swaps the two (decisions §۱۰۴) */
   previous?: EarlierOutputText;
+  /** «هنوز درست است» on an output: the changes she saw and judged its text right after (decisions §۱۰۶). About this text only: a new or
+   *  an earlier text starts with none */
+  stillRight?: AnsweredChange[];
   /** `content` is Markdown; blocks keep the per-block structure for Context/asset actions */
   blocks?: ContentBlock[];
   plan?: AiPlan;

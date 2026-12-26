@@ -4,7 +4,7 @@
  */
 
 import { textMadeAt } from './outputText';
-import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, TreeNode, UsedContextRef } from '../types';
+import type { AnsweredChange, ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, Measurement, Metric, TreeNode, UsedContextRef } from '../types';
 import { placeOf } from './nodeTree';
 import { latestOf } from './metrics';
 import { formatNumber } from '../ui/format';
@@ -125,6 +125,31 @@ export function reasonFor(used: UsedContextRef, byId: Map<string, ContextObject>
 export const staleSignature = (reasons: StaleReason[]): string =>
   reasons.map((r) => `${r.objectId}>${r.currentId ?? r.objectId}@${r.currentVersion ?? 'x'}:${r.kind}${r.nodeId ? `^${r.nodeId}` : ''}${r.kind === 'scope_changed' && r.changedAt ? `@${r.changedAt}` : ''}${r.dependencyId ? `~${r.dependencyId}@${r.changedAt ?? ''}` : ''}${r.measurementId ? `#${r.measurementId}` : ''}`).sort().join('|');
 
+/** one reason as the exact change it is about: another version, date or number is another change */
+export const staleKey = (r: StaleReason): AnsweredChange => ({
+  ids: [r.objectId, r.currentId, r.dependencyId, r.measurementId].filter((x): x is string => !!x),
+  state: [r.kind, r.currentVersion ?? '', r.changedAt ?? '', r.nodeId ?? ''].join('@'),
+});
+const sameKey = (a: AnsweredChange, b: AnsweredChange) => a.state === b.state && a.ids.join('|') === b.ids.join('|');
+
+/**
+ * «هنوز درست است» on an output (decisions §۱۰۶): she saw these reasons and the text still holds, so exactly these stop being said.
+ * `reasons` = the ones on screen when she answered, never recomputed: a change that arrived meanwhile was not seen, so it is not answered.
+ */
+export function answerStale<T extends Pick<GeneratedDeliverable, 'stillRight'>>(d: T, reasons: StaleReason[]): T {
+  const before = d.stillRight ?? [];
+  const added = reasons.map(staleKey).filter((k) => !before.some((b) => sameKey(b, k)));
+  return { ...d, stillRight: [...before, ...added] };
+}
+
+/**
+ * The outputs that have a question of their own now (§۱۰۶): one whose every reason is an item she is already asked about («قدیمی»,
+ * not looked at yet) waits for that answer. It stays «به‌روز نیست» in «خروجی‌ها»; it is only not asked twice. `asked` = the reviews Home lists.
+ */
+export function askedOutputs(stale: StaleAsset[], reviews: { has: (id: string) => boolean }): StaleAsset[] {
+  return stale.filter((s) => !s.reasons.every((r) => r.kind === 'dependency_changed' && reviews.has(r.objectId)));
+}
+
 function overrideReason(used: UsedContextRef, byId: Map<string, ContextObject>, changes: ContextChange[], builtAt?: string): StaleReason | null {
   const obj = byId.get(used.id);
   if (!obj) return null;
@@ -188,7 +213,7 @@ export function numberReason(used: UsedContextRef, byId: Map<string, ContextObje
 /** what says when an output's text was made (core/outputText.ts) */
 type BuiltWhen = { createdAt?: string; rebuildCount?: number; source?: { at?: string } };
 
-export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & BuiltWhen, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
+export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'stillRight'> & BuiltWhen, objects: ContextObject[], review?: Map<string, ReviewNeed>, numbers?: NumbersNow, nodes?: TreeNode[], changes?: ContextChange[], now: Date | string | number = Date.now()): StaleReason[] {
   const places = new Map<string, string>();
   const place = nodes ? (id: string) => places.get(id) ?? places.set(id, placeOf(nodes, id)).get(id)! : undefined;
   const byId = new Map(objects.map((o) => [o.id, o]));
@@ -197,7 +222,9 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & Bu
   // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before it (§۱۰۴)
   const builtAt = d.createdAt ? textMadeAt({ ...d, createdAt: d.createdAt }) : undefined;
   for (const used of d.usedContext ?? []) {
-    const r = reasonFor(used, byId, place, changes, now) ?? (changes ? overrideReason(used, byId, changes, builtAt) : null) ?? (review ? dependencyReason(used, byId, review, builtAt) : null) ?? (numbers ? numberReason(used, byId, numbers) : null);
+    // the first reason she has not answered: an answered one must not hide a different change of the same item behind it
+    const open = (r: StaleReason | null) => (r && !d.stillRight?.some((k) => sameKey(k, staleKey(r))) ? r : null);
+    const r = open(reasonFor(used, byId, place, changes, now)) ?? (changes ? open(overrideReason(used, byId, changes, builtAt)) : null) ?? (review ? open(dependencyReason(used, byId, review, builtAt)) : null) ?? (numbers ? open(numberReason(used, byId, numbers)) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;
@@ -209,7 +236,7 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext'> & Bu
 
 /** The list of stale assets with the reason. Assets without lineage (usedContext empty) are never stale. */
 export function computeStaleAssets(
-  deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'usedContext'> & BuiltWhen>,
+  deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'usedContext' | 'stillRight'> & BuiltWhen>,
   objects: ContextObject[],
   /** with the `depends_on` relations and the change log, an asset also goes stale when a decision it rests on changed (`dependency_changed`) */
   graph?: { relationships: ContextRelationship[]; changes: ContextChange[]; numbers?: NumbersNow; /** the tree now: a moved section counts too */ nodes?: TreeNode[] },

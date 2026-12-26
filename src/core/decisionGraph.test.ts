@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dependencyEdges, dependentsOf, needsReview, planDecisions, reviewReason } from './decisionGraph';
+import { askedReviews, dependencyEdges, dependentsOf, needsReview, planDecisions, reviewReason, waitingBehind } from './decisionGraph';
 import type { ContextChange, ContextObject, ContextRelationship } from '../types';
 
 const obj = (id: string, o: Partial<ContextObject> = {}): ContextObject => ({
@@ -59,12 +59,52 @@ test('needsReview: a changed dependency flags the dependent (and the chain behin
   assert.deepEqual(r.get('B')!.changedDependencies, [{ id: 'A', at: '2026-02-01T00:00:00Z' }]);
 
   const reviewedB = [...edited, chg('B', 'review_accepted', '2026-02-02T00:00:00Z')];
-  assert.deepEqual([...needsReview(objects, rels, reviewedB).keys()], ['C'], 'accepting B unchanged clears B; C is still behind A\'s change until reviewed itself');
-  const bothReviewed = [...reviewedB, chg('C', 'review_accepted', '2026-02-03T00:00:00Z')];
-  assert.equal(needsReview(objects, rels, bothReviewed).size, 0);
+  assert.equal(needsReview(objects, rels, reviewedB).size, 0, 'B is still right as it was, so nothing under C changed: one change is asked once (§۱۰۶)');
 
   const rewritten = [...edited, chg('B', 'edited', '2026-02-02T00:00:00Z', { content: 'adapted' })];
-  assert.equal(needsReview(objects, rels, rewritten).has('B'), false, 'editing B itself counts as having looked at it');
+  const r2 = needsReview(objects, rels, rewritten);
+  assert.equal(r2.has('B'), false, 'editing B itself counts as having looked at it');
+  assert.deepEqual(r2.get('C')!.changedDependencies, [{ id: 'B', at: '2026-02-02T00:00:00Z' }], 'C is asked about B\'s own new text, not about A again');
+
+  const again = [...reviewedB, chg('A', 'edited', '2026-03-01T00:00:00Z', { content: 'newer' })];
+  assert.deepEqual([...needsReview(objects, rels, again).keys()].sort(), ['B', 'C'], 'a change after the answer is a new question');
+});
+
+test('one change is asked once: what rests on it only through an open item waits behind that item, and no cause is lost (§۱۰۶)', () => {
+  const at = '2026-02-01T00:00:00Z';
+  const change = chg('A', 'edited', at, { content: 'new' });
+  const objects = [obj('A'), obj('B'), obj('C')];
+  const chain = [dep('B', 'A'), dep('C', 'B')];
+  const r = needsReview(objects, chain, [change]);
+  assert.deepEqual([...askedReviews(r).keys()], ['B'], 'the one the change reaches first is asked');
+  assert.deepEqual(waitingBehind('B', r), ['C'], 'and its row can say who waits for the answer');
+  assert.equal(r.has('C'), true, 'C is still «قدیمی»: never sent as fact while the question is open');
+
+  // C also rests on A directly: its own question
+  const direct = needsReview(objects, [...chain, dep('C', 'A')], [change]);
+  assert.deepEqual([...askedReviews(direct).keys()].sort(), ['B', 'C']);
+  assert.deepEqual([...needsReview(objects, [...chain, dep('C', 'A')], [change, chg('B', 'review_accepted', '2026-02-02T00:00:00Z')]).keys()], ['C'], 'the answer on B does not answer for C');
+
+  // a second, direct cause: C is asked now and both causes stay named
+  const two = needsReview([...objects, obj('D')], [...chain, dep('C', 'D')], [change, chg('D', 'edited', at, { content: 'x' })]);
+  assert.deepEqual([...askedReviews(two).keys()].sort(), ['B', 'C']);
+  assert.deepEqual(two.get('C')!.changedDependencies.map((x) => x.id), ['A', 'D']);
+
+  // marked by hand: asked, whatever is above it
+  const marked = needsReview([obj('A'), obj('B'), obj('C', { status: 'Needs Review' })], chain, [change]);
+  assert.deepEqual([...askedReviews(marked).keys()].sort(), ['B', 'C']);
+
+  // the item between is decided elsewhere (in a contradiction, so out of the list given), expired or replaced: it hides nothing
+  assert.deepEqual([...askedReviews(new Map([...r].filter(([id]) => id !== 'B'))).keys()], ['C']);
+  assert.deepEqual([...askedReviews(needsReview([obj('A'), obj('B', { validUntil: '2020-01-01' }), obj('C')], chain, [change])).keys()], ['C']);
+  assert.deepEqual([...askedReviews(needsReview([obj('A'), obj('B', { status: 'Superseded' }), obj('C')], chain, [change])).keys()], ['C']);
+
+  // a longer chain and a ring: someone is always asked
+  const long = needsReview([...objects, obj('D')], [...chain, dep('D', 'C')], [change]);
+  assert.deepEqual([...askedReviews(long).keys()], ['B']);
+  assert.deepEqual(waitingBehind('B', long).sort(), ['C', 'D']);
+  const ring = needsReview([...objects, obj('D')], [dep('B', 'A'), dep('C', 'B'), dep('B', 'C')], [change]);
+  assert.deepEqual([...askedReviews(ring).keys()], ['B']);
 });
 
 test('needsReview: moving a dependency between sections or moving a Node does not count; multiple changes are listed', () => {

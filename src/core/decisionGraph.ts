@@ -6,7 +6,7 @@
  *  • dependentsOf    — transitive dependents of an object
  *  • needsReview     — THE one definition of «قدیمی» (a truth that needs a look), read by every count and list (Home, the
  *                      margin, «فکر», the tree, the weekly review): a dependent whose (transitive) dependency changed after it
- *                      was last written or reviewed, OR one whose stored status is «Needs Review» (older data, samples, an
+ *                      was last written or reviewed, unless an item between them answered that change, OR one whose stored status is «Needs Review» (older data, samples, an
  *                      import). «هنوز درست است» / «پذیرفتن بدون تغییر» writes a `review_accepted` Change, which clears both
  */
 
@@ -129,6 +129,8 @@ export interface ReviewNeed {
   since: string;
   /** when it was last written or reviewed: what changed in a dependency is measured from here (dependencyChange) */
   baseline?: string;
+  /** every change here reaches it through an item that is itself «قدیمی» for it: those items (askedReviews) */
+  behind?: string[];
   /** its stored status says «Needs Review» (not derived from a dependency): when that was set, and the reason given then */
   marked?: { at: string; reason?: string };
 }
@@ -156,37 +158,63 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
     if ((markedAt.get(c.objectId)?.at ?? '') < c.at) markedAt.set(c.objectId, { at: c.at, ...(c.reason?.trim() ? { reason: c.reason.trim() } : {}) });
   }
   const acceptedAt = latest((c) => c.kind === 'review_accepted');
-  const out = new Map<string, ReviewNeed>();
-  for (const y of objects) {
-    if ((y.status !== 'Confirmed' && y.status !== 'Needs Review') || isExpired(y, now)) continue;
-    const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
-    const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
-    // an observation records what happened that day: a change in what it rests on does not make it stale (only her own mark does)
-    if (!deps.has(y.id) || isRecordOfEvent(y.type)) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, marked }); continue; }
-    const base = baselineAt.get(y.id) ?? y.createdAt ?? '';
-    // breadth first: each dependency is first reached by a shortest path, whose middle is kept as `via`
-    const from = new Map<string, string>();
-    const seen = new Set<string>([y.id]);
-    const queue: string[] = [];
-    for (const d of deps.get(y.id) ?? []) if (!seen.has(d)) { seen.add(d); from.set(d, y.id); queue.push(d); }
-    const hit: Array<{ id: string; at: string; via?: string[] }> = [];
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  const baseOf = (o: ContextObject) => baselineAt.get(o.id) ?? o.createdAt ?? '';
+  const current = (o: ContextObject) => (o.status === 'Confirmed' || o.status === 'Needs Review') && !isExpired(o, now);
+  // an observation records what happened that day: a change in what it rests on does not make it stale (only her own mark does), but
+  // it passes on to what rests on the observation, as through any item that is never asked (a replaced or expired one)
+  const asked = (o: ContextObject) => current(o) && !isRecordOfEvent(o.type);
+  // from each changed item out to what rests on it, breadth first (so `via` is a shortest path). A change goes THROUGH an item only
+  // while that item has not answered it: once she kept it («هنوز درست است») or rewrote it after the change, what rests on it rests on
+  // that answer. Kept: nothing below it changed. Rewritten: that is its own change, and those below are asked about it (decisions §۱۰۶)
+  const dependents = new Map<string, string[]>();
+  for (const [from, tos] of deps) for (const to of new Set(tos)) dependents.set(to, [...(dependents.get(to) ?? []), from]);
+  type Hit = ReviewNeed['changedDependencies'][number];
+  const hits = new Map<string, Hit[]>();
+  for (const [id, at] of contentAt) {
+    const via = new Map<string, string[]>([[id, []]]);
+    const queue = [id];
     for (let i = 0; i < queue.length; i++) {
-      const p = queue[i];
-      const at = contentAt.get(p);
-      if (at && at > base) {
-        const via: string[] = [];
-        for (let q = from.get(p)!; q !== y.id; q = from.get(q)!) via.unshift(q);
-        hit.push(via.length ? { id: p, at, via } : { id: p, at });
+      for (const d of dependents.get(queue[i]) ?? []) {
+        const o = byId.get(d);
+        if (via.has(d) || !o || baseOf(o) >= at) continue;
+        const path = queue[i] === id ? [] : [queue[i], ...via.get(queue[i])!];
+        via.set(d, path);
+        queue.push(d);
+        if (asked(o)) hits.set(d, [...(hits.get(d) ?? []), path.length ? { id, at, via: path } : { id, at }]);
       }
-      for (const d of deps.get(p) ?? []) if (!seen.has(d)) { seen.add(d); from.set(d, p); queue.push(d); }
-    }
-    if (hit.length || marked) {
-      hit.sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
-      const last = hit.length ? hit[hit.length - 1].at : '';
-      out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, baseline: base, ...(marked ? { marked } : {}) });
     }
   }
+  const out = new Map<string, ReviewNeed>();
+  for (const y of objects) {
+    if (!current(y)) continue;
+    const mark = y.status === 'Needs Review' ? markedAt.get(y.id) ?? { at: y.updatedAt ?? y.createdAt ?? '' } : undefined;
+    const marked = mark && !((acceptedAt.get(y.id) ?? '') > mark.at) ? mark : undefined;
+    const hit = (hits.get(y.id) ?? []).sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));
+    if (!hit.length) { if (marked) out.set(y.id, { changedDependencies: [], since: marked.at, ...(deps.has(y.id) && !isRecordOfEvent(y.type) ? { baseline: baseOf(y) } : {}), marked }); continue; }
+    const last = hit[hit.length - 1].at;
+    // the item nearest to each change that is itself asked about it (the last on the path): while one answers for every change here,
+    // this one has no question of its own yet
+    const gates = hit.map((h) => h.via?.filter((id) => asked(byId.get(id)!)).pop());
+    const behind = !marked && gates.every((g): g is string => !!g) ? [...new Set(gates as string[])] : undefined;
+    out.set(y.id, { changedDependencies: hit, since: marked && marked.at > last ? marked.at : last, baseline: baseOf(y), ...(marked ? { marked } : {}), ...(behind ? { behind } : {}) });
+  }
   return out;
+}
+
+/**
+ * The «قدیمی» items that have a question of their own now (decisions §۱۰۶). One change is asked once, at the first item it reaches:
+ * an item that rests on it only THROUGH another that is still open waits for that answer (`behind`), because the answer decides whether
+ * there is anything to ask. It stays «قدیمی» everywhere (its nuqta, the packs and requests that leave it out); it is only not a second
+ * row and not counted twice. Items not in the map given (settled, or decided elsewhere) hide nothing: what waited for them is asked.
+ */
+export function askedReviews(reviews: Map<string, ReviewNeed>): Map<string, ReviewNeed> {
+  return new Map([...reviews].filter(([, n]) => !n.behind?.some((id) => reviews.has(id))));
+}
+/** what waits for the answer to `id`: the ids of the «قدیمی» items that rest on it and are not asked about on their own */
+export function waitingBehind(id: string, reviews: Map<string, ReviewNeed>): string[] {
+  const asked = askedReviews(reviews);
+  return [...reviews].filter(([k, n]) => !asked.has(k) && n.behind?.includes(id)).map(([k]) => k);
 }
 
 export interface WaitingDecisions {

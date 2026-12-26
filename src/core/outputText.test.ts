@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { byTextAge, outputExcerpt, restoreEarlierText, textMadeAt, withEarlierText } from './outputText';
-import { computeStaleAssets } from './impactEngine';
+import { answerStale, askedOutputs, computeStaleAssets } from './impactEngine';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
 import { staleTogether } from './impactEngine';
 
@@ -60,4 +60,30 @@ test('outputs behind for exactly the same reasons are said together, in the orde
     st('a', r('x', 'قیمت عوض شد')), st('b', r('x', 'قیمت عوض شد'), r('y', 'زمان عوض شد')), st('c', r('x', 'قیمت عوض شد')),
     st('d', r('y', 'زمان عوض شد'), r('x', 'قیمت عوض شد')), st('e', r('z', 'قیمت عوض شد'))]);
   assert.deepEqual(g.map((x) => x.outputs.map((o) => o.id)), [['a', 'c'], ['b', 'd'], ['e']]); // «z» only has the same name
+});
+
+test('«هنوز درست است» on an output answers exactly the changes she saw; a newer one asks again, and a new text starts with none (§۱۰۶)', () => {
+  const obj = (id: string, version: number, over: Partial<ContextObject> = {}) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', title: id, content: id, status: 'Confirmed', provenance: 'User Input', version, createdAt: '2025-12-01', updatedAt: '2025-12-01', ...over }) as ContextObject;
+  const d = out({ usedContext: [{ id: 'a', version: 1 }, { id: 'b', version: 1 }] });
+  const [s] = computeStaleAssets([d], [obj('a', 2), obj('b', 1)]);
+  const kept = answerStale(d, s.reasons);
+  assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 1)]), [], 'the change she saw is settled');
+  assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 2)])[0].reasons.map((r) => r.objectId), ['b'], 'another item changed: only that one is said');
+  assert.deepEqual(computeStaleAssets([kept], [obj('a', 3), obj('b', 1)])[0].reasons.map((r) => r.currentVersion), [3], 'the same item changed again');
+  assert.equal(answerStale(kept, s.reasons).stillRight?.length, 1, 'answering twice is one answer');
+
+  // an answered version must not hide a later change under the same item
+  const rels = [{ id: 'r', sourceId: 'a', targetId: 'c', type: 'depends_on' }] as ContextRelationship[];
+  const later = [{ id: 'x', objectId: 'c', kind: 'edited', at: '2026-02-01T00:00:00.000Z', after: { content: 'new' } }] as unknown as ContextChange[];
+  assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 1), obj('c', 2)], { relationships: rels, changes: later })[0].reasons.map((r) => r.kind), ['dependency_changed']);
+
+  assert.deepEqual(withEarlierText({ ...kept, title: 'نام تازه' }, kept).stillRight, kept.stillRight, 'a new name keeps the answer');
+  assert.equal(withEarlierText({ ...kept, content: 'متن دیگر' }, kept).stillRight, undefined, 'another text was never judged');
+});
+
+test('an output that only waits for an item she is already asked about is not a second question (§۱۰۶)', () => {
+  const reason = (objectId: string, kind: 'dependency_changed' | 'version_changed') => ({ objectId, kind, title: objectId, usedVersion: 1, message: '' });
+  const stale = [{ deliverableId: 'waits', signature: '', reasons: [reason('a', 'dependency_changed')] }, { deliverableId: 'both', signature: '', reasons: [reason('a', 'dependency_changed'), reason('b', 'version_changed')] }];
+  assert.deepEqual(askedOutputs(stale, new Set(['a'])).map((s) => s.deliverableId), ['both']);
+  assert.deepEqual(askedOutputs(stale, new Set()).map((s) => s.deliverableId), ['waits', 'both'], 'nobody asks about the item: the output is asked itself');
 });
