@@ -12,12 +12,14 @@ import type { ContextObject, ContextRelationship, ContextType, GeneratedDelivera
 import { KIND_ORDER, kindWord } from '../../core/kinds';
 import type { CanvasItem } from '../../types/state';
 import { LANE_FA, LANES, moveEffect } from '../../core/canvasModel';
+import { itemsMoveEffect } from '../../core/scopeMove';
+import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
 import { buildScene, cardEditText, HEAD, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDirection, NOTE_H, NOTE_W, placeable } from '../../core/canvasScene';
 import type { CanvasLayout, Scene, SceneItem } from '../../core/canvasScene';
 import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/canvasHistory';
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
-import { clusterItems, edgeBudget, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
+import { clusterItems, edgeBudget, firstX, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
 import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
@@ -46,6 +48,8 @@ export interface MovePayload { objectId: string; lane: Lane; nodeId?: string; be
 export interface CanvasProps {
   nodes: TreeNode[];
   objects: ContextObject[];
+  /** the page's «فیلترها» on the truth map (decisions §۱۱۳): what it leaves, in words, and the way out */
+  filter?: { keep: ReadonlySet<string>; words: string[]; pending: boolean; onClear: () => void };
   relationships: ContextRelationship[];
   deliverables: GeneratedDeliverable[];
   notes: Note[];
@@ -144,7 +148,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // the overview: deeper sections opened into their own rows, one kind only, the user's row order (display only, remembered on this device)
   const [openedRows, setOpenedRows] = useState<Set<string>>(new Set());
   const openedRowsRef = useRef(openedRows); openedRowsRef.current = openedRows;
-  const [only, setOnly] = useState<'' | 'constraint' | 'pending'>('');
   const [rowsBy, setRowsBy] = useState<'domain' | 'facet'>('domain');
   const [rowOrder, setRowOrder] = useState<string[]>(() => prefs.rowOrder ?? []);
   // «دور یک مورد»: the card in the middle and how many steps
@@ -190,10 +193,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const fileInput = useRef<HTMLInputElement>(null);
   const now = useMemo(() => new Date(), []);
 
+  // asked for the suggestions by the page's filter: they are drawn, without a second switch to find
+  const pendingShown = showPending || !!p.filter?.pending;
   const layoutEff: CanvasLayout = lineage ? 'lineage' : layout;
   const scene: Scene = useMemo(
-    () => buildScene(layoutEff, { nodes: p.nodes, objects: lineage ? p.lineageObjects ?? p.objects : p.objects, relationships: p.relationships, deliverables: p.deliverables, notes: p.notes, thoughts: p.thoughts, canvas: p.canvas, reviewIds: p.reviewIds, staleAssetIds: p.staleAssetIds, now }, { onlyReview, showPending, tray: mode === 'thinking', only: only || undefined, rowsBy, opened: openedRows, rowOrder, centerId: lineage?.id, depth: lineage?.depth }),
-    [layoutEff, lineage, p.lineageObjects, only, rowsBy, openedRows, rowOrder, p.nodes, p.objects, p.relationships, p.deliverables, p.notes, p.thoughts, p.canvas, p.reviewIds, p.staleAssetIds, now, onlyReview, showPending, mode],
+    () => buildScene(layoutEff, { nodes: p.nodes, objects: lineage ? p.lineageObjects ?? p.objects : p.objects, relationships: p.relationships, deliverables: p.deliverables, notes: p.notes, thoughts: p.thoughts, canvas: p.canvas, reviewIds: p.reviewIds, staleAssetIds: p.staleAssetIds, now }, { onlyReview, showPending: pendingShown, tray: mode === 'thinking', keep: p.filter?.keep, rowsBy, opened: openedRows, rowOrder, centerId: lineage?.id, depth: lineage?.depth }),
+    [layoutEff, lineage, p.lineageObjects, p.filter?.keep, rowsBy, openedRows, rowOrder, p.nodes, p.objects, p.relationships, p.deliverables, p.notes, p.thoughts, p.canvas, p.reviewIds, p.staleAssetIds, now, onlyReview, pendingShown, mode],
   );
   const byId = useMemo(() => new Map(scene.items.map((i) => [i.id, i])), [scene]);
   const frames = useMemo(() => (layoutEff === 'free' ? freeFrames(scene.items, p.nodes) : []), [layoutEff, scene.items, p.nodes]);
@@ -201,9 +206,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const facetNames = useMemo(() => [...new Set(p.objects.flatMap((o) => o.facets ?? []))].sort((a, b) => a.localeCompare(b)), [p.objects]);
   const placedIds = useMemo(() => new Set(p.canvas.free.filter((i) => i.itemRef.startsWith('obj:')).map((i) => i.itemRef.slice(4))), [p.canvas.free]);
 
-  // the row labels pinned at the stage's end edge: the board's own end margin (the gutter beyond the base column) covers part of their room
-  const overviewInset = useCallback((w: number, k: number) => (layoutEff === 'overview' ? Math.max(0, railInset(w) - (GUTTER + PAD) * k) : 0), [layoutEff]);
-  const shapeKey = `${layoutEff}|${lineage?.id ?? ''}|${lineage?.depth ?? 0}|${only}|${rowsBy}|${rowOrder.join(',')}|${onlyReview}|${showPending}|${scene.items.length}`;
+  // the row labels pinned at the stage's end edge: the board's own end margin (the gutter beyond the base column) covers part of
+  // their room, or more than it (then this is negative and the margin runs off the stage, so the base column always starts beside the label)
+  const overviewInset = useCallback((w: number, k: number) => (layoutEff === 'overview' ? railInset(w) - (GUTTER + PAD) * k : null), [layoutEff]);
+  const shapeKey = `${layoutEff}|${lineage?.id ?? ''}|${lineage?.depth ?? 0}|${p.filter?.words.join() ?? ''}|${rowsBy}|${rowOrder.join(',')}|${onlyReview}|${pendingShown}|${scene.items.length}`;
   // the overview's far level is its own representation, a list of rows (§۵۰): the board zooms continuously down to where the far level
   // begins, and one more step out (or «متناسب‌سازی» when the whole does not fit there) shows the list; a step in on a row opens it
   const [farList, setFarList] = useState(false);
@@ -412,10 +418,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     }
     const row = rows.find((r) => r.nodeId === id);
     const k = range.min;
-    const w = size.w - overviewInset(size.w, k);
-    const cw = scene.width * k;
     const y = row ? (atY ?? 16) - row.y * k : 16;
-    setView({ k, x: cw <= w - 32 ? (w - cw) / 2 : w - 16 - cw, y });
+    setView({ k, x: firstX(size.w, scene.width * k, overviewInset(size.w, k)), y });
   }, [scene.overview, scene.width, range.min, size.w, overviewInset, setView]);
   stepIntent.current = (f, x, y, atFloor) => {
     if (farList) {
@@ -456,7 +460,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const r = p.revealObject;
     if (!r || r.n === revealSeen.current) return;
     revealSeen.current = r.n;
-    setLineage(null); setOnly(''); setOnlyReview(false);
+    setLineage(null); setOnlyReview(false); p.filter?.onClear();
     setTimeout(() => goTo(`o:${r.id}`), 150);
   }, [p.revealObject]); // eslint-disable-line react-hooks/exhaustive-deps
   // ── «دور یک مورد»: in and out. Going back puts the card in the middle of the overview again, so she sees where it sits in the whole ──
@@ -531,6 +535,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         if (!o) return;
         if (at) void p.onPlaceObject(item.objectId, at.x, at.y);
         await request({ objectId: o.id, lane: o.status === 'Confirmed' ? 'confirmed' : 'thinking', nodeId });
+        // a card dropped in another section is done at once («واگرد» takes it back), so what the place changed is said right after
+        const lines = itemsMoveEffect([o], nodeId, p.objects, p.nodes, p.relationships, new Date()).redLines;
+        if (lines.length) toast.show({ intent: 'info', message: lines.map(saidText).join(' ') });
       }
     } finally { setBusy(false); }
   };
@@ -546,8 +553,10 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const q = persianFold(query.trim());
     if (!q) return [];
     // every match (it was the first eight); the list scrolls in its own box
-    return scene.items.filter((i) => persianFold(i.label).includes(q) || persianFold(i.summary ?? '').includes(q));
-  }, [query, scene.items]);
+    // by its labels too, as the search of the whole space does
+    const labels = (i: SceneItem) => (i.objectId ? objectById.get(i.objectId)?.facets : i.thought?.facets) ?? [];
+    return scene.items.filter((i) => [i.label, i.summary ?? '', ...labels(i)].some((t) => persianFold(t).includes(q)));
+  }, [query, scene.items, objectById]);
 
   // ── history ──
   const [busy, setBusy] = useState(false);
@@ -940,14 +949,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const fitted = fitH !== null && !sheet && !fullscreen;
 
   const aboutText = LAYOUT_ABOUT[layoutEff];
-  const optionsCount = (onlyReview ? 1 : 0) + (showPending ? 1 : 0) + (showAllEdges ? 1 : 0) + (colorFacet ? 1 : 0) + (only ? 1 : 0) + (rowsBy !== 'domain' ? 1 : 0);
+  const optionsCount = (onlyReview ? 1 : 0) + (showPending ? 1 : 0) + (showAllEdges ? 1 : 0) + (colorFacet ? 1 : 0) + (rowsBy !== 'domain' ? 1 : 0);
   const options = (
     <div className="flex min-w-overlay-xs flex-col gap-stack-sm p-inset-sm" role="group" aria-label="گزینه‌های نما">
       <p className="body-sm text-text-subtle">فقط نمایش؛ چیزی ذخیره نمی‌شود.</p>
       {(layoutEff === 'overview' || layoutEff === 'lineage') && <Switch label="نشان بده چه در راه است" checked={showPending} onChange={(e) => setShowPending(e.target.checked)} />}
       {layoutEff === 'overview' && facetNames.length > 0 && <RadioGroup legend="ردیف‌ها" value={rowsBy} onChange={(v) => setRowsBy(v as 'domain' | 'facet')} options={[{ value: 'domain', label: 'بخش‌ها' }, { value: 'facet', label: 'برچسب‌ها' }]} />}
-      {layoutEff === 'overview' && <RadioGroup legend="نوع" value={only} onChange={(v) => setOnly(v as '' | 'constraint' | 'pending')} options={[{ value: '', label: 'همه' }, { value: 'constraint', label: 'فقط خط قرمزها' }, { value: 'pending', label: 'فقط پیشنهادها (با «در راه»)' }]} />}
-      <Switch label="فقط قدیمی‌ها" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} />
+      {/* on the truth map this is the page's «فیلترها» (وضعیت), the same in the four views; the free canvas has no such control */}
+      {layout === 'free' && <Switch label="فقط قدیمی‌ها" checked={onlyReview} onChange={(e) => setOnlyReview(e.target.checked)} />}
       {scene.edges.length > 0 && <Switch label="نمایش همهٔ خط‌ها" checked={showAllEdges} onChange={(e) => setShowAllEdges(e.target.checked)} />}
       {facetNames.length > 0 && layout !== 'free' && <Switch label="رنگ بر اساس برچسب" checked={colorFacet} onChange={(e) => setColorFacet(e.target.checked)} />}
     </div>
@@ -1000,7 +1009,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         <Button id="canvas-fs" size="sm" variant="secondary" iconStart="X" aria-label="بستن تمام‌صفحه (ESC)" onClick={() => setFullscreen(false)}>بستن</Button>
         <p className="label min-w-space-0 flex-1 truncate px-inset-xs text-text-default">{mode === 'truth' ? 'نمای کلی' : 'بوم فکر'}</p>
         <IconButton icon="Search" label="جستجوی کارت" aria-pressed={searchOpen} aria-expanded={searchOpen} onClick={() => setSearchOpen((v) => !v)} />
-        <Popover label="گزینه‌های نما" align="end" trigger={<IconButton icon="Filter" label={`گزینه‌های نما${optionsCount ? ` (${formatNumber(optionsCount)} روشن)` : ''}`} />}>{options}</Popover>
+        <Popover label="گزینه‌های نما" align="end" trigger={<IconButton icon="SlidersHorizontal" label={`گزینه‌های نما${optionsCount ? ` (${formatNumber(optionsCount)} روشن)` : ''}`} />}>{options}</Popover>
         <IconButton icon="Plus" label={addLabel} onClick={addHere} />
         <Menu label="بیشتر" align="end" trigger={<IconButton icon="Ellipsis" label="بیشتر" />} items={[
           { divider: true, heading: 'روی بوم' },
@@ -1028,7 +1037,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div role="toolbar" aria-label="نوار ابزار بوم" data-testid="canvas-toolbar" className={`flex flex-col gap-stack-xs ${sheet ? 'order-last border-t border-border-default pt-inset-sm' : ''}`}>
       <div className="flex items-center gap-inline-xs">
         <IconButton icon="Search" label="جستجوی کارت" aria-pressed={searchOpen} aria-expanded={searchOpen} onClick={() => setSearchOpen((v) => !v)} />
-        <Popover label="گزینه‌های نما" align="start" trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
+        <Popover label="گزینه‌های نما" align="start" trigger={<Button size="sm" variant="secondary" iconStart="SlidersHorizontal">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
         <IconButton icon="Fullscreen" label="متناسب‌سازی" onClick={fitAll} />
         <IconButton id="canvas-fs" icon="Maximize" label="تمام‌صفحه (F)" aria-pressed={fullscreen} onClick={() => setFullscreen(true)} />
         <span className="ms-auto">
@@ -1049,7 +1058,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     <div className={`flex flex-wrap items-center gap-inline-sm ${sheet ? 'order-last border-t border-border-default pt-inset-sm' : ''}`} role="toolbar" aria-label="نوار ابزار بوم" data-testid="canvas-toolbar">
       {layouts.length > 1 && <SegmentedControl label="چیدمان بوم" value={layout} onChange={(id) => { setLayout(id as CanvasLayout); clearSelection(); }} items={layouts.map((k) => ({ id: k, label: LAYOUT_FA[k] }))} />}
       {searchBox(false)}
-      <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="Filter">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
+      <Popover label="گزینه‌های نما" align={isMobile ? 'end' : 'start'} trigger={<Button size="sm" variant="secondary" iconStart="SlidersHorizontal">گزینه‌ها{optionsCount ? ` (${formatNumber(optionsCount)})` : ''}</Button>}>{options}</Popover>
       {!lineage && (isMobile
         ? <IconButton icon="Link2" label="وصل کردن" aria-pressed={connectMode} onClick={toggleConnect} />
         : <Button size="sm" variant={connectMode ? 'secondary' : 'ghost'} iconStart="Link2" aria-pressed={connectMode} onClick={toggleConnect}>وصل کردن</Button>)}
@@ -1134,7 +1143,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {/* the question this layout answers: a line where there is room; on a phone it is one tap away («⋯» › «این چیدمان چیست؟»),
               since a standing sentence is read once and takes a row every time (research س۱) */}
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
-          {(only || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[only === 'constraint' ? 'فقط خط قرمزها' : only === 'pending' ? 'فقط پیشنهادها' : '', onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: برچسب' : ''].filter(Boolean).join('، ')}</span>}
+          {/* the chips above the board say the page's filters; full screen covers them, so there it is said here */}
+          {((fullscreen && p.filter) || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[...(fullscreen ? p.filter?.words ?? [] : []), onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: برچسب' : ''].filter(Boolean).join('، ')}</span>}
           {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی مبنا" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
         </div>
       )}
@@ -1222,8 +1232,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
             {stageEmpty && (
               <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center p-inset-lg">
                 <div className="pointer-events-auto flex max-w-overlay-xs flex-col items-center gap-stack-sm text-center" data-no-pan="">
-                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
-                  <Button size="sm" variant="secondary" iconStart="Plus" onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
+                  <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : p.filter ? 'با این فیلترها چیزی در نما نیست.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
+                  <Button size="sm" variant="secondary" iconStart={p.filter ? undefined : 'Plus'} onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : p.filter ? p.filter.onClear : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : p.filter ? 'پاک کردن فیلترها' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
                 </div>
               </div>
             )}

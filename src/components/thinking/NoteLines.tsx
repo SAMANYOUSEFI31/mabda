@@ -6,7 +6,7 @@
 import React, { useRef } from 'react';
 import { THINKING_FA, displayLine, kindOfLine, markLine, parseThinking, continuationLines } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { Button, IconButton, Menu, ThinkingBadge } from '../../ui';
+import { Button, IconButton, Menu, ThinkingBadge, thinkingIcon } from '../../ui';
 
 const KINDS: ThinkingKind[] = ['question', 'assumption', 'open_decision', 'idea'];
 
@@ -66,11 +66,11 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
               trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
               items={[
                 // «فکر»: a thought, no kind chosen (the default of free writing, §۸۴); a kind is one tap more
-                { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: isThought && !kind ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, 'untyped')) },
-                ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: kind === k ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, k)) })),
-                ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', onSelect: () => void onChange(markLine(content, i, null)) }] : []),
+                { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: thinkingIcon(null), onSelect: () => void onChange(markLine(content, i, 'untyped')) },
+                ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: thinkingIcon(k), onSelect: () => void onChange(markLine(content, i, k)) })),
+                ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', icon: 'X' as const, onSelect: () => void onChange(markLine(content, i, null)) }] : []),
                 // a line she stands behind is no kind of thought: the form asks which of the five it is, and its day if it is an observation
-                ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: 'به مبنا…', icon: 'BookOpen' as const, onSelect: () => onToBasis(raw) }] : []),
+                ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(raw) }] : []),
               ]}
             />
           </div>

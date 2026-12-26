@@ -30,6 +30,7 @@ import { BeforeAfter } from '../shared/BeforeAfter';
 import { defaultReach, kindWord } from '../../core/kinds';
 import { reachOf } from '../../core/effectiveContext';
 import { Facts } from '../shared/Facts';
+import { bySection, inSection } from '../../core/truthFilter';
 import { listNames } from '../../core/said';
 
 /** a section's counts in «فکر» (src/core/thinkingSpace.ts spaceCounter): `openCount` the section alone (its own row), `openCounts` its whole
@@ -79,6 +80,8 @@ interface ContextTreeDocViewProps {
   onSaveAsTemplate: (nodeId: string) => void;
   onOpenThread: (nodeId: string) => void;
   onOpenAiRequest: (nodeId: string) => void;
+  /** the page's «فیلترها» (§۱۱۳): the items left, listed under their sections' names; absent = the whole tree */
+  only?: { objects: ContextObject[]; onClear: () => void };
   /** adds a file to a node (it is processed later, from the files list) */
   onUploadFile: (file: File, nodeId: string) => Promise<void>;
   /** reorder among siblings: the node goes to this position under the same parent */
@@ -360,16 +363,19 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   // «N مورد یک نگاه می‌خواهد» (§۱۰۹): the items of this view whose own mark is not the plain diamond (قدیمی، تناقض، پیشنهاد، a draft of
   // hers, a date that passed), in the tree's order under their section's name; the tree itself was the only way to find them, by scrolling
   const [lookOnly, setLookOnly] = useState(false);
-  const inScope = props.focusId ? new Set(subtreeIds(nodes, props.focusId)) : null;
-  const toLook = activeObjects.filter((o) => (!inScope || inScope.has(o.nodeId)) && needsLook(o, displayState(o, conflictWith, props.reviews)));
+  const inScope = inSection(nodes, props.focusId);
+  const pool = props.only ? props.only.objects.filter(inScope) : activeObjects.filter(inScope);
+  const toLook = pool.filter((o) => needsLook(o, displayState(o, conflictWith, props.reviews)));
   const looking = lookOnly && toLook.length > 0;
   const lookFilter = <AttentionFilter of="truth" count={toLook.length} on={looking} onToggle={() => setLookOnly(!looking)} testId="truth-look" detail={lookParts(toLook.map((o) => ({ state: displayState(o, conflictWith, props.reviews) })))} />;
-  const lookList = looking && (
+  const lookList = props.only && pool.length === 0 ? (
+    <EmptyState kind="filtered" title="با این فیلترها چیزی نیست" action={<Button variant="secondary" onClick={props.only.onClear}>پاک کردن فیلترها</Button>} />
+  ) : (looking || props.only) && (
     <div className="flex flex-col gap-stack-xl" data-testid="truth-look-list">
-      {flatten(nodes).map(({ node }) => ({ node, items: toLook.filter((o) => o.nodeId === node.id) })).filter((g) => g.items.length > 0).map((g) => (
+      {bySection(nodes, looking ? toLook : pool, props.focusId).map((g) => (
         <section key={g.node.id} className="flex flex-col gap-stack-sm" aria-label={g.node.label}>
           <h3 className="label text-text-default">{g.node.label}</h3>
-          <div className="mb-items-host"><MarginList className="mb-margin--inline">{g.items.map((o) => card(o))}</MarginList></div>
+          <div className="mb-items-host"><MarginList className="mb-margin--inline">{g.items.map((o) => card(o, g.node.id))}</MarginList></div>
         </section>
       ))}
     </div>

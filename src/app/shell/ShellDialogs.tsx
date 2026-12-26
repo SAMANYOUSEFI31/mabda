@@ -15,9 +15,9 @@ import { PageSuspense, lazyNamed } from '../lazy';
 
 const FilesPanel = lazyNamed(() => import('../../components/files/FilesPanel'), 'FilesPanel');
 
-export type ShellDialogsProps = Pick<ReadyScope, 'data' | 'nodes' | 'quota' | 'filesOpen' | 'setFilesOpen' | 'handleUploadFile' | 'handleProcessFile' | 'handleDeleteFile' | 'handleMoveFile' | 'handlePick' | 'paletteOpen' | 'searchIdx' | 'setPaletteOpen'>;
+export type ShellDialogsProps = Pick<ReadyScope, 'data' | 'nodes' | 'quota' | 'filesOpen' | 'setFilesOpen' | 'handleUploadFile' | 'handleProcessFile' | 'handleDeleteFile' | 'handleReadFile' | 'handleMoveFile' | 'handlePick' | 'paletteOpen' | 'searchIdx' | 'setPaletteOpen'>;
 
-export function ShellDialogs({ data, nodes, quota, filesOpen, setFilesOpen, handleUploadFile, handleProcessFile, handleDeleteFile, handleMoveFile, handlePick, paletteOpen, searchIdx, setPaletteOpen }: ShellDialogsProps) {
+export function ShellDialogs({ data, nodes, quota, filesOpen, setFilesOpen, handleUploadFile, handleProcessFile, handleDeleteFile, handleReadFile, handleMoveFile, handlePick, paletteOpen, searchIdx, setPaletteOpen }: ShellDialogsProps) {
   const { managedEnabled } = useAiStatus();
   // «فایل‌ها» opens the kept files: the same rule as the «⋯» menu and «افزودن» — offered while there are files to see, or while a new
   // file can be read (managed AI); otherwise it would open an empty list whose only action keeps a file nothing ever shows
@@ -28,7 +28,7 @@ export function ShellDialogs({ data, nodes, quota, filesOpen, setFilesOpen, hand
     {/* the files (§۵۴ ۱۴): each section already shows its own files where they belong; the whole list (process, move, delete) is an
         occasional task, so it opens beside the page: from «مبنا» («⋯ › فایل‌ها»), from «فکر» beside the notes (§۱۱۰), from search */}
     <Dialog open={filesOpen} onClose={() => setFilesOpen(false)} side size="lg" title={`فایل‌ها (${formatNumber(data.files.length)})`} description={managedEnabled ? 'فایل‌ها خودشان در مبنا نیستند؛ از هرکدام مورد بیرون بکش و پیشنهادها را در «خانه» تأیید کن.' : 'فایل‌ها خودشان در مبنا نیستند؛ فقط کنار بخششان می‌مانند.'}>
-      {filesOpen && <div id="source-files"><PageSuspense><FilesPanel files={data.files} nodes={nodes} quota={quota} onUpload={handleUploadFile} onProcess={handleProcessFile} onDelete={handleDeleteFile} onMove={handleMoveFile} /></PageSuspense></div>}
+      {filesOpen && <div id="source-files"><PageSuspense><FilesPanel files={data.files} nodes={nodes} quota={quota} onUpload={handleUploadFile} onProcess={handleProcessFile} onDelete={handleDeleteFile} onRead={handleReadFile} onMove={handleMoveFile} /></PageSuspense></div>}
     </Dialog>
     </>
   );

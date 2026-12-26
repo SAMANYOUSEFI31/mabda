@@ -234,12 +234,12 @@ test('§۱۱۲: a section is offered only by a name standing in the text, and th
     for (const t of ['جلسه ساعت ۷ شروع می‌شود', 'ماشین را هر ماه ببرم کارواش', 'یک قرص بعد از ناهار']) assert.equal(at(t).hintNodeId, undefined, t);
     const iron = at('قرص آهن را با چای نخورم');
     assert.equal(iron.hintNodeId, 'h');
-    assert.equal(iron.reason, 'بخش را خودت انتخاب کن؛ «قرص آهن» در متن آمده و جایش بخش «سلامت» است.');
+    assert.equal(iron.reason, '«قرص آهن» از بخش «سلامت» در متن آمده.');
     // one ordinary word standing in the text proves nothing; the text has to point at it, or a second name of the section agree
     for (const t of ['برنامهٔ سلامت امسال', 'سلامت باشید', 'تا سلامت شوم، صبر می‌کنم']) assert.equal(at(t).hintNodeId, undefined, t);
-    for (const t of ['سلامت: نوبت دکتر را عقب انداختم', 'این را در بخش سلامت بگذار', '## سلامت\nهر شش ماه آزمایش خون']) assert.equal(at(t).reason, 'بخش را خودت انتخاب کن؛ نام بخش «سلامت» در متن آمده.', t);
+    for (const t of ['سلامت: نوبت دکتر را عقب انداختم', 'این را در بخش سلامت بگذار', '## سلامت\nهر شش ماه آزمایش خون']) assert.equal(at(t).reason, 'نام بخش «سلامت» در متن آمده.', t);
     const pair = mapBlock(blk('سلامت و متفورمین', 'x', kind), { objects: [...mine, ob('d', { title: 'متفورمین', content: 'روزی دو تا', nodeId: 'h' })], nodes: tree });
-    assert.equal(pair.reason, 'بخش را خودت انتخاب کن؛ «سلامت» و «متفورمین» در متن آمده‌اند و هر دو نشانهٔ بخش «سلامت»‌اند.');
+    assert.equal(pair.reason, '«سلامت» و «متفورمین» در متن آمده‌اند و هر دو نشانهٔ بخش «سلامت»‌اند.');
     // two names of the same length: both, each with its own evidence; never «هم به همان اندازه»
     const two = at('قسط ماشین و قرص آهن یادم نرود');
     assert.deepEqual([two.hintNodeId, two.altNodeId].sort(), ['h', 'm']);

@@ -4,9 +4,11 @@ import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
-import { purgeImpact, purgeObject } from './removal.ts';
+import { purgeImpact, purgeObject, undoCreate } from './removal.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 import { ownNotes } from '../../src/core/noteRecord.ts';
+import { lineDraft } from '../../src/core/noteDraft.ts';
+import { provenanceOf } from '../../src/core/provenance.ts';
 import { addOption, optionsOf } from '../../src/core/decisionOptions.ts';
 import type { Workspace } from '../../src/types/index.ts';
 
@@ -221,4 +223,21 @@ test('«تبدیل به فکر» and back: a thought kept as a note returns with
   const minutes = repo.createNote(s, nodeId, 'جلسه\n[ایده] تخفیف پلکانی', { asNote: true });
   assert.throws(() => repo.noteToThought(s, minutes.id), /خودش فکر است/);
   assert.equal(repo.getNote(s, minutes.id)!.content, minutes.content);
+});
+
+test('a line went to «مبنا», then its note became a thought: both «واگرد»s, in either order, bring everything back, and the item keeps its source', () => {
+  for (const order of ['thought first', 'item first'] as const) {
+    const f = fresh(); const { repo, s, nodeId } = f;
+    const line = 'شمارهٔ دفتر ۲۲۳۳ است'; const text = `سلام\n${line}\nکلید جمعه`;
+    const n = repo.createNote(s, nodeId, text, { asNote: true });
+    const draft = lineDraft(n, line);
+    const item = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: draft.title, content: draft.content, nodeId, source: draft.source });
+    const r = repo.noteToThought(s, n.id);
+    const from = () => provenanceOf({ objectId: item.id, objects: repo.listObjects(s), relationships: [], notes: repo.listNotes(s), deliverables: [] }).links[0];
+    assert.deepEqual([from().text, from().target], [`از فکری آمد: «${line}»`, { type: 'note', noteId: n.id, nodeId }], order);
+    const undoItem = () => { undoCreate(repo, s, item.id); };
+    const undoThought = () => { assert.deepEqual(repo.undoNoteToThought(s, n, r.thought.id), n, order); };
+    if (order === 'thought first') { undoThought(); assert.equal(from().text, `از یک یادداشت آمد: «${line}»`); undoItem(); } else { undoItem(); assert.equal(repo.listThoughts(s)[0].text, text); undoThought(); }
+    assert.deepEqual([hers(f), repo.listNotes(s), repo.listThoughts(s, { includeResolved: true }), repo.listObjects(s)], [[text], [n], [], []], order);
+  }
 });

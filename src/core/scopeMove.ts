@@ -8,6 +8,8 @@ import { saidText } from './said';
 import type { Said } from './said';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, inForce } from './effectiveContext';
+import { governingRedLines } from './governingRedLines';
+import { labelOf } from './nodeTree';
 
 export type ScopeTarget = { kind: 'global' } | { kind: 'node'; nodeId: string };
 /** `said`: the sentence with its names whole (core/said.ts); `sentence` the same in plain text */
@@ -28,4 +30,48 @@ export function scopeEffect(nodes: TreeNode[], rels: ContextRelationship[], o: C
     ...(lost.length ? ['این بخش‌ها از دست می‌دهند: ', { names: lost }, '.'] : []),
   ];
   return { gained, lost, said, sentence: saidText(said) };
+}
+
+/**
+ * What changes when one or several items go to another section (decisions §۱۱۳), said BEFORE it is saved: the red lines that begin or
+ * stop to hold for them, and the other sections that begin or stop to get them. The two ends themselves are what she chose, so they
+ * are not news; nothing else changed = no sentence. Each item keeps its own reach. No output becomes stale by a move: a place is not
+ * part of an item's version. One answer for the item's form and for several rows of the table.
+ */
+export function itemsMoveEffect(items: ContextObject[], to: string, objects: ContextObject[], nodes: TreeNode[], rels: ContextRelationship[], now: Date | string | number): { redLines: Said[]; reach: Said[] } {
+  const going = items.filter((o) => o.nodeId !== to && !o.sample);
+  const ids = new Set(going.map((o) => o.id));
+  const after = objects.map((o) => (ids.has(o.id) ? { ...o, nodeId: to } : o));
+  const one = items.length === 1;
+  const begin = new Map<string, { line: ContextObject; on: string[] }>(), stop: typeof begin = new Map();
+  const gains = new Map<string, { sections: string[]; of: string[] }>(), losses: typeof gains = new Map();
+  const put = (m: typeof gains, sections: string[], title: string) => {
+    if (!sections.length) return;
+    const e = m.get(sections.join()) ?? { sections, of: [] };
+    e.of.push(title); m.set(sections.join(), e);
+  };
+  for (const o of going) {
+    const next: ContextObject = { ...o, nodeId: to };
+    if (o.type !== 'Constraint') {
+      const lines = (home: string, list: ContextObject[]) => new Map(governingRedLines([home, ...(o.alsoIn ?? []).filter((x) => x !== home)], list, nodes, rels, now, o.id).map((i) => [i.object.id, i.object]));
+      const was = lines(o.nodeId, objects), will = lines(to, after);
+      const note = (m: typeof begin, line: ContextObject) => { const e = m.get(line.id) ?? { line, on: [] }; e.on.push(o.title); m.set(line.id, e); };
+      for (const [id, l] of will) if (!was.has(id)) note(begin, l);
+      for (const [id, l] of was) if (!will.has(id)) note(stop, l);
+    }
+    const others = nodes.filter((n) => n.id !== to && n.id !== o.nodeId);
+    put(gains, others.filter((n) => !reaches(n.id, o, nodes, rels, now) && reaches(n.id, next, nodes, rels, now)).map((n) => n.id), o.title);
+    put(losses, others.filter((n) => reaches(n.id, o, nodes, rels, now) && !reaches(n.id, next, nodes, rels, now)).map((n) => n.id), o.title);
+  }
+  const names = (sections: string[]) => ({ names: sections.map((id) => labelOf(nodes, id, id)) });
+  // one item is «این»: its name is already in front of her; of several, the ones it is true of are named, or «همه» when it is
+  // every one she chose (one that was already there is not among them)
+  const on = (of: string[]): Said => (one ? ['این'] : of.length === items.length ? ['همهٔ این‌ها'] : [{ names: of }]);
+  return { redLines: [
+    ...[...begin.values()].map((e): Said => [`خط قرمز «${e.line.title}» از این پس بر `, ...on(e.on), ' هم حاکم است.']),
+    ...[...stop.values()].map((e): Said => [`خط قرمز «${e.line.title}» دیگر بر `, ...on(e.on), ' حاکم نیست.']),
+  ], reach: [
+    ...[...gains.values()].map((e): Said => [...on(e.of), ' از این پس به ', names(e.sections), ' هم می‌رسد.']),
+    ...[...losses.values()].map((e): Said => [...on(e.of), ' دیگر به ', names(e.sections), ' نمی‌رسد.']),
+  ] };
 }

@@ -109,8 +109,8 @@ export interface SceneOptions {
   showPending?: boolean;
   /** lineage: the card in the middle and how many steps */
   centerId?: string; depth?: number;
-  /** overview: keep one kind only; sections opened beyond the first two levels; the user's row order; «inside a section» */
-  only?: 'constraint' | 'pending'; rowsBy?: 'domain' | 'facet'; opened?: Set<string>; rowOrder?: string[]; scopeNodeId?: string;
+  /** overview: the items the page's «فیلترها» leave; sections opened beyond the first two levels; the user's row order; «inside a section» */
+  keep?: ReadonlySet<string>; rowsBy?: 'domain' | 'facet'; opened?: Set<string>; rowOrder?: string[]; scopeNodeId?: string;
   /** free («بوم فکر»): also show what has no place yet — open thoughts and suggestions — in a «تازه‌ها» tray */
   tray?: boolean;
 }
@@ -134,7 +134,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   const filterObjects = (list: ContextObject[]) => (opts.onlyReview ? list.filter((o) => input.reviewIds.has(o.id)) : list);
 
   if (layout === 'lineage') return buildLineageScene({ objects: input.objects, relationships: input.relationships, reviewIds: input.reviewIds, now }, { centerId: opts.centerId ?? '', depth: opts.depth, showPending: opts.showPending });
-  if (layout === 'overview') return buildOverviewScene(input, { showPending: opts.showPending, onlyReview: opts.onlyReview, only: opts.only, opened: opts.opened, rowOrder: opts.rowOrder, scopeNodeId: opts.scopeNodeId, rowsBy: opts.rowsBy });
+  if (layout === 'overview') return buildOverviewScene(input, { showPending: opts.showPending, onlyReview: opts.onlyReview, keep: opts.keep, opened: opts.opened, rowOrder: opts.rowOrder, scopeNodeId: opts.scopeNodeId, rowsBy: opts.rowsBy });
 
   // free: notes and cards placed by the user, at the positions she stored (display only; nothing reads x / y)
   const items: SceneItem[] = [];

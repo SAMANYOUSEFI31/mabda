@@ -192,14 +192,14 @@ function hintByName(text: string, ctx: MapContext): (Pick<BlockMapping, 'nodeId'
   for (const o of ctx.objects) {
     if (!o.nodeId || !live(o) || !said.has(o.title)) continue;
     const label = labelOf(ctx.nodes, o.nodeId, '');
-    if (label) see(o.nodeId, o.title, `«${o.title}» در متن آمده و جایش بخش «${label}» است`, long(o.title));
+    if (label) see(o.nodeId, o.title, `«${o.title}» از بخش «${label}» در متن آمده`, long(o.title));
   }
   for (const [id, l] of ones) if (l.length > 1 && !found.has(id)) found.set(id, { size: 2, say: `«${l[0]}» و «${l[1]}» در متن آمده‌اند و هر دو نشانهٔ بخش «${labelOf(ctx.nodes, id, '')}»‌اند` });
   const top = Math.max(0, ...[...found.values()].map((f) => f.size));
   const best = [...found].filter(([, f]) => f.size === top);
   if (!best.length || best.length > 2) return null;
   const [[id, first], second] = best;
-  return { nodeId: '', hintNodeId: id, ...(second ? { altNodeId: second[0] } : {}), basis: 'similar', say: `بخش را خودت انتخاب کن؛ ${first.say}${second ? `، و ${second[1].say}` : ''}.` };
+  return { nodeId: '', hintNodeId: id, ...(second ? { altNodeId: second[0] } : {}), basis: 'similar', say: `${first.say}${second ? `، و ${second[1].say}` : ''}.` };
 }
 
 const DUP_CONTENT = 0.85;

@@ -20,6 +20,12 @@ export function registerFilesRoutes(ctx: RouteContext): void {
     const nodeId = typeof req.body?.nodeId === 'string' && req.body.nodeId ? req.body.nodeId : undefined;
     res.json(await files.upload(s, { name, mime: req.file.mimetype, buffer: req.file.buffer, nodeId }));
   }));
+  // the whole text of one kept file, only when she opens it: the list never carries it
+  router.get('/workspaces/:wid/files/:id/text', wrap((req, res) => {
+    const text = repo.getFileText(scopeOf(req), req.params.id);
+    if (text === undefined) throw new RepoError('not_found', 'متن این فایل پیدا نشد.');
+    res.json({ text });
+  }));
   router.post('/workspaces/:wid/files/:id/process', wrap(async (req, res) => {
     const s = scopeOf(req);
     const r = await files.process(s, req.params.id, aiUserOf(req));

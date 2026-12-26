@@ -529,7 +529,10 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const actOpts = ctx && m && c ? actionOptions(m, b) : [];
               // why this was chosen sits with the field it explains: a new item's reason is about its section, any other is about «چه شود؟»
               const basisOfSection = m?.action === 'new' && c?.action === 'new';
-              const basis = m && c && !c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>;
+              // a section the text names is said only while it is not the one chosen; a note with no clue already stands in its section
+              const offers = basisOfSection && m && c ? [...new Set([m.hintNodeId, m.altNodeId])].filter((id): id is string => Boolean(id) && id !== (c.nodeId || defaultNodeId(nodes))) : [];
+              const quiet = basisOfSection && (m?.hintNodeId ? offers.length === 0 : isNote && m?.basis === 'none');
+              const basis = m && c && !c.pick && !quiet && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>;
 
               if (mergeFrom && !b.done) {
                 const source = b.id === mergeFrom;
@@ -566,7 +569,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 <div key={b.id} ref={(el) => { if (el) rows.current.set(b.id, el); else rows.current.delete(b.id); }} tabIndex={-1} role="group" aria-label={b.title} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                     <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
-                      <span className="label min-w-space-0 text-text-default">{b.title}</span>
+                      {/* a note is one text: its first line stays in it, not lifted over the fields as a title */}
+                      <span className="label min-w-space-0 text-text-default">{isNote ? 'یادداشت' : b.title}</span>
                       {skipped && <Badge intent="neutral" icon={false}>{c?.action === 'duplicate' ? 'تکراری' : 'ثبت نمی‌شود'}</Badge>}
                     </div>
                     <div className="flex flex-wrap items-center gap-inline-xs">
@@ -623,6 +627,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                             extra={[{ value: '', label: defaultSectionLabel ? `بخش پیش‌فرض (${defaultSectionLabel})` : 'بخش پیش‌فرض' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
                           />
                           {basisOfSection && basis}
+                          {/* the way to the section the text names, under the field it fills */}
+                          {offers.length > 0 && (
+                            <div className="flex flex-wrap gap-inline-xs">
+                              {offers.map((id) => (
+                                <Button key={id} personal size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>{`انتخاب «${labelOf(nodes, id, '')}»`}</Button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                       {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
@@ -643,13 +655,6 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                               ? <>واژه‌های مشترک با «{markWords(titleOf(m.targetId), m.alike.words).map((w, i) => (w.shared ? <span key={i} className="label-sm text-text-default">{w.text}</span> : w.text))}»</>
                               : <>بیشتر واژه‌های این متن در «<span className="text-text-default">{titleOf(m.targetId)}</span>» هم هست</>}
                           </p>
-                        )}
-                        {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
-                          <div className="flex flex-wrap gap-inline-xs">
-                            {[...new Set([m.hintNodeId, m.altNodeId])].filter((id): id is string => Boolean(id) && id !== c.nodeId).map((id) => (
-                              <Button key={id} personal size="sm" variant="ghost" iconStart="FolderTree" aria-label={`انتخاب بخش ${labelOf(nodes, id, '')}`} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>{m.altNodeId ? `انتخاب «${labelOf(nodes, id, '')}»` : 'انتخاب همین بخش'}</Button>
-                            ))}
-                          </div>
                         )}
                       </div>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا در «خانه» «جایگزینی» را بزنی.</p>}
@@ -682,7 +687,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       </div>
                     </div>
                   ) : (
-                    <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
+                    isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
                   )}
                 </div>
               );

@@ -20,6 +20,8 @@ interface Props {
   onUpload: (file: File, nodeId: string) => Promise<{ file: StoredFile; charge: FileChargeInfo; policy: 'ok' | 'blocked' } | undefined>;
   onProcess: (fileId: string) => Promise<void>;
   onDelete: (fileId: string) => Promise<void>;
+  /** the whole kept text; undefined when it could not be read (the reason is already on screen) */
+  onRead: (fileId: string) => Promise<string | undefined>;
   /** a file with no section gets one (NEW-05) */
   onMove: (fileId: string, nodeId: string) => Promise<void>;
 }
@@ -31,10 +33,13 @@ const STATUS: Record<StoredFile['status'], { label: string; intent: 'neutral' | 
   failed: { label: 'ناموفق', intent: 'danger' },
 };
 
+/** the stored line of an imported document, said for the screen: her digits, and without «the text is kept here», which the button beside it says by opening it (no stored row is rewritten) */
+const fileSummary = (s: string) => s.replace(/^(سند وارد‌شده؛ )(\d+)/, (_, said: string, n: string) => said + formatNumber(Number(n))).replace(' متن کامل اینجا نگه داشته می‌شود.', '');
+
 const kb = (n: number) => (n >= 1024 * 1024 ? `${formatNumber(Math.round((n / 1024 / 1024) * 10) / 10)} مگابایت` : `${formatNumber(Math.max(1, Math.round(n / 1024)))} کیلوبایت`);
 
 /** Upload txt / md / pdf / docx (≤ 25MB). Processed once on the cheap tier: summary, Proposed objects, ~800-token chunks. */
-export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onProcess, onDelete, onMove }) => {
+export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onProcess, onDelete, onRead, onMove }) => {
   const ai = useAiStatus();
   const managed = ai.managedEnabled;
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -42,6 +47,8 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
   const [pendingDelete, setPendingDelete] = useState<StoredFile | null>(null);
   const [nodeId, setNodeId] = useState(() => defaultNodeId(nodes));
   const [busy, setBusy] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; text: string } | null>(null);
+  const read = (id: string) => (open?.id === id ? Promise.resolve(setOpen(null)) : run(id, async () => { const text = await onRead(id); if (text !== undefined) setOpen({ id, text }); }));
   const nodeLabel = (id?: string) => (id ? labelOf(nodes, id) || undefined : undefined);
 
   const run = async (id: string, fn: () => Promise<void>) => {
@@ -69,7 +76,6 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
     <Card panel className="flex flex-col gap-stack-md">
       <div className="flex flex-col justify-between gap-inline-md sm:flex-row sm:items-start">
         <div className="flex flex-col gap-stack-xs">
-          <h2 className="title-3 text-text-default">فایل‌ها</h2>
           <p className="body-sm text-text-subtle">
             {managed ? 'txt، md، pdf و docx تا ۲۵ مگابایت. هر فایل یک‌بار پردازش می‌شود (خلاصه، دانش پیشنهادی، قطعه‌ها) و فقط قطعه‌های مرتبط با پرسش به مدل می‌رسند.' : 'فایل‌هایی که پیش‌تر گذاشته‌ای. متن یک فایل را از «افزودن › وارد کردن» بیاور.'}
           </p>
@@ -115,6 +121,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
                       {f.status === 'failed' ? 'دوباره' : 'پردازش'}
                     </Button>
                   )}
+                  <Button size="sm" variant="ghost" iconStart="BookOpenText" aria-expanded={open?.id === f.id} loading={busy === f.id} onClick={() => void read(f.id)}>{open?.id === f.id ? 'بستن متن' : 'خواندن متن'}</Button>
                   <IconButton icon="Trash2" label={`حذف ${f.name}`} size="sm" onClick={() => setPendingDelete(f)} />
                 </div>
               </div>
@@ -124,7 +131,8 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
                   <NodePickerField label="این فایل در هیچ بخشی نیست؛ بگذارش در" placeholder="یک بخش انتخاب کن" nodes={nodes} value="" disabled={busy === f.id} onChange={(to) => { if (to) void run(f.id, () => onMove(f.id, to)); }} />
                 </div>
               )}
-              {f.summary && <p className="body-sm whitespace-pre-wrap text-text-default">{f.summary}</p>}
+              {f.summary && <p className="body-sm whitespace-pre-wrap text-text-default">{fileSummary(f.summary)}</p>}
+              {open?.id === f.id && <p className="body whitespace-pre-wrap border-t border-border-subtle pt-stack-sm text-text-default" data-testid="file-text">{open.text}</p>}
               {f.error && <Alert intent="danger">{f.error}</Alert>}
             </li>
           ))}
