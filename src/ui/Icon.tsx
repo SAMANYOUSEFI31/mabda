@@ -34,7 +34,7 @@ const InkHouse = createLucideIcon('house', [
   ['path', { d: 'M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z', key: 'r6nss1' }],
   ['path', { d: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', key: '5wwlr5', className: 'mb-door' }],
 ]);
-// «فکر»: the thought bubble, drawn here because lucide has none (the bulb is «ایده», one kind of thought; decisions §۱۱۰). Becoming the
+// «فکر»: the thought bubble, drawn here because lucide has none (the bulb is «ایده», one kind of thought; decisions §۱۱۱). Becoming the
 // current place, its outline is written in
 const InkThought = createLucideIcon('thought', [
   ['path', { d: 'M20.6 8.8a3.2 3.2 0 0 1-4 4.68 4.16 4.16 0 0 1-8 0A3.2 3.2 0 0 1 4.6 8.8a3.2 3.2 0 0 1 4-4.68 4.16 4.16 0 0 1 8 0A3.2 3.2 0 0 1 20.6 8.8Z', key: 'cloud', ...ink }],

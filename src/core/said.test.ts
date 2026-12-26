@@ -20,7 +20,7 @@ test('the edge of a name is visible even when the name holds a «و» or a comma
   assert.equal(listNames([]), '');
 });
 
-// §۱۱۰: one rule, in one place. A list of names joined by hand is how «کسب‌وکار و برند و پیام» came to be. Managed AI is frozen (server/ai)
+// §۱۱۱: one rule, in one place. A list of names joined by hand is how «کسب‌وکار و برند و پیام» came to be. Managed AI is frozen (server/ai)
 test('no other file joins names by hand', () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(p) && !/\.test\./.test(p) ? [p] : []; });
   const byHand = [/`«\$\{[^`]*\}»`\)\s*\.join\((['"])(، | و | یا )\1\)/, /\.join\((['"]) (و|یا) \1\)/, /\.join\((['"])»،? ?و? ?«\1\)/, /\.join\((['"])، \1\)\} (و|یا) \$\{/];

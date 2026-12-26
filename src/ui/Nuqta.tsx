@@ -27,7 +27,7 @@ export function NuqtaShape({ state }: { state: NuqtaState }) {
     case 'truth': case 'brand': return <path d={SOLID} fill="currentColor" />;
     case 'thought': return <path d={OUTLINE} {...line} />;
     case 'proposed': return <><path d={OUTLINE} {...line} /><path d="M1.4 6h9.2L6 10.6z" fill="currentColor" /></>;
-    // a truth still in force, with a new text of it waiting beside it (§۱۱۰): the solid dot, and a small one coming after it (to the left)
+    // a truth still in force, with a new text of it waiting beside it (§۱۱۱): the solid dot, and a small one coming after it (to the left)
     case 'revised': return <><path d="M7.4 2.6 11.4 6.6 7.4 10.6 3.4 6.6z" fill="currentColor" /><path d="M2.6.6 4.6 2.6 2.6 4.6.6 2.6z" fill="currentColor" /></>;
     case 'stale': return <><path d="M6 .6 10.5 5.1h-9z" fill="currentColor" /><path d="M1.5 6.9h9L6 11.4z" fill="currentColor" /></>;
     case 'conflict': return <><path d="M4.2 2.2 8 6 4.2 9.8.4 6z" fill="currentColor" /><path d="M7.8 2.9 10.9 6 7.8 9.1 4.7 6z" {...line} /></>;

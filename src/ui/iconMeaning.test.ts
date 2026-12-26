@@ -29,7 +29,7 @@ test('every icon the app uses anywhere has its row in the meaning table', () => 
   for (const f of walk('src')) {
     const s = readFileSync(f, 'utf8');
     for (const m of s.matchAll(/\bicon(?:Start|End)?(?:="|: ?'|=\{')([A-Z][A-Za-z0-9]+)/g)) used.add(m[1]);
-    // the two ways an icon escaped this test (§۱۱۰): drawn directly, and named in a map or a condition
+    // the two ways an icon escaped this test (§۱۱۱): drawn directly, and named in a map or a condition
     for (const m of s.matchAll(/<Icon name="([A-Za-z0-9]+)"/g)) used.add(m[1]);
     for (const m of s.matchAll(/(?:<Icon name|\bicon(?:Start|End)?)=\{[^}]*\}|Record<[^>]*(?:<[^>]*>|\[[^\]]*\])*[^>]*, IconName> = \{[^}]*\}/g)) for (const n of m[0].matchAll(/'([A-Z][A-Za-z0-9]+)'/g)) if ((ICON_NAMES as string[]).includes(n[1])) used.add(n[1]);
   }
@@ -41,7 +41,7 @@ test('every icon of a domain mark is in the meaning table', () => {
   assert.deepEqual(used.filter((u) => !rows.includes(u)), []);
 });
 
-// §۱۱۰: «ایده» is one kind of «فکر», so the place and its kinds may not share a drawing; neither may two kinds
+// §۱۱۱: «ایده» is one kind of «فکر», so the place and its kinds may not share a drawing; neither may two kinds
 test('«فکر» and its kinds, and the kinds of «مبنا», each have an icon of their own', () => {
   const kinds = [thinkingIcon(null), thinkingIcon('idea'), thinkingIcon('question'), thinkingIcon('assumption'), ...Object.values(TYPE_META).map((m) => m.icon), 'BookOpen', 'Package'];
   assert.equal(new Set(kinds).size, kinds.length);

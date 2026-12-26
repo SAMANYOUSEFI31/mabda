@@ -12,7 +12,7 @@ import type { Said } from '../../core/said';
  * Names said inside a sentence («در ۵ خروجی: «الف»، «ب»، «ج» و ۲ مورد دیگر»). A sentence names a few, so it stays a sentence; the
  * rest are never only counted: «و N مورد دیگر» is the way to them, and one tap says them all in place (§۷۸: a count with no way
  * to its items made her guess a word to search for). For a list of rows, show the rows (or a «نمایش بیشتر» that adds them).
- * `list`: a quiet list, not a sentence (the facts beside an item): bare names with commas only, «الف، ب، و ۲ مورد دیگر» (§۱۱۰).
+ * `list`: a quiet list, not a sentence (the facts beside an item): bare names with commas only, «الف، ب، و ۲ مورد دیگر» (§۱۱۱).
  */
 export const Names: React.FC<{ names: string[]; first?: number; list?: boolean }> = ({ names, first = 3, list = false }) => {
   const [all, setAll] = useState(false);
