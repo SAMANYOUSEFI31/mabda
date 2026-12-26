@@ -8,7 +8,7 @@ import { Icon, cx, thinkingIcon, thinkingLabel, typeMeta } from '../../ui';
 import type { IconName } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import type { ContextType, ThoughtKind } from '../../types';
-import { joinNames } from '../../core/said';
+import { listNames } from '../../core/said';
 import { Names } from './Names';
 
 interface Props {
@@ -44,8 +44,8 @@ export const Facts: React.FC<Props> = ({ type, thought, sections = [], whole, la
     {first && <Fact>{first}</Fact>}
     {type && <Fact icon={typeMeta(type).icon} name="نوع">{kindWord(type)}</Fact>}
     {thought !== undefined && <Fact icon={thinkingIcon(thought)} name="نوع">{thinkingLabel(thought)}</Fact>}
-    {(whole || sections.length > 0) && <Fact icon="FolderTree" name="بخش" testId="fact-section">{whole ? 'کل فضا' : <Names quote={false} first={2} names={sections} />}</Fact>}
-    {labels.length > 0 && <Fact icon="TagIcon" name="برچسب" testId="fact-label">{joinNames(labels, false)}</Fact>}
+    {(whole || sections.length > 0) && <Fact icon="FolderTree" name="بخش" testId="fact-section">{whole ? 'کل فضا' : <Names list first={2} names={sections} />}</Fact>}
+    {labels.length > 0 && <Fact icon="TagIcon" name="برچسب" testId="fact-label">{listNames(labels)}</Fact>}
     {rest.map((r, i) => (r === null || r === undefined || r === false || r === '' ? null : <Fact key={i}>{r}</Fact>))}
   </span></span>
 );

@@ -9,6 +9,7 @@ import type { Explain } from '../../core/scopeExplain';
 import { LEFT_REASON_FA } from '../../core/packScope';
 import { Badge, Button, formatNumber } from '../../ui';
 import { ClosedSection } from '../shared/ClosedSection';
+import { joinNames } from '../../core/said';
 
 interface Props {
   explain: Explain;
@@ -21,7 +22,7 @@ interface Props {
 /** the sentence that says what was read */
 export const scopeLine = (s: Explain['scope']): string => (s.whole
   ? 'از همهٔ درخت خوانده می‌شود.'
-  : `از ${s.pickedLabels.map((l) => `«${l}»`).join('، ')}${s.withChildren ? ' و زیربخش‌هایش' : ''} خوانده می‌شود (${formatNumber(s.sections)} بخش)؛ به‌اضافهٔ آنچه از بخش‌های بالاتر به ارث می‌رسد و خط قرمزهای «همه‌جا».`);
+  : `از ${joinNames(s.pickedLabels)}${s.withChildren ? ' و زیربخش‌هایش' : ''} خوانده می‌شود (${formatNumber(s.sections)} بخش)؛ به‌اضافهٔ آنچه از بخش‌های بالاتر به ارث می‌رسد و خط قرمزهای «همه‌جا».`);
 
 /**
  * «چه آمد و چرا / چه نیامد و چرا» — one component for a saved pack and for a request. Built from the same data as the text that

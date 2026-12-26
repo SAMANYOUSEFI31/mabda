@@ -57,6 +57,7 @@ import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
 import { todayIso } from '../../core/tehranDate';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
+import { joinNames, listNames } from '../../core/said';
 
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
@@ -601,7 +602,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {/* a prefilled form (a gap, a note's line) is not an item yet: there is nothing to think about */}
         {object?.id && object.status === 'Confirmed' && onThinkAbout && (
           <div>
-            <Button type="button" size="sm" variant="secondary" iconStart="Lightbulb" onClick={() => onThinkAbout(object)}>فکر دربارهٔ این</Button>
+            <Button type="button" size="sm" variant="secondary" iconStart="Thought" onClick={() => onThinkAbout(object)}>فکر دربارهٔ این</Button>
           </div>
         )}
         {currentMonitor && onRecordNumber && (
@@ -611,7 +612,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             them side by side where they are settled together (ConcurrentDecisionDialog) */}
         {isEditing && object && unit?.concurrent && onOpenTogether && (
           <Alert intent="info" title="تصمیم همزمان" action={<Button type="button" size="sm" variant="secondary" onClick={() => onOpenTogether(object.id)}>باز کردن</Button>}>
-            {unit.ids.length > 1 ? <>با {unit.ids.filter((x) => x !== object.id).map((x) => `«${titleOf?.(x) ?? x}»`).join(' و ')} با هم تصمیم گرفته می‌شود؛ هرکدام بر دیگری تکیه دارد.</> : 'بر خودش تکیه دارد.'}
+            {unit.ids.length > 1 ? <>با {joinNames(unit.ids.filter((x) => x !== object.id).map((x) => titleOf?.(x) ?? x))} با هم تصمیم گرفته می‌شود؛ هرکدام بر دیگری تکیه دارد.</> : 'بر خودش تکیه دارد.'}
           </Alert>
         )}
         {isEditing && object?.status === 'Proposed' && onDecideProposal && !unit?.concurrent && (() => {
@@ -698,7 +699,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
         </div>
         {/* where else it stands is part of where it is: said under its section, open or closed details (§۸۷) */}
-        {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${alsoIn.filter((x) => x !== nodeId).map((x) => `«${labelOf(nodes, x, 'بخشی که دیگر نیست')}»`).join('، ')}`}</p>}
+        {isEditing && alsoIn.filter((x) => x !== nodeId).length > 0 && <p className="body-sm text-text-subtle" data-testid="also-in-line">{`بخش‌های دیگر: ${listNames(alsoIn.filter((x) => x !== nodeId).map((x) => labelOf(nodes, x, 'بخشی که دیگر نیست')))}`}</p>}
         {type === 'Observation' && <DateField label="کی؟" value={observedOn} max={todayIso()} required onValueChange={setObservedOn} hint="روزی که این اتفاق افتاد یا دیده شد." />}
         {/* where it applies is part of what it says (a principle and a red line reach every request unless she narrows it):
             said beside its section, never only inside «جزئیات بیشتر» */}
@@ -726,7 +727,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!object && onWriteAsAssumption && (thoughtTyped || !switchable) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle">
             <span>{thoughtTyped ? `جای «${thoughtTyped.word}» در «فکر» است.` : 'مطمئن نیستی؟'}</span>
-            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Lightbulb" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
+            <Button type="button" size="sm" variant={thoughtTyped ? 'secondary' : 'ghost'} iconStart="Thought" onClick={() => { dropUnsent(); onWriteAsAssumption(thoughtTyped ? thoughtTyped.rest : content, nodePicked ? nodeId : undefined, thoughtTyped?.label.kind); }}>{thoughtTyped && thoughtTyped.label.kind !== 'assumption' ? 'نوشتن در «فکر»' : 'نوشتن فرض'}</Button>
           </p>
         )}
         {dup && (
@@ -867,7 +868,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <section className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" aria-label="فکرهای باز دربارهٔ این" data-testid="thoughts-about">
               <h4 className="label text-text-default">فکرهای باز دربارهٔ این ({formatNumber(about.length)})</h4>
               <ul className="flex flex-col gap-stack-xs">{about.map((t) => <li key={t.key} className="body-sm text-text-default">{stripAbout(t.text) || t.text}</li>)}</ul>
-              {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Lightbulb" onClick={onOpenThinking}>باز کردن در «فکر»</Button></div>}
+              {onOpenThinking && <div><Button type="button" size="sm" variant="ghost" iconStart="Thought" onClick={onOpenThinking}>باز کردن در «فکر»</Button></div>}
             </section>
           );
         })()}
@@ -885,7 +886,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             />
             {isEditing && object && redundantLinks(allObjects, [...relationships.filter((r) => !(r.type === 'depends_on' && r.sourceId === object.id)), ...deps.map((d) => ({ id: `tmp_${d}`, type: 'depends_on', sourceId: object.id, targetId: d }) as ContextRelationship)]).filter((l) => l.from === object.id && deps.includes(l.to)).map((l) => (
               <div key={l.to} className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm" data-testid="redundant-link">
-                <p className="body-sm text-text-default">«{titleOf?.(l.to) ?? l.to}» لازم نیست؛ از راه «{l.via.map((v) => titleOf?.(v) ?? v).join('» و «')}» به آن می‌رسد.</p>
+                <p className="body-sm text-text-default">«{titleOf?.(l.to) ?? l.to}» لازم نیست؛ از راه {joinNames(l.via.map((v) => titleOf?.(v) ?? v))} به آن می‌رسد.</p>
                 <Button type="button" size="sm" variant="ghost" onClick={() => setDeps(deps.filter((d) => d !== l.to))}>برداشتن</Button>
               </div>
             ))}
@@ -903,8 +904,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {isEditing && (dependents.length > 0 || (unit?.concurrent && !onOpenTogether)) && (
               <p className="body-sm text-text-subtle">
                 {dependents.length > 0 ? `${formatNumber(dependents.length)} مورد، مستقیم یا غیرمستقیم، به این بسته‌اند. ` : ''}
-                {unit?.concurrent && !onOpenTogether ? `با ${unit.ids.filter((x) => x !== object!.id).map((x) => `«${titleOf?.(x) ?? x}»`).join('، ') || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
-                {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${unit.blockedBy.map((x) => `«${titleOf?.(x) ?? x}»`).join('، ')} است.` : ''}
+                {unit?.concurrent && !onOpenTogether ? `با ${joinNames(unit.ids.filter((x) => x !== object!.id).map((x) => titleOf?.(x) ?? x)) || 'خودش'} باید هم‌زمان تصمیم گرفته شود.` : ''}
+                {unit && !unit.concurrent && unit.state === 'blocked' ? `هنوز منتظر تأیید ${joinNames(unit.blockedBy.map((x) => titleOf?.(x) ?? x))} است.` : ''}
               </p>
             )}
           </div>

@@ -17,6 +17,7 @@ import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 import { formatJalaliDate } from '../ui/format';
 import { kindWord } from './kinds';
+import { joinNames } from './said';
 
 export interface ScopeSeeds {
   /** the nodes whose effective context is read */
@@ -151,8 +152,8 @@ export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach'
   // «فقط همین بخش» of an item in more than one section (§۸۷) is each of its sections: all of them are named
   const places = placesOf(o).filter((p) => nodes.some((n) => n.id === p));
   if (places.length > 1) {
-    const names = places.map((p) => `«${label(nodes, p)}»`);
-    return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان ${names.slice(0, -1).join('، ')} یا ${names[names.length - 1]}، یا زیربخشی از آن‌ها را بخواند.`;
+    const names = places.map((p) => label(nodes, p));
+    return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان ${joinNames(names, 'یا')}، یا زیربخشی از آن‌ها را بخواند.`;
   }
   const name = label(nodes, o.nodeId);
   const subs = nodes.some((n) => n.parentId === o.nodeId);
