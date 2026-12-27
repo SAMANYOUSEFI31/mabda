@@ -1154,6 +1154,7 @@ try {
         const line = d.getByTestId('request-empty'); await line.waitFor();
         const said = await line.innerText();
         assert.ok(said.includes(`«${bare}»`) && !said.includes(`«${held}»`), `[${width}] ${said}`);
+        await d.getByRole('button', { name: /جزئیات$/ }).click(); await d.getByRole('button', { name: 'متن کامل' }).click();
         const text = await d.locator('textarea[readonly]').inputValue();
         assert.match(text.slice(text.indexOf('## بخش‌های خالی')), new RegExp(`- .*${bare}`), 'the text says the same');
       } finally { await ctx.close(); }
