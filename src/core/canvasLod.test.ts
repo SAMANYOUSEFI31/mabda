@@ -126,6 +126,21 @@ test('a button zooms on the selected card when it is in sight, and around the mi
   assert.equal(nearestCard([a, b], { x: 0, y: 0, k: 1 }, 700, 300), b);
 });
 
+test('a board read from its start edge stays at that start while a button zooms, until she moves away or picks a card', () => {
+  // the overview on a phone: names pinned over the last 108 of 358 px, the first column beside them, an empty row between two others
+  const w = 250, h = 505, width = 1700;
+  const startX = (k: number) => w - 16 - (width - 230) * k;
+  const cards = [40, 640, 784, 928].flatMap((y) => [{ x: 1250, y, w: 220, h: 120 }, { x: 1000, y, w: 220, h: 120 }]);
+  let v = { x: startX(0.45), y: 16, k: 0.45 };
+  for (const f of [1.25, 1.25, 1.25, 1.25, 1 / 1.25, 1 / 1.25]) {
+    v = zoomOnCard(v, Math.min(1, v.k * f), { cards, w, h, startX });
+    const first = cards.filter((b) => b.x === 1250 && v.x + b.x * v.k >= 0 && v.x + (b.x + b.w) * v.k <= w && v.y + b.y * v.k >= 0 && v.y + (b.y + b.h) * v.k <= h);
+    assert.ok(first.length, `no whole card of the first column at ${v.k}`);
+  }
+  const moved = { x: startX(0.65) + 90, y: 16, k: 0.65 };
+  assert.notEqual(Math.round(zoomOnCard(moved, 0.8, { cards, w, h, startX }).x), Math.round(startX(0.8)));
+});
+
 test('fit: the whole; the tail of what waits, or a whole that cannot be seen anyway, never costs the cards their names', () => {
   assert.equal(fitZoom({ stageW: 1000, stageH: 700, contentW: 500, contentH: 300 }), 1);
   assert.equal(fitZoom({ stageW: 1032, stageH: 732, contentW: 2000, contentH: 1000 }), 0.5);

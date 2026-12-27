@@ -92,9 +92,12 @@ export function usePanZoom(content: { width: number; height: number; arranged?: 
   const zoomAt = useCallback((factor: number, cx?: number, cy?: number) => {
     const st = stepsRef.current;
     if (st && st.intent(factor, cx ?? size.w / 2, cy ?? size.h / 2, viewNow.current.k <= range.min + 0.005)) return;
+    // pinned names at the start edge: the zoom keeps the board's start beside them
+    const b = bounds.current;
+    const startX = b.endInset(size.w, 1) === null ? undefined : (k: number) => firstX(size.w, b.content.width * k, b.endInset(size.w, k));
     // a view already outside the range (the stage was resized) is never pushed further out, only back toward it
     setView((v) => { const k = Math.min(Math.max(range.max, v.k), Math.max(Math.min(range.min, v.k), v.k * factor));
-      if (cx === undefined || cy === undefined) { const c = cardsRef.current(size.w); return zoomOnCard(v, k, { cards: c.all, selected: c.selected, w: size.w - c.covered, h: size.h - bottomRoom.current }); }
+      if (cx === undefined || cy === undefined) { const c = cardsRef.current(size.w); return zoomOnCard(v, k, { cards: c.all, selected: c.selected, w: size.w - c.covered, h: size.h - bottomRoom.current, startX }); }
       const r = k / v.k; return { k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }; });
   }, [size.w, size.h, range.min, range.max, setView]);
   useEffect(() => { // ctrl/⌘ + wheel (and a trackpad pinch, which the browser sends as one) zooms; a plain wheel pans when `wheelPans`

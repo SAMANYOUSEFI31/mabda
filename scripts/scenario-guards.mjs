@@ -1230,6 +1230,26 @@ try {
       assert.ok((await cards()).whole > 0, 'back on a card');
     } finally { await ctx.close(); }
   });
+  await guard('§۱۲۲ «نمای کلی» on a phone: from the whole, every «بزرگ‌نمایی» leaves a whole card beside the section names, none of them under a name', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      await sample(page);
+      await nav(page, 'مبنا'); await radio(page, 'نمای کلی');
+      await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+      for (let i = 0; i < 6; i++) {
+        await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر' }).click();
+        const more = page.getByRole('menuitem', { name: 'بزرگ‌نمایی' });
+        if (!await more.isEnabled()) { await page.keyboard.press('Escape'); break; }
+        await more.click(); await settled(page);
+        const seen = await page.getByTestId('canvas-stage').evaluate((s) => {
+          const b = s.getBoundingClientRect(), of = (q) => [...s.querySelectorAll(q)].map((e) => e.getBoundingClientRect());
+          const cards = of('[data-item-id]').filter((c) => c.right > b.left && c.left < b.right && c.bottom > b.top && c.top < b.bottom), names = of('[data-testid="row-rail"]');
+          return { whole: cards.filter((c) => c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1).length, under: cards.filter((c) => names.some((n) => c.right > n.left + 1 && c.left < n.right - 1 && c.bottom > n.top + 1 && c.top < n.bottom - 1)).length };
+        });
+        assert.ok(seen.whole > 0 && seen.under === 0, `step ${i + 1}: ${JSON.stringify(seen)}`);
+      }
+    } finally { await ctx.close(); }
+  });
   await guard('§۹۸ Home opened on one section\'s waiting items is the whole space again after she leaves it', async () => {
     const { ctx, page } = await open(1280);
     try {

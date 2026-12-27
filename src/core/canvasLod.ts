@@ -111,24 +111,35 @@ export function nearestCard<T extends CardBox>(cards: T[], v: { x: number; y: nu
  * Zoom without a pointer (a button, a key, a menu row). A wheel or a pinch says WHERE it zooms; a button does not, and taking the
  * stage's middle zoomed into bare board whenever the cards were elsewhere (after «متناسب‌سازی», which starts at the top and the start
  * edge, four presses emptied the stage). So it zooms on a card: the selected one if it is in sight, else the one nearest the middle.
- * With a card under the middle nothing moves but the scale; else, zooming in, the card's point nearest the middle comes to it, so the
- * empty part never grows into the view. The card stays whole on the stage while it fits there. `w`, `h`: the part of the stage nothing covers.
+ * With a card under the middle nothing moves but the scale; else, zooming in, the card comes to the middle, so the empty part never
+ * grows into the view. The card stays whole on the stage while it fits there. `w`, `h`: the part of the stage nothing covers.
+ * `startX`: a board read from its start edge beside pinned names (the overview). While the view stands at that start it stays there at
+ * every zoom: going around the middle slid the first column under the row names and off the edge, and on a phone that is the column
+ * the rows begin with. A view she moved away from the start, or a selected card, is followed instead.
  */
-export function zoomOnCard(v: { x: number; y: number; k: number }, k: number, o: { cards: CardBox[]; selected?: CardBox[]; w: number; h: number }): { x: number; y: number; k: number } {
-  const cx = o.w / 2, cy = o.h / 2;
+export function zoomOnCard(v: { x: number; y: number; k: number }, k: number, o: { cards: CardBox[]; selected?: CardBox[]; w: number; h: number; startX?: (k: number) => number }): { x: number; y: number; k: number } {
+  const cx = o.w / 2, cy = o.h / 2, room = 16;
   const inSight = (o.selected ?? []).filter((b) => isOnStage(b, v, o.w, o.h));
-  const card = nearestCard(inSight.length ? inSight : o.cards, v, cx, cy);
-  const at = card ? nearestOn(card, v, cx, cy) : { x: cx, y: cy };
+  // the pan limit may hold a small board a few px off its start
+  const pinned = !inSight.length && o.startX && Math.abs(v.x - o.startX(v.k)) <= 12 ? o.startX(k) : undefined;
+  // pinned: only cards whole in the width that will be in view can hold the middle
+  const inWidth = pinned === undefined ? [] : o.cards.filter((b) => pinned + b.x * k >= 0 && pinned + (b.x + b.w) * k <= o.w);
+  const card = nearestCard(inSight.length ? inSight : inWidth.length ? inWidth : o.cards, v, cx, cy);
+  const near = card ? nearestOn(card, v, cx, cy) : { x: cx, y: cy, d: 0 };
   const r = k / v.k;
-  // in: toward the middle; out: it stays where it is, or stepping back would carry the board down the stage
-  const to = r > 1 ? { x: cx, y: cy } : at;
-  const next = { k, x: to.x - (at.x - v.x) * r, y: to.y - (at.y - v.y) * r };
+  // per axis: a card under the middle keeps its place there; else, in: its centre comes to the middle; out: it stays where it is, or
+  // stepping back would carry the board down the stage
+  const along = (pos: number, mid: number, at: number, from: number, size: number) => {
+    if (r <= 1 || near.d === 0 || !card) return at - (at - pos) * r;
+    return at === mid ? mid - (mid - pos) * r : mid - (from + size / 2) * k;
+  };
+  const next = { k, x: pinned ?? along(v.x, cx, near.x, card?.x ?? 0, card?.w ?? 0), y: along(v.y, cy, near.y, card?.y ?? 0, card?.h ?? 0) };
   if (!card) return next;
   const whole = (pos: number, from: number, size: number, stage: number) => {
-    const a = pos + from * k, len = size * k, room = 16;
+    const a = pos + from * k, len = size * k;
     return len > stage - 2 * room ? pos : pos + Math.min(Math.max(a, room), stage - room - len) - a;
   };
-  return { k, x: whole(next.x, card.x, card.w, o.w), y: whole(next.y, card.y, card.h, o.h) };
+  return { k, x: pinned ?? whole(next.x, card.x, card.w, o.w), y: whole(next.y, card.y, card.h, o.h) };
 }
 
 /**
