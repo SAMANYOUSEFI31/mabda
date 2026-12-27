@@ -159,20 +159,29 @@ export const thoughtsMethods = {
       used.add(t.id); p.thought = t; p.edited = true;
     }
     const at = now();
+    // Two steps of an entry's journey that nothing else says and that cannot be found out later, written only when SHE changed the note
+    // (never on an import): the day a text already in a note became a thought (the thought itself carries the note's day), and a kind changed
+    // by the line's own mark. The first is kept and not yet shown anywhere (`getThoughtHistory` passes it over)
+    const event = (id: string, kind: 'became_thought' | 'reclassified', was: string | null, is: string | null) => {
+      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(newId('th_ev'), id, s.userId, s.workspaceId, kind, was, is, 'user', at);
+    };
     for (const p of pairs) {
       const { item, thought } = p;
       if (!thought) { // 4. really new
         if (item.inferred && !(imported && note.asThought === undefined) && !questions?.has(item.hash)) continue;
-        this.insertThought(s, {
+        const made = this.insertThought(s, {
           ...(imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
           at: note.createdAt,
         });
+        if (before !== undefined) event(made.id, 'became_thought', null, note.id);
         continue;
       }
       const kept = keepsKind(thought, item);
       const kind = kept || thought.status !== 'open' ? thought.kind : item.kind;
       const inferred = (kept || thought.status !== 'open' ? thought.inferred : item.inferred) ? 1 : 0;
+      if (before !== undefined && kind !== thought.kind) event(thought.id, 'reclassified', thought.kind, kind);
       if (p.edited) {
         if (thought.status === 'open') this.reviseThought(s, thought.id, item.text); // same id; cosmetic changes record nothing
         this.db.prepare('UPDATE thoughts SET kind = ?, inferred = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
@@ -551,6 +560,8 @@ export const thoughtsMethods = {
     if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی یا بازبینی دارد که در یادداشت جا ندارد.');
     return this.db.transaction(() => {
       const note = this.createNote(s, cur.nodeId, cur.text, { asNote: true });
+      // a text that was a note before it was a thought has its «نسخه‌های قبلی» in the thought's row: the note has them too (§۱۱۷)
+      if (row) this.putTextVersionsBack(s, 'note', note.id, this.listTextVersions(s, 'note', row.id));
       this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);
       const at = now();
       this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);

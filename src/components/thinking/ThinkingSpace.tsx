@@ -85,6 +85,7 @@ interface Props {
     onSplit?: (noteId: string) => Promise<void>;
     onToBasis?: (note: Note, raw: string) => void;
     onToThought?: (noteId: string) => Promise<void>;
+    onVersions?: (noteId: string) => void;
   };
 }
 
@@ -288,7 +289,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
               {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
               {(noteGroups.length > 1 || g.nodeId !== p.nodeId) && <h3 className="label text-text-default">{nodeLabel(g.nodeId)}</h3>}
               <NodeNotes nodeId={g.nodeId} notes={g.notes} thoughts={p.thoughts} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
-                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onToBasis={p.noteHandlers!.onToBasis} onToThought={p.noteHandlers!.onToThought} onOpenObject={p.onOpenObject} />
+                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onToBasis={p.noteHandlers!.onToBasis} onToThought={p.noteHandlers!.onToThought} onVersions={p.noteHandlers!.onVersions} onOpenObject={p.onOpenObject} />
             </div>
           ))}
         </section>

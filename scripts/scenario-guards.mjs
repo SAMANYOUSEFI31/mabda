@@ -883,6 +883,45 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('§۱۱۷ · an edited note keeps what it said: «واگرد» right after the save, and «نسخه‌های قبلی» later; two edits lose neither text', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر');
+        await page.getByRole('button', { name: /یادداشت$/ }).first().click();
+        const box = page.getByTestId('thinking-notes'); const id = Date.now(); const say = (n) => `متن ${n} نگهبان ${id}`;
+        await box.getByLabel('یادداشت تازه').first().fill(say('اول')); await box.getByRole('button', { name: 'افزودن یادداشت' }).first().click();
+        const note = box.locator('li').filter({ hasText: `نگهبان ${id}` }).last(); await note.getByText(say('اول')).waitFor();
+        const edit = async (text) => {
+          await note.getByRole('button', { name: 'ویرایش یادداشت' }).click();
+          await box.getByRole('textbox', { name: 'ویرایش یادداشت' }).fill(text); await box.getByRole('button', { name: 'ذخیره', exact: true }).click();
+          await note.getByText(text).waitFor();
+        };
+        await edit(say('دوم')); await page.getByRole('button', { name: 'واگرد', exact: true }).last().click(); await note.getByText(say('اول')).waitFor();
+        await edit(say('سوم'));
+        // counted once the new message is up and the one before has finished leaving (it fades out in the page for a moment)
+        await page.getByText('یادداشت ذخیره شد.').last().waitFor();
+        await page.waitForFunction(() => !document.querySelector('.mb-toast-stack [data-state="closed"]'));
+        assert.equal(await page.getByRole('button', { name: 'واگرد', exact: true }).count(), 1, 'one way back at a time: that of the last save');
+        await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
+        const list = page.getByTestId('text-versions'); await list.waitFor();
+        assert.equal(await list.locator(':scope > div').count(), 2, 'both earlier texts are there, and not the one of today');
+        const heads = await list.locator(':scope > div > button').allTextContents();
+        assert.equal(new Set(heads).size, 2, `texts of one minute are told apart while closed: ${heads}`);
+        await page.getByRole('dialog').getByRole('button', { name: 'برگرداندن' }).first().click();
+        await list.waitFor({ state: 'detached' });
+        await note.getByText(say('سوم')).waitFor({ state: 'detached' });
+        await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click(); await list.waitFor();
+        assert.equal(await list.locator(':scope > div').count(), 2, 'the text of today joined the list');
+        // «پاک کردن نسخه‌ها» says how many went, and its «واگرد» puts every one back
+        await page.getByRole('dialog').getByRole('button', { name: 'پاک کردن نسخه‌ها' }).click(); await page.getByText('۲ نسخهٔ قبلی پاک شد.').first().waitFor();
+        await page.getByRole('button', { name: 'واگرد', exact: true }).last().click();
+        await page.waitForTimeout(600); await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click(); await list.waitFor();
+        assert.equal(await list.locator(':scope > div').count(), 2, 'the way back of the clear');
+      } finally { await ctx.close(); }
+    }
+  });
+
   await guard('§۱۱۰ · minutes written in the thought box become a note without retyping; its «؟» is no thought; a thought of words alone (its «؟» made it a question) can become a note and come back', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
@@ -1664,14 +1703,18 @@ try {
         await page.mouse.click(at.x + at.width - 8, at.y + at.height / 2); // the words, not only the name
         await card.locator('.mb-output-preview').getByText('پاراگراف پایانی دوم.').waitFor();
         await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
-        await page.getByRole('menuitem', { name: 'متن قبلی' }).click();
+        // §۱۱۷: what it said before is kept; bringing it back keeps the text of today, and «واگرد» is one more save
+        await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const dlg = page.getByRole('dialog');
         await dlg.getByText('پاراگراف پایانی اول.').waitFor();
         await dlg.getByRole('button', { name: 'برگرداندن' }).click();
         await card.locator('.mb-output-preview').getByText('پاراگراف پایانی اول.').waitFor();
+        await dlg.waitFor({ state: 'detached' });
+        await page.getByRole('button', { name: 'واگرد' }).click();
+        await card.locator('.mb-output-preview').getByText('پاراگراف پایانی دوم.').waitFor();
         await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
-        await page.getByRole('menuitem', { name: 'متن قبلی' }).click();
-        await page.getByRole('dialog').getByText('پاراگراف پایانی دوم.').waitFor(); // the two swapped: nothing was lost
+        await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
+        await page.getByRole('dialog').getByText('پاراگراف پایانی اول.').waitFor();
       });
     } finally { await ctx.close(); }
   }

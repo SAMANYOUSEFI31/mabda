@@ -73,7 +73,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.deleteDeliverable(wid, d.id));
     if (!r) return;
     patch((x) => ({ ...x, deliverables: r.deliverables, stale: r.stale }));
-    toast.show({ intent: 'success', message: `«${d.title}» حذف شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.saveDeliverable(wid, d)).then((u) => { if (u) patch((x) => ({ ...x, deliverables: [u.deliverable, ...x.deliverables.filter((y) => y.id !== d.id)], stale: u.stale })); }); } } });
+    toast.show({ intent: 'success', message: `«${d.title}» حذف شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.saveDeliverable(wid, { ...d, versions: r.versions })).then((u) => { if (u) patch((x) => ({ ...x, deliverables: [u.deliverable, ...x.deliverables.filter((y) => y.id !== d.id)], stale: u.stale })); }); } } });
   };
   const handleDeleteDemo = async () => {
     const demo = workspaces.find((w) => w.isDemo);

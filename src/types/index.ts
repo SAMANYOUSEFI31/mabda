@@ -300,6 +300,8 @@ export interface Note {
   /** what she wrote it as (decisions §۱۰۶): true = written as thoughts, the row only keeps their lines; false = a note of hers;
    *  absent = from before it was recorded, so its text decides (core/noteRecord.ts) */
   asThought?: boolean;
+  /** how many «نسخه‌های قبلی» it has (§۱۱۷); counted by the server on every read, absent = none */
+  earlierTexts?: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -441,7 +443,18 @@ export type ExecutionMode = 'fast' | 'auto' | 'critique' | 'sensitive';
 export interface AnsweredChange { ids: string[]; state: string }
 
 /** a text an output had before, with its own basis and source */
-export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId'>;
+export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId' | 'stillRight'>;
+
+/** what can have «نسخه‌های قبلی»: a thought and an item of «مبنا» keep their own history */
+export type TextOwner = 'note' | 'output';
+/** one earlier text of a note or an output (decisions §۱۱۷); `at` = when it was written */
+export interface TextVersion {
+  id: string;
+  at: string;
+  content: string;
+  /** of an output: what that text rested on and came from */
+  output?: Omit<EarlierOutputText, 'content'>;
+}
 
 export interface GeneratedDeliverable {
   id: string;
@@ -479,11 +492,13 @@ export interface GeneratedDeliverable {
   createdAt: string;
   /** set by the server on every save: the version a later save must have seen (409 otherwise) */
   updatedAt?: string;
-  /** the text this one took the place of («درخواست دوباره» puts the new answer on the same output), with what THAT text rested on, so
-   *  bringing it back is whole. Set only by the server, one step back; bringing it back swaps the two (decisions §۱۰۴) */
+  /** the one earlier text an output kept before §۱۱۷, with what THAT text rested on. No longer written: it is read as this output's
+   *  first version (server/db/repo/textVersions.ts), and stays where it is */
   previous?: EarlierOutputText;
-  /** «هنوز درست است» on an output: the changes she saw and judged its text right after (decisions §۱۰۹). About this text only: a new or
-   *  an earlier text starts with none */
+  /** how many «نسخه‌های قبلی» it has (§۱۱۷); counted by the server on every read, never stored */
+  earlierTexts?: number;
+  /** «هنوز درست است» on an output: the changes she saw and judged its text right after (decisions §۱۰۹). About this text only: a new text
+   *  starts with none, an earlier one brought back has the answers that were given about it (§۱۱۷) */
   stillRight?: AnsweredChange[];
   /** `content` is Markdown; blocks keep the per-block structure for Context/asset actions */
   blocks?: ContentBlock[];

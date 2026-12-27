@@ -60,7 +60,7 @@ test('Thought backfill preserves notes, stable legacy identity, classification a
   insertObject.run('converted-normalized', U, 'w1', 'Fact', 'Proposed', 'User Input', 'بسته', 'بسته‌ی ویژه', 'business', 't', 't',
     source('normalized', 'legacy-key', 'بسته‌ی ویژه'));
 
-  assert.deepEqual(migrate(db), [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]);
+  assert.deepEqual(migrate(db), [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]);
   const repo = new Repo(db);
   const s = { userId: U, workspaceId: 'w1' };
   const thoughts = repo.listThoughts(s, { includeResolved: true });
@@ -84,7 +84,7 @@ test('MCP token shutdown revokes active tokens once and preserves historical tok
     .run('legacy-active', U, 'w1', 'old client', 'hash-active', '1234', 'created', null);
   db.prepare('INSERT INTO mcp_tokens (id,user_id,workspace_id,label,token_hash,last4,created_at,revoked_at) VALUES (?,?,?,?,?,?,?,?)')
     .run('legacy-revoked', U, 'w1', 'revoked client', 'hash-revoked', '5678', 'created', 'already-revoked');
-  assert.deepEqual(migrate(db), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41]);
+  assert.deepEqual(migrate(db), [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]);
   const rows = db.prepare('SELECT id,label,token_hash,last4,created_at,revoked_at FROM mcp_tokens ORDER BY id').all();
   assert.deepEqual(rows.map((r: any) => [r.id, r.label, r.token_hash, r.last4, r.created_at]), [
     ['legacy-active', 'old client', 'hash-active', '1234', 'created'],
@@ -1050,6 +1050,8 @@ test('the text one person keeps is capped across ALL their workspaces, not per w
     assert.ok(repo.storedText('p1') >= 400);
     assert.throws(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)), /حذف کن/, 'another workspace does not reset the cap');
     repo.updateNote(a, note.id, 'کوتاه'); // shrinking is always allowed
+    assert.throws(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)), /نسخه‌های قبلی/, 'the longer text is kept as a version, and counts (§۱۱۷)');
+    repo.clearTextVersions(a, 'note', note.id);
     assert.doesNotThrow(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)));
     // another person is not affected
     repo.saveWorkspace('p2', { id: 'wc', name: 'wc', slug: 'wc', description: '', todayChatCount: 0, createdAt: '2026-01-01T00:00:00Z' } as never);

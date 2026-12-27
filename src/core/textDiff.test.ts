@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { timed } from './timing.testkit';
-import { diffWords, isSame, mergeable, sidesOf, titleSimilarity, tokenize } from './textDiff';
+import { diffWords, isSame, mergeable, sidesOf, tellApart, titleSimilarity, tokenize } from './textDiff';
 
 const join = (segs: ReturnType<typeof diffWords>, kind: string) => segs.filter((s) => s.kind === kind).map((s) => s.text);
 
@@ -106,4 +106,12 @@ test('mergeable: a small edit reads as one tracked change, a rewrite or no chang
   assert.equal(mergeable(diffWords('معادل سه ماه هزینهٔ ثابت را نقد نگه می‌دارم', 'معادل شش ماه هزینهٔ ثابت را نقد نگه می‌دارم')), true);
   assert.equal(mergeable(diffWords('سفر نوروز به اصفهان می‌رویم', 'امسال تعطیلات را در خانه می‌مانیم و کار می‌کنیم')), false);
   assert.equal(mergeable(diffWords('یک متن', 'یک متن')), false);
+});
+
+test('tellApart: an earlier text is named by its own words where it differs, or by what it lacks (§۱۱۷)', () => {
+  assert.deepEqual(tellApart('جلسهٔ شنبه\nارسال رایگان را فعلاً نگه می‌داریم.', 'جلسهٔ شنبه\nارسال رایگان از ۸۰۰ هزار تومان.'), { words: 'ارسال رایگان را فعلاً نگه می‌داریم.', missing: false });
+  assert.deepEqual(tellApart('جلسهٔ شنبه', 'جلسهٔ شنبه\nقیمت ثابت ماند.'), { words: 'قیمت ثابت ماند.', missing: true });
+  assert.deepEqual(tellApart('سه روز', 'دو روز'), { words: 'سه روز', missing: false });
+  assert.equal(tellApart('یک، دو', 'یک دو'), null);
+  const long = tellApart(`الف ${'کلمه '.repeat(40)}`, 'ب')!; assert.ok(long.words.length <= 61 && long.words.endsWith('…'));
 });

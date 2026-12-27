@@ -118,7 +118,8 @@ export const workspacesMethods = {
       + sum('SELECT SUM(LENGTH(text)) AS n FROM thoughts WHERE user_id = ?')
       + sum('SELECT SUM(LENGTH(text)) AS n FROM file_chunks WHERE user_id = ?')
       + sum('SELECT SUM(LENGTH(raw_text)) AS n FROM files WHERE user_id = ?')
-      + sum('SELECT SUM(LENGTH(data)) AS n FROM deliverables WHERE user_id = ?');
+      + sum('SELECT SUM(LENGTH(data)) AS n FROM deliverables WHERE user_id = ?')
+      + sum('SELECT SUM(LENGTH(content)) AS n FROM text_versions WHERE user_id = ?');
   },
 
   /** refuse a write that would take this person past the shared-disk cap (removing text is always allowed) */

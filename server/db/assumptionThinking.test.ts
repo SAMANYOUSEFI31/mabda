@@ -301,6 +301,7 @@ test('migration 34 on SQLite: every assumption of «حقیقت» becomes a thoug
   const db = SqliteDatabase.open(':memory:');
   seed33(db);
   assert.deepEqual(migrate(db, 34), [34]);
+  migrate(db); // read by today's code, as an upgraded install is
   checkMoved(db);
 });
 
@@ -309,6 +310,7 @@ test('migration 34 on Postgres: the same move, the same result', pgOnly, () => {
   try {
     seed33(db);
     assert.deepEqual(migrate(db, 34), [34]);
+    migrate(db);
     checkMoved(db);
   } finally { db.close(); }
 });
