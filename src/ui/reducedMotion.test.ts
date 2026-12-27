@@ -38,6 +38,9 @@ test('every keyframe that moves takes its amount from a motion token (so «کا�
       if (!moves || TOKEN.test(body)) continue;
       // structural: a sheet travels its own height (100%); the reduced-motion block swaps it for a fade
       if (/translate:\s*0\s+100%/.test(body)) continue;
+      // structural: column names carried by the page's own scroll, so on the screen they stand still, like a sticky head (§۱۲۵). Only while
+      // every use of it runs on a view timeline, never on a clock
+      if (name === 'mb-table-head' && [...text.matchAll(/[^{}]*\{[^{}]*animation:mb-table-head[^{}]*\}/g)].every((r) => /animation-timeline:--mb-table/.test(r[0]))) continue;
       bad.push(`${f}: @keyframes ${name}`);
     }
   }

@@ -25,7 +25,7 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
 
 export function useSearchAndFocus(p: AppCoreScope) {
-  const { activeTab, data, linkedSpace, myNotes, nodes, openNotes, openThinkingSpace, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
+  const { activeTab, data, linkedNotes, linkedSpace, myNotes, nodes, openNotes, openThinkingSpace, setSpaceNode, setSpaceOwn, setThinkingView, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -109,7 +109,9 @@ export function useSearchAndFocus(p: AppCoreScope) {
   // «فکر» opened by a link on one section: that scope ends with the visit (§۹۸) and gives way to where she is (the focused section,
   // or all). A section she picked in the filter herself is not the linked one any more, so it stays
   useEffect(() => {
-    if (activeTab === 'thinking' || !linkedSpace.current) return;
+    if (activeTab === 'thinking') return;
+    if (linkedNotes.current) { linkedNotes.current = false; setThinkingView((v) => (v === 'notes' ? 'list' : v)); }
+    if (!linkedSpace.current) return;
     const linked = linkedSpace.current;
     linkedSpace.current = undefined;
     setSpaceNode((cur) => (cur === linked ? focusNodeId ?? undefined : cur));
@@ -144,8 +146,8 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
-    // a closed thought is in its own filter (§۱۰۶), so she lands on it there
-    openThinkingSpace(undefined, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved' ? ['closed'] : undefined); revealWhenThere(`thought-${id}`);
+    // a closed thought is under «فکرهای بسته» (§۱۰۶, §۱۲۵): that part opens with it
+    openThinkingSpace(undefined, undefined, false, (data?.thoughts ?? []).find((x) => x.id === id)?.status === 'resolved'); revealWhenThere(`thought-${id}`);
     // one row among many, often near the end of the page where it can't reach the top: it is marked for a moment, so it is found at once
     let tries = 0;
     const t = setInterval(() => { const el = document.getElementById(`thought-${id}`); if (el || ++tries > 20) clearInterval(t); if (el) { el.setAttribute('data-arrived', ''); setTimeout(() => el.removeAttribute('data-arrived'), 3000); } }, 60);
@@ -153,7 +155,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
   const openNoteRow = (noteId: string, nodeId: string) => {
     const t = (data?.thoughts ?? []).find((x) => x.sourceNoteId === noteId && !x.sourceState);
-    if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId); return; }
+    if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId, noteId); revealWhenThere(`note-${noteId}`); return; }
     openThought(t.id);
   };
   return { allChangesOpen, setAllChangesOpen, openNoteRow, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
