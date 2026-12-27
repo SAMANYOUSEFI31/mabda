@@ -14,6 +14,9 @@ import { askedReviews, flipFlops, needsReview, planDecisions, waitingDecisions }
 import { conflictPartners, reviewsOutsideConflict } from '../../core/displayState';
 import { askedOutputs } from '../../core/impactEngine';
 import { orderWaitingByStructure } from '../../core/decisionOrder';
+import { openDecisionNodes } from '../../core/openDecisions';
+import { thoughtItem } from '../../core/thinkingMarkers';
+import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { pathTo } from '../../core/nodeFocus';
 import { subtreeIds } from '../../core/nodeTree';
 import type { AppCoreScope } from './useAppCore';
@@ -120,10 +123,12 @@ export function useSearchAndFocus(p: AppCoreScope) {
   // the order of waiting decisions, said where they are decided (Home's «پیشنهادها», decisions §۱۰۹): dependencies first (decisionGraph), then — only among equals — the upper section's item before its sub-sections'
   const waiting = useMemo(() => {
     const objs = data?.objects ?? [];
-    const plan = planDecisions(objs, data?.relationships ?? []);
-    const o = orderWaitingByStructure(waitingDecisions(plan), objs, nodes);
-    return o.waiting;
-  }, [data?.objects, data?.relationships, nodes]);
+    const rels = data?.relationships ?? [];
+    // one graph with the open decisions of «فکر» (§۱۱۴): what waits for one of them says so, wherever it is decided
+    const thoughts = (data?.thoughts ?? []).map(thoughtItem).filter((t): t is NoteThinkingItem => !!t);
+    const all = [...objs, ...openDecisionNodes(objs, thoughts, rels)];
+    return orderWaitingByStructure(waitingDecisions(planDecisions(all, rels)), all, nodes).waiting;
+  }, [data?.objects, data?.relationships, data?.thoughts, nodes]);
   // «دیدم» for the calm inheritance news is remembered on this device only
   const [inheritSeen, setInheritSeen] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem('mabda.inherit.seen') ?? '[]') as string[]; } catch { return []; } });
   const saveSeen = (next: string[]) => { try { localStorage.setItem('mabda.inherit.seen', JSON.stringify(next)); } catch { /* optional */ } return next; };
@@ -134,9 +139,9 @@ export function useSearchAndFocus(p: AppCoreScope) {
   };
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
-  const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string } | null>(null);
+  const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string; returned?: boolean; ofChanges?: boolean } | null>(null);
   /** «همهٔ تغییرها», the list Home's «آخرین تغییرها» begins */
-  const [allChangesOpen, setAllChangesOpen] = useState(false);
+  const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
     // a closed thought is in its own filter (§۱۰۶), so she lands on it there

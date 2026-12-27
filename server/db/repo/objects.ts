@@ -176,6 +176,8 @@ export const objectsMethods = {
     this.db.transaction(() => {
       this.insertObject(s, o);
       this.recordChange(s, { objectId: o.id, fromVersion: 0, toVersion: 1, kind: o.provenance === 'Imported' ? 'imported' : 'created', meta, after: { type: o.type, title: o.title, nodeId: o.nodeId, status: o.status }, source: o.source });
+      // what waited for the open thought waits for the item it became, and what it rested on goes with it (§۱۱۴); before it closes
+      if (promotedThought) this.carryDependencies(s, promotedThought.id, o.id);
       if (promotedThought && !opts.reviewedAssumption) this.resolveThought(s, promotedThought.id, { objectId: o.id, byHand: opts.byHand });
     })();
     return o;

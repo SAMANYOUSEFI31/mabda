@@ -68,7 +68,7 @@ try {
     const flyer = await add('برگهٔ بیرون‌بر', 'برگه‌ای کنار در با همان متن منو.', 'Confirmed', 'Decision');
     await deps(flyer, [menu]); await wait(1100);
     await call('PATCH', `/workspaces/${wid}/objects/${cup.id}`, { content: 'هر فنجان ۱۱۰ هزار تومان، از اول دی.', expectedUpdatedAt: cup.updatedAt });
-    // §82: a draft of THIS truth («تغییرها») beside a truth whose dependency changed («قدیمی‌ها»), and a stored mark with no dependency
+    // §82: a draft of THIS truth («پیش‌نویس‌ها») beside a truth whose dependency changed («قدیمی‌ها»), and a stored mark with no dependency
     const hours2 = await add('ساعت کار', 'هر روز ۷ صبح تا ۱۰ شب.', 'Confirmed', 'Fact');
     await call('PATCH', `/workspaces/${wid}/objects/${hours2.id}`, { content: 'هر روز ۷ صبح تا ۱۱ شب.', asDraft: true, expectedUpdatedAt: hours2.updatedAt });
     const marked = await add('منوی صبحانه', 'فقط آخر هفته‌ها.', 'Confirmed', 'Fact');

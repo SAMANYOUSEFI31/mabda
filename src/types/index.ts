@@ -98,6 +98,8 @@ export interface ThoughtHistoryEntry {
     | 'set_aside' | 'reopened'
     /** its words became a note (decisions §۱۱۰) */
     | 'kept_as_note'
+    /** what an open decision rests on was changed (§۱۱۴) */
+    | 'rests_on'
     /** what happened to it while it was kept as a fact-with-a-flag in «حقیقت» (before §۵۸), carried over word for word */
     | 'truth_history';
   at: string;

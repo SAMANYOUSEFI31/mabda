@@ -10,7 +10,7 @@ export type NuqtaState = 'thought' | 'proposed' | 'truth' | 'revised' | 'stale' 
 export type NuqtaSize = 'sm' | 'md' | 'lg' | 'xl';
 
 export const NUQTA_LABEL: Record<NuqtaState, string> = {
-  thought: 'فکر', proposed: 'پیشنهاد', truth: 'تأییدشده', revised: 'تغییر تأییدنشده', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته', gap: 'جای خالی', brand: 'مبدأ',
+  thought: 'فکر', proposed: 'پیشنهاد', truth: 'تأییدشده', revised: 'پیش‌نویس منتظر تأیید', stale: 'قدیمی', conflict: 'تناقض', past: 'گذشته', gap: 'جای خالی', brand: 'مبدأ',
 };
 
 const COLOR: Record<NuqtaState, string> = {

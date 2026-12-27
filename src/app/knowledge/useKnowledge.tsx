@@ -64,7 +64,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
 
   // her own act on one thought or note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
   const sayWentToTruth = (made: ContextObject) => {
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: made.source?.thoughtId ? 'برگشت؛ دوباره فکر است.' : 'برگشت.' }); } }); } } });
   };
 
   const handleSaveContextObject = async (draft: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }): Promise<ContextObject | undefined> => {
@@ -91,13 +91,13 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     if (thoughtId) {
       const gone = await attempt(() => dataApi.convertThinkingItem(wid, thoughtId, draft.type, draft));
       if (!gone) return undefined;
-      patch((d) => ({ ...d, objects: gone.objects, thoughts: gone.thoughts }));
+      patch((d) => ({ ...d, objects: gone.objects, relationships: gone.relationships, thoughts: gone.thoughts }));
       sayWentToTruth(gone.object);
       return gone.object;
     }
     const r = await attempt(() => dataApi.createObject(wid, { type: draft.type, status: draft.status, provenance: draft.provenance, title: draft.title, content: draft.content, nodeId: draft.nodeId, source: draft.source, slotKey: draft.slotKey, reach: draft.reach, validUntil: draft.validUntil, ...(draft.observedOn ? { observedOn: draft.observedOn } : {}), record: draft.record, facets: draft.facets, examples: draft.examples }));
     if (!r) return undefined;
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects], ...(draft.source?.thoughtId ? { thoughts: r.thoughts } : {}) }));
+    patch((d) => ({ ...d, objects: [r.object, ...d.objects], ...(draft.source?.thoughtId ? { relationships: r.relationships, thoughts: r.thoughts } : {}) }));
     track('action.record');
     // from her note, by the same «به مبنا»: the same words and the same «واگرد» as every other way there; the note itself stays
     if (r.object.status === 'Confirmed' && draft.source?.kind === 'note') { sayWentToTruth(r.object); return r.object; }

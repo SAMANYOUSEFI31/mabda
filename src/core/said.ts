@@ -12,7 +12,11 @@ export type Said = SaidPart[];
 
 /** in a sentence: «الف»، «ب» و «ج» (`last`: «یا» for a choice) */
 export function joinNames(names: string[], last: 'و' | 'یا' = 'و'): string {
-  const q = names.map((n) => `«${n}»`);
+  return joinMarked(names.map((n) => `«${n}»`), last);
+}
+
+/** the same, for names whose edges are already marked because each says what it is: تصمیم باز «الف» و سؤال «ب» */
+export function joinMarked(q: string[], last: 'و' | 'یا' = 'و'): string {
   return q.length <= 1 ? q.join('') : `${q.slice(0, -1).join('، ')} ${last} ${q[q.length - 1]}`;
 }
 

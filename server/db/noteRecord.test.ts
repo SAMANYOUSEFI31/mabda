@@ -196,6 +196,11 @@ test('«نگه داشتن به‌عنوان یادداشت»: the words and the 
   repo.createNote(s, nodeId, '[فرض] مشتری می‌ماند');
   const a = repo.listThoughts(s).find((x) => x.kind === 'assumption')!; repo.setAssumptionWork(s, a.id, { working: true });
   assert.throws(() => repo.keepThoughtAsNote(s, a.id), /بازبینی/);
+  // nor does one another decision waits on (§۱۱۴): closing it as a note would leave that decision waiting on nothing
+  repo.createNote(s, nodeId, '[تصمیم باز] کجا؟'); repo.createNote(s, nodeId, '[تصمیم باز] چه روزی؟');
+  const open = (x: string) => repo.listThoughts(s).find((y) => y.text === x)!.id;
+  repo.setDependencies(s, open('چه روزی؟'), [open('کجا؟')]);
+  for (const x of ['چه روزی؟', 'کجا؟']) assert.throws(() => repo.keepThoughtAsNote(s, open(x)), /وابستگی/);
   assert.equal(hers(f).length, 0);
 });
 

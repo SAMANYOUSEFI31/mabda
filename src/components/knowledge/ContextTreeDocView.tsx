@@ -126,7 +126,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     else if (obj.status === 'Proposed') notes.push(<MarginNote key="s" icon="CircleDashed">هنوز پیشنهاد است؛ تا تأییدش نکنی در خروجی‌ها به کار نمی‌رود.</MarginNote>);
     else if (obj.status === 'Superseded' || obj.status === 'Archived') notes.push(<MarginNote key="s" icon="Replace">{obj.status === 'Superseded' ? 'جایگزین شده؛ فقط برای سابقه می‌ماند.' : 'بایگانی شده؛ فقط برای سابقه می‌ماند.'}</MarginNote>);
     // a change she wrote and kept as a draft: said where the text is, not only inside the dialog (Nielsen 1: the state is visible)
-    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="revised" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن تغییر</button>}>تغییری نوشته‌ای که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
+    if (obj.draft) notes.push(<MarginNote key="d" lead={<Nuqta state="revised" size="sm" />} action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={() => props.onSelectObject(obj)}>دیدن پیش‌نویس</button>}>پیش‌نویسی داری که هنوز تأیید نشده؛ تا آن موقع همین متن به کار می‌رود.</MarginNote>);
     // every claim it disagrees with, not only the first found (three rents: «و ۱ مورد دیگر»); the way to settle it is the note's own
     // action, to where the pair waits («فکر › منتظر تو»), not an instruction with nowhere to do it
     const rivals = conflictWith.get(obj.id);

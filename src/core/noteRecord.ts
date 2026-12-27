@@ -70,10 +70,10 @@ export function ownNotes<N extends Pick<Note, 'id' | 'content' | 'asThought'>>(n
 
 /**
  * Does this thought hold nothing but its words? Only then can it become a note with nothing lost (decisions §۱۱۰). A kind alone is
- * not a loss: it is often read from a «؟», and it stays on the closed thought. The options of a decision, «رویش کار می‌کنم» with its
+ * not a loss: it is often read from a «؟», and it stays on the closed thought. The options of a decision, what it waits on or holds up (§۱۱۴), «رویش کار می‌کنم» with its
  * review day, and labels have no place on a note.
  */
-export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets'>, options: number): boolean => options === 0 && !t.workingSince && !t.reviewBy && !t.facets?.length;
+export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets'>, options: number, rests: boolean): boolean => options === 0 && !rests && !t.workingSince && !t.reviewBy && !t.facets?.length;
 
 /**
  * Can this whole note become one thought (decisions §۱۱۰)? Not when a line of it already is one: then her answer about the text was

@@ -89,47 +89,113 @@ export function orderWaitingByStructure(w: WaitingDecisions, objects: ContextObj
   return { waiting: { stages }, below };
 }
 
-export interface ProposalSteps {
-  /** the ids in the order they can be decided; within a step the order given, a concurrent unit's members side by side */
+/** where an item stands among those it is tied to */
+export interface RunPlace {
+  /** the run it belongs to: the id of the run's first listed item */
+  run: string;
+  /** counted inside its run; what waits for anything still open, listed or not, never shares a step with what can be decided now */
+  step: number;
+  /** what the whole step comes after: nothing, the step before it, something that is not in this list, or some of it each */
+  after: 'nothing' | 'before' | 'elsewhere' | 'either';
+  /** it is the first of its run / of its step: the head is said before it */
+  startsRun: boolean;
+  startsStep: boolean;
+  /** how many items the run has */
+  size: number;
+}
+export interface DecisionRuns {
+  /** every id: a run stands whole where its first item stood; inside it by step, a concurrent unit's members side by side */
   order: string[];
-  /** the head said before this id (the first of its step); none for what no other suggestion here is tied to: it has no order to say */
-  heads: Record<string, string>;
+  /** none for what no other listed item is tied to: it has no order to say */
+  place: Record<string, RunPlace>;
   /** the first listed member of a concurrent unit → how many of its members are listed: one decision with several parts */
   together: Record<string, number>;
-  /** what each still waits for, whatever kind of open item that is */
+  /** what each still waits for, listed here or not */
   waitsFor: Record<string, string[]>;
+  /** the other members of its concurrent unit that are not in this list (an open decision of «فکر», a truth of the ring) */
+  withOthers: Record<string, string[]>;
 }
 /**
- * The order of the suggestions that wait, where they are decided (decisions §۱۰۹). It comes only from the relations she (or an accepted
- * request) drew, «تکیه دارد بر», read by planDecisions: one after
- * another, together, or no order at all. All three stand in ONE list: what has no order comes first and carries no step. Never guessed.
+ * The order of what waits to be decided, where it is decided (decisions §۱۰۹, §۱۱۴): Home's suggestions and the open decisions of «فکر»
+ * read it here, from one relation («تکیه دارد بر», through planDecisions). It is never guessed.
+ *
+ * Several orders can stand side by side, so a step is counted only inside its own run, the items tied to each other through relations
+ * between what is LISTED. One numbering over all of them said «after 1» about things that have nothing to do with each other, and laid
+ * the runs through one another. What waits for something that is not in the list (an open decision of «فکر») says it by name; in a run
+ * it stands one step later too, for «first» about an item that waits is not true.
  */
-export function proposalSteps(ids: string[], plan: WaitingDecisions, fa: (n: number) => string): ProposalSteps {
+export function decisionRuns(ids: string[], waiting: WaitingDecisions): DecisionRuns {
   const unit = new Map<string, string>();
+  const members = new Map<string, string[]>();
   const waitsFor: Record<string, string[]> = {};
-  const joined = new Set<string>();
-  plan.stages.flat().forEach((u) => u.ids.forEach((id) => {
-    unit.set(id, u.ids[0]); if (u.concurrent) joined.add(id);
+  for (const u of waiting.stages.flat()) for (const id of u.ids) {
+    unit.set(id, u.ids[0]);
+    if (u.concurrent) members.set(u.ids[0], u.ids);
     if (u.blockedBy.length) waitsFor[id] = u.blockedBy;
-  }));
+  }
   const unitOfId = (id: string) => unit.get(id) ?? id;
-  const place = new Map<string, number>();
-  ids.forEach((id, i) => { const k = unitOfId(id); if (!place.has(k)) place.set(k, i); });
-  // a step is a claim («after this one»), so it is counted only from the relations between what is LISTED here. What waits for something
-  // else says it on its card («منتظر …»), and what no listed one is tied to has no step at all: a number on it would invent an order
+  const at = new Map<string, number>(); // unit → where its first listed member stands
+  ids.forEach((id, i) => { const k = unitOfId(id); if (!at.has(k)) at.set(k, i); });
   const needs = new Map<string, Set<string>>();
-  for (const id of ids) for (const d of waitsFor[id] ?? []) if (place.has(unitOfId(d))) needs.set(unitOfId(id), (needs.get(unitOfId(id)) ?? new Set()).add(unitOfId(d)));
-  const inOrder = new Set([...needs].flatMap(([k, on]) => [k, ...on]));
-  const stepOf = (k: string): number => Math.max(-1, ...[...(needs.get(k) ?? [])].map(stepOf)) + 1; // units, so no ring is left here
-  // first what can be decided freely, then what waits for something that is not in this list, then the steps
-  const at = (id: string) => { const k = unitOfId(id); return inOrder.has(k) ? stepOf(k) : waitsFor[id] ? -1 : -2; };
-  const order = [...ids].sort((a, b) => at(a) - at(b) || place.get(unitOfId(a))! - place.get(unitOfId(b))! || ids.indexOf(a) - ids.indexOf(b));
-  const heads: Record<string, string> = {};
-  for (const id of order) { const s = at(id); if (s >= 0 && !order.some((x) => heads[x] && at(x) === s)) heads[id] = s === 0 ? `این‌ها ترتیب دارند: ${fa(1)}. اول` : `${fa(s + 1)}. بعد از ${fa(s)}`; }
+  for (const id of ids) for (const d of waitsFor[id] ?? []) {
+    const k = unitOfId(id), on = unitOfId(d);
+    if (at.has(on) && on !== k) needs.set(k, (needs.get(k) ?? new Set()).add(on));
+  }
+  // what waits only for something that is not listed stands a step later too, as if that thing stood in step 1
+  const elsewhere = new Set(ids.filter((id) => (waitsFor[id] ?? []).some((d) => !at.has(unitOfId(d)))).map(unitOfId));
+  // units, so no ring remains and the recursion ends
+  const steps = new Map<string, number>();
+  const stepOf = (k: string): number => {
+    if (!steps.has(k)) steps.set(k, 1 + Math.max(elsewhere.has(k) ? 1 : 0, ...[...(needs.get(k) ?? [])].map(stepOf)));
+    return steps.get(k)!;
+  };
+  // the runs: units joined by any relation between them, named by the one that stands first
+  const root = new Map([...at.keys()].map((k) => [k, k]));
+  const rootOf = (k: string): string => { while (root.get(k) !== k) k = root.get(k)!; return k; };
+  for (const [k, on] of needs) for (const d of on) {
+    const a = rootOf(k), b = rootOf(d);
+    if (a !== b) root.set(at.get(a)! < at.get(b)! ? b : a, at.get(a)! < at.get(b)! ? a : b);
+  }
+  const tied = new Set([...needs].flatMap(([k, on]) => [k, ...on]));
+  // a run in which everything waits still counts from 1, and stands with what waits
+  const base = new Map<string, number>();
+  for (const k of tied) base.set(rootOf(k), Math.min(base.get(rootOf(k)) ?? Infinity, stepOf(k)));
+  const key = (id: string) => {
+    const k = unitOfId(id);
+    // what waits only for something elsewhere comes after what can be decided now
+    return tied.has(k) ? [base.get(rootOf(k))! > 1 ? 1 : 0, at.get(rootOf(k))!, stepOf(k), at.get(k)!] : [waitsFor[id] ? 1 : 0, at.get(k)!, 0, 0];
+  };
+  const index = new Map(ids.map((id, i) => [id, i]));
+  const order = [...ids].sort((a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || x[3] - y[3] || index.get(a)! - index.get(b)!; });
+
+  const place: Record<string, RunPlace> = {};
+  const first = new Map<string, string>();
+  const size = new Map<string, number>();
+  for (const id of order) if (tied.has(unitOfId(id))) { const r = rootOf(unitOfId(id)); if (!first.has(r)) first.set(r, id); size.set(r, (size.get(r) ?? 0) + 1); }
+  const saidSteps = new Set<string>();
+  // does the unit rest on a listed one of the step before it? If not, only something elsewhere put it in its step
+  const follows = (k: string) => [...(needs.get(k) ?? [])].some((d) => stepOf(d) === stepOf(k) - 1);
+  const afterOf = (r: string, step: number): RunPlace['after'] => {
+    if (step === 1) return 'nothing';
+    const said = [...tied].filter((k) => rootOf(k) === r && stepOf(k) === step).map(follows);
+    return said.every(Boolean) ? 'before' : said.some(Boolean) ? 'either' : 'elsewhere';
+  };
+  for (const id of order) {
+    const k = unitOfId(id);
+    if (!tied.has(k)) continue;
+    const r = rootOf(k), step = stepOf(k), stepKey = `${r} ${step}`;
+    place[id] = { run: first.get(r)!, step: step - base.get(r)! + 1, after: afterOf(r, step), startsRun: first.get(r) === id, startsStep: !saidSteps.has(stepKey), size: size.get(r)! };
+    saidSteps.add(stepKey);
+  }
   const together: Record<string, number> = {};
-  for (const id of order) if (joined.has(id)) {
+  const withOthers: Record<string, string[]> = {};
+  for (const id of order) {
+    const all = members.get(unitOfId(id));
+    if (!all) continue;
     const mates = order.filter((x) => unitOfId(x) === unitOfId(id));
     if (mates.length > 1 && mates[0] === id) together[id] = mates.length;
+    const others = all.filter((x) => x !== id && !index.has(x));
+    if (others.length) withOthers[id] = others;
   }
-  return { order, heads, together, waitsFor };
+  return { order, place, together, waitsFor, withOthers };
 }
