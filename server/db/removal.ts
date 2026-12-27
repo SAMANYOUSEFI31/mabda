@@ -128,7 +128,9 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
-  const needles = needlesOf(o);
+  // «واگرد» of something just made erases that thing and the pointers to it. The same words elsewhere were there before it and are not its
+  // own: with no words to look for, no other text is touched
+  const needles = opts.undo ? [] : needlesOf(o);
   const out = { notes: 0, thoughts: 0, sessions: 0, deliverables: 0 };
   repo.db.transaction(() => {
     const w = s.workspaceId, u = s.userId;
