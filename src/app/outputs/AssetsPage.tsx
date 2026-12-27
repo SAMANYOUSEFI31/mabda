@@ -11,12 +11,14 @@
  */
 
 import { useMemo, useState } from 'react';
-import { placeOf } from '../../core/nodeTree';
+import { defaultNodeId, placeOf } from '../../core/nodeTree';
 import { basisRefs } from '../../core/outputBasis';
 import { PendingAnswer } from '../../components/shared/PendingAnswer';
 import { ReadyRequestList } from '../../components/outputs/ReadyRequests';
 import { readyLine, readyRequestsFor } from '../../core/readyRequests';
 import { OutputPlaceDialog } from '../../components/outputs/OutputPlaceDialog';
+import { OutputToBasisDialog } from '../../components/outputs/OutputToBasisDialog';
+import { draftOfParts, madeFromParts, partsOf } from '../../core/outputParts';
 import { chosenPlace, outputPlace } from '../../core/outputPlace';
 import { labelsOf } from '../../core/labels';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
@@ -44,6 +46,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
   const [placing, setPlacing] = useState<GeneratedDeliverable | null>(null);
+  const [taking, setTaking] = useState<GeneratedDeliverable | null>(null);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, deliverables), [data.objects, data.thoughts, deliverables]);
   // new links are today's versions, the ones already there keep theirs (core/outputBasis): from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
   const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
@@ -51,6 +54,19 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
     const ok = await persistDeliverable({ ...d, usedContext: used });
     if (ok) toast.show({ intent: 'success', message: used.length ? `به ${formatNumber(used.length)} مورد وصل شد.` : 'به موردی وصل نیست.' });
     return ok;
+  };
+  /** the form of «مبنا» with the picked pieces; it opens on the section the output belongs to, when it is exactly one */
+  const toForm = (d: GeneratedDeliverable, picked: ReadonlySet<number>) => {
+    const place = outputPlace(d, withThoughts, nodes);
+    const nodeId = place.kind === 'sections' && place.nodeIds.length === 1 ? place.nodeIds[0] : defaultNodeId(nodes);
+    setTaking(null);
+    openContext(draftOfParts(d, partsOf(d.content), picked, nodeId), nodeId);
+  };
+  // a text of one piece has nothing to pick: straight to the form, or to the item it already became
+  const toBasis = (d: GeneratedDeliverable) => {
+    const parts = partsOf(d.content);
+    const there = parts.length === 1 ? madeFromParts(d.id, workspaceContexts).get(parts[0].key) : undefined;
+    if (there) openContext(there); else if (parts.length === 1) toForm(d, new Set([0])); else setTaking(d);
   };
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
@@ -132,6 +148,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         onRename={(d, title) => persistDeliverable({ ...d, title })}
         onRestoreText={async (d) => { const ok = await persistDeliverable(restoreEarlierText(d)); if (ok) toast.show({ intent: 'success', message: 'متن قبلی برگشت.' }); return ok; }}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
+        onToBasis={toBasis}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}
         emptyDescription="یکی را انتخاب کن تا متنش برای هوش مصنوعی خودت آماده شود؛ از آن خواسته می‌شود هرچه کم است، اول از تو بپرسد."
@@ -142,6 +159,8 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
           setActiveTab('workstreams');
         }}
       /></PageSuspense>
+      {taking && <OutputToBasisDialog key={taking.id} output={taking} objects={workspaceContexts} onClose={() => setTaking(null)} onNext={(picked) => toForm(taking, picked)}
+        onOpenObject={(o) => { const d = taking; setTaking(null); openContext(o, undefined, () => setTaking(d)); }} />}
       <OutputBasisDialog output={linking} objects={workspaceContexts} nodes={nodes} onClose={() => setLinking(null)} onSave={linkBasis} />
       {placing && <OutputPlaceDialog key={placing.id} title={placing.title} place={outputPlace(placing, withThoughts, nodes)} nodes={nodes} knownLabels={knownLabels} onClose={() => setPlacing(null)}
         onSave={(choice) => persistDeliverable({ ...placing, ...chosenPlace(placing, choice, withThoughts, nodes) })} />}

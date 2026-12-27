@@ -25,6 +25,8 @@ import { MentionTextarea } from '../shared/MentionTextarea';
 import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
+import { basisToOffer } from '../../core/outputParts';
+import { BasisOffer } from './BasisOffer';
 import { TYPE_CHIP_FA, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
 import type { ExactDuplicate } from '../../core/quickCapture';
@@ -78,7 +80,7 @@ interface ContextDetailModalProps {
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
   /** a member of a concurrent unit: the surface where the whole unit is read and settled together */
   onOpenTogether?: (id: string) => void;
-  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }) => Promise<ContextObject | undefined>;
+  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[] }) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
@@ -331,6 +333,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
   const [effects, setEffects] = useState<string[]>(currentEffects);
   const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
+  /** taken out of an output: what THAT was made from, offered as what this rests on (core/outputParts.ts, §۱۱۶) */
+  const offered = !isEditing ? basisToOffer(object?.source, deliverables, candidates) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
   // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
   const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
@@ -463,7 +467,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
     setSaving(true); setSaveFailed(false);
     void saveThenClose(
-      () => onSave(updated, reason || asDraft || goesOn ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) } : undefined),
+      // the links this form writes right after are part of the same act, so its «واگرد» takes them back too (`linked`)
+      () => onSave(updated, reason || asDraft || goesOn || (!isEditing && deps.length + effects.length) ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}), ...(!isEditing ? { linked: [...deps, ...effects] } : {}) } : undefined),
       goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
       async (saved) => {
         const id = saved.id;
@@ -754,6 +759,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             ))}
           </ul>
         )}
+
+        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} picked={deps} onChange={setDeps} />}
 
         {isEditing && object && reviewNeed && onAcceptReview && (
           <Alert

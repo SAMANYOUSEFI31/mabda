@@ -29,6 +29,9 @@ export interface ObjectSource {
   /** stable Thought identity when this object was promoted from a persisted Thought */
   thoughtId?: string;
   lineKey?: string;
+  /** kind 'asset': the output it was taken from, and which pieces of its text (hashes), so the output says «در مبنا» by them (core/outputParts.ts) */
+  outputId?: string;
+  partKeys?: string[];
   at: string;
 }
 

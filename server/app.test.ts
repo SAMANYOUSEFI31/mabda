@@ -245,6 +245,16 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { content: 'متن تازه' });
     assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${again.json.object.id}/undo-create`, {})).status, 400);
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { status: 'Archived' });
+    // taken out of an output with what it rests on, in one form: «واگرد» of that form takes both; a link it did not write stops it (§۱۱۶)
+    const plan = async () => (await t.call('POST', '/workspaces/ws_studio/objects', { type: 'Decision', provenance: 'Asset Derived', title: 'برنامهٔ پست', content: 'هر هفته سه پست', nodeId: 'offer', source: { kind: 'asset', outputId: 'd_x', partKeys: ['k'], at: new Date().toISOString() } })).json.object;
+    const others = (await t.call('GET', '/workspaces/ws_studio/state')).json.objects.filter((o: any) => o.status === 'Confirmed').slice(0, 2).map((o: any) => o.id);
+    const first = await plan();
+    assert.deepEqual([first.source.outputId, first.source.partKeys], ['d_x', ['k']]);
+    await t.call('PUT', `/workspaces/ws_studio/objects/${first.id}/dependencies`, { dependsOn: others });
+    assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${first.id}/undo-create`, { linked: [others[0]] })).status, 400);
+    const back = await t.call('POST', `/workspaces/ws_studio/objects/${first.id}/undo-create`, { linked: others });
+    assert.equal(back.status, 200);
+    assert.ok(!back.json.objects.some((o: any) => o.id === first.id) && !back.json.relationships.some((r: any) => r.sourceId === first.id));
     const reproposed = await t.call('POST', `/workspaces/ws_studio/thoughts/${derived.json.thought.id}/promote`, { type: 'Decision' });
     assert.equal(reproposed.json.object.status, 'Confirmed');
     const promotedProposal = (await t.call('POST', '/workspaces/ws_studio/objects', {

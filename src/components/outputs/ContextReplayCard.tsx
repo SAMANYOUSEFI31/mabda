@@ -48,6 +48,8 @@ interface ContextReplayCardProps {
   onStillRight?: (deliverable: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   /** a thought about this output (a question or a critique), tied to the truths it rests on: it goes to «فکر», never into the output */
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
+  /** «به مبنا…»: a piece of the text, or all of it, that others have to go by (decisions §۱۱۶) */
+  onToBasis?: (deliverable: GeneratedDeliverable) => void;
   /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
   onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** the text it had before, back on it (core/outputText.ts): the two swap, so this is its own way back */
@@ -79,6 +81,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onRerequest,
   onStillRight,
   onThinkAbout,
+  onToBasis,
   onRename,
   onRestoreText,
   reasonAbove = false,
@@ -167,12 +170,14 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                   ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
                   // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
                   ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Thought' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
+                  // a piece that settles something itself belongs in «مبنا» (§۱۱۶)
+                  ...(onToBasis ? [{ label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(deliverable) }] : []),
                   ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
                   ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
                   ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
                   ...(deliverable.previous && onRestoreText ? [{ label: 'متن قبلی', icon: 'History' as const, onSelect: () => setEarlier(true) }] : []),
                   // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.previous && onRestoreText) || onThinkAbout || onToBasis || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                   ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                   ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
                 ]}
