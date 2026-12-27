@@ -39,9 +39,12 @@ export const isChoice = (t: string): boolean => t === 'Decision' || t === 'Princ
 /** where a kind applies when nobody said: a red line and a principle everywhere, the rest where they sit in the tree */
 export const defaultReach = (t: string): 'global' | 'position' => (t === 'Constraint' || t === 'Principle' ? 'global' : 'position');
 
+/** the one name of each reach, in every label and sentence (decisions §۱۲۸): an item always reaches the sub-sections too, so «این بخش» alone is never said */
+export const REACH_WORD: Record<'global' | 'position', string> = { global: 'همه‌جا', position: 'این بخش و زیربخش‌ها' };
+
 /** a record of what happened on a day: it does not go stale when what it rests on changes (decisions §۸۳) */
 export const isRecordOfEvent = (t: string): boolean => t === 'Observation';
-/** the kinds whose reach she chooses in the form («همه‌جا» / «فقط این بخش»); the rest apply where they sit */
+/** the kinds whose reach she chooses in the form («همه‌جا» / «این بخش و زیربخش‌ها»); the rest apply where they sit */
 export const hasReachChoice = (t: string): boolean => t === 'Constraint' || t === 'Principle';
 
 /** the question and example of «افزودن» follow the kind (a decision is not «درست», a principle is not a fact): picking a kind

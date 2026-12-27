@@ -6,7 +6,7 @@ import type { KnowledgeState } from './Display.tsx';
 import { Nuqta, type NuqtaState } from './Nuqta.tsx';
 import { reachOf } from '../core/effectiveContext';
 import { PROVENANCE_LABEL } from '../core/provenance';
-import { defaultReach, hasReachChoice } from '../core/kinds';
+import { REACH_WORD, defaultReach, hasReachChoice } from '../core/kinds';
 
 /**
  * Mabda domain badges. Colors come ONLY from the mabda.* semantic aliases in src/ui/tokens/semantic.json
@@ -113,8 +113,8 @@ export const CONTEXT_TYPE_OPTIONS = (Object.keys(TYPE_META) as ContextType[]).ma
 export const CONTEXT_STATUS_OPTIONS = (Object.keys(STATUS_META) as ContextStatus[]).map((value) => ({ value, label: STATUS_META[value].label }));
 
 /** where an object applies: a kind whose reach she chooses (خط قرمز، اصل) always says it; any other only when it differs from its kind's */
-const REACH_GLOBAL: Entry = { label: 'همه‌جا', icon: 'Layers', cls: 'bg-surface-sunken text-text-default border-border-default' };
-const REACH_POSITION: Entry = { label: 'فقط این بخش', icon: 'MapPin', cls: 'bg-surface-sunken text-text-default border-border-default' };
+const REACH_GLOBAL: Entry = { label: REACH_WORD.global, icon: 'Layers', cls: 'bg-surface-sunken text-text-default border-border-default' };
+const REACH_POSITION: Entry = { label: REACH_WORD.position, icon: 'MapPin', cls: 'bg-surface-sunken text-text-default border-border-default' };
 export function ReachBadge({ object, className }: { object: Pick<ContextObject, 'type' | 'reach'>; className?: string }) {
   const reach = reachOf(object);
   if (!hasReachChoice(object.type) && reach === defaultReach(object.type)) return null;
