@@ -137,7 +137,7 @@ test('contradictions are part of «منتظر تو»: they follow the «what» f
   assert.equal(thinkingSpace(mixed, { nodeId: 'brand' }).contradictions.length, 1);
 });
 
-test('a working assumption whose review date has come waits for her in «منتظر تو», once; under «فرض» alone it is with the other assumptions', () => {
+test('a thought whose review day has come waits for her in «منتظر تو», once, whatever its kind (§۱۲۴); under its own kind alone it is with the others', () => {
   const now = new Date('2026-06-10T10:00:00Z');
   const t = (id: string, p: Partial<NoteThinkingItem>): NoteThinkingItem => ({ id, key: id, kind: 'assumption', text: `فرض ${id}`, nodeId: 'offer', status: 'open', hash: id, line: 0, inferred: false, ...p } as NoteThinkingItem);
   const thoughts = [t('due', { workingSince: '2026-05-01', reviewBy: '2026-06-10' }), t('later', { workingSince: '2026-05-01', reviewBy: '2026-07-01' }), t('raw', {}), t('idea', { kind: 'idea' })];
@@ -151,6 +151,8 @@ test('a working assumption whose review date has come waits for her in «منت�
   assert.deepEqual([only.due.length, only.thoughts.map((x) => x.id).sort()], [0, ['due', 'later', 'raw']]);
   assert.deepEqual(thinkingSpace({ ...base, now: new Date('2026-06-01T10:00:00Z') }).due, [], 'not before its day');
   assert.equal(openThoughtCount({ objects: [], notes: [], thoughts }, 'offer'), 4, 'counted once on its section');
+  const dated = [t('q', { kind: 'question', reviewBy: '2026-06-10' }), t('plain', { kind: null, reviewBy: '2026-06-01' }), t('rawDated', { reviewBy: '2026-06-09' }), t('closed', { kind: 'idea', reviewBy: '2026-06-01', status: 'resolved' })];
+  assert.deepEqual(thinkingSpace({ ...base, thoughts: dated }).due.map((x) => x.id).sort(), ['plain', 'q', 'rawDated'], 'a closed one asks nothing');
 });
 
 test('canvas «منتظر تو»: counts the whole space and opens exactly that list, whatever section the list was filtered to', () => {

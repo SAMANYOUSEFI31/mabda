@@ -15,7 +15,7 @@ import type { AboutTarget } from '../../core/thoughtAbout';
 import { sameLabels } from '../../core/labels';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import { livingRelations, restCandidates, thoughtTitle } from '../../core/openDecisions';
-import { Button, Dialog, Textarea, ThinkingBadge, thinkingLabel } from '../../ui';
+import { Button, DateField, Dialog, Textarea, ThinkingBadge, thinkingLabel } from '../../ui';
 import type { MenuItem } from '../../ui';
 import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { itemMenu, notHere } from '../shared/itemMenu';
@@ -42,7 +42,7 @@ export interface ThoughtActs {
   knownLabels: string[];
   optionCount: (item: NoteThinkingItem) => number;
   /** `about`: what the thought is about, when she changed it (§۵۳ ۱۱: it was set only when the thought was made) */
-  onRevise: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]) => Promise<boolean>;
+  onRevise: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[], reviewBy?: string | null) => Promise<boolean>;
   onSetRest: (item: NoteThinkingItem, dependsOn: string[]) => Promise<boolean>;
   onCreateSection: (label: string, parentId?: string) => Promise<string | null>;
   onDerive: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
@@ -76,6 +76,9 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
   const [draftKind, setDraftKind] = useState<ThoughtKind | null>(null);
   const [draftAbout, setDraftAbout] = useState<AboutTarget[]>([]);
   const [draftNodeId, setDraftNodeId] = useState('');
+  /** the day she wants to look at it again (decisions §۱۲۴): any thought's, asked only here */
+  const [draftReview, setDraftReview] = useState('');
+  const reviewChanged = (it: NoteThinkingItem) => draftReview !== (it.reviewBy ?? '');
   const labels = useLabelDraft(undefined, acts.knownLabels);
   // «بر چه تکیه دارد؟» of an open decision: another open thought that has an answer to come, or an item of «مبنا»
   const [draftRest, setDraftRest] = useState<string[]>([]);
@@ -91,7 +94,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
     setBusy(true);
     try {
       const saved = manage.mode === 'revise'
-        ? await acts.onRevise(manage.item, draftText, draftKind, aboutChanged(manage.item) ? draftAbout : undefined, draftNodeId, labelsChanged(manage.item) ? labels.final() : undefined)
+        ? await acts.onRevise(manage.item, draftText, draftKind, aboutChanged(manage.item) ? draftAbout : undefined, draftNodeId, labelsChanged(manage.item) ? labels.final() : undefined, reviewChanged(manage.item) ? draftReview || null : undefined)
         : await acts.onDerive(manage.item, draftText, draftKind);
       if (saved && manage.mode === 'revise' && restChanged(manage.item) && !(await acts.onSetRest(manage.item, draftRest))) return;
       if (saved) setManage(null);
@@ -99,7 +102,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
   };
 
   const edit = (it: NoteThinkingItem) => {
-    setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); setDraftRest(restOf(it));
+    setDraftText(it.text); setDraftKind(it.kind); setDraftNodeId(it.nodeId); setDraftReview(it.reviewBy ?? ''); setDraftRest(restOf(it));
     labels.setLabels(it.facets ?? []); labels.setDraft(''); setDraftAbout(aboutTargets(it.text, objects, nodes, it));
     setManage({ item: it, mode: 'revise' });
   };
@@ -128,7 +131,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
           onClose={busy ? undefined : () => setManage(null)}
           dirty={manage.mode === 'derive'
             ? Boolean(draftText.trim())
-            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item) || labelsChanged(manage.item) || restChanged(manage.item)}
+            : draftText !== manage.item.text || draftKind !== manage.item.kind || draftNodeId !== manage.item.nodeId || aboutChanged(manage.item) || labelsChanged(manage.item) || reviewChanged(manage.item) || restChanged(manage.item)}
           size="md"
           title={manage.mode === 'revise' ? 'ویرایش فکر' : ACTS.derive.label}
           description={manage.mode === 'revise' ? 'تغییر متن یا بخشش در تاریخچه می‌ماند.' : 'یک فکر تازه ساخته می‌شود و به این فکر وصل می‌ماند؛ این فکر دست نمی‌خورد.'}
@@ -147,6 +150,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
             <Textarea label="متن فکر" pasteShape="box" rows={4} value={draftText} onChange={(e) => setDraftText(e.target.value)} />
             <ThoughtKindPicker value={draftKind} onChange={setDraftKind} />
             {manage.mode === 'revise' && nodes.length > 0 && <NodePickerField label="بخش" nodes={nodes} value={draftNodeId} onChange={setDraftNodeId} onCreate={acts.onCreateSection} />}
+            {manage.mode === 'revise' && manage.item.id && <DateField label="تاریخ بازبینی (اختیاری)" value={draftReview} onValueChange={setDraftReview} hint="روزی که برسد، این فکر در خانه، در «منتظر تو»، می‌آید." />}
             {manage.mode === 'revise' && manage.item.id && <AboutPicker objects={objects} nodes={nodes} value={draftAbout} onChange={setDraftAbout} />}
             {manage.mode === 'revise' && manage.item.id && draftKind === 'open_decision' && (
               <RelationPicker label="بر چه تکیه دارد؟" hint="اگر اول باید چیز دیگری روشن شود، آن را بگذار تا ترتیبشان معلوم باشد." options={restOptions} nodes={nodes} selected={draftRest} onChange={setDraftRest} titleOf={nameOf} />

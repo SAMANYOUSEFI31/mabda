@@ -42,7 +42,7 @@ const aria = (item: SceneItem) => {
   if (item.kind === 'node') return `بخش ${item.label}، ${formatNumber(item.count ?? 0)} مورد`;
   if (item.kind === 'assets') return `${formatNumber(item.count ?? 0)} خروجی`;
   if (item.kind === 'note') return `${noteTag(item)}: ${item.label}`;
-  return `خروجی ${item.label}${item.review ? '، به‌روز نیست' : ''}`;
+  return `خروجی ${item.label}${item.review ? '، قدیمی' : ''}`;
 };
 
 interface CardProps {
@@ -137,7 +137,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
           </span>
         )}
         {marks && (item.kind === 'asset' || item.kind === 'assets') && (
-          <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>به‌روز نیست</Caution>}</span>
+          <span className="flex items-center gap-inline-xs"><Icon name="Package" size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'خروجی'}</Badge>{item.review && <Caution>قدیمی</Caution>}</span>
         )}
         {marks && item.kind === 'note' && <span className="flex items-center gap-inline-xs"><Icon name={noteIcon(item)} size="sm" className="text-icon-subtle" /><Badge intent="neutral" icon={false}>{noteTag(item)}</Badge></span>}
         <span data-card-title="" className={`body-sm ${mid ? '' : 'line-clamp-2'} ${p.dimmed ? 'text-text-subtle' : 'text-text-default'} ${item.kind === 'node' ? 'label' : ''}`} style={m ? clampLines(m.lines) : undefined}>{item.label}</span>

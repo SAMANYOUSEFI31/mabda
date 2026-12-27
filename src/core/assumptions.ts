@@ -87,10 +87,10 @@ export function builtFromSentence(items: Array<Pick<ContextObject, 'assumption'>
   return `بر پایهٔ ${formatNumber(n)} مورد و ${formatNumber(m)} فرض ساخته شد.`;
 }
 
-/** working assumptions whose review date has come (inclusive) — «منتظر تو», Home and the weekly review */
-export function assumptionsDue(thoughts: Thought[], now: Date | string | number): Thought[] {
+/** open thoughts, of any kind, whose review day has come (inclusive; decisions §۱۲۴) — «منتظر تو» on Home and the line above «فکر» */
+export function thoughtsDue(thoughts: Thought[], now: Date | string | number): Thought[] {
   const t = today(now);
-  return thoughts.filter((x) => isWorkingAssumption(x) && !!x.reviewBy && x.reviewBy <= t).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!) || a.id.localeCompare(b.id));
+  return thoughts.filter((x) => x.status === 'open' && !!x.reviewBy && x.reviewBy <= t).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!) || a.id.localeCompare(b.id));
 }
 
 /** decisions whose «look back» date (or the date of their metric expectation) has come and whose outcome nobody has written down yet */
@@ -131,8 +131,8 @@ export const nextLookDays = (input: { cadence?: 'week' | 'month'; decidedAt?: st
   const horizon = Math.round((to - from) / 86_400_000);
   return Math.min(TOO_EARLY_MAX_DAYS, Math.max(TOO_EARLY_MIN_DAYS, horizon));
 };
-/** «هنوز زود است» on an assumption: from the last time its date was set (or since she started working on it) to the date */
-export const assumptionNextLookDays = (t: Pick<Thought, 'workingSince' | 'reviewBy'>, lastSetAt?: string): number =>
+/** «هنوز زود است» on a thought: from the last time its date was set (or since it was written) to the date */
+export const thoughtNextLookDays = (t: Pick<Thought, 'workingSince' | 'reviewBy'>, lastSetAt?: string): number =>
   nextLookDays({ decidedAt: lastSetAt ?? t.workingSince, reviewOn: t.reviewBy });
 
 /** «هنوز زود است» (a decision's look-back) */

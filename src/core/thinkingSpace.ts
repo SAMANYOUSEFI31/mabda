@@ -2,7 +2,7 @@
  * «فضای فکر»: everything that is NOT truth yet, in one place — persisted Thoughts plus the existing proposal/review records:
  *   • waiting      : suggestions (Proposed), knowledge that needs a look (Needs Review) and unapproved rewrites of confirmed
  *                    knowledge (a draft) — «منتظر تو»; drawn on Home since §۸۳ (WaitingDecisions asks this engine for the waiting kind only)
- *   • due          : working assumptions («رویش کار می‌کنم») whose review date has come — they wait for her too
+ *   • due          : open thoughts whose review day, set by her, has come (decisions §۱۲۴) — they wait for her too
  *   • thoughts     : open Thoughts that have not become Knowledge. An assumption is one of them, raw or worked on; it is never
  *                    knowledge, so it never shows in «حقیقت» (docs/current/product/product-scope.md → «هویت بخش‌ها», decisions §۵۸)
  *   • contradictions: two truths that do not agree. A decision that waits for her like a proposal, so it is part of «منتظر تو»
@@ -32,7 +32,7 @@ export interface SpaceView {
   waiting: WaitingItem[];
   /** unresolved contradictions in the view (part of «منتظر تو»; counted in `counts.waiting`) */
   contradictions: Contradiction[];
-  /** working assumptions whose review date has come (part of «منتظر تو»; with «فرض» and without «منتظر تو» they are in `thoughts`) */
+  /** thoughts whose review day has come (part of «منتظر تو»; with their own kind and without «منتظر تو» they are in `thoughts`) */
   due: NoteThinkingItem[];
   thoughts: NoteThinkingItem[];
   /** waiting item id → how many waiting items of its sub-sections come after it (the «اول این را روشن کن» line; display order only) */
@@ -63,8 +63,8 @@ const waitingOf = (objects: ContextObject[], reviews?: { has: (id: string) => bo
   ...objects.filter((o) => live(o) && needsLook(o, reviews)).map((o) => ({ type: 'review' as const, object: o })),
   ...objects.filter((o) => live(o) && o.status === 'Confirmed' && !!o.draft).map((o) => ({ type: 'draft' as const, object: o })),
 ];
-/** a working assumption whose review date has come: asked on Home, and marked in «فکر» where it lives */
-export const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => t.kind === 'assumption' && !!t.workingSince && !!t.reviewBy && t.reviewBy <= today; };
+/** an open thought whose review day has come, of any kind (§۱۲۴): asked on Home, and marked in «فکر» where it lives */
+export const dueTest = (now?: Date | string | number) => { const today = tehranDay(now ?? new Date()); return (t: NoteThinkingItem) => !!t.reviewBy && t.reviewBy <= today; };
 
 /**
  * THE counts of the thinking space in a section (its whole sub-tree; no section = the whole space), whatever kind is picked: what

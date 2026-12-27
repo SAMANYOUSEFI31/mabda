@@ -19,6 +19,7 @@ import { Badge, Button, Checkbox, IconButton, Markdown, Menu, thinkingLabel, for
 import { kindWord } from '../../core/kinds';
 import { formatJalaliDate } from '../../ui/format';
 import { DELETED_SECTION } from '../../core/nodeTree';
+import { dueTest } from '../../core/thinkingSpace';
 import { Facts } from '../shared/Facts';
 import { RunHeads, inRun } from '../shared/RunHeads';
 import type { DecisionRuns } from '../../core/decisionOrder';
@@ -40,7 +41,7 @@ interface Props {
   /** the titles of an open decision's options (shown under it) */
   optionTitles?: (item: NoteThinkingItem) => string[];
   empty?: string;
-  /** an assumption: «رویش کار می‌کنم» and its review (decisions §۵۸); `inlineReview`: the three ways as buttons («منتظر تو») */
+  /** an assumption: «رویش کار می‌کنم» and its review (decisions §۵۸), and «هنوز زود است» of any thought whose day came (§۱۲۴); `inlineReview`: an assumption's three ways as buttons («منتظر تو») */
   assumption?: AssumptionHandlers;
   inlineReview?: boolean;
   /** the orders among these thoughts (decisionOrder.decisionRuns, §۱۱۴): `items` already stand in it */
@@ -53,6 +54,7 @@ interface Props {
 export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert, acts, onOptions, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, runs }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const thoughtsAll = acts.thoughts;
+  const isDue = dueTest();
   const nameOf = (id: string) => { const t = thoughtsAll.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)}: ${thoughtTitle(t)}` : objects.find((o) => o.id === id)?.title ?? 'موردی که دیگر نیست'; };
   const waitName = (id: string) => { const t = thoughtsAll.find((x) => x.id === id); return t ? `${thinkingLabel(t.kind)} «${thoughtTitle(t)}»` : `«${nameOf(id)}»`; };
   const { menu, dialogs } = useThoughtMenu(acts);
@@ -81,7 +83,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
                 : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
               <Facts thought={it.kind ?? undefined} sections={nodes ? [label(it.nodeId)].filter(Boolean) : []} labels={it.facets} rest={[
                 it.kind === 'assumption' && it.workingSince && 'رویش کار می‌کنم',
-                it.kind === 'assumption' && it.workingSince && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
+                !done && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
                 !done && it.id && !!runs?.waitsFor[it.id]?.length && `منتظر ${joinMarked(runs.waitsFor[it.id].map(waitName))}`,
                 done && 'به مبنا رفت',
                 nodes && (() => { const t = aboutTargets(it.text, objects, nodes, it); return t.length ? `دربارهٔ ${joinNames(t.map((x) => x.label))}` : ''; })(),
@@ -114,6 +116,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, onConvert
                   }))}
                 />
               )}
+              {/* its day came and there is still no answer: the next look, by the same rule as an assumption's (§۱۲۴) */}
+              {!done && it.id && it.kind !== 'assumption' && assumption && isDue(it) && <Button size="sm" variant="ghost" iconStart="Hourglass" loading={busy === `later:${it.key}`} onClick={() => { setBusy(`later:${it.key}`); void assumption.onReview(it.id!, 'later').finally(() => setBusy(null)); }}>هنوز زود است</Button>}
               {it.id && <Menu label="کارهای بیشتر برای فکر" align="end" trigger={<IconButton icon="Ellipsis" size="sm" label="کارهای بیشتر برای فکر" />} items={menu(it)} />}
               {/* §۵۴ ۱۵, §۱۰۷: a box on every open thought, no «انتخاب» mode first, and there at rest at every width. Last in the row,
                   against its edge, so the boxes stand in one straight column whatever steps a row has */}

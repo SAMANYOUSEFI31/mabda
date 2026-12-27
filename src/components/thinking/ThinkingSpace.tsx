@@ -97,7 +97,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const labelNames = useMemo(() => labelsOf((p.thoughts ?? []).filter((t) => t.status !== 'resolved')), [p.thoughts]);
   const pool = useMemo(() => (label ? p.thoughts?.filter((t) => hasLabel(t, label)) : p.thoughts), [p.thoughts, label]);
   const view = useMemo(() => thinkingSpace({ objects: p.objects, notes: p.notes, thoughts: pool, nodes: p.nodes, relationships: p.relationships }, { kinds: kinds.length ? kinds : THOUGHT_SPACE_KINDS, nodeId: p.nodeId, own: p.own }), [p.objects, p.notes, pool, p.nodes, p.relationships, kinds, p.nodeId, p.own]);
-  // what of the list needs her: an assumption she works on whose review day has come (§۱۰۹). It narrows the list, it is not a kind
+  // what of the list needs her: a thought whose review day has come (§۱۰۹, §۱۲۴). It narrows the list, it is not a kind
   const [dueOnly, setDueOnly] = useState(false);
   const due = useMemo(() => view.thoughts.filter(dueTest()), [view.thoughts]);
   const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own, kinds }), [kinds, pool, p.objects, p.nodes, p.nodeId, p.own]);
@@ -182,7 +182,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
-      {!onClosed && <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
+      {!onClosed && <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
       {p.lead}
       {empty && !onClosed && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
