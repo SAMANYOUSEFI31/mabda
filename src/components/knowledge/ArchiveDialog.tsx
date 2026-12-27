@@ -96,7 +96,7 @@ const Inner: React.FC<Props> = ({ initialSection = 'knowledge', workspaceId, nod
 
   return (
     <>
-      <Dialog open onClose={onClose} size="lg" activityKey="archive" title="بایگانی" description="هرچه کنار گذاشته‌ای این‌جاست. «برگرداندن» همه‌چیز را مثل قبل برمی‌گرداند؛ «حذف دائمی» برنمی‌گردد."
+      <Dialog open onClose={onClose} size="lg" activityKey="archive" title="بایگانی" description="هرچه بایگانی یا حذف کرده‌ای این‌جاست. «برگرداندن» همه‌چیز را مثل قبل برمی‌گرداند؛ «حذف دائمی» برنمی‌گردد."
         footer={<Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>}>
         <div className="flex flex-col gap-stack-md">
           <SegmentedControl label="بخش بایگانی" value={section} onChange={(v) => setSection(v as ArchiveSection)} items={[

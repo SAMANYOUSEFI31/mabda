@@ -5,6 +5,7 @@
 
 import { Names, SaidText } from '../shared/Names';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
+import { itemMenu, notHere } from '../shared/itemMenu';
 import type { Contradiction } from '../../types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
@@ -525,10 +526,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 label="کارهای دیگر با این مورد"
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
-                items={[
-                  ...(currentMonitor && onStopMonitor ? [{ label: MX.stop, icon: 'TrendingUp' as const, onSelect: aside(() => { void onStopMonitor(currentMonitor.id); onClose(); }) }] : []),
-                  { label: 'بایگانی', icon: 'Archive', onSelect: aside(() => { onArchive(object.id); onClose(); }) },
-                ]}
+                items={itemMenu('basis', { confirmed: object.status === 'Confirmed', monitored: !!(currentMonitor && onStopMonitor) }, {
+                  open: notHere('this is its window'), thinkAbout: notHere('a button in the window'),
+                  stopMonitor: aside(() => { void onStopMonitor!(currentMonitor!.id); onClose(); }), archive: aside(() => { onArchive(object.id); onClose(); }),
+                })}
               />
             )}
             <Button variant="ghost" data-cancel onClick={onClose}>{saved > 0 ? 'تمام' : 'انصراف'}</Button>

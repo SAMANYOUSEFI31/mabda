@@ -11,7 +11,12 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import type { ContextObject, ContextRelationship, ContextType, GeneratedDeliverable, Note, TreeNode } from '../../types';
 import { KIND_ORDER, kindWord } from '../../core/kinds';
 import type { CanvasItem } from '../../types/state';
-import { LANE_FA, LANES, moveEffect } from '../../core/canvasModel';
+import { ACTS } from '../../core/itemActions';
+import { noteState } from '../../core/noteRecord';
+import { itemMenu, notHere } from '../shared/itemMenu';
+import { useThoughtMenu } from '../thinking/useThoughtMenu';
+import type { ThoughtActs } from '../thinking/useThoughtMenu';
+import { moveEffect } from '../../core/canvasModel';
 import { itemsMoveEffect } from '../../core/scopeMove';
 import { saidText } from '../../core/said';
 import type { Lane } from '../../core/canvasModel';
@@ -30,7 +35,7 @@ import type { RoutedEdge } from './CanvasEdges';
 import { placeLabel, rectsMeet, routeBounds } from '../../core/edgeRouting';
 import type { Rect } from '../../core/edgeRouting';
 import { CanvasInspector } from './CanvasInspector';
-import { CanvasItemCard, CanvasNoteCard, FACET_TINT, canGoToTruth } from './CanvasItemCard';
+import { CanvasItemCard, CanvasNoteCard, FACET_TINT } from './CanvasItemCard';
 import { CanvasMinimap } from './CanvasMinimap';
 import { OverviewFarList, RowRail, railInset } from './CanvasOverviewLayer';
 import type { ZoomSteps } from './usePanZoom';
@@ -40,7 +45,7 @@ import type { ConnectOption } from '../../core/connectRules';
 import { lineageText } from '../../core/lineage';
 import { beside, clearOf, frameAt, freeFrames, partsOf, shiftFrame, tidyFree } from '../../core/canvasFrames';
 import { usePanZoom } from './usePanZoom';
-import { promotionTypesForThought } from '../../core/thoughts';
+import { promotionTypesForThought, sectionNameFromThought } from '../../core/thoughts';
 import { GUTTER, PAD } from '../../core/swimlane';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 
@@ -76,9 +81,8 @@ export interface CanvasProps {
   onUpdateNote: (id: string, content: string, base?: string) => Promise<boolean | void>;
   onDeleteNote: (id: string) => Promise<void>;
   onNoteToKnowledge: (id: string, type: ContextType) => Promise<void>;
-  /** a card that is a thought goes and is edited by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
+  /** a card that is a thought goes by the thought's own way, the same as in «فکر»: then it closes there too (§۹۳) */
   onThoughtToKnowledge: (item: NoteThinkingItem, type: ContextType) => Promise<void>;
-  onReviseThought: (item: NoteThinkingItem, text: string, kind: NoteThinkingItem['kind']) => Promise<boolean>;
   onPlaceObject: (id: string, x: number, y: number) => Promise<void>;
   onUnplaceObject: (id: string) => Promise<void>;
   onAutoLayout: () => Promise<void>;
@@ -98,8 +102,12 @@ export interface CanvasProps {
   revealObject?: { id: string; n: number };
   /** «دور یک مورد» looks beyond the section we are inside: everything in the workspace */
   lineageObjects?: ContextObject[];
-  /** a free note can become a SECTION of the tree: the person picks the name and the parent */
-  onNoteToSection?: (noteId: string) => void;
+  /** what the «⋯» of a thought, a note and an item of «مبنا» does: the same as in their own places (core/itemActions.ts, §۱۲۶) */
+  thoughtActs: ThoughtActs;
+  onThoughtOptions: (item: NoteThinkingItem) => void;
+  noteActs: { onToThought: (noteId: string) => Promise<void>; onVersions: (noteId: string) => void };
+  onArchiveObject: (id: string) => void;
+  onThinkAbout: (o: ContextObject) => void;
   /** thinking canvas: «ساخت بخش از این موارد» — a new section, and the picked cards go into it (UX-STR-01); true when it was made */
   onSectionFromItems?: (input: { label: string; parentId?: string; notes: string[]; thoughts: string[]; objects: string[] }) => Promise<boolean>;
 }
@@ -537,6 +545,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         if (at) p.onMoveNote(item.noteId, at.x, at.y);
         push({ label: 'بخشِ یادداشت', undo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId: from }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: item.x, y: item.y } as CanvasAction] : [])], redo: [{ type: 'moveNoteNode', noteId: item.noteId, nodeId }, ...(at ? [{ type: 'moveNote', noteId: item.noteId, x: at.x, y: at.y } as CanvasAction] : [])] });
         toast.show({ intent: 'success', message: `رفت به «${labelOfNode(nodeId)}». با «واگرد» برمی‌گردد.` });
+      } else if (item.thought) {
+        // a thought with no line of its own in a note: its section is changed on the thought itself, which says so and offers «واگرد»
+        await p.thoughtActs.onRevise(item.thought, item.thought.text, item.thought.kind, undefined, nodeId);
       } else if (item.objectId) {
         const o = objectById.get(item.objectId);
         if (!o) return;
@@ -587,7 +598,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const doRedo = useCallback(async () => { const r = redo(hist); if (!r.entry) return; setHist(r.history); setBusy(true); try { await exec(r.entry.redo); } finally { setBusy(false); } }, [hist, exec]);
 
   const [linkDrag, setLinkDrag] = useState<{ fromId: string; x: number; y: number } | null>(null);
-  const [actions, setActions] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
   const [reason, setReason] = useState('');
   const [connect, setConnect] = useState<{ fromId: string; toId: string } | null>(null);
@@ -908,17 +918,40 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const dismissTip = (i: number) => { const next = [...tipsDone, tipBase + i]; setTipsDone(next); try { localStorage.setItem(TIPS_KEY, JSON.stringify(next)); } catch { /* optional */ } };
 
   const itemObj = (id: string) => byId.get(id)?.objectId;
-  const activeObj = actions ? objectById.get(actions) : undefined;
-  const activeItem = actions ? scene.items.find((i) => i.objectId === actions) : undefined;
   const hasContent = mode === 'truth' ? p.objects.some(isActiveContext) : p.objects.length > 0 || p.deliverables.length > 0 || p.notes.length > 0;
   const sel1 = selection.length === 1 ? byId.get(selection[0]) : undefined;
   // what the selection holds that can go into a section (notes, thoughts, knowledge); files and outputs cannot
   const picked = selection.map((id) => byId.get(id)).filter((i): i is NonNullable<typeof i> => !!i && !!(i.noteId || i.thoughtId || i.objectId));
   const canMakeSection = mode === 'thinking' && !!p.onSectionFromItems && picked.length > 0;
-  const openFromItems = () => {
-    const shared = new Set(picked.map((i) => i.nodeId ?? ''));
+  const openFromItems = (label = '', items = picked) => {
+    const shared = new Set(items.map((i) => i.nodeId ?? ''));
     // all from one section: the new one goes under it (the cluster is a part of that section); otherwise a main section
-    setFromItems({ label: '', parentId: shared.size === 1 ? [...shared][0] : '' });
+    setFromItems({ label, parentId: shared.size === 1 ? [...shared][0] : '' });
+  };
+  const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => setToKnowledge(scene.items.find((i) => i.thought?.key === t.key) ?? null) });
+  const editCard = (it: SceneItem) => (it.thought ? editThought(it.thought) : setEditing({ id: it.id, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt }));
+  const openMoveTo = (it?: SceneItem) => it && setMoveTo({ noteId: it.noteId, objectId: it.objectId, itemId: it.id, nodeId: it.nodeId ?? '' });
+  /** the same line she draws with the mouse, from this card: then she picks the other one */
+  const connectFromHere = (objectId: string) => { setConnectMode(true); setConnectFrom(objectId); setSelection([`o:${objectId}`]); };
+  /** a card's menu: the item's own acts, then what is done with a card on a board. An output and a section have none: they open on a press */
+  const cardMenu = (it: SceneItem): MenuItem[] => {
+    const o = it.objectId ? objectById.get(it.objectId) : undefined;
+    const note = !it.thought && it.noteId ? p.notes.find((n) => n.id === it.noteId) : undefined;
+    const of = it.thought ? 'thought' : note ? 'note' : o ? 'basis' : 'other';
+    const own = it.thought ? thoughtMenu(it.thought)
+      : note ? itemMenu('note', noteState(note, p.thoughts), { edit: () => editCard(it), toBasis: () => setToKnowledge(it), toThought: () => void p.noteActs.onToThought(note.id), versions: () => p.noteActs.onVersions(note.id), delete: () => void p.onDeleteNote(note.id) })
+      : o ? itemMenu('basis', { confirmed: o.status === 'Confirmed', monitored: false }, { open: () => p.onOpenObject(o), thinkAbout: () => p.onThinkAbout(o), stopMonitor: notHere('the number is in its window'), archive: () => p.onArchiveObject(o.id) })
+      : [];
+    const lane = it.lane ?? (o?.status === 'Confirmed' ? 'confirmed' : 'thinking');
+    const card = itemMenu('card', { many: mode === 'thinking', picked: selSet.has(it.id), of, confirmed: lane === 'confirmed', free: mode === 'thinking' && !!p.onSectionFromItems, placed: !!o && placedIds.has(o.id) }, {
+      pickMore: () => select(it.id, true), pickLess: () => select(it.id, true),
+      confirm: () => void request({ objectId: o!.id, lane: 'confirmed' }), unconfirm: () => void request({ objectId: o!.id, lane: 'thinking' }),
+      changeSection: () => openMoveTo(it),
+      makeSection: () => { select(it.id); openFromItems(sectionNameFromThought(note!.content), [it]); },
+      connect: () => connectFromHere(o!.id), around: () => enterLineage(o!.id),
+      onBoard: () => { void p.onPlaceObject(o!.id, 40, 40); setLayout('free'); }, offBoard: () => void p.onUnplaceObject(o!.id),
+    });
+    return [...own, ...card];
   };
   const sheet = isMobile && fullscreen;
   const compact = fullscreen && (isMobile || isShort);
@@ -992,7 +1025,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           ...(mode === 'thinking' ? [{ divider: true, heading: 'افزودن' } as const, { label: 'یادداشت آزاد', icon: 'StickyNote' as const, onSelect: () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) }, { label: 'آوردن کارت مبنا…', icon: 'BookOpen' as const, onSelect: () => { setAnchorId(''); setAnchorOpen(true); } }] : []),
           { divider: true, heading: 'چیدمان' },
           ...(isMobile || compact ? [{ label: 'بزرگ‌نمایی', icon: 'ZoomIn' as const, disabled: zoomInOff, onSelect: () => (farList ? leaveFar() : zoomAt(1.25)) }, { label: 'کوچک‌نمایی', icon: 'ZoomOut' as const, disabled: zoomOutOff, onSelect: () => zoomAt(1 / 1.25) }] : []),
-          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی بخش…', icon: 'Move' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
+          ...(mode === 'thinking' && frames.length > 0 ? [{ label: 'جابه‌جایی قاب…', icon: 'Move' as const, onSelect: () => setFrameDlg(frames[0].key) }] : []),
           // the free board is arranged by her hand: tidying keeps her order and every section, one frame each, and is undone with «واگرد»
           layoutEff === 'free'
             ? { label: 'مرتب کردن', icon: 'LayoutGrid', disabled: !scene.items.some((i) => !i.unplaced), onSelect: tidy }
@@ -1115,11 +1148,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       </div>
       <CanvasInspector
         scene={scene} selection={selection} selectedEdge={edge(selectedEdge)} objects={p.lineageObjects ?? p.objects} nodes={p.nodes} relationships={p.relationships} deliverables={p.deliverables} lod={lod} now={now}
-        canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onActions={setActions} onAcceptReview={p.onAcceptReview} reviewNeeds={p.reviewNeeds} changes={p.changes}
+        canMoveStatus={false} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} onChangeSection={(id) => openMoveTo(scene.items.find((i) => i.objectId === id))} onConnect={connectFromHere} onAcceptReview={p.onAcceptReview} reviewNeeds={p.reviewNeeds} changes={p.changes}
         onPlace={mode === 'thinking' ? (id) => { void p.onPlaceObject(id, 40 + (placedIds.size % 4) * 260, 40 + Math.floor(placedIds.size / 4) * 150); setLayout('free'); } : undefined}
         notes={p.notes} thoughts={p.thoughts} onLineage={mode === 'truth' && !lineage ? enterLineage : undefined} onOpenNote={p.onOpenNote}
         onUnplace={mode === 'thinking' ? (id) => void p.onUnplaceObject(id) : undefined} placed={!!sel1?.objectId && placedIds.has(sel1.objectId)} onClear={clearSelection} onSelect={(id) => select(id)}
-        onMakeSection={canMakeSection && selection.length > 1 ? openFromItems : undefined}
+        onMakeSection={canMakeSection && selection.length > 1 ? () => openFromItems() : undefined}
       />
     </aside>
   );
@@ -1221,12 +1254,12 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   const common = { lod, k: view.k, selected: selSet.has(i.id), dimmed: false, draggable: dragEnabled, onSelect: select, onFocus: (it: SceneItem) => { if (document.activeElement?.matches(':focus-visible')) reveal(it.x, it.y, it.w, it.h); }, /* keyboard focus only: a tap that pans the card away mid-press would land its click on the empty stage (§۴۸) */ onKey: onCardKey };
                   if (i.kind === 'note') {
                     return <CanvasNoteCard key={i.id} item={at} {...common} editing={editing?.id === i.id ? { text: editing.text } : undefined} dragging={noteDrag?.id === i.id} onPointerDown={startDrag} onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })}
-                      onEdit={(it) => setEditing({ id: it.id, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt })} onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
-                      onSave={async () => { if (!editing) return; const ok = i.thought ? await p.onReviseThought(i.thought, editing.text.trim(), i.thought.kind) : i.noteId ? await p.onUpdateNote(i.noteId, editing.text, editing.base) : false; if (ok !== false) setEditing(null); }} onCancel={() => setEditing(null)} onConvert={setToKnowledge} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
+                      onEdit={editCard} onEditText={(text) => setEditing((cur) => (cur ? { ...cur, text } : cur))}
+                      onSave={async () => { if (!editing) return; const ok = i.noteId ? await p.onUpdateNote(i.noteId, editing.text, editing.base) : false; if (ok !== false) setEditing(null); }} onCancel={() => setEditing(null)} onConvert={setToKnowledge} onDelete={(it) => it.noteId && void p.onDeleteNote(it.noteId)} />;
                   }
                   return <CanvasItemCard key={i.id} item={at} {...common} neighbour={neighbours.has(i.id)} dragging={noteDrag?.id === i.id} tint={colorFacet && i.facet ? FACET_TINT[facetNames.indexOf(i.facet) % FACET_TINT.length] : undefined}
                     dimmed={focusSet.size > 0 && !showAllEdges && !focusSet.has(i.id) && !neighbours.has(i.id)} onPeek={i.kind === 'object' ? onPeek : undefined} onOpen={(it) => { const o = it.objectId ? objectById.get(it.objectId) : undefined; if (o) p.onOpenObject(o); else if (it.kind === 'asset' || it.kind === 'assets') p.onOpenAssets(); }}
-                    onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && setActions(it.objectId)} />;
+                    onContext={(it, x, y) => setCtx({ item: it, x, y, by: 'pointer' })} onPointerDown={onCardDown} onLink={i.kind === 'object' ? startLink : undefined} onActions={(it) => it.objectId && connectFromHere(it.objectId)} />;
                 })}
               {/* the names of the lines in focus, above the cards (placeLabel keeps them off every card, so a card dragged over one is the only overlap) */}
               {chips.map((c) => (
@@ -1278,14 +1311,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               onClose={() => setFrameMenuAt(null)} items={f ? frameMenu(f) : []} />;
           })()}
           <ContextMenu open={!!ctx} anchor={ctx?.anchor ?? null} at={ctx?.at ?? null} label="منوی کارت" onClose={() => setCtx(null)}
-            items={mctx ? ([
-                ['انتخاب', () => select(mctx.item.id)],
-                ...(mode === 'thinking' && (mctx.item.noteId || mctx.item.thoughtId || mctx.item.objectId) ? [[selSet.has(mctx.item.id) ? 'برداشتن از انتخاب' : 'افزودن به انتخاب', () => select(mctx.item.id, true)]] as Array<[string, () => void]> : []),
-                ...(layoutEff === 'free' && (mctx.item.noteId || mctx.item.objectId) ? [['جابه‌جایی به بخش…', () => setMoveTo({ noteId: mctx.item.noteId, objectId: mctx.item.objectId, itemId: mctx.item.id, nodeId: mctx.item.nodeId ?? '' })]] as Array<[string, () => void]> : []),
-                ...(mctx.item.objectId && mode === 'truth' ? [['دور این مورد', () => enterLineage(mctx.item.objectId!)]] as Array<[string, () => void]> : []),
-                ...(mctx.item.objectId ? [['باز کردن', () => { const o = objectById.get(mctx.item.objectId!); if (o) p.onOpenObject(o); }], ['انتقال و اتصال', () => setActions(mctx.item.objectId!)], ...(mode === 'thinking' ? [[placedIds.has(mctx.item.objectId) ? 'برداشتن از بوم' : 'گذاشتن روی بوم', () => { const id = mctx.item.objectId!; if (placedIds.has(id)) void p.onUnplaceObject(id); else { void p.onPlaceObject(id, 40, 40); setLayout('free'); } }]] : [])] as Array<[string, () => void]> : []),
-                ...(mctx.item.kind === 'note' ? [...(canGoToTruth(mctx.item) ? [['به مبنا', () => setToKnowledge(mctx.item)]] : []), ...(p.onNoteToSection && mctx.item.noteId ? [['ساخت بخش', () => p.onNoteToSection!(mctx.item.noteId!)]] : [])] as Array<[string, () => void]> : []),
-              ] as Array<[string, () => void]>).map(([label, fn]) => ({ label, onSelect: fn })) : []} />
+            items={mctx ? cardMenu(mctx.item) : []} />
           {inspectorOpen && (floating || phoneSheet) && inspector}
         </div>
         {inspectorOpen && !floating && !phoneSheet && inspector}
@@ -1314,24 +1340,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
       <Dialog open={helpOpen} onClose={() => setHelpOpen(false)} size="sm" title="میان‌برهای بوم">
         <dl className="flex flex-col gap-stack-sm">{SHORTCUTS.map(([k, v]) => <div key={k} className="flex items-start justify-between gap-inline-md"><dt className="label text-text-default"><kbd>{k}</kbd></dt><dd className="body-sm text-text-subtle">{v}</dd></div>)}</dl>
-      </Dialog>
-
-      <Dialog open={!!activeObj && !!activeItem} onClose={() => setActions(null)} size="sm" title={`انتقال و اتصال: ${activeObj?.title ?? ''}`}>
-        {activeObj && (
-          <div className="flex flex-col gap-stack-md">
-            {(
-              <div className="flex flex-col gap-stack-xs">
-                <span className="label text-text-default">وضعیت</span>
-                <div className="flex flex-wrap gap-inline-xs">{LANES.map((l) => <Button key={l} size="sm" variant="secondary" disabled={(activeItem?.lane ?? (activeObj.status === 'Confirmed' ? 'confirmed' : 'thinking')) === l} onClick={() => { setActions(null); void request({ objectId: activeObj.id, lane: l }); }}>{LANE_FA[l]}</Button>)}</div>
-              </div>
-            )}
-            <NodePickerField label="انتقال به بخش" nodes={p.nodes} value={activeObj.nodeId} marks={{ [activeObj.nodeId]: 'الان' }} onChange={(v) => { setActions(null); void request({ objectId: activeObj.id, lane: activeItem?.lane ?? (activeObj.status === 'Confirmed' ? 'confirmed' : 'thinking'), nodeId: v }); }} />
-            <div className="flex flex-wrap gap-inline-xs">
-              <Button size="sm" variant="secondary" iconStart="Link2" onClick={() => { setActions(null); setConnectMode(true); setConnectFrom(activeObj.id); setSelection([`o:${activeObj.id}`]); }}>وصل کردن</Button>
-              <Button size="sm" variant="ghost" onClick={() => { setActions(null); p.onOpenObject(activeObj); }}>باز کردن</Button>
-            </div>
-          </div>
-        )}
       </Dialog>
 
       <Dialog
@@ -1367,8 +1375,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         })()}
       </Dialog>
 
-      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title="جابه‌جایی به بخش…" description="فقط بخش عوض می‌شود، نه جای کارت."
-        footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>جابه‌جایی</Button></>}>
+      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title={ACTS.changeSection.label} description="فقط بخش عوض می‌شود، نه جای کارت."
+        footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>{ACTS.changeSection.label}</Button></>}>
         {moveTo && <NodePickerField label="بخش" hint={moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId ? 'این مورد همین حالا در این بخش است؛ بخش دیگری انتخاب کن.' : undefined} nodes={p.nodes} value={moveTo.nodeId} onChange={(v) => setMoveTo({ ...moveTo, nodeId: v })} />}
       </Dialog>
 
@@ -1401,7 +1409,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         )}
       </Dialog>
 
-      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title="به مبنا">
+      <Dialog open={!!toKnowledge} onClose={() => setToKnowledge(null)} size="sm" title={ACTS.toBasis.label}>
         {toKnowledge && (
           <div className="flex flex-col gap-stack-md">
             {toKnowledge.noteId && <p className="body text-text-default">{toKnowledge.thought ? 'یادداشتش روی بوم می‌ماند.' : 'یادداشت هم می‌ماند.'}</p>}
@@ -1409,6 +1417,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           </div>
         )}
       </Dialog>
+      {thoughtDialogs}
     </div>
   );
   // full screen is an in-app layer rendered at the end of <body>: no ancestor can clip it or change what «fixed» means

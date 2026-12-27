@@ -7,7 +7,6 @@
 
 import { useMemo } from 'react';
 import { lineDraft } from '../../core/noteDraft';
-import { optionsOf } from '../../core/decisionOptions';
 import { requestAdd } from '../../core/addRequest';
 import { Button, PageHead, SegmentedControl } from '../../ui';
 import { PageSuspense, lazyNamed } from '../lazy';
@@ -15,18 +14,16 @@ import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition
 import type { ReadyScope } from '../shared';
 import { canvasWaiting, spaceCounter } from '../../core/thinkingSpace';
 import { formatNumber } from '../../ui/format';
-import { labelsOf } from '../../core/labels';
 
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const ThinkingSpace = lazyNamed(() => import('../../components/thinking/ThinkingSpace'), 'ThinkingSpace', { warm: true });
 
 const THINKING_ORDER = ['list', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'openVersions' | 'setFilesOpen' | 'handleNoteToThought' | 'handleKeepAsNote' | 'upkeep' | 'waiting' | 'handleSetThoughtRest' | 'myNotes' | 'handleReopenThought' | 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'focusNodeId' | 'goFocus' | 'setActiveTab' | 'setContextViewMode' | 'revealWhenThere' | 'openReviews' | 'openStale' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleDeriveThought' | 'handleReviseThought' | 'handleSynthesizeThought' | 'handleSetAsideThought' | 'createSection' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'setThoughtDialog' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'startSectionFromThought' | 'startThoughtAi' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting' | 'extractingNoteId' | 'handleAddNote' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'thoughtActs' | 'optionsOfThought' | 'openVersions' | 'setFilesOpen' | 'handleNoteToThought' | 'upkeep' | 'waiting' | 'myNotes' | 'handleReopenThought' | 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'openReviews' | 'openStale' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting' | 'extractingNoteId' | 'handleAddNote' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote'>;
 
-export function ThinkingPage({ openVersions, setFilesOpen, handleNoteToThought, handleKeepAsNote, upkeep, waiting, handleSetThoughtRest, myNotes, handleReopenThought, contradictions, vf, currentWorkspace, data, focusNodeId, goFocus, setActiveTab, setContextViewMode, revealWhenThere, openReviews, openStale, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleDeriveThought, handleReviseThought, handleSynthesizeThought, handleSetAsideThought, createSection, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, setThoughtDialog, spaceNode, spaceKinds, setSpaceKinds, startSectionFromThought, startThoughtAi, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
+export function ThinkingPage({ thoughtActs, optionsOfThought, openVersions, setFilesOpen, handleNoteToThought, upkeep, waiting, myNotes, handleReopenThought, contradictions, vf, currentWorkspace, data, openReviews, openStale, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSynthesizeThought, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, spaceNode, spaceKinds, setSpaceKinds, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
-  const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
   // §۷۶/§۸۳: the canvas is for arranging thoughts; what waits for a decision is decided on Home. The canvas names that group with
   // the same count (spaceCounter: what Home's «منتظر تو» counts) and opens it there
   const canvasWait = useMemo(() => canvasWaiting(spaceCounter({ objects: workspaceContexts, notes: data.notes, thoughts: thinking, nodes, relationships: data.relationships, contradictions: vf.contradictions ? contradictions : undefined, reviews: openReviews, outputs: openStale.length, upkeep })), [workspaceContexts, data.notes, thinking, nodes, data.relationships, vf.contradictions, contradictions, openReviews, openStale, upkeep]);
@@ -71,27 +68,16 @@ export function ThinkingPage({ openVersions, setFilesOpen, handleNoteToThought, 
         onNodeChange={(id) => { setSpaceNode(id); setSpaceOwn(false); }}
         onNewThought={() => requestAdd({ kind: 'thought', nodeId: spaceNode, scoped: true })}
         onOptions={(item) => void openDecisionOptions(item)}
-        optionTitles={(item) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes).map((o) => o.title)}
-        optionCount={(item) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes).length}
+        optionTitles={(item) => optionsOfThought(item).map((o) => o.title)}
         onToKnowledge={handleConvertItem}
-        onReviseThought={handleReviseThought}
         order={waiting}
-        onSetRest={handleSetThoughtRest}
-        knownLabels={knownLabels}
-        onCreateSection={createSection}
-        onDeriveThought={handleDeriveThought}
-        onSetAside={(item) => void handleSetAsideThought(item)}
-        onKeepAsNote={(item) => void handleKeepAsNote(item)}
+        acts={thoughtActs}
         onReopen={handleReopenThought}
         onSynthesizeThought={handleSynthesizeThought}
-        onThinkWithAi={startThoughtAi}
         onOpenObject={(o) => openContext(o)}
         assumption={{ onWork: handleAssumptionWork, onReview: handleReviewAssumption }}
         files={{ count: data.files.length, onOpen: () => setFilesOpen(true) }}
         noteHandlers={{ extractingId: extractingNoteId, onAdd: handleAddNote, onUpdate: handleUpdateNote, onDelete: askDeleteNote, onExtract: handleExtractNote, onSplit: handleSplitNote, onToThought: handleNoteToThought, onVersions: (id) => openVersions('note', id), onToBasis: (note, raw) => openContext(lineDraft(note, raw), note.nodeId) }}
-              onToSection={(item) => startSectionFromThought(item)}
-              // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
-              onGoToNode={(nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); }}
             /></PageSuspense>
             </div>
           )}

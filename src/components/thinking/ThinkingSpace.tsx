@@ -4,11 +4,9 @@
  */
 
 import { ThoughtKindPicker } from './ThoughtKindPicker';
-import type { AboutTarget } from '../../core/thoughtAbout';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContextObject, ContextRelationship, Note, ThoughtKind, TreeNode } from '../../types';
 import { effectiveObjects } from '../../core/effectiveContext';
-import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { THOUGHT_SPACE_KINDS, closedThoughts, dueTest, notesInScope, thinkingSpace, thoughtTotal } from '../../core/thinkingSpace';
 import type { SpaceKind, ThinkingFacet } from '../../core/thinkingSpace';
 import { NodeNotes } from './NodeNotes';
@@ -19,6 +17,8 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { TextBody, Badge, Button, Card, Checkbox, Dialog, EmptyState, IconButton, SegmentedControl, Select, Textarea, formatNumber, Nuqta, useMedia, PHONE, thinkingLabel } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
 import { ThinkingList } from './ThinkingList';
+import type { ThoughtActs } from './useThoughtMenu';
+import { ACTS } from '../../core/itemActions';
 import { ClosedThoughts } from './ClosedThoughts';
 import { ActiveFilters, ListFilters } from '../shared/ListFilters';
 import { AttentionFilter } from '../shared/AttentionFilter';
@@ -30,7 +30,6 @@ interface Props {
   /** what heads the reading column (the scope chip) */
   lead?: React.ReactNode;
   onOptions?: (item: NoteThinkingItem) => void;
-  optionCount?: (item: NoteThinkingItem) => number;
   optionTitles?: (item: NoteThinkingItem) => string[];
   thoughts?: NoteThinkingItem[];
   /** the space: a thought's history is asked for by it (a new space with thoughts and no truth yet has no object to read it from) */
@@ -52,24 +51,13 @@ interface Props {
   presetKinds?: { kinds: ThinkingFacet[] };
   /** the preset was applied: the page forgets it, so a later visit (the bar's «فکر») starts unfiltered as before */
   onPresetUsed?: () => void;
-  /** «دیدن این بخش در حقیقت»: the thought's section, in the truth */
-  onGoToNode?: (nodeId: string) => void;
-  /** a thought becomes a SECTION of the tree */
-  onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]) => Promise<boolean>;
-  /** every label of the space (one list for «مبنا», «فکر» and «خروجی‌ها») */
-  knownLabels?: string[];
+  /** what the «⋯» of a thought does (useThoughtMenu.tsx) */
+  acts: ThoughtActs;
   /** what waits, open decisions included, in the steps its relations give (decisionGraph.waitingDecisions) */
   order?: ReturnType<typeof waitingDecisions>;
-  onSetRest?: (item: NoteThinkingItem, dependsOn: string[]) => Promise<boolean>;
-  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
-  onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
-  onSetAside?: (item: NoteThinkingItem) => void;
-  onKeepAsNote?: (item: NoteThinkingItem) => void;
   onReopen: (item: NoteThinkingItem) => Promise<void>;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
-  onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
@@ -84,8 +72,8 @@ interface Props {
     onExtract: (noteId: string) => Promise<void>;
     onSplit?: (noteId: string) => Promise<void>;
     onToBasis?: (note: Note, raw: string) => void;
-    onToThought?: (noteId: string) => Promise<void>;
-    onVersions?: (noteId: string) => void;
+    onToThought: (noteId: string) => Promise<void>;
+    onVersions: (noteId: string) => void;
   };
 }
 
@@ -174,7 +162,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   };
   const nodeLabel = (id: string) => labelOf(p.nodes, id, '');
   // the section filter says its reach in its own words when the section has sub-sections: «فقط X» or «X و زیربخش‌ها» (a count that
-  // opened «فقط همین بخش» and a menu's «فکر کردن» that opened the whole branch must not look the same)
+  // opened «فقط همین بخش» and a menu's «فکرها» that opened the whole branch must not look the same)
   const hasSubs = !!p.nodeId && p.nodes.some((n) => n.parentId === p.nodeId);
   const scopeLabel = (id: string) => (hasSubs ? (p.own ? `فقط ${nodeLabel(id)}` : `${nodeLabel(id)} و زیربخش‌ها`) : nodeLabel(id));
   const empty = shownThoughts.length === 0 && (!showNotes || noteGroups.length === 0) && (!showClosed || closed.length === 0);
@@ -246,36 +234,22 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
                   itself (it was under ⋯, and with one thought it was the only thing that worked); on a phone the labels are short */}
               <span className="body-sm min-w-space-0 flex-1 text-text-subtle">{formatNumber(selectedThoughts.length)} {phone ? 'انتخاب' : 'فکر انتخاب شده'}{tooMany ? `؛ برای ابزار دیگر تا ${formatNumber(12)} فکر` : !phone && selectedThoughts.length < 2 ? '؛ برای ترکیب، یکی دیگر هم انتخاب کن' : ''}</span>
               <Button size="sm" variant="secondary" iconStart="Combine" disabled={selectedThoughts.length < 2} aria-label={phone ? 'ساخت فکر ترکیبی' : undefined} onClick={startSynthesis}>{phone ? 'ترکیب' : 'ساخت فکر ترکیبی'}</Button>
-              {p.onThinkWithAi && <Button size="sm" variant="secondary" iconStart="PackageOpen" disabled={tooMany} aria-label={phone ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => { if (p.onThinkWithAi) p.onThinkWithAi(selectedThoughtIds); }}>{phone ? 'ابزار دیگر' : 'درخواست برای ابزار دیگر'}</Button>}
+              <Button size="sm" variant="secondary" iconStart="PackageOpen" disabled={tooMany} aria-label={phone ? 'درخواست برای ابزار دیگر' : undefined} onClick={() => p.acts.onThinkWithAi(selectedThoughtIds)}>{phone ? 'ابزار دیگر' : ACTS.request.label}</Button>
               <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={() => setSelectedIds([])} />
             </Card>
           )}
           <ThinkingList
             items={shownThoughts}
             objects={p.objects}
-            onOpenObject={p.onOpenObject}
             nodes={p.nodes}
-            workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId}
             onConvert={p.onToKnowledge}
-            onRevise={p.onReviseThought}
-            knownLabels={p.knownLabels}
-            onCreateSection={p.onCreateSection}
-            onDerive={p.onDeriveThought}
-            onSetAside={p.onSetAside}
-            onKeepAsNote={p.onKeepAsNote}
-            onToSection={p.onToSection}
-            onGoToNode={p.onGoToNode}
+            acts={p.acts}
             onOptions={p.onOptions}
-            onThinkWithAi={p.onThinkWithAi}
-            optionCount={p.optionCount}
             optionTitles={p.optionTitles}
             selectedIds={selectedIds}
             onToggleSelection={selectableCount > 0 ? toggleSelection : undefined}
             assumption={p.assumption}
             runs={runs}
-            relationships={p.relationships}
-            allThoughts={p.thoughts}
-            onSetRest={p.onSetRest}
           />
         </section>
       )}
@@ -352,7 +326,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             )}
             <Textarea label="نتیجهٔ تازه" rows={4} value={synthesis.text} onChange={(e) => setSynthesis({ ...synthesis, text: e.target.value })} />
             <ThoughtKindPicker value={synthesis.kind} onChange={(kind) => setSynthesis({ ...synthesis, kind })} />
-            <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} onCreate={p.onCreateSection} />
+            <NodePickerField label="بخش فکر تازه" nodes={p.nodes} value={synthesis.nodeId} onChange={(v) => setSynthesis({ ...synthesis, nodeId: v })} onCreate={p.acts.onCreateSection} />
           </div>
         </Dialog>
       )}

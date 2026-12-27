@@ -7,6 +7,8 @@ import { StaleReasons } from './StaleReasons';
 import { Facts } from '../shared/Facts';
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
+import { ACTS } from '../../core/itemActions';
+import { itemMenu, notHere } from '../shared/itemMenu';
 import { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } from '../../types';
 import type { OutputPlace } from '../../core/outputPlace';
 import { labelOf } from '../../core/nodeTree';
@@ -64,6 +66,8 @@ interface ContextReplayCardProps {
   missing?: string[];
 }
 
+const FROZEN = notHere('the history of the (frozen) studio');
+
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   deliverable,
   allContextObjects,
@@ -115,7 +119,8 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const rebuildLabel = sample ? 'ساخت از این مورد' : 'بازسازی';
+  /** the page of outputs hands every act in; the frozen studio's own history hands in only some */
+  const here = (act?: (d: GeneratedDeliverable) => void) => (act ? () => act(deliverable) : FROZEN);
   const failed = (deliverable.checks ?? []).filter((c) => !c.passed).length;
   const passedAll = !!deliverable.checks?.length && failed === 0;
   const traceId = `trace-${deliverable.id}`;
@@ -150,23 +155,15 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 label="بیشتر دربارهٔ این خروجی"
                 align="end"
                 trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
-                items={[
-                  ...(onEdit ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(deliverable) }] : []),
-                  ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
-                  ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
-                  ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
+                items={itemMenu('output', { stale: !!stale, managed: canRebuild && !sample, critique: !!deliverable.critiqueFeedback, linked: usedObjects.length > 0, earlier: !!deliverable.earlierTexts }, {
+                  edit: here(onEdit),
+                  critique: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); },
+                  rebuild: () => { if (!isRebuilding) onRebuild(deliverable); },
+                  rerequest: here(onRerequest),
                   // not what rebuilds it but what she thinks of it: a gap or a doubt goes to «فکر», tied to the truths it rests on
-                  ...(onThinkAbout ? [{ label: 'فکر دربارهٔ این', icon: 'Thought' as const, onSelect: () => onThinkAbout(deliverable, stale) }] : []),
-                  // a piece that settles something itself belongs in «مبنا» (§۱۱۶)
-                  ...(onToBasis ? [{ label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(deliverable) }] : []),
-                  ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
-                  ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
-                  ...(deliverable.earlierTexts && onVersions ? [{ label: 'نسخه‌های قبلی', icon: 'History' as const, onSelect: () => onVersions(deliverable) }] : []),
-                  // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.earlierTexts && onVersions) || onThinkAbout || onToBasis || onPlace || onEdit || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
-                  ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
-                  ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
-                ]}
+                  thinkAbout: onThinkAbout ? () => onThinkAbout(deliverable, stale) : FROZEN,
+                  toBasis: here(onToBasis), linkBasis: here(onLinkBasis), place: here(onPlace), versions: here(onVersions), archive: here(onArchive), delete: here(onDelete),
+                })}
               />
             </div>
           </div>
@@ -325,7 +322,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
         {/* first the answer that ends the question here, then correcting the words herself, then the one that starts a new text */}
         {onStillRight && <Button variant="secondary" size="sm" iconStart="Check" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
         {onEdit && <Button variant="ghost" size="sm" iconStart="Pencil" onClick={() => onEdit(deliverable)}>ویرایش</Button>}
-        {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
+        {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{ACTS.rebuild.label}</Button>
           : onRerequest && <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button>}
       </div>}
     </article>

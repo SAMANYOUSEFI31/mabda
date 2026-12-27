@@ -10,7 +10,8 @@ import { NoteLines } from './NoteLines';
 import { canSplit } from '../../core/thinkingMarkers';
 import { madeFromLine } from '../../core/noteDraft';
 import { isPendingNote } from '../../core/pendingNote';
-import { wholeNote } from '../../core/noteRecord';
+import { itemMenu, notHere } from '../shared/itemMenu';
+import { noteState } from '../../core/noteRecord';
 import { Badge, Button, IconButton, Menu, Textarea, cx, formatJalaliDate, useLeaving } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 
@@ -31,12 +32,12 @@ interface Props {
   /** a line of the note to «مبنا»: opens its form with the line (§۸۴, §۱۱۰) */
   onToBasis?: (note: Note, raw: string) => void;
   /** the whole note is one thought (§۱۱۰) */
-  onToThought?: (noteId: string) => Promise<void>;
+  onToThought: (noteId: string) => Promise<void>;
   /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۷) */
-  onVersions?: (noteId: string) => void;
+  onVersions: (noteId: string) => void;
   /** opens an item of «مبنا» (the one a line already became) */
   onOpenObject?: (o: ContextObject) => void;
-  /** «تبدیل به بخش»: a note with several ## headings → one child node per section (the note stays) */
+  /** «ساخت بخش از تیترها»: a note with several ## headings → one child node per section (the note stays) */
   onSplit?: (noteId: string) => Promise<void>;
 }
 
@@ -83,8 +84,8 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                     made={(raw) => { const o = onOpenObject && madeFromLine(n.id, raw, objects); return o ? { open: () => onOpenObject!(o) } : undefined; }} />
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
-                      <span className="body-sm text-text-subtle">این تکه بزرگ شده؛ بخش جدایی شود؟ متن یادداشت سر جایش می‌ماند.</span>
-                      <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={() => onSplit(n.id)}>تبدیل به بخش</Button>
+                      <span className="body-sm text-text-subtle">این یادداشت چند تیتر دارد. هر تیتر می‌تواند یک بخش شود؛ متن یادداشت سر جایش می‌ماند.</span>
+                      <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={() => onSplit(n.id)}>ساخت بخش از تیترها</Button>
                     </div>
                   )}
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
@@ -95,11 +96,10 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                         استخراج
                       </Button>}
                       <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => setEditing({ id: n.id, text: n.content, base: n.updatedAt })} />
-                      <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={[
-                        ...(onToThought && wholeNote(n.content, !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState)) ? [{ label: 'تبدیل به فکر', icon: 'Thought' as const, onSelect: () => void onToThought(n.id) }] : []),
-                        ...(onVersions && n.earlierTexts ? [{ label: 'نسخه‌های قبلی', icon: 'History' as const, onSelect: () => onVersions(n.id) }] : []),
-                        { label: 'حذف یادداشت', icon: 'Trash2' as const, onSelect: () => void onDelete(n.id) },
-                      ]} />
+                      <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={itemMenu('note', noteState(n, thoughts ?? []), {
+                        edit: notHere('the pencil beside this menu'), toBasis: notHere('each line has its own: a note is raw text, and one line of it settles something'),
+                        toThought: () => void onToThought(n.id), versions: () => onVersions(n.id), delete: () => void onDelete(n.id),
+                      })} />
                     </div>}
                   </div>
                 </>

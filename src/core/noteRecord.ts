@@ -8,6 +8,7 @@
  *
  * One rule for every place that lists or counts notes: «فکر», the sections of «مبنا», Home, search and the delete dialog. Pure.
  */
+import type { ItemState } from './itemActions';
 import type { Note, Thought } from '../types';
 import { isPendingNote } from './pendingNote';
 import { parseThinking } from './thinkingMarkers';
@@ -80,3 +81,7 @@ export const onlyWords = (t: Pick<Thought, 'workingSince' | 'reviewBy' | 'facets
  * «it holds several things», and each goes its own way.
  */
 export const wholeNote = (content: string, holdsThoughts: boolean): boolean => !!content.trim() && !holdsThoughts;
+
+/** what the «⋯» of a note depends on (core/itemActions.ts), read the same way in the list and on the canvas */
+export const noteState = (n: Pick<Note, 'id' | 'content' | 'earlierTexts'>, thoughts: Array<{ noteId: string; sourceState?: string }>): ItemState['note'] =>
+  ({ whole: wholeNote(n.content, thoughts.some((t) => t.noteId === n.id && !t.sourceState)), earlier: !!n.earlierTexts });

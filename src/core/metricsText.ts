@@ -21,7 +21,6 @@ export const MX = {
   firstValue: 'عدد امروز (اختیاری)',
   newValue: 'عدد امروز',
   record: 'ثبت',
-  stop: 'قطع پایش',
   stopHint: 'عددهای ثبت‌شده و انتظار تصمیم‌ها می‌مانند.',
   last: 'آخرین عدد',
   // a monthly number is in it too, so the step is «عددها», not «عددهای این هفته»

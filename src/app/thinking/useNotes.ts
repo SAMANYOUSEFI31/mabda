@@ -4,14 +4,16 @@
  */
 
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { convertedTo, withoutMarkers } from '../../core/thinkingMarkers';
+import { withoutMarkers } from '../../core/thinkingMarkers';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { clipWords } from '../../core/said';
 import { formatNumber } from '../../ui';
-import { recordOfChoice } from '../../core/decisionOptions';
+import { optionsOf, recordOfChoice } from '../../core/decisionOptions';
 import { sectionNameFromThought } from '../../core/thoughts';
-import { useState } from 'react';
-import type { Note } from '../../types';
+import { useMemo, useState } from 'react';
+import { labelsOf } from '../../core/labels';
+import type { ThoughtActs } from '../../components/thinking/useThoughtMenu';
+import type { ContextObject, Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
 import { sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
@@ -21,21 +23,14 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, attempt, data, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
-    if (!t.id || !t.noteId) return;
-    setNodeDialog({ kind: 'create', parentId: t.nodeId, label: sectionNameFromThought(t.text), chooseParent: true, thought: { id: t.id, noteId: t.noteId, line: t.line, text: t.text } });
+    if (!t.id) return;
+    setNodeDialog({ kind: 'create', parentId: t.nodeId, label: sectionNameFromThought(t.text), chooseParent: true, thought: { id: t.id } });
   };
-  const startSectionFromNote = (noteId: string) => {
-    const n = data?.notes.find((x) => x.id === noteId);
-    if (!n) return;
-    const first = thinking.find((i) => i.noteId === n.id && !convertedTo(i, workspaceContexts));
-    const text = first?.text ?? n.content.split('\n')[0];
-    setNodeDialog({ kind: 'create', parentId: n.nodeId, label: sectionNameFromThought(text), chooseParent: true,     ...(first?.id ? { thought: { id: first.id, noteId: n.id, line: first.line, text: first.text } } : {}) });
-  };
-  const handleThoughtSectioned = async (t: { id: string; noteId: string; line: number; text: string }, label: string, nodeId: string) => {
+  const handleThoughtSectioned = async (t: { id: string }, label: string, nodeId: string) => {
     const r = await attempt(() => dataApi.resolveThought(wid, t.id, { nodeId }));
     if (!r) return;
     patch((d) => ({ ...d, thoughts: d.thoughts.map((x) => x.id === t.id ? r.thought : x) }));
@@ -68,6 +63,8 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;
   };
+  /** the options of an open decision, read from the lines under it in its note */
+  const optionsOfThought = (item: NoteThinkingItem) => optionsOf((data?.notes ?? []).find((n) => n.id === item.noteId)?.content ?? '', item.endLine ?? item.line, workspaceContexts, nodes);
   // «گزینه‌های تصمیم باز»: the options are lines under the decision in its note; choosing makes a PROPOSED decision, the others stay in its record
   const [optionsItemKey, setOptionsItemKey] = useState<string | null>(null);
   const optionsItem = optionsItemKey ? thinking.find((t) => t.key === optionsItemKey) ?? null : null;
@@ -179,5 +176,18 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «خانه» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }
   };
-  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  /** «فکر دربارهٔ این» on an item of «مبنا»: a question tied to it, in its section */
+  const thinkAboutObject = (o: ContextObject) => setThoughtDialog({ nodeId: o.nodeId, initialKind: 'question', initialAbout: [{ kind: 'object', id: o.id, label: o.title }] });
+  const knownLabels = useMemo(() => labelsOf(data?.objects ?? [], data?.thoughts ?? [], data?.deliverables ?? []), [data?.objects, data?.thoughts, data?.deliverables]);
+  /** what the «⋯» of a thought does, for every place that shows one: the list, Home and the canvas (core/itemActions.ts, §۱۲۶) */
+  const thoughtActs: ThoughtActs = {
+    workspaceId: wid, objects: workspaceContexts, nodes, thoughts: thinking, relationships: data?.relationships ?? [], knownLabels,
+    optionCount: (item) => optionsOfThought(item).length,
+    onRevise: handleReviseThought, onSetRest: handleSetThoughtRest, onCreateSection: createSection, onDerive: handleDeriveThought,
+    onToSection: startSectionFromThought, onKeepAsNote: (item) => void handleKeepAsNote(item), onSetAside: (item) => void handleSetAsideThought(item),
+    // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
+    onGoToNode: (nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); },
+    onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
+  };
+  return { previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }
