@@ -302,7 +302,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
 
   await goTab(TABS[0]); await shoot('home');
   // truth compare (the weekly review was removed, decisions §۷۴): «۷ روز اخیر», then «این ماه»
-  await page.getByRole('button', { name: 'همهٔ تغییرها', exact: true }).first().click(); await page.waitForTimeout(300); await shoot('all-changes'); await page.getByRole('dialog').getByRole('button', { name: 'مقایسهٔ مبنا', exact: true }).click(); await page.waitForTimeout(300); await shoot('compare-week');
+  await page.getByRole('button', { name: 'همهٔ تغییرهای مبنا', exact: true }).first().click(); await page.waitForTimeout(300); await shoot('all-changes'); await page.getByRole('dialog').getByRole('button', { name: 'مقایسهٔ مبنا', exact: true }).click(); await page.waitForTimeout(300); await shoot('compare-week');
   await page.getByRole('dialog').getByRole('radio', { name: 'این ماه' }).click(); await page.waitForTimeout(200); await shoot('compare-month');
   await closeDialog();
   await goTab(TABS[1]); await shoot('context-doc');
