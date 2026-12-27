@@ -214,13 +214,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
     </div>
   );
-  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter) => (
+  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter, onPendingShown?: (on: boolean) => void) => (
     <div className="flex flex-col gap-stack-sm">
     {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
     {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
       filter={filter}
+      onPendingShown={onPendingShown}
       previewNonce={mode === 'truth' ? previewNonce : undefined}
       lineageObjects={workspaceContexts}
       revealObject={mode === 'truth' ? canvasReveal ?? undefined : undefined}

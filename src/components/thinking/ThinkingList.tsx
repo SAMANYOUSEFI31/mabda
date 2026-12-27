@@ -133,7 +133,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               {!done && hasMarkdown(stripAbout(it.text) || it.text)
                 ? <Markdown>{stripAbout(it.text) || it.text}</Markdown>
                 : <span className={`body whitespace-pre-wrap ${done ? 'text-text-subtle line-through' : 'text-text-default'}`}>{stripAbout(it.text) || it.text}</span>}
-              <Facts thought={it.kind} sections={nodes ? [label(it.nodeId)] : []} labels={it.facets} rest={[
+              <Facts thought={it.kind ?? undefined} sections={nodes ? [label(it.nodeId)].filter(Boolean) : []} labels={it.facets} rest={[
                 it.kind === 'assumption' && it.workingSince && 'رویش کار می‌کنم',
                 it.kind === 'assumption' && it.workingSince && it.reviewBy && `بازبینی ${formatJalaliDate(it.reviewBy)}`,
                 !done && it.id && !!runs?.waitsFor[it.id]?.length && `منتظر ${joinMarked(runs.waitsFor[it.id].map(waitName))}`,

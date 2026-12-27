@@ -676,7 +676,7 @@ try {
       }), label);
       for (const v of ['سند', 'جدول', 'نمای کلی', 'ساختار']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
       await nav(page, 'فکر');
-      for (const v of ['بوم', 'فهرست']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
+      for (const v of ['بوم', 'فکرها']) assert.equal(await watch(v), 0, `«${v}»: frames with a placeholder or a blank page`);
     });
     await guard('[390] a page she comes back to from the bar opens where she left it; pressing the page she is on takes her to its top', async () => {
       // a place well inside the page, whatever its length (§۸۳ made «فکر» shorter: the decisions are on Home)
@@ -844,11 +844,18 @@ try {
       const notes = page.getByTestId('thinking-notes');
       await notes.getByText('یادداشت نگهبان ۸۴').waitFor();
       assert.equal(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count(), at.count, 'exactly that section\'s notes');
-      assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0, '«یادداشت‌ها» is a filter TO the notes');
-      await page.getByTestId('thinking-active-filters').getByText('یادداشت‌ها').waitFor();
-      // «فکر» itself shows that the notes are here: with no filter, one named row with their count (audit of #219)
-      await page.getByTestId('thinking-active-filters').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
-      await page.getByTestId('thinking-notes-link').waitFor();
+      assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0, 'the notes are a view of their own (§۱۲۵)');
+      assert.equal(await page.getByRole('radio', { name: 'یادداشت‌ها' }).getAttribute('aria-checked'), 'true');
+      // the section is the one filter; without it every note is there, in the same view
+      await page.getByTestId('thinking-active-filters').getByRole('button').first().click();
+      assert.ok(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count() >= at.count);
+      // a view a link chose ends with the visit: «فکر» from the bar is the thoughts (§۹۸)
+      await nav(page, 'خانه'); await nav(page, 'فکر');
+      await page.locator('main [aria-label="فکرهای باز"]').waitFor();
+      // every way that used to open the notes filter lands on the notes view: Home's count and the search's command (§۱۲۵; no address ever named the filter)
+      await nav(page, 'خانه'); await page.locator('main').getByRole('button', { name: /[۰-۹]+ یادداشت/ }).first().click(); await notes.waitFor();
+      await nav(page, 'خانه'); await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('رفتن به یادداشت');
+      await page.getByRole('option', { name: 'رفتن به یادداشت‌ها' }).first().click(); await notes.waitFor(); await nav(page, 'خانه');
       // the section menu's «افزودن ← یادداشت» (§۱۱۰): the note box, for that section, without leaving «مبنا»
       await nav(page, 'مبنا');
       await page.getByRole('button', { name: `کارهای بخش ${at.label}` }).first().click();
@@ -888,9 +895,11 @@ try {
       const { ctx, page } = await open(width);
       try {
         await sample(page); await nav(page, 'فکر');
-        await page.getByRole('button', { name: /یادداشت$/ }).first().click();
+        await radio(page, 'یادداشت‌ها');
         const box = page.getByTestId('thinking-notes'); const id = Date.now(); const say = (n) => `متن ${n} نگهبان ${id}`;
-        await box.getByLabel('یادداشت تازه').first().fill(say('اول')); await box.getByRole('button', { name: 'افزودن یادداشت' }).first().click();
+        await box.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click();
+        await page.getByLabel('متن یادداشت').fill(say('اول')); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+        await page.getByRole('button', { name: 'دیدن', exact: true }).last().click(); await box.getByLabel('یادداشت تازه').waitFor(); // one section: its box is there
         const note = box.locator('li').filter({ hasText: `نگهبان ${id}` }).last(); await note.getByText(say('اول')).waitFor();
         const edit = async (text) => {
           await note.getByRole('button', { name: 'ویرایش یادداشت' }).click();
@@ -978,12 +987,12 @@ try {
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click();
         await page.getByRole('button', { name: 'دیدن', exact: true }).click();
         await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
-        await page.getByTestId('thinking-active-filters').getByRole('button', { name: 'پاک کردن فیلترها' }).click();
+        await radio(page, 'فکرها'); await page.getByTestId('thinking-active-filters').getByRole('button').first().click();
         assert.equal(await thoughts(), before, 'a question in the minutes was put on the list of thoughts');
         // found by its own name from Home, without knowing the tab that holds it
         await nav(page, 'خانه'); await page.getByTestId('state-tally').getByRole('button', { name: /یادداشت/ }).click();
         await page.getByTestId('thinking-notes').getByText(`صورت‌جلسهٔ نگهبان ${id}`).waitFor();
-        await page.getByTestId('thinking-active-filters').getByRole('button').first().click(); // one filter: its own ×
+        await radio(page, 'فکرها');
         const text = `فکر نگهبان ${id} چه شد؟`;
         await add(); await page.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
@@ -1054,7 +1063,7 @@ try {
     try {
       await sample(page);
       await nav(page, 'فکر');
-      const noteLink = async () => { const l = page.getByTestId('thinking-notes-link'); return (await l.count()) ? (await l.textContent()).trim() : ''; };
+      const noteLink = async () => { await radio(page, 'یادداشت‌ها'); const n = (await page.getByTestId('thinking-notes').getByRole('heading', { level: 2 }).textContent()).trim(); await radio(page, 'فکرها'); return n; };
       const notesBefore = await noteLink();
       const text = `نگهبان یک‌بار ${Date.now()}`;
       await page.getByRole('button', { name: 'افزودن' }).first().click();
@@ -1065,6 +1074,7 @@ try {
       await row.waitFor(); await dialog.waitFor({ state: 'hidden' });
       assert.equal(await noteLink(), notesBefore, 'a new thought was counted as a note');
       const menu = async (name) => { await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name, exact: true }).click(); };
+      assert.ok(!(await row.getByTestId('facts').allInnerTexts()).join(' ').includes('فکر'), 'a kindless row says «فکر» in the list of thoughts');
       await menu('بازنگری');
       await page.getByRole('dialog').getByTestId('thought-kind').getByText('ایده', { exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click();
@@ -1073,9 +1083,10 @@ try {
       await menu('کنار گذاشتن');
       await row.waitFor({ state: 'detached' });
       assert.equal(await noteLink(), notesBefore, 'setting it aside made it a note');
-      await page.locator('#thinking-filter-slot, .mb-page-frame').getByRole('button', { name: /فیلترها/ }).first().click();
-      await page.getByRole('checkbox', { name: /^فکرهای بسته/ }).evaluate((e) => e.click());
-      await page.keyboard.press('Escape');
+      // beside the open ones' name, in sight without scrolling (§۱۲۵); a thought with no kind says no kind here, and the way back is in the same spot
+      const toClosed = page.getByTestId('thinking-to-closed'); await page.evaluate(() => scrollTo(0, 0)); const at = await toClosed.boundingBox();
+      assert.ok(at.y + at.height <= page.viewportSize().height, 'nobody finds the closed thoughts'); await toClosed.click();
+      assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0); await page.getByTestId('thinking-to-open').waitFor();
       const closed = page.getByTestId('thinking-closed').locator('li').filter({ hasText: text });
       await closed.waitFor();
       await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
@@ -1969,7 +1980,7 @@ try {
         assert.equal(await seen('.think-pick'), 1);
         const lefts = await page.locator('.think-pick').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().left)))]);
         assert.equal(lefts.length, 1, `the boxes are one column, not ${lefts}`);
-        await page.getByRole('button', { name: /یادداشت$/ }).first().click();
+        await radio(page, 'یادداشت‌ها');
         await page.locator('.note-mark').first().waitFor(); await page.mouse.move(2, 450); await page.waitForTimeout(400);
         assert.equal(await seen('.note-mark'), 1);
       });
@@ -2099,7 +2110,7 @@ try {
         assert.ok(off.length > 0, 'no two-line row to measure'); assert.ok(Math.max(...off) <= 1.5, `${Math.max(...off).toFixed(1)}px from the first line`);
       });
       await guard(`page heads at ${width}: «فیلترها» stands with the controls at the end edge on every page, and nothing leaves the screen (§۱۲۱)`, async () => {
-        for (const [tab, view] of [['فکر', 'فهرست'], ['مبنا', 'ساختار'], ['خروجی‌ها']]) {
+        for (const [tab, view] of [['فکر', 'فکرها'], ['مبنا', 'ساختار'], ['خروجی‌ها']]) {
           await nav(page, tab); if (view) await radio(page, view);
           const f = page.getByRole('button', { name: /^فیلترها/ }).locator('visible=true').first(); await f.waitFor();
           const head = await page.evaluate(() => { const bs = [...document.querySelectorAll('.mb-page-head button')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect()); return { left: Math.min(...bs.map((b) => b.left)), h1: document.querySelector('main h1').getBoundingClientRect().left, all: bs.map((b) => b.right) }; });
@@ -2110,26 +2121,56 @@ try {
           assert.ok(b.x - next <= 40, `${tab}: ${Math.round(b.x - next)}px between «فیلترها» and the next control`);
         }
       });
-      if (width === 1280) await guard('«جدول» goes by the page\'s room: cards at 900, the table at 1280; one order in both (§۱۲۱)', async () => {
+      await guard(`«جدول» at ${width} is a table: with no room it scrolls inside its own frame, the name stays in sight, its rows open and are picked (§۱۲۵)`, async () => {
         await nav(page, 'مبنا'); await radio(page, 'جدول');
-        const table = page.locator('.mb-table').locator('visible=true');
-        await table.waitFor(); const cols = await table.evaluate((t) => [...t.querySelectorAll('thead th')].map((h) => h.offsetWidth));
-        assert.ok(cols[0] > cols[3], `the name (${cols[0]}px) has more room than the state (${cols[3]}px)`);
-        await page.setViewportSize({ width: 900, height: 900 }); await settled(page);
-        assert.equal(await table.count(), 0, 'a six-column table in a page with no room for it');
-        // what the table's rows had, the cards keep: the box level with the title, the mark that a row opens (a mouse too), and one box for all
-        const rows = await page.locator('.mb-rows > div:has(.mb-rows__pick)').evaluateAll((els) => els.slice(0, 6).map((row) => {
-          const mid = (e) => { const b = e.getBoundingClientRect(); return b.height ? b.top + b.height / 2 : NaN; };
-          const g = document.createRange(); g.selectNodeContents(row.querySelector('.headline')); const l = g.getClientRects()[0]; const line = l.top + l.height / 2;
-          return Math.max(Math.abs(mid(row.querySelector('.mb-check__box')) - line), Math.abs(mid(row.querySelector('.mb-knowledge__go')) - line));
-        }));
-        assert.ok(rows.length > 1 && rows.every((d) => d <= 1.5), `off the title's line by ${rows.map((d) => d.toFixed(1))}`);
-        await page.getByRole('checkbox', { name: 'انتخاب همه' }).locator('visible=true').check({ force: true });
-        await page.getByTestId('arrange-bar').waitFor(); assert.equal(await page.locator('.mb-rows__pick input:not(:checked)').count(), 0);
+        const wrap = page.locator('.mb-table-wrap'); await wrap.waitFor();
+        const names = () => wrap.evaluate((w) => [...w.querySelectorAll('thead th')].map((h) => h.innerText.trim()));
+        assert.equal((await names()).length, 6, 'every column is there at every width');
+        const sizes = await wrap.evaluate((w) => { const c = (s) => w.querySelector(s).offsetWidth; return { name: c('td.is-name'), one: w.querySelectorAll('thead th')[3].offsetWidth, more: w.scrollWidth - w.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
+        assert.ok(sizes.page <= 0, 'the page scrolls sideways');
+        if (width >= 1280) { assert.ok(sizes.more <= 1, 'a wide page scrolls its table'); assert.ok(sizes.name > sizes.one); }
+        else {
+          assert.ok(sizes.more > 40, 'nothing to scroll to'); assert.ok(sizes.name >= 100, `the name has ${sizes.name}px`);
+          // at rest the state is whole beside the name, and box and chevron are on one line
+          const rest = await wrap.evaluate((w) => { const f = w.getBoundingClientRect(); const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+            const cut = [...w.querySelectorAll('td.is-state')].filter((t) => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().left < f.left; }).length;
+            const off = [...w.querySelectorAll('tbody tr')].filter((r) => r.querySelector('.mb-check__box')).map((r) => Math.abs(mid(r.querySelector('.mb-check__box')) - mid(r.querySelector('.mb-li__chev')))); return { cut, off: Math.max(...off) }; });
+          assert.equal(rest.cut, 0, 'a state is cut'); assert.ok(rest.off <= 1.5, `${rest.off}px between box and chevron`);
+          // down a long table its column names stay in sight
+          await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(400);
+          const head = await wrap.evaluate((w) => { const h = w.querySelector('thead th.is-name').getBoundingClientRect(); return { top: h.top, frame: w.getBoundingClientRect().top }; });
+          assert.ok(head.frame < -100 && head.top >= -1 && head.top < 120, `the column names are at ${head.top}`); await page.evaluate(() => scrollTo(0, 0));
+          await wrap.focus(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); assert.ok(await wrap.evaluate((w) => w.scrollLeft < 0), 'the arrow keys do not move it');
+          await wrap.evaluate((w) => { w.scrollLeft = -w.scrollWidth; }); await settled(page);
+          const held = await wrap.evaluate((w) => { const f = w.getBoundingClientRect(); const n = w.querySelector('td.is-name').getBoundingClientRect(); const last = [...w.querySelectorAll('tbody tr:first-child td')].at(-1).getBoundingClientRect(); return { name: n.right <= f.right + 1 && n.left >= f.left, last: last.left >= f.left - 1 && last.right <= n.left + 1 }; });
+          assert.deepEqual(held, { name: true, last: true });
+        }
+        await wrap.getByRole('button', { name: 'عنوان' }).click();
+        assert.equal(await wrap.locator('th[aria-sort=ascending]').innerText(), 'عنوان');
+        await wrap.getByRole('checkbox', { name: 'انتخاب همه' }).check({ force: true }); await page.getByTestId('arrange-bar').waitFor();
         await page.getByRole('button', { name: 'لغو انتخاب' }).click();
-        const order = page.getByRole('combobox', { name: 'ترتیب' }); await order.selectOption({ label: 'عنوان' });
-        await page.setViewportSize({ width: 1280, height: 900 }); await table.waitFor();
-        assert.equal(await table.locator('th[aria-sort=ascending]').innerText(), 'عنوان');
+      });
+      await guard(`a filter only takes away at ${width}: no choice of «فکر» or «مبنا» shows a row the unfiltered list does not have (§۱۲۵)`, async () => {
+        const num = (t) => Number((t.match(/[۰-۹]+/g) ?? ['0']).at(-1).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+        await nav(page, 'فکر'); await radio(page, 'فکرها');
+        const ids = () => page.locator('main li[data-knowledge]').evaluateAll((els) => els.map((e) => e.id || e.textContent.slice(0, 60)));
+        const all = new Set(await ids());
+        await page.getByTestId('thinking-filter-button').click();
+        const boxes = page.getByRole('group', { name: 'کدام نوع؟' }).getByRole('checkbox'); const n = await boxes.count(); assert.ok(n > 1);
+        let sum = 0;
+        for (let i = 0; i < n; i += 1) {
+          sum += num(await boxes.nth(i).evaluate((e) => e.closest('label').textContent));
+          await boxes.nth(i).evaluate((e) => e.click()); await settled(page);
+          const left = await ids(); assert.ok(left.length > 0 && left.every((x) => all.has(x)), 'a choice added a row');
+          await boxes.nth(i).evaluate((e) => e.click()); await settled(page);
+        }
+        assert.equal(sum, all.size, 'the kinds do not add up to the list: a thought has no choice of its own');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(400);
+        // the map draws no suggestion at rest, so it offers no filter that would bring one
+        await nav(page, 'مبنا'); await radio(page, 'نمای کلی');
+        await page.getByTestId('truth-filter-button').click();
+        const states = page.getByLabel('کدام وضعیت؟'); if (await states.count()) assert.ok(!(await states.innerText()).includes('پیشنهاد'));
+        await page.keyboard.press('Escape'); await page.waitForTimeout(400); await radio(page, 'ساختار');
       });
     } finally { await ctx.close(); }
   }
