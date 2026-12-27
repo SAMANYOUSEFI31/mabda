@@ -113,7 +113,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
 }
 
 /* ---------------- Table ---------------- */
-export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
+export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest. `state`: the one short value that must be read beside the name */ reads?: 'name' | 'text' | 'state'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
 export interface TableSort { key: string; down: boolean }
 /** the rows in the order of one column; without one, as they were given */
 export function orderRows<Row>(rows: Row[], columns: Array<Pick<TableColumn<Row>, 'key' | 'sortBy'>>, sort: TableSort | null): Row[] {
@@ -123,35 +123,40 @@ export function orderRows<Row>(rows: Row[], columns: Array<Pick<TableColumn<Row>
 }
 export interface TableProps<Row extends Record<string, unknown>> {
   caption?: string; columns: Array<TableColumn<Row>>; rows: Row[]; onRowClick?: (row: Row) => void; empty?: ReactNode; className?: string;
-  /** the order, held by the page when it shows the same rows in another shape too (cards where there is no room for the table) */
-  sort?: TableSort | null; onSort?: (sort: TableSort | null) => void;
   /** rows that can be picked, to act on several at once: a box at the start of each, and one over them all */
   selection?: { picked: ReadonlySet<string>; onToggle: (id: string, on: boolean) => void; onAll: (on: boolean) => void; nameOf: (row: Row) => string; canPick?: (row: Row) => boolean };
 }
 
-export function Table<Row extends Record<string, unknown>>({ caption, columns, rows: given, onRowClick, empty, className, selection, sort: held, onSort }: TableProps<Row>) {
+export function Table<Row extends Record<string, unknown>>({ caption, columns: cols, rows: given, onRowClick, empty, className, selection }: TableProps<Row>) {
   // ordering is a way of looking: up, down, then back to the order the page gave. Nothing is stored
-  const [own, setOwn] = useState<TableSort | null>(null);
-  const sort = held === undefined ? own : held;
-  const rows = orderRows(given, columns, sort);
-  const turn = (key: string) => (onSort ?? setOwn)(sort?.key !== key ? { key, down: false } : sort.down ? null : { key, down: true });
+  const [sort, setSort] = useState<TableSort | null>(null);
+  const rows = orderRows(given, cols, sort);
+  const turn = (key: string) => setSort(sort?.key !== key ? { key, down: false } : sort.down ? null : { key, down: true });
   const pickable = selection ? given.filter((r) => selection.canPick?.(r) ?? true) : [];
   const pickedHere = pickable.filter((r) => selection!.picked.has(r.id as string)).length;
-  const span = columns.length + (onRowClick ? 1 : 0) + (selection ? 1 : 0);
+  const span = cols.length + (onRowClick ? 1 : 0) + (selection ? 1 : 0);
   const clickable = Boolean(onRowClick);
+  const named = cols.some((c) => c.reads === 'name');
   // a table that fits its width is not a sideways scroller: then its column names can stick under the app's bars while a long
   // table scrolls by (layout.md «چه چیزی بالا می‌ماند»). One that scrolls sideways keeps its own scroller and its names scroll away.
   const wrap = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(false);
-  useEffect(() => {
+  // no room for its columns (54rem, the page head's own limit): the table keeps its shape and scrolls sideways, with the name held at the start
+  // so every value still says whose it is, and the long text last, after the short columns people compare (decisions §۱۲۵)
+  const [narrow, setNarrow] = useState(false);
+  useLayoutEffect(() => {
     const el = wrap.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const table = el.firstElementChild as HTMLElement | null;
-    const on = () => setFit((table?.offsetWidth ?? Infinity) <= el.clientWidth + 1);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const head = table?.querySelector('thead');
+    const on = () => { el.style.setProperty('--table-block', `${table?.offsetHeight ?? 0}px`); el.style.setProperty('--table-head', `${head?.offsetHeight ?? 0}px`); setNarrow(named && el.clientWidth < 54 * rem); setFit((table?.offsetWidth ?? Infinity) <= el.clientWidth + 1); };
     const ro = new ResizeObserver(on); ro.observe(el); if (table) ro.observe(table); on();
     return () => ro.disconnect();
-  }, []);
+  }, [named]);
+  const columns = narrow ? [...cols.filter((c) => c.reads !== 'text'), ...cols.filter((c) => c.reads === 'text')] : cols;
+  const go = clickable && !narrow;
   return (
-    <div ref={wrap} data-fit={fit || undefined} className={cx('mb-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
+    <div ref={wrap} data-fit={(fit && !narrow) || undefined} data-narrow={narrow || undefined} data-picks={selection ? '' : undefined} className={cx('mb-table-wrap', className)} role="region" aria-label={caption} tabIndex={0}>
       <table className="mb-table">
         {caption && <caption className="mb-table__caption label">{caption}</caption>}
         <thead>
@@ -162,7 +167,7 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
                 {c.sortBy ? <button type="button" className="mb-table__sort" onClick={() => turn(c.key)}>{c.label}<Icon name={on ? (sort!.down ? 'ChevronDown' : 'ChevronUp') : 'ChevronsUpDown'} size="sm" className={on ? undefined : 'text-icon-subtle'} /></button> : c.label}
               </th>
             );
-          })}{clickable && <td className="is-go" />}</tr>
+          })}{go && <td className="is-go" />}</tr>
         </thead>
         <tbody>
           {rows.length === 0 && empty && <tr><td colSpan={span} className="mb-table__empty">{empty}</td></tr>}
@@ -177,10 +182,12 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns, r
               {/* the box is its own target: a press on its cell never opens the row */}
               {selection && <td className="is-pick" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>{(selection.canPick?.(row) ?? true) && <Checkbox aria-label={`انتخاب «${selection.nameOf(row)}»`} checked={selection.picked.has(row.id as string)} onChange={(e) => selection.onToggle(row.id as string, e.target.checked)} />}</td>}
               {columns.map((c) => (
-                <td key={c.key} className={cx('body-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{c.render ? c.render(row) : (row[c.key] as ReactNode)}</td>
+                <td key={c.key} className={cx('body-sm', c.numeric && 'is-num', c.reads && `is-${c.reads}`)}>{narrow && clickable && c.reads === 'name'
+                  ? <span className="mb-table__name"><span className="min-w-space-0 flex-1">{c.render ? c.render(row) : (row[c.key] as ReactNode)}</span><Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" /></span>
+                  : c.render ? c.render(row) : (row[c.key] as ReactNode)}</td>
               ))}
               {/* a row that opens says so at rest, with the mark a list row and a card have */}
-              {clickable && <td className="is-go"><Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" /></td>}
+              {go && <td className="is-go"><Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" /></td>}
             </tr>
           ))}
         </tbody>
