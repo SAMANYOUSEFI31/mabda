@@ -280,7 +280,7 @@ export function approvalMoments(changes: ContextChange[], limit = 8, objects: Ar
 }
 
 
-/** the range «مقایسهٔ حقیقت» opens on when it is opened FROM a change she sees (Home's «آخرین تغییرها»): the smallest preset that holds
+/** the range «مقایسهٔ حقیقت» opens on when it is opened FROM a change she sees (Home's «آخرین تغییرهای مبنا»): the smallest preset that holds
  *  that change, else from its day to today. A fixed «۷ روز اخیر» opened empty whenever the newest change shown was older (§۷۹) */
 export function compareRangeFor(at: string, now: Date): { mode: 'week' | 'month' } | { mode: 'custom'; from: string } {
   const p = presetMoments(now);

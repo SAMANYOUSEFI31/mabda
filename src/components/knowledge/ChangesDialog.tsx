@@ -5,7 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import type { ContextChange, ContextObject } from '../../types';
-import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
+import { ACTOR_FA, CHANGE_KIND_FA, basisChanges } from '../../core/changeLog';
 import { useListReturn } from '../shared/useListReturn';
 import { tehranDay } from '../../core/tehranDate';
 import { Button, Dialog, ListItem, formatJalaliDate, formatNumber } from '../../ui';
@@ -24,7 +24,7 @@ interface Props {
 const PAGE = 40;
 
 /**
- * «همهٔ تغییرها» (decisions §۱۰۹): the list Home's «آخرین تغییرها» is the first lines of, newest first, by day; each line opens its item,
+ * «تغییرهای مبنا» (decisions §۱۰۹): the list Home's «آخرین تغییرهای مبنا» is the first lines of, newest first, by day; each line opens its item,
  * where the before and after of every step are, and closing the item comes back here, to that line (§۱۱۴). «مقایسهٔ مبنا» answers another question (what the truth said then against now: ten edits
  * of one text are one difference, an edit taken back is none), so it is offered here by its own name, not in place of this list.
  */
@@ -34,7 +34,7 @@ export const ChangesDialog: React.FC<Props> = ({ open, returned = false, onClose
   const { host, leave } = useListReturn(open, returned);
   const rows = useMemo(() => {
     const byId = new Map(objects.map((o) => [o.id, o]));
-    return changes.flatMap((c) => { const o = byId.get(c.objectId); return o ? [{ c, o }] : []; }).sort((a, b) => b.c.at.localeCompare(a.c.at));
+    return basisChanges(changes, objects).map((c) => ({ c, o: byId.get(c.objectId)! }));
   }, [changes, objects]);
   const days = useMemo(() => {
     const out: Array<{ day: string; rows: typeof rows }> = [];
@@ -42,9 +42,10 @@ export const ChangesDialog: React.FC<Props> = ({ open, returned = false, onClose
     return out;
   }, [rows, shown]);
   return (
-    <Dialog open={open} onClose={onClose} side size="md" activityKey="changes" title="همهٔ تغییرها"
+    <Dialog open={open} onClose={onClose} side size="md" activityKey="changes" title="تغییرهای مبنا"
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>{onCompare && <Button variant="secondary" iconStart="GitCompareArrows" onClick={() => { leave(); onCompare(); }}>مقایسهٔ مبنا</Button>}</>}>
       <div ref={host} className="flex flex-col gap-stack-lg" data-testid="all-changes">
+        {rows.length === 0 && <p className="body-sm text-text-subtle">هنوز چیزی در مبنا عوض نشده است.</p>}
         {days.map((d) => (
           <section key={d.day} className="flex flex-col gap-stack-xs" aria-labelledby={`changes-${d.day}`}>
             <h3 id={`changes-${d.day}`} className="label text-text-subtle">{formatJalaliDate(d.day)}</h3>
