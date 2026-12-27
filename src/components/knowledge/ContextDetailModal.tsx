@@ -40,6 +40,7 @@ import { GoverningRedLines } from '../shared/GoverningRedLines';
 import { proposalContext, sameTitled } from '../../core/proposalContext';
 import { isExpired } from '../../core/validity';
 import { aroundOf } from '../../core/around';
+import { EarlierThought } from '../shared/ThoughtPath';
 import { ApprovalBadge, EarlierLives, VersionHistoryView } from './VersionHistoryView';
 import { conflictPartners, displayState, rivalsPhrase } from '../../core/displayState';
 import { clearPendingAddText, takePendingAddText } from '../../core/addRequest';
@@ -380,6 +381,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const turnDown = (targetId: string) => { const next = [...turnedDown, noKey(targetId)].slice(-200); setTurnedDown(next); try { localStorage.setItem('mabda.mentions.no', JSON.stringify(next)); } catch { /* optional */ } };
   const history = useMemo(() => versionHistory(changes), [changes]);
   const earlier = useMemo(() => (object ? earlierLives(object.id, allObjects) : []), [object?.id, allObjects]);
+  // the thought an item came from is its earlier life, with every step it had there (decisions §۱۲۰)
+  const originOf = (id?: string) => {
+    const o = allObjects.find((x) => x.id === id);
+    return o?.source?.thoughtId ? <EarlierThought id={o.source.thoughtId} text={o.source.quote} workspaceId={o.workspaceId} sectionName={(n) => labelOf(nodes, n, DELETED_SECTION)} /> : null;
+  };
   const loadEarlier = useCallback((id: string) => dataApi.changeLog(object!.workspaceId, { objectId: id }).then((r) => r.changes), [object]);
   // a title that is not the text's own never moves by itself; once the text has moved on, that is said, with the one press that lets it
   // follow (decisions §۱۰۱)
@@ -572,7 +578,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               {namesakes.length > 3 && <p>و موردهای دیگر</p>}
             </div>
           )}
-          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(object.version)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
+          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: 'تاریخچه' }, { id: 'around', label: 'اطراف این مورد' }]} />
         </div>
       )}
       {tab === 'around' && isEditing && object && (
@@ -584,14 +590,24 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       {tab === 'history' && isEditing && (
         <div className="flex flex-col gap-stack-md">
           <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />
-          {object && <EarlierLives chain={earlier} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
+          {originOf(object?.id)}
+          {(around?.groups.find((g) => g.id === 'source')?.items ?? []).filter((i) => !object?.source?.thoughtId && i.target?.type !== 'object').map((i) => {
+            const go = i.target?.type === 'note' ? onOpenNote && (() => onOpenNote((i.target as { noteId: string }).noteId, (i.target as { nodeId: string }).nodeId)) : object?.source?.outputId ? onOpenAssets : undefined;
+            return (
+              <div key={i.key} className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-stack-sm" data-testid="history-origin">
+                <p dir="auto" className="body-sm min-w-space-0 flex-1 text-text-subtle">{i.text}</p>
+                {go && <Button size="sm" variant="ghost" onClick={go}>{object?.source?.outputId ? 'در خروجی‌ها' : 'دیدن یادداشت'}</Button>}
+              </div>
+            );
+          })}
+          {object && <EarlierLives chain={earlier} originOf={originOf} load={loadEarlier} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
         </div>
       )}
       <form id="context-detail-form" noValidate onSubmit={handleSubmit} className={`${(tab === 'history' || tab === 'around') && isEditing ? 'hidden' : 'flex'} flex-col gap-stack-md`}>
         {saveFailed && (
           // the reason is in the toast; here, the one thing she needs to know: nothing she wrote is lost (§۵۳ ۲)
           <Alert intent="danger" title="ذخیره نشد؛ متن تو همین‌جا مانده است">
-            شاید همین را جای دیگری هم عوض کرده باشی؛ آن نسخه در «نسخه‌ها» است. اگر متن همین‌جا را می‌خواهی، دوباره ذخیره کن.
+            شاید همین را جای دیگری هم عوض کرده باشی؛ آن نسخه در «تاریخچه» است. اگر متن همین‌جا را می‌خواهی، دوباره ذخیره کن.
           </Alert>
         )}
         {switchable && <AddKindSwitch value="truth" text={content} nodeId={nodePicked ? nodeId : undefined} onLeave={() => { dropUnsent(); onClose(); }} />}
@@ -801,7 +817,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </div>
         )}
         {isEditing && reasonAllowed(object!.status) && (
-          <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچهٔ نسخه‌ها می‌ماند، نه در متن." />
+          <TextField label="دلیل این ویرایش (اختیاری)" value={editReason} onChange={(e) => setEditReason(e.target.value)} hint="در تاریخچه می‌ماند، نه در متن." />
         )}
         {type !== 'Observation' && <div data-valid-until><DateField label="اعتبار تا (اختیاری)" value={validUntil} onValueChange={(v) => setValidUntil(v)} hint="از این روز به بعد در خروجی‌ها به کار نمی‌رود، ولی در تاریخچه می‌ماند." /></div>}
         {isEditing && (

@@ -52,7 +52,7 @@ try {
     await page.getByText('خانه: قهوهٔ تخصصی آنلاین').waitFor();
     const objs = (await api('/workspaces/ws_demo/state')).objects;
 
-    step(`[${width}] الف: «قیمت اشتراک چه تغییری کرد و چرا؟» — the card → «نسخه‌ها»: a one-line summary above the before/after, the newest drafts open, any two versions comparable`);
+    step(`[${width}] الف: «قیمت اشتراک چه تغییری کرد و چرا؟» — the card → «نسخه‌ها»: a one-line summary above the before/after, each event one line, any two versions comparable`);
     await nav('مبنا', 'مبنا');
     await page.getByRole('heading', { name: 'قیمت اشتراک ماهانه' }).first().waitFor();
     const dlg = page.getByRole('dialog');
@@ -60,8 +60,12 @@ try {
     let found = false;
     for (let i = 0; i < 2 && !found; i++) {
       await page.getByText('قیمت اشتراک ماهانه', { exact: true }).nth(i).click();
-      await dlg.getByRole('tab', { name: /^نسخه‌ها/ }).click();
-      found = await dlg.getByTestId('diff-summary').first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+      await dlg.getByRole('tab', { name: /^تاریخچه/ }).click();
+      // one line per event (§۱۲۰): a row opens to its text (a group of drafts, to its edits first)
+      const closed = dlg.getByRole('list', { name: /^تاریخچه/ }).locator('button[aria-expanded=false]');
+      found = await closed.first().waitFor({ timeout: 3000 }).then(() => true, () => false);
+      for (let deep = 0; found && deep < 2 && !(await dlg.getByTestId('diff-summary').count()); deep++) await closed.first().click();
+      found = found && (await dlg.getByTestId('diff-summary').count()) > 0;
       if (!found) await page.keyboard.press('Escape');
     }
     assert.ok(found, 'a rewritten price card shows its diff');

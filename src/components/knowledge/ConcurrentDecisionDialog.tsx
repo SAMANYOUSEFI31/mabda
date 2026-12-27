@@ -137,7 +137,7 @@ export const ConcurrentDecisionDialog: React.FC<Props> = ({ open, anchorId, obje
             );
           })}
         </ol>
-        {edits.length > 0 && <p className="body-sm text-text-subtle">متن قبلیِ موردهای ویرایش‌شده در «نسخه‌ها» می‌ماند.</p>}
+        {edits.length > 0 && <p className="body-sm text-text-subtle">متن قبلیِ موردهای ویرایش‌شده در «تاریخچه» می‌ماند.</p>}
       </div>
     </Dialog>
   );

@@ -122,3 +122,23 @@ test('no middle dot as a separator in src/core text', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('an arrow in a Persian text points the way it is read: «قبل ← بعد», never →', () => {
+  const bad: string[] = [];
+  const look = (dir: string) => {
+    for (const f of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, f.name);
+      if (f.isDirectory()) { look(p); continue; }
+      if (!/\.tsx?$/.test(f.name) || /\.test\./.test(f.name)) continue;
+      let comment = false;
+      readFileSync(p, 'utf8').split('\n').forEach((l, i) => {
+        const starts = /\/\*/.test(l), ends = /\*\//.test(l);
+        const code = comment ? (ends ? l.slice(l.indexOf('*/') + 2) : '') : l.replace(/\/\*.*?(\*\/|$)/g, '').replace(/(^|\s)\/\/.*$/, '');
+        comment = starts && l.lastIndexOf('/*') > l.lastIndexOf('*/') ? true : comment && !ends;
+        if (/→/.test(code) && PERSIAN.test(code)) bad.push(`${p}:${i + 1}`);
+      });
+    }
+  };
+  look(join(import.meta.dirname, '..'));
+  assert.deepEqual(bad, []);
+});

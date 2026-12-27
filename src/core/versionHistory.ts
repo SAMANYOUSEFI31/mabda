@@ -1,6 +1,6 @@
 /**
  * The history of ONE object as a path, not a pile of rows: draft edits are grouped and closed by the approval that ended
- * them («۳ پیش‌نویس» → «تأیید شد در نسخهٔ ۳»). The version counter itself does not change (every content edit is still +1:
+ * them («۳ پیش‌نویس» → «نسخهٔ ۳ تأیید شد»). The version counter itself does not change (every content edit is still +1:
  * that is the trace Context Replay and the impact engine read); this only decides how the Change records are SHOWN.
  *
  *  • milestone = the object became (or, while Confirmed, was edited as) confirmed knowledge at version N
@@ -98,7 +98,7 @@ export function versionHistory(changes: Ch[]): VersionHistory {
 export const newestFirst = (h: VersionHistory): HistoryEntry[] => [...h.entries].reverse();
 
 export const milestoneLabel = (e: Extract<HistoryEntry, { type: 'milestone' }>, fa: (n: number) => string): string =>
-  e.how === 'edited' ? `ویرایش تأییدشده → نسخهٔ ${fa(e.version)}` : e.how === 'created' ? `ثبت و تأیید شد در نسخهٔ ${fa(e.version)}` : `تأیید شد در نسخهٔ ${fa(e.version)}`;
+  `نسخهٔ ${fa(e.version)} ${e.how === 'created' ? 'ثبت' : 'تأیید'} شد`;
 export const draftsLabel = (e: Extract<HistoryEntry, { type: 'drafts' }>, fa: (n: number) => string): string => `${fa(e.count)} پیش‌نویس`;
 
 /** the last approval of every object, from one change list (records of metrics and nodes are not objects and are skipped) */

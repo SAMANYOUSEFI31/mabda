@@ -113,3 +113,21 @@ test('the history of a thought says what it became as it stands today: the item 
   repo.resolveThought(s, n.id, { nodeId });
   assert.deepEqual(Object.keys(repo.getThoughtHistory(s, n.id).made), [nodeId]);
 });
+
+test('a thought\'s path: a whole note brings its earlier texts, a line of a note leaves that note its own; a thought made of several names each, and an erased one is gone', () => {
+  const { repo, s, nodeId } = fresh();
+  const whole = repo.createNote(s, nodeId, 'متن اول', { asNote: true });
+  repo.updateNote(s, whole.id, 'متن دوم');
+  const t = repo.noteToThought(s, whole.id).thought;
+  const line = repo.createNote(s, nodeId, 'جلسه\nخط دوم', { asNote: true });
+  repo.updateNote(s, line.id, 'جلسه\n[ایده] خط دوم');
+  const l = repo.listThoughts(s).find((x) => x.sourceNoteId === line.id)!;
+  const h = repo.getThoughtHistory(s, t.id), hl = repo.getThoughtHistory(s, l.id);
+  assert.ok(h.entries.some((e) => e.kind === 'became_thought') && hl.entries.some((e) => e.kind === 'became_thought'));
+  assert.ok(h.noteTexts.some((v) => v.content === 'متن اول'));
+  assert.deepEqual(hl.noteTexts, []);
+  const id = repo.deriveThought(s, { parentIds: [t.id, l.id], nodeId, kind: 'idea', text: 'هر دو با هم' }).thought.id;
+  assert.deepEqual(repo.getThoughtHistory(s, id).parents.map((p) => p.text).sort(), ['خط دوم', 'متن دوم']);
+  repo.eraseThoughts(s, [t.id]);
+  assert.deepEqual(repo.getThoughtHistory(s, id).parents.map((p) => p.text), ['خط دوم']);
+});
