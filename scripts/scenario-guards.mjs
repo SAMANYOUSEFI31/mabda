@@ -1583,6 +1583,55 @@ try {
     } finally { await ctx.close(); }
   }
 
+  step('§۱۱۶ · a piece of an output goes to «مبنا» in one form, with what it rests on, and «واگرد» takes all of it back');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`output to «مبنا» at ${width}: nothing is picked for her, the text stays, the piece says «در مبنا», undo is whole`, async () => {
+        const name = 'برنامهٔ نگهبان';
+        const state = () => page.evaluate(async (id) => {
+          const headers = { 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((w) => w.name === 'قهوهٔ تخصصی آنلاین');
+          const st = await (await fetch(`/api/workspaces/${ws.id}/state`, { headers })).json();
+          const o = st.objects.find((x) => x.source?.outputId === id);
+          return { ws: ws.id, used: st.objects.filter((x) => x.status === 'Confirmed').slice(0, 9).map((x) => ({ id: x.id, version: x.version })), made: o && { content: o.content, status: o.status, on: st.relationships.filter((r) => r.type === 'depends_on' && r.sourceId === o.id).length, goesBy: st.deliverables.find((d) => d.id === id)?.usedContext.some((u) => u.id === o.id && u.takenAt) }, text: st.deliverables.find((d) => d.id === id)?.content };
+        }, `guard116-${width}`);
+        const first = await state();
+        const content = 'مقدمه‌ای که چیزی را معلوم نمی‌کند.\n\n## قرارها\n\n- رونمایی ۱۵ بهمن است.\n- هر هفته سه پست.\n\n| روز | کار |\n| --- | --- |\n| شنبه | معرفی |';
+        await page.evaluate(async ({ ws, id, title, content, used }) => {
+          const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const r = await fetch(`/api/workspaces/${ws}/deliverables/${id}`, { method: 'PUT', headers, body: JSON.stringify({ id, workspaceId: ws, workstreamId: 'external', deliverableId: id, title, content, executionMode: 'auto', usedContext: used, rebuildCount: 0, createdAt: new Date().toISOString() }) });
+          if (!r.ok) throw new Error(`PUT ${r.status}`);
+        }, { ws: first.ws, id: `guard116-${width}`, title: name, content, used: first.used });
+        await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'خروجی‌ها');
+        const pick = async () => { await page.getByRole('button', { name: `بیشتر دربارهٔ ${name}` }).click(); await page.getByRole('menuitem', { name: 'به مبنا…' }).click(); await page.getByTestId('output-parts').waitFor(); };
+        await pick();
+        const parts = page.getByTestId('output-parts');
+        assert.equal(await parts.getByRole('checkbox', { checked: true }).count(), 0, 'nothing is picked for her');
+        await parts.getByRole('checkbox', { name: /رونمایی/ }).evaluate((e) => e.click());
+        await page.getByRole('dialog').getByRole('button', { name: 'ادامه' }).click();
+        const offer = page.getByTestId('basis-offer'); await offer.waitFor();
+        assert.equal(await offer.getByRole('checkbox', { checked: true }).count(), 0, 'no dependency is assumed');
+        await offer.getByRole('checkbox').first().evaluate((e) => e.click());
+        const kinds = page.getByRole('radiogroup', { name: 'نوع' });
+        assert.equal(await kinds.getByRole('radio', { checked: true }).count(), 0, 'no kind is assumed');
+        await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
+        await page.getByText('نوعش را انتخاب کن.').waitFor();
+        await kinds.getByRole('radio', { name: 'تصمیم' }).click();
+        await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
+        await page.getByRole('dialog').waitFor({ state: 'detached' });
+        const after = await state();
+        assert.deepEqual(after.made, { content: 'رونمایی ۱۵ بهمن است.', status: 'Confirmed', on: 1, goesBy: true });
+        assert.equal(after.text, content, 'the output is as it was');
+        await page.getByRole('button', { name: 'واگرد' }).click();
+        await page.waitForFunction(() => !document.querySelector('.mb-toast')?.textContent.includes('به مبنا رفت'));
+        for (let i = 0; i < 20 && (await state()).made; i++) await wait(150);
+        assert.equal((await state()).made, undefined, 'the item and its link went together');
+        await pick(); assert.equal(await parts.getByRole('button', { name: 'در مبنا' }).count(), 0);
+      });
+    } finally { await ctx.close(); }
+  }
+
   step('§۱۰۷ · at rest, with no pointer over a row, every step of it is there');
   {
     const { ctx, page } = await open(1280); await sample(page);

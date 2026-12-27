@@ -40,6 +40,10 @@ export function provenanceOf(input: { objectId: string; objects: ContextObject[]
     const line = note ? thinkingOf([note]).find((t) => t.hash === src.lineKey || (!!src.quote && t.text.replace(/\s+/g, ' ').trim() === src.quote.replace(/\s+/g, ' ').trim())) : undefined;
     if (note) links.push({ kind: 'thought', text: line ? `از فکری آمد: «${line.text.slice(0, 90)}»` : 'از یک یادداشت آمد', target: { type: 'note', noteId: note.id, nodeId: note.nodeId } });
     else links.push({ kind: 'thought', text: 'از یک یادداشت آمد (یادداشت دیگر نیست)' });
+  } else if (src?.kind === 'asset' && src.outputId) {
+    // its name today, not the one it had then; an output that is gone leaves only the words
+    const d = input.deliverables.find((x) => x.id === src.outputId);
+    links.push({ kind: 'source', text: `از ${d ? `خروجی «${d.title}»` : 'یک خروجی'} آمد${src.quote ? `: «${src.quote.slice(0, 90)}»` : ''}${d ? '' : ' (خروجی دیگر نیست)'}`, ...(d && !d.archivedAt ? { target: { type: 'output' as const, deliverableId: d.id } } : {}) });
   } else if (src) {
     links.push({ kind: 'source', text: `از ${SOURCE_FA[src.kind] ?? 'منبع دیگر'}${src.label ? ` («${src.label}»)` : ''} آمد${src.quote ? `: «${src.quote.slice(0, 90)}»` : ''}` });
   }
@@ -50,7 +54,9 @@ export function provenanceOf(input: { objectId: string; objects: ContextObject[]
 
   const outs = input.deliverables.filter((d) => !d.archivedAt && (d.usedContext ?? []).some((u) => u.id === o.id));
   for (const d of outs) {
-    const v = d.usedContext!.find((u) => u.id === o.id)!.version;
+    const ref = d.usedContext!.find((u) => u.id === o.id)!;
+    if (ref.takenAt) continue; // it came from there, and the line above says so: it was not used in making it
+    const v = ref.version;
     links.push({ kind: 'output', text: `در «${d.title}» استفاده شد${v !== o.version ? ` (نسخهٔ ${v})` : ''}`, target: { type: 'output', deliverableId: d.id } });
   }
   return { links, counts: { outputs: outs.length, replaced: links.filter((l) => l.kind === 'replaced').length } };

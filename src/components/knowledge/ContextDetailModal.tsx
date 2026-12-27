@@ -25,6 +25,8 @@ import { MentionTextarea } from '../shared/MentionTextarea';
 import { RelationPicker } from './RelationPicker';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { affectPlan, affectedBy } from '../../core/relationPlan';
+import { basisToOffer, hasTable, kindUnsaid } from '../../core/outputParts';
+import { BasisOffer } from './BasisOffer';
 import { TYPE_CHIP_FA, draftRenames, guessTitle, guessType, isAutoTitle, isLeftoverTitle, kindSign } from '../../core/knowledgeGuess';
 import { findExactDuplicate, findNearDuplicate, normalizeForDuplicate } from '../../core/quickCapture';
 import type { ExactDuplicate } from '../../core/quickCapture';
@@ -78,7 +80,7 @@ interface ContextDetailModalProps {
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
   /** a member of a concurrent unit: the surface where the whole unit is read and settled together */
   onOpenTogether?: (id: string) => void;
-  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean }) => Promise<ContextObject | undefined>;
+  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[] }) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   onApproveDraft?: (id: string) => Promise<boolean>;
@@ -285,7 +287,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const keepsOwn = !!object; // editing, or a prefilled draft that already has them
   const [typeTouched, setTypeTouched] = useState(keepsOwn);
   const [titleTouched, setTitleTouched] = useState(keepsOwn && !!object?.title && !isAutoTitle(object.title, object.content ?? ''));
-  const [type, setType] = useState<ContextType>(object?.type || 'Fact');
+  const [type, setTypeOf] = useState<ContextType>(object?.type || 'Fact');
+  /** taken out of an output, with nothing that says its kind: no chip is on, and saving asks for one (§۱۱۶) */
+  const [kindOpen, setKindOpen] = useState(!!object && !object.id && kindUnsaid(object.source));
+  const [kindError, setKindError] = useState(false);
+  const setType = (t: ContextType) => { setTypeOf(t); setKindOpen(false); setKindError(false); };
   const [status, setStatus] = useState<ContextStatus>(object?.status || 'Confirmed');
   const [nodeId, setNodeId] = useState(object?.nodeId || defaultNodeIdProp || defaultNodeId(nodes));
   /** switching to «فکر» carries the section only when she picked it here; otherwise the thought keeps its own default («تازه‌ها») */
@@ -323,7 +329,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const currentMonitor = isEditing && object ? monitorOf(object.id, metrics) : undefined;
   const linkable = unlinkedMetrics(metrics);
   const [monitor, setMonitor] = useState<MonitorDraft>(() => monitorDraftOf(currentMonitor ?? linkable.find((m) => m.id === linkMetricId), currentMonitor ? '' : linkable.some((m) => m.id === linkMetricId) ? linkMetricId! : ''));
-  const canMonitor = type === 'Fact' && !!onSaveMonitor;
+  const canMonitor = type === 'Fact' && !kindOpen && !!onSaveMonitor;
   const expectationOk = !expMetric || (!!expBy && (!expTarget.trim() || expTargetNum !== null));
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
   const currentDeps = object && isEditing ? relationships.filter((r) => r.type === 'depends_on' && r.sourceId === object.id).map((r) => r.targetId) : [];
@@ -331,6 +337,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const currentEffects = object && isEditing ? affectedBy(object.id, relationships) : [];
   const [effects, setEffects] = useState<string[]>(currentEffects);
   const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
+  /** taken out of an output: what THAT was made from, offered as what this rests on (core/outputParts.ts, §۱۱۶) */
+  const offered = !isEditing ? basisToOffer(object?.source, deliverables, candidates) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
   // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
   const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
@@ -351,7 +359,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const body = typed ? typed.rest : content;
   const thoughtTyped = !object && !typed ? thoughtLabel(content) : null;
   // the kind moves only on a sign it can name (knowledgeGuess.ts: the precision rule); with none, «واقعیت» and nothing said
-  const sign = !object && !typed ? kindSign(body) : null;
+  const sign = (!object || kindOpen) && !typed ? kindSign(body) : null;
   useEffect(() => { if (!typeTouched) setType(typed?.label.kind ?? guessType(content)); }, [content, typeTouched]); // eslint-disable-line react-hooks/exhaustive-deps
   // the same truth is already here: said once, with its title (only the same text, or the same words in another order)
   const dup = useMemo(() => { if (object || !body.trim()) return null; return findExactDuplicate(body, [], allObjects) ?? findNearDuplicate(body, [], allObjects); }, [object, body, allObjects]);
@@ -420,6 +428,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     if (many) { void proposeMany(); return; }
     const finalTitle = title.trim() || guessTitle(body);
     if (!body.trim()) { setContentError('اول متن را بنویس.'); logUi('validation_error', { form: 'truth', field: 'content' }); document.getElementById('context-content')?.focus(); return; }
+    if (kindOpen) { setKindError(true); logUi('validation_error', { form: 'truth', field: 'kind' }); document.querySelector<HTMLElement>('#context-kind [role=radio]')?.focus(); return; }
     if (type === 'Decision' && !expectationOk) { logUi('validation_error', { form: 'truth', field: 'expectation' }); setRecordOpen(true); return; }
     if (canMonitor && !monitorDraftOk(monitor)) { logUi('validation_error', { form: 'truth', field: 'monitor' }); setMoreOpen(true); return; }
 
@@ -463,7 +472,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
     setSaving(true); setSaveFailed(false);
     void saveThenClose(
-      () => onSave(updated, reason || asDraft || goesOn ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) } : undefined),
+      // the links this form writes right after are part of the same act, so its «واگرد» takes them back too (`linked`)
+      () => onSave(updated, reason || asDraft || goesOn || (!isEditing && deps.length + effects.length) ? { ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}), ...(!isEditing ? { linked: [...deps, ...effects] } : {}) } : undefined),
       goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
       async (saved) => {
         const id = saved.id;
@@ -572,7 +582,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               {namesakes.length > 3 && <p>و موردهای دیگر</p>}
             </div>
           )}
-          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(history.entries.length)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
+          <Tabs label="بخش‌های جزئیات" value={tab} onChange={(v) => setTab(v as 'edit' | 'history' | 'around')} items={[{ id: 'edit', label: 'ویرایش' }, { id: 'history', label: `نسخه‌ها (${formatNumber(object.version)})` }, { id: 'around', label: 'اطراف این مورد' }]} />
         </div>
       )}
       {tab === 'around' && isEditing && object && (
@@ -670,10 +680,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           id="context-content"
           // the question opens a blank page; on an item that exists the field holds a text, so it is named like its neighbour
           // «عنوان»: «متن», or «متن پیش‌نویس» while the draft is in the editor (decisions §۴۹)
-          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : KIND_ASK[type] ?? KIND_ASK.Fact}
+          label={isEditing ? (onDraft ? 'متن پیش‌نویس' : 'متن') : kindOpen ? 'متن' : KIND_ASK[type] ?? KIND_ASK.Fact}
           required
           error={contentError || undefined}
           rows={isEditing ? 5 : 6}
+          readFirst={!isEditing && !!object?.source?.outputId && hasTable(content)}
           value={content}
           onValueChange={(v) => { setContent(v); if (contentError && v.trim()) setContentError(''); }}
           objects={allObjects}
@@ -695,11 +706,12 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             <Button type="button" size="sm" variant="ghost" onClick={() => setTitleTouched(false)}>عنوان از متن</Button>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-inline-sm">
+        <div id="context-kind" className="flex flex-wrap items-center gap-inline-sm">
           {/* the kind is a choice in a form: a segmented control, the same shape as a thought's kind (QuickCaptureDialog) */}
-          <SegmentedControl label="نوع" fullWidth="phone" value={KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
+          <SegmentedControl label="نوع" fullWidth="phone" value={kindOpen ? '' : KIND_CHIPS.some((c) => c.id === type) ? type : 'Fact'}
             onChange={(id) => { const t = id as ContextObject['type']; if (typed || thoughtTyped) { setContent(relabel(content, TRUTH_WORD[t] ?? null)); setType(t); if (!TRUTH_WORD[t]) setTypeTouched(true); return; } setType(t); setTypeTouched(true); }}
             items={KIND_CHIPS} />
+          {kindError && <p id="context-kind-error" role="alert" className="body-sm w-full text-text-danger">نوعش را انتخاب کن.</p>}
           {/* the section opens as a panel (a sheet on a phone) with the whole tree and a search, not a floating list (NodePicker) */}
           {isEditing && <Button ref={nodePickerBtn} type="button" size="sm" variant="ghost" iconStart="FolderTree" aria-haspopup="dialog" aria-expanded={nodePickerOpen} onClick={() => setNodePickerOpen((o) => !o)}>در: {labelOf(nodes, nodeId) || 'بدون بخش'}</Button>}
           {isEditing && <NodePicker open={nodePickerOpen} onClose={() => setNodePickerOpen(false)} anchor={nodePickerBtn} title="این مورد در کدام بخش باشد؟" nodes={nodes} value={nodeId} onPick={(v) => { setNodeId(v); setNodePicked(true); }} />}
@@ -719,7 +731,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {!typeTouched && typed && <p className="body-sm text-text-subtle" data-testid="typed-kind-note">{`نوع از «${typed.word}:»؛ این واژه ذخیره نمی‌شود.`}</p>}
         {/* words in a sentence never set the kind (what a sentence means is an open world: knowledgeGuess.ts); they are ASKED, with
             the words said back, and one tap answers. Only a typed «تصمیم: …» sets it */}
-        {!typeTouched && sign && type !== sign.type && (
+        {sign && (kindOpen || (!typeTouched && type !== sign.type)) && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="kind-ask">
             <span>«{sign.word}»؛ {kindWord(sign.type)} است؟</span>
             <Button type="button" size="sm" variant="secondary" onClick={() => { setType(sign.type); setTypeTouched(true); }}>{kindWord(sign.type)}</Button>
@@ -754,6 +766,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             ))}
           </ul>
         )}
+
+        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} picked={deps} onChange={setDeps} />}
 
         {isEditing && object && reviewNeed && onAcceptReview && (
           <Alert
