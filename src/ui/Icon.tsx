@@ -12,7 +12,7 @@ import {
   SunMoon, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
   // one icon, one meaning (docs/current/design/system/iconography.md «یک آیکن، یک معنا»)
   CircleDashed, FlaskConical, Replace, Footprints, GitCompareArrows, Combine, Library,
-  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, Code, SearchCheck,
+  MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, SearchCheck,
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
   Heading, Bold, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
@@ -133,7 +133,7 @@ const ICONS = {
   CircleHelp: CircleHelpFa, Globe, StickyNote, Keyboard, Redo2, Minimize2, PanelRight, PanelLeft, Map: MapIcon, Filter, SlidersHorizontal, Fullscreen, PictureInPicture2, CornerDownLeft,
   SunMoon, FolderInput, PackageOpen, RotateCcw, Compass, Gauge, ChevronsUpDown, Circle, Signpost, Binoculars,
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
-  MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, Code, SearchCheck,
+  MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus: ListPlusRtl,
   Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,

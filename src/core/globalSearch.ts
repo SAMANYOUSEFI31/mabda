@@ -15,7 +15,7 @@ import { ownNotes } from './noteRecord';
 import { conflictPartners, displayState, DISPLAY_LABEL } from './displayState';
 import type { ContextObject, Contradiction, Note, TreeNode } from '../types';
 import type { StoredFile, Thought } from '../types';
-import { ancestorIds } from './nodeTree';
+import { sectionPath } from './nodeTree';
 import { normalizeText, tokenize } from './retrieval';
 import { kindWord } from './kinds';
 
@@ -34,8 +34,10 @@ export interface SearchHit {
   kind: SearchKind;
   id: string;
   title: string;
-  /** where it lives (node path) or a short type · status line */
+  /** a short type · status line */
   subtitle?: string;
+  /** where it lives: the section names from the main level down (nodeTree.sectionPath), written by ui/SectionPath */
+  path?: string[];
   /** knowledge state of an object or thought: the result row shows its dot (plan 2.2) */
   state?: HitState;
   /** a piece of the text around the match, when the match is not in the title */
@@ -85,7 +87,7 @@ export const allCommands = (): SearchCommand[] => [...COMMANDS, ...extraCommands
 /** the action of a command registered from outside, if this id is one */
 export const registeredCommand = (id: string): SearchCommand | undefined => extraCommands.get(id);
 
-interface Doc { kind: Exclude<SearchKind, 'command'>; id: string; title: string; text: string; subtitle?: string; state?: HitState; content: string; labels?: string[]; ftitle: string; tf: Map<string, number>; len: number }
+interface Doc { kind: Exclude<SearchKind, 'command'>; id: string; title: string; text: string; subtitle?: string; path?: string[]; state?: HitState; content: string; labels?: string[]; ftitle: string; tf: Map<string, number>; len: number }
 /** `postings`: word → [doc, count, doc, count …] — a keystroke only walks the lists of the words it matches, never every text */
 export interface SearchIndex { docs: Doc[]; vocab: string[]; df: Map<string, number>; avg: number; postings: Map<string, number[]> }
 
@@ -106,19 +108,19 @@ export function buildSearchIndex(input: {
   /** the one «قدیمی» (decisionGraph.needsReview), so a result says what the tree says */
   reviews?: { has: (id: string) => boolean };
 }): SearchIndex {
-  const labels = new Map(input.nodes.map((n) => [n.id, n.label]));
-  const label = (id: string) => labels.get(id) ?? id;
-  const paths = new Map<string, string>();
-  const path = (id: string) => { let p = paths.get(id); if (p === undefined) { p = ancestorIds(input.nodes, id).reverse().map(label).join(' ‹ '); paths.set(id, p); } return p; };
+  const paths = new Map<string, string[]>();
+  const path = (id: string) => { let p = paths.get(id); if (p === undefined) { p = sectionPath(input.nodes, id); paths.set(id, p); } return p; };
+  const words = (id: string) => path(id).join(' ');
   type Raw = Omit<Doc, 'tf' | 'len' | 'ftitle'>;
   const raw: Raw[] = [];
-  for (const n of input.nodes) raw.push({ kind: 'node', id: n.id, title: n.label, content: n.description, text: `${n.label} ${n.label} ${n.label} ${n.description}`, subtitle: path(n.id) });
+  // a section's row says where it stands, not its own name again (§۱۲۳)
+  for (const n of input.nodes) raw.push({ kind: 'node', id: n.id, title: n.label, content: n.description, text: `${n.label} ${n.label} ${n.label} ${n.description}`, path: n.parentId ? path(n.parentId) : undefined });
   const partners = conflictPartners(input.objects, input.conflicts);
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
     const state = displayState(o, partners, input.reviews);
-    const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state], path(o.nodeId)].filter(Boolean).join('، ');
-    raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${path(o.nodeId)}`, subtitle: sub, state, labels: o.facets });
+    const sub = [kindWord(o.type), state === 'truth' ? '' : DISPLAY_LABEL[state]].filter(Boolean).join('، ');
+    raw.push({ kind: 'object', id: o.id, title: o.title, content: o.content, text: `${o.title} ${o.title} ${o.title} ${o.content} ${(o.facets ?? []).join(' ')} ${words(o.nodeId)}`, subtitle: sub, path: path(o.nodeId), state, labels: o.facets });
   }
   // a row that only keeps thoughts is not a note (§۱۰۶); what it holds beside them, the options of an open decision, is found with its thought
   const own = new Set(ownNotes(input.notes ?? [], input.thoughts ?? []).map((n) => n.id));
@@ -126,17 +128,17 @@ export function buildSearchIndex(input: {
   for (const t of input.thoughts ?? []) {
     const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
     const title = clipWords(firstLine(t.text), 90);
-    raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
+    raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: t.status === 'resolved' ? 'بسته' : undefined, path: path(t.nodeId), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });
-  for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { subtitle: path(f.nodeId) } : {}) });
+  for (const f of input.files ?? []) raw.push({ kind: 'file', id: f.id, title: f.name, content: f.summary ?? '', text: `${f.name} ${f.name} ${f.name} ${f.summary ?? ''}`, ...(f.nodeId ? { path: path(f.nodeId) } : {}) });
   for (const n of input.notes ?? []) {
     if (!own.has(n.id)) continue;
     // a marked line («[ایده] …») is a thought and already comes as one: the note keeps only its other text, and a note that is only thoughts is not listed twice
     const prose = noteProse(n.content);
     if (!prose.trim()) continue;
     const title = clipWords(firstLine(prose), 70);
-    raw.push({ kind: 'note', id: n.id, title, content: prose, text: `${title} ${prose}`, subtitle: path(n.nodeId) });
+    raw.push({ kind: 'note', id: n.id, title, content: prose, text: `${title} ${prose}`, path: path(n.nodeId) });
   }
   const docs: Doc[] = [];
   const df = new Map<string, number>();
@@ -277,7 +279,7 @@ export function searchIndex(index: SearchIndex, query: string, opts: { limitPerG
     const wantsSnippet = !inTitle || d.kind === 'note' || d.kind === 'thought';
     const snippet = wantsSnippet && g.length < EAGER_SNIPPETS ? snippetOf(d.content, typed, ownWords(d)) : undefined;
     const labels = matchedLabels(d, typed);
-    g.push({ kind: d.kind, id: d.id, title: d.title, ...(labels.length ? { labels } : {}), ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.state ? { state: d.state } : {}), ...(snippet ? { snippet } : {}), ...(wantsSnippet ? { wantsSnippet } : {}), score: sc, covered: cv });
+    g.push({ kind: d.kind, id: d.id, title: d.title, ...(labels.length ? { labels } : {}), ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.path?.length ? { path: d.path } : {}), ...(d.state ? { state: d.state } : {}), ...(snippet ? { snippet } : {}), ...(wantsSnippet ? { wantsSnippet } : {}), score: sc, covered: cv });
   }
   return out;
 }
@@ -312,7 +314,7 @@ export function recentHits(index: SearchIndex, recent: Array<{ kind: SearchKind;
   const out: SearchHit[] = [];
   for (const r of recent) {
     const d = index.docs.find((x) => x.kind === r.kind && x.id === r.id);
-    if (d) out.push({ kind: d.kind, id: d.id, title: d.title, ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.state ? { state: d.state } : {}), score: 0 });
+    if (d) out.push({ kind: d.kind, id: d.id, title: d.title, ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.path?.length ? { path: d.path } : {}), ...(d.state ? { state: d.state } : {}), score: 0 });
     if (out.length >= max) break;
   }
   return out;

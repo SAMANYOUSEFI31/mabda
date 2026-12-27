@@ -66,8 +66,9 @@ try {
     await page.waitForTimeout(500);
     const lastText = await page.evaluate((id) => document.getElementById(id).innerText.trim(), last);
     if (mobile) {
-      await page.getByText(/^اکنون: /).waitFor();
-      assert.ok((await page.getByText(/^اکنون: /).innerText()).includes(lastText), 'the phone shows the current section');
+      const bar = page.getByTestId('section-scrubber');
+      await bar.filter({ hasText: /اکنون: / }).waitFor();
+      assert.ok((await bar.locator('[data-path]').innerText()).includes(lastText), 'the phone shows the current section');
       // the scrubber (decisions §۵۲): the line under «اکنون» moves through the page section by section, with keys and a tap
       const scrub = page.getByTestId('section-scrubber');
       assert.equal(await scrub.getAttribute('aria-valuenow'), await scrub.getAttribute('aria-valuemax'), 'at the end, the scrubber is on the last section');
@@ -103,10 +104,8 @@ try {
     await page.getByLabel('با ارجاع‌ها').evaluate((n) => n.click());
     // the whole document is long: textContent, since innerText skips what content-visibility has not drawn yet
     await page.waitForFunction(() => /وابسته به: /.test(document.querySelector('article')?.textContent ?? ''));
-    await radio('Markdown');
-    const src = await page.locator('pre').innerText();
-    assert.ok(/^وابسته به: «/m.test(src) && !/^\s*[-*] وابسته/m.test(src), 'a flat line, no list nesting');
-    await radio('خوانا');
+    // the reference line is a flat paragraph of its own, not a list item (the Markdown itself is only copied or downloaded, §۱۳۰)
+    assert.equal(await page.locator('article li', { hasText: /^وابسته به: / }).count(), 0, 'a flat line, no list nesting');
     await shot('3-refs');
 
     step(`[${width}] history: drafts are one closed row, the approval is a milestone`);
