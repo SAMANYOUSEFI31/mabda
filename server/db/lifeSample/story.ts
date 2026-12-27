@@ -441,7 +441,7 @@ export async function tellLife(api: Driver, now: Date, wid: string): Promise<voi
   await api.post(`${b}/objects/${O.renew}/replace`, { replacesId: O.stayThisYear });
   await api.post(`${b}/objects/${O.physio}/restore`, {});
   await edit('physio', { content: 'ده جلسهٔ دوم برای زانو تا پایان آذر؛ هفته‌ای دو جلسه.' }, 'درد برگشت و باید جلسه‌ها دوباره شروع شود');
-  await output({ ago: 9, node: 'lease', request: 'پیامی مؤدبانه به مالک بنویس که افزایش اجاره را مذاکره کند', title: 'پیش‌نویس پیام به مالک', markdown: 'سلام آقای مهدوی. از اعتمادتان به‌عنوان مستأجر چندساله ممنونم. افزایش ۲۸ درصدی برای من سنگین است؛ آیا می‌شود سقف را حدود ۲۰ درصد بگذاریم؟' });
+  await output({ ago: 9, node: 'lease', request: 'پیامی مؤدبانه به مالک بنویس که افزایش اجاره را مذاکره کند', title: 'پیام به مالک', markdown: 'سلام آقای مهدوی. از اعتمادتان به‌عنوان مستأجر چندساله ممنونم. افزایش ۲۸ درصدی برای من سنگین است؛ آیا می‌شود سقف را حدود ۲۰ درصد بگذاریم؟' });
 
   at(8, 14, 0);
   await know('arianException', 'arian', 'Fact', 'تحویل نهایی در یک شنبه', 'تحویل نهایی پروژهٔ آرین فقط یک بار در یک شنبهٔ اسفند است؛ شنبه همراه خانواده را به شنبهٔ بعد منتقل می‌کنم.', { facets: ['کار'] });

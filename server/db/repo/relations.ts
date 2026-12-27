@@ -67,6 +67,7 @@ export const relationsMethods = {
     const problem = overrideProblem(by, target, this.listNodes(s));
     if (problem) throw new RepoError('invalid', problem);
     if (by!.status === 'Superseded' || by!.status === 'Archived' || target!.status === 'Superseded' || target!.status === 'Archived') throw new RepoError('invalid', 'مورد جایگزین‌شده یا بایگانی‌شده را نمی‌شود کنار گذاشت یا جایگزین کرد.');
+    if (by!.status === 'Proposed') throw new RepoError('invalid', 'اول این پیشنهاد را تأیید کن؛ پیشنهاد چیزی را کنار نمی‌گذارد.');
     if (!meta?.reason?.trim()) throw new RepoError('invalid', 'برای کنار گذاشتن یک خط قرمز یا تصمیم، دلیل لازم است.');
     const have = this.overridesOf(s, byId).sort();
     if (have.includes(targetId)) return { relationships: this.listRelationships(s) };
@@ -77,6 +78,17 @@ export const relationsMethods = {
     })();
     const all = this.listChanges(s, { objectId: byId });
     return { relationships: this.listRelationships(s), change: all[all.length - 1] };
+  },
+
+  /** a proposal's exceptions hold from its approval (decisions §۱۲۸): the log says it that day, so the history and the outputs that
+   *  used the item set aside both see it; taking the approval back is said the same way */
+  noteExceptionsTurn(this: Repo, s: Scope, id: string, version: number, from: string, to: string) {
+    if ((from !== 'Proposed' || to !== 'Confirmed') && (from !== 'Confirmed' || to !== 'Proposed')) return;
+    const nodes = this.listNodes(s), by = this.getObject(s, id);
+    const set = this.overridesOf(s, id).filter((t) => !overrideProblem(by ?? undefined, this.getObject(s, t) ?? undefined, nodes)).sort();
+    if (!set.length) return;
+    const on = to === 'Confirmed';
+    this.recordChange(s, { objectId: id, fromVersion: version, toVersion: version, kind: 'edited', before: { overrides: on ? [] : set }, after: { overrides: on ? set : [] } });
   },
 
   removeOverride(this: Repo, s: Scope, byId: string, targetId: string, meta?: ChangeMeta): { relationships: ContextRelationship[] } {

@@ -11,7 +11,7 @@ import { openDriver } from './driver.ts';
 import { importLegacy, seedPayload } from '../legacy.ts';
 import { RepoError } from '../repo.ts';
 import { needsReview } from '../../../src/core/decisionGraph.ts';
-import { assumptionsDue, decisionsDue } from '../../../src/core/assumptions.ts';
+import { thoughtsDue, decisionsDue } from '../../../src/core/assumptions.ts';
 import { candidatePairs } from '../../../src/core/contradictionCandidates.ts';
 import { truthAt, compareTruth, presetMoments } from '../../../src/core/truthCompare.ts';
 
@@ -39,7 +39,7 @@ test('the long-use sample shows every state through the product\'s own engines',
   // computed, not written: needs-review, stale outputs, due assumption / decision, contradiction candidates
   assert.ok(needsReview(objs, st.relationships, st.changes).size >= 3);
   assert.ok(st.stale.length >= 2 && st.deliverables.some((d) => d.archivedAt) && st.deliverables.some((d) => !st.stale.some((x) => x.deliverableId === d.id)));
-  assert.ok(assumptionsDue(st.thoughts, NOW).length >= 1 && decisionsDue(objs, st.changes, NOW).length >= 1);
+  assert.ok(thoughtsDue(st.thoughts, NOW).length >= 1 && decisionsDue(objs, st.changes, NOW).length >= 1);
   assert.ok(candidatePairs(objs, 10, st.relationships, st.nodes, NOW).length >= 3);
 
   // thoughts of every kind, open and resolved, one whose line was removed and one whose note was removed; placeless ones on the tray

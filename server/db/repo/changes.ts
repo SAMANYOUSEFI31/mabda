@@ -24,7 +24,7 @@ export const changesMethods = {
   },
 
   /**
-   * The whole log asked for, oldest first, with NO cap: «قدیمی» and «به‌روز نیست» are read from it and their silence says «all is current»,
+   * The whole log asked for, oldest first, with NO cap: «قدیمی» is read from it and their silence says «all is current»,
    * while an item's last answer can be older than any number of later changes. A cap, on either end, would make them wrong without a word.
    */
   listChanges(this: Repo, s: Scope, f: { objectId?: string; since?: string; includeNodes?: boolean } = {}): ContextChange[] {

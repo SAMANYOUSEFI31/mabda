@@ -22,7 +22,7 @@ import { isActiveContext } from './contextStatus';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
 import { exampleLines } from './redlineExamples';
 import { emptySections } from './emptyPlaces';
-import { IN_FORCE, reachOf } from './effectiveContext';
+import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
 import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
 import { ancestorIds, placeOf, subtreeIds, labelOf } from './nodeTree';
@@ -48,6 +48,9 @@ export const isRequestKind = (v: unknown): v is RequestKind => REQUEST_KINDS.som
 /** rules every kind shares */
 /** said only when a document in the pack carries `overrides` */
 export const OVERRIDES_RULE = 'سندی که صفت `overrides` دارد، استثنای سندهای نام‌برده در بخش خودش (و زیربخش‌هایش) است: آنجا به‌جای آن‌ها اعمال می‌شود و تناقض یا نقض آن‌ها نیست؛ بیرون از آن بخش، سند نام‌برده همچنان برقرار است.';
+
+/** where each document holds: without it a red line of one section read as one for everything (decisions §۱۲۸) */
+export const REACH_RULE = 'هر سند در بخش `node` خودش (و بخش‌های `also_in`، اگر دارد) و زیربخش‌های آن‌ها به کار می‌رود، نه در بخش‌های دیگر. سندی که `applies="همه‌جا"` دارد در همهٔ بخش‌ها به کار می‌رود. در بخش‌هایی که `except` نام می‌برد و زیربخش‌هایشان به کار نمی‌رود.';
 
 export const COMMON_RULES: readonly string[] = [
   'فقط از اسناد بالا کار کن. چیزی را از خودت اختراع نکن و واقعیتی را فرض نگیر که در اسناد نیست.',
@@ -350,9 +353,9 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const restsOn = (o: ContextObject) => rels.filter((r) => r.type === 'depends_on' && r.sourceId === o.id && here.has(r.targetId)).map((r) => refOf(here.get(r.targetId)!));
   // an exception («در این بخش اعمال نشود»): when the rule it sets aside is in the pack too (a scope over several sections), the
   // reader must see that the two do not contradict each other — same principle as depends_on, nothing outside the pack is named
-  const setsAside = (o: ContextObject) => rels.filter((r) => r.type === 'overrides' && r.sourceId === o.id && here.has(r.targetId)).map((r) => refOf(here.get(r.targetId)!));
+  const setsAside = (o: ContextObject) => rels.filter((r) => r.type === 'overrides' && r.sourceId === o.id && here.has(r.targetId) && exceptionsOf(here.get(r.targetId)!, input.objects, nodes, rels, now).some((b) => b.id === o.id)).map((r) => refOf(here.get(r.targetId)!));
   const hasException = inc.some((o) => setsAside(o).length > 0);
-  const docs = (list: ContextObject[]) => order(list).map((o) => renderDoc(o, path(o.nodeId), restsOn(o), setsAside(o))).join('\n');
+  const docs = (list: ContextObject[]) => order(list).map((o) => renderDoc(o, path(o.nodeId), restsOn(o), setsAside(o), (o.alsoIn ?? []).filter((n) => n !== o.nodeId && nodes.some((x) => x.id === n)).map(path), exceptionsOf(o, input.objects, nodes, rels, now).map((b) => path(b.nodeId)))).join('\n');
 
   const data: string[] = [];
   data.push(`<documents workspace="${safe(input.workspaceName)}" scope="${safe(scopeName)}">`);
@@ -373,6 +376,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const rules = [
     ...COMMON_RULES,
     ...KIND_RULES[kind],
+    ...(inc.length ? [REACH_RULE] : []),
     ...(hasException ? [OVERRIDES_RULE] : []),
     ...(selectedThoughts.length ? ['فکرهای انتخاب‌شده تأییدنشده‌اند؛ آن‌ها را واقعیت یا دستور فرض نکن و هیچ‌کدام را مستقیم به دانش تأییدشده تبدیل نکن.', THOUGHT_REF_RULE] : []),
     ...(longText ? [QUOTES_RULE] : []),
@@ -408,14 +412,14 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   };
 }
 
-function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [], overrides: string[] = []): string {
+function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [], overrides: string[] = [], alsoIn: string[] = [], except: string[] = []): string {
   const extra: string[] = [];
   if (o.type === 'Decision' && o.record?.question) extra.push(`سؤال تصمیم: ${o.record.question}`);
   if (o.type === 'Decision' && o.record?.expectation) extra.push(`انتظار: ${o.record.expectation}`);
   const content = o.content.replace(/\n{2,}/g, '\n').trim();
   // a title the text itself opens with adds no word: said once, not twice in a row
   const body = [opensWithTitle(o.title, content) ? '' : o.title, content, ...extra, ...exampleLines(o)].filter(Boolean).join('\n');
-  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}" source="${SOURCE_FA[o.provenance]}"${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
+  const attrs = `id="${refOf(o)}" type="${o.type}" node="${safe(nodePath)}"${alsoIn.length ? ` also_in="${safe(alsoIn.join('، '))}"` : ''}${reachOf(o) === 'global' ? ' applies="همه‌جا"' : ''}${except.length ? ` except="${safe([...new Set(except)].join('، '))}"` : ''} source="${SOURCE_FA[o.provenance]}"${o.type === 'Observation' && o.observedOn ? ` observed_on="${o.observedOn}"` : ''}${o.reviewBy ? ` review_by="${o.reviewBy}"` : ''}${dependsOn.length ? ` depends_on="${[...new Set(dependsOn)].sort().join(' ')}"` : ''}${overrides.length ? ` overrides="${[...new Set(overrides)].sort().join(' ')}"` : ''}`;
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }
 

@@ -10,14 +10,14 @@ import { staleTexts } from '../../core/staleTexts';
 import type { StaleReason } from '../../core/impactEngine';
 import type { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { Alert, Button, Checkbox, Dialog, TextField } from '../../ui';
-import { BeforeAfter } from '../shared/BeforeAfter';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { Names } from '../shared/Names';
+import { ChangedText } from './StaleWords';
 
 interface Props {
   /** the output as it is stored now */
   output: GeneratedDeliverable;
-  /** why it is «به‌روز نیست», when it is */
+  /** why it is «قدیمی», when it is */
   reasons: StaleReason[];
   objects: ContextObject[];
   /** the change log: with it each change shows its words, before and now */
@@ -27,7 +27,7 @@ interface Props {
 }
 
 /**
- * Correcting an output by hand (decisions §۱۱۹). When it is «به‌روز نیست», each change is a line she can tick: whether the text matches it now
+ * Correcting an output by hand (decisions §۱۱۹). When it is «قدیمی», each change is a line she can tick: whether the text matches it now
  * is hers to say, so a save alone never makes it current. The text it replaces stays in «نسخه‌های قبلی» (§۱۱۷).
  */
 export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, changes = [], onClose, onSave }) => {
@@ -78,16 +78,14 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
         {reasons.length > 0 && (
           <fieldset className="flex min-w-space-0 flex-col gap-stack-sm" data-testid="edit-matches">
             <legend className="label mb-stack-xs text-text-default">چه عوض شده؟</legend>
-            <p className="body-sm text-text-subtle">هر کدام را که متن حالا با آن می‌خواند بزن؛ وگرنه خروجی «به‌روز نیست» می‌ماند.</p>
+            <p className="body-sm text-text-subtle">هر کدام را که متن حالا با آن می‌خواند بزن؛ وگرنه خروجی قدیمی می‌ماند.</p>
             {reasons.map((r) => {
               const k = keyOf(r), texts = staleTexts(r, base, objects, changes), open = shown.includes(k);
               return (
                 <div key={k} className="flex flex-col gap-stack-xs">
                   <Checkbox label={r.message} checked={ticked.includes(k)} onChange={() => setTicked((t) => flip(t, k))} />
                   {texts && <div><Button type="button" size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} onClick={() => setShown((s) => flip(s, k))}>{`متن «${texts.title}»`}</Button></div>}
-                  {texts && open && (texts.now === undefined
-                    ? <p dir="auto" className="body whitespace-pre-wrap break-words border-s border-border-default ps-inset-md text-text-default">{texts.was}</p>
-                    : <BeforeAfter before={texts.was} after={texts.now} labels={['قبلاً', 'حالا']} />)}
+                  {texts && open && <ChangedText texts={texts} />}
                 </div>
               );
             })}

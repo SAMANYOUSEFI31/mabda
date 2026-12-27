@@ -2,7 +2,7 @@
  * «الان چه کاری ارزش دارد؟» — the home page shows at most THREE things, each one sentence and one button; everything else waits
  * under «همه (N)». The ranking is a pure function of what the engines already computed (nothing new is detected here):
  *
- *   تناقض › مورد قدیمی › خروجی به‌روز نیست › پیشنهادهای منتظر › پیش‌نویس › اعتبار گذشته ›
+ *   تناقض › مورد قدیمی › خروجی قدیمی › پیشنهادهای منتظر › پیش‌نویس › اعتبار گذشته ›
  *   مواردی که موعدشان رسیده › عدد پیشنهادی › عددی که آهنگش رسیده
  *
  * One item per kind goes to the top (three different kinds beat three stale outputs); the rest are listed in «همه».
@@ -14,7 +14,7 @@ import type { UpkeepKind } from './upkeep';
 import { formatNumber } from '../ui/format';
 import { joinNames } from './said';
 
-export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-assumptions' | 'suggested' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
+export type HomeActionKind = 'stale' | 'contradiction' | 'review' | 'proposals' | 'due' | 'due-thoughts' | 'suggested' | 'monitor' | 'unlinked' | 'drafts' | 'expired';
 export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string } | { type: 'contradictions' | 'reviews' | 'proposals' | 'monitors' | 'due' | 'thinking' };
 
 /**
@@ -43,11 +43,11 @@ export interface HomeInput {
   draftOne?: { id: string; title: string };
   /** decisions whose «نتیجه چه شد؟» date has come: answered on Home (DueItems) */
   dueDecisions: number;
-  /** working assumptions whose review date has come: reviewed in Home's «منتظر تو» (§۸۳); a separate line so each count is what opens */
-  dueAssumptions?: number;
+  /** thoughts whose review day has come (§۱۲۴): answered in Home's «منتظر تو» (§۸۳); a separate line so each count is what opens */
+  dueThoughts?: number;
   /** numbers suggested from outside, on a truth, not confirmed yet */
   suggested?: Array<{ objectId: string; title: string }>;
-  /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and assumptions) */
+  /** «پایش»: monitored truths whose cadence has passed since the last number (the calm upkeep, like expiry and a thought's day) */
   monitors?: Array<{ objectId: string; title: string; cadence: 'week' | 'month'; never: boolean }>;
   /** numbers made before monitoring moved onto truths and not linked to one yet: the person links each one herself */
   unlinked?: Array<{ id: string; name: string }>;
@@ -56,16 +56,16 @@ export interface HomeInput {
 export const HOME_TOP = 3;
 
 /** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, output 75, proposal 62,
- *  rewrite 61, expired 52, a decision's outcome 50, due assumption 49, a suggested number 48.5, a number to record 48, one on no truth 40): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
+ *  rewrite 61, expired 52, a decision's outcome 50, due thought 49, a suggested number 48.5, a number to record 48, one on no truth 40): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
 export const WAITING_GROUPS = ['contradictions', 'reviews', 'outputs', 'proposals', 'drafts', 'expired', 'outcomes', 'due', 'suggested', 'numbers', 'unlinked'] as const;
 export type WaitingGroup = typeof WAITING_GROUPS[number];
 /** the name of each group, short enough for a chip (a word table: the chip and its count read from here) */
-export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فرض‌های سررسیده', drafts: 'پیش‌نویس‌ها', proposals: 'پیشنهادها', reviews: 'قدیمی‌ها', outputs: 'خروجی‌هایی که به‌روز نیست', expired: 'اعتبارهای گذشته', outcomes: 'نتیجهٔ تصمیم‌ها', suggested: 'عددهای پیشنهادی', numbers: 'عددهای ثبت‌نشده', unlinked: 'عددهای بی‌مورد' };
+export const WAITING_GROUP_FA: Record<WaitingGroup, string> = { contradictions: 'تناقض‌ها', due: 'فکرهای سررسیده', drafts: 'پیش‌نویس‌ها', proposals: 'پیشنهادها', reviews: 'موردهای قدیمی', outputs: 'خروجی‌های قدیمی', expired: 'اعتبارهای گذشته', outcomes: 'نتیجهٔ تصمیم‌ها', suggested: 'عددهای پیشنهادی', numbers: 'عددهای ثبت‌نشده', unlinked: 'عددهای بی‌مورد' };
 /** the groups upkeep.ts fills, one for one */
 export const UPKEEP_GROUPS: readonly UpkeepKind[] = ['expired', 'outcomes', 'suggested', 'numbers', 'unlinked'];
 /** why each group matters, in one line that fits a phone row (Home's «منتظر تو», decisions §۸۶). «قدیمی» has two reasons, so its line
  *  is made from the items it stands over (waitingGroupWhy) */
-const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'متن تازه برای موردی که داری.', due: 'وقت سنجیدنشان رسیده.', outputs: 'مبنای پشتشان عوض شده.', expired: 'دیگر در خروجی‌ها به کار نمی‌روند.', outcomes: 'وقت گفتن اینکه چه شد رسیده.', suggested: 'تا تأیید نکنی، حساب نمی‌شوند.', numbers: 'وقت ثبت عدد تازه رسیده.', unlinked: 'هنوز به موردی در مبنا وصل نیستند.' };
+const WAITING_GROUP_WHY: Record<Exclude<WaitingGroup, 'reviews'>, string> = { contradictions: 'با یک خط قرمز نمی‌خوانند.', proposals: 'تا تأیید نکنی، به مبنا نمی‌روند.', drafts: 'تا جایگزین نکنی، متن فعلی مبنا سر جایش است.', due: 'روزی که برای بازبینی گذاشته بودی رسیده.', outputs: 'مبنای پشتشان عوض شده.', expired: 'دیگر در خروجی‌ها به کار نمی‌روند.', outcomes: 'وقت گفتن اینکه چه شد رسیده.', suggested: 'تا تأیید نکنی، حساب نمی‌شوند.', numbers: 'وقت ثبت عدد تازه رسیده.', unlinked: 'هنوز به موردی در مبنا وصل نیستند.' };
 /** what the button beside one of these does: a noun of the act (§۷۶) */
 export const UPKEEP_ACT_FA: Record<Exclude<UpkeepKind, 'outcomes'>, string> = { expired: 'باز کردن', suggested: 'باز کردن', numbers: 'ثبت عدد', unlinked: 'وصل کردن' };
 /** the same line when there is ONE of them: it names it, for the row goes straight to it */
@@ -98,7 +98,7 @@ function allActions(input: HomeInput): HomeAction[] {
   for (const s of input.stale) {
     const d = titleOfAsset.get(s.deliverableId);
     if (!d) continue;
-    all.push({ id: `stale:${d.id}`, kind: 'stale', text: `خروجی ${q(d.title)} دیگر به‌روز نیست${s.reasons[0] ? `: ${s.reasons[0].message}` : '.'}`, button: 'باز کردن', target: { type: 'asset', id: d.id }, score: 75 });
+    all.push({ id: `stale:${d.id}`, kind: 'stale', text: `خروجی ${q(d.title)} قدیمی شده${s.reasons[0] ? `: ${s.reasons[0].message}` : '.'}`, button: 'باز کردن', target: { type: 'asset', id: d.id }, score: 75 });
   }
   // two items often share a title («اجارهٔ ماهانه» written twice with different amounts): then the sentence names it once
   // three rents that differ are ONE row («۳ مورد «اجارهٔ ماهانه»»), not three rows of two
@@ -119,7 +119,7 @@ function allActions(input: HomeInput): HomeAction[] {
   if (input.draftCount === 1 && input.draftOne) all.push({ id: 'drafts', kind: 'drafts', text: `پیش‌نویس ${q(input.draftOne.title)} منتظر تأیید توست.`, button: 'باز کردن', target: { type: 'object', id: input.draftOne.id }, score: 61 });
   else if ((input.draftCount ?? 0) > 0) all.push({ id: 'drafts', kind: 'drafts', text: `${fa(input.draftCount!)} پیش‌نویس روی مبنایت منتظر تأیید توست.`, button: 'مرور', target: { type: 'thinking' }, score: 61 });
   if (input.dueDecisions > 0) all.push({ id: 'due', kind: 'due', text: `${fa(input.dueDecisions)} تصمیم موعد بازبینی دارد.`, button: 'باز کردن', target: { type: 'due' }, score: 50 });
-  if ((input.dueAssumptions ?? 0) > 0) all.push({ id: 'due-assumptions', kind: 'due-assumptions', text: `${fa(input.dueAssumptions!)} فرض موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
+  if ((input.dueThoughts ?? 0) > 0) all.push({ id: 'due-thoughts', kind: 'due-thoughts', text: `${fa(input.dueThoughts!)} فکر موعد بازبینی دارد.`, button: 'بازبینی', target: { type: 'thinking' }, score: 49 });
 
   // a number is part of keeping a truth current: quiet, below the decisions that wait for her, one sentence and one button
   // one row per kind (§۷۰): one number names its truth and opens it; several are ONE row that opens their fields together (the

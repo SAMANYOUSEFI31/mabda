@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assumptionAsContext, assumptionNextLookDays, assumptionsDue, decisionsDue, isAssumption, isEstablished, isWorkingAssumption, rejectedOptions, lastLookAt, nextLookDays, tooEarlyWaitDays, withAssumptions } from './assumptions';
+import { assumptionAsContext, thoughtNextLookDays, thoughtsDue, decisionsDue, isAssumption, isEstablished, isWorkingAssumption, rejectedOptions, lastLookAt, nextLookDays, tooEarlyWaitDays, withAssumptions } from './assumptions';
 import { buildPrompt } from '../../server/ai/context';
 import { calculateReadinessAndGaps } from './contextEngine';
 import { buildContextPack } from './contextPack';
@@ -41,11 +41,11 @@ test('rejected options come only from live, non-proposed Decisions and only thos
   assert.deepEqual(rejectedOptions(list).map((r) => [r.objectId, r.title, r.reason]), [['d1', 'الف', 'گران']]);
 });
 
-test('due dates are derived: a working assumption is due on and after reviewBy; a decision asks «نتیجه چه شد؟» once its date comes and until an outcome_noted Change exists', () => {
+test('due dates are derived: an open thought of any kind is due on and after the day she gave it (§۱۲۴); a decision asks «نتیجه چه شد؟» once its date comes and until an outcome_noted Change exists', () => {
   const now = new Date('2026-06-10T10:00:00Z');
   const w = '2026-05-01T08:00:00Z';
   const list = [th('a1', { workingSince: w, reviewBy: '2026-06-10' }), th('a2', { workingSince: w, reviewBy: '2026-06-11' }), th('a3', { workingSince: w }), th('a4', { workingSince: w, reviewBy: '2026-01-01', status: 'resolved' }), th('a5', { reviewBy: '2026-01-01' }), th('i1', { kind: 'idea', workingSince: w, reviewBy: '2026-01-01' })];
-  assert.deepEqual(assumptionsDue(list, now).map((x) => x.id), ['a1'], 'only a working, open assumption with a date that has come');
+  assert.deepEqual(thoughtsDue(list, now).map((x) => x.id), ['a5', 'i1', 'a1'], 'whatever its kind and whether she works on it; not before its day, not without one, not a closed one');
   const decs = [o('d1', { type: 'Decision', record: { reviewOn: '2026-06-01' } }), o('d2', { type: 'Decision', record: { reviewOn: '2026-07-01' } }), o('d3', { type: 'Decision', record: { reviewOn: '2026-05-01' } }), o('d4', { type: 'Decision', status: 'Proposed', record: { reviewOn: '2026-05-01' } })];
   const changes = [{ objectId: 'd3', kind: 'outcome_noted' as const, at: '2026-06-02' }];
   assert.deepEqual(decisionsDue(decs, changes, now).map((x) => x.id), ['d1']);
@@ -78,9 +78,9 @@ test('a reviewed assumption is shown to Context Replay as what happened to it: �
 });
 
 test('«هنوز زود است» on an assumption counts from the last time its date was set', () => {
-  assert.equal(assumptionNextLookDays({ workingSince: '2026-01-01T08:00:00Z', reviewBy: '2026-01-15' }), 14);
-  assert.equal(assumptionNextLookDays({ workingSince: '2025-01-01T08:00:00Z', reviewBy: '2026-03-15' }, '2026-03-01T08:00:00Z'), 14);
-  assert.equal(assumptionNextLookDays({ workingSince: '2026-01-01' }), 30, 'no date: a month');
+  assert.equal(thoughtNextLookDays({ workingSince: '2026-01-01T08:00:00Z', reviewBy: '2026-01-15' }), 14);
+  assert.equal(thoughtNextLookDays({ workingSince: '2025-01-01T08:00:00Z', reviewBy: '2026-03-15' }, '2026-03-01T08:00:00Z'), 14);
+  assert.equal(thoughtNextLookDays({ workingSince: '2026-01-01' }), 30, 'no date: a month');
 });
 
 test('«هنوز زود است» waits for new evidence: two numbers of the metric, else the user\'s own horizon in a sane band', () => {

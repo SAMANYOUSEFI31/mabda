@@ -39,7 +39,7 @@ test('an earlier text comes back with its own basis and day, and the output keep
   assert.deepEqual([back.title, back.content, back.usedContext[0].version, textMadeAt(back)], ['نام من', 'متن اول', 1, '2026-01-01T00:00:00.000Z']);
 });
 
-test('an answer brought back after a dependency changed has read that change: it is not «به‌روز نیست» for it', () => {
+test('an answer brought back after a dependency changed has read that change: it is not «قدیمی» for it', () => {
   const o = (id: string, version: number): ContextObject => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: id, content: id, version, createdAt: '2025-12-01T00:00:00.000Z', updatedAt: '2025-12-01T00:00:00.000Z' } as ContextObject);
   const objects = [o('a', 1), o('b', 2)];
   const relationships = [{ id: 'r', workspaceId: 'w', sourceId: 'a', targetId: 'b', type: 'depends_on', createdAt: '2025-12-02T00:00:00.000Z' } as unknown as ContextRelationship];

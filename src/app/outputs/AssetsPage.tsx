@@ -49,7 +49,7 @@ export function AssetsPage({ openVersions, currentWorkspace, data, deliverables,
   const edited = editing ? deliverables.find((d) => d.id === editing) : undefined;
   const [taking, setTaking] = useState<GeneratedDeliverable | null>(null);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, deliverables), [data.objects, data.thoughts, deliverables]);
-  // new links are today's versions, the ones already there keep theirs (core/outputBasis): from now on a change to any of them makes it «به‌روز نیست» (the server recomputes)
+  // new links are today's versions, the ones already there keep theirs (core/outputBasis): from now on a change to any of them makes it «قدیمی» (the server recomputes)
   const linkBasis = async (d: GeneratedDeliverable, ids: string[]) => {
     const used = basisRefs(d.usedContext, ids, workspaceContexts, (n) => placeOf(nodes, n));
     const ok = await persistDeliverable({ ...d, usedContext: used });

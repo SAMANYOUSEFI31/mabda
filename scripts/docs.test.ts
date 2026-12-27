@@ -179,7 +179,7 @@ const cells = (section: string) => section.split('\n').filter((l) => l.startsWit
 // notes and thoughts overlapped for weeks because neither said what it is NOT (decisions §۱۱۵): a concept with no neighbour has no boundary
 test('every concept in the glossary says what sort it is, what it is, and how it differs from its nearest neighbour', () => {
   const words = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
-  const sorts = ['چیز', 'ویژگی', 'یک نوع مبنا', 'حالتِ مورد', 'حالتِ خروجی', 'رویداد', 'رابطه', 'کار', 'نما'];
+  const sorts = ['چیز', 'ویژگی', 'یک نوع مبنا', 'حالتِ مورد', 'حالتِ مورد و خروجی', 'رویداد', 'رابطه', 'کار', 'نما'];
   const rows = cells(glossary('بقیهٔ مفهوم‌ها'));
   assert.ok(rows.length >= 15);
   assert.deepEqual(rows.filter((r) => r.length !== 4 || !sorts.includes(r[1]) || r.some((c) => !c)).map((r) => r[0]), []);
@@ -207,7 +207,7 @@ test('every table holds a concept the glossary defines, or something she never m
   assert.deepEqual([...new Set(Object.values(concept))].filter((c) => !page.includes(`**${c}**`)), []);
 });
 
-// the glossary says what a word means, content.md which word the interface writes: content.md called an outdated output «قدیمی» when the app says «به‌روز نیست»
+// the glossary says what a word means, content.md which word the interface writes: content.md once named the state of an outdated output with a word the app did not use
 test('the glossary and the interface words name each concept the same, and none of them is a banned word', () => {
   const terms = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
   const concepts = read('docs/current/design/system/content.md').split('### مفهوم‌ها')[1].split('###')[0];

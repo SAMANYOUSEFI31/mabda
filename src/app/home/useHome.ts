@@ -27,7 +27,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueThoughts, dueDecisions, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -51,12 +51,12 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     suggested: upkeep.filter((u) => u.kind === 'suggested').map((u) => ({ objectId: u.id, title: u.title })),
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
     dueDecisions: dueDecisions.length,
-    dueAssumptions: dueAssumptions.length,
+    dueThoughts: dueThoughts.length,
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
     unlinked: upkeep.filter((u) => u.kind === 'unlinked').map((u) => ({ id: u.id, name: u.title })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
+  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueThoughts.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
   const homeView = useMemo(() => homeSections(homeInput), [homeInput]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
@@ -97,9 +97,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const measurements = data?.measurements ?? [];
   const expRows = useMemo(() => expectationRows(data?.objects ?? [], metrics, measurements, data?.changes ?? [], new Date()), [data?.objects, data?.metrics, data?.measurements, data?.changes]);
   const dueProps = {
-    assumptions: dueAssumptions, decisions: dueDecisions, titleOfNode: (id: string) => labelOf(nodes, id, id),
-    // an assumption is a thought (decisions §۵۸): its review is the same three ways everywhere (components/thinking/AssumptionActions)
-    assumption: { onWork: handleAssumptionWork, onReview: handleReviewAssumption },
+    decisions: dueDecisions,
     // «هنوز زود است»: the next look comes when there can be new evidence (core/assumptions.ts tooEarlyWaitDays)
     onTooEarly: async (id: string) => {
       const o = (data?.objects ?? []).find((x) => x.id === id); if (!o) return false;

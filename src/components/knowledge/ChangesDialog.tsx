@@ -43,6 +43,8 @@ export const ChangesDialog: React.FC<Props> = ({ open, returned = false, onClose
   }, [rows, shown]);
   return (
     <Dialog open={open} onClose={onClose} side size="md" activityKey="changes" title="تغییرهای مبنا"
+      // her other edits are not missing: nothing rests on them, so they are kept with the thing itself (glossary, §۱۲۴)
+      description="متن‌های قبلی فکر، یادداشت و خروجی این‌جا نیست؛ در «⋯» خودشان است."
       footer={<><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button>{onCompare && <Button variant="secondary" iconStart="GitCompareArrows" onClick={() => { leave(); onCompare(); }}>مقایسهٔ مبنا</Button>}</>}>
       <div ref={host} className="flex flex-col gap-stack-lg" data-testid="all-changes">
         {rows.length === 0 && <p className="body-sm text-text-subtle">هنوز چیزی در مبنا عوض نشده است.</p>}
