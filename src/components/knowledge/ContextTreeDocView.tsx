@@ -144,7 +144,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // trace says it from the output's side. Only where something is BEHIND (at least one of them is «قدیمی»): a note under every used
     // truth is noise (coordinator, 2026-11-29: no added cognitive load); the full list stays in the detail's «اطراف» (AroundPanel)
     const used = obj.status === 'Confirmed' || obj.status === 'Needs Review' ? usedBy.get(obj.id) : undefined;
-    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>{formatNumber(used.count)} خروجی باید با این بخواند؛ {formatNumber(used.stale)} تای آن‌ها به‌روز نیست.</MarginNote>);
+    if (used && used.stale > 0 && props.onOpenAssets) notes.push(<MarginNote key="u" icon="Package" action={<button type="button" className="body-sm text-text-default underline underline-offset-2" onClick={props.onOpenAssets}>دیدن خروجی‌ها</button>}>{formatNumber(used.count)} خروجی باید با این بخواند؛ {formatNumber(used.stale)} تای آن‌ها قدیمی شده.</MarginNote>);
     // the reach is said only where it is NOT the default (a red line everywhere, anything else in its section): said under every
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     // an observation is what happened ON A DAY: the day is part of what it says (decisions §۸۳)

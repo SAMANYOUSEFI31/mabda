@@ -113,7 +113,7 @@ try {
     await nav('خروجی‌ها', 'خروجی‌ها');
     assert.equal(await page.locator('main article').count(), 3);
     assert.equal(await page.getByText(/هوش مصنوعی نساخته|نمونهٔ دستی/).count(), 0); // nothing is assumed about who wrote a text (decisions §۱۰۷)
-    await page.getByRole('heading', { name: /^به‌روز نیست \(۲\)/ }).waitFor();
+    await page.getByRole('heading', { name: /^قدیمی \(۲\)/ }).waitFor();
     assert.equal(await page.getByTestId('output-stale').count(), 2, 'two stale outputs, each with its reason');
     assert.equal(await page.getByRole('button', { name: 'ساخت با AI' }).count(), 0, 'internal AI is frozen: no build button on a sample');
     assert.ok((await page.getByText(/به «.*» وابسته است و «.*» تغییر کرده/).count()) >= 1, 'dependency_changed reason');

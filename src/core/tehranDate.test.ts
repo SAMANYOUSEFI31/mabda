@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { daysBetween, jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
 import { isExpired } from './validity';
-import { assumptionsDue } from './assumptions';
+import { thoughtsDue } from './assumptions';
 import { compareRangeFor, customRange, presetMoments, truthAt } from './truthCompare';
 import type { ContextChange, ContextObject } from '../types';
 
@@ -44,7 +44,7 @@ test('CORE-01: a picked date means all of that day in Tehran, not a day earlier'
 test('CORE-02: «today» for engines is the Tehran day', () => {
   // reviewBy 16 Nov is due at 00:30 on 16 Nov in Tehran (the UTC day said 15 Nov: not yet)
   const a = { id: 'x', workspaceId: 'w', nodeId: 'n', kind: 'assumption' as const, text: 'فرض', status: 'open' as const, createdAt: '2026-11-01T00:00:00Z', updatedAt: '2026-11-01T00:00:00Z', workingSince: '2026-11-01T00:00:00Z', reviewBy: '2026-11-16' };
-  assert.deepEqual(assumptionsDue([a], AFTER_MIDNIGHT).map((o) => o.id), ['x']);
+  assert.deepEqual(thoughtsDue([a], AFTER_MIDNIGHT).map((o) => o.id), ['x']);
 });
 
 test('CORE-03: «از اول ماه» is the first of the Jalali month in Tehran', () => {

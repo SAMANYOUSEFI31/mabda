@@ -133,12 +133,6 @@ export function OriginBadge({ value, className }: { value: keyof typeof ORIGIN_M
   return <MabdaLabel entry={ORIGIN_META[value]} className={className} />;
 }
 
-/** an assumption she works on («رویش کار می‌کنم»): it is a thought, never a fact (decisions §۵۸). Label + icon, never colour alone. */
-const WORKING: Entry = { label: 'رویش کار می‌کنم', icon: 'CircleDot', cls: 'bg-surface-sunken text-text-default border-border-default' };
-export function WorkingAssumptionBadge({ thought, className }: { thought: { workingSince?: string }; className?: string }) {
-  return thought.workingSince ? <MabdaLabel entry={WORKING} className={className} /> : null;
-}
-
 /** the kinds of a thinking item (derived from a note line): idea, question, assumption, open decision */
 const THINKING: Record<'idea' | 'question' | 'assumption' | 'open_decision', Entry> = {
   idea: { label: 'ایده', icon: 'Lightbulb', cls: 'bg-surface-sunken text-text-default border-border-default' },

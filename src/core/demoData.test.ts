@@ -12,7 +12,7 @@ import { buildCanvasModel, CARD_H, CARD_W } from './canvasModel';
 import { NOTE_H, NOTE_W } from './canvasScene';
 import { freeFrames } from './canvasFrames';
 import { DEFAULT_TREE_NODES } from './specs';
-import { assumptionsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
+import { thoughtsDue, decisionsDue, isEstablished, rejectedOptions, withAssumptions } from './assumptions';
 import type { Thought } from '../types';
 import { canSplit, convertedTo, thinkingOf } from './thinkingMarkers';
 import { effectiveFor, effectiveObjects, guardrailsFor } from './effectiveContext';
@@ -211,7 +211,7 @@ const demoThoughts: Thought[] = d.assumptions.map((a) => ({ id: a.id ?? `line_${
 test('assumptions and a decision record: no assumption in «حقیقت»; two in «فکر», one due and one later; the rejected option is listed; a due decision asks «نتیجه چه شد؟»', () => {
   assert.equal(d.objects.filter((o) => o.assumption).length, 0, 'the truth holds no assumption');
   assert.deepEqual(demoThoughts.map((t) => t.nodeId), ['dn_social', 'dn_sub']);
-  assert.deepEqual(assumptionsDue(demoThoughts, NOW).map((t) => t.id), ['dm_assume_msg']);
+  assert.deepEqual(thoughtsDue(demoThoughts, NOW).map((t) => t.id), ['dm_assume_msg']);
   assert.ok(demoThoughts[1].reviewBy! > '2026-03-10', 'the other one is due later');
   assert.ok(thinkingOf(d.notes).some((i) => i.noteId === 'dnote_7' && i.kind === 'assumption' && i.text === demoThoughts[1].text), 'the later one is the note line itself');
   const msg = withAssumptions(d.objects, demoThoughts).find((o) => o.id === 'dm_assume_msg')!;

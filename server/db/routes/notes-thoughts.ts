@@ -98,7 +98,7 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const thought = repo.setAssumptionWork(s, req.params.id, { ...(typeof b.working === 'boolean' ? { working: b.working } : {}), ...(reviewBy !== undefined ? { reviewBy } : {}) });
     res.json({ thought, thoughts: repo.listThoughts(s, { includeResolved: true }), stale: repo.computeStale(s) });
   }));
-  /** the review of an assumption: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed, in history), «هنوز زود است» (a new date) */
+  /** the review of an assumption: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed, in history); of any thought, «هنوز زود است» (a new date) */
   router.post('/workspaces/:wid/thoughts/:id/review', wrap((req, res) => {
     const s = scopeOf(req); const b = body(req);
     if (!['right', 'wrong', 'later'].includes(String(b.verdict))) throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');

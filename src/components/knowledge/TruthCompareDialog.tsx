@@ -160,7 +160,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                 </div>
                 {outputs.length > 0 && (
                   <section className="flex flex-col gap-stack-xs rounded-control border border-border-warning-subtle bg-bg-warning-subtle p-inset-md" aria-label="خروجی‌های اثرپذیر" data-testid="compare-outputs">
-                    <h3 className="label text-text-default">{formatNumber(outputs.length)} خروجی با این تغییرها دیگر به‌روز نیست</h3>
+                    <h3 className="label text-text-default">{formatNumber(outputs.length)} خروجی با این تغییرها قدیمی می‌شود</h3>
                     <ul className="flex flex-col gap-stack-xs">{outputs.map((o) => <li key={o.id} className="body-sm text-text-default">{o.title} <span className="text-text-subtle">— از روی <Names names={o.because} first={2} /></span></li>)}</ul>
                     {p.onOpenAssets && <div><Button size="sm" variant="ghost" iconStart="Package" onClick={() => { p.onClose(); p.onOpenAssets?.(); }}>باز کردن خروجی‌ها</Button></div>}
                   </section>

@@ -799,7 +799,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             title="قدیمی"
             action={<Button size="sm" variant="secondary" iconStart="Check" onClick={aside(() => { onAcceptReview(object.id); onClose(); })}>هنوز درست است</Button>}
           >
-            {/* the same evidence as «فکر › قدیمی‌ها» (ReviewEvidence): the sentence and the dependency's own before/after, never a sentence
+            {/* the same evidence as Home (ReviewEvidence): the sentence and the dependency's own before/after, never a sentence
                 that assumes a dependency (a truth marked with no dependency printed «این مورد به  وابسته است») */}
             <ReviewEvidence need={reviewNeed} objects={allObjects} changes={workspaceChanges ?? []} titleOf={(id) => titleOf?.(id) ?? id} />
           </Alert>
@@ -963,7 +963,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md">
             <div className="flex flex-wrap items-center gap-inline-sm">
               <Badge intent="neutral" icon={false}>نسخهٔ {formatNumber(object.version)}</Badge>
-              <span className="body-sm text-text-subtle">هر ویرایش یک نسخهٔ تازه می‌سازد؛ خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند «به‌روز نیست» می‌شوند.</span>
+              <span className="body-sm text-text-subtle">هر ویرایش یک نسخهٔ تازه می‌سازد؛ خروجی‌هایی که از نسخهٔ قبلی ساخته شده‌اند قدیمی می‌شوند.</span>
             </div>
           </div>
         )}

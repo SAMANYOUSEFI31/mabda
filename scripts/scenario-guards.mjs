@@ -126,7 +126,7 @@ try {
       await thought.click();
       await page.waitForFunction((w) => document.activeElement?.id?.startsWith('thought-') && document.activeElement.textContent.includes(w), words, { timeout: 4000 });
     });
-    await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
+    await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی قدیمی شده» keeps those, and the last answer gives the list back`, async () => {
       await nav(page, 'خروجی‌ها');
       const rows = page.locator('main article'); const all = await rows.count();
       const only = page.getByTestId('outputs-behind');
@@ -146,6 +146,59 @@ try {
       const dlg = page.getByRole('dialog'); await dlg.getByRole('button', { name: 'رد کردن' }).click();
       await dlg.waitFor({ state: 'detached' });
       await page.waitForFunction((n) => !document.querySelector('[data-testid=truth-look]')?.textContent.includes(n), before.toLocaleString('fa'));
+    });
+    await ctx.close();
+    await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
+  }
+
+  step('§۱۲۴ · what a concept can do follows from what it is: a day for any thought; an old output is judged beside what changed');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width);
+    await sample(page);
+    const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const due = page.locator('button[aria-controls=waiting-body-due]');
+    await guard(`[${width}] §۱۲۴ a question given a day is asked about on Home when it comes; «هنوز زود است» moves it on, and can be undone`, async () => {
+      const before = await due.count() ? num(await due.innerText()) : 0;
+      await nav(page, 'فکر');
+      const row = page.locator('li[id^=thought-]', { hasText: 'سؤال' }).first();
+      const id = await row.getAttribute('id');
+      await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+      await page.getByRole('menuitem', { name: 'بازنگری' }).click();
+      const dlg = page.getByRole('dialog'); const day = dlg.getByLabel('تاریخ بازبینی (اختیاری)');
+      await day.fill('۱ آذر ۱۴۰۴'); await day.press('Tab');
+      await dlg.getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click(); await dlg.waitFor({ state: 'detached' });
+      assert.match(await page.locator(`#${id}`).innerText(), /بازبینی ۱ آذر ۱۴۰۴/);
+      // the button above the list only takes rows away (§۱۲۵), and says how many it leaves; it speaks of the open thoughts alone
+      const ids = () => page.locator('main li[id^=thought-]').evaluateAll((els) => els.map((e) => e.id));
+      const all = new Set(await ids()); const only = page.getByTestId('thinking-due');
+      const said = num(await only.innerText()); await only.click(); await settled(page);
+      const left = await ids(); assert.ok(left.includes(id) && left.every((x) => all.has(x))); assert.equal(left.length, said);
+      await only.click(); await settled(page); assert.deepEqual(new Set(await ids()), all);
+      await nav(page, 'خانه');
+      assert.equal(num(await due.innerText()), before + 1);
+      await due.click();
+      const asked = page.locator(`#waiting-body-due #${id}`);
+      await asked.getByRole('button', { name: 'هنوز زود است' }).click();
+      await asked.waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'واگرد' }).first().click();
+      await asked.waitFor();
+      await nav(page, 'فکر'); await only.waitFor();
+      const other = page.locator('main li[id^=thought-]').filter({ hasNotText: 'بازبینی' }).first(); const gone = page.locator(`#${await other.getAttribute('id')}`);
+      await gone.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کنار گذاشتن', exact: true }).click(); await gone.waitFor({ state: 'detached' });
+      await page.getByTestId('thinking-to-closed').first().click(); await page.getByTestId('thinking-to-open').waitFor(); assert.equal(await only.count(), 0, 'the button for open thoughts stands above the closed ones');
+    });
+    await guard(`[${width}] §۱۲۴ Home's old output shows what changed, and is corrected there in the dialog of «خروجی‌ها»`, async () => {
+      const outs = page.locator('button[aria-controls=waiting-body-outputs]');
+      if (await outs.count() === 0) { await nav(page, 'خروجی‌ها'); await page.getByTestId('outputs-behind').click(); } else await outs.click();
+      const words = page.getByTestId('stale-words').first();
+      await words.getByRole('button', { name: 'چه عوض شده؟' }).click();
+      assert.ok(await words.getByText('حالا', { exact: true }).count() > 0 || await words.getByTestId('diff-merged').count() > 0, 'the text of before and of today is not shown');
+      if (await outs.count() === 0) return;
+      await page.getByTestId('waiting-output').first().getByRole('button', { name: 'ویرایش' }).click();
+      const dlg = page.getByRole('dialog', { name: 'ویرایش خروجی' }); await dlg.waitFor();
+      assert.ok(await dlg.getByTestId('edit-matches').count() === 1);
+      await page.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' });
+      assert.match(await page.locator('main h1').innerText(), /خانه/, 'she is still on Home');
     });
     await ctx.close();
     await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
@@ -405,18 +458,18 @@ try {
     await ctx.close();
   }
 
-  step('Context Replay (the product\'s core loop) · an output whose truth changes says «به‌روز نیست»');
+  step('Context Replay (the product\'s core loop) · an output whose truth changes says «قدیمی»');
   {
     // the goal only: after a truth an output was built from changes, the outputs page counts that output as not up to date. How it
     // is shown (a tab, a badge) is free; which output and truth are picked comes from the data, not from fixed ids.
     const { ctx, page } = await open(1280); await sample(page);
     const staleCount = async () => {
       await nav(page, 'خروجی‌ها');
-      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۹)
+      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی قدیمی شده» (§۱۰۹)
       if (!(await t.count())) return 0;
       return Number((await t.first().innerText()).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''));
     };
-    await guard('editing a truth an up-to-date output used makes one more output «به‌روز نیست»', async () => {
+    await guard('editing a truth an up-to-date output used makes one more output «قدیمی»', async () => {
       const before = await staleCount();
       const edited = await page.evaluate(async () => {
         const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
