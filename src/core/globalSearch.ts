@@ -113,7 +113,8 @@ export function buildSearchIndex(input: {
   const words = (id: string) => path(id).join(' ');
   type Raw = Omit<Doc, 'tf' | 'len' | 'ftitle'>;
   const raw: Raw[] = [];
-  for (const n of input.nodes) raw.push({ kind: 'node', id: n.id, title: n.label, content: n.description, text: `${n.label} ${n.label} ${n.label} ${n.description}`, path: path(n.id) });
+  // a section's row says where it stands, not its own name again (§۱۲۳)
+  for (const n of input.nodes) raw.push({ kind: 'node', id: n.id, title: n.label, content: n.description, text: `${n.label} ${n.label} ${n.label} ${n.description}`, path: n.parentId ? path(n.parentId) : undefined });
   const partners = conflictPartners(input.objects, input.conflicts);
   for (const o of input.objects) {
     if (o.sample || o.status === 'Archived' || o.status === 'Superseded') continue;
