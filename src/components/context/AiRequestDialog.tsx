@@ -373,7 +373,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {/* a section she picked that holds nothing (§۱۲۹): said where she picks it, before the copy, and only as what it is */}
         {scopes.length > 0 && !!result?.empty.length && (
           <p className="body-sm text-text-subtle" aria-live="polite" data-testid="request-empty">
-            {hasKids && !withChildren ? 'در مبنا، خودِ ' : 'در مبنا، '}<Names names={result.empty} /> خالی است.
+            {hasKids && !withChildren ? 'در مبنا، خودِ ' : 'در مبنا، '}<Names names={result.empty} noun="بخش" /> خالی است.
           </p>
         )}
         {/* a «برچسب» is on (hers, or a saved pack's): said, with the one way to drop it (never a hidden filter) */}

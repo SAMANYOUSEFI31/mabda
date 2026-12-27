@@ -94,7 +94,7 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
           </fieldset>
         )}
         <div ref={words}><MentionTextarea label="متن" structure="full" rows={12} value={content} onValueChange={setContent} objects={[]} /></div>
-        {empty.length > 0 && <p className="body-sm text-text-subtle" data-testid="edit-empty">زیر <Names names={empty} /> چیزی نوشته نشده.</p>}
+        {empty.length > 0 && <p className="body-sm text-text-subtle" data-testid="edit-empty">زیر <Names names={empty} noun="تیتر" /> چیزی نوشته نشده.</p>}
         {taken.length > 0 && <p className="body-sm text-text-default" role="status" data-testid="edit-taken">از جایی که عوض کردی <Names names={taken.map((o) => o.title)} /> به مبنا رفته و آن‌جا همان که بود می‌ماند.</p>}
       </div>
     </Dialog>

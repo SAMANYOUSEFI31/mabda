@@ -682,7 +682,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       </p>
                     )}
                     {/* a part that came with no text (§۱۲۹): seen here, she can still ask her tool for it */}
-                    {isAsset && emptyParts.length > 0 && <p className="body-sm text-text-subtle" data-testid="import-empty">زیر <Names names={emptyParts} /> چیزی نوشته نشده.</p>}
+                    {isAsset && emptyParts.length > 0 && <p className="body-sm text-text-subtle" data-testid="import-empty">زیر <Names names={emptyParts} noun="تیتر" /> چیزی نوشته نشده.</p>}
 
                     {ctx && m && c && (<>
                       <div className="flex flex-col gap-stack-xs">
