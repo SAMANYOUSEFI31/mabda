@@ -6,6 +6,8 @@ import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import type { Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';
+import { archivedObjects, restoreObject } from './removal.ts';
+import { basisChanges } from '../../src/core/changeLog.ts';
 
 const U = 'person_x';
 function fresh() {
@@ -60,4 +62,32 @@ test('1B-4.2: a replacement keeps what the form said beyond the text (examples, 
   const { object: red4 } = repo.supersedeObject(s, red3.id, { type: 'Constraint', provenance: 'User Input', title: 'بدون تخفیف', content: 'آخر', nodeId: top.id, facets: [], examples: [] } as never);
   assert.equal(red4.facets, undefined);
   assert.equal(red4.examples, undefined);
+});
+
+test('§۱۱۴: «تغییرهای مبنا» read from the real log: what left the basis still says so; a refused suggestion is not in it, but is kept in «بایگانی» with its reason', () => {
+  const { repo, s, top } = fresh();
+  const mk = (title: string, status: 'Confirmed' | 'Proposed') => repo.createObject(s, { type: 'Fact', provenance: 'User Input', title, content: title, nodeId: top.id, status });
+  const [archived, replaced, flagged, lost, winner] = ['بایگانی', 'جایگزین', 'علامت', 'بازنده', 'برنده'].map((t) => mk(t, 'Confirmed'));
+  const [refused, taken] = ['رد', 'قبول'].map((t) => mk(t, 'Proposed'));
+  repo.updateObject(s, archived.id, { status: 'Archived' });
+  const next = repo.supersedeObject(s, replaced.id, { type: 'Fact', provenance: 'User Input', title: 'جایگزین', content: 'تازه', nodeId: top.id }).object;
+  repo.updateObject(s, flagged.id, { status: 'Needs Review' }); repo.updateObject(s, flagged.id, { status: 'Archived' });
+  repo.supersedeBy(s, lost.id, winner.id);
+  repo.updateObject(s, refused.id, { content: 'رد ۲' }); repo.updateObject(s, refused.id, { status: 'Archived' }, { reason: 'درست نبود' });
+  // approved and corrected in one step
+  repo.updateObject(s, taken.id, { status: 'Confirmed', content: 'قبول ۲' });
+  const kinds = (id: string) => basisChanges(repo.listChanges(s), repo.listObjects(s)).filter((c) => c.objectId === id).map((c) => c.kind);
+  assert.deepEqual(kinds(archived.id), ['archived', 'created']);
+  assert.deepEqual(kinds(replaced.id), ['superseded', 'created']);
+  assert.deepEqual(kinds(next.id), ['created']);
+  assert.deepEqual(kinds(flagged.id), ['archived', 'status_changed', 'created']);
+  assert.deepEqual(kinds(lost.id), ['contradiction_resolved', 'created']);
+  assert.ok(kinds(taken.id).includes('proposal_accepted') && !kinds(taken.id).includes('created'));
+  assert.deepEqual(kinds(refused.id), []);
+  assert.ok(archivedObjects(repo, s).some((o) => o.id === refused.id), 'found in «بایگانی»');
+  const last = repo.listChanges(s, { objectId: refused.id }).at(-1)!;
+  assert.deepEqual([last.kind, last.reason], ['proposal_rejected', 'درست نبود']);
+  // brought back it waits again, and is in the list only when it is approved
+  restoreObject(repo, s, refused.id); assert.deepEqual(kinds(refused.id), []);
+  repo.updateObject(s, refused.id, { status: 'Confirmed' }); assert.deepEqual(kinds(refused.id), ['proposal_accepted']);
 });
