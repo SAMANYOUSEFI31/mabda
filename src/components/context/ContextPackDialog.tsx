@@ -42,7 +42,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
     if (!(await copyText(pack.markdown))) { toast.show({ intent: 'danger', message: 'کپی نشد؛ مرورگر اجازه نداد. متن را خودت انتخاب و کپی کن.' }); return; }
     setCopied(true);
     track('action.pack-copy');
-    toast.show({ intent: 'success', message: 'بستهٔ دانش کپی شد؛ در هر ابزاری که می‌خواهی بچسبانش.' });
+    toast.show({ intent: 'success', message: 'متن مبنایت کپی شد؛ در هر ابزاری که می‌خواهی بچسبانش.' });
   };
 
   return (
@@ -50,7 +50,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       open={!!target}
       onClose={onClose}
       size="lg"
-      title={`کپی دانش — ${target?.title ?? ''}`}
+      title={`کپی مبنا — ${target?.title ?? ''}`}
       description="متنی کوتاه با مبنایت، جاهای خالی و خط قرمزها، و شکل جوابی که می‌خواهی."
       footer={
         <>
@@ -61,7 +61,7 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
       }
     >
       {error ? <Alert intent="danger">{error}</Alert> : !pack ? (
-        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت بسته" /><span className="body">در حال ساخت بسته…</span></div>
+        <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت متن" /><span className="body">در حال ساخت متن…</span></div>
       ) : (
         <div className="flex flex-col gap-stack-md">
           <div className="flex flex-wrap items-center gap-inline-sm">
@@ -74,9 +74,9 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
           </div>
           {/* what is in it reads first; the text written for the other tool is one tap away, as in the request and the saved packs (§۹۳) */}
           <ClosedSection title="متن دقیقی که کپی می‌شود">
-            <Textarea label="متن بسته (فقط‌خواندنی)" rows={12} readOnly value={pack.markdown} className="code bidi-plain" />
+            <Textarea label="متن کپی (فقط‌خواندنی)" rows={12} readOnly value={pack.markdown} className="code bidi-plain" />
           </ClosedSection>
-          <p className="caption text-text-subtle">جواب ابزار را که برگرداندی، معلوم می‌ماند از همین بسته ساخته شده.</p>
+          <p className="caption text-text-subtle">جواب ابزار را که برگرداندی، معلوم می‌ماند از همین متن ساخته شده.</p>
         </div>
       )}
     </Dialog>

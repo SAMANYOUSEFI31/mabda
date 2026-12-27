@@ -146,10 +146,10 @@ test('relationOf / fromText / reachSentence: the words the user reads', () => {
   assert.equal(fromText(c, sc, nodes), 'از زیربخش «آفر و قیمت‌گذاری»');
   assert.equal(relationOf(objects.find((x) => x.id === 'c_global')!, sc, nodes), 'global');
   assert.equal(relationOf(objects.find((x) => x.id === 'f_brand')!, scopeSeeds(nodes, [], false), nodes), 'whole');
-  assert.match(reachSentence(objects.find((x) => x.id === 'c_global')!, nodes), /همه‌جا می‌آید/);
+  assert.match(reachSentence(objects.find((x) => x.id === 'c_global')!, nodes), /^همه‌جا به کار می‌رود/);
   assert.match(reachSentence(c, nodes), /«آفر و قیمت‌گذاری»/);
   assert.match(reachSentence(objects.find((x) => x.id === 'c_prod')!, nodes), /زیربخش/);
-  assert.match(leftWhy('scope', c, nodes), /فقط این بخش/);
+  assert.match(leftWhy('scope', c, nodes), /فقط در «آفر و قیمت‌گذاری» و زیربخش‌هایش/);
   assert.equal(standingOver(sc, objects, nodes, [], NOW).get('c_global')!.origin, 'global');
 });
 

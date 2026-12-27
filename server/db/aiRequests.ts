@@ -1,7 +1,6 @@
-import { buildAiRequest, gapsInScope } from '../../src/core/aiRequest.ts';
+import { buildAiRequest } from '../../src/core/aiRequest.ts';
 import { needsReview } from '../../src/core/decisionGraph.ts';
 import type { AiRequestResult, RequestKind } from '../../src/core/aiRequest.ts';
-import { enabledBuiltInSpecs } from '../../src/core/specs.ts';
 import { RepoError } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -11,7 +10,7 @@ export interface AiRequestOptions {
   scopeNodeId?: string;
   /** several sections (a saved request); `scopeNodeId` is the same for one */
   scopeNodeIds?: string[];
-  /** the sub-sections of the picked sections are read too (default: yes — the same rule as the node chat and the audit's gaps) */
+  /** the sub-sections of the picked sections are read too (default: yes — the same rule as the node chat) */
   withChildren?: boolean;
   /** a saved pack's dimensions, when the request starts from it */
   facets?: string[];
@@ -39,7 +38,6 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
   const availableThoughts = repo.listThoughts(s).filter((t) => thoughtIds.includes(t.id));
   if (availableThoughts.length !== thoughtIds.length) throw new RepoError('invalid', 'یکی از فکرهای انتخاب‌شده دیگر باز نیست یا پیدا نشد؛ فهرست را تازه کن.');
   const scopeNodeIds = [...new Set([...(o.scopeNodeIds ?? []), ...(o.scopeNodeId ? [o.scopeNodeId] : [])])].filter((id) => nodes.some((n) => n.id === id));
-  const specs = [...repo.listSpecs(s), ...enabledBuiltInSpecs(ws)];
   const relationships = repo.listRelationships(s), changes = repo.listChanges(s);
   return buildAiRequest({
     kind: o.kind, request: o.request, scopeNodeIds, withChildren: o.withChildren ?? true, facets: o.facets, assumptionsByLabel: o.assumptionsByLabel, tokenBudget: o.tokenBudget, workspaceName: ws?.name ?? '', nodes, objects,
@@ -48,6 +46,5 @@ export function renderAiRequest(repo: Repo, s: Scope, o: AiRequestOptions, now: 
     thoughts: availableThoughts.map(({ id, kind, text, nodeId }) => ({ id, kind, text, nodeId })),
     changes: o.kind === 'change_review' ? changes : undefined,
     metrics: { metrics: repo.listMetrics(s), measurements: repo.listMeasurements(s), changes },
-    gaps: o.kind === 'audit' ? gapsInScope(specs, objects, nodes, scopeNodeIds, repo.listJudgments(s)) : undefined,
   });
 }

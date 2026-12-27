@@ -38,7 +38,7 @@
 | **هویت** | شناسهٔ پایدار؛ ویرایش نمایشی همان هویت را نگه می‌دارد، بازنگری معنایی همان شناسه با یک ردّ، بازنگری یادداشت همان فکر را بازنگری می‌کند | `thoughts.id`، `reviseThought`، `syncNoteThoughts` |
 | **دسته‌بندی** | نوع فکر (ایده، سؤال، فرض، تصمیم باز)؛ نوع دانش (واقعیت، مشاهده، تصمیم، اصل، خط قرمز) | `ThinkingKind`، `ContextType`؛ `thinkingMarkers.ts` |
 | **وضعیت و اقتدار** | `Proposed / Confirmed / Needs Review / Superseded / Archived`؛ فقط کاربر تأیید می‌کند؛ فکر: `open / resolved`؛ فرض: خام یا «رویش کار می‌کنم» (`working_since`، `review_by`)، و بازبینی‌شده («درست بود» ← `resolved_object_id`، «غلط بود» ← `refuted_at`) | `src/core/contextStatus.ts`؛ `thoughts.status`، `context_objects.status`؛ `src/core/assumptions.ts` |
-| **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / همین بخش)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
+| **ساختار و دامنهٔ اثر** | عضویت در بخش (`nodeId`)، ارث‌بری رو به پایین، `reach` (همه‌جا / این بخش و زیربخش‌ها)، `overrides` (کنار گذاشتن) | `src/core/effectiveContext.ts` (`effectiveFor`)؛ `context_relationships.type='overrides'` |
 | **رابطه** | «دربارهٔ» (فکر ← دانش یا بخش)؛ «تکیه دارد» (`depends_on`)؛ «جایگزین» (`supersedes`)؛ «اعمال نشود» (`overrides`)؛ «گزینهٔ» یک تصمیم باز | `thought_about`؛ `context_relationships`؛ گزینه‌ها = خطوط `- ` زیر خط تصمیم باز در یادداشت (`src/core/decisionOptions.ts`) |
 | **تبار** | «مشتق از» (فکر از فکر)، «تبدیل‌شده به» (فکر ← دانش پیشنهادی)، «ساخته‌شده از» (خروجی ← دانش) | `thought_derivations`؛ `thoughts.resolved_object_id` + `source.thoughtId`؛ `deliverables.usedContext` |
 | **منشأ (source)** | شاهد: از کدام یادداشت/فایل/پاسخ/گفتگو، با نقل | ستون JSON `context_objects.source`؛ `src/core/provenance.ts` |
@@ -250,11 +250,11 @@
 | --- | --- |
 | `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
 | `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
-| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، جای خالی |
+| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، حاشیه و خبرها |
 | `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
 | `thinking/` | فکر، یادداشت و فرض |
 | `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |
-| `context/` | بستهٔ دانش، درخواست برای ابزار دیگر، وارد کردن پاسخ |
+| `context/` | درخواست‌های ذخیره‌شده، درخواست برای ابزار دیگر، وارد کردن پاسخ |
 | `outputs/` | خروجی‌ها، مبنایشان و جریان‌های کار |
 | `canvas/` | بوم و اتصال |
 | `metrics/`، `files/`، `workspace/` | پایش؛ فایل‌ها؛ حساب، افراد، مصرف و دادهٔ آزمون |

@@ -13,7 +13,7 @@
  */
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -59,6 +59,12 @@ const toStudio = async (page) => {
   }
   await settled(page);
 };
+/** a guard that makes a space of its own puts it away when done: a person has a cap of live spaces (LIMITS.workspaces), and all guards share one person */
+const putAway = (page, names) => page.evaluate(async (names) => {
+  const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+  const { workspaces } = await (await fetch('/api/workspaces', { headers })).json();
+  for (const w of workspaces.filter((x) => names.includes(x.name))) { const r = await fetch(`/api/workspaces/${w.id}/archive`, { method: 'POST', headers, body: '{}' }); if (!r.ok) throw new Error(`space not put away: ${r.status}`); }
+}, names);
 const nav = async (page, name) => {
   await page.evaluate((n) => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes(n)); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); }, name);
   await page.waitForFunction((n) => [...document.querySelectorAll('nav button[aria-current=page]')].some((b) => b.textContent.includes(n)), name);
@@ -1180,18 +1186,48 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
     await page.locator('#home-first').waitFor();
   };
-  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, before any gap of the template', async () => {
+  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, and no template question stands beside it', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
         await nav(page, 'مبنا');
         await freshSpace(page, `نگهبان ${width}`, 'اجارهٔ خانه این ماه ۱۸ میلیون است');
-        await page.locator('#home-missing').waitFor();
-        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y), missing: y(document.getElementById('home-missing')) }; });
+        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y) }; });
         assert.equal(at.own.length, 1, 'her thought is on Home once, not again in the margin');
-        assert.ok(at.first < at.own[0] && at.own[0] < at.missing, `[${width}] ${JSON.stringify(at)}`);
+        assert.ok(at.first < at.own[0], `[${width}] ${JSON.stringify(at)}`);
         const main = await page.locator('main').innerText();
         assert.deepEqual([/۰ مورد/.test(main), main.match(/۱ فکر باز/g)?.length], [false, 1], `[${width}] a zero, or one count said twice`);
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۲۹ Home asks nothing of a template\'s own; a picked section that holds nothing is said in the request, in the window and in the text', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await freshSpace(page, `نگهبان خالی ${width}`, 'یک فکر');
+        const { bare, held } = await page.evaluate(async (name) => {
+          const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === name);
+          const { nodes } = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+          const [a, b] = nodes.filter((n) => !nodes.some((k) => k.parentId === n.id));
+          await fetch(`/api/workspaces/${w.id}/objects`, { method: 'POST', headers, body: JSON.stringify({ type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'یک واقعیت', content: 'متنی', nodeId: b.id }) });
+          return { bare: a.label, held: b.label };
+        }, `نگهبان خالی ${width}`);
+        await page.reload({ waitUntil: 'networkidle' }); await page.locator('main h1').first().waitFor();
+        await nav(page, 'خانه');
+        assert.doesNotMatch(await page.locator('main').innerText(), /کم است|؟/, `[${width}] Home asks for something she never set`);
+        await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+        const d = page.getByRole('dialog');
+        await d.getByRole('button', { name: /^تغییر بخش/ }).click();
+        await d.getByRole('checkbox', { name: held, exact: true }).first().check({ force: true });
+        await d.getByRole('checkbox', { name: bare, exact: true }).first().check({ force: true });
+        const line = d.getByTestId('request-empty'); await line.waitFor();
+        const said = await line.innerText();
+        assert.ok(said.includes(`«${bare}»`) && !said.includes(`«${held}»`), `[${width}] ${said}`);
+        await d.getByRole('button', { name: /جزئیات$/ }).click(); await d.getByRole('button', { name: 'متن کامل' }).click();
+        const text = await d.locator('textarea[readonly]').inputValue();
+        assert.match(text.slice(text.indexOf('## بخش‌های خالی')), new RegExp(`- .*${bare}`), 'the text says the same');
+        await putAway(page, [`نگهبان خالی ${width}`]);
       } finally { await ctx.close(); }
     }
   });
@@ -1620,6 +1656,8 @@ try {
     const figure = page.locator('main .mb-figure');
     try {
       await make(`قالب ${width}`);
+      // a tree is drawn a few sections at a time: read the names once more than three are there
+      await page.locator('main h3[id^=node-]').nth(3).waitFor();
       const names = (await page.locator('main h3[id^=node-]').allInnerTexts()).map((s) => s.trim()); assert.ok(names.length > 3);
       await view('سند'); const doc = page.locator('#doc-body'); await doc.waitFor();
       for (const n of names) await doc.getByRole('heading', { name: n, exact: true }).waitFor();
@@ -1632,8 +1670,10 @@ try {
       await doc.getByRole('heading', { name: /اجاره ماهی/ }).waitFor();
       assert.equal(await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).count(), 0, 'a filled section is read, not asked for');
       await doc.getByRole('heading', { name: names[0], exact: true }).waitFor();
-      await page.locator('main [role=radio]', { hasText: 'Markdown' }).click();
-      const text = await page.locator('main pre').innerText(); assert.ok(text.includes(names[2]) && !text.includes(names[0]), text);
+      // the Markdown is not a view (§۱۳۰): it is taken from the document's «⋯», here as the downloaded file
+      await page.getByRole('button', { name: 'بیشتر دربارهٔ سند' }).click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'دانلود .md' }).first().click()]);
+      const text = readFileSync(await file.path(), 'utf8'); assert.ok(text.includes(names[2]) && !text.includes(names[0]), text);
       // one section only: no shape to show, so every view but the structure is the empty place itself
       await make(`بی‌قالب ${width}`, 'دیگر');
       for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); assert.equal(await page.getByTestId('basis-starts').count(), 0); }
@@ -1641,6 +1681,7 @@ try {
       await nav(page, 'خانه'); await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click(); await dialog.waitFor(); await dialog.locator('textarea').first().fill('شاید خانه را عوض کنیم');
       await dialog.getByRole('button', { name: 'افزودن فکر' }).click(); await dialog.waitFor({ state: 'detached' });
       await nav(page, 'مبنا'); await view('نمای کلی'); await page.locator('main .mb-figure[data-figure=basis]').waitFor();
+      await putAway(page, [`قالب ${width}`, `بی‌قالب ${width}`]);
     } finally { await ctx.close(); }
   });
 
@@ -2104,6 +2145,33 @@ try {
     } finally { await ctx.close(); }
   }
 
+  step('§۱۲۷ · a saved request is found where a request is made; «مقایسهٔ مبنا» is one tap from Home');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`saved requests at ${width}: over the request, what she wrote waits under them, and one of them can start it`, async () => {
+        await nav(page, 'خانه');
+        await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+        const line = page.locator('#ai-request-line'); await line.fill('نوشتهٔ خودم');
+        await page.getByRole('dialog').first().getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'ذخیرهٔ درخواست' }).click();
+        const way = page.getByRole('button', { name: /^درخواست‌های ذخیره‌شده/ }); await way.waitFor(); await way.click();
+        const list = page.getByRole('list', { name: 'درخواست‌های ذخیره‌شده' }); await list.waitFor();
+        await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
+        assert.equal(await line.inputValue(), 'نوشتهٔ خودم', 'closing the list lost what she wrote');
+        await line.fill(''); await way.click(); await list.waitFor();
+        await list.getByRole('button', { name: /^باز کردن درخواست «.*نوشتهٔ خودم/ }).click(); await list.waitFor({ state: 'detached' });
+        assert.equal(await line.inputValue(), 'نوشتهٔ خودم', 'the saved request did not start this one');
+        await page.keyboard.press('Escape');
+      });
+      await guard(`compare at ${width}: from Home and back to Home`, async () => {
+        await nav(page, 'خانه');
+        await page.getByRole('main').getByRole('button', { name: 'مقایسهٔ مبنا' }).first().click();
+        await page.getByTestId('compare-range').waitFor(); await page.waitForTimeout(300); await page.keyboard.press('Escape');
+        await page.waitForTimeout(400); assert.equal(await page.getByRole('dialog').count(), 0);
+      });
+    } finally { await ctx.close(); }
+  }
+
   step('§۱۱۴ · an item opened from a list goes back to it; one order for what waits on another; every question is in «منتظر تو»');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width); await sample(page);
@@ -2119,7 +2187,7 @@ try {
         await list.waitFor(); await page.waitForTimeout(300);
         assert.ok(Math.abs(await top() - was) < 3, 'the list came back at another line');
         assert.ok(await row.evaluate((e) => e === document.activeElement), 'the line she pressed holds the focus');
-        await page.getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
+        await page.getByRole('dialog').getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor();
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); assert.equal(await page.getByRole('dialog').count(), 0);
@@ -2301,10 +2369,117 @@ try {
       });
       await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
         await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
-        const s = page.getByLabel(/از کدام بسته/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        const s = page.getByLabel(/این جواب کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
+  }
+
+  step('§۱۲۸ · a red line set aside from its own form: it says its sub-sections, the way to an exception, and the exception by name');
+  // the guards above leave their spaces behind and the product holds 20 (src/core/limits.ts): the finished ones are archived, as it asks
+  for (const w of (await (await fetch(`${BASE}/api/workspaces`)).json()).workspaces) {
+    if (['قهوهٔ تخصصی آنلاین', 'استودیو استراتژی استایلوجیکس'].includes(w.name) || w.archivedAt) continue;
+    await fetch(`${BASE}/api/workspaces/${w.id}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archive: true }) });
+  }
+  for (const width of [1280, 390]) {
+    const wid = `ws_reach_${width}`, NAME = `کافهٔ من ${width}`;
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${wid}${path}`, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); return r.json(); };
+    await guard(`at ${width}: a red line of «فروش» is set aside in «عمده», and every place says so`, async () => {
+      await api('PUT', '', { id: wid, name: NAME, slug: `reach${width}`, description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+      const add = async (label, parentId) => { const r = await api('POST', '/nodes', { label, ...(parentId ? { parentId } : {}) }); return (r.nodes ?? (await api('GET', '/state')).nodes).find((n) => n.label === label).id; };
+      const sales = await add('فروش'), bulk = await add('عمده', sales), shop = await add('مغازه', sales);
+      const put = async (o) => (await api('POST', '/objects', { status: 'Confirmed', provenance: 'User Input', ...o })).object;
+      await put({ type: 'Constraint', title: 'بدون تخفیف', content: 'تخفیف نمی‌دهیم.', nodeId: sales, reach: 'position' });
+      await put({ type: 'Decision', title: 'سفارش بالای صد عدد', content: 'سفارش بالای صد عدد ده درصد ارزان‌تر است.', nodeId: bulk });
+      const { ctx, page } = await open(width);
+      const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/reach-${width}-${n}.png` })) : null);
+      try {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await nav(page, 'مبنا'); await shot('1-page');
+        await page.getByText('بدون تخفیف', { exact: true }).locator('visible=true').first().click();
+        const form = page.locator('#context-detail-form'); await form.waitFor();
+        const said = form.getByTestId('reach-sentence');
+        assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود.'); await said.scrollIntoViewIfNeeded(); await shot('2-form');
+        const pick = async (label) => { await form.getByRole('button', { name: /به کار نرفتن در یک بخش/ }).click(); await page.getByRole('treeitem', { name: new RegExp(`^${label}`) }).or(page.getByRole('option', { name: new RegExp(`^${label}`) })).first().click(); };
+        // a section with nothing of its own: it says what is missing, and closing goes back to the red line
+        await pick('مغازه'); await page.getByTestId('aside-needs-item').waitFor(); await shot('3-empty');
+        await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click(); await form.waitFor();
+        await pick('عمده'); const ask = page.getByRole('group', { name: 'کنار گذاشتن برای این بخش' }); await ask.waitFor(); await shot('4-ask');
+        // it comes into sight by itself (the sheet is still rising when the question is first there)
+        const inSight = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; };
+        await page.waitForFunction(inSight, await ask.elementHandle(), { timeout: 5000 }).catch(() => assert.fail('the question is out of sight'));
+        await ask.getByLabel(/دلیل/).fill('عمده حاشیهٔ سود جدا دارد'); await ask.getByRole('button', { name: 'کنار گذاشتن', exact: true }).click();
+        await ask.waitFor({ state: 'detached' }); await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click();
+        await form.waitFor(); await said.getByText('جز در').waitFor(); assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».'); await said.scrollIntoViewIfNeeded(); await shot('5-form-after');
+        assert.ok(shop);
+      } finally { await ctx.close(); }
+    });
+    await guard(`at ${width}: a proposal says what it will set aside, and its approval says it did`, async () => {
+      const st = await api('GET', '/state'), bulk = st.nodes.find((n) => n.label === 'عمده').id, line = st.objects.find((o) => o.title === 'بدون تخفیف'), by = st.objects.find((o) => o.title === 'سفارش بالای صد عدد');
+      await api('PATCH', `/objects/${by.id}`, { status: 'Proposed' });
+      const { ctx, page } = await open(width);
+      const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/reach-${width}-${n}.png` })) : null);
+      try {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await page.locator('#waiting-row-proposals').click();
+        const card = page.locator('[data-knowledge=proposed]').filter({ hasText: 'سفارش بالای صد عدد' }).first();
+        await card.getByTestId('waiting-exception').getByText('بدون تخفیف').waitFor(); await card.scrollIntoViewIfNeeded(); await shot('6-proposal');
+        await card.getByRole('button', { name: /^تأیید/ }).first().click();
+        await page.locator('.mb-toast').getByText(/«بدون تخفیف» در «عمده» کنار رفت/).waitFor(); await shot('7-approved');
+        assert.ok(line && bulk);
+      } finally { await ctx.close(); }
+    });
+  }
+
+  { // where she is stays readable, a document is only read, and what is under what is seen (§۱۳۰)
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/ws_path${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+    const NAME = 'فضای مسیر';
+    await api('PUT', '', { id: 'ws_path', name: NAME, slug: 'path', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+    let at = (await api('GET', '/state')).nodes.find((n) => !n.parentId).id;
+    const names = ['خدمت‌های اشتراکی قهوهٔ تخصصی', 'اشتراک ماهانه و فصلی', 'ارسال و بسته‌بندی Logistics & SEO', 'پیک شهری با دوچرخه برای محله‌های مرکزی'];
+    for (const label of names) {
+      at = (await api('POST', '/nodes', { parentId: at, label })).node.id;
+      await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: at, title: `دربارهٔ ${label.slice(0, 6)}`, content: `${'متنی که صفحه را بلند می‌کند. '.repeat(30)}\n\n## جزئیات\n\nیک خط.` });
+    }
+    const { ctx, page } = await open(320);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+      await nav(page, 'مبنا'); await radio(page, 'سند'); await page.locator('#doc-body h2').first().waitFor();
+      await guard('the document has no «خوانا / Markdown» switch: it is only read (§۱۳۰)', async () => {
+        assert.equal(await page.getByRole('radio', { name: /خوانا|Markdown/ }).count(), 0);
+      });
+      await guard('a section, an item and a heading inside its text look different, and sections are numbered (§۱۳۰)', async () => {
+        const look = (sel) => page.locator(`#doc-body ${sel}`).first().evaluate((e) => { const s = getComputedStyle(e.querySelector('span') ?? e); return `${s.fontSize} ${s.fontWeight} ${s.color} ${getComputedStyle(e).borderBottomWidth}`; });
+        const looks = [await look(`[data-kind=node]#n-${at}`), await look('[data-kind=object]'), await look(':is(h3,h4,h5,h6):not([data-kind])')];
+        assert.equal(new Set(looks).size, 3, looks.join(' | '));
+        assert.match(await page.locator(`#n-${at}`).getAttribute('data-num'), /^[۰-۹]+\.([۰-۹]+\.)+$/);
+      });
+      await guard('the section being read stays whole in «اکنون» on the narrowest phone (§۱۳۰)', async () => {
+        await page.locator(`#n-${at}`).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY));
+        await page.locator(`#n-${at} ~ [data-kind=object]`).first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 40));
+        const p = page.getByTestId('section-scrubber').locator('[data-path]');
+        await page.waitForFunction(() => document.querySelector('[data-testid=section-scrubber] [data-path]')?.textContent.includes('پیک شهری'));
+        assert.ok(await p.evaluate((e) => e.getBoundingClientRect().left >= e.closest('.mb-path').getBoundingClientRect().left - 1), 'the line holds it');
+        assert.ok((await page.getByTestId('section-scrubber').getAttribute('aria-valuetext')).includes(names[1]), 'the whole path is read out');
+        assert.ok(!(await p.innerText()).includes('دربارهٔ'), 'the path ends at the section, not at an item in it');
+      });
+      await guard('a jump lands the whole heading row below the bar, and the bar keeps one height while she reads (§۱۳۰)', async () => {
+        await radio(page, 'ساختار');
+        const bar = page.getByTestId('structure-outline'); await bar.waitFor();
+        const height = () => bar.evaluate((e) => Math.round(e.getBoundingClientRect().height));
+        const before = await height();
+        await bar.getByRole('button', { name: 'فهرست' }).click();
+        await page.getByRole('menuitem', { name: new RegExp(names[3]) }).first().click();
+        await page.waitForTimeout(900);
+        const [rowTop, barBottom] = await page.locator(`#node-${at}`).evaluate((e) => [e.closest('.mb-section-head').getBoundingClientRect().top, document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().bottom]);
+        assert.ok(rowTop >= barBottom - 1, `the row starts at ${rowTop}, the bar ends at ${barBottom}`);
+        assert.equal(await height(), before);
+      });
+    } finally {
+      await ctx.close();
+      // its room is given back: spaces are capped per person, and a later guard makes its own
+      await fetch(`${BASE}/api/workspaces/ws_path`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
+    }
   }
 
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');

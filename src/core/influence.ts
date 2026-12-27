@@ -9,7 +9,7 @@
 
 import type { ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../types';
 import { dependentsOf } from './decisionGraph';
-import { effectiveFor, inForce, isExpired, reachOf } from './effectiveContext';
+import { effectiveFor, exceptionsOf, inForce, placesOf, reachOf } from './effectiveContext';
 import type { EffectiveItem } from './effectiveContext';
 import { subtreeIds } from './nodeTree';
 import { isActiveContext } from './contextStatus';
@@ -52,7 +52,7 @@ export function influenceOf(objectId: string, objects: ContextObject[], nodes: T
   for (const r of relations) {
     if (r.type !== 'overrides' || (r.sourceId !== objectId && r.targetId !== objectId)) continue;
     const by = byId.get(r.sourceId), target = byId.get(r.targetId);
-    if (by && target) exceptions.push({ by, target, role: r.sourceId === objectId ? 'overrides' : 'overridden' });
+    if (by && target && exceptionsOf(target, objects, nodes, relations, now).some((x) => x.id === by.id)) exceptions.push({ by, target, role: r.sourceId === objectId ? 'overrides' : 'overridden' });
   }
 
   // below
@@ -60,13 +60,9 @@ export function influenceOf(objectId: string, objects: ContextObject[], nodes: T
   const reaching = new Set([objectId, ...dependents.map((o) => o.id)]);
   const assets = deliverables.filter((d) => (d.usedContext ?? []).some((u) => reaching.has(u.id)));
   const kind = reachOf(me) === 'global' ? 'global' : 'subtree';
-  const nodeIds = kind === 'global' ? nodes.map((n) => n.id) : subtreeIds(nodes, me.nodeId);
+  const nodeIds = kind === 'global' ? nodes.map((n) => n.id) : [...new Set(placesOf(me).flatMap((p) => subtreeIds(nodes, p)))];
   const except = new Set<string>();
-  for (const r of relations) {
-    if (r.type !== 'overrides' || r.targetId !== objectId) continue;
-    const by = byId.get(r.sourceId);
-    if (by && isActiveContext(by) && !isExpired(by, now)) for (const n of subtreeIds(nodes, by.nodeId)) except.add(n);
-  }
+  for (const by of exceptionsOf(me, objects, nodes, relations, now)) for (const n of subtreeIds(nodes, by.nodeId)) if (!placesOf(me).includes(n)) except.add(n);
   return { shapedBy: { dependencies, constraints, exceptions, inputs }, shapes: { dependents, assets, scope: { kind, nodeIds: nodeIds.filter((n) => !except.has(n)), exceptNodeIds: [...except] } } };
 }
 
@@ -86,7 +82,7 @@ export function influenceSummary(inf: Influence, fmt: (n: number) => string = St
 export function aboutSentence(o: Pick<ContextObject, 'type' | 'status' | 'assumption' | 'reach'>, nodeLabel: string, opts: { review?: boolean; expired?: boolean } = {}): string {
   const where = nodeLabel ? ` در «${nodeLabel}»` : '';
   const base = o.assumption ? `فرضی${where}` : `${kindIndefinite(o.type)}${where}`;
-  const reach = o.type === 'Constraint' || (isChoice(o.type) && reachOf(o) === 'global') ? (reachOf(o) === 'global' ? '؛ همه‌جا به کار می‌رود' : '؛ فقط در همین بخش به کار می‌رود') : '';
+  const reach = o.type === 'Constraint' || (isChoice(o.type) && reachOf(o) === 'global') ? (reachOf(o) === 'global' ? '؛ همه‌جا به کار می‌رود' : '؛ در همین بخش و زیربخش‌هایش به کار می‌رود') : '';
   const state = opts.expired ? ' که اعتبارش گذشته' : o.status === 'Proposed' ? ' که هنوز تأیید نشده' : o.status === 'Needs Review' || opts.review ? ' که قدیمی است' : o.assumption ? ' که هنوز واقعیت نیست' : '';
   return `${base}${state}${reach}.`;
 }

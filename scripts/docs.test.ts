@@ -196,7 +196,7 @@ test('every table holds a concept the glossary defines, or something she never m
   const concept: Record<string, string> = {
     workspaces: 'فضا', tree_nodes: 'بخش', context_objects: 'مورد', context_object_versions: 'مورد', context_changes: 'تغییر', context_relationships: 'وابسته به',
     notes: 'یادداشت', note_earlier_texts: 'یادداشت', thoughts: 'فکر', thought_revisions: 'فکر', thought_events: 'فکر', thought_derivations: 'فکر', thought_about: 'فکر',
-    files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', text_versions: 'نسخهٔ قبلی', context_packs: 'درخواست', saved_packs: 'بستهٔ دانش', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
+    files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', text_versions: 'نسخهٔ قبلی', context_packs: 'درخواست', saved_packs: 'درخواست ذخیره‌شده', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
   };
   const noConcept = ['file_usage', 'specs', 'canvas_view_items', 'removal_batches', 'contradiction_judgments', 'context_judgments', 'intelligence_embeddings', 'intelligence_suggestions', 'intelligence_reactions',
     'accounts', 'auth_sessions', 'auth_codes', 'activity_events', 'client_errors', 'usage_events', 'chat_sessions', 'ledger', 'daily_usage', 'mcp_tokens', 'kv', 'schema_migrations'];

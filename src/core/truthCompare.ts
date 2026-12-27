@@ -17,6 +17,7 @@ import type { ContextChange, ContextObject, GeneratedDeliverable, TreeNode } fro
 import { normalizeFa } from './contextEngine';
 import { reachOf } from './effectiveContext';
 import { isExpired } from './validity';
+import { basisChanges, latestItemChanges } from './changeLog';
 import { jalaliMonthStart, tehranDay, tehranDayEnd, tehranDayStart } from './tehranDate';
 import { recentSince } from './changeDigest';
 import { subtreeIds , labelOf } from './nodeTree';
@@ -287,4 +288,17 @@ export function compareRangeFor(at: string, now: Date): { mode: 'week' | 'month'
   if (at >= p.weekAgo) return { mode: 'week' };
   if (at >= p.startOfMonth) return { mode: 'month' };
   return { mode: 'custom', from: tehranDay(at) };
+}
+
+/**
+ * How «مقایسهٔ مبنا» opens from Home and from «تغییرهای مبنا»: the range that holds the latest changes she sees. `hasBefore`: something was
+ * already in «مبنا» before that range. Without it there is no «then» to compare with (every item would be «افزوده»), so Home does not offer it (§۱۲۷).
+ */
+export function compareOpening(changes: ContextChange[], objects: ContextObject[], now: Date): ReturnType<typeof compareRangeFor> & { hasBefore: boolean } {
+  const rows = basisChanges(changes, objects);
+  const at = latestItemChanges(rows, objects).at(-1)?.at;
+  const range = at ? compareRangeFor(at, now) : { mode: 'week' as const };
+  const p = presetMoments(now);
+  const start = range.mode === 'week' ? p.weekAgo : 'from' in range ? tehranDayStart(range.from) : p.startOfMonth;
+  return { ...range, hasBefore: truthAt({ objects, changes }, start).size > 0 };
 }

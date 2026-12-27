@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { SectionPath } from '../../ui/SectionPath';
 import { track } from '../../services/usage';
 import { logUi } from '../../services/activity';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -35,9 +36,6 @@ interface Props {
  * row (also reachable by keyboard) reveals more — there is no fixed ceiling. A command registered from outside runs its own action.
  * Notes are found here for DISPLAY only; nothing in this palette sends text to an AI.
  */
-/** a long section path keeps its END — the section the hit is in, which is what tells two hits apart — and drops the middle:
- *  «کسب‌وکار ‹ محصول و خدمت ‹ اشتراک ماهانه» → «… ‹ محصول و خدمت ‹ اشتراک ماهانه» (the same rule as the «اکنون» line of the outline); the full path stays in the tooltip */
-const shortPath = (subtitle: string) => subtitle.split('، ').map((part) => { const p = part.split(' ‹ '); return p.length > 2 ? `… ‹ ${p.slice(-2).join(' ‹ ')}` : part; }).join('، ');
 
 export const CommandPalette: React.FC<Props> = (props) => (props.open ? <Palette {...props} /> : null);
 
@@ -106,7 +104,9 @@ const Palette: React.FC<Props> = ({ index, onClose, onPick, onAddThought, comman
           <span className="body text-text-default">{h.title}</span>
           {snippet && <span className="body-sm text-text-subtle">{snippet}</span>}
           {h.labels && <span className="body-sm text-text-subtle" data-testid="hit-label">{`برچسب: ${listNames(h.labels)}`}</span>}
-          {h.subtitle && <span className="body-sm truncate text-text-subtle" title={h.subtitle}>{shortPath(h.subtitle)}</span>}
+          {h.path?.length
+            ? <SectionPath className="body-sm text-text-subtle" prefix={h.subtitle ? `${h.subtitle}، ` : undefined} path={h.path} />
+            : h.subtitle && <span className="body-sm text-text-subtle">{h.subtitle}</span>}
         </span>
       </div>
     );

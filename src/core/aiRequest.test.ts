@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { thoughtsOfMarker } from './answerFormat';
-import { AI_RESPONSE_FORMAT, THOUGHT_REF_RULE, buildAiRequest, COMMON_RULES, gapsInScope, KIND_RULES, LONG_TEXT_TOKENS, OVERRIDES_RULE, QUOTES_RULE, REQUEST_KINDS } from './aiRequest';
+import { AI_RESPONSE_FORMAT, THOUGHT_REF_RULE, buildAiRequest, COMMON_RULES, KIND_RULES, LONG_TEXT_TOKENS, OVERRIDES_RULE, QUOTES_RULE, REQUEST_KINDS } from './aiRequest';
 import type { AiRequestInput, RequestKind } from './aiRequest';
 import { parseByHeadings } from './answerParser';
 import { DEFAULT_TREE_NODES, WORKSTREAM_SPECS } from './specs';
@@ -50,7 +50,7 @@ test('every kind has its own rule text, and the common rules are always there', 
   assert.match(buildAiRequest(base({ kind: 'question' })).markdown, /نمی‌دانم/);
   assert.match(buildAiRequest(base({ kind: 'decision' })).markdown, /ردشده/);
   assert.match(buildAiRequest(base({ kind: 'draft' })).markdown, /اصول و لحنی/);
-  assert.match(buildAiRequest(base({ kind: 'audit' })).markdown, /جاهای خالی|جای خالی/);
+  assert.match(buildAiRequest(base({ kind: 'audit' })).markdown, /بخش‌های خالی/);
   assert.match(buildAiRequest(base({ kind: 'change_review' })).markdown, /قبل ← بعد/);
 });
 
@@ -204,23 +204,17 @@ test('change_review: before / after of recent changes, the reason text is never 
   assert.ok(!buildAiRequest(base({ kind: 'audit', changes })).markdown.includes('## تغییرهای اخیر'));
 });
 
-test('audit: gaps appear only for the audit', () => {
-  const gaps = [{ label: 'بودجهٔ تبلیغات', status: 'missing' as const, question: 'چقدر؟', importance: 'required' as const }];
-  const a = buildAiRequest(base({ kind: 'audit', gaps }));
-  assert.match(a.markdown, /## جاهای خالی[\s\S]*بودجهٔ تبلیغات/);
-  assert.equal(a.counts.gaps, 1);
-  assert.ok(!buildAiRequest(base({ kind: 'question', gaps })).markdown.includes('## جاهای خالی'));
-});
-
-test('gapsInScope: only missing / ambiguous, inside the scope, required first', () => {
-  const spec = WORKSTREAM_SPECS[0];
-  const all = gapsInScope([spec], [], DEFAULT_TREE_NODES, undefined);
-  assert.ok(all.length > 0 && all.every((g) => g.status !== 'confirmed' && g.importance !== 'optional'));
-  assert.ok(all.length <= 12);
-  const firstOptional = all.findIndex((g) => g.importance !== 'required');
-  if (firstOptional >= 0) assert.ok(all.slice(firstOptional).every((g) => g.importance !== 'required'));
-  const none = gapsInScope([spec], [], DEFAULT_TREE_NODES, 'no-such-node');
-  assert.deepEqual(none, []);
+test('§۱۲۹ an empty section she picked is named in the text of every kind; the whole space only for an audit', () => {
+  const nodes = [...DEFAULT_TREE_NODES, { ...DEFAULT_TREE_NODES[0], id: 'n_bare', parentId: undefined, label: 'سفرها' }];
+  const said = /## بخش‌های خالی[\s\S]*- سفرها/;
+  const picked = buildAiRequest(base({ nodes, scopeNodeIds: ['n_bare'] }));
+  assert.deepEqual(picked.empty, ['سفرها']);
+  assert.match(picked.markdown, said);
+  const whole = buildAiRequest(base({ nodes, scopeNodeIds: [], scopeNodeId: undefined }));
+  assert.ok(!whole.markdown.includes('## بخش‌های خالی') && !whole.empty.length, 'nobody asked about it');
+  const audit = buildAiRequest(base({ nodes, kind: 'audit', scopeNodeIds: [], scopeNodeId: undefined }));
+  assert.match(audit.markdown, said);
+  assert.deepEqual(audit.empty, [], 'she picked none, so the window says none');
 });
 
 test('long data adds the «quotes first» rule; short data does not', () => {

@@ -1,5 +1,5 @@
 /**
- * The ONE scope rule for «بستهٔ دانش» and «درخواست برای AI» (docs/current/product/domain-rules.md → «دامنهٔ بسته»). Pure.
+ * The ONE scope rule for «درخواست ذخیره‌شده» and «درخواست برای AI» (docs/current/product/domain-rules.md → «دامنهٔ بسته»). Pure.
  *
  * A scope is a set of picked sections plus a switch «با زیربخش‌ها». What is read is the knowledge IN FORCE at the picked
  * sections (src/core/effectiveContext.ts): their own, what they inherit from above, Constraints (and anything marked
@@ -16,8 +16,8 @@ import type { Origin } from './effectiveContext';
 import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 import { formatJalaliDate } from '../ui/format';
-import { kindWord } from './kinds';
-import { joinNames } from './said';
+import { saidText } from './said';
+import type { Said } from './said';
 
 export interface ScopeSeeds {
   /** the nodes whose effective context is read */
@@ -135,10 +135,10 @@ export const LEFT_REASON_FA: Record<LeftReason, string> = {
 };
 
 /** the sentence for one skipped object (it names the node, the exception or the way to bring it in) */
-export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'validUntil'>, nodes: TreeNode[], extra?: { overriddenByTitle?: string }): string {
+export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'validUntil' | 'alsoIn'>, nodes: TreeNode[], extra?: { overriddenByTitle?: string }): string {
   const name = label(nodes, o.nodeId);
   switch (reason) {
-    case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط برای «${name}» است (محدودهٔ اثر: فقط این بخش)` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
+    case 'scope': return o.type === 'Constraint' ? `خط قرمز فقط ${reachWhere(o, nodes)} به کار می‌رود` : `مال «${name}» است و به بخش‌های انتخاب‌شده نمی‌رسد`;
     case 'child': return `در زیربخش «${name}» است؛ «با زیربخش‌ها» را روشن کن یا خودش را تیک بزن`;
     case 'expired': return o.validUntil ? `تا ${formatJalaliDate(o.validUntil)} معتبر بود` : 'اعتبارش گذشته';
     case 'overridden': return extra?.overriddenByTitle ? `«${extra.overriddenByTitle}» آن را در این بخش کنار گذاشته` : 'در این بخش کنار گذاشته شده';
@@ -146,19 +146,25 @@ export function leftWhy(reason: LeftReason, o: Pick<ContextObject, 'nodeId' | 't
   }
 }
 
-/** where a rule is going to apply, in plain words (the line under «محدودهٔ اثر» in the knowledge form and in the pack's preview) */
-export function reachSentence(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[]): string {
-  if (reachOf(o) === 'global') return `این ${kindWord(o.type)} همه‌جا می‌آید، در هر بسته و درخواستی.`;
-  // «فقط همین بخش» of an item in more than one section (§۸۷) is each of its sections: all of them are named
-  const places = placesOf(o).filter((p) => nodes.some((n) => n.id === p));
-  if (places.length > 1) {
-    const names = places.map((p) => label(nodes, p));
-    return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان ${joinNames(names, 'یا')}، یا زیربخشی از آن‌ها را بخواند.`;
-  }
-  const name = label(nodes, o.nodeId);
-  const subs = nodes.some((n) => n.parentId === o.nodeId);
-  return `این ${kindWord(o.type)} فقط در بسته‌ها و درخواست‌هایی می‌آید که دامنه‌شان «${name}»${subs ? ' یا یکی از زیربخش‌هایش' : ''} را بخواند (انتخاب مستقیم، یا بخش بالاترش با «با زیربخش‌ها»).`;
+/** where an item applies, as a phrase: «همه‌جا» · «در «فروش» و زیربخش‌هایش» · «…، جز در «عمده»» (`except`: exceptionsOf's sections) */
+export function reachWhere(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): string {
+  return saidText(whereSaid(o, nodes, except));
 }
+function whereSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[], verb = ''): Said {
+  const names = placesOf(o).filter((p, i) => i === 0 || nodes.some((n) => n.id === p)).map((p) => label(nodes, p));
+  const off = [...new Set(except)].map((id) => label(nodes, id));
+  return [
+    ...(reachOf(o) === 'global' ? ['همه‌جا'] : ['در ', { names }, names.length > 1 ? ' و زیربخش‌هایشان' : ' و زیربخش‌هایش']),
+    verb,
+    ...(off.length ? ['، جز در ', { names: off }] : []),
+  ];
+}
+
+/** where an item applies, said under its reach in the form: the sub-sections always, and by name where it was set aside (decisions §۱۲۸) */
+export function reachSaid(o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): Said {
+  return [...whereSaid(o, nodes, except, ' به کار می‌رود'), '.'];
+}
+export const reachSentence = (o: Pick<ContextObject, 'nodeId' | 'type' | 'reach' | 'alsoIn'>, nodes: TreeNode[], except: string[] = []): string => saidText(reachSaid(o, nodes, except));
 
 /**
  * «درخواست برای ابزار دیگر» → «فکرهای باز»: the open thoughts she can add, by the SAME scope as the knowledge (with

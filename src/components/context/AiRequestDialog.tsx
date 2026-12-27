@@ -23,11 +23,13 @@ import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { useAiStatus } from '../../services/aiStatus';
 import { AiErrorNotice } from '../shared/AiNotices';
 import { ClosedSection } from '../shared/ClosedSection';
+import { SavedPacksDialog } from './SavedPacksDialog';
 import { BlockView } from '../shared/BlockView';
 import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinner, Textarea, formatJalaliDate, formatNumber, useToast, wordCount } from '../../ui';
 import { copyWhenReady } from '../../services/clipboard';
 import { Facts } from '../shared/Facts';
 import { listNames } from '../../core/said';
+import { Names } from '../shared/Names';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
 interface Props {
@@ -137,7 +139,10 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const toggleScope = (id: string, on: boolean) => { setScopes((s) => togglePickedSection(nodes, s, id, on, withChildren)); setExtraIds([]); };
   /** a saved request is a starting point: it fills the kind, the line and the sections, all still editable */
   const [packs, setPacks] = useState<Array<{ id: string; name: string; kind?: RequestKind; template?: string; instruction?: string; selection: { nodeIds: string[]; withChildren?: boolean; facets?: string[] } }>>([]);
-  useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId]);
+  /** «درخواست‌های ذخیره‌شده» over this request: what she wrote here waits under it, and the list is read again when it closes */
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [savedAt, setSavedAt] = useState(0);
+  useEffect(() => { let live = true; dataApi.listSavedPacks(workspaceId).then((r) => { if (live) setPacks(r.packs); }).catch(() => { /* optional: the picker just does not show */ }); return () => { live = false; }; }, [workspaceId, savedAt]);
   /** the line in the field that she did not type (a starting point's, or the one the dialog opened with): the next choice clears it */
   const appliedTemplate = useRef<string | null>(initialRequest?.trim() ? initialRequest : null);
   /** what «شروع از» shows: the ready request it was opened with (its line is the one in the field), or the one she picked here */
@@ -151,7 +156,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     if (id && !rd && !pk) return;
     setStartedFrom(id);
     const option: StartOption | null = rd ? { kind: rd.kind, line: readyLine(rd), scopes: rd.scopeNodeIds }
-      // a saved pack's line: its request line, else its instruction (a pack made in «بسته‌های دانش» has only that)
+      // a saved pack's line: its request line, else its instruction (a pack made in «درخواست‌های ذخیره‌شده» has only that)
       : pk ? { kind: pk.kind, line: pk.template?.trim() ? pk.template : pk.instruction?.trim() ? pk.instruction : undefined, scopes: pk.selection.nodeIds, withChildren: pk.selection.withChildren, facets: pk.selection.facets }
       : null;
     const next = startState(option, request, appliedTemplate.current, openedAt, new Set(nodes.map((n) => n.id)));
@@ -221,7 +226,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
     setBusy('save');
     try {
       await dataApi.createSavedPack(workspaceId, { name: request.trim() ? `${KIND_LABEL[kind]} — ${request.trim().slice(0, 40)}` : `${KIND_LABEL[kind]} — ${scopes.length ? listNames(scopes.map((id) => labelOf(nodes, id, ''))).slice(0, 40) : 'کل فضا'}`, instruction: '', selection: { nodeIds: scopes, facets, statuses: [], includeAssumptions: true, withChildren, assumptionsByLabel: true }, kind, template: request.trim() });
-      toast.show({ intent: 'success', message: 'درخواست ذخیره شد؛ در «بسته‌های دانش» هست و هر بار با دانش همان روز ساخته می‌شود.' });
+      setSavedAt((n) => n + 1);
+      toast.show({ intent: 'success', message: 'ذخیره شد؛ در «درخواست‌های ذخیره‌شده» هست و هر بار با مبنای همان روز ساخته می‌شود.' });
     } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'ذخیره نشد؛ دوباره.' }); } finally { setBusy(null); }
   };
 
@@ -233,6 +239,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   }, [result]);
 
   return (
+    <>
     <Dialog activityKey="request"
       open onClose={onClose} size="xl" title="درخواست برای ابزار دیگر" description={thoughtIds.length ? 'مبنا جدا می‌آید؛ فکرهایی که انتخاب کنی با نشان «تأییدنشده» می‌آیند.' : 'از مبنایت متنی آماده می‌شود که در هر ابزار هوش مصنوعی بچسبانی.'}
       footer={
@@ -244,7 +251,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
             side="top"
             trigger={<IconButton icon="Ellipsis" label="بیشتر" variant="ghost" />}
             items={[
-              { label: 'ذخیره به‌عنوان درخواست', icon: 'PackageOpen', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
+              { label: 'ذخیرهٔ درخواست', icon: 'Bookmark', disabled: !ready || thoughtIds.length > 0, onSelect: () => { void save(); } },
               // after the copy the way back is its own button beside it (the next step of the loop), not a second time in here
               // before the copy there is no request yet for an answer to belong to: this is the plain way in (an answer of an earlier copy
               // carries its own marker). For a «درخواست دوباره» it is not offered: its answer must land on its output, and only the
@@ -263,11 +270,15 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
       <div className="flex flex-col gap-stack-md">
         {/* a fresh request starts from nothing, one of hers, or one of ours; a «درخواست دوباره» and a request from thoughts already have theirs */}
         {(packs.length > 0 || readyGroups.length > 0) && !basisIds.length && !initialThoughtIds?.length && (
+          <div className="flex flex-col items-start gap-stack-xs">
           <Select label="شروع از (اختیاری)" value={startedFrom} onChange={(e) => startFrom(e.target.value)} options={[
             { value: '', label: 'از صفر' },
             ...packs.map((x) => ({ value: x.id, label: x.name, group: 'ذخیره‌شده‌های تو' })),
             ...readyGroups.flatMap((g) => g.items.map((x) => ({ value: x.id, label: x.title, group: `آماده ${g.title}` }))),
           ]} />
+          {/* the list lives where a request is made, so every way into a request (Home, «خروجی‌ها», a section) is a way to it (§۱۲۷) */}
+          {packs.length > 0 && <Button size="sm" variant="ghost" className="-ms-inset-md" iconStart="Bookmark" onClick={() => setSavedOpen(true)}>درخواست‌های ذخیره‌شده ({formatNumber(packs.length)})</Button>}
+          </div>
         )}
         <div role="radiogroup" aria-label="نوع کار" className="grid grid-cols-2 gap-inline-sm sm:grid-cols-3">
           {REQUEST_KINDS.map((k) => (
@@ -369,6 +380,12 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
+        {/* a section she picked that holds nothing (§۱۲۹): said where she picks it, before the copy, and only as what it is */}
+        {scopes.length > 0 && !!result?.empty.length && (
+          <p className="body-sm text-text-subtle" aria-live="polite" data-testid="request-empty">
+            {hasKids && !withChildren ? 'در مبنا، خودِ ' : 'در مبنا، '}<Names names={result.empty} noun="بخش" /> خالی است.
+          </p>
+        )}
         {/* a «برچسب» is on (hers, or a saved pack's): said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">
@@ -474,5 +491,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         <p className="body-sm text-text-subtle">پیشنهادها و نمونه‌ها هیچ‌وقت به‌عنوان مبنا نمی‌روند.</p>
       </div>
     </Dialog>
+    <SavedPacksDialog open={savedOpen} workspaceId={workspaceId} nodes={nodes} objects={objects} onOpenObject={onOpenObject}
+      onClose={() => { setSavedOpen(false); setSavedAt((n) => n + 1); }} onRequest={(id) => { setSavedOpen(false); startFrom(id); }} />
+    </>
   );
 };

@@ -56,7 +56,7 @@ test('a note is found by its text and shows where it lives; the match is in sigh
   const [n] = searchIndex(idx(), 'رقبا').note;
   assert.equal(n.id, 'n1');
   assert.match(n.title, /^یادداشت: باید/);
-  assert.equal(n.subtitle, 'کسب‌وکار ‹ برند و پیام');
+  assert.deepEqual(n.path, ['برند و پیام']);
   assert.match(`${n.title} ${n.snippet ?? ''}`, /رقبا/);
 });
 

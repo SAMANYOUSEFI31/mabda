@@ -70,8 +70,8 @@ export function aroundOf(input: AroundInput): Around {
     else if (r.type === 'supersedes' && r.targetId === me.id) row(r, r.sourceId, 'جایش را این گرفت');
     else if (r.type === 'derived_from' && r.sourceId === me.id) row(r, r.targetId, 'از این مشتق شده');
     else if (r.type === 'derived_from' && r.targetId === me.id) row(r, r.sourceId, 'از این مشتق شد');
-    else if (r.type === 'overrides' && r.sourceId === me.id) row(r, r.targetId, 'این را برای بخش خودش کنار می‌گذارد');
-    else if (r.type === 'overrides' && r.targetId === me.id) row(r, r.sourceId, 'این را کنار می‌گذارد');
+    else if (r.type === 'overrides' && r.sourceId === me.id) row(r, r.targetId, me.status === 'Proposed' ? 'با تأیید شدن، این را برای بخش خودش کنار می‌گذارد' : 'این را برای بخش خودش کنار می‌گذارد');
+    else if (r.type === 'overrides' && r.targetId === me.id) row(r, r.sourceId, byId.get(r.sourceId)?.status === 'Proposed' ? 'با تأیید شدن، این را کنار می‌گذارد' : 'این را کنار می‌گذارد');
   }
   // how many further pieces of knowledge rest on it only through others («و ۳ مورد دورتر»)
   const far = dependentsOf(me.id, relationships, objects).filter((id) => !direct.has(id)).length;
