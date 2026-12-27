@@ -23,7 +23,6 @@ import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
 import { calculateReadinessAndGaps } from '../../core/contextEngine';
 import { needsReview } from '../../core/decisionGraph';
 import { withAssumptions } from '../../core/assumptions';
-import { restoreEarlierText } from '../../core/outputText';
 import { thoughtSeedFromOutput } from '../../core/outputsOfTruth';
 import { REQUEST_KINDS } from '../../core/aiRequest';
 import type { RequestKind } from '../../core/aiRequest';
@@ -37,9 +36,9 @@ import type { ReadyScope } from '../shared';
 /** separate chunks: loaded the first time they are needed (src/app/lazy.tsx) */
 const AssetLibrary = lazyNamed(() => import('../../components/outputs/AssetLibrary'), 'AssetLibrary', { warm: true });
 
-export type AssetsPageProps = Pick<ReadyScope, 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'rerequestOutput' | 'handleOutputStillRight' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'openStale' | 'vf' | 'workspaceContexts'>;
+export type AssetsPageProps = Pick<ReadyScope, 'openVersions' | 'currentWorkspace' | 'data' | 'deliverables' | 'extractingAssetId' | 'focusAsset' | 'handleArchiveDeliverable' | 'handleDeleteDeliverable' | 'handleExtractFromAsset' | 'openContext' | 'openThinkingSpace' | 'openSpecEditor' | 'persistDeliverable' | 'rerequestOutput' | 'handleOutputStillRight' | 'openArchive' | 'setActiveTab' | 'setAiRequest' | 'setArchiveOpen' | 'setIsImportOpen' | 'setImportPackId' | 'pendingExternalWorkspace' | 'setPendingExternalWorkspace' | 'setIsPacksOpen' | 'setIsSpecLibraryOpen' | 'setPendingRebuild' | 'setThoughtDialog' | 'setSelectedSpecId' | 'nodes' | 'specs' | 'stale' | 'openStale' | 'vf' | 'workspaceContexts'>;
 
-export function AssetsPage({ currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, rerequestOutput, handleOutputStillRight, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, openStale, vf, workspaceContexts }: AssetsPageProps) {
+export function AssetsPage({ openVersions, currentWorkspace, data, deliverables, extractingAssetId, focusAsset, handleArchiveDeliverable, handleDeleteDeliverable, handleExtractFromAsset, openContext, openThinkingSpace, openSpecEditor, persistDeliverable, rerequestOutput, handleOutputStillRight, openArchive, setActiveTab, setAiRequest, setArchiveOpen, setIsImportOpen, setImportPackId, pendingExternalWorkspace, setPendingExternalWorkspace, setIsPacksOpen, setIsSpecLibraryOpen, setPendingRebuild, setSelectedSpecId, setThoughtDialog, nodes, specs, stale, openStale, vf, workspaceContexts }: AssetsPageProps) {
   const toast = useToast();
   const { managedEnabled } = useAiStatus();
   const [linking, setLinking] = useState<GeneratedDeliverable | null>(null);
@@ -130,7 +129,7 @@ export function AssetsPage({ currentWorkspace, data, deliverables, extractingAss
         onRerequest={(d) => void request(d)}
         onStillRight={(d, reasons) => void handleOutputStillRight(d, reasons)}
         onRename={(d, title) => persistDeliverable({ ...d, title })}
-        onRestoreText={async (d) => { const ok = await persistDeliverable(restoreEarlierText(d)); if (ok) toast.show({ intent: 'success', message: 'متن قبلی برگشت.' }); return ok; }}
+        onVersions={(d) => openVersions('output', d.id)}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}

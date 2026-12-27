@@ -155,12 +155,13 @@ export function registerNotesThoughtsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     const note = repo.getNote(s, req.params.id);
     const earlier = note && repo.earlierTextOf(s, note.id);
+    const versions = note ? repo.listTextVersions(s, 'note', note.id).filter((v) => v.id !== 'rescued') : [];
     const position = note ? repo.notePosition(s, note.id) : undefined;
     const removeThoughts = req.query.thoughts === 'remove';
     // a question read from a «؟» has no marker in the text, so the note has to say which of its lines were thoughts for «واگرد»
     const questions = removeThoughts ? repo.listThoughts(s).filter((t) => t.sourceNoteId === req.params.id && t.inferred && t.sourceLineKey).map((t) => t.sourceLineKey!) : [];
     const r = repo.deleteNote(s, req.params.id, { removeThoughts });
-    res.json({ ok: true, note: note && { ...note, ...(earlier ? { earlier } : {}), ...(questions.length ? { questions } : {}) }, position, ...r, thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    res.json({ ok: true, note: note && { ...note, ...(earlier ? { earlier } : {}), ...(versions.length ? { versions } : {}), ...(questions.length ? { questions } : {}) }, position, ...r, thoughts: repo.listThoughts(s, { includeResolved: true }) });
   }));
   router.post('/workspaces/:wid/notes/restore', wrap((req, res) => { const s = scopeOf(req); const b = body(req); res.json({ note: repo.restoreNote(s, b.note as never, b.position as never), thoughts: repo.listThoughts(s, { includeResolved: true }) }); }));
 

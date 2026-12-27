@@ -7,6 +7,8 @@ import type { Repo } from './index.ts';
 import { RepoError, Scope, claimId } from './shared.ts';
 import type { AnsweredChange, GeneratedDeliverable } from '../../../src/types/index.ts';
 import type { PackRequest } from './packs.ts';
+import { textOf } from '../../../src/core/outputText.ts';
+import { outputVersion } from './textVersions.ts';
 import { LABELS_PER_ITEM, cleanLabel } from '../../../src/core/labels.ts';
 
 /** «بخش و برچسب» of an output: ids as they are (a section that is gone is left out when it is read), labels cleaned like everywhere */
@@ -29,7 +31,8 @@ export const deliverablesMethods = {
         } catch { /* a record that cannot be read says nothing */ }
       }
     }
-    return dels.map(({ madeFrom: _stored, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return from ? { ...d, madeFrom: from } : d; });
+    const versions = this.countTextVersions(s, 'output');
+    return dels.map(({ madeFrom: _stored, ...d }) => { const from = d.sourcePackId ? origin.get(d.sourcePackId) : undefined; return this.withVersionCount(from ? { ...d, madeFrom: from } : d, versions); });
   },
 
   listDeliverables(this: Repo, s: Scope): GeneratedDeliverable[] {
@@ -44,14 +47,21 @@ export const deliverablesMethods = {
   saveDeliverable(this: Repo, s: Scope, d: GeneratedDeliverable): GeneratedDeliverable {
     this.assertWorkspace(s);
     claimId(this.db, 'deliverables', d.id, s);
-    const archivedAt = (this.getDeliverable(s, d.id) as GeneratedDeliverable | undefined)?.archivedAt;
-    const { madeFrom: _derived, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
+    const cur = this.getDeliverable(s, d.id);
+    const archivedAt = cur?.archivedAt;
+    const { madeFrom: _derived, earlierTexts: _counted, nodeIds: n, facets: f, stillRight: r, ...rest } = d;
     const stillRight = cleanAnswers(r);
     const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
     const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), ...(stillRight.length ? { stillRight } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
     if (!archivedAt) delete keep.archivedAt;
-    this.db.prepare('INSERT INTO deliverables (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data')
-      .run(d.id, s.userId, s.workspaceId, JSON.stringify(keep), d.createdAt);
+    // a save that changes its text keeps the one it replaces, with what that text rested on (§۱۱۶); a new name or basis is no new text
+    const replaced = cur && cur.content !== d.content ? textOf(cur) : undefined;
+    if (replaced && d.content.length > replaced.content.length) this.assertRoom(s.userId, d.content.length); // its growth and the version; a shorter one is always saved
+    this.db.transaction(() => {
+      if (replaced) this.keepTextVersion(s, 'output', d.id, outputVersion(replaced), d.content);
+      this.db.prepare('INSERT INTO deliverables (id, user_id, workspace_id, data, created_at) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET data = excluded.data')
+        .run(d.id, s.userId, s.workspaceId, JSON.stringify(keep), d.createdAt);
+    })();
     return this.withOrigins(s, [keep])[0];
   },
 };

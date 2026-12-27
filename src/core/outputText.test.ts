@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, restoreEarlierText, textMadeAt, withEarlierText } from './outputText';
+import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, textOf, textMadeAt, forStoring, withVersion } from './outputText';
 import { answerStale, askedOutputs, computeStaleAssets } from './impactEngine';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
 import { staleTogether } from './impactEngine';
@@ -23,24 +23,20 @@ test('the opening words: no Markdown sign, no line that repeats the title, one r
   assert.equal(outputExcerpt('x', ''), '');
 });
 
-test('a new text keeps the one it replaced, a new name or basis keeps what was there, and a client cannot write it', () => {
-  const first = out();
-  const second = withEarlierText(out({ content: 'متن دوم', usedContext: [{ id: 'a', version: 2 }], rebuildCount: 1 }), first);
-  assert.equal(second.previous?.content, 'متن اول');
-  assert.deepEqual(second.previous?.usedContext, [{ id: 'a', version: 1 }]);
-  assert.equal(withEarlierText({ ...second, title: 'نام تازه' }, second).previous?.content, 'متن اول');
-  const stale = { ...second, title: 'از کپی قدیمی' }; delete stale.previous;
-  assert.equal(withEarlierText(stale, second).previous?.content, 'متن اول', 'an open copy from before this never drops it');
-  assert.equal(withEarlierText({ ...first, previous: { content: 'جعلی', usedContext: [], createdAt: '' } }, undefined).previous, undefined);
+test('the one earlier text from before §۱۱۶ stays on the record until it is the text again, and a client cannot write it', () => {
+  const old = out({ content: 'متن دوم', previous: { content: 'متن اول', usedContext: [], createdAt: 't' } });
+  assert.equal(forStoring({ ...old, title: 'نام تازه' }, old).previous?.content, 'متن اول');
+  assert.equal(forStoring(out({ content: 'متن سوم' }), old).previous?.content, 'متن اول', 'a copy without it never drops it');
+  assert.equal(forStoring(out({ content: 'متن اول' }), old).previous, undefined, 'it is the text of today');
+  assert.equal(forStoring({ ...out(), previous: { content: 'جعلی', usedContext: [], createdAt: '' } }, undefined).previous, undefined);
 });
 
-test('bringing the earlier text back brings its own basis, keeps the name, and is its own undo', () => {
+test('an earlier text comes back with its own basis and day, and the output keeps its name', () => {
   const first = out();
-  const second = withEarlierText(out({ title: 'نام من', content: 'متن دوم', usedContext: [{ id: 'a', version: 2 }], rebuildCount: 1, source: { kind: 'paste', at: '2026-03-01T00:00:00.000Z' } }), first);
-  const back = withEarlierText(restoreEarlierText(second), second);
+  const second = out({ title: 'نام من', content: 'متن دوم', usedContext: [{ id: 'a', version: 2 }], rebuildCount: 1, source: { kind: 'paste', at: '2026-03-01T00:00:00.000Z' } });
+  const { content, ...output } = textOf(first);
+  const back = withVersion(second, { content, output });
   assert.deepEqual([back.title, back.content, back.usedContext[0].version, textMadeAt(back)], ['نام من', 'متن اول', 1, '2026-01-01T00:00:00.000Z']);
-  const again = withEarlierText(restoreEarlierText(back), back);
-  assert.deepEqual([again.content, again.usedContext[0].version], ['متن دوم', 2]);
 });
 
 test('an answer brought back after a dependency changed has read that change: it is not «به‌روز نیست» for it', () => {
@@ -77,8 +73,8 @@ test('«هنوز درست است» on an output answers exactly the changes she 
   const later = [{ id: 'x', objectId: 'c', kind: 'edited', at: '2026-02-01T00:00:00.000Z', after: { content: 'new' } }] as unknown as ContextChange[];
   assert.deepEqual(computeStaleAssets([kept], [obj('a', 2), obj('b', 1), obj('c', 2)], { relationships: rels, changes: later })[0].reasons.map((r) => r.kind), ['dependency_changed']);
 
-  assert.deepEqual(withEarlierText({ ...kept, title: 'نام تازه' }, kept).stillRight, kept.stillRight, 'a new name keeps the answer');
-  assert.equal(withEarlierText({ ...kept, content: 'متن دیگر' }, kept).stillRight, undefined, 'another text was never judged');
+  assert.deepEqual(forStoring({ ...kept, title: 'نام تازه' }, kept).stillRight, kept.stillRight, 'a new name keeps the answer');
+  assert.equal(forStoring({ ...kept, content: 'متن دیگر' }, kept).stillRight, undefined, 'another text was never judged');
 });
 
 test('an output that only waits for an item she is already asked about is not a second question (§۱۰۹)', () => {

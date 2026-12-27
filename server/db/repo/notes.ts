@@ -5,9 +5,10 @@
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, newId, now, rowToNote, claimId } from './shared.ts';
-import type { Note, Thought } from '../../../src/types/index.ts';
+import type { Note, TextVersion, Thought } from '../../../src/types/index.ts';
 import { composeThought } from '../../../src/core/thoughts.ts';
-import { wholeNote, writtenAsThought } from '../../../src/core/noteRecord.ts';
+import { keepsThoughtsOnly, wholeNote, writtenAsThought } from '../../../src/core/noteRecord.ts';
+import { withoutMarkers } from '../../../src/core/thinkingMarkers.ts';
 
 /** the column of `Note.asThought`: absent (a note from before it was recorded) stays absent */
 const asColumn = (v: unknown): number | null => (typeof v === 'boolean' ? Number(v) : null);
@@ -24,12 +25,16 @@ export const notesMethods = {
   },
 
   listNotes(this: Repo, s: Scope): Note[] {
-    return (this.db.prepare('SELECT * FROM notes WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToNote);
+    const earlier = this.countTextVersions(s, 'note');
+    return (this.db.prepare('SELECT * FROM notes WHERE workspace_id = ? AND user_id = ? ORDER BY created_at DESC').all(s.workspaceId, s.userId) as Array<Record<string, unknown>>).map(rowToNote)
+      .map((n) => (earlier.has(n.id) ? { ...n, earlierTexts: earlier.get(n.id) } : n));
   },
 
   getNote(this: Repo, s: Scope, id: string): Note | undefined {
     const r = this.db.prepare('SELECT * FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as Record<string, unknown> | undefined;
-    return r ? rowToNote(r) : undefined;
+    if (!r) return undefined;
+    const earlierTexts = this.countTextVersions(s, 'note').get(id);
+    return { ...rowToNote(r), ...(earlierTexts ? { earlierTexts } : {}) };
   },
 
   /** `asNote`: she wrote it as a note («افزودن ← یادداشت», the canvas, an imported document), whatever its text looks like (§۱۱۰) */
@@ -46,18 +51,26 @@ export const notesMethods = {
     return n;
   },
 
-  updateNote(this: Repo, s: Scope, id: string, content: string): Note {
+  /**
+   * A save that changes her words keeps the ones it replaces (§۱۱۶). Marking a line changes what the line is, not what it says; a row that
+   * only keeps thoughts is no note (§۱۰۶), and its thoughts have their own history. `keep: false`: an erase for good, which must leave no copy.
+   */
+  updateNote(this: Repo, s: Scope, id: string, content: string, opts: { keep?: boolean } = {}): Note {
     const cur = this.getNote(s, id);
     if (!cur) throw new RepoError('not_found', 'یادداشت پیدا نشد.');
-    this.assertRoom(s.userId, (content.length - cur.content.length) * 2);
+    const keep = opts.keep !== false && withoutMarkers(content) !== withoutMarkers(cur.content) && !keepsThoughtsOnly(cur, this.listThoughts(s, { includeResolved: true }));
+    // a shorter text is always saved, also at the cap: refused, she could not even tidy up. Its version still counts from then on
+    const longer = content.length - cur.content.length;
+    this.assertRoom(s.userId, longer > 0 ? longer * 2 + (keep ? cur.content.length : 0) : 0);
     const t = now();
     // a note from before `asThought`: what it was is settled by its text BEFORE this edit, so marking its last line does not take it away
     const updated = { ...cur, content, asThought: cur.asThought ?? writtenAsThought(cur.content), updatedAt: t };
     this.db.transaction(() => {
       this.db.prepare('UPDATE notes SET content = ?, as_thought = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(content, asColumn(updated.asThought), t, id, s.workspaceId, s.userId);
+      if (keep) this.keepTextVersion(s, 'note', id, { content: cur.content, at: cur.updatedAt }, content);
       this.syncNoteThoughts(s, updated, { before: cur.content });
     })();
-    return updated;
+    return this.getNote(s, id)!;
   },
 
   /**
@@ -73,7 +86,7 @@ export const notesMethods = {
     return this.db.transaction(() => {
       const before = new Set(this.listThoughts(s).map((t) => t.id));
       this.db.prepare('UPDATE notes SET as_thought = 1 WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
-      const note = this.updateNote(s, id, composeThought(cur.content, was?.kind ?? null));
+      const note = this.updateNote(s, id, composeThought(cur.content, was?.kind ?? null), { keep: false });
       const made = this.listThoughts(s).filter((t) => !before.has(t.id));
       if (made.length !== 1) throw new RepoError('invalid', 'این متن یک فکر نمی‌شود؛ خطی را که فکر است جدا علامت بزن.');
       // the row writes a thought in its own form (no indents, one blank line); the thought itself keeps her text as it was
@@ -114,19 +127,20 @@ export const notesMethods = {
   },
 
   /** «برگرداندن»: the note comes back with its own id, text, dates and (if it had one) its place on the free canvas */
-  restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText; questions?: string[] }, pos?: { x?: number; y?: number }): Note {
+  restoreNote(this: Repo, s: Scope, n: Note & { earlier?: EarlierText; versions?: TextVersion[]; questions?: string[] }, pos?: { x?: number; y?: number }): Note {
     this.assertWorkspace(s);
     if (this.getNote(s, n.id)) return this.getNote(s, n.id)!;
     const nodeId = this.placeNode(s, n.nodeId);
-    const { earlier, questions, ...note } = n;
+    const { earlier, versions, questions, earlierTexts: _counted, ...note } = n;
     const restored = { ...note, content: String(n.content ?? ''), nodeId, workspaceId: s.workspaceId };
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, nodeId, restored.content, n.createdAt, n.updatedAt, asColumn(n.asThought));
       this.syncNoteThoughts(s, restored, { questions: new Set(Array.isArray(questions) ? questions.map(String) : []) });
       if (earlier) this.db.prepare('INSERT OR IGNORE INTO note_earlier_texts (note_id, user_id, workspace_id, content, backup_day, proof, created_at) VALUES (?,?,?,?,?,?,?)').run(n.id, s.userId, s.workspaceId, String(earlier.content), String(earlier.backupDay), String(earlier.proof), String(earlier.createdAt));
+      this.putTextVersionsBack(s, 'note', n.id, versions);
     })();
     if (pos && (pos.x !== undefined || pos.y !== undefined)) this.saveCanvasItem(s, 'free', `note:${n.id}`, pos);
-    return restored;
+    return this.getNote(s, n.id)!;
   },
 
   /** what the note said before the canvas editor cut it (server/rescueCutNotes.ts); handed out only with a deleted note, so its «واگرد» loses nothing */
@@ -168,6 +182,7 @@ export const notesMethods = {
       }
       this.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND view = 'free' AND item_ref = ?").run(s.workspaceId, s.userId, `note:${id}`);
       this.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      this.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'note' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
       this.db.prepare('DELETE FROM notes WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
     })();
     return { keptThoughts: kept, removedThoughts: removed };

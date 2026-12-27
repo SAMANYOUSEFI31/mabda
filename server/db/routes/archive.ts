@@ -32,5 +32,5 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
   }));
   router.post('/workspaces/:wid/deliverables/:id/archive', wrap((req, res) => { const s = scopeOf(req); archiveDeliverable(repo, s, req.params.id); res.json({ deliverables: repo.listDeliverables(s), stale: stale(s) }); }));
   router.post('/workspaces/:wid/deliverables/:id/restore', wrap((req, res) => { const s = scopeOf(req); restoreDeliverable(repo, s, req.params.id); res.json({ deliverables: repo.listDeliverables(s), stale: stale(s) }); }));
-  router.delete('/workspaces/:wid/deliverables/:id', wrap((req, res) => { const s = scopeOf(req); deleteDeliverable(repo, s, req.params.id); res.json({ deliverables: repo.listDeliverables(s), stale: stale(s) }); }));
+  router.delete('/workspaces/:wid/deliverables/:id', wrap((req, res) => { const s = scopeOf(req); const versions = deleteDeliverable(repo, s, req.params.id); res.json({ versions, deliverables: repo.listDeliverables(s), stale: stale(s) }); }));
 }

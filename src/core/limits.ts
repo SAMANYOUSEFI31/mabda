@@ -69,7 +69,7 @@ export const objectsRemaining = (activeObjects: number) => Math.max(0, LIMITS.ma
 
 /** what to say when a cap is reached: the number, and a way out that is the person's own (archive), never a purchase */
 export const workspaceLimitMessage = () => `${formatNumber(LIMITS.workspaces)} فضا داری و این سقف است؛ برای فضای تازه، اول یکی را بایگانی یا حذف کن.`;
-export const storageLimitMessage = () => `متن‌هایی که در همهٔ فضاهایت نگه داشته‌ای به سقف ${formatNumber(LIMITS.storedTextPerPerson)} نویسه رسیده است؛ برای جای تازه، فایل، یادداشت یا فضایی را که لازم نداری حذف کن.`;
+export const storageLimitMessage = () => `متن‌هایی که در همهٔ فضاهایت نگه داشته‌ای به سقف ${formatNumber(LIMITS.storedTextPerPerson)} نویسه رسیده است؛ برای جای تازه، فایل، یادداشت، فضا یا نسخه‌های قبلی‌ای را که لازم نداری حذف کن.`;
 /** would adding `added` characters to what this person keeps (`stored`) pass the cap? Removing text is always allowed. */
 export const storageAllows = (stored: number, added: number): boolean => added <= 0 || stored + added <= LIMITS.storedTextPerPerson;
 /** checked in the dialog before sending and again on the server: the same sentence, with a way out (paste it in parts) */

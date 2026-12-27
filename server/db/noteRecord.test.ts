@@ -25,8 +25,9 @@ test('migration 41 adds the column and changes no note; an older row is read by 
   const put = (id: string, content: string) => db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at) VALUES (?,?,?,?,?,?,?)').run(id, U, 'w1', nodeId, content, '2026-02-01', '2026-02-01');
   put('n1', '[فکر] خرید از دو جا'); put('n2', 'صورت‌جلسهٔ دوشنبه\n[ایده] تخفیف');
   const before = db.prepare('SELECT * FROM notes ORDER BY id').all() as Array<Record<string, unknown>>;
-  assert.deepEqual(migrate(db), [41]);
+  assert.deepEqual(migrate(db, 41), [41]);
   assert.deepEqual(db.prepare('SELECT * FROM notes ORDER BY id').all(), before.map((r) => ({ ...r, as_thought: null })));
+  migrate(db);
   for (const n of repo.listNotes(s)) { assert.equal(n.asThought, undefined); repo.syncNoteThoughts(s, n); }
   assert.deepEqual(hers({ repo, s }), ['صورت‌جلسهٔ دوشنبه\n[ایده] تخفیف']);
 });

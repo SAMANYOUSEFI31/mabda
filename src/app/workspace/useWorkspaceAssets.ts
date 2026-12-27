@@ -7,16 +7,18 @@ import { requestOf, rerequestOf } from '../../core/rerequest';
 import { logUi } from '../../services/activity';
 import React, { useRef, useState } from 'react';
 import type { AiPlan, ContentBlock, GenerationResult, UsageSummary, UsedContextRef } from '../../types';
-import { GeneratedDeliverable, LedgerEntry, Workspace } from '../../types';
+import { GeneratedDeliverable, LedgerEntry, Note, TextOwner, TextVersion, Workspace } from '../../types';
+import { textOf, withVersion } from '../../core/outputText';
 import { LIMITS, chatCountToday, workspaceLimitMessage } from '../../core/limits';
 import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { templateTree } from '../../core/startTemplate';
 import { dataApi } from '../../services/dataApi';
-import { formatNumber } from '../../ui';
+import { formatJalaliDate, formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { titleFromMarkdown } from '../../core/blocks';
+import { endTextUndo, sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { UsageCountersScope } from '../shell/useUsageCounters';
 import { clientId } from '../../core/ids';
@@ -46,6 +48,40 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     });
     const saved = await put(answerStale(del, reasons), del);
     if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
+  };
+  // ── «نسخه‌های قبلی» of a note or an output (§۱۱۶) ──────────────────────────────────────────────────────
+  const [versionsOf, setVersionsOf] = useState<{ kind: TextOwner; id: string } | null>(null);
+  const openVersions = (kind: TextOwner, id: string) => { endTextUndo(toast); setVersionsOf({ kind, id }); };
+  /** an earlier text back: the same save as any other, so its «واگرد» is one more save and nothing is lost on the way */
+  const handleRestoreVersion = async (kind: TextOwner, id: string, v: Pick<TextVersion, 'content' | 'at' | 'output'>): Promise<boolean> => {
+    const save = async (from: Note | GeneratedDeliverable, text: Pick<TextVersion, 'content' | 'output'>) => {
+      if (kind === 'note') {
+        const r = await dataApi.updateNote(wid, id, text.content, (from as Note).updatedAt);
+        patch((x) => ({ ...x, notes: x.notes.map((n) => (n.id === id ? r.note : n)), thoughts: r.thoughts }));
+        return r.note;
+      }
+      const d = from as GeneratedDeliverable;
+      const r = await dataApi.saveDeliverable(wid, withVersion(d, text), d.updatedAt ?? d.createdAt);
+      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === id ? r.deliverable : y)), stale: r.stale }));
+      return r.deliverable;
+    };
+    const was = kind === 'note' ? data?.notes.find((n) => n.id === id) : data?.deliverables.find((d) => d.id === id);
+    if (!was) return false;
+    const saved = await attempt(() => save(was, v));
+    if (!saved) return false;
+    const back: Pick<TextVersion, 'content' | 'output'> = kind === 'note' ? was : { content: was.content, output: textOf(was as GeneratedDeliverable) };
+    sayTextUndo(toast, `متن ${formatJalaliDate(v.at)} برگشت.`, () => void attempt(() => save(saved, back)));
+    return true;
+  };
+  const handleClearVersions = async (kind: TextOwner, id: string): Promise<boolean> => {
+    const count = (n: number) => patch((x) => (kind === 'note'
+      ? { ...x, notes: x.notes.map((y) => (y.id === id ? { ...y, earlierTexts: n || undefined } : y)) }
+      : { ...x, deliverables: x.deliverables.map((y) => { if (y.id !== id) return y; const { previous: _p, ...rest } = y; return { ...rest, earlierTexts: n || undefined }; }) }));
+    const r = await attempt(() => dataApi.clearTextVersions(wid, kind, id));
+    if (!r) return false;
+    count(0);
+    toast.show({ intent: 'success', message: `${formatNumber(r.versions.length)} نسخهٔ قبلی پاک شد.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.putTextVersionsBack(wid, kind, id, r.versions)).then((b) => { if (b) count(b.versions.length); }); } } });
+    return true;
   };
   // «درخواست دوباره»: the same request (kind, line, sections, hand-added items) read from today's truth, all still editable;
   // the record keeps it since migration 33, an older one gives back its kind and line (§۴۹). What it rests on comes from ONE source,
@@ -226,5 +262,5 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
 
-  return { persistDeliverable, handleOutputStillRight, rerequestOutput, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
+  return { versionsOf, setVersionsOf, openVersions, handleRestoreVersion, handleClearVersions, persistDeliverable, handleOutputStillRight, rerequestOutput, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
 }

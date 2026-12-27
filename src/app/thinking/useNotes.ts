@@ -4,7 +4,7 @@
  */
 
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
-import { convertedTo } from '../../core/thinkingMarkers';
+import { convertedTo, withoutMarkers } from '../../core/thinkingMarkers';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { formatNumber } from '../../ui';
 import { recordOfChoice } from '../../core/decisionOptions';
@@ -12,6 +12,7 @@ import { sectionNameFromThought } from '../../core/thoughts';
 import { useState } from 'react';
 import type { Note } from '../../types';
 import { PENDING_NOTE } from '../../core/pendingNote';
+import { sayTextUndo } from '../shell/textUndo';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 import type { ThinkingItemsScope } from './useThinkingItems';
@@ -19,7 +20,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, attempt, data, goFocus, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, data, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -137,7 +138,13 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       await attempt(() => Promise.reject(e));
       return false;
     }
-    patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? r!.note : n)), thoughts: r!.thoughts }));
+    const put = (x: NonNullable<typeof r>) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? x.note : n)), thoughts: x.thoughts }));
+    put(r);
+    // an edit of a note's own words says so with a way back (§۱۱۶); marking a line, and the row a thought is kept in, stay quiet
+    const saved = r.note;
+    if (cur && withoutMarkers(cur.content) !== withoutMarkers(content) && myNotes.some((n) => n.id === id)) {
+      sayTextUndo(toast, 'یادداشت ذخیره شد.', () => { void attempt(() => dataApi.updateNote(wid, id, cur.content, saved.updatedAt)).then((u) => { if (u) put(u); }); });
+    }
     return true;
   };
   /**
