@@ -24,9 +24,8 @@ import { cx } from './cx.ts';
 
 /**
  * Icons that move a PART of themselves (motion.md «آیکن و نشان»). Same drawing as lucide (ISC, v0.546), with a class on the one
- * stroke that carries the meaning, so CSS can move or write just that stroke. Nothing here moves unless an ancestor asks for it:
- *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the door of the house, the outline of the thought, the spine of the book,
- *              the fold of the box when a destination becomes the current one; the tick of a check when something is done.
+ * stroke that carries the meaning, so CSS can move or write just that stroke; the body of the drawing never leaves. Nothing here moves unless an ancestor asks for it:
+ *  · `mb-ink`  the stroke that is «written in» (pathLength 1): the last line of the outputs sheet when it becomes the current place; the tick of a check when something is done.
  */
 const ink = { className: 'mb-ink', pathLength: '1' } as const;
 // «خانه»: the door swings open on its hinge and closes behind you
@@ -35,12 +34,12 @@ const InkHouse = createLucideIcon('house', [
   ['path', { d: 'M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', key: '5wwlr5', className: 'mb-door' }],
 ]);
 // «فکر»: the thought bubble, drawn here because lucide has none (the bulb is «ایده», one kind of thought; decisions §۱۱۱). Becoming the
-// current place, its outline is written in
+// current place, its two dots rise to it, the small one first, the way a thought comes; the bubble itself stays (decisions §۱۳۱)
 const InkThought = createLucideIcon('thought', [
-  ['path', { d: 'M21.1 9.5A3.62 3.62 0 0 1 16.55 14.09A5.1 5.1 0 0 1 7.45 14.09A3.62 3.62 0 0 1 2.9 9.5A3.62 3.62 0 0 1 7.45 4.91A5.1 5.1 0 0 1 16.55 4.91A3.62 3.62 0 0 1 21.1 9.5Z', key: 'cloud', ...ink }],
+  ['path', { d: 'M21.1 9.5A3.62 3.62 0 0 1 16.55 14.09A5.1 5.1 0 0 1 7.45 14.09A3.62 3.62 0 0 1 2.9 9.5A3.62 3.62 0 0 1 7.45 4.91A5.1 5.1 0 0 1 16.55 4.91A3.62 3.62 0 0 1 21.1 9.5Z', key: 'cloud' }],
   // filled, not stroked: the heavier stroke of the current place would close a small ring into a smudge
-  ['circle', { cx: '6.6', cy: '19.6', r: '1.5', fill: 'currentColor', stroke: 'none', key: 'd1' }],
-  ['circle', { cx: '3.2', cy: '22', r: '.9', fill: 'currentColor', stroke: 'none', key: 'd2' }],
+  ['circle', { cx: '6.6', cy: '19.6', r: '1.5', fill: 'currentColor', stroke: 'none', key: 'd1', className: 'mb-rise' }],
+  ['circle', { cx: '3.2', cy: '22', r: '.9', fill: 'currentColor', stroke: 'none', key: 'd2', className: 'mb-rise is-first' }],
 ]);
 // «حقیقت» is read: when it becomes the current place a page turns, the left leaf lifting over the spine to the right, the way a
 // Persian book is read. The leaf (`mb-turn`) is a copy of the left page's outline, invisible except while it turns.

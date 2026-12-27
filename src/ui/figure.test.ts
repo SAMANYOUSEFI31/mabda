@@ -49,13 +49,14 @@ test('it says nothing of its own to a screen reader', () => {
   for (const name of names) assert.match(html(name), /aria-hidden="true"/);
 });
 
-test('only the empty main places have one, each its own whatever its view, never a filtered or finished list', () => {
-  const uses: string[] = [];
-  const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f).replaceAll('\\', '/'); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.tsx') && !p.startsWith('src/ui/')) for (const m of readFileSync(p, 'utf8').matchAll(/<EmptyState\b[^>]*?\bfigure=(?:"(\w+)"|\{([^}]*)\})|<Figure\b/g)) { assert.ok(m[1] || m[2], `${p}: a bare <Figure>; it belongs to an EmptyState`); assert.doesNotMatch(m[0], /kind=/, p); uses.push(`${p.split('/').at(-1)}: ${m[1] ?? m[2]}`); } } };
+test('only the empty main places have one, and the end of a long page, each its own whatever its view, never a filtered or finished list', () => {
+  const uses: string[] = [], ends: string[] = [];
+  const walk = (dir: string) => { for (const f of readdirSync(dir)) { const p = join(dir, f).replaceAll('\\', '/'); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.tsx') && !p.startsWith('src/ui/')) for (const m of readFileSync(p, 'utf8').matchAll(/<EmptyState\b[^>]*?\bfigure=(?:"(\w+)"|\{([^}]*)\})|<Figure\b|<PageEnd figure="(\w+)"/g)) { if (m[3]) { ends.push(`${f}: ${m[3]}`); continue; } assert.ok(m[1] || m[2], `${p}: a bare <Figure>; it belongs to an EmptyState`); assert.doesNotMatch(m[0], /kind=/, p); uses.push(`${p.split('/').at(-1)}: ${m[1] ?? m[2]}`); } } };
   walk('src');
   assert.deepEqual(uses.sort(), [
     'AssetLibrary.tsx: outputs', 'BasisEmpty.tsx: basis', 'ContextCanvas.tsx: thinking', 'HomePage.tsx: start', 'ThinkingSpace.tsx: thinking',
   ], 'a new place: hold it to the conditions of figures.md first');
+  assert.deepEqual(ends.sort(), ['AssetsPage.tsx: outputs', 'KnowledgePage.tsx: basis', 'ThinkingPage.tsx: thinking'], 'the end of a long page: each place its own, the home none');
 });
 
 test('an empty place says what is true whenever it is empty: she may have written here and moved or archived it all, so never «هنوز»', () => {

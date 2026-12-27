@@ -21,7 +21,7 @@ import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import type { SectionCounts } from '../../components/knowledge/ContextTreeDocView';
 import { NodePicker } from '../../components/structure/NodePicker';
-import { Button, EmptyState, PageHead, SegmentedControl, formatNumber } from '../../ui';
+import { Button, EmptyState, PageEnd, PageHead, SegmentedControl, formatNumber } from '../../ui';
 import type { MenuItem } from '../../ui';
 import { requestAdd } from '../../core/addRequest';
 import { PageSuspense, lazyNamed } from '../lazy';
@@ -235,6 +235,7 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
           )}
 
           </div>}
+          {contextViewMode !== 'canvas' && <div className="mb-page-frame"><PageEnd figure="basis" /></div>}
           </div>
         </div>
   );

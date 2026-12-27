@@ -9,7 +9,7 @@ import { useMemo } from 'react';
 import { lineDraft } from '../../core/noteDraft';
 import { optionsOf } from '../../core/decisionOptions';
 import { requestAdd } from '../../core/addRequest';
-import { Button, PageHead, SegmentedControl } from '../../ui';
+import { Button, PageEnd, PageHead, SegmentedControl } from '../../ui';
 import { PageSuspense, lazyNamed } from '../lazy';
 import { switchPage, useViewAxis, viewEnterClass } from '../../ui/pageTransition';
 import type { ReadyScope } from '../shared';
@@ -93,6 +93,7 @@ export function ThinkingPage({ openVersions, setFilesOpen, handleNoteToThought, 
               // into that section of the truth (the «بخش» control shows where she is and the way out), in the structure view
               onGoToNode={(nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); }}
             /></PageSuspense>
+            <PageEnd figure="thinking" />
             </div>
           )}
           </div>

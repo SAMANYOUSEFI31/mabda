@@ -1497,6 +1497,31 @@ try {
     } finally { await ctx.close(); }
   });
 
+  step('§۱۳۱ · a long page ends with its own small drawing: seen only by going there, clear of everything, and never in the way of a finger');
+  for (const [width, height] of [[390, 844], [1280, 900]]) await guard(`the end of a page at ${width}`, async () => {
+    const { ctx, page } = await open(width, height);
+    try {
+      await sample(page);
+      const end = page.locator('main .mb-page-end .mb-figure');
+      for (const [name, view] of [['خانه'], ['فکر'], ['مبنا', 'ساختار'], ['مبنا', 'سند'], ['خروجی‌ها']]) {
+        await nav(page, name); if (view) await page.locator('main [role=radio]', { hasText: view }).first().click(); await page.waitForTimeout(700);
+        const long = await page.evaluate(() => { const e = document.querySelector('.mb-page-end'); return document.querySelector('.mb-page').offsetHeight - (e?.offsetHeight ?? 0) >= 2 * document.documentElement.clientHeight; });
+        assert.equal(await end.count(), name !== 'خانه' && long ? 1 : 0, `${name}: long = ${long}`);
+        if (!(await end.count())) continue;
+        assert.ok(await end.evaluate((f) => f.getBoundingClientRect().top > innerHeight), `${name}: it is seen without going there`);
+        assert.equal(await end.getAttribute('data-play'), 'wait', `${name}: it plays before she is there`);
+        await page.evaluate(() => scrollTo({ top: 1e7, behavior: 'instant' }));
+        await page.waitForFunction(() => document.querySelector('.mb-page-end .mb-figure')?.dataset.play === 'run', null, { timeout: 3000 });
+        await end.evaluate((f, n) => {
+          const r = f.getBoundingClientRect(), bar = document.querySelector('.mb-bottomnav')?.getBoundingClientRect();
+          if (r.bottom > (bar?.height ? bar.top : innerHeight)) throw new Error(`${n}: under the bottom bar`);
+          for (const o of document.querySelectorAll('.mb-page :is(h1,h2,h3,p,button,a)')) { const q = o.getBoundingClientRect(); if (q.width && !(q.right <= r.left || q.left >= r.right || q.bottom <= r.top || q.top >= r.bottom)) throw new Error(`${n}: over «${o.textContent.slice(0, 30)}»`); }
+          if (f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) throw new Error(`${n}: it can hold a finger that means to scroll`);
+        }, name);
+      }
+    } finally { await ctx.close(); }
+  });
+
   step('§۱۰۲ · the sections of a template are there in every view of «مبنا», each filled from where it is seen; the text handed on has only what is written');
   for (const width of [390, 1280]) await guard(`template sections in every view at ${width}`, async () => {
     const { ctx, page } = await open(width);
