@@ -128,7 +128,9 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
-  const needles = needlesOf(o);
+  // «واگرد» of something just made erases that thing and the pointers to it. The same words elsewhere were there before it and are not its
+  // own: with no words to look for, no other text is touched
+  const needles = opts.undo ? [] : needlesOf(o);
   const out = { notes: 0, thoughts: 0, sessions: 0, deliverables: 0 };
   repo.db.transaction(() => {
     const w = s.workspaceId, u = s.userId;
@@ -194,9 +196,9 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     }
     // «نسخه‌های قبلی» (§۱۱۷) are not in the list she chose from either: a note's lose the lines that say it, an output's go whole when they
     // say it and lose the pointer when they only rested on it. Always: she erased the words, and nothing on the screen shows these copies.
-    // «واگرد» of an item just made erases no words of hers: only the pointer goes
+    // «واگرد» of an item just made has no words to look for (`needles`), so there only the pointer goes
     for (const x of rows<{ id: string; owner_kind: string; content: string; data: string | null }>(repo, 'SELECT id, owner_kind, content, data FROM text_versions WHERE workspace_id = ? AND user_id = ?', w, u)) {
-      const text = opts.undo ? x.content : x.owner_kind === 'note' ? scrubLines(x.content, needles).content : containsAny(x.content, needles) ? '' : x.content;
+      const text = x.owner_kind === 'note' ? scrubLines(x.content, needles).content : containsAny(x.content, needles) ? '' : x.content;
       const rested = x.data ? JSON.parse(x.data) as Partial<EarlierOutputText> : undefined;
       const points = rested?.usedContext?.some((c) => c.id === id) || rested?.stillRight?.some((k) => k.ids.includes(id));
       const data = points ? JSON.stringify({ ...rested, usedContext: rested?.usedContext?.filter((c) => c.id !== id), stillRight: rested?.stillRight?.filter((k) => !k.ids.includes(id)) }) : x.data;

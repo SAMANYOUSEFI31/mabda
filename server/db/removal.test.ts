@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { SqlDatabase } from './sql/types.ts';
 import { migrate } from './migrations.ts';
 import { Repo, RepoError } from './repo.ts';
-import { archiveDeliverable, archiveWorkspace, archivedObjects, deleteDeliverable, deleteWorkspace, dismissRemoval, keepOne, listRemovals, purgeImpact, purgeObject, removeNode, restoreDeliverable, restoreObject, restoreTarget, undoRemoval, wipeUser } from './removal.ts';
+import { archiveDeliverable, archiveWorkspace, archivedObjects, deleteDeliverable, deleteWorkspace, dismissRemoval, keepOne, listRemovals, purgeImpact, purgeObject, removeNode, restoreDeliverable, restoreObject, restoreTarget, undoCreate, undoRemoval, wipeUser } from './removal.ts';
 import { LIMITS } from '../../src/core/limits.ts';
 import type { GeneratedDeliverable, Workspace } from '../../src/types/index.ts';
 import { openDatabase } from './database.ts';
@@ -456,4 +456,23 @@ test('restoring an old version follows the supersede chain to the truth in force
   assert.deepEqual([repo.getObjectAny(s, v3.id)!.title, repo.getObjectAny(s, v3.id)!.draft?.title], ['قیمت', 'قیمت ۱۰۰'], 'the old text comes back with its own title, and neither is in force yet (§۱۰۱)');
   assert.equal(repo.getObjectAny(s, v3.id)!.status, 'Confirmed');
   assert.equal(repo.listObjects(s).filter((o) => o.title === 'قیمت' && o.status === 'Confirmed').length, 1, 'one truth for one thing');
+});
+
+test('«واگرد» of an item just made takes back only that item: the same words in an earlier text of an output, in a rescued note text and in a kept contradiction stay', () => {
+  const { db, repo, s } = fresh();
+  const node = repo.listNodes(s)[0].id;
+  const words = 'ارسال فقط سه‌شنبه‌ها انجام می‌شود';
+  const a = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: words, content: words, nodeId: node });
+  const b = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'ارسال هر روز', content: 'ارسال هر روز', nodeId: node });
+  keepOne(repo, s, a, b, a.id, { actor: 'user' });
+  const note = repo.createNote(s, node, 'جلسه');
+  db.prepare('INSERT INTO note_earlier_texts (note_id, user_id, workspace_id, content, backup_day, proof, created_at) VALUES (?,?,?,?,?,?,?)').run(note.id, U, 'w1', `جلسه\n${words}`, '2026-01-01', 'p', 't');
+  const previous = { content: `سلام\n${words}`, usedContext: [], createdAt: 't' };
+  repo.saveDeliverable(s, { ...del('d1', 'نامه', 'سلام'), previous });
+  const rest = () => JSON.stringify(['deliverables', 'note_earlier_texts', 'removal_batches', 'notes', 'context_changes'].map((t) => db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all()));
+  const before = rest();
+  const made = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: words, content: words, nodeId: node });
+  undoCreate(repo, s, made.id);
+  assert.equal(repo.getObjectAny(s, made.id), undefined);
+  assert.equal(rest(), before);
 });
