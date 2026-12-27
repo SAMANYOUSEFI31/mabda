@@ -2068,6 +2068,16 @@ try {
         assert.ok(cols[0] > cols[3], `the name (${cols[0]}px) has more room than the state (${cols[3]}px)`);
         await page.setViewportSize({ width: 900, height: 900 }); await settled(page);
         assert.equal(await table.count(), 0, 'a six-column table in a page with no room for it');
+        // what the table's rows had, the cards keep: the box level with the title, the mark that a row opens (a mouse too), and one box for all
+        const rows = await page.locator('.mb-rows > div:has(.mb-rows__pick)').evaluateAll((els) => els.slice(0, 6).map((row) => {
+          const mid = (e) => { const b = e.getBoundingClientRect(); return b.height ? b.top + b.height / 2 : NaN; };
+          const g = document.createRange(); g.selectNodeContents(row.querySelector('.headline')); const l = g.getClientRects()[0]; const line = l.top + l.height / 2;
+          return Math.max(Math.abs(mid(row.querySelector('.mb-check__box')) - line), Math.abs(mid(row.querySelector('.mb-knowledge__go')) - line));
+        }));
+        assert.ok(rows.length > 1 && rows.every((d) => d <= 1.5), `off the title's line by ${rows.map((d) => d.toFixed(1))}`);
+        await page.getByRole('checkbox', { name: 'انتخاب همه' }).locator('visible=true').check({ force: true });
+        await page.getByTestId('arrange-bar').waitFor(); assert.equal(await page.locator('.mb-rows__pick input:not(:checked)').count(), 0);
+        await page.getByRole('button', { name: 'لغو انتخاب' }).click();
         const order = page.getByRole('combobox', { name: 'ترتیب' }); await order.selectOption({ label: 'عنوان' });
         await page.setViewportSize({ width: 1280, height: 900 }); await table.waitFor();
         assert.equal(await table.locator('th[aria-sort=ascending]').innerText(), 'عنوان');

@@ -796,8 +796,18 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-knowledge__go{display:none}
 @media (pointer:coarse){
   .mb-knowledge.mb-card--interactive{padding-inline-end:var(--space-8)!important}
-  .mb-knowledge__go{display:flex;position:absolute;inset-inline-end:var(--space-2);inset-block-start:50%;translate:0 -50%;color:var(--icon-subtle)}
+  .mb-knowledge__go{display:flex}
 }
+/* on the first line, as the nuqta at the other end and a list row's chevron (layout.md «تراز») */
+.mb-knowledge__go{position:absolute;inset-inline-end:var(--space-2);inset-block-start:var(--knowledge-dot);translate:0 -50%;color:var(--icon-subtle)}
+/* «ردیف‌های کارتی» (§۱۲۱): a table's rows where there is no room for the table. They keep what the table's rows have: the mark that a row opens,
+   there at rest for a mouse too (§۱۰۷), a box on the level of the title, and one box over them all */
+.mb-rows .mb-knowledge.mb-card--interactive{padding-inline-end:var(--space-8)!important}
+.mb-rows .mb-knowledge__go{display:flex}
+.mb-rows__pick{flex:none;--card-pad:var(--inset-md);margin-block-start:calc(var(--card-pad) + var(--type-headline-size) * var(--type-headline-lh) / 2 - var(--touch-target-min) / 2)}
+.mb-rows__pick .mb-check{min-inline-size:var(--touch-target-min);justify-content:center;gap:0}
+.mb-rows__all{display:flex;justify-content:flex-end;padding-inline-end:calc((var(--touch-target-min) - var(--indicator-size)) / 2)}
+.mb-rows__all .mb-check{flex-direction:row-reverse}
 /* identity.md «متن و حاشیه»: a truth is a passage of the text, never a card. Hovering it marks the passage like a reader's pencil
    (a quiet tint), no border, no shadow, no press-shrink; the focus ring still shows for the keyboard */
 .mb-knowledge.mb-card--interactive[data-force~=hover]{border-color:transparent;box-shadow:none;background-image:linear-gradient(var(--interaction-hover),var(--interaction-hover))}

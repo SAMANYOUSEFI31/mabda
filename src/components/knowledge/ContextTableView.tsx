@@ -6,7 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import type { Contradiction, ContextObject, ContextRelationship, TreeNode } from '../../types';
 import { persianFold, restatesTitle } from '../../core/persianFold';
-import { markdownExcerpt } from '../../core/markdownPlain';
+import { markdownGlance } from '../../core/markdownPlain';
 import { conflictPartners, DISPLAY_LABEL, displayState } from '../../core/displayState';
 import { isActiveContext } from '../../core/contextStatus';
 import { DELETED_SECTION, flatten } from '../../core/nodeTree';
@@ -57,15 +57,16 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
 
   // only what is in sight is acted on: a row the search or a filter hid leaves the selection with it
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const picked = found.filter((o) => canArrange(o) && ticked.has(o.id));
+  const canPick = found.filter(canArrange);
+  const picked = canPick.filter((o) => ticked.has(o.id));
   const pickedIds = new Set(picked.map((o) => o.id));
   const toggle = (id: string, on: boolean) => { const next = new Set(pickedIds); if (on) next.add(id); else next.delete(id); setTicked(next); };
-  const all = (on: boolean) => setTicked(new Set(on ? found.filter(canArrange).map((o) => o.id) : []));
+  const all = (on: boolean) => setTicked(new Set(on ? canPick.map((o) => o.id) : []));
 
   // no «اقدام» column: the row itself is the step (tap, Enter), and its «ویرایش» on every row took the width of the text
   const columns: Array<TableColumn<Row> & { label: string }> = [
     { key: 'title', label: 'عنوان', reads: 'name', sortBy: (r) => r.title, render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
-    { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownExcerpt(r.content)}</span> },
+    { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownGlance(r.content)}</span> },
     { key: 'type', label: 'نوع', sortBy: (r) => TYPE_ORDER.indexOf(r.type), render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
     { key: 'status', label: 'وضعیت', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
     // by the tree's own order, not the alphabet: the sections stand in the order she gave them
@@ -98,7 +99,8 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
 
       {/* cards where the page has no room for six columns, the table where it has (the page's own width: components.css «mb-frame-wide») */}
       {found.length > 0 && (
-        <div className="flex flex-col gap-stack-sm mb-frame-narrow">
+        <div className="flex flex-col gap-stack-sm mb-rows mb-frame-narrow">
+          {canPick.length > 1 && <div className="mb-rows__all"><Checkbox label="انتخاب همه" checked={picked.length === canPick.length} indeterminate={picked.length > 0 && picked.length < canPick.length} onChange={(e) => all(e.target.checked)} /></div>}
           {ordered.map((obj) => (
             <div key={obj.id} className="flex items-start gap-inline-xs">
               <Card padding="md" knowledge={obj.sample ? 'sample' : displayState(obj, partners, reviews)} onClick={() => onSelectObject(obj)} className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
@@ -106,11 +108,11 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
                   <span className="headline text-text-default">{obj.title}</span>
                   <span className="flex shrink-0 items-center gap-inline-xs"><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
                 </div>
-                {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownExcerpt(obj.content)}</p>}
+                {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownGlance(obj.content)}</p>}
                 <Facts first={!obj.sample && stateLabel(obj)} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${PROVENANCE_LABEL[obj.provenance]}»`]} />
               </Card>
               {/* last in the row, against its edge, as on a thought (§۱۰۷) */}
-              {canArrange(obj) && <span className="think-pick"><Checkbox aria-label={`انتخاب «${obj.title}»`} checked={pickedIds.has(obj.id)} onChange={(e) => toggle(obj.id, e.target.checked)} /></span>}
+              {canArrange(obj) && <span className="mb-rows__pick"><Checkbox aria-label={`انتخاب «${obj.title}»`} checked={pickedIds.has(obj.id)} onChange={(e) => toggle(obj.id, e.target.checked)} /></span>}
             </div>
           ))}
         </div>

@@ -40,6 +40,14 @@ export function markdownPlain(md: string): string {
  */
 export const markdownExcerpt = (md: string): string => markdownPlain(sayTables(md));
 
+/** lines put on ONE line: a line that ends a sentence is followed by a space, any other by «؛». HTML folds a newline into a space, and two
+ *  lines then read as one sentence */
+export const foldLines = (lines: string[]): string => lines.map((l) => l.trim()).filter(Boolean)
+  .reduce((out, line) => (out ? `${out}${/[.!؟?:؛…]$/.test(out) ? ' ' : '؛ '}${line}` : line), '');
+
+/** the whole glance on one line, for a place that folds it (a clamped paragraph, a cell) */
+export const markdownGlance = (md: string): string => foldLines(markdownExcerpt(md).split('\n'));
+
 /** a text with each of its tables said in one line; the rest as it is written */
 export function sayTables(md: string): string {
   const lines = md.replace(/\r/g, '').split('\n');
@@ -53,7 +61,9 @@ export function sayTables(md: string): string {
     let end = i + 2;
     while (end < lines.length && lines[end].includes('|')) end++;
     const rows = end - i - 2;
-    out.push(`جدول${rows ? ` ${formatNumber(rows)} ردیفی` : ''}${columns.length ? `: ${columns.join('، ')}` : ''}`);
+    // closed with a full stop when words follow: the last column's name ran into the sentence after the table and the two read as one
+    const more = lines.slice(end).some((l) => l.trim());
+    out.push(`جدول${rows ? ` ${formatNumber(rows)} ردیفی` : ''}${columns.length ? `: ${columns.join('، ')}` : ''}${more ? '.' : ''}`);
     i = end - 1;
   }
   return out.join('\n');
