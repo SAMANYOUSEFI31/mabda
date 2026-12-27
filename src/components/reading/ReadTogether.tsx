@@ -106,10 +106,10 @@ export const ReadTogether: React.FC<Props> = ({ scope, name, doc, sets, sections
         notice={summary || doc.waiting ? (
           <p className="body-sm flex flex-wrap items-center gap-inline-sm text-text-subtle" role="status">
             {summary && <span>{summary}</span>}
-            {doc.waiting > 0 && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" onClick={onOpenWaiting}>{formatNumber(doc.waiting)} پیشنهاد منتظر، بیرون از این متن</Button>}
+            {doc.waiting > 0 && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" onClick={onOpenWaiting}>{formatNumber(doc.waiting)} {doc.text ? 'پیشنهاد منتظر، بیرون از این متن' : 'پیشنهاد منتظر'}</Button>}
           </p>
         ) : undefined}
-        empty={<EmptyState title={scope.nodeId ? `در «${name}» هنوز چیزی برای خواندن نیست` : `چیزی با برچسب «${name}» نمانده`} description={scope.nodeId ? 'مبنا، خروجی و فکرهای این بخش و زیربخش‌هایش این‌جا می‌آیند.' : 'هر مورد مبنا، خروجی یا فکری که این برچسب را بگیرد این‌جا می‌آید.'} />}
+        empty={<EmptyState title={doc.waiting ? `هر چه در ${kind} «${name}» هست منتظر تأیید توست` : `در ${kind} «${name}» چیزی برای خواندن نیست`} description={scope.nodeId ? 'مبنا، خروجی و فکرهای این بخش و زیربخش‌هایش این‌جا می‌آیند.' : 'هر مورد مبنا، خروجی یا فکری که این برچسب را بگیرد این‌جا می‌آید.'} />}
       />
     </div>
   );

@@ -2181,6 +2181,39 @@ try {
     } finally { await ctx.close(); }
   }
 
+  step('§۱۳۲ · «خواندن با هم»: one label or section as one text; what is not settled stands apart; back is where she was');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`read together at ${width}: from a label that is on, and back to it with the filter still on`, async () => {
+        await nav(page, 'مبنا');
+        const read = page.getByTestId('read-together'); const settled = read.getByRole('heading', { name: 'مبنا', exact: true });
+        // the first label of the sample that has something settled: one with only proposals says so and has no text
+        for (let i = 1; !(await settled.count()); i++) {
+          if (await read.count()) { await read.getByRole('button', { name: 'برگشت', exact: true }).click(); await read.waitFor({ state: 'detached' }); }
+          await page.getByTestId('truth-filter-button').click(); await page.getByLabel('کدام برچسب؟').selectOption({ index: i });
+          if (width < 768) await page.getByRole('button', { name: /^نمایش/ }).click(); else await page.keyboard.press('Escape');
+          await page.getByTestId('truth-active-filters').getByRole('button', { name: 'خواندن با هم' }).click(); await read.waitFor();
+        }
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'the page scrolls sideways');
+        await read.getByRole('button', { name: 'برگشت', exact: true }).click(); await read.waitFor({ state: 'detached' });
+        assert.equal(await page.getByTestId('truth-active-filters').count(), 1, 'the filter was lost');
+      });
+      await guard(`read together at ${width}: open thoughts come after everything settled, under words that say so; the browser's back leaves the page`, async () => {
+        await page.getByTestId('truth-active-filters').getByRole('button', { name: 'خواندن با هم' }).click();
+        const read = page.getByTestId('read-together'); await read.waitFor();
+        await read.getByRole('button', { name: /^برچسب: / }).click();
+        const rows = page.getByRole('menuitem'); const n = await rows.count(); await page.keyboard.press('Escape');
+        const apart = read.getByTestId('read-open');
+        for (let i = 0; i < n && !(await apart.count()); i++) { await read.getByRole('button', { name: /^(برچسب|بخش): / }).click(); await rows.nth(i).click(); await page.waitForTimeout(200); }
+        assert.ok(await apart.count(), 'no set of the sample has an open thought');
+        assert.match(await apart.innerText(), /هنوز تأیید نشده‌اند/);
+        assert.equal(await read.evaluate((el) => { const open = el.querySelector('[data-testid=read-open]'); return [...el.querySelectorAll('#doc-body [id^="o-"], #doc-body [id^="r-"]')].every((h) => h.compareDocumentPosition(open) & Node.DOCUMENT_POSITION_FOLLOWING); }), true, 'something settled is under the open thoughts');
+        await page.goBack(); await read.waitFor({ state: 'detached' });
+      });
+    } finally { await ctx.close(); }
+  }
+
   step('§۱۱۴ · an item opened from a list goes back to it; one order for what waits on another; every question is in «منتظر تو»');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width); await sample(page);
