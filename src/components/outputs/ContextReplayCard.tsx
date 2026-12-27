@@ -61,8 +61,6 @@ interface ContextReplayCardProps {
    *  With no `onToggle` (the frozen studio's own history) it is simply open */
   open?: boolean;
   onToggle?: () => void;
-  /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
-  missing?: string[];
 }
 
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
@@ -88,7 +86,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   reasonAbove = false,
   open: wantOpen = true,
   onToggle,
-  missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
@@ -229,12 +226,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </Button>
           {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{[sources.length ? builtFromSentence(sources) : '', taken ? `${formatNumber(taken)} مورد از همین متن به مبنا رفت.` : ''].filter(Boolean).join(' ')}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
         </div>
-        )}
-        {/* what a new request still lacks: said where the request is one tap away, not on every row */}
-        {missing.length > 0 && (
-          <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
-          </p>
         )}
         {traceOpen && (
           <div id={traceId} className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">

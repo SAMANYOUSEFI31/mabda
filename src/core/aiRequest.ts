@@ -17,12 +17,11 @@
 import { opensWithTitle } from './persianFold';
 import { tehranDay } from './tehranDate';
 import { THOUGHTS_MARKER, answerTemplate } from './answerFormat';
-import type { ContextChange, ContextObject, ContextRelationship, GapItem, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef, WorkstreamSpec } from '../types';
+import type { ContextChange, ContextObject, ContextRelationship, Measurement, Metric, ThoughtKind, TreeNode, UsedContextRef } from '../types';
 import { isActiveContext } from './contextStatus';
 import { ASSUMPTION_RULE, REJECTED_RULE, isAssumption, rejectedOptions } from './assumptions';
 import { exampleLines } from './redlineExamples';
-import { calculateReadinessAndGaps } from './contextEngine';
-import type { AmbiguityMap } from './contextEngine';
+import { emptySections } from './emptyPlaces';
 import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
 import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
@@ -37,7 +36,7 @@ export type RequestKind = 'question' | 'audit' | 'draft' | 'decision' | 'change_
 
 export const REQUEST_KINDS: ReadonlyArray<{ kind: RequestKind; label: string; hint: string; example: string }> = [
   { kind: 'question', label: 'سؤال', hint: 'از ابزار می‌خواهد فقط از دانش تأییدشده جواب بدهد و اگر جوابی نیست، بگوید.', example: 'مخاطب اصلی ما کیست؟' },
-  { kind: 'audit', label: 'ممیزی', hint: 'از ابزار می‌خواهد ایده‌ات را با خط قرمزها، فرض‌ها و جاهای خالی بسنجد.', example: 'این طرح قیمت‌گذاری با خط قرمزهای ما جور است؟' },
+  { kind: 'audit', label: 'ممیزی', hint: 'از ابزار می‌خواهد ایده‌ات را با خط قرمزها، فرض‌ها و بخش‌های خالی بسنجد.', example: 'این طرح قیمت‌گذاری با خط قرمزهای ما جور است؟' },
   { kind: 'draft', label: 'نوشتن متن', hint: 'از ابزار می‌خواهد متنی بنویسد که با اصول و لحن ثبت‌شده‌ات جور باشد.', example: 'متن کوتاه معرفی محصول برای صفحهٔ فرود' },
   { kind: 'decision', label: 'تصمیم', hint: 'از ابزار می‌خواهد گزینه‌ها را بسنجد و گزینه‌های ردشده را دوباره پیشنهاد ندهد.', example: 'کانال اصلی جذب مشتری را کدام بگیریم؟' },
   { kind: 'change_review', label: 'بازبینی تغییر', hint: 'از ابزار می‌خواهد تغییرهای اخیر را (قبل و بعد) با بقیهٔ دانش بسنجد.', example: 'تغییرهای این ماه با تصمیم‌های قبلی تناقض دارند؟' },
@@ -69,7 +68,7 @@ export const KIND_RULES: Record<RequestKind, readonly string[]> = {
   audit: [
     'طرح یا ایدهٔ درخواست را یکی‌یکی با «خط قرمزها» بسنج و هر خط قرمز را «رعایت شده / نقض شده / نامشخص» اعلام کن.',
     'فرض‌هایی را که طرح به آن‌ها تکیه دارد جدا فهرست کن و بگو بر پایهٔ فرض است، نه واقعیت.',
-    'جاهای خالیِ فهرست‌شده را با طرح بسنج: کدام نبودِ اطلاعات خطر دارد؟ آن‌ها را به پرسش تبدیل کن.',
+    'آنچه طرح به آن نیاز دارد و در اسناد نیست را به پرسش تبدیل کن. اگر «بخش‌های خالی» آمده، فقط آن‌هایی را بگو که خالی بودنشان برای همین طرح خطر دارد.',
     'تناقض با تصمیم‌های ثبت‌شده را اگر هست نام ببر. جمع‌بندی: آمادهٔ اجرا، نیازمند اصلاح یا ناکافی.',
   ],
   draft: [
@@ -104,7 +103,6 @@ export const MAX_TOKEN_BUDGET = 1_000_000;
 export const REQUEST_MAX_CHARS = 2000;
 const CHANGE_LIMIT = 10;
 const CHANGE_WINDOW_DAYS = 30;
-const GAP_LIMIT = 12;
 
 /** said when thoughts were picked: an item that answers one names it, so the answer closes the loop it was asked for */
 export const THOUGHT_REF_RULE = 'اگر موردی از پاسخ جواب یا ادامهٔ یکی از فکرهای انتخاب‌شده است، اولین خطِ متنش را «مرجع: شناسهٔ آن فکر» بنویس (شناسه را عیناً بردار).';
@@ -173,8 +171,6 @@ export interface AiRequestInput {
   relationships?: ContextRelationship[];
   changes?: Array<Pick<ContextChange, 'objectId' | 'fromVersion' | 'toVersion' | 'kind' | 'actor' | 'at' | 'before' | 'after'>>;
   metrics?: { metrics: Metric[]; measurements: Measurement[]; changes: Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'>[] };
-  /** audit: the gaps to weigh the work against (see `gapsInScope`) */
-  gaps?: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>>;
   /** objects the user added by hand from the «left out» list */
   extraIds?: string[];
   /** objects she took off by hand («برداشتن» on «شامل شد», or a truth she took off an output's basis since it was asked): they stay
@@ -207,8 +203,10 @@ export interface AiRequestResult {
   excluded: ExcludedItem[];
   /** the scope that was read (the sections picked, with or without their sub-sections) */
   scope: Explain['scope'];
+  /** the names of the sections she picked that hold nothing (core/emptyPlaces); none when she asked about the whole space */
+  empty: string[];
   refs: UsedContextRef[];
-  counts: { facts: number; assumptions: number; constraints: number; decisions: number; principles: number; rejected: number; changes: number; gaps: number; metrics: number; thoughts: number };
+  counts: { facts: number; assumptions: number; constraints: number; decisions: number; principles: number; rejected: number; changes: number; metrics: number; thoughts: number };
 }
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
@@ -222,27 +220,6 @@ export const refOf = (o: Pick<ContextObject, 'id' | 'version'>) => `${o.id}@v${o
 export function clampBudget(n: number | undefined): number {
   if (typeof n !== 'number' || !Number.isFinite(n)) return DEFAULT_TOKEN_BUDGET;
   return Math.min(MAX_TOKEN_BUDGET, Math.max(MIN_TOKEN_BUDGET, Math.round(n)));
-}
-
-/** the gaps of the enabled workstreams that fall inside a node's sub-tree (or anywhere when no node) — for the audit */
-export function gapsInScope(specs: WorkstreamSpec[], objects: ContextObject[], nodes: TreeNode[], scopeNodeId: string | string[] | undefined, judgments: AmbiguityMap = {}): Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>> {
-  const picked = Array.isArray(scopeNodeId) ? scopeNodeId : scopeNodeId ? [scopeNodeId] : [];
-  const inside = picked.length ? new Set(picked.flatMap((id) => subtreeIds(nodes, id))) : null;
-  const seen = new Set<string>();
-  const out: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>> = [];
-  for (const spec of specs) {
-    for (const g of calculateReadinessAndGaps(spec, objects, [], judgments).gaps) {
-      if (g.status === 'confirmed' || g.importance === 'optional') continue;
-      if (inside && !inside.has(g.nodeId)) continue;
-      const key = `${g.nodeId}|${g.label}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      out.push({ label: g.label, status: g.status, question: g.question, importance: g.importance });
-    }
-  }
-  return out
-    .sort((a, b) => Number(b.importance === 'required') - Number(a.importance === 'required') || a.label.localeCompare(b.label))
-    .slice(0, GAP_LIMIT);
 }
 
 export function buildAiRequest(input: AiRequestInput): AiRequestResult {
@@ -318,10 +295,11 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   const metricsSection = input.metrics
     ? metricsPackSection(input.metrics.metrics, input.metrics.measurements, candidates.filter((o) => o.type === 'Decision'), input.metrics.changes, now, candidates)
     : null;
-  const gaps = kind === 'audit' ? (input.gaps ?? []).slice(0, GAP_LIMIT) : [];
-  const gapsText = gaps.length ? gapsSection(gaps) : '';
+  // the sections she asked about that hold nothing (§۱۲۹); an audit weighs what is not there, so for the whole space it names them too
+  const empty = !scope.whole || kind === 'audit' ? emptySections(scope, input.objects, nodes) : [];
+  const emptyText = empty.length ? emptySection(empty.map(path)) : '';
   used += metricsSection ? estimateTokens(metricsSection) : 0;
-  used += gapsText ? estimateTokens(gapsText) : 0;
+  used += emptyText ? estimateTokens(emptyText) : 0;
 
   const byId = new Map(candidates.map((o) => [o.id, o]));
   const sorted = [...candidates].sort((a, b) => a.id.localeCompare(b.id));
@@ -389,7 +367,7 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
   if (assumptions.length) data.push([`## فرض‌های فعال، تأییدنشده (واقعیت نیست)`, ASSUMPTION_RULE, docs(assumptions)].join('\n'));
   if (metricsSection) data.push(metricsSection);
   if (changes.length) data.push(changesSection(changes, (id) => live.find((o) => o.id === id)));
-  if (gapsText) data.push(gapsText);
+  if (emptyText) data.push(emptyText);
   data.push('</documents>');
   const dataText = data.join('\n\n');
   const dataTokens = estimateTokens(dataText) + thoughtTokens;
@@ -426,10 +404,11 @@ export function buildAiRequest(input: AiRequestInput): AiRequestResult {
     overBudget: used > budget, longText,
     included: includedItems, excluded,
     scope: { whole: scope.whole, pickedLabels: scope.picked.map(nameOf), withChildren: scope.withChildren, sections: scope.seeds.length },
+    empty: scope.whole ? [] : empty.map(nameOf),
     refs: (metricsSection && input.metrics
       ? withNumberRefs(inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) })), input.metrics.metrics, input.metrics.measurements, candidates)
       : inc.map((o) => ({ id: o.id, version: o.version, nodeId: o.nodeId, place: placeOf(nodes, o.nodeId) }))).sort((a, b) => a.id.localeCompare(b.id)),
-    counts: { facts: facts.length, assumptions: assumptions.length, constraints: constraints.length, decisions: decisions.length, principles: principles.length, rejected: rejected.length, changes: changes.length, gaps: gaps.length, metrics: metricsSection ? packedMetrics(input.metrics!.metrics, candidates).length : 0, thoughts: selectedThoughts.length },
+    counts: { facts: facts.length, assumptions: assumptions.length, constraints: constraints.length, decisions: decisions.length, principles: principles.length, rejected: rejected.length, changes: changes.length, metrics: metricsSection ? packedMetrics(input.metrics!.metrics, candidates).length : 0, thoughts: selectedThoughts.length },
   };
 }
 
@@ -444,8 +423,8 @@ function renderDoc(o: ContextObject, nodePath: string, dependsOn: string[] = [],
   return `<document ${attrs}>\n${safe(body)}\n</document>`;
 }
 
-function gapsSection(gaps: Array<Pick<GapItem, 'label' | 'status' | 'question' | 'importance'>>): string {
-  return ['## جاهای خالی (چیزهایی که هنوز ثبت یا روشن نشده)', ...gaps.map((g) => `- ${g.status === 'missing' ? 'ثبت‌نشده' : 'مبهم'}${g.importance === 'required' ? ' (ضروری)' : ''}: **${safe(g.label)}**${g.question ? ` — ${safe(g.question)}` : ''}`)].join('\n');
+function emptySection(paths: string[]): string {
+  return ['## بخش‌های خالی', 'در این بخش‌ها چیزی ثبت نکرده‌ام؛ شاید لازم هم نباشد:', ...paths.map((x) => `- ${safe(x)}`)].join('\n');
 }
 
 const CHANGE_KIND_FA: Partial<Record<string, string>> = { created: 'ساخته شد', edited: 'ویرایش شد', status_changed: 'وضعیت عوض شد', superseded: 'جایگزین شد', archived: 'بایگانی شد', proposal_accepted: 'پیشنهاد پذیرفته شد', imported: 'وارد شد' };

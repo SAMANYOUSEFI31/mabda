@@ -5,17 +5,11 @@
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { markdownGlance } from '../../core/markdownPlain';
-import { gapLine } from '../../core/contextEngine';
-import { GROUP_FIRST, HOME_CLEAR } from '../../core/homeActions';
+import { HOME_CLEAR } from '../../core/homeActions';
 import type { HomeSections as Sections } from '../../core/homeActions';
-import { Button, Icon, InfoTip, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
-import type { IconName, NuqtaState, TallyRow } from '../../ui';
+import { Button, MarginItem, MarginList, MarginNote, Nuqta, StateTally, formatJalaliDate, formatNumber } from '../../ui';
+import type { NuqtaState, TallyRow } from '../../ui';
 import { previewLine } from '../../core/knowledgeGuess';
-
-/** each section opens with a few, so the first thing she reads is short; the rest are one tap away, in place */
-const FIRST = GROUP_FIRST;
-
-type Gap = Sections['missing'][number];
 
 interface Props {
   sections: Sections;
@@ -23,9 +17,6 @@ interface Props {
   waiting?: React.ReactNode;
   /** opened on one section's waiting items: draw the decisions even when that section has none (its empty state says so) */
   waitingScoped?: boolean;
-  onAnswerGap: (gap: Gap) => void;
-  /** «دارمش»: pick an existing truth for this slot */
-  onHaveGap?: (gap: Gap) => void;
   /** confirmed truths in this space (UX-05: none yet → «settle one thought») */
   truthCount: number;
   /** «در این فضا»: the space counted by state (src/core/spaceTally.ts), each row a way to where they are */
@@ -45,53 +36,6 @@ interface Props {
   onAllChanges?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
-  /** what the gaps are measured against (the space's template list): the ⓘ names it, never «your outputs», which she may not have */
-  gapsFor?: string;
-}
-
-function Row({ lead, text, button, icon, onClick, also }: { lead: React.ReactNode; text: string; button: string; icon?: IconName; onClick: () => void; also?: { aria: string; onClick: () => void } }) {
-  return (
-    // the action sits at the row's end edge at every width, top-aligned on a phone: one column of actions to scan, and no row of its own
-    // under each item (it doubled every item's height at 390; research «محصولات پردکمه»: Divar, Digikala, GitHub keep a row one row)
-    // one axis (layout.md «تراز»): the sign and the action are level with the text's FIRST line, one line or three
-    <li className="body flex items-start justify-between gap-inline-md py-stack-sm">
-      <span className="flex min-w-space-0 flex-1 items-start gap-inline-sm">
-        <span className="mb-lead text-icon-subtle">{lead}</span>
-        {/* «دارمش» is the row's SECOND way, so it sits under the text, not beside the action: two buttons at the end left a phone
-            row a three-word column of text (390) */}
-        {also ? (
-          <span className="flex min-w-space-0 flex-col items-start">
-            <span className="text-text-default">{text}</span>
-            <Button size="sm" variant="ghost" className="-ms-inset-md" aria-label={also.aria} onClick={also.onClick}>دارمش</Button>
-          </span>
-        ) : <span className="text-text-default">{text}</span>}
-      </span>
-      {/* a text button (M3 «text button» at a list row's end): the step repeats on every row, so it is quiet; the verb stays visible
-          so it still reads as what happens (research §۴ «کار تکراری هر ردیف آرام»). The row's own text is the thing, not the frame */}
-      <span className="mb-lead"><Button size="sm" variant="ghost" iconStart={icon} onClick={onClick}>{button}</Button></span>
-    </li>
-  );
-}
-
-function Section<T>({ id, title, items, render, info }: { id: string; title: string; items: T[]; render: (t: T) => React.ReactNode; /** ⓘ: what this list is, for a first-time user (§۴۸) */ info?: React.ReactNode }) {
-  const [all, setAll] = useState(false);
-  if (items.length === 0) return null;
-  const shown = all ? items : items.slice(0, FIRST);
-  return (
-    <section aria-labelledby={id} className="flex flex-col">
-      <div className="flex items-center gap-inline-xs"><h2 id={id} className="title-3 text-text-default">{title}</h2>{info && <InfoTip term={title}>{info}</InfoTip>}</div>
-      {/* no entrance of its own (motion.md «هماهنگی» 5): the page arrives as one piece; rows coming in one after another on top of it
-          was a second motion for the same arrival (round 4, the user) */}
-      <ul className="flex flex-col divide-y divide-border-subtle">{shown.map(render)}</ul>
-      {items.length > FIRST && (
-        <div className="pt-stack-xs">
-          <Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={all ? 'ChevronUp' : 'ChevronDown'} aria-expanded={all} onClick={() => setAll((v) => !v)}>
-            {all ? 'کمتر' : `${formatNumber(items.length - FIRST)} مورد دیگر`}
-          </Button>
-        </div>
-      )}
-    </section>
-  );
 }
 
 /** the margin sits beside the text from this width of host (the same 54rem as `.mb-margin__row` in components.css) */
@@ -112,8 +56,8 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
-/** «خانه» (patterns.md §۸): what waits for her and what is missing; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, onAnswerGap, onHaveGap, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice, gapsFor }) => {
+/** «خانه» (patterns.md §۸): what waits for her; in the margin, the latest thoughts and one number. */
+export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -146,7 +90,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       )}
     </div>
   );
-  // nothing is in «مبنا» yet: her own words are the subject of the page, before any gap of a template she has not touched (§۹۸). They
+  // nothing is in «مبنا» yet: her own words are the subject of the page (§۹۸). They
   // stand here instead of in the margin (one thing, one place), and the one step that settles them is named with the way to it
   const first = truthCount > 0 ? null : firstThoughts ? (
     <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
@@ -165,17 +109,8 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
     </section>
   ) : null;
-  // last at every width: what a template lacks is Mabda's list, not hers, so what waits for her, what she wrote and what she made
-  // come before it (§۹۸). On a narrow page the margin (her latest thoughts and changes) therefore comes before it too
-  const missing = (
-    <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
-      // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-      <Row key={g.key} lead={dot('gap')} text={gapLine(g)} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `دارمش: «${g.label}»، انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
-    )} />
-  );
   return (
     <div ref={host} className="flex flex-col gap-stack-lg">
-    {/* narrow, with nothing but gaps: the column would be an empty box over the margin */}
     {(beside || sections.empty || !!first || waitingScoped || !!notice || sections.waiting.length > 0) && <MarginList label="آنچه الان به تو نیاز دارد">
       <MarginItem margin={beside ? margin : undefined}>
         <div className="flex flex-col gap-stack-lg">
@@ -203,7 +138,6 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
             <>
               {(sections.waiting.length > 0 || waitingScoped) && waiting}
               {first}
-              {beside && missing}
             </>
           )}
           {notice}
@@ -211,7 +145,6 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       </MarginItem>
     </MarginList>}
     {!beside && margin && <div className="mb-home-margin" aria-label="در این فضا">{margin}</div>}
-    {!beside && missing}
     </div>
   );
 };
