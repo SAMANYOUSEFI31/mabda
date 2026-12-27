@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { Facts } from '../shared/Facts';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import type { ThoughtHistoryReport } from '../../types';
+import type { ContextObject, ThoughtHistoryReport } from '../../types';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { Button, Dialog, Spinner, thinkingLabel, formatNumber } from '../../ui';
 import { formatJalaliDate } from '../../ui/format';
@@ -15,10 +15,28 @@ import { dataApi } from '../../services/dataApi';
 /** what happened to an assumption while it was kept in «حقیقت» (its Changes, moved word for word; decisions §۵۸) */
 const TRUTH_HISTORY_FA: Record<string, string> = { created: 'نوشته شد', edited: 'ویرایش شد', status_changed: 'وضعیتش عوض شد', proposal_accepted: 'پیشنهادش تأیید شد', archived: 'بایگانی شد', superseded: 'جایگزین شد', imported: 'وارد شد', moved_to_thinking: 'از «مبنا» به «فکر» آمد' };
 
-interface Props { item: NoteThinkingItem; workspaceId: string; sectionName: (nodeId: string) => string; onClose: () => void }
+interface Props { item: NoteThinkingItem; workspaceId: string; sectionName: (nodeId: string) => string; onClose: () => void; /** opens the item it became, when it is among `objects` (this window closes first) */ onOpenObject?: (o: ContextObject) => void; objects: ContextObject[] }
+
+/** what the thought became, as it stands today: never «پیشنهاد» for what she has already settled */
+const Became: React.FC<{ made?: ThoughtHistoryReport['made'][string]; onOpen?: () => void }> = ({ made, onOpen }) => {
+  if (!made) return <p className="body-sm text-text-subtle">چیزی که از آن ساخته شد دیگر نیست.</p>;
+  if ('section' in made) return <p className="body-sm text-text-subtle">بخش «{made.section}» شد.</p>;
+  const { title, status } = made.object;
+  const said = status === 'Proposed' ? `پیشنهاد «${title}» شد؛ هنوز تأییدش نکرده‌ای.`
+    : status === 'Archived' ? `«${title}» شد که حالا در بایگانی است.`
+      : status === 'Superseded' ? `«${title}» شد که حالا جایگزین شده است.`
+        : `حالا «${title}» در «مبنا» است.`;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+      <p className="body-sm min-w-space-0 text-text-subtle">{said}</p>
+      {onOpen && status !== 'Archived' && <Button size="sm" variant="secondary" onClick={onOpen}>{status === 'Superseded' ? 'دیدن' : 'در مبنا'}</Button>}
+    </div>
+  );
+};
 
 /** where a thought came from and every wording it had: open or closed, the same history */
-export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, sectionName, onClose }) => {
+export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, sectionName, onClose, onOpenObject, objects }) => {
+  const opener = (id?: string) => { const o = onOpenObject && objects.find((x) => x.id === id); return o ? () => { onClose(); onOpenObject(o); } : undefined; };
   const [report, setReport] = useState<ThoughtHistoryReport | null>(null);
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -96,13 +114,8 @@ export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, secti
                     )}
                     {(entry.kind === 'working' || entry.kind === 'review_date') && entry.details.reviewBy && <p className="body-sm text-text-subtle">بازبینی {formatJalaliDate(entry.details.reviewBy)}</p>}
                     {(entry.kind === 'confirmed' || entry.kind === 'refuted') && entry.details.note && <p className="body-sm text-text-subtle">{entry.kind === 'confirmed' ? 'شاهد' : 'چرا'}: {entry.details.note}</p>}
-                    {entry.kind === 'confirmed' && <p className="body-sm text-text-subtle">حالا در «مبنا» است.</p>}
+                    {(entry.kind === 'confirmed' || entry.kind === 'resolved') && <Became made={entry.details.objectId ? report.made[entry.details.objectId] : undefined} onOpen={opener(entry.details.objectId)} />}
                     {entry.kind === 'truth_history' && entry.details.change && <p className="body-sm text-text-subtle">{entry.details.change.reason ?? TRUTH_HISTORY_FA[entry.details.change.kind] ?? 'تغییر'}</p>}
-                    {entry.kind === 'resolved' && (
-                      <p className="body-sm text-text-subtle">
-                        تبدیل به پیشنهاد یا بخش در درخت
-                      </p>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -123,10 +136,9 @@ export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, secti
             </div>
           )}
 
-          {report?.proposedObject && (
+          {report?.proposedObject && !report.made[report.proposedObject.id] && (
             <div className="flex flex-col gap-stack-xxs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-sm">
-              <span className="label-xs text-text-subtle">پیشنهادهای ایجادشده:</span>
-              <span className="body text-text-default">{report.proposedObject.title}</span>
+              <Became made={{ object: report.proposedObject }} onOpen={opener(report.proposedObject.id)} />
             </div>
           )}
         </div>

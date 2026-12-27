@@ -504,7 +504,17 @@ export const thoughtsMethods = {
 
     entries.sort((a, b) => a.at.localeCompare(b.at));
 
+    // what an entry's id names today (an item she merged, archived or renamed since says so); an id that names nothing is of something deleted
+    const made: import('../../../src/types/index.ts').ThoughtHistoryReport['made'] = {};
+    for (const id of new Set(entries.flatMap((e) => (e.details.objectId ? [e.details.objectId] : [])))) {
+      const o = this.getObject(s, id);
+      const n = o ? undefined : this.listNodes(s).find((x) => x.id === id);
+      if (o) made[id] = { object: { id, title: o.title, status: o.status } };
+      else if (n) made[id] = { section: n.label };
+    }
+
     return {
+      made,
       thought,
       entries,
       derivedThoughts,

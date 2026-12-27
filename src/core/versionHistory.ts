@@ -154,3 +154,18 @@ export function versionTexts(changes: Ch[]): VersionText[] {
   }
   return [...out.values()].sort((x, y) => x.version - y.version);
 }
+
+/**
+ * Every item this one replaced, the nearest first (each replaced item points at what replaced it: `supersededById`). One item can replace
+ * two («تأیید با هم», a merge), and each of those can have replaced others: all of them are its past, not one line of it.
+ */
+export function earlierLives(id: string, objects: Array<Pick<ContextObject, 'id' | 'title' | 'supersededById' | 'updatedAt'>>): Array<{ id: string; title: string; replacedAt?: string }> {
+  const seen = new Set([id]);
+  const out: Array<{ id: string; title: string; replacedAt?: string }> = [];
+  for (let level = [id]; level.length;) {
+    const prev = objects.filter((o) => o.supersededById && level.includes(o.supersededById) && !seen.has(o.id)).sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
+    for (const o of prev) { seen.add(o.id); out.push({ id: o.id, title: o.title, replacedAt: o.updatedAt }); }
+    level = prev.map((o) => o.id);
+  }
+  return out;
+}

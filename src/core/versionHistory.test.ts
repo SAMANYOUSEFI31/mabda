@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { approvalsOf, draftsLabel, milestoneLabel, newestFirst, reasonAllowed, versionHistory } from './versionHistory';
+import { approvalsOf, draftsLabel, earlierLives, milestoneLabel, newestFirst, reasonAllowed, versionHistory } from './versionHistory';
 import type { ContextChange } from '../types';
 
 let n = 0;
@@ -101,4 +101,12 @@ test('approvalsOf: the last approval per object; never-approved objects and metr
   const a = approvalsOf([...path(), ...other]);
   assert.deepEqual(Object.keys(a), ['o1']);
   assert.equal(a.o1.version, 4);
+});
+
+test('an item that replaced two has both in its past, and what each of them had replaced; a ring ends', () => {
+  const o = (id: string, supersededById?: string, updatedAt = '1') => ({ id, title: id, supersededById, updatedAt });
+  const all = [o('now'), o('a', 'now', '3'), o('b', 'now', '2'), o('a0', 'a'), o('b0', 'b'), o('other')];
+  assert.deepEqual(earlierLives('now', all).map((x) => x.id), ['a', 'b', 'a0', 'b0']);
+  assert.deepEqual(earlierLives('other', all), []);
+  assert.deepEqual(earlierLives('x', [o('x', 'y'), o('y', 'x')]).map((x) => x.id), ['y']);
 });

@@ -132,6 +132,8 @@ export interface ThoughtHistoryReport {
   entries: ThoughtHistoryEntry[];
   derivedThoughts: Thought[];
   proposedObject?: ContextObject;
+  /** what each closing or review of it made, by the id its entry names: an item as it stands today, or a section */
+  made: Record<string, { object: Pick<ContextObject, 'id' | 'title' | 'status'> } | { section: string }>;
 }
 
 /** question, what was weighed (and why each rejected option was rejected), what is expected, and when to look back */

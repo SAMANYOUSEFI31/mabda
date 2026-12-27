@@ -101,3 +101,15 @@ test('§۸۴ free writing: a note line «[فکر] …» is a thought with no kin
   assert.equal(repo.reclassifyThought(s, t!.id, null).kind, null);
   assert.equal(repo.listNotes(s).find((x) => x.id === n.id)!.content, '[فکر] مشتری گفت قیمت بالاست', 'her note is never rewritten');
 });
+
+test('the history of a thought says what it became as it stands today: the item by name and status, the section, or nothing once it is gone', () => {
+  const { repo, s, nodeId } = fresh();
+  const t = repo.insertThought(s, { kind: 'idea', text: 'قیمت ماهانه ثابت می‌ماند', nodeId });
+  const o = repo.createObject(s, { type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: 'قیمت ثابت', content: t.text, nodeId, source: { kind: 'note', thoughtId: t.id, quote: t.text, at: 't' } }, undefined, { byHand: true });
+  assert.deepEqual(repo.getThoughtHistory(s, t.id).made, { [o.id]: { object: { id: o.id, title: 'قیمت ثابت', status: 'Confirmed' } } });
+  repo.updateObject(s, o.id, { title: 'قیمت' }); repo.updateObject(s, o.id, { status: 'Archived' });
+  assert.deepEqual(repo.getThoughtHistory(s, t.id).made[o.id], { object: { id: o.id, title: 'قیمت', status: 'Archived' } });
+  const n = repo.insertThought(s, { kind: 'idea', text: 'کارگاه', nodeId });
+  repo.resolveThought(s, n.id, { nodeId });
+  assert.deepEqual(Object.keys(repo.getThoughtHistory(s, n.id).made), [nodeId]);
+});

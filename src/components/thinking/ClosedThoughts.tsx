@@ -56,7 +56,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
           </li>
         );
       })}
-      {history && <ThoughtHistoryDialog item={history} workspaceId={workspaceId} sectionName={sectionName} onClose={() => setHistory(null)} />}
+      {history && <ThoughtHistoryDialog item={history} workspaceId={workspaceId} sectionName={sectionName} onClose={() => setHistory(null)} objects={objects} onOpenObject={onOpenObject} />}
     </ul>
   );
 };
