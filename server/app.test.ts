@@ -255,6 +255,14 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     const back = await t.call('POST', `/workspaces/ws_studio/objects/${first.id}/undo-create`, { linked: others });
     assert.equal(back.status, 200);
     assert.ok(!back.json.objects.some((o: any) => o.id === first.id) && !back.json.relationships.some((r: any) => r.sourceId === first.id));
+    // an item with what it rests on, in one act: both or neither (§۱۱۶, «وارد کردن»)
+    const withBasis = (dependsOn: string[]) => t.call('POST', '/workspaces/ws_studio/objects', { type: 'Decision', status: 'Proposed', provenance: 'AI Suggested', title: 'از جواب', content: 'هر هفته یک خبرنامه', nodeId: 'offer', dependsOn });
+    const rested = await withBasis(others);
+    assert.deepEqual(rested.json.relationships.filter((x: any) => x.sourceId === rested.json.object.id && x.type === 'depends_on').map((x: any) => x.targetId).sort(), [...others].sort());
+    const count = async () => (await t.call('GET', '/workspaces/ws_studio/state')).json.objects.length;
+    const n0 = await count();
+    assert.equal((await withBasis(['nothing'])).status, 404);
+    assert.equal(await count(), n0, 'no item without the links she chose');
     const reproposed = await t.call('POST', `/workspaces/ws_studio/thoughts/${derived.json.thought.id}/promote`, { type: 'Decision' });
     assert.equal(reproposed.json.object.status, 'Confirmed');
     const promotedProposal = (await t.call('POST', '/workspaces/ws_studio/objects', {

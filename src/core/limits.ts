@@ -9,7 +9,7 @@
  */
 import { formatNumber } from '../ui/format';
 
-export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number; localFileBytes: number; serverReadBytes: number }
+export interface Limits { workspaces: number; maxObjects: number; storedTextPerPerson: number; fileTokensPerMonth: number; decisionJudgmentsPerDay: number; coachPerDay: number; chatPerDay: number; importTextChars: number; localFileBytes: number; serverReadBytes: number; restsOn: number }
 
 /** (a plain object so a test can lower one number and see every reader follow it) */
 export const LIMITS: Limits = {
@@ -34,6 +34,8 @@ export const LIMITS: Limits = {
   localFileBytes: 100 * 1024 * 1024,
   /** the same file, sent to the server's reader when the browser could not read it */
   serverReadBytes: 20 * 1024 * 1024,
+  /** how many others one item may rest on: past this a dependency says nothing, every change would reach it */
+  restsOn: 20,
 };
 
 export interface Meter {
@@ -76,6 +78,7 @@ export const storageAllows = (stored: number, added: number): boolean => added <
 export const localFileLimitMessage = () => `این فایل از ${formatNumber(Math.round(LIMITS.localFileBytes / 1024 / 1024))} مگابایت بزرگ‌تر است؛ آن را در چند فایل کوچک‌تر جدا کن.`;
 export const documentLimitMessage = () => `متن این سند از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش وارد کن.`;
 export const importTextLimitMessage = () => `این متن از ${formatNumber(LIMITS.importTextChars)} نویسه بلندتر است؛ آن را در چند بخش جدا بچسبان و هر بار یکی را وارد کن.`;
+export const restsOnLimitMessage = () => `یک مورد حداکثر به ${formatNumber(LIMITS.restsOn)} مورد دیگر وابسته می‌شود؛ برای افزودن، یکی را بردار.`;
 export const objectLimitMessage = () => `این فضا ${formatNumber(LIMITS.maxObjects)} مورد فعال دارد و این سقف است؛ موارد قدیمی را بایگانی کن.`;
 
 /** Today's chat count: a count recorded on another day is yesterday's, i.e. zero. `today` = YYYY-MM-DD (Tehran). */

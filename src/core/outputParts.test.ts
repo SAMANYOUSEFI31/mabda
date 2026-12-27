@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeStaleAssets } from './impactEngine';
-import { basisToOffer, cellsOf, draftOfParts, joinParts, kindUnsaid, madeFromParts, partsOf } from './outputParts';
+import { basisToOffer, cellsOf, draftOfParts, inForceOf, joinParts, kindUnsaid, madeFromParts, partsOf } from './outputParts';
 import { recordedPlace } from './outputPlace';
 import { goingBy, notGoingBy } from './outputTaken';
 import { provenanceOf } from './provenance';
@@ -87,8 +87,8 @@ test('a piece already in «مبنا» says so until the item is archived; anothe
 
 test('what the output was made from is offered, only what is still there; an item from anywhere else is offered nothing', () => {
   const src = draftOfParts(out(), partsOf(TEXT), new Set([1]), 'n1').source;
-  assert.deepEqual(basisToOffer(src, [out()], [{ id: 'a' }, { id: 'b' }]).map((x) => x.id), ['a']);
-  assert.deepEqual(basisToOffer({ kind: 'note', noteId: 'n', at: '' }, [out()], [{ id: 'a' }]), []);
+  assert.deepEqual(basisToOffer(src, [out()], [item('a'), item('b')]).map((x) => x.id), ['a']);
+  assert.deepEqual(basisToOffer({ kind: 'note', noteId: 'n', at: '' }, [out()], [item('a')]), []);
 });
 
 test('the item names the output it came from by its name today, with the way there', () => {
@@ -132,4 +132,9 @@ test('the kind is asked, not assumed, unless the words themselves name it', () =
   assert.equal(kindUnsaid(src('رونمایی ۱۵ بهمن است.')), true);
   assert.equal(kindUnsaid(src('تصمیم: رونمایی ۱۵ بهمن است.')), false);
   assert.equal(kindUnsaid({ kind: 'note', quote: 'x', at: '' }), false);
+});
+
+test('what a record names is offered as it stands today: the newest version once, nothing that left «مبنا»', () => {
+  const objects = [item('old', { status: 'Superseded', supersededById: 'new' }), item('new'), item('gone', { status: 'Archived' }), item('maybe', { status: 'Proposed' })];
+  assert.deepEqual(inForceOf([{ id: 'old' }, { id: 'new' }, { id: 'gone' }, { id: 'maybe' }, { id: 'erased' }], objects).map((o) => o.id), ['new']);
 });

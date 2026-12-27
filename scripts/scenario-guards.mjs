@@ -1768,6 +1768,49 @@ try {
     } finally { await ctx.close(); }
   }
 
+  for (const width of [390, 1280]) await guard(`an answer's item at ${width} asks what it rests on, ticks nothing, and is saved with what she ticked (§۱۱۶)`, async () => {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      const state = () => page.evaluate(async () => {
+        const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+        const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((w) => w.name === 'قهوهٔ تخصصی آنلاین');
+        const st = await (await fetch(`/api/workspaces/${ws.id}/state`, { headers })).json();
+        const mine = st.objects.filter((o) => o.title.startsWith('نگهبان وابستگی'));
+        return { ws: ws.id, links: mine.map((o) => [o.title, st.relationships.filter((r) => r.type === 'depends_on' && r.sourceId === o.id).length]).sort() };
+      });
+      const { ws } = await state();
+      const pack = await page.evaluate(async (id) => (await (await fetch(`/api/workspaces/${id}/packs`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') }, body: '{}' })).json()).id, ws);
+      await nav(page, 'خروجی‌ها');
+      await page.locator('main').getByRole('button', { name: 'وارد کردن متن' }).first().click();
+      const dialog = page.getByRole('dialog').last();
+      await dialog.locator('textarea').first().fill(`<!-- mabda-pack:${pack} -->\n\n## تصمیم: نگهبان وابستگی یک\nهر هفته یک خبرنامه می‌فرستیم.\n\n## تصمیم: نگهبان وابستگی دو\nخبرنامه روز سه‌شنبه می‌رود.`);
+      await dialog.getByRole('button', { name: 'جدا کردن موردها' }).click();
+      const ask = dialog.getByRole('button', { name: 'به کدام وابسته است؟' });
+      await ask.first().waitFor();
+      assert.equal(await ask.count(), 2, 'one closed question on each');
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-basis-${width}-closed.png` });
+      await ask.first().click();
+      const offer = dialog.getByTestId('basis-offer');
+      assert.equal(await offer.count(), 1);
+      assert.equal(await offer.getByRole('checkbox', { checked: true }).count(), 0, 'nothing is assumed');
+      await settled(page);
+      const low = await offer.evaluate((e) => ({ bottom: e.getBoundingClientRect().bottom, h: innerHeight }));
+      assert.ok(low.bottom <= low.h, `the choices open off screen: ${JSON.stringify(low)}`);
+      const under = await dialog.getByText('هر هفته یک خبرنامه می‌فرستیم.').evaluate((e) => !!(e.compareDocumentPosition(document.querySelector('[data-testid="block-mapping"]')) & Node.DOCUMENT_POSITION_FOLLOWING));
+      assert.ok(under, 'she reads the words before the choices about them');
+      // a whole space went with the request: found by a word, not by scrolling past every name
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-basis-${width}-opened.png` });
+      const all = await offer.getByRole('checkbox').count();
+      await offer.getByPlaceholder('جستجو').fill('روز ارسال');
+      await page.waitForFunction((n) => { const c = document.querySelectorAll('[data-testid="basis-offer"] input[type=checkbox]').length; return c > 0 && c !== n; }, all);
+      await offer.getByRole('checkbox').first().evaluate((e) => e.click());
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/import-basis-${width}.png` });
+      await dialog.getByRole('button', { name: /^ثبت ۲ مورد$/ }).click();
+      await dialog.getByRole('button', { name: 'تمام' }).waitFor();
+      assert.deepEqual((await state()).links, [['نگهبان وابستگی دو', 0], ['نگهبان وابستگی یک', 1]]);
+    } finally { await ctx.close(); }
+  });
+
   step('§۱۰۷ · at rest, with no pointer over a row, every step of it is there');
   {
     const { ctx, page } = await open(1280); await sample(page);

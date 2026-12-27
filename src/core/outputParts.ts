@@ -8,6 +8,7 @@ import { guessTitle, guessType } from './knowledgeGuess';
 import { lineWords } from './noteDraft';
 import { builtFrom } from './outputTaken';
 import { textMadeAt } from './outputText';
+import { headId } from './rerequest';
 import { tehranDay } from './tehranDate';
 import { lineHash } from './thinkingMarkers';
 import { truthLabel } from './typedKind';
@@ -108,8 +109,15 @@ export function madeFromParts<T extends Pick<ContextObject, 'status' | 'source'>
  * What the output was made from, offered to the item taken out of it as «وابسته به»: a fact of the record, not a guess, but whether THIS
  * piece rests on each is hers to say, so nothing is picked for her.
  */
-export function basisToOffer<T extends Pick<ContextObject, 'id'>>(source: ObjectSource | undefined, deliverables: readonly Pick<GeneratedDeliverable, 'id' | 'usedContext'>[], candidates: readonly T[]): T[] {
+export function basisToOffer<T extends Offered>(source: ObjectSource | undefined, deliverables: readonly Pick<GeneratedDeliverable, 'id' | 'usedContext'>[], objects: readonly T[]): T[] {
   if (source?.kind !== 'asset' || !source.outputId) return [];
-  const used = new Set(builtFrom(deliverables.find((d) => d.id === source.outputId)?.usedContext).map((u) => u.id));
-  return candidates.filter((c) => used.has(c.id));
+  return inForceOf(builtFrom(deliverables.find((d) => d.id === source.outputId)?.usedContext), objects);
+}
+
+type Offered = Pick<ContextObject, 'id' | 'status' | 'supersededById'>;
+/** the items of a record as they stand today, each once: a replaced one is its newest version, one that left «مبنا» is not offered */
+export function inForceOf<T extends Offered>(refs: readonly { id: string }[], objects: readonly T[]): T[] {
+  const byId = new Map(objects.map((o) => [o.id, o]));
+  const heads = new Set(refs.map((r) => headId(r.id, byId)));
+  return objects.filter((o) => heads.has(o.id) && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
 }

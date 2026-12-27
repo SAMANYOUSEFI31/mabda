@@ -6,6 +6,7 @@
 import type { Repo } from './index.ts';
 import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
 import { WAITED_KINDS } from '../../../src/core/openDecisions.ts';
+import { LIMITS, restsOnLimitMessage } from '../../../src/core/limits.ts';
 import { overrideProblem } from '../../../src/core/effectiveContext.ts';
 import type { ContextChange, ContextRelationship } from '../../../src/types/index.ts';
 
@@ -31,7 +32,7 @@ export const relationsMethods = {
     const have = this.dependenciesOf(s, objectId).sort();
     const want = [...new Set(dependsOn)].sort();
     if (thought && thought.kind !== 'open_decision' && want.some((id) => !have.includes(id))) throw new RepoError('invalid', 'فقط یک تصمیم باز می‌تواند به چیز دیگری تکیه کند.');
-    if (want.length > 20) throw new RepoError('invalid', 'یک مورد حداکثر به ۲۰ مورد دیگر وابسته می‌شود.');
+    if (want.length > LIMITS.restsOn) throw new RepoError('invalid', restsOnLimitMessage());
     for (const id of want) {
       if (id === objectId) throw new RepoError('invalid', 'یک مورد نمی‌تواند به خودش وابسته باشد.');
       if (have.includes(id)) continue; // what is already there is only kept

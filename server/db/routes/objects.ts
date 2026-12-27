@@ -19,8 +19,12 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
   router.post('/workspaces/:wid/objects', wrap((req, res) => {
     const s = scopeOf(req);
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
-    const { change: _c, reason: _r, id: _id, ...input } = body(req);
-    const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o); return o; });
+    const { change: _c, reason: _r, id: _id, dependsOn, ...input } = body(req);
+    const rests = Array.isArray(dependsOn) ? dependsOn.filter((x): x is string => typeof x === 'string') : [];
+    const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o);
+      // what she said it rests on goes with it or not at all; what its thought already rested on stays
+      if (rests.length) repo.setDependencies(s, o.id, [...repo.dependenciesOf(s, o.id), ...rests], metaOf(body(req)));
+      return o; });
     res.json({ object, relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), ...(object.source?.outputId ? { deliverables: repo.listDeliverables(s), stale: stale(s) } : {}) });
   }));
   router.patch('/workspaces/:wid/objects/:id', wrap((req, res) => {

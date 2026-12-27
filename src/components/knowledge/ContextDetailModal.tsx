@@ -338,7 +338,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [effects, setEffects] = useState<string[]>(currentEffects);
   const candidates = allObjects.filter((o) => o.id !== object?.id && o.status !== 'Superseded' && o.status !== 'Archived' && o.status !== 'Proposed');
   /** taken out of an output: what THAT was made from, offered as what this rests on (core/outputParts.ts, §۱۱۶) */
-  const offered = !isEditing ? basisToOffer(object?.source, deliverables, candidates) : [];
+  const offered = !isEditing ? basisToOffer(object?.source, deliverables, allObjects) : [];
   const sameDeps = deps.slice().sort().join('|') === currentDeps.slice().sort().join('|');
   // the rest of an existing item's form (reason, options, examples, section, links …): changed since it opened = unsaved, like the text
   const rest = JSON.stringify([type, status, nodeId, provenance, reach, observedOn, validUntil, labels.labels, labels.draft, onDraft && object?.draft?.examples === examples ? object?.examples ?? [] : examples, alsoIn, question, options, expectation, reviewOn, expMetric, expDir, expTarget, expBy, monitor, deps, effects]);
@@ -767,7 +767,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </ul>
         )}
 
-        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} picked={deps} onChange={setDeps} />}
+        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} nodes={nodes} picked={deps} onChange={setDeps} />}
 
         {isEditing && object && reviewNeed && onAcceptReview && (
           <Alert

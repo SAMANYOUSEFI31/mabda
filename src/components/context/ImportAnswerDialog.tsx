@@ -15,6 +15,8 @@ import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
 import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, cutBy, openingBlocks, outputLands, splitLines, noteText, wholeAsNote } from '../../core/importFlow';
+import { inForceOf } from '../../core/outputParts';
+import { BasisOffer } from '../knowledge/BasisOffer';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
@@ -55,7 +57,7 @@ interface Props {
   nodes?: TreeNode[];
   objects?: ContextObject[];
   /** `source.thoughtId`: the open thought this suggestion answers (it is resolved by it, as «تبدیل» in «فکر» does); `record`: a decision's set-aside options */
-  onProposeContext: (p: { type: ContextType; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord; observedOn?: string }) => Promise<boolean>;
+  onProposeContext: (p: { type: ContextType; title: string; content: string; nodeId: string; source: ObjectSource; record?: DecisionRecord; observedOn?: string; /** what she said this rests on, among what the request carried */ dependsOn?: string[] }) => Promise<boolean>;
   /** an update of knowledge that already exists: a DRAFT on it (the person approves it later), never an overwrite */
   onUpdateDraft?: (objectId: string, p: { title: string; content: string; reason: string }) => Promise<boolean>;
   onSaveAsset: (asset: GeneratedDeliverable) => Promise<boolean>;
@@ -110,7 +112,7 @@ type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited
  */
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
-interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean; /** an observation's day, said by her: the day of the paste is not the day it happened */ observedOn?: string }
+interface Choice { /** «به کدام وابسته است؟»: opened, and what she ticked (§۱۱۶) */ asksBasis?: boolean; dependsOn?: string[]; /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean; /** an observation's day, said by her: the day of the paste is not the day it happened */ observedOn?: string }
 
 const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onSaveNote, onOpenNotes, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
   const toast = useToast();
@@ -190,7 +192,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const maps = useMemo(() => (res ? mapAnswer(blocksRef.current, { objects, nodes, pack: res.packId ? res.usedContext : null, thoughts: thoughtsAtParse, fromThoughts }) : new Map<string, BlockMapping>()), [res, shape, objects, nodes, thoughtsAtParse, fromThoughts]);
   const choiceOf = (b: ParsedBlock, m: BlockMapping): Choice => ({ kind: b.kind, ...(m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) });
   // a new item, or an item whose kind she changed, gets the mapping's choice; the choices she already made for the others stay
-  useEffect(() => { setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : choiceOf(b, maps.get(b.id)!)]))); }, [maps]);
+  useEffect(() => { setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : { ...choiceOf(b, maps.get(b.id)!), ...(prev[b.id]?.asksBasis ? { asksBasis: true, dependsOn: prev[b.id].dependsOn } : {}) }]))); }, [maps]);
   const setKind = (id: string, kind: ParsedBlock['kind']) => { clearBlockError(id); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, kind, kindGuessed: false } : b))); };
   const split = (id: string) => { clearBlockError(id); setBeforeMerge(null); setBlocks((bs) => bs.flatMap((b) => (b.id === id && !b.done ? normalizeParsedBlocks(splitBlock(b) ?? splitLines(b) ?? [b]) : [b]))); };
   /** in the edit box, at the cursor: what she typed so far is kept in the two pieces */
@@ -343,7 +345,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (nodeId === null) return false;
     const closes = c.closes ? openThought(m.thoughtId) : undefined;
     const record = b.kind === 'decision' && (m.rejected?.length || closes) ? recordOfChoice(stripAbout(closes?.text ?? ''), b.title, m.rejected ?? []) : undefined;
-    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}), ...(b.kind === 'observation' ? { observedOn: c.observedOn } : {}) });
+    const ok = await onProposeContext({ type: contextTypeOf(b.kind), title: b.title, content: m.body, nodeId, source: { kind: 'paste', label: res?.packTitle ?? undefined, at: at(), ...(closes ? { thoughtId: closes.id } : {}) }, ...(record ? { record } : {}), ...(b.kind === 'observation' ? { observedOn: c.observedOn } : c.dependsOn?.length ? { dependsOn: c.dependsOn } : {}) });
     if (ok) mark(b.id, closes ? `به صندوق پیشنهادها رفت و فکر «${clip(closes.text, 40)}» با آن بسته شد` : 'به صندوق پیشنهادها رفت', 'waiting');
     return ok;
   };
@@ -374,6 +376,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     try { for (const b of ready) if (!(await apply(b))) first ??= b.id; } finally { setBusy(false); setStayed(first ? { id: first } : null); }
   };
 
+  /** what the request of this answer carried, as it stands today: any item of the answer may rest on some of it */
+  const carried = useMemo(() => inForceOf(res?.usedContext ?? [], objects), [res, objects]);
   const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
   const actionOptions = (m: BlockMapping, b: ParsedBlock) => b.kind === 'note' ? [] : isThoughtKind(b.kind) ? [
     { value: 'new', label: 'فکر تازه' },
@@ -521,6 +525,23 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const isEditing = editingBlock?.id === b.id;
               const shownBody = isNote ? b.markdown : m?.body ?? b.markdown; // a note is kept as it came
               const doneBody = shownBody;
+              // she reads it, then says what it is: the words stand under their title. A text of pages stands after the choices, or they
+              // would be pages away. By its length, not its kind: changing the kind must not move the field under her finger
+              const textFirst = b.markdown.length < LONG_DOC_CHARS;
+              const words = isEditing ? (
+                <div className="flex flex-col gap-stack-sm">
+                  <TextField personal label="عنوان" value={editingBlock.title} onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })} />
+                  <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setCursor(e.target.selectionStart); setEditingBlock({ ...editingBlock, markdown: e.target.value }); }} />
+                  <div className="flex flex-wrap gap-inline-xs">
+                    <Button size="sm" variant="secondary" iconStart="Check" onClick={saveBlockEdit}>ذخیره</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { clearBlockError(b.id); setEditingBlock(null); }}>انصراف</Button>
+                    {/* one item that is really two: the cursor says where the second begins; offered only when both sides hold words */}
+                    {cutHere(b) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => cutBlock(b)}>جدا کردن از جای نشانگر</Button>}
+                  </div>
+                </div>
+              ) : (
+                isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
+              );
               const autoOpenDone = hasMarkdown(doneBody) && doneBody.length <= 1200;
               const doneOpen = expandedDone.has(b.id) ? !autoOpenDone : autoOpenDone;
               const cardErr = blockErrors[b.id];
@@ -610,6 +631,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                   {cardErr && <Alert intent="danger">{cardErr}</Alert>}
 
+                  {textFirst && words}
                   <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                     <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                       <Select label="چیست؟" value={b.kind === 'paragraph' ? 'thought' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
@@ -666,6 +688,11 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                           onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, closes: e.target.checked } }))}
                         />
                       )}
+                      {/* a closed question on each item, not a list on each: an answer of ten items must stay readable. An observation is the
+                          record of a day and never goes stale, so it is not asked */}
+                      {isContextKind(b.kind) && b.kind !== 'observation' && c.action === 'new' && carried.length > 0 && (c.asksBasis
+                        ? <BasisOffer focus items={carried} nodes={nodes} picked={c.dependsOn ?? []} from="درخواست این جواب این‌ها را داشت." onChange={(ids) => setChoice((s) => ({ ...s, [b.id]: { ...c, dependsOn: ids } }))} />
+                        : <div><Button size="sm" variant="ghost" iconStart="ChevronDown" className="-ms-inset-md" aria-expanded={false} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, asksBasis: true } }))}>به کدام وابسته است؟</Button></div>)}
                       {Boolean(m.rejected?.length) && (
                         <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">
                           <span className="body-sm text-text-default">گزینه‌های کنارگذاشته:</span>
@@ -674,21 +701,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       )}
                     </>)}
                   </div>
-
-                  {isEditing ? (
-                    <div className="flex flex-col gap-stack-sm">
-                      <TextField personal label="عنوان" value={editingBlock.title} onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })} />
-                      <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setCursor(e.target.selectionStart); setEditingBlock({ ...editingBlock, markdown: e.target.value }); }} />
-                      <div className="flex flex-wrap gap-inline-xs">
-                        <Button size="sm" variant="secondary" iconStart="Check" onClick={saveBlockEdit}>ذخیره</Button>
-                        <Button size="sm" variant="ghost" onClick={() => { clearBlockError(b.id); setEditingBlock(null); }}>انصراف</Button>
-                        {/* one item that is really two: the cursor says where the second begins; offered only when both sides hold words */}
-                        {cutHere(b) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => cutBlock(b)}>جدا کردن از جای نشانگر</Button>}
-                      </div>
-                    </div>
-                  ) : (
-                    isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
-                  )}
+                  {!textFirst && words}
                 </div>
               );
             })}
