@@ -479,7 +479,7 @@ const OutlineBar: React.FC<{ nodes: TreeNode[]; counts: Map<string, number> }> =
           text: i.label,
           onSelect: () => { setTimeout(() => goTo(i.id), 60); },
         }))} />
-      <SectionScrubber items={parts} active={part} path={path} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" />
+      <SectionScrubber items={parts} active={part} path={path} anchorOf={nodeAnchor} onGo={goTo} endId="structure-tree" label="جای خواندن در بخش‌ها" names={all.map((i) => i.label)} />
     </div>
   );
 };

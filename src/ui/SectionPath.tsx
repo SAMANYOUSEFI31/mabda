@@ -5,7 +5,7 @@
  * (title), and, where the line stands in a control that can be focused, under it on keyboard focus.
  */
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { PATH_SEP, fitPath, formText, fullPathText, pathForms } from '../core/pathForms.ts';
 import type { PathForm } from '../core/pathForms.ts';
 import { cx } from './cx.ts';
@@ -23,6 +23,24 @@ const widthIn = (el: Element) => {
   if (pen) pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
   return (text: string) => pen?.measureText(text).width ?? 0;
 };
+
+/** would any of these names, with the prefix, need a second line in this box? Asked once for the whole page and again only when
+ *  the box or the font changes, so a bar that keeps that room does not grow and shrink under the reader (§۱۳۰) */
+export function useTwoLines(box: RefObject<HTMLElement | null>, names: string[] | undefined, prefix = '') {
+  const [two, setTwo] = useState(false);
+  const key = names?.join('\u0000') ?? '';
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !names?.length) return undefined;
+    const fit = () => { const width = widthIn(el); setTwo(names.some((n) => width(prefix + n) > el.clientWidth - 1)); };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(el);
+    document.fonts?.addEventListener?.('loadingdone', fit);
+    return () => { watch.disconnect(); document.fonts?.removeEventListener?.('loadingdone', fit); };
+  }, [box, key, prefix]); // eslint-disable-line react-hooks/exhaustive-deps
+  return two;
+}
 
 export function SectionPath({ path, prefix, wrap, className }: { path: string[]; prefix?: ReactNode; wrap?: boolean; className?: string }) {
   const box = useRef<HTMLSpanElement>(null);

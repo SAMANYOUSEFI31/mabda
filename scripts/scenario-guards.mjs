@@ -2217,7 +2217,7 @@ try {
     await fetch(`${BASE}/api/workspaces/ws_words`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: 'فضای جمله‌ها' }) });
     await api('PUT', '', { id: 'ws_path', name: NAME, slug: 'path', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
     let at = (await api('GET', '/state')).nodes.find((n) => !n.parentId).id;
-    const names = ['خدمت‌های اشتراکی قهوهٔ تخصصی', 'اشتراک ماهانه و فصلی', 'ارسال و بسته‌بندی Logistics & SEO', 'پیک شهری'];
+    const names = ['خدمت‌های اشتراکی قهوهٔ تخصصی', 'اشتراک ماهانه و فصلی', 'ارسال و بسته‌بندی Logistics & SEO', 'پیک شهری با دوچرخه برای محله‌های مرکزی'];
     for (const label of names) {
       at = (await api('POST', '/nodes', { parentId: at, label })).node.id;
       await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: at, title: `دربارهٔ ${label.slice(0, 6)}`, content: `${'متنی که صفحه را بلند می‌کند. '.repeat(30)}\n\n## جزئیات\n\nیک خط.` });
@@ -2239,11 +2239,28 @@ try {
         await page.locator(`#n-${at}`).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY));
         await page.locator(`#n-${at} ~ [data-kind=object]`).first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 40));
         const p = page.getByTestId('section-scrubber').locator('[data-path]');
-        await page.waitForFunction(() => document.querySelector('[data-testid=section-scrubber] [data-path]')?.textContent.includes('دربارهٔ پیک'));
+        await page.waitForFunction(() => document.querySelector('[data-testid=section-scrubber] [data-path]')?.textContent.includes('پیک شهری'));
         assert.ok(await p.evaluate((e) => e.getBoundingClientRect().left >= e.closest('.mb-path').getBoundingClientRect().left - 1), 'the line holds it');
         assert.ok((await page.getByTestId('section-scrubber').getAttribute('aria-valuetext')).includes(names[1]), 'the whole path is read out');
+        assert.ok(!(await p.innerText()).includes('دربارهٔ'), 'the path ends at the section, not at an item in it');
       });
-    } finally { await ctx.close(); }
+      await guard('a jump lands the whole heading row below the bar, and the bar keeps one height while she reads (§۱۳۰)', async () => {
+        await radio(page, 'ساختار');
+        const bar = page.getByTestId('structure-outline'); await bar.waitFor();
+        const height = () => bar.evaluate((e) => Math.round(e.getBoundingClientRect().height));
+        const before = await height();
+        await bar.getByRole('button', { name: 'فهرست' }).click();
+        await page.getByRole('menuitem', { name: new RegExp(names[3]) }).first().click();
+        await page.waitForTimeout(900);
+        const [rowTop, barBottom] = await page.locator(`#node-${at}`).evaluate((e) => [e.closest('.mb-section-head').getBoundingClientRect().top, document.querySelector('[data-testid=structure-outline]').getBoundingClientRect().bottom]);
+        assert.ok(rowTop >= barBottom - 1, `the row starts at ${rowTop}, the bar ends at ${barBottom}`);
+        assert.equal(await height(), before);
+      });
+    } finally {
+      await ctx.close();
+      // its room is given back: spaces are capped per person, and a later guard makes its own
+      await fetch(`${BASE}/api/workspaces/ws_path`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) });
+    }
   }
 
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');

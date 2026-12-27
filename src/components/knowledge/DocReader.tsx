@@ -101,9 +101,13 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
   const path = useMemo(() => {
     const at = items.findIndex((i) => i.id === active);
     if (at < 0) return [];
-    const out = [items[at].text];
-    let level = items[at].level;
-    for (let k = at - 1; k >= 0 && level > top; k--) if (items[k].level < level) { out.unshift(items[k].text); level = items[k].level; }
+    // the path ends at the SECTION she is in, as in «ساختار»: an item's title is on the page itself (§۱۳۰)
+    let from = at;
+    while (from >= 0 && items[from].kind === 'object') from--;
+    if (from < 0) return [];
+    const out = [items[from].text];
+    let level = items[from].level;
+    for (let k = from - 1; k >= 0 && level > top; k--) if (items[k].kind !== 'object' && items[k].level < level) { out.unshift(items[k].text); level = items[k].level; }
     return out.length > 1 && items.find((i) => i.text === out[0])?.id === wrapper ? out.slice(1) : out;
   }, [items, active, top, wrapper]);
   const withOutline = items.length > 0;
@@ -159,7 +163,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
               onSelect: () => { setTimeout(() => goTo(i.id), 60); },
             }))}
           />
-          {activeItem && <SectionScrubber items={parts} active={partOf(active)} path={path} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" />}
+          {activeItem && <SectionScrubber items={parts} active={partOf(active)} path={path} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" names={items.filter((i) => i.kind === 'node').map((i) => i.text)} />}
         </div>
       )}
       {withOutline && markdown.trim().length > 0 ? (
