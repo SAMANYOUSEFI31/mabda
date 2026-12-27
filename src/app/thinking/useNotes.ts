@@ -21,7 +21,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, attempt, data, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, data, goFocus, myNotes, openNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -48,7 +48,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   /** the way to what was just written; not offered on «فکر» itself, where it is already in sight (§۹۸) */
-  const seeThoughts = () => (activeTab === 'thinking' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
+  const seeThoughts = () => (activeTab === 'thinking' && thinkingView !== 'notes' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
     if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
     toast.show({ intent: 'success', message: 'جواب به‌عنوان فکری تازه ذخیره شد؛ فکرهای قبلی دست نخوردند.' });
@@ -99,7 +99,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
   const handleSaveNote = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content))) return false;
-    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openThinkingSpace(nodeId, ['notes'], true) } });
+    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openNotes(nodeId) } });
     return true;
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰) */
