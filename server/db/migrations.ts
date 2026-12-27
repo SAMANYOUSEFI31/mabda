@@ -946,6 +946,24 @@ export const MIGRATIONS: Migration[] = [
       db.exec('ALTER TABLE notes ADD COLUMN as_thought INTEGER');
     },
   },
+  {
+    version: 42,
+    name: 'text_versions: what a note or an output said before each save that changed its text (decisions §۱۱۷). Additive (docs/architecture.md §۱۲): a new, empty table; no text is moved, and a build before it ignores it',
+    up(db) {
+      db.exec(`
+        CREATE TABLE text_versions (
+          id TEXT PRIMARY KEY, user_id TEXT NOT NULL, workspace_id TEXT NOT NULL,
+          owner_kind TEXT NOT NULL,    -- note | output
+          owner_id TEXT NOT NULL,
+          content TEXT NOT NULL,
+          data TEXT,                   -- of an output: what THAT text rested on and came from (EarlierOutputText without its content)
+          written_at TEXT NOT NULL,    -- when this text was written
+          kept_at TEXT NOT NULL        -- when another took its place
+        );
+        CREATE INDEX idx_text_versions_owner ON text_versions(workspace_id, user_id, owner_kind, owner_id);
+      `);
+    },
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

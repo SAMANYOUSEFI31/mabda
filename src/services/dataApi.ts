@@ -5,7 +5,7 @@
 
 import type {
   ChatSession, ContextChange, ObjectSource, ContextObject, ContextProvenance, ContextRelationship, ContextStatus, ContextType, GeneratedDeliverable, LedgerEntry,
-  Note, StoredFile, TreeNode, Workspace, WorkstreamSpec,
+  Note, StoredFile, TextOwner, TextVersion, TreeNode, Workspace, WorkstreamSpec,
 } from '../types';
 import type { ImportParseResult, PackInfo, CostReportRowInfo, UsageInfo, CoachQuota, CoachResultInfo, FileChargeInfo, FileQuotaInfo, ImpactInfo, ProcessedFile, WorkspaceState } from '../types/state';
 import type { StaleAsset } from '../core/impactEngine';
@@ -174,7 +174,11 @@ export const dataApi = {
     call<{ purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number }; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies }),
   archiveDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
   restoreDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
-  deleteDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/deliverables/${did}`),
+  /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
+  textVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('GET', `${ws(id)}/versions/${kind}/${ownerId}`),
+  clearTextVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('DELETE', `${ws(id)}/versions/${kind}/${ownerId}`),
+  putTextVersionsBack: (id: string, kind: TextOwner, ownerId: string, versions: TextVersion[]) => call<{ versions: TextVersion[] }>('POST', `${ws(id)}/versions/${kind}/${ownerId}`, { versions }),
+  deleteDeliverable: (id: string, did: string) => call<{ versions: TextVersion[]; deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/deliverables/${did}`),
   archiveWorkspace: (id: string, archive: boolean) => call<{ workspaces: Workspace[] }>('POST', `${ws(id)}/archive`, { archive }),
   deleteWorkspace: (id: string, confirmName?: string) => call<{ removed: number; workspaces: Workspace[] }>('DELETE', ws(id), { confirmName }),
   /** «حذف همهٔ داده‌ها»: every row of this user in every table */
@@ -203,7 +207,7 @@ export const dataApi = {
   extractDeliverable: (id: string, deliverableId: string) => call<{ created: ContextObject[]; found: number; skipped: number; ledger: LedgerEntry[] }>('POST', `${ws(id)}/deliverables/${deliverableId}/extract`, {}),
   extractNote: (id: string, noteId: string) => call<{ created: ContextObject[]; ledger: LedgerEntry; usage: UsageSummary }>('POST', `${ws(id)}/notes/${noteId}/extract`, {}),
 
-  saveDeliverable: (id: string, d: GeneratedDeliverable, expectedUpdatedAt?: string) => call<{ deliverable: GeneratedDeliverable; stale: StaleAsset[] }>('PUT', `${ws(id)}/deliverables/${d.id}`, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
+  saveDeliverable: (id: string, d: GeneratedDeliverable & { versions?: TextVersion[] }, expectedUpdatedAt?: string) => call<{ deliverable: GeneratedDeliverable; stale: StaleAsset[] }>('PUT', `${ws(id)}/deliverables/${d.id}`, { ...d, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
   addLedger: (id: string, e: LedgerEntry) => call<{ entry: LedgerEntry }>('POST', `${ws(id)}/ledger`, e),
   saveSession: (id: string, s: ChatSession) => call<{ session: ChatSession }>('PUT', `${ws(id)}/sessions/${s.id}`, s),
   deleteSession: (id: string, sessionId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/sessions/${sessionId}`),

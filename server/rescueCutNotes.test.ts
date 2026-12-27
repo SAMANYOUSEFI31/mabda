@@ -59,7 +59,8 @@ for (const [name, make] of ENGINES) {
     db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ?").run(brief.id); purgeObject(blind.repo, blind.s, brief.id);
     fs.writeFileSync(path.join(dir, `mabda-2026-12-19${db.backupExt}`), 'broken');
 
-    const notes = JSON.stringify(a.repo.listNotes(a.s)), files = hashes(dir);
+    const said = () => JSON.stringify(a.repo.listNotes(a.s).map(({ earlierTexts: _counted, ...n }) => n));
+    const notes = said(), files = hashes(dir);
     const counts = await rescueCutNotes(db, dir, NOW);
     assert.deepEqual(counts, { backups: 3, unreadable: 1, notes: 7, whole: 1, edge: 1, lines: 1, erased: 2 });
     const got = earlier(db);
@@ -67,7 +68,7 @@ for (const [name, make] of ENGINES) {
     assert.deepEqual([got[id.whole].content, got[id.whole].backup_day, got[id.whole].proof], [`${t.whole}\nخط تازه`, '2026-12-21', 'whole']);
     assert.deepEqual([got[id.typed].content, got[id.typed].proof], [t.typed, 'edge'], 'typed on after the cut');
     assert.deepEqual([got[id.short].content, got[id.short].proof], [t.short, 'lines']);
-    assert.equal(JSON.stringify(a.repo.listNotes(a.s)), notes, 'no note changed');
+    assert.equal(said(), notes, 'no note changed');
     assert.deepEqual(hashes(dir), files, 'the backups are the same files, byte for byte, and nothing was put beside them');
 
     const again = await rescueCutNotes(db, dir, NOW);

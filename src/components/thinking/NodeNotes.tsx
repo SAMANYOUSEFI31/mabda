@@ -32,6 +32,8 @@ interface Props {
   onToBasis?: (note: Note, raw: string) => void;
   /** the whole note is one thought (§۱۱۰) */
   onToThought?: (noteId: string) => Promise<void>;
+  /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۷) */
+  onVersions?: (noteId: string) => void;
   /** opens an item of «مبنا» (the one a line already became) */
   onOpenObject?: (o: ContextObject) => void;
   /** «تبدیل به بخش»: a note with several ## headings → one child node per section (the note stays) */
@@ -39,7 +41,7 @@ interface Props {
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onOpenObject }) => {
+export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onVersions, onOpenObject }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
@@ -95,6 +97,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                       <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => setEditing({ id: n.id, text: n.content, base: n.updatedAt })} />
                       <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={[
                         ...(onToThought && wholeNote(n.content, !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState)) ? [{ label: 'تبدیل به فکر', icon: 'Thought' as const, onSelect: () => void onToThought(n.id) }] : []),
+                        ...(onVersions && n.earlierTexts ? [{ label: 'نسخه‌های قبلی', icon: 'History' as const, onSelect: () => onVersions(n.id) }] : []),
                         { label: 'حذف یادداشت', icon: 'Trash2' as const, onSelect: () => void onDelete(n.id) },
                       ]} />
                     </div>}

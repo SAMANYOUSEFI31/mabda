@@ -9,6 +9,7 @@ import { relationsMethods } from './relations.ts';
 import { thoughtsMethods } from './thoughts.ts';
 import { notesMethods } from './notes.ts';
 import { deliverablesMethods } from './deliverables.ts';
+import { textVersionsMethods } from './textVersions.ts';
 import { ledgerMethods } from './ledger.ts';
 import { sessionsMethods } from './sessions.ts';
 import { specsMethods } from './specs.ts';
@@ -44,6 +45,7 @@ type Methods = typeof workspacesMethods &
   typeof thoughtsMethods &
   typeof notesMethods &
   typeof deliverablesMethods &
+  typeof textVersionsMethods &
   typeof ledgerMethods &
   typeof sessionsMethods &
   typeof specsMethods &
@@ -57,4 +59,4 @@ type Methods = typeof workspacesMethods &
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface Repo extends Methods {}
 
-Object.assign(Repo.prototype, workspacesMethods, nodesMethods, objectsMethods, changesMethods, canvasMethods, relationsMethods, thoughtsMethods, notesMethods, deliverablesMethods, ledgerMethods, sessionsMethods, specsMethods, filesMethods, judgmentsMethods, packsMethods, templatesMethods, metricsMethods, usageMethods, stateMethods);
+Object.assign(Repo.prototype, workspacesMethods, nodesMethods, objectsMethods, changesMethods, canvasMethods, relationsMethods, thoughtsMethods, notesMethods, deliverablesMethods, textVersionsMethods, ledgerMethods, sessionsMethods, specsMethods, filesMethods, judgmentsMethods, packsMethods, templatesMethods, metricsMethods, usageMethods, stateMethods);

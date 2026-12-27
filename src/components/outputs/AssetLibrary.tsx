@@ -41,7 +41,7 @@ interface AssetLibraryProps {
   /** «تغییر نام»: a new title for an output (its text and lineage stay) */
   onRename?: (d: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** the text an output had before, back on it */
-  onRestoreText?: (d: GeneratedDeliverable) => Promise<boolean>;
+  onVersions?: (d: GeneratedDeliverable) => void;
   /** per output: the required truths its recipe still lacks («چه کم است») */
   missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
@@ -80,7 +80,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onThinkAbout,
   onToBasis,
   onRename,
-  onRestoreText,
+  onVersions,
   missingOf,
   stale,
   asked = stale,
@@ -147,7 +147,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onThinkAbout={onThinkAbout}
         onToBasis={onToBasis}
         onRename={onRename}
-        onRestoreText={onRestoreText}
+        onVersions={onVersions}
         open={isOpen(del.id)}
         onToggle={() => setOpened((o) => ({ ...o, [del.id]: !isOpen(del.id) }))}
         missing={missingOf?.(del)}
