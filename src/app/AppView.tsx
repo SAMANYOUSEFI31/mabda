@@ -11,9 +11,10 @@ import { FirstRunScreen } from './shell/FirstRunScreen';
 import { HomePage } from './home/HomePage';
 import { KnowledgePage } from './knowledge/KnowledgePage';
 import { LedgerPage } from './workspace/LedgerPage';
+import { ReadingPage } from './reading/ReadingPage';
 import { ThinkingPage } from './thinking/ThinkingPage';
 import { WorkstreamsPage } from './outputs/WorkstreamsPage';
-import { useEffect, useState } from 'react';
+import { Activity, useEffect, useState } from 'react';
 import { ErrorState } from '../ui';
 import { useAiStatus } from '../services/aiStatus';
 import { flashScrollbar } from '../ui/scrollbars';
@@ -49,12 +50,16 @@ export function AppView(p: AppScope) {
 
   const page = (
     <>
+      {ready.reading && <ReadingPage {...ready} scope={ready.reading} />}
+      {/* the page she came from waits as she left it (its filter, its open rows), without its effects */}
+      <Activity mode={ready.reading ? 'hidden' : 'visible'}>
       {ready.activeTab === 'home' && <HomePage {...ready} />}
       {ready.activeTab === 'context' && <KnowledgePage {...ready} />}
       {ready.activeTab === 'thinking' && <ThinkingPage {...ready} />}
       {ready.activeTab === 'workstreams' && managedEnabled && <WorkstreamsPage {...ready} />}
       {(ready.activeTab === 'assets' || (ready.activeTab === 'workstreams' && !managedEnabled)) && <AssetsPage {...ready} />}
       {ready.activeTab === 'ledger' && <LedgerPage {...ready} />}
+      </Activity>
     </>
   );
   // patterns.md §5: while another space is coming, the page she was on stays (still, not dimmed, not clickable); a failure shows in its place

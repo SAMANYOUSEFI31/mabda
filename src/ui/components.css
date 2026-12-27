@@ -1295,3 +1295,15 @@ button.mb-picklist__head{cursor:pointer;border-radius:var(--radius-control-sm)}
   :is([tabindex],button,a):focus-visible .mb-path[data-full]::after{content:attr(data-full);position:absolute;inset-inline:0;inset-block-start:100%;z-index:var(--layer-tooltip);
     background:var(--bg-neutral-bold);color:var(--text-on-neutral);border-radius:var(--radius-control-sm);box-shadow:var(--shadow-overlay);padding:var(--inset-xs) var(--inset-sm);white-space:normal}
 }
+
+/* «خواندن با هم» on paper (decisions §۱۳۲): the text alone. Whatever neither holds the document nor is in it is not printed, so a new bar of
+   the shell can never end up on her page; a heading stays with what it heads, a thought is not cut in two */
+.mb-print-only{display:none}
+@media print{
+  body:has([data-testid=read-together]) :not(:has(#doc-body)):not(#doc-body):not(#doc-body *){display:none!important}
+  body:has([data-testid=read-together]) :is(#main,.mb-shell,.mb-page-frame){padding:0;max-inline-size:none;min-block-size:0}
+  #doc-body{max-inline-size:none}
+  .mb-print-only{display:block}
+  #doc-body :is(h1,h2,h3,h4,h5,h6),#doc-body :is(h2,h3,h4)+p:has(>span.body-sm:only-child){break-after:avoid}
+  #doc-body :is(li.mb-knowledge,tr,blockquote){break-inside:avoid}
+}

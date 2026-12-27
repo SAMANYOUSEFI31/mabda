@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { ReadScope } from '../../core/readTogether';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { FileQuotaInfo, WorkspaceState } from '../../types/state';
 import type { NodeDialogState } from '../../components/structure/NodeDialogs';
@@ -174,7 +175,27 @@ export function useAppCore() {
   const scrollTarget = useRef(0);
   const widRef = useRef(currentWorkspaceId);
   widRef.current = currentWorkspaceId;
+  // «خواندن با هم» (§۱۳۲): a page over the one she is on, not a destination: it has its own step in the history (back leaves it, a reload
+  // keeps it), the tab under it stays the one she came from, and she returns to the line she left
+  const readingOfHistory = () => { try { return (window.history.state as { reading?: ReadScope } | null)?.reading ?? null; } catch { return null; } };
+  const [reading, setReading] = useState<ReadScope | null>(readingOfHistory);
+  const readingNow = useRef(reading); readingNow.current = reading;
+  const readingFrom = useRef(0);
+  const showReading = (r: ReadScope | null, y: number) => { switchPage(() => setReading(r)); let tries = 0; const go = () => { window.scrollTo({ top: y }); if (tries++ < 12 && (Math.abs(window.scrollY - y) > 2 || tries < 4)) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+  const openReading = (r: ReadScope) => {
+    const state = { ...(window.history.state ?? {}), reading: r }, url = window.location.pathname + window.location.search;
+    try { if (readingNow.current) window.history.replaceState(state, '', url); else { readingFrom.current = window.scrollY; window.history.pushState(state, '', url); } } catch { /* optional */ }
+    showReading(r, 0);
+  };
+  // another space has its own labels and sections
+  const readingIn = useRef(currentWorkspaceId);
+  useEffect(() => { if (readingIn.current && readingIn.current !== currentWorkspaceId && readingNow.current) setReading(null); readingIn.current = currentWorkspaceId; }, [currentWorkspaceId]);
+  const closeReading = () => { try { window.history.back(); } catch { showReading(null, readingFrom.current); } };
   const setActiveTab = useCallback((tab: string, opts?: { restore?: boolean; fromHistory?: boolean }) => {
+    if (readingNow.current && !opts?.fromHistory) {
+      readingNow.current = null; switchPage(() => setReading(null));
+      if (tab === goingTo.current) { try { window.history.replaceState({ ...(window.history.state ?? {}), reading: undefined }, ''); } catch { /* optional */ } }
+    }
     if (tab === goingTo.current) return;
     if (!opts?.fromHistory) tabHistory(goingTo.current, tab);
     // the page on screen is the one last shown (a page still being built is not on screen yet)
@@ -236,7 +257,6 @@ export function useAppCore() {
   /** «فایل‌ها» of «حقیقت» (its ⋯ and the palette open the same list) */
   const [filesOpen, setFilesOpen] = useState(false);
   const [isBatchOpen, setIsBatchOpen] = useState(false);
-  const [readNodeId, setReadNodeId] = useState<string | null>(null);
   const [effectNodeId, setEffectNodeId] = useState<string | null>(null);
   /** the item «آنچه این‌جا اثر دارد» was opened to set aside (from the item's own form) */
   const [effectAside, setEffectAside] = useState<ContextObject | null>(null);
@@ -247,7 +267,7 @@ export function useAppCore() {
   const workspaceContexts = data?.objects ?? [];
   // the old «گفتگو» destination: it left the navigation; anything that still points to it lands in «درخواست برای AI»
   useEffect(() => {
-    const on = () => { if (docAnchor()) setContextViewMode('read'); setActiveTab(tabOfHistory(), { restore: true, fromHistory: true }); };
+    const on = () => { const r = readingOfHistory(); if (JSON.stringify(r) !== JSON.stringify(readingNow.current)) showReading(r, r ? 0 : readingFrom.current); if (docAnchor()) setContextViewMode('read'); setActiveTab(tabOfHistory(), { restore: true, fromHistory: true }); };
     window.addEventListener('popstate', on);
     return () => window.removeEventListener('popstate', on);
   }, [setActiveTab]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -318,5 +338,5 @@ export function useAppCore() {
     // from inside an open form (its links, search over it): unsaved text there asks first, the same question as ×
     if (leaveForm.current && !same) leaveForm.current(go); else go();
   };
-  return { myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, readNodeId, setReadNodeId, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
+  return { myNotes, openNotes, pendingExternalWorkspace, setPendingExternalWorkspace, createSection, toast, ai, boot, workspaces, workspacesRef, currentWorkspaceId, setCurrentWorkspaceId, data, setData, loadError, quota, setQuota, setWs, startup, reload, liveWorkspaces, currentWorkspace, patch, wid, attempt, updateWorkspace, selectedSpecId, setSelectedSpecId, activeTab, setActiveTab, contextViewMode, setContextViewMode, thinkingView, setThinkingView, previewNonce, setPreviewNonce, selectedContextObject, isContextModalOpen, setIsContextModalOpen, modalDefaultNodeId, isOnboardingOpen, setIsOnboardingOpen, isSpecLibraryOpen, setIsSpecLibraryOpen, isPacksOpen, setIsPacksOpen, approvals, aiRequest, setAiRequest, isStarterOpen, setIsStarterOpen, templateDraft, setTemplateDraft, isAccountModalOpen, setIsAccountModalOpen, isCustomSpecModalOpen, setIsCustomSpecModalOpen, editingSpec, setEditingSpec, isNewWorkspaceModalOpen, setIsNewWorkspaceModalOpen, newWsName, setNewWsName, nodeDialog, setNodeDialog, extractingNoteId, setExtractingNoteId, setChatScope, packTarget, setPackTarget, isImportOpen, setIsImportOpen, importPackId, setImportPackId, isMemoryOpen, setIsMemoryOpen, memoryMode, openMemory, filesOpen, setFilesOpen, isBatchOpen, setIsBatchOpen, reading, openReading, closeReading, effectNodeId, setEffectNodeId, effectAside, setEffectAside, threadNodeId, setThreadNodeId, pendingRebuild, setPendingRebuild, nodes, workspaceContexts, thoughtDialog, setThoughtDialog, spaceNode, setSpaceNode, linkedSpace, linkedNotes, noteShown, spaceOwn, setSpaceOwn, spaceKinds, setSpaceKinds, openThinkingSpace, waitScope, setWaitScope, openWaiting, archiveOpen, setArchiveOpen, archiveSection, openArchive, openContext, closeContext, leaveContext, leaveForm, opening, togetherId, setTogetherId, openTogether };
 }

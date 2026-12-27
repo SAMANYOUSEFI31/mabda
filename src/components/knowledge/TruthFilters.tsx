@@ -33,7 +33,8 @@ export const TruthFilters: React.FC<{
   onChange: (f: TruthFilter) => void;
   /** how many the view shows now; the map draws by its own options, so it gives no number */
   shown?: number;
-}> = ({ objects, reviews, value, onChange, shown }) => {
+  onRead: (label: string) => void;
+}> = ({ objects, reviews, value, onChange, shown, onRead }) => {
   const c = truthFilterChoices(objects, value, reviews, { types: TYPES, states: STATES });
   const on = filterOn(value);
   if (!on && (objects.length < 2 || !(c.types.length || c.states.length || c.labels.length))) return null;
@@ -51,7 +52,7 @@ export const TruthFilters: React.FC<{
           {c.states.length > 0 && <Select label="کدام وضعیت؟" value={value.state ?? ''} onChange={set('state')} options={options('همهٔ وضعیت‌ها', c.states, stateFa)} />}
         </div>
       </ListFilters>
-      <ActiveFilters chips={chips} onClear={clear} testId="truth" />
+      <ActiveFilters chips={chips} onClear={clear} testId="truth" onRead={value.label ? () => onRead(value.label!) : undefined} />
     </>
   );
 };

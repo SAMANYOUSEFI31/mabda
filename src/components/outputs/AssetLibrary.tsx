@@ -22,6 +22,8 @@ interface AssetLibraryProps {
   deliverables: GeneratedDeliverable[];
   allContextObjects: ContextObject[];
   nodes: TreeNode[];
+  /** «خواندن با هم» of the label that is on */
+  onRead?: (label: string) => void;
   /** «بخش و برچسب» of one output (OutputPlaceDialog) */
   onPlace?: (d: GeneratedDeliverable) => void;
   onOpenContextModal: (obj: ContextObject) => void;
@@ -86,6 +88,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onArchive,
   onDelete,
   onLinkBasis,
+  onRead,
   emptyAction,
   emptyDescription,
 }) => {
@@ -172,7 +175,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
             {behind.length > 0 && <Checkbox label={`فقط قدیمی‌ها (${formatNumber(behind.length)})`} checked={narrowed} onChange={(e) => setBehindOnly(e.target.checked)} />}
           </div>
         </ListFilters>
-        <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
+        <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" onRead={onRead && tagged !== ALL ? () => onRead(tagged) : undefined} />
         {/* «قدیمی» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
             output away from its place in the list each time a truth changed (§۱۰۹). Its row says it, and this keeps only those */}
         <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" detail={waitingElsewhere ? OUTPUTS_BEHIND(waitingElsewhere, true) : undefined} />

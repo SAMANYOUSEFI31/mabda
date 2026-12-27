@@ -8,13 +8,19 @@ import { track } from '../../services/usage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OutlineItem } from '../../core/contextMarkdown';
 import type { HeadingAnchor } from '../../ui/Markdown';
-import { Button, IconButton, Menu, Markdown, Switch, useToast } from '../../ui';
+import { Button, IconButton, Menu, Markdown, Switch, formatJalaliDate, useToast } from '../../ui';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 
 interface DocReaderProps {
   markdown: string;
   /** the same document as it is read on the page, when that is more than its text (sections waiting to be filled) */
   page?: string;
+  /** what follows the text as something other than text (open thoughts, «خواندن با هم»); its headings are in `outline` too */
+  tail?: React.ReactNode;
+  /** the document's own name, for paper only, with the day it was printed (paper does not stay up to date): on the screen the page's head has it */
+  title?: string;
+  /** «چاپ»: only where the page is made for it */
+  onPrint?: () => void;
   /** a step at the end of a heading's line, by its anchor id */
   headingEnd?: (id: string) => React.ReactNode;
   /** nothing is written yet: there is no text to look at, copy or download, so those controls are not there */
@@ -45,7 +51,7 @@ const sameId = (id: string) => id;
 const indent = (level: number) => (level <= 1 ? '' : level === 2 ? 'ps-inset-md' : level === 3 ? 'ps-inset-xl' : 'ps-inset-2xl');
 
 /** A document, shown only as it is read (§۱۳۰): its Markdown is for taking elsewhere, by «کپی» and «دانلود». With an outline: where you are, and a stable link to every section. */
-export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd, unwritten, fileName, empty, outline, marks, numbers, wrapper, header, refs, whole, notice }) => {
+export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, tail, title, onPrint, headingEnd, unwritten, fileName, empty, outline, marks, numbers, wrapper, header, refs, whole, notice }) => {
   const toast = useToast();
   const items = useMemo(() => outline ?? [], [outline]);
   const reading = useMemo(() => items.map((i) => ({ id: i.id, label: i.text, level: i.level })), [items]);
@@ -114,16 +120,19 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
 
   const doc = markdown.trim().length === 0 ? (empty ?? null) : (
     <article id="doc-body" className="w-full min-w-space-0 max-w-reading" aria-label="سند">
+      {title && <div className="mb-print-only mb-stack-lg"><p className="title-1 text-text-default">{title}</p><p className="body-sm mt-stack-xs text-text-subtle">{formatJalaliDate(new Date())}</p></div>}
       <Markdown variant="document" anchors={(marks ?? items).map(({ id, text, ...h }) => ({ id, text, kind: 'kind' in h ? h.kind : undefined, num: 'refId' in h && h.kind === 'node' ? numbers?.get(h.refId as string) : ('num' in h ? h.num : undefined) }))} headingEnd={headingEnd}>{page ?? markdown}</Markdown>
+      {tail}
     </article>
   );
 
   return (
-    <div className={`mx-auto flex w-full flex-col gap-stack-md ${items.length ? '' : 'max-w-reading'}`}>
+    <div className={`flex w-full flex-col gap-stack-md ${items.length || title ? '' : 'mx-auto max-w-reading'}`}>
       {header}
       {/* everything here acts on the one document, so it is one group at its start: spread over the frame, «با ارجاع‌ها» stood far from
           what it changes (proximity; layout.md «گروه کنترل‌ها»). Only a page's head spreads, title at one edge and controls at the other */}
-      {!unwritten && <div className="flex flex-wrap items-center gap-inline-xs">
+      {!unwritten && <div className={`flex gap-inline-xs ${title ? 'items-start' : 'flex-wrap items-center'}`}>
+          {title && notice}
           {refs && <Switch label="با ارجاع‌ها" checked={refs.checked} onChange={(e) => refs.onChange(e.target.checked)} />}
           <Menu
             label="بیشتر دربارهٔ سند"
@@ -135,7 +144,8 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
               ...(whole ? [{ divider: true, heading: whole.part ?? 'این بخش' } as const] : []),
               { label: 'کپی Markdown', icon: 'Copy', onSelect: () => { void copy(); } },
               { label: 'دانلود .md', icon: 'Download', onSelect: () => download() },
-              ...(withOutline ? [{ label: 'کپی پیوند', icon: 'Link2' as const, disabled: !active, onSelect: () => { void copyLink(); } }] : []),
+              ...(onPrint ? [{ label: 'چاپ', icon: 'Printer' as const, onSelect: onPrint }] : []),
+              ...(withOutline && !onPrint ? [{ label: 'کپی پیوند', icon: 'Link2' as const, disabled: !active, onSelect: () => { void copyLink(); } }] : []),
               ...(whole ? [
                 { divider: true, heading: 'کل سند' } as const,
                 { label: 'کپی Markdown', icon: 'Copy' as const, onSelect: () => { void copy(whole.markdown(), 'کل سند'); } },
@@ -144,7 +154,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
             ]}
           />
       </div>}
-      {notice}
+      {!unwritten && title ? null : notice}
       {withOutline && (
         <div data-sticky="secondary" className="doc-bar flex items-center gap-inline-sm lg:hidden">
           <Menu

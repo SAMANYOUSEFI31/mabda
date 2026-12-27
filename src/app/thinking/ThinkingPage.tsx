@@ -23,9 +23,9 @@ const NotesView = lazyNamed(() => import('../../components/thinking/NotesView'),
 
 const THINKING_ORDER = ['list', 'notes', 'canvas'] as const;
 
-export type ThinkingPageProps = Pick<ReadyScope, 'thoughtActs' | 'handleMoveNote' | 'optionsOfThought' | 'noteShown' | 'openVersions' | 'setFilesOpen' | 'handleNoteToThought' | 'upkeep' | 'waiting' | 'myNotes' | 'handleReopenThought' | 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'openReviews' | 'openStale' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting' | 'extractingNoteId' | 'handleAddNote' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote'>;
+export type ThinkingPageProps = Pick<ReadyScope, 'openReading' | 'thoughtActs' | 'handleMoveNote' | 'optionsOfThought' | 'noteShown' | 'openVersions' | 'setFilesOpen' | 'handleNoteToThought' | 'upkeep' | 'waiting' | 'myNotes' | 'handleReopenThought' | 'contradictions' | 'vf' | 'currentWorkspace' | 'data' | 'openReviews' | 'openStale' | 'handleAssumptionWork' | 'handleReviewAssumption' | 'handleConvertItem' | 'handleSynthesizeThought' | 'nodes' | 'openContext' | 'renderCanvas' | 'openDecisionOptions' | 'setSpaceNode' | 'spaceOwn' | 'setSpaceOwn' | 'setThinkingView' | 'spaceNode' | 'spaceKinds' | 'setSpaceKinds' | 'thinking' | 'thinkingView' | 'workspaceContexts' | 'openWaiting' | 'extractingNoteId' | 'handleAddNote' | 'handleUpdateNote' | 'askDeleteNote' | 'handleExtractNote' | 'handleSplitNote'>;
 
-export function ThinkingPage({ thoughtActs, handleMoveNote, optionsOfThought, noteShown, openVersions, setFilesOpen, handleNoteToThought, upkeep, waiting, myNotes, handleReopenThought, contradictions, vf, currentWorkspace, data, openReviews, openStale, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSynthesizeThought, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, spaceNode, spaceKinds, setSpaceKinds, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
+export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, optionsOfThought, noteShown, openVersions, setFilesOpen, handleNoteToThought, upkeep, waiting, myNotes, handleReopenThought, contradictions, vf, currentWorkspace, data, openReviews, openStale, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSynthesizeThought, nodes, openContext, renderCanvas, openDecisionOptions, setSpaceNode, spaceOwn, setSpaceOwn, setThinkingView, spaceNode, spaceKinds, setSpaceKinds, thinking, thinkingView, workspaceContexts, openWaiting, extractingNoteId, handleAddNote, handleUpdateNote, askDeleteNote, handleExtractNote, handleSplitNote }: ThinkingPageProps) {
   const axis = useViewAxis(thinkingView, THINKING_ORDER);
   // what the list of thoughts is narrowed to. Held here, not in the list, so a look at the notes or the canvas and back keeps it. A count that names
   // kinds opens the list already narrowed (the first frame showed everything and the rest faded out after it), and is forgotten once applied
@@ -91,6 +91,7 @@ export function ThinkingPage({ thoughtActs, handleMoveNote, optionsOfThought, no
         onKindsChange={setKinds}
         label={label}
         onLabelChange={setLabel}
+        onRead={(l) => openReading({ label: l })}
         closedOpen={closedOpen}
         onClosedOpenChange={setClosedOpen}
         own={spaceOwn}
