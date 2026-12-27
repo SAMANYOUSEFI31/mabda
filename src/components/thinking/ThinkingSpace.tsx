@@ -54,7 +54,7 @@ interface Props {
   onKindsChange: (kinds: SpaceKind[]) => void;
   label: string;
   onLabelChange: (label: string) => void;
-  /** «فکرهای بسته» under the list is open */
+  /** the closed thoughts are shown in the place of the open ones */
   closedOpen: boolean;
   onClosedOpenChange: (open: boolean) => void;
   /** «دیدن این بخش در حقیقت»: the thought's section, in the truth */
@@ -111,13 +111,16 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // what of the list needs her: an assumption she works on whose review day has come (§۱۰۹). It narrows the list, it is not a kind
   const [dueOnly, setDueOnly] = useState(false);
   const due = useMemo(() => view.thoughts.filter(dueTest()), [view.thoughts]);
-  const narrowed = dueOnly && due.length > 0;
+  const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own, kinds }), [kinds, pool, p.objects, p.nodes, p.nodeId, p.own]);
+  // the open ones and the closed ones are two lists in one place (§۱۲۵): a press on the other's name goes there, and the same filters hold in both
+  const onClosed = p.closedOpen && closed.length > 0;
+  useEffect(() => { if (p.closedOpen && !closed.length) p.onClosedOpenChange(false); }, [p.closedOpen, closed.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const narrowed = dueOnly && due.length > 0 && !onClosed;
   // the open decisions that rest on each other stand together, in their order (§۱۱۴), and what waits for something elsewhere comes last
   const listed = narrowed ? due : view.thoughts;
   const runs = useMemo(() => decisionRuns(listed.flatMap((t) => (t.id ? [t.id] : [])), p.order ?? { stages: [] }), [listed, p.order]);
   const shownThoughts = useMemo(() => { const at = new Map(runs.order.map((id, i) => [id, i])); return [...listed].sort((a, b) => (at.get(a.id ?? '') ?? at.size) - (at.get(b.id ?? '') ?? at.size)); }, [listed, runs]);
-  const closed = useMemo(() => closedThoughts({ thoughts: pool, objects: p.objects, nodes: p.nodes }, { nodeId: p.nodeId, own: p.own, kinds }), [kinds, pool, p.objects, p.nodes, p.nodeId, p.own]);
-  const showClosed = !narrowed && closed.length > 0;
+  const toClosed = !narrowed && closed.length > 0 && <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-closed" onClick={() => p.onClosedOpenChange(true)}>{`فکرهای بسته (${formatNumber(closed.length)})`}</Button>;
   const selectedThoughts = shownThoughts.filter((t) => !!t.id && selectedIds.includes(t.id));
   const selectedThoughtIds = selectedThoughts.flatMap((t) => t.id ? [t.id] : []);
   /** the server takes at most 12 thoughts in one request (server/db/aiRequests.ts) */
@@ -133,7 +136,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
     }
     return [...anchors.values()];
   }, [p.nodeId, p.own, p.objects, p.nodes, p.relationships]);
-  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId, p.own, label, narrowed]);
+  useEffect(() => { setSelectedIds([]); setAnchorsOpen(false); }, [kind, p.nodeId, p.own, label, narrowed, onClosed]);
   const toggleSelection = (id: string, selected: boolean) => setSelectedIds((ids) => selected ? [...new Set([...ids, id])] : ids.filter((x) => x !== id));
   const startSynthesis = () => {
     if (selectedThoughts.length < 2) return;
@@ -184,21 +187,23 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           It opens the facets in a sheet with the live count (iOS Mail and Files; Android Gmail; Divar, Digikala on a phone). What
           waits for her is the first group of the list under its own heading, so no «منتظر تو» shortcut beside it */}
       {!nothingYet && <>
-        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length + (narrowed ? 1 : 0)} shown={shownThoughts.length} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
+        <ListFilters slotId="thinking-filter-slot" title="فیلتر فکرها" active={chips.length + (narrowed ? 1 : 0)} shown={onClosed ? closed.length : shownThoughts.length} onClear={clearFilters} testId="thinking">{facets}</ListFilters>
       </>}
 
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
-      <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
+      {!onClosed && <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />}
       {p.lead}
-      {empty && (nothingYet || (kind === 'all' && !p.nodeId && !label)
+      {empty && !onClosed && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
-        : empty && <EmptyState kind="filtered" title={kind === 'all' && !label ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
+        : <EmptyState kind="filtered" title={kind === 'all' && !label ? 'در این بخش فکری نیست' : 'با این فیلتر فکری نیست'} action={<Button variant="secondary" onClick={clearFilters}>پاک کردن فیلترها</Button>} />)}
 
-      {shownThoughts.length > 0 && (
+      {empty && !onClosed && toClosed && <div className="flex justify-center">{toClosed}</div>}
+
+      {shownThoughts.length > 0 && !onClosed && (
         <section className="flex flex-col gap-stack-sm" aria-label="فکرهای باز">
-          <h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>
+          <div className="flex items-center justify-between gap-inline-sm"><h2 className="title-3 text-text-default">فکرهای باز ({formatNumber(shownThoughts.length)})</h2>{toClosed}</div>
           {selectMode && selectedThoughts.length > 0 && (
             <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با فکرهای انتخاب‌شده">
               {/* one row at every width (a phone too): the count, the two things to do, and a way out. «درخواست برای ابزار دیگر» is on the bar
@@ -239,18 +244,21 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
         </section>
       )}
 
-      {/* where a thought goes when it leaves the list: one row that says how many, under the thoughts that are open, and opens in place. It was a
-          choice of the filter, and pressing it ADDED rows nobody could see were missing (§۱۲۵) */}
-      {showClosed && (
-        <section className="flex flex-col gap-stack-sm border-t border-border-subtle pt-stack-md" aria-label="فکرهای بسته" data-testid="thinking-closed">
-          <div><Button size="sm" variant="ghost" className="-ms-inset-md" iconEnd={p.closedOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={p.closedOpen} aria-controls="thinking-closed-list" onClick={() => p.onClosedOpenChange(!p.closedOpen)}>{`فکرهای بسته (${formatNumber(closed.length)})`}</Button></div>
-          {p.closedOpen && <div id="thinking-closed-list"><ClosedThoughts items={closed} objects={p.objects} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} /></div>}
+      {/* where a thought goes when it leaves the list. It was a choice of the filter, and pressing it ADDED rows nobody could see were missing; at the
+          end of a long list nobody would find it (§۱۲۵): its name stands beside the open ones' name, and the way back in the same spot */}
+      {onClosed && (
+        <section className="flex flex-col gap-stack-sm" aria-label="فکرهای بسته" data-testid="thinking-closed">
+          <div className="flex items-center justify-between gap-inline-sm">
+            <h2 className="title-3 text-text-default">فکرهای بسته ({formatNumber(closed.length)})</h2>
+            <Button size="sm" variant="ghost" iconEnd="ChevronLeft" data-testid="thinking-to-open" onClick={() => p.onClosedOpenChange(false)}>{empty ? 'فکرهای باز' : `فکرهای باز (${formatNumber(shownThoughts.length)})`}</Button>
+          </div>
+          <ClosedThoughts items={closed} objects={p.objects} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId ?? ''} optionTitles={p.optionTitles} sectionName={nodeLabel} onOpenObject={p.onOpenObject} onReopen={p.onReopen} />
         </section>
       )}
 
       {/* the section's truth, for reference only: it is NOT part of «فکر», so it is not counted in the chips, sits after the lists
           and stays folded until asked for (with «همهٔ بخش‌ها» it would be the whole source, so it is offered for one section only) */}
-      {p.nodeId && kind === 'all' && !label && truthAnchors.length > 0 && (
+      {!onClosed && p.nodeId && kind === 'all' && !label && truthAnchors.length > 0 && (
         <section className="flex flex-col gap-stack-sm border-t border-border-subtle pt-stack-md" aria-label="مبنای این بخش، برای مرجع">
           <div>
             <Button size="sm" variant="ghost" iconEnd={anchorsOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={anchorsOpen} aria-controls="thinking-anchors" onClick={() => setAnchorsOpen((v) => !v)}>

@@ -12,7 +12,8 @@ import { listNames } from '../../core/said';
 import { Names } from './Names';
 
 interface Props {
-  /** what sort it is: an item's type, or a thought's kind (`null`: a thought with none, «فکر») */
+  /** what sort it is: an item's type, or a thought's kind (`null`: a thought with none, «فکر», where thoughts stand among other things; left out in
+      the list of thoughts, where every row is one) */
   type?: ContextType;
   thought?: ThoughtKind | null;
   /** the section(s) it belongs to, by name */
@@ -39,13 +40,15 @@ const Fact: React.FC<{ icon?: IconName; name?: string; testId?: string; children
  * A section and a label are her own words, so the words cannot say which is which: a small sign does (folder, tag). A date or a version
  * says it by itself and has none; a hairline between every two keeps them from reading as one sentence. Never a pill: here a pill is something to press or to take away (a filter, a label being edited).
  */
-export const Facts: React.FC<Props> = ({ type, thought, sections = [], whole, labels = [], first, rest = [], className }) => (
+/** nothing to say = no line at all: a thought with no kind and no section is its own words (§۱۲۵) */
+const said = (r: React.ReactNode) => !(r === null || r === undefined || r === false || r === '');
+export const Facts: React.FC<Props> = ({ type, thought, sections = [], whole, labels = [], first, rest = [], className }) => !(first || type || thought !== undefined || whole || sections.length || labels.length || rest.some(said)) ? null : (
   <span className={cx('mb-facts body-sm block text-text-subtle', className)} data-testid="facts"><span className="mb-facts__line">
     {first && <Fact>{first}</Fact>}
     {type && <Fact icon={typeMeta(type).icon} name="نوع">{kindWord(type)}</Fact>}
     {thought !== undefined && <Fact icon={thinkingIcon(thought)} name="نوع">{thinkingLabel(thought)}</Fact>}
     {(whole || sections.length > 0) && <Fact icon="FolderTree" name="بخش" testId="fact-section">{whole ? 'کل فضا' : <Names list first={2} names={sections} />}</Fact>}
     {labels.length > 0 && <Fact icon="TagIcon" name="برچسب" testId="fact-label">{listNames(labels)}</Fact>}
-    {rest.map((r, i) => (r === null || r === undefined || r === false || r === '' ? null : <Fact key={i}>{r}</Fact>))}
+    {rest.map((r, i) => (said(r) ? <Fact key={i}>{r}</Fact> : null))}
   </span></span>
 );
