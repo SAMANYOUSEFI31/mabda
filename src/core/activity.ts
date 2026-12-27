@@ -47,7 +47,7 @@ export const DIALOG_ACTIVITY = {
   space_new: 'فضای تازه',
   file_add: 'افزودن فایل',
   note_add: 'افزودن یادداشت',
-  packs: 'بسته‌های دانش',
+  packs: 'درخواست‌های ذخیره‌شده',
   doc_import: 'سند به یادداشت‌ها',
   search: 'جستجو و فرمان‌ها',
   archive: 'بایگانی',

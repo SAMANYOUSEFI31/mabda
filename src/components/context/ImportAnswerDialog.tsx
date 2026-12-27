@@ -472,7 +472,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
             </div>
             <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
               {packs.length > 0 && <div className="sm:flex-1">
-                <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
+                <Select label="این جواب کدام درخواست است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
                   // said before she splits it: the answer of a «درخواست دوباره» takes the place of its output (not a second one)
                   hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
                   options={[{ value: '', label: 'هیچ‌کدام' }, ...packOptions(packs)]} />
@@ -501,7 +501,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 {parts && blocks.length === 1 && blocks[0].kind === 'asset' && !blocks[0].done && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => { setEditingBlock(null); setBlockErrors({}); setBlocks(parts); setParts(null); setWhole(false); }}>جدا کردن بخش‌ها</Button>}
                 {beforeMerge && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={undoMerge}>برگرداندن ادغام</Button>}
                 {removed.length > 0 && <Button size="sm" variant="ghost" iconStart="Undo2" onClick={restoreRemoved}>برگرداندن ({formatNumber(removed.length)})</Button>}
-                {res.packId ? <Badge icon="Link2">از بستهٔ «{res.packTitle}»{res.usedContext.length > 0 ? `، با ${formatNumber(res.usedContext.length)} مورد` : ''}</Badge> : null}
+                {res.packId ? <Badge icon="Link2">جواب درخواست «{res.packTitle}»{res.usedContext.length > 0 ? `، با ${formatNumber(res.usedContext.length)} مورد` : ''}</Badge> : null}
               </div>
               <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => setEditingSource(true)}>ویرایش متن</Button>
             </div>

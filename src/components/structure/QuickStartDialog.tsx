@@ -229,8 +229,8 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               </section>
             )}
             {pack && (
-              <section className="flex flex-col gap-stack-sm" aria-label="بستهٔ دانش">
-                <h3 className="headline text-text-default">بستهٔ دانش تو آماده است</h3>
+              <section className="flex flex-col gap-stack-sm" aria-label="متن مبنا">
+                <h3 className="headline text-text-default">متن مبنایت آماده است</h3>
                 <div className="flex flex-wrap items-center gap-inline-sm">
                   <Badge icon={false}>{formatNumber(pack.counts.confirmed)} مورد</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(wordCount(pack.markdown))} واژه</Badge>
@@ -240,12 +240,12 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
                   <li>اول در یک گفتگوی تازه، در هر ابزاری که می‌خواهی، بچسبانش.</li>
                   <li>بعد سؤالت را بپرس؛ پاسخ را با قبل مقایسه کن.</li>
                 </ol>
-                <div><Button variant="secondary" iconStart={copied ? 'Check' : 'Copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی بسته'}</Button></div>
+                <div><Button variant="secondary" iconStart={copied ? 'Check' : 'Copy'} onClick={copy}>{copied ? 'کپی شد' : 'کپی متن'}</Button></div>
               </section>
             )}
             {ai.managedEnabled && <section className="flex flex-col gap-stack-sm" aria-label="خروجی نمونه">
               <h3 className="headline text-text-default">یک خروجی نمونه از همین مبنا</h3>
-              {!ai.available && <AiErrorNotice error={{ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست؛ بستهٔ بالا همچنان آماده است.', retryable: false }} />}
+              {!ai.available && <AiErrorNotice error={{ kind: 'disabled', message: 'هوش مصنوعی فعلاً در دسترس نیست؛ متن بالا همچنان آماده است.', retryable: false }} />}
               {sampleError && <AiErrorNotice error={sampleError} onRetry={makeSample} retrying={sampling} />}
               {sample ? (
                 <div className="flex flex-col gap-stack-sm">

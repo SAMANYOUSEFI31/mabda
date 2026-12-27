@@ -23,7 +23,7 @@ export const FEATURES: FeatureInfo[] = [
   { key: 'dialog.ai-request', label: 'درخواست برای ابزار دیگر', level: 1 },
   { key: 'dialog.search', label: 'جستجوی سراسری', level: 1 },
   { key: 'dialog.quickstart', label: 'شروع سریع', level: 1 },
-  { key: 'dialog.packs', label: 'بسته‌های دانش', level: 2 },
+  { key: 'dialog.packs', label: 'درخواست‌های ذخیره‌شده', level: 2 },
   { key: 'dialog.import', label: 'وارد کردن متن', level: 2 },
   { key: 'dialog.metrics', label: 'شاخص‌ها', level: 2 },
   { key: 'dialog.memory', label: 'وارد کردن حافظه', level: 3 },
@@ -35,7 +35,7 @@ export const FEATURES: FeatureInfo[] = [
   { key: 'action.mention-link', label: 'رابطه از ارجاع @ ساخته شد', level: 3 },
   // §۵۳ ۱۲: the steps the test could not see before
   { key: 'action.palette-pick', label: 'نتیجهٔ جستجوی سراسری باز شد', level: 2 },
-  { key: 'action.pack-copy', label: 'بستهٔ دانش کپی شد', level: 2 },
+  { key: 'action.pack-copy', label: 'درخواست ذخیره‌شده کپی شد', level: 2 },
   { key: 'action.doc-download', label: 'سند دانلود شد', level: 2 },
   { key: 'action.add-switch', label: 'نوع افزودن عوض شد', level: 3 },
   { key: 'action.space-new', label: 'فضای تازه ساخته شد', level: 2 },
