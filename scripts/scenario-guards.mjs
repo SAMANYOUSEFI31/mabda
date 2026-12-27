@@ -852,6 +852,10 @@ try {
       // a view a link chose ends with the visit: «فکر» from the bar is the thoughts (§۹۸)
       await nav(page, 'خانه'); await nav(page, 'فکر');
       await page.locator('main [aria-label="فکرهای باز"]').waitFor();
+      // every way that used to open the notes filter lands on the notes view: Home's count and the search's command (§۱۲۵; no address ever named the filter)
+      await nav(page, 'خانه'); await page.locator('main').getByRole('button', { name: /[۰-۹]+ یادداشت/ }).first().click(); await notes.waitFor();
+      await nav(page, 'خانه'); await page.keyboard.press('Control+KeyK'); await page.getByRole('dialog').locator('input').first().fill('رفتن به یادداشت');
+      await page.getByRole('option', { name: 'رفتن به یادداشت‌ها' }).first().click(); await notes.waitFor(); await nav(page, 'خانه');
       // the section menu's «افزودن ← یادداشت» (§۱۱۰): the note box, for that section, without leaving «مبنا»
       await nav(page, 'مبنا');
       await page.getByRole('button', { name: `کارهای بخش ${at.label}` }).first().click();
@@ -1070,6 +1074,7 @@ try {
       await row.waitFor(); await dialog.waitFor({ state: 'hidden' });
       assert.equal(await noteLink(), notesBefore, 'a new thought was counted as a note');
       const menu = async (name) => { await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name, exact: true }).click(); };
+      assert.ok(!(await row.getByTestId('facts').allInnerTexts()).join(' ').includes('فکر'), 'a kindless row says «فکر» in the list of thoughts');
       await menu('بازنگری');
       await page.getByRole('dialog').getByTestId('thought-kind').getByText('ایده', { exact: true }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click();
@@ -1078,7 +1083,10 @@ try {
       await menu('کنار گذاشتن');
       await row.waitFor({ state: 'detached' });
       assert.equal(await noteLink(), notesBefore, 'setting it aside made it a note');
-      await page.getByRole('button', { name: /^فکرهای بسته/ }).click(); // under the list, where it says how many (§۱۲۵)
+      // beside the open ones' name, in sight without scrolling (§۱۲۵); a thought with no kind says no kind here, and the way back is in the same spot
+      const toClosed = page.getByTestId('thinking-to-closed'); await page.evaluate(() => scrollTo(0, 0)); const at = await toClosed.boundingBox();
+      assert.ok(at.y + at.height <= page.viewportSize().height, 'nobody finds the closed thoughts'); await toClosed.click();
+      assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0); await page.getByTestId('thinking-to-open').waitFor();
       const closed = page.getByTestId('thinking-closed').locator('li').filter({ hasText: text });
       await closed.waitFor();
       await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
@@ -2116,13 +2124,23 @@ try {
         const wrap = page.locator('.mb-table-wrap'); await wrap.waitFor();
         const names = () => wrap.evaluate((w) => [...w.querySelectorAll('thead th')].map((h) => h.innerText.trim()));
         assert.equal((await names()).length, 6, 'every column is there at every width');
-        const sizes = await wrap.evaluate((w) => { const c = (s) => w.querySelector(s).offsetWidth; return { name: c('td.is-name'), one: w.querySelectorAll('thead th')[2].offsetWidth, more: w.scrollWidth - w.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
+        const sizes = await wrap.evaluate((w) => { const c = (s) => w.querySelector(s).offsetWidth; return { name: c('td.is-name'), one: w.querySelectorAll('thead th')[3].offsetWidth, more: w.scrollWidth - w.clientWidth, page: document.documentElement.scrollWidth - innerWidth }; });
         assert.ok(sizes.page <= 0, 'the page scrolls sideways');
         if (width >= 1280) { assert.ok(sizes.more <= 1, 'a wide page scrolls its table'); assert.ok(sizes.name > sizes.one); }
         else {
           assert.ok(sizes.more > 40, 'nothing to scroll to'); assert.ok(sizes.name >= 100, `the name has ${sizes.name}px`);
+          // at rest the state is whole beside the name, and box and chevron are on one line
+          const rest = await wrap.evaluate((w) => { const f = w.getBoundingClientRect(); const mid = (e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
+            const cut = [...w.querySelectorAll('td.is-state')].filter((t) => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().left < f.left; }).length;
+            const off = [...w.querySelectorAll('tbody tr')].filter((r) => r.querySelector('.mb-check__box')).map((r) => Math.abs(mid(r.querySelector('.mb-check__box')) - mid(r.querySelector('.mb-li__chev')))); return { cut, off: Math.max(...off) }; });
+          assert.equal(rest.cut, 0, 'a state is cut'); assert.ok(rest.off <= 1.5, `${rest.off}px between box and chevron`);
+          // down a long table its column names stay in sight
+          await page.evaluate(() => scrollTo(0, 900)); await page.waitForTimeout(400);
+          const head = await wrap.evaluate((w) => { const h = w.querySelector('thead th.is-name').getBoundingClientRect(); return { top: h.top, frame: w.getBoundingClientRect().top }; });
+          assert.ok(head.frame < -100 && head.top >= -1 && head.top < 120, `the column names are at ${head.top}`); await page.evaluate(() => scrollTo(0, 0));
+          await wrap.focus(); await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(400); assert.ok(await wrap.evaluate((w) => w.scrollLeft < 0), 'the arrow keys do not move it');
           await wrap.evaluate((w) => { w.scrollLeft = -w.scrollWidth; }); await settled(page);
-          const held = await wrap.evaluate((w) => { const f = w.getBoundingClientRect(); const n = w.querySelector('td.is-name').getBoundingClientRect(); const last = [...w.querySelectorAll('tbody tr:first-child td')].at(-1).getBoundingClientRect(); return { name: n.right <= f.right + 1 && n.left >= f.left, last: last.left >= f.left - 1 }; });
+          const held = await wrap.evaluate((w) => { const f = w.getBoundingClientRect(); const n = w.querySelector('td.is-name').getBoundingClientRect(); const last = [...w.querySelectorAll('tbody tr:first-child td')].at(-1).getBoundingClientRect(); return { name: n.right <= f.right + 1 && n.left >= f.left, last: last.left >= f.left - 1 && last.right <= n.left + 1 }; });
           assert.deepEqual(held, { name: true, last: true });
         }
         await wrap.getByRole('button', { name: 'عنوان' }).click();
