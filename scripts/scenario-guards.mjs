@@ -922,6 +922,45 @@ try {
     }
   });
 
+  await guard('§۱۲۰ · one history: edits in a row are one row, an open thought takes a text back from it, and the item it became keeps it as a closed earlier life', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); await nav(page, 'فکر');
+        const id = Date.now(); const say = (n) => `فکر ${n} نگهبان ${id}`;
+        // made and edited through the page's own server, then read in the page as she would find it
+        await page.evaluate(async ({ first, second, third }) => {
+          const ask = async (method, path, body) => (await fetch(`/api${path}`, { method, headers: { 'content-type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) })).json();
+          const ws = (await ask('GET', '/workspaces')).workspaces.find((w) => w.isDemo); const node = (await ask('GET', `/workspaces/${ws.id}/state`)).nodes.find((n) => !n.parentId).id;
+          const t = (await ask('POST', `/workspaces/${ws.id}/notes`, { nodeId: node, content: `[ایده] ${first}` })).thoughts.find((x) => x.text === first);
+          for (const text of [second, third]) await ask('POST', `/workspaces/${ws.id}/thoughts/${t.id}/revise`, { text });
+        }, { first: say('اول'), second: say('دوم'), third: say('سوم') });
+        await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر');
+        const row = (text) => page.locator('main [data-knowledge]').filter({ hasText: text }).first();
+        await row(say('سوم')).waitFor();
+        await row(say('سوم')).getByRole('button', { name: /کارهای|بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: /تاریخچه/ }).click();
+        const path = page.getByTestId('thought-path'); await path.waitFor();
+        assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «نوشته شد»');
+        await path.getByRole('button', { name: /^نوشته شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
+        await path.getByRole('button', { name: /^نوشته شد/ }).click();
+        assert.equal(await path.getByTestId('diff-summary').count(), 0, 'one line per event: no text until a row is opened');
+        await path.getByRole('button', { name: /^متنش ۲ بار عوض شد/ }).click();
+        await path.getByRole('button', { name: /^متنش عوض شد/ }).last().click();
+        await path.getByRole('button', { name: 'برگرداندن متن قبلی' }).last().click();
+        await path.waitFor({ state: 'detached' }); await row(say('اول')).waitFor();
+        await row(say('اول')).getByRole('button', { name: 'به مبنا' }).click(); await page.getByRole('menuitem', { name: /^تصمیم در/ }).click(); await row(say('اول')).waitFor({ state: 'detached' });
+        await nav(page, 'مبنا'); await page.locator('main h1').filter({ hasText: 'مبنا' }).waitFor();
+        const item = page.locator('main').getByText(say('اول')).first(); const all = page.getByRole('button', { name: /^همهٔ [۰-۹]+ مورد/ }).first();
+        await item.or(all).first().waitFor(); if (!(await item.count())) await all.click(); await item.click();
+        const dlg = page.getByRole('dialog').last(); await dlg.getByRole('tab', { name: 'تاریخچه' }).click();
+        const life = dlg.getByRole('button', { name: new RegExp(`^پیش از این، فکر «${say('اول')}»`) });
+        assert.equal(await life.getAttribute('aria-expanded'), 'false', 'an earlier life is closed until asked for');
+        await life.click(); await dlg.getByTestId('thought-path').waitFor();
+        assert.equal(await dlg.getByRole('button', { name: 'برگرداندن متن قبلی' }).count(), 0, 'the past of an item is read there, not changed');
+      } finally { await ctx.close(); }
+    }
+  });
+
   await guard('§۱۱۰ · minutes written in the thought box become a note without retyping; its «؟» is no thought; a thought of words alone (its «؟» made it a question) can become a note and come back', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
@@ -1041,7 +1080,7 @@ try {
       await closed.waitFor();
       await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
       await closed.getByRole('button', { name: 'تاریخچه' }).click();
-      await page.getByRole('dialog').getByText('متنی که از آن آمد').waitFor();
+      await page.getByRole('dialog').getByTestId('thought-path').waitFor(); await page.getByRole('dialog').getByText(text).first().waitFor(); // her words, whole
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).last().click();
       await closed.getByRole('button', { name: 'باز کردن دوباره' }).click();
       await closed.waitFor({ state: 'detached' });

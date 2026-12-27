@@ -490,7 +490,7 @@ export const thoughtsMethods = {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: { ...(ev.after_value ? { objectId: ev.after_value } : {}), ...(ev.before_value ? { note: ev.before_value } : {}) } });
       } else if (ev.event_kind === 'truth_history') {
         try { entries.push({ kind: 'truth_history', at: ev.at, actor: ev.actor, details: { change: JSON.parse(ev.after_value ?? '{}') } }); } catch { /* unreadable: skipped, the row stays */ }
-      } else if (ev.event_kind === 'set_aside' || ev.event_kind === 'kept_as_note' || ev.event_kind === 'reopened' || ev.event_kind === 'rests_on') {
+      } else if (ev.event_kind === 'set_aside' || ev.event_kind === 'kept_as_note' || ev.event_kind === 'became_thought' || ev.event_kind === 'reopened' || ev.event_kind === 'rests_on') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'resolved') {
         entries.push({
@@ -513,8 +513,15 @@ export const thoughtsMethods = {
       else if (n) made[id] = { section: n.label };
     }
 
+    // the whole note became this one thought: what it said before is this thought's past
+    const row = thought.sourceNoteId ? this.getNote(s, thought.sourceNoteId) : undefined;
+    const inRow = row ? this.listThoughts(s, { includeResolved: true }).filter((t) => t.sourceNoteId === row.id) : [];
+    const noteTexts = row && inRow.length === 1 && keepsThoughtsOnly(row, inRow) ? this.listTextVersions(s, 'note', row.id) : [];
+
     return {
       made,
+      noteTexts,
+      parents: parents.map((p) => ({ id: p.id, text: p.text })),
       thought,
       entries,
       derivedThoughts,

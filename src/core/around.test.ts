@@ -25,6 +25,7 @@ test('relations: both directions, what replaced what, and how many rest on it on
   assert.ok(roles.includes('از این مشتق شده:x'));
   assert.equal(group(a, 'relations').items.find((i) => i.object?.id === 'c')?.far, 1, 'd rests on c which rests on a');
   assert.ok(a.total >= 4);
+  assert.deepEqual(group(a, 'source').items.map((i) => i.target), [{ type: 'object', objectId: 'old' }], 'it took another\'s place: never «خودت مستقیم نوشته‌ای»');
 });
 
 test('thoughts that name it, outputs that used it (with the version) and the source are in the same place', () => {

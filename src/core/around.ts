@@ -86,6 +86,8 @@ export function aroundOf(input: AroundInput): Around {
   const sourceItems: AroundItem[] = prov.links.filter((l) => l.kind === 'thought' || l.kind === 'source').map((l, i) => ({
     key: `src:${i}`, text: l.text, ...(l.target?.type === 'note' ? { target: { type: 'note' as const, noteId: l.target.noteId, nodeId: l.target.nodeId } } : {}),
   }));
+  // an item that took another's place was not «written straight»: that is where it came from
+  if (!sourceItems.length) for (const l of prov.links) if (l.kind === 'replaced') sourceItems.push({ key: `src:${sourceItems.length}`, text: l.text, ...(l.target?.type === 'object' ? { target: l.target } : {}) });
   const outputItems: AroundItem[] = prov.links.filter((l) => l.kind === 'output').map((l, i) => ({
     key: `out:${i}`, text: l.text, ...(l.target?.type === 'output' ? { target: { type: 'output' as const, deliverableId: l.target.deliverableId } } : {}),
   }));

@@ -6,12 +6,13 @@
 import type { NuqtaState } from '../../ui';
 import React, { useMemo, useState } from 'react';
 import type { ContextChange } from '../../types';
-import { ACTOR_FA } from '../../core/changeLog';
+import { ACTOR_FA, CHANGE_KIND_FA } from '../../core/changeLog';
 import { draftsLabel, milestoneLabel, newestFirst, versionHistory, versionTexts } from '../../core/versionHistory';
 import type { VersionHistory } from '../../core/versionHistory';
-import { Badge, Nuqta, Select, formatJalaliDate, formatNumber } from '../../ui';
+import { Badge, Nuqta, Select, formatJalaliDate, formatNumber, whenSaid } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { ChangeEntry } from './ChangeEntry';
+import { ChangeDetail, hasDetail, stateAfter } from './ChangeEntry';
+import { Timeline, TimelineRow } from '../shared/Timeline';
 import { ClosedSection } from '../shared/ClosedSection';
 
 interface Lookups { titleOf?: (id: string) => string; nodeLabel?: (id: string) => string }
@@ -27,6 +28,20 @@ export const ApprovalBadge: React.FC<{ history: VersionHistory; state?: NuqtaSta
   </span>
 );
 
+/** one change as one line: what happened, and by whom only when it was not her (bringing in a text is her own act); why and what changed are inside. `quiet`: a first version has no «before» to show */
+const ChangeRow: React.FC<{ change: ContextChange; when: string; title?: string; state?: NuqtaState; quiet?: boolean } & Lookups> = ({ change: c, when, title = CHANGE_KIND_FA[c.kind], state = stateAfter(c), quiet, ...l }) => {
+  const differs = !quiet && hasDetail(c);
+  const by = c.actor === 'user' || c.actor === 'import' ? '' : ` (${ACTOR_FA[c.actor]}${c.actorLabel ? `، ${c.actorLabel}` : ''})`;
+  return (
+    <TimelineRow when={when} state={state} title={`${title}${by}`}>
+      {(c.reason || differs) && <>
+        {c.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{c.reason}</p>}
+        {differs && <ChangeDetail change={c} {...l} />}
+      </>}
+    </TimelineRow>
+  );
+};
+
 /** The path from the first draft to the approval, newest first: drafts are one closed row («N پیش‌نویس»), an approval is a milestone. */
 export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups> = ({ changes, ...l }) => {
   const history = useMemo(() => versionHistory(changes), [changes]);
@@ -37,8 +52,7 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
   if (!entries.length) return <p className="body text-text-subtle">هنوز تغییری ثبت نشده است.</p>;
   const a = texts.find((t) => t.version === (from ?? texts[texts.length - 2]?.version));
   const b = texts.find((t) => t.version === (to ?? texts[texts.length - 1]?.version));
-  // the newest draft group is open: the last change is seen without a hunt
-  const newestDrafts = entries.find((e) => e.type === 'drafts')?.id;
+  const when = whenSaid(entries.map((e) => e.at));
   const opts = texts.map((t) => ({ value: String(t.version), label: `نسخهٔ ${formatNumber(t.version)}، ${formatJalaliDate(t.at)}` }));
   return (
     <div className="flex flex-col gap-stack-sm">
@@ -56,36 +70,20 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
           </div>
         </ClosedSection>
       )}
-      <ol className="flex flex-col gap-stack-sm" aria-label="مسیر نسخه‌ها (جدیدترین اول)">
+      <Timeline label="تاریخچه (جدیدترین اول)">
         {entries.map((e) => {
-          if (e.type === 'event') return <ChangeEntry key={e.id} change={e.change} {...l} />;
-          if (e.type === 'milestone') {
-            return (
-              <li key={e.id} className="flex flex-col gap-stack-xs border-s border-border-bold ps-inset-md py-inset-xs">
-                <div className="flex flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-start gap-inline-xs label text-text-default"><span className="mb-lead"><Nuqta state="truth" size="sm" /></span>{milestoneLabel(e, formatNumber)}</span>
-                  <span className="body-sm text-text-subtle">{ACTOR_FA[e.actor]}{e.actorLabel ? ` (${e.actorLabel})` : ''}، {formatJalaliDate(e.at)}</span>
-                </div>
-                {e.reason && <p className="body-sm text-text-default"><span className="label-sm text-text-subtle">دلیل: </span>{e.reason}</p>}
-                {e.how === 'edited' && <ul className="flex flex-col gap-stack-xs">{e.changes.map((c) => <ChangeEntry key={c.id} bare change={{ ...c, reason: undefined }} {...l} />)}</ul>}
-              </li>
-            );
-          }
+          if (e.type === 'event') return <ChangeRow key={e.id} change={e.change} when={when(e.at)} {...l} />;
+          if (e.type === 'milestone') return <ChangeRow key={e.id} change={e.changes[0]} when={when(e.at)} state="truth" title={milestoneLabel(e, formatNumber)} quiet={e.how !== 'edited'} {...l} />;
+          if (e.count === 1) return <ChangeRow key={e.id} change={e.changes[0]} when={when(e.at)} state="proposed" title={draftsLabel(e, formatNumber)} quiet={e.changes[0].kind !== 'edited'} {...l} />;
+          const each = whenSaid(e.changes.map((c) => c.at));
           return (
-            <li key={e.id} className="border-s border-border-default ps-inset-md py-inset-xs">
-              <details open={e.id === newestDrafts || undefined}>
-                <summary className="flex min-h-touch cursor-pointer flex-wrap items-center justify-between gap-inline-sm">
-                  <span className="inline-flex items-start gap-inline-xs body text-text-default"><span className="mb-lead"><Nuqta state="proposed" size="sm" /></span>{draftsLabel(e, formatNumber)}</span>
-                  <span className="body-sm text-text-subtle">نسخهٔ {formatNumber(e.fromVersion)} تا {formatNumber(e.toVersion)}، {formatJalaliDate(e.at)}</span>
-                </summary>
-                <ul className="mt-stack-sm flex flex-col gap-stack-xs" aria-label="پیش‌نویس‌ها (جدیدترین اول)">
-                  {[...e.changes].reverse().map((c) => <ChangeEntry key={c.id} change={c} {...l} />)}
-                </ul>
-              </details>
-            </li>
+            <TimelineRow key={e.id} when={when(e.at)} state="proposed" title={draftsLabel(e, formatNumber)}>
+              <p className="body-sm text-text-subtle">نسخهٔ {formatNumber(e.fromVersion)} تا {formatNumber(e.toVersion)}</p>
+              <Timeline label="پیش‌نویس‌ها (جدیدترین اول)">{[...e.changes].reverse().map((c) => <ChangeRow key={c.id} change={c} when={each(c.at)} quiet={c.kind !== 'edited'} {...l} />)}</Timeline>
+            </TimelineRow>
           );
         })}
-      </ol>
+      </Timeline>
     </div>
   );
 };
@@ -96,13 +94,14 @@ export const VersionHistoryView: React.FC<{ changes: ContextChange[] } & Lookups
  * for her it is one decision that changed. So the history of a replacing item goes on into the item it replaced, and the one
  * before that: each earlier item is a closed row («پیش از جایگزینی: «…»») that opens to its own versions, loaded when opened.
  */
-export const EarlierLives: React.FC<{ chain: Array<{ id: string; title: string; replacedAt?: string }>; load: (id: string) => Promise<ContextChange[]> } & Lookups> = ({ chain, load, ...l }) => {
+export const EarlierLives: React.FC<{ chain: Array<{ id: string; title: string; replacedAt?: string }>; load: (id: string) => Promise<ContextChange[]>; /** what an earlier item itself came from */ originOf?: (id: string) => React.ReactNode } & Lookups> = ({ chain, load, originOf, ...l }) => {
   if (!chain.length) return null;
   return (
     <section className="flex flex-col gap-stack-xs border-t border-border-subtle pt-stack-sm" aria-label="پیش از جایگزینی" data-testid="earlier-lives">
       {chain.map((c) => (
         <ClosedSection key={c.id} title={`پیش از جایگزینی: «${c.title}»${c.replacedAt ? `، تا ${formatJalaliDate(c.replacedAt)}` : ''}`}>
           <EarlierLife id={c.id} load={load} {...l} />
+          {originOf?.(c.id)}
         </ClosedSection>
       ))}
     </section>

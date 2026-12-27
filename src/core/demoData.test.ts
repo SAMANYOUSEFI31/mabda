@@ -286,7 +286,7 @@ test('showcase saved requests: an audit and a decision, each assembled from conf
   }
 });
 
-test('showcase version path: one object with three rewrites and one approval reads as «۴ پیش‌نویس» → «تأیید شد در نسخهٔ ۴»; the version counter is unchanged', () => {
+test('showcase version path: one object with three rewrites and one approval reads as «۴ پیش‌نویس» → «نسخهٔ ۴ تأیید شد»; the version counter is unchanged', () => {
   const tone = d.objects.find((x) => x.id === 'dm_tone')!;
   assert.equal(tone.version, 4);
   assert.equal(tone.status, 'Confirmed');

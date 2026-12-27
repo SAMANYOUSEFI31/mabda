@@ -234,7 +234,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
         </Dialog>
       )}
 
-      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={workspaceId || objects[0]?.workspaceId || ''} sectionName={label} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={onOpenObject} />}
+      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={workspaceId || objects[0]?.workspaceId || ''} sectionName={label} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={onOpenObject} onRestore={onRevise && ((text) => onRevise(historyItem, text, historyItem.kind))} />}
     </ul>
   );
 };

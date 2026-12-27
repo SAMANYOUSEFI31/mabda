@@ -284,7 +284,8 @@ test('permanent delete reaches the THOUGHT tables: the thoughts she picks (text,
   const r = purgeObject(repo, s, o.id, { notes: [note.id], thoughts: [said.id] });
   assert.equal(r.scrubbed.thoughts, 1);
   const after = dump(db);
-  for (const needle of ['6037-9971-2345-6789', '6037', 'نسخهٔ ویرایش‌شده']) assert.ok(!after.includes(needle), `no trace of «${needle}» in ANY table, thought tables included`);
+  for (const needle of ['6037-9971-2345-6789', 'نسخهٔ ویرایش‌شده']) assert.ok(!after.includes(needle), `no trace of «${needle}» in ANY table, thought tables included`);
+  assert.doesNotMatch(after, CARD_PART);
   assert.equal(repo.getThought(s, said.id), undefined);
   for (const tbl of ['thought_revisions', 'thought_events', 'thought_about']) assert.equal((db.prepare(`SELECT COUNT(*) AS n FROM ${tbl} WHERE thought_id = ?`).get(said.id) as { n: number }).n, 0, tbl);
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM thought_derivations WHERE parent_id = ? OR child_id = ?').get(said.id, said.id) as { n: number }).n, 0, 'derivation links of the erased thought are gone');

@@ -16,7 +16,7 @@ const path = () => [
   ch({ kind: 'edited', fromVersion: 3, toVersion: 4, at: '2026-03-10T10:00:00Z', reason: 'قیمت عوض شد', before: { content: 'c' }, after: { content: 'd' } }),
 ];
 
-test('drafts before an approval are grouped and closed by it: «۳ پیش‌نویس» → «تأیید شد در نسخهٔ ۳»', () => {
+test('drafts before an approval are grouped and closed by it: «۳ پیش‌نویس» → «نسخهٔ ۳ تأیید شد»', () => {
   const h = versionHistory(path());
   assert.deepEqual(h.entries.map((e) => e.type), ['drafts', 'milestone', 'milestone']);
   const [d, m1, m2] = h.entries as any[];
@@ -24,9 +24,9 @@ test('drafts before an approval are grouped and closed by it: «۳ پیش‌نو
   assert.equal(draftsLabel(d, FA), '۳ پیش‌نویس');
   assert.deepEqual([d.fromVersion, d.toVersion], [1, 3]);
   assert.equal(m1.how, 'accepted');
-  assert.equal(milestoneLabel(m1, FA), 'تأیید شد در نسخهٔ ۳');
+  assert.equal(milestoneLabel(m1, FA), 'نسخهٔ ۳ تأیید شد');
   assert.equal(m2.how, 'edited');
-  assert.equal(milestoneLabel(m2, FA), 'ویرایش تأییدشده → نسخهٔ ۴');
+  assert.equal(milestoneLabel(m2, FA), 'نسخهٔ ۴ تأیید شد');
   assert.equal(m2.reason, 'قیمت عوض شد', 'the reason of a confirmed edit is kept on its row');
   assert.deepEqual(h.lastApproval, { version: 4, at: '2026-03-10T10:00:00Z', how: 'edited' });
   assert.equal(h.draftsSinceApproval, 0);
@@ -42,7 +42,7 @@ test('the version counter is untouched: every content edit still has its own ver
 test('an object entered as Confirmed has one milestone and no drafts', () => {
   const h = versionHistory([ch({ kind: 'created', fromVersion: 0, toVersion: 1, at: '2026-03-01T00:00:00Z', after: { status: 'Confirmed' } })]);
   assert.deepEqual(h.entries.map((e) => e.type), ['milestone']);
-  assert.equal(milestoneLabel(h.entries[0] as any, FA), 'ثبت و تأیید شد در نسخهٔ ۱');
+  assert.equal(milestoneLabel(h.entries[0] as any, FA), 'نسخهٔ ۱ ثبت شد');
 });
 
 test('a never-approved object: only drafts, and the badge «آخرین تأیید» is absent', () => {

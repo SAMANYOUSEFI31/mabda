@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  whenSaid,
   toFaDigits, toLatinDigits, parseNumberInput, formatNumber, formatPercent,
   formatJalaliDate, formatJalaliShort, formatJalaliDateTime,
 } from './format.ts';
@@ -49,4 +50,13 @@ test('Jalali dates at the Tehran midnight and at a month change (the machine\'s 
   assert.equal(formatJalaliShort('2026-09-22T20:30:00Z'), '۱۴۰۵/۰۷/۰۱');
   // a plain date (no time) is that Tehran day, not the previous one in a western time zone
   assert.match(formatJalaliDate('2026-03-21'), /^۱ فروردین ۱۴۰۵$/);
+});
+
+test('whenSaid: the hour is said only for the rows that share a day; a day known without its hour stays a day', () => {
+  const all = ['2026-12-27T08:00:00Z', '2026-12-27T09:30:00Z', '2026-12-20T08:00:00Z', '2026-12-20'];
+  const when = whenSaid(all);
+  assert.equal(when(all[0]), formatJalaliDateTime(all[0]));
+  assert.notEqual(when(all[0]), when(all[1]));
+  assert.equal(when(all[3]), formatJalaliDate(all[3]));
+  assert.equal(whenSaid(all.slice(1, 3))(all[1]), formatJalaliDate(all[1]));
 });

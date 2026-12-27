@@ -2,7 +2,7 @@
 /**
  * The document view and the version path on the showcase workspace (REAL server + temp SQLite):
  * first-level sections are tabs; the outline shows where you are while you scroll and links every section by a stable address;
- * «با ارجاع‌ها» adds flat reference lines; an object's history reads «۴ پیش‌نویس» → «تأیید شد در نسخهٔ ۴».
+ * «با ارجاع‌ها» adds flat reference lines; an object's history reads «۴ پیش‌نویس» → «نسخهٔ ۴ تأیید شد».
  * Screenshots → docs/screens/doc-*.png (1280) and doc-m-*.png (390)
  *   CHROMIUM_PATH=/opt/pw-browsers/chromium node scripts/scenario-doc.mjs
  */
@@ -113,13 +113,14 @@ try {
     await radio('ساختار');
     await page.getByRole('button', { name: /لحن پاسخ به مشتری/ }).first().click();
     const dlg = page.getByRole('dialog');
-    await dlg.getByRole('tab', { name: /^نسخه‌ها/ }).click();
+    await dlg.getByRole('tab', { name: /^تاریخچه/ }).click();
     await dlg.getByText('۴ پیش‌نویس').waitFor();
-    await dlg.getByText('تأیید شد در نسخهٔ ۴').waitFor();
+    await dlg.getByText('نسخهٔ ۴ تأیید شد').waitFor();
     await dlg.getByText(/آخرین تأیید: نسخهٔ ۴/).first().waitFor();
     await shot('4-history');
-    // the newest group of drafts is OPEN by default: the last change is seen without a hunt
-    assert.ok((await dlg.locator('details li').count()) >= 4, 'the drafts open to their edits');
+    // one line per event (§۱۲۰): the group opens to its edits, each of them one line too
+    await dlg.getByRole('button', { name: /۴ پیش‌نویس/ }).click();
+    assert.equal(await dlg.getByRole('list', { name: /^پیش‌نویس‌ها/ }).getByRole('listitem').count(), 4, 'the drafts open to their edits');
     // a reason field exists for confirmed knowledge only
     await dlg.getByRole('tab', { name: 'ویرایش' }).click();
     // the form's own disclosure is «جزئیات بیشتر»; «بیشتر» is the footer's ⋯ menu of rare actions (decisions §۵۳ ۱)

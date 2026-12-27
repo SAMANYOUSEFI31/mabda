@@ -95,6 +95,15 @@ export function formatJalaliDateTime(input: DateInput): string {
   return d ? `${DATE_FORMAT.format(d)}، ${TIME_FORMAT.format(d)}` : '';
 }
 
+/**
+ * When, for the rows of one list: the day, and the hour too where another row has the same day (without it they look like one moment).
+ * A day known without its hour says only the day.
+ */
+export function whenSaid(all: string[]): (at: string) => string {
+  const days = all.map((x) => formatJalaliDate(x));
+  return (at) => { const day = formatJalaliDate(at); return at.length > 10 && days.filter((d) => d === day).length > 1 ? formatJalaliDateTime(at) : day; };
+}
+
 /** ISO -> «۱۴:۳۰». */
 export function formatTime(input: DateInput): string {
   const d = toDate(input);

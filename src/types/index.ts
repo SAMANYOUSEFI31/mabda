@@ -99,6 +99,8 @@ export interface ThoughtHistoryEntry {
     | 'working' | 'not_working' | 'review_date' | 'confirmed' | 'refuted'
     /** «کنار گذاشتن» and its undo (or a refused proposal that gave the thought back) */
     | 'set_aside' | 'reopened'
+    /** a line of a note, or a whole note, became this thought (its day; none is stored for thoughts from before) */
+    | 'became_thought'
     /** its words became a note (decisions §۱۱۰) */
     | 'kept_as_note'
     /** what an open decision rests on was changed (§۱۱۴) */
@@ -132,6 +134,10 @@ export interface ThoughtHistoryReport {
   entries: ThoughtHistoryEntry[];
   derivedThoughts: Thought[];
   proposedObject?: ContextObject;
+  /** the thoughts it was made from */
+  parents: Array<Pick<Thought, 'id' | 'text'>>;
+  /** what the note said before, when the whole note became this thought; a line of a note leaves that note its own history */
+  noteTexts: TextVersion[];
   /** what each closing or review of it made, by the id its entry names: an item as it stands today, or a section */
   made: Record<string, { object: Pick<ContextObject, 'id' | 'title' | 'status'> } | { section: string }>;
 }
