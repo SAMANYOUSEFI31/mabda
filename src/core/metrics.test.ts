@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { asksVerdict, CADENCE_DAYS, linkDefault, metricLabel, monitorOf, monitorsDue, unlinkedMetrics, decisionMoments, expectationRows, expectationsDue, isIsoDate, latestOf, metricsPackSection, metricsWithoutRecentNumber, parseMeasurementCsv, parseNumber, proposedMeasurements, readExpectation, seriesOf, suggestVerdict, verdictOf, verdictTally } from './metrics.ts';
-import { allMetricTexts, afterSentence, expectationSentence, MX } from './metricsText.ts';
+import { chartCaption, allMetricTexts, afterSentence, expectationSentence, MX } from './metricsText.ts';
 import { buildContextPack } from './contextPack.ts';
 import type { ContextChange, ContextObject, Measurement, Metric, MetricExpectation } from '../types/index.ts';
 
@@ -246,4 +246,12 @@ test('«رسید یا نه» is asked wherever there is an expectation to judge,
   assert.equal(asksVerdict(d({ expectation: '  ' })), false);
   assert.equal(asksVerdict(d({ reviewOn: '2026-07-01' })), false, 'nothing was expected, so there is nothing to have reached');
   assert.equal(asksVerdict(d()), false);
+});
+
+test('the words under a chart are whole sentences: no comma after a full stop, whatever is known', () => {
+  for (const [t, d] of [[undefined, undefined], ['۲۰۰ هزار تومان', undefined], [undefined, '۳'], ['۲۰۰ هزار تومان', '۳']] as const) {
+    const said = chartCaption(t, d);
+    assert.ok(said.endsWith('.') && !/\.\s*،/.test(said), said);
+    assert.ok((!t || said.includes(t)) && (!d || said.includes(`${d} تصمیم`)), said);
+  }
 });
