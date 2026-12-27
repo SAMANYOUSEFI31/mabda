@@ -28,7 +28,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const child = spawn('npx', ['tsx', 'server.ts'], { env: { ...process.env, PORT: String(PORT), MABDA_DB_PATH: join(dir, 'm.sqlite'), NODE_ENV: 'development' }, stdio: 'ignore', detached: true });
 const step = (m) => console.log('•', m);
 const failures = [];
-const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', e.message.split('\n')[0]); } };
+const guard = async (name, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; try { await fn(); console.log('  ✓', name); } catch (e) { failures.push(name); console.log('  ✗', name, '\n   ', process.env.ONLY ? e.message : e.message.split('\n')[0]); } };
 
 let browser;
 const open = async (width, height) => {
@@ -1619,6 +1619,52 @@ try {
         assert.deepEqual(bad, []);
       });
     } finally { await ctx.close(); }
+  }
+
+  step('§۱۱۴ · an item opened from a list goes back to it; one order for what waits on another; every question is in «منتظر تو»');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`return at ${width}: an item closed is the list again, at the same line; the comparison opened from it too`, async () => {
+        await nav(page, 'خانه');
+        await page.getByRole('button', { name: 'همهٔ تغییرها' }).first().click();
+        const list = page.getByTestId('all-changes'); await list.waitFor();
+        const row = list.locator('li button').last(); await row.scrollIntoViewIfNeeded();
+        const top = () => list.evaluate((e) => e.closest('.mb-dialog__body').scrollTop); const was = await top();
+        await row.click(); await list.waitFor({ state: 'detached' });
+        await page.getByRole('dialog').waitFor(); await page.keyboard.press('Escape');
+        await list.waitFor(); await page.waitForTimeout(300);
+        assert.ok(Math.abs(await top() - was) < 3, 'the list came back at another line');
+        assert.ok(await row.evaluate((e) => e === document.activeElement), 'the line she pressed holds the focus');
+        await page.getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
+        await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor();
+        await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
+        await page.waitForTimeout(300); assert.equal(await page.getByRole('dialog').count(), 0);
+      });
+      await guard(`order at ${width}: an open decision told to rest on another stands after it, in one run, and the other is named`, async () => {
+        await nav(page, 'فکر');
+        const add = async (text) => {
+          await page.getByRole('button', { name: 'افزودن' }).first().click();
+          const dialog = page.getByRole('dialog').first(); await dialog.getByLabel('چه چیزی به ذهنت رسید؟').fill(text);
+          await dialog.getByRole('button', { name: 'افزودن فکر' }).click();
+          const row = page.locator('main li[data-knowledge]').filter({ has: page.getByText(text, { exact: true }) }); await row.waitFor(); await dialog.waitFor({ state: 'hidden' });
+          return row;
+        };
+        const revise = async (row) => { await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'بازنگری', exact: true }).click(); await page.getByRole('dialog').getByTestId('thought-kind').getByText('تصمیم باز', { exact: true }).click(); };
+        const save = async () => { await page.getByRole('dialog').getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click(); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+        const a = `اول ${width} کدام محله`; const b = `بعد ${width} کدام مدرسه`;
+        const first = await add(a); await revise(first); await save();
+        const second = await add(b); await revise(second);
+        const rest = page.getByRole('group', { name: 'بر چه تکیه دارد؟' });
+        await rest.getByRole('button').last().click();
+        await rest.getByRole('searchbox').or(rest.getByRole('textbox')).or(rest.getByRole('combobox')).first().fill(a);
+        await rest.getByRole('checkbox').first().check(); await save();
+        await second.getByText(`منتظر تصمیم باز «${a}»`).waitFor();
+        const order = await page.locator('main li').evaluateAll((els, names) => els.map((e) => (e.dataset.testid === 'decision-run' ? 'run' : e.dataset.testid === 'decision-stage' ? 'stage' : names.findIndex((n) => e.dataset.knowledge && e.textContent.includes(n)))).filter((x) => x !== -1), [a, b]);
+        const at = order.indexOf('run'); assert.deepEqual(order.slice(at, at + 5).slice(0, 4), ['run', 'stage', 0, 'stage'], JSON.stringify(order));
+      });
+    } finally { await ctx.close(); }
+    await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
   }
 
   for (const width of [390, 1280]) {

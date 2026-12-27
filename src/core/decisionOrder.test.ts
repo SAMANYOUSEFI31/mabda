@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderByStructure, orderWaitingByStructure, proposalSteps } from './decisionOrder';
+import { orderByStructure, decisionRuns, orderWaitingByStructure } from './decisionOrder';
 import { planDecisions, waitingDecisions } from './decisionGraph';
 import { thinkingSpace } from './thinkingSpace';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
@@ -60,21 +60,41 @@ test('ordering never changes any data', () => {
   assert.equal(JSON.stringify(objects), before);
 });
 
-test('the order of the suggestions says all three: one after another, together, or none at all (§۱۰۹)', () => {
-  const fa = (n: number) => String(n);
+const steps = (r: ReturnType<typeof decisionRuns>) => Object.fromEntries(Object.entries(r.place).map(([id, p]) => [id, `${p.run}:${p.step}`]));
+
+test('the order says all three: one after another, together, or none at all (§۱۰۹)', () => {
   const ids = ['free', 'after', 'first', 'm1', 'm2'];
   const objects = ids.map((id) => obj(id, 'root'));
   const plan = waitingDecisions(planDecisions(objects, [dep('after', 'first'), dep('m1', 'm2'), dep('m2', 'm1')]));
-  const s = proposalSteps(ids, plan, fa);
-  assert.deepEqual(s.order, ['free', 'm1', 'm2', 'first', 'after'], 'what has no order comes first');
-  assert.deepEqual(s.heads, { first: 'این‌ها ترتیب دارند: 1. اول', after: '2. بعد از 1' }, 'a step only where a relation gives one: «free» and the pair carry none');
-  assert.deepEqual(s.together, { m1: 2 });
-  assert.deepEqual(s.waitsFor, { after: ['first'] });
-  // «after» also waits for something that is not a suggestion: that is said on its card, and is no step of this list
-  const elsewhere = proposalSteps(['after', 'free'], plan, fa);
-  assert.deepEqual([elsewhere.order, elsewhere.heads, elsewhere.waitsFor], [['free', 'after'], {}, { after: ['first'] }]);
-  const chain = waitingDecisions(planDecisions(['a', 'b', 'c'].map((id) => obj(id, 'root')), [dep('c', 'b'), dep('b', 'a')]));
-  assert.deepEqual(proposalSteps(['c', 'b', 'a'], chain, fa).heads, { a: 'این‌ها ترتیب دارند: 1. اول', b: '2. بعد از 1', c: '3. بعد از 2' });
-  const flat = proposalSteps(['free'], waitingDecisions(planDecisions([obj('free', 'root')], [])), fa);
-  assert.deepEqual([flat.order, flat.heads, flat.together, flat.waitsFor], [['free'], {}, {}, {}], 'no relation drawn: nothing is said about an order');
+  const r = decisionRuns(ids, plan);
+  assert.deepEqual(r.order, ['free', 'first', 'after', 'm1', 'm2'], 'a run stands whole where its first item stood');
+  assert.deepEqual(steps(r), { first: 'first:1', after: 'first:2' }, 'a step only where a relation gives one: «free» and the pair carry none');
+  assert.deepEqual([r.together, r.waitsFor], [{ m1: 2 }, { after: ['first'] }]);
+  // «after» waits for something that is not listed: that is said on its card, after what can be decided now, and is no step
+  const elsewhere = decisionRuns(['after', 'free'], plan);
+  assert.deepEqual([elsewhere.order, elsewhere.place, elsewhere.waitsFor], [['free', 'after'], {}, { after: ['first'] }]);
+  const flat = decisionRuns(['free'], waitingDecisions(planDecisions([obj('free', 'root')], [])));
+  assert.deepEqual([flat.order, flat.place, flat.together, flat.waitsFor], [['free'], {}, {}, {}], 'no relation drawn: nothing is said about an order');
+});
+
+test('§۱۱۴: several orders side by side never mix: each stands whole and counts its own steps, whatever section its items are in', () => {
+  // listed laced through each other: a house move (three steps, two sections) and a workshop (a pair decided together, then a price)
+  const ids = ['move', 'price', 'rent', 'kiln', 'trip', 'hood', 'place', 'car'];
+  const at: Record<string, string> = { price: 'other', kiln: 'sub', place: 'gift' };
+  const objects = ids.map((id) => obj(id, at[id] ?? 'root'));
+  const plan = waitingDecisions(planDecisions(objects, [dep('rent', 'hood'), dep('rent', 'car'), dep('move', 'rent'), dep('kiln', 'place'), dep('place', 'kiln'), dep('price', 'kiln')]));
+  const r = decisionRuns(ids, plan);
+  assert.deepEqual(r.order, ['hood', 'car', 'rent', 'move', 'kiln', 'place', 'price', 'trip']);
+  assert.deepEqual(steps(r), { hood: 'hood:1', car: 'hood:1', rent: 'hood:2', move: 'hood:3', kiln: 'kiln:1', place: 'kiln:1', price: 'kiln:2' });
+  assert.deepEqual(r.order.filter((id) => r.place[id]?.startsRun), ['hood', 'kiln']);
+  assert.deepEqual(r.order.filter((id) => r.place[id]?.startsStep), ['hood', 'rent', 'move', 'kiln', 'price']);
+  assert.deepEqual([r.place.hood.size, r.place.price.size, r.together], [4, 3, { kiln: 2 }]);
+  // whatever the list order, an item never stands before what it waits for, and every run is one unbroken stretch
+  for (let n = 0; n < 40; n++) {
+    const mixed = [...ids].sort((a, b) => ((a.charCodeAt(0) * (n + 3) + a.length * 7) % 11) - ((b.charCodeAt(0) * (n + 3) + b.length * 7) % 11));
+    const m = decisionRuns(mixed, plan);
+    for (const [id, on] of Object.entries(m.waitsFor)) for (const d of on) assert.ok(m.order.indexOf(d) < m.order.indexOf(id), `${d} before ${id}`);
+    const seen: string[] = [];
+    for (const id of m.order) { const run = m.place[id]?.run ?? id; if (seen.at(-1) !== run) { assert.ok(!seen.includes(run), 'a run is not broken'); seen.push(run); } }
+  }
 });

@@ -5,14 +5,13 @@
 
 import { tehranDayPlus } from '../../core/tehranDate';
 import { formatJalaliDate } from '../../ui';
-import { isExpired } from '../../core/validity';
 import { labelOf } from '../../core/nodeTree';
 import { lastLookAt, nextLookDays, tooEarlyWaitDays } from '../../core/assumptions';
 import type { ExpectationVerdict } from '../../types';
-import type { HomeAction } from '../../core/homeActions';
+import type { UpkeepItem } from '../../core/upkeep';
 import { contradictionGroups } from '../../core/contradictionGroups';
 import { dataApi } from '../../services/dataApi';
-import { expectationRows, metricLabel, monitorsDue, unlinkedMetrics } from '../../core/metrics';
+import { expectationRows, metricLabel, monitorsDue } from '../../core/metrics';
 import { setPendingMonitorLink } from '../../components/metrics/Monitor';
 import { markAddSwitchable } from '../../core/addRequest';
 import { homeActions, homeSections } from '../../core/homeActions';
@@ -28,7 +27,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, openThinkingSpace, openWaiting, patch, revealWhenThere, openReviews, openStale, savedPackCount, setActiveTab, setFocusAsset, setSavedPackCount, thinking, toast, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -48,24 +47,22 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     // THE «قدیمی» (decisionGraph.needsReview), the same list «فکر» shows and the margin counts; samples are never hers to review
     reviews: [...openReviews.entries()].filter(([id]) => workspaceContexts.some((o) => o.id === id && !o.sample)).map(([id, need]) => ({ id, title: workspaceContexts.find((o) => o.id === id)?.title ?? id, because: [...new Set(need.changedDependencies.map((d) => workspaceContexts.find((o) => o.id === d.id)?.title ?? d.id))], ...(need.marked?.reason ? { reason: need.marked.reason } : {}) })),
     proposedCount: workspaceContexts.filter((o) => o.status === 'Proposed' && !o.sample).length,
-    // every truth whose «معتبر تا» has passed, whatever mark it carried: one stored «Needs Review» is «گذشته» too (displayState) and
-    // `needsReview` skips it, so read as Confirmed only it vanished from Home with no word
-    expired: workspaceContexts.filter((o) => (o.status === 'Confirmed' || o.status === 'Needs Review') && !o.sample && isExpired(o, new Date())).map((o) => ({ id: o.id, title: o.title })),
+    expired: upkeep.filter((u) => u.kind === 'expired'),
+    suggested: upkeep.filter((u) => u.kind === 'suggested').map((u) => ({ objectId: u.id, title: u.title })),
     ...(() => { const d = workspaceContexts.filter((o) => o.status === 'Confirmed' && !!o.draft); return { draftCount: d.length, draftOne: d.length === 1 ? { id: d[0].id, title: d[0].title } : undefined }; })(),
     dueDecisions: dueDecisions.length,
     dueAssumptions: dueAssumptions.length,
     // «پایش»: the calm upkeep of a monitored truth (its cadence passed), and numbers not on a truth yet (she links them)
     monitors: monitorsDue(data?.metrics ?? [], data?.measurements ?? [], workspaceContexts, new Date()).map((d) => ({ objectId: d.object.id, title: metricLabel(d.metric, workspaceContexts), cadence: d.metric.cadence!, never: !d.last })),
-    unlinked: unlinkedMetrics(data?.metrics ?? []).map((m) => ({ id: m.id, name: m.name })),
+    unlinked: upkeep.filter((u) => u.kind === 'unlinked').map((u) => ({ id: u.id, name: u.title })),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, data?.metrics, data?.measurements]);
+  }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
-  // patterns.md §۸: «منتظر تو» › «چه چیزی کم است» › «قدیمی‌شده‌ها»
+  // patterns.md §۸: «منتظر تو» › «چه چیزی کم است»
   const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
-  const [monitorsOpen, setMonitorsOpen] = useState(false);
-  /** «نتیجه چه شد؟» of the decisions whose look-back date came: opened by its own «نگه‌داری» row, like «ثبت عددها» */
-  const [dueOpen, setDueOpen] = useState(false);
+  /** the truths whose numbers are asked for together (a section's own, when Home was opened on it); empty = closed */
+  const [monitorsOpen, setMonitorsOpen] = useState<string[]>([]);
   /** a NEW truth named after the number, carrying its history; she writes what is true and saves (Mabda never writes it for her) */
   const newLinkedTruth = (metricId: string) => {
     const m = (data?.metrics ?? []).find((x) => x.id === metricId);
@@ -86,26 +83,15 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     const o = workspaceContexts.find((x) => x.id === objectId);
     if (o) openContext(o);
   };
-  const handleHomeAct = (a: HomeAction) => {
+  /** a question whose answer is a form of its own: the truth (its date, its number), the numbers together, or the truth a loose number goes on */
+  const openUpkeep = (items: UpkeepItem[]) => {
     track('action.home-todo');
-    const t = a.target;
-    if (t.type === 'asset') { setActiveTab('assets'); setFocusAsset({ id: t.id, n: Date.now() }); }
-    else if (t.type === 'object') { const o = workspaceContexts.find((x) => x.id === t.id); if (o) openContext(o); }
-    // «وصل کردن»: a truth she already has first, or a new one with the number's name (LinkMetricDialog)
-    else if (t.type === 'link-metric') setLinkingMetricId(t.id);
+    const one = items[0];
+    if (!one) return;
+    if (one.kind === 'unlinked') setLinkingMetricId(one.id);
     // several numbers whose cadence came: their fields together (MetricQuickEntry), not one truth after another
-    else if (t.type === 'monitors') setMonitorsOpen(true);
-    // a proposal, a contradiction and a due assumption are decided in «فکر» («منتظر تو»): Home points there, it does not hold a
-    // second, thinner copy of them (one thing, one place; the copy had no options, no selection and no assumption review)
-    // a line about one group of «منتظر تو» lands on that group (the page holds the others too, above or below it)
-    else if (t.type === 'contradictions') { openWaiting(undefined, false, 'contradictions'); revealWhenThere('waiting-contradictions'); }
-    else if (t.type === 'reviews') { openWaiting(undefined, false, 'reviews'); revealWhenThere('waiting-reviews'); }
-    else if (t.type === 'proposals') { openWaiting(undefined, false, 'proposals'); revealWhenThere('waiting-proposals'); }
-    // «N تغییر» and «N فرض موعد بازبینی دارد» land on their group of «منتظر تو» in «فکر» (the same set, §۷۶)
-    else if (t.type === 'thinking') { const g = a.kind === 'drafts' ? 'drafts' as const : 'due' as const; openWaiting(undefined, false, g); revealWhenThere(`waiting-${g}`); }
-    // «N تصمیم موعد بازبینی دارد»: its «نتیجه چه شد؟» opens from the row itself, as every other «نگه‌داری» row does (2026-12-07: it
-    // opened «جزئیات بیشتر» and scrolled to the page's end, the one row that sent her away from where she tapped)
-    else setDueOpen(true);
+    else if (one.kind === 'numbers' && items.length > 1) setMonitorsOpen(items.map((x) => x.id));
+    else { const o = workspaceContexts.find((x) => x.id === one.id); if (o) openContext(o); }
   };
   const plusDays = (n: number) => tehranDayPlus(n); // calendar days in Tehran (core/tehranDate.ts)
   const metrics = data?.metrics ?? [];
@@ -140,5 +126,5 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
     },
     expectations: expRows,
   };
-  return { vf, homePlan, homeView, handleHomeAct, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, dueOpen, setDueOpen, newLinkedTruth, linkToTruth };
+  return { vf, homePlan, homeView, openUpkeep, metrics, measurements, expRows, dueProps, linkingMetricId, setLinkingMetricId, monitorsOpen, setMonitorsOpen, newLinkedTruth, linkToTruth };
 }

@@ -24,7 +24,7 @@ interface Props {
   onSeparate: (c: Contradiction, moveId: string, nodeId: string) => Promise<void>;
   /** semantic check (needs an AI key and a plan with it): the button and the quiet daily meter. Absent = not available. */
   check?: { busy: boolean; onCheck: () => void; used: number | null; cap: number };
-  /** one group of «منتظر تو» in «فکر»: a sub-heading like its neighbours («تغییرها»، «قدیمی‌ها»), not a panel of its own */
+  /** one group of «منتظر تو» in «فکر»: a sub-heading like its neighbours («پیش‌نویس‌ها»، «قدیمی‌ها»), not a panel of its own */
   nested?: boolean;
   /** inside a group that already names it with its full count (Home's «منتظر تو», §۸۳): no heading of its own */
   bare?: boolean;

@@ -13,6 +13,7 @@ import { pairKey } from '../../core/contradictionCandidates';
 import { askConfirm, formatNumber } from '../../ui';
 import { observationOfNote } from '../../core/noteDraft';
 import { outputsUsing } from '../../core/acceptance';
+import { livingRelations } from '../../core/openDecisions';
 import { togetherSteps } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
@@ -76,7 +77,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     applyBundle(r);
     // her own act on one note is the confirmation itself (decisions §۶۴); «واگرد» takes it back as if never made
     const made = r.object;
-    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
+    toast.show({ intent: 'success', message: `«${made.title}» به مبنا رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoCreate(wid, made.id)).then((u) => { if (u) { patch((d) => ({ ...d, objects: u.objects, relationships: u.relationships, thoughts: u.thoughts, changes: u.changes, stale: u.stale, canvas: { ...d.canvas, free: d.canvas.free.filter((i) => i.itemRef !== `obj:${made.id}`) } })); toast.show({ intent: 'success', message: 'برگشت.' }); } }); } } });
   };
   const handleAutoLayout = async () => {
     const a = await attempt(() => dataApi.canvasReset(wid));
@@ -117,7 +118,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   };
   const handleSetDependencies = async (objectId: string, dependsOn: string[]) => {
     // what she saw is sent with it: a link added on another device since makes this a 409, never a silent drop
-    const seen = (data?.relationships ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
+    const seen = livingRelations(data?.relationships ?? [], data?.thoughts ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
   };

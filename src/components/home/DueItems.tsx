@@ -78,7 +78,7 @@ export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode,
                     <p className="body-sm text-text-subtle">{afterSentence({ decision: o.title, before: ex.reading.before ? formatNumber(ex.reading.before.value, 2) : undefined, after: ex.reading.after ? formatNumber(ex.reading.after.value, 2) : undefined, unit: m.unit })}</p>
                   </>
                 )}
-                <Textarea label={judged ? `${MX.verdictQuestion} (یادداشت اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
+                <Textarea label={judged ? `${MX.verdictQuestion} (توضیح، اختیاری)` : MX.verdictQuestion} rows={2} value={note} onChange={(e) => setText((tt) => ({ ...tt, [o.id]: e.target.value }))} />
                 {note.trim() && <Checkbox label="این نتیجه به‌عنوان مشاهده هم ثبت شود" checked={keep[o.id] === true} onChange={(e) => setKeep((k) => ({ ...k, [o.id]: e.target.checked }))} />}
                 {judged ? (
                   <div className="flex flex-wrap gap-inline-xs" role="group" aria-label={MX.verdictQuestion}>

@@ -55,6 +55,7 @@
  "POST /workspaces/:wid/thoughts/:id/resolve",
  "POST /workspaces/:wid/thoughts/:id/set-aside",
  "POST /workspaces/:wid/thoughts/:id/reopen",
+ "PUT /workspaces/:wid/thoughts/:id/dependencies",
  "POST /workspaces/:wid/thoughts/:id/decision-note",
  "POST /workspaces/:wid/thoughts/:id/working",
  "POST /workspaces/:wid/thoughts/:id/review",

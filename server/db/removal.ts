@@ -101,8 +101,14 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
 export function undoCreate(repo: Repo, s: Scope, id: string): void {
   const o = repo.getObject(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
+  // the relations its thought had, carried over when it was made (§۱۱۴), are not something that happened since: they go with it, and the
+  // thought has its own again once it is open
+  const thought0 = o.source?.thoughtId;
+  const all = rows<{ source_id: string; target_id: string; type: string }>(repo, 'SELECT source_id, target_id, type FROM context_relationships WHERE workspace_id = ? AND user_id = ?', s.workspaceId, s.userId);
+  const had = new Set(all.map((r) => `${r.type}:${r.source_id}>${r.target_id}`));
+  const carried = (r: { source_id: string; target_id: string; type: string }) => !!thought0 && had.has(`${r.type}:${r.source_id === id ? thought0 : r.source_id}>${r.target_id === id ? thought0 : r.target_id}`);
   const busy = o.version !== 1 || o.status !== 'Confirmed' || o.provenance === 'Imported'
-    || repo.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id)
+    || all.some((r) => (r.source_id === id || r.target_id === id) && !carried(r))
     || repo.listDeliverables(s).some((d) => (d.usedContext ?? []).some((u) => u.id === id))
     || !!repo.db.prepare('SELECT 1 FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId);
   if (busy) throw new RepoError('invalid', 'از آن موقع تغییر کرده یا به کار رفته؛ اگر نمی‌خواهی‌اش، بایگانی‌اش کن.');

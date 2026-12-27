@@ -30,7 +30,7 @@ const COPY: Record<Mode, { title: string; description: string; field: string; ac
   'right': {
     title: 'درست بود',
     description: 'در همین بخش به مبنا می‌رود. خروجی‌هایی که روی این فرض ساخته شده‌اند «به‌روز نیست» می‌شوند.',
-    field: 'شاهد یا یادداشت (اختیاری)', action: 'ثبت: درست بود',
+    field: 'شاهد یا توضیح (اختیاری)', action: 'ثبت: درست بود',
   },
   wrong: {
     title: 'غلط بود',

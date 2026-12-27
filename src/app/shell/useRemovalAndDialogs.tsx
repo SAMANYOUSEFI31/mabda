@@ -162,7 +162,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.createObject(wid, { type: p.type, status: 'Proposed', provenance: 'AI Suggested', title: p.title, content: p.content, nodeId: p.nodeId, source: p.source, ...(p.record ? { record: p.record } : {}), ...(p.observedOn ? { observedOn: p.observedOn } : {}) }));
     if (!r) return false;
     // a suggestion that answers one of her thoughts resolves it on the server (the same promotion as «تبدیل»): the thoughts come back too
-    patch((d) => ({ ...d, objects: [r.object, ...d.objects], thoughts: r.thoughts }));
+    patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     return true;
   };
   const handleProposeBatch = async (items: Array<{ type: ContextObject['type']; title: string; content: string; nodeId: string; observedOn?: string }>) => {

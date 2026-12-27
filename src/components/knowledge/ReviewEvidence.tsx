@@ -21,7 +21,7 @@ interface Props {
  * Why a truth is «قدیمی», from the evidence only (decisionGraph.needsReview / dependencyChange), the same in «فکر › قدیمی‌ها» and
  * in the truth's own form. Each changed dependency is ONE inset block: the sentence that names it and that this rests on it, and
  * under it that dependency's own before/after. The block is set off from the card (sunken, its own edge) so the difference reads as
- * the other item's change, never as a new text for this one (that is «تغییرها», a draft of THIS item, which shows its diff bare).
+ * the other item's change, never as a new text for this one (that is «پیش‌نویس‌ها», a draft of THIS item, which shows its diff bare).
  * A mark with no dependency (older data) says only the reason it was given, or that it was marked.
  */
 export const ReviewEvidence: React.FC<Props> = ({ need, objects, changes, titleOf }) => {

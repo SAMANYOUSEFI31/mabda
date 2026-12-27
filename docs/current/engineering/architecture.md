@@ -250,7 +250,7 @@
 | --- | --- |
 | `shared/` | جزئی که بیش از یک حوزه به کار می‌برد |
 | `shell/` | قاب برنامه: ناوبری، نوار بالا، جست‌وجو، میان‌برها، گشت شروع |
-| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، نگه‌داری، جای خالی |
+| `home/` | بخش‌های خانه: «منتظر تو» (`WaitingDecisions`)، جای خالی |
 | `knowledge/` | «مبنا»: نماها، جزئیات و نسخه‌ها، پیشنهاد، تناقض، مقایسه، ورود گروهی، بایگانی |
 | `thinking/` | فکر، یادداشت و فرض |
 | `structure/` | درخت بخش‌ها، قالب‌ها، شروع سریع |
@@ -278,8 +278,8 @@
 | حوزه | موتورها | سازوکار |
 | --- | --- | --- |
 | دانش و حقیقت | `effectiveContext`، `contextStatus`، `contextEngine`، `knowledgeGuess`، `assumptions`، `redlineExamples`، `provenance`، `versionHistory`، `truthCompare`، `textDiff` | حل دانش مؤثر، Gap و Readiness، منشأ، مقایسهٔ منبع |
-| رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
-| فکر و یادداشت | `thinkingMarkers`، `noteRecord`، `thinkingSpace`، `thoughts`، `thoughtAbout`، `thoughtBatch`، `mentions`، `batchLines`، `homeActions` | تجزیهٔ خط، «فکر باز» (`openThoughts`)، ارتقا، نگاشت ورودی |
+| رابطه و تصمیم | `decisionGraph`، `decisionOrder`، `openDecisions`، `decisionOptions`، `impactEngine`، `influence`، `dependencyReduction`، `graphAlgo`، `specGraph`، `relationPlan`، `connectRules`، `pairBlocking`، `contradictionCandidates` | پخش اثر، ترتیب و گروه تصمیم‌ها، تناقض |
+| فکر و یادداشت | `thinkingMarkers`، `noteRecord`، `thinkingSpace`، `thoughts`، `thoughtAbout`، `thoughtBatch`، `mentions`، `batchLines`، `homeActions`، `upkeep` | تجزیهٔ خط، «فکر باز» (`openThoughts`)، ارتقا، نگاشت ورودی |
 | بوم | `canvasScene`، `canvasModel`، `canvasFrames`، `canvasHistory`، `canvasLod`، `swimlane`، `lineage`، `mapModel`، `sceneParts`، `edgeRouting`، `jsonCanvas`، `nodeFocus`، `scopeMove`، `nodeMove` | ساخت صحنه (نمایش، نه ذخیره) |
 | ساخت Context و ورودی | `contextPack`، `packScope`، `scopeExplain`، `proposalContext`، `retrieval`، `aiRequest`، `answerParser`، `answerMapping`، `knowledgeBatch`، `blocks`، `contextMarkdown`، `tokens` | بسته و درخواست برای AI، نگاشت پاسخ بیرونی |
 | ساختار و کاربرد | `nodeTree`، `specs`، `specLibrary`، `starters`، `startTemplate`، `templates`، `quickStartSummary`، `seedData`، `demoData`، `removal`، `globalSearch` | درخت، شروع‌های آماده، حذف و برگرداندن |

@@ -1037,3 +1037,48 @@ test('two tabs: approving a draft or replacing from an older copy is refused wit
     assert.equal(ok.json.object.expectedUpdatedAt, undefined, 'the check field never lands in the new item');
   } finally { t.close(); }
 });
+
+test('§۱۱۴: an open decision rests on another by the same relation; it goes on with the item it becomes, and «واگرد» gives it back', async () => {
+  const t = await boot(() => ({}));
+  try {
+    await t.call('POST', '/bootstrap', {});
+    const W = '/workspaces/ws_studio';
+    const nodeId = (await t.call('GET', `${W}/state`)).json.nodes[0].id;
+    const thought = async (text: string) => (await t.call('POST', `${W}/notes`, { nodeId, content: text })).json.thoughts.at(-1);
+    const school = await thought('[تصمیم باز] مدرسه را عوض کنیم'), house = await thought('[تصمیم باز] خانه را عوض کنیم'), idea = await thought('[ایده] دیوار آبی'), question = await thought('[سؤال] اجاره چقدر است؟');
+    const item = (await t.call('POST', `${W}/objects`, { type: 'Decision', status: 'Proposed', provenance: 'User Input', title: 'روز اسباب‌کشی', content: 'آخر خرداد', nodeId })).json.object;
+    const rest = (id: string, dependsOn: string[], expectedDependsOn?: string[]) => t.call('PUT', `${W}/thoughts/${id}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) });
+    const edges = async () => (await t.call('GET', `${W}/state`)).json.relationships.filter((r: any) => r.type === 'depends_on' && [school.id, house.id, question.id, item.id].some((x) => x === r.sourceId || x === r.targetId)).map((r: any) => `${r.sourceId}>${r.targetId}`).sort();
+
+    assert.equal((await rest(house.id, [school.id, question.id])).status, 200);
+    assert.equal((await rest(house.id, [], [school.id])).status, 409, 'a list made from an older copy never drops one in silence');
+    assert.equal((await rest(house.id, [idea.id])).status, 404, 'an idea has no answer to come');
+    assert.equal((await rest(idea.id, [school.id])).status, 400, 'only an open decision rests on something');
+    assert.equal((await rest(house.id, [house.id])).status, 400);
+    assert.equal((await t.call('PUT', `${W}/objects/${item.id}/dependencies`, { dependsOn: [house.id] })).status, 200);
+    const before = await edges();
+    assert.deepEqual(before, [`${house.id}>${question.id}`, `${house.id}>${school.id}`, `${item.id}>${house.id}`].sort());
+
+    // decided: what it rested on and what waits for it are now the item's, and the closed thought is waited for by nobody
+    const made = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision' })).json;
+    assert.deepEqual(made.relationships.filter((r: any) => [r.sourceId, r.targetId].includes(made.object.id)).map((r: any) => `${r.sourceId}>${r.targetId}`).sort(), [`${made.object.id}>${question.id}`, `${made.object.id}>${school.id}`, `${item.id}>${made.object.id}`].sort());
+    assert.ok(!made.relationships.some((r: any) => [r.sourceId, r.targetId].includes(house.id)));
+    // the carried relations are not «used since»: undone, and the thought has exactly its own again
+    assert.equal((await t.call('POST', `${W}/objects/${made.object.id}/undo-create`, {})).status, 200);
+    assert.deepEqual(await edges(), before);
+
+    // set aside: nobody waits for it; a save of the item meanwhile does not lose the relation; open again: it is back
+    const aside = (await t.call('POST', `${W}/thoughts/${house.id}/set-aside`, {})).json;
+    assert.ok(!aside.relationships.some((r: any) => [r.sourceId, r.targetId].includes(house.id)));
+    assert.equal((await t.call('PUT', `${W}/objects/${item.id}/dependencies`, { dependsOn: [], expectedDependsOn: [] })).status, 200);
+    await t.call('POST', `${W}/thoughts/${house.id}/reopen`, {});
+    assert.deepEqual(await edges(), before);
+    const kinds = (await t.call('GET', `${W}/thoughts/${house.id}/history`)).json.entries.map((e: any) => e.kind);
+    assert.ok(kinds.includes('rests_on'), 'its history says it');
+
+    // a relation she drew on the new item herself IS something since: then it is archived, not undone
+    const again = (await t.call('POST', `${W}/thoughts/${house.id}/promote`, { type: 'Decision' })).json.object;
+    await t.call('PUT', `${W}/objects/${again.id}/dependencies`, { dependsOn: [school.id, question.id, item.id] });
+    assert.equal((await t.call('POST', `${W}/objects/${again.id}/undo-create`, {})).status, 400);
+  } finally { t.close(); }
+});
