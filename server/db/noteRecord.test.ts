@@ -247,3 +247,32 @@ test('a line went to «مبنا», then its note became a thought: both «واگ
     assert.deepEqual([hers(f), repo.listNotes(s), repo.listThoughts(s, { includeResolved: true }), repo.listObjects(s)], [[text], [n], [], []], order);
   }
 });
+
+test('the journey is recorded: the day a note, or a line of it, became a thought, and a kind changed by the line\'s mark; an import records neither', () => {
+  const f = fresh(); const { db, repo, s, nodeId } = f;
+  const events = (id: string) => (db.prepare("SELECT event_kind AS k, before_value AS b, after_value AS a, at FROM thought_events WHERE thought_id = ? AND event_kind != 'created' ORDER BY rowid").all(id) as Array<{ k: string; b: string | null; a: string | null; at: string }>);
+  const old = (n: { id: string }) => db.prepare("UPDATE notes SET created_at = '2026-01-05T00:00:00.000Z' WHERE id = ?").run(n.id);
+  // the whole note: the thought carries the note's day, the event the real one; undo is still exact, and the history shown is as it was
+  const whole = repo.createNote(s, nodeId, 'از دو جا بخریم', { asNote: true }); old(whole);
+  const w = repo.noteToThought(s, whole.id).thought;
+  assert.equal(w.createdAt, '2026-01-05T00:00:00.000Z');
+  assert.deepEqual(events(w.id).map((e) => [e.k, e.a, e.at > '2026-01-06']), [['became_thought', whole.id, true]]);
+  assert.deepEqual(repo.getThoughtHistory(s, w.id).entries.map((e) => e.kind), ['created']);
+  // one line of a note, then another kind on the same line, then an edit of another line
+  const m = repo.createNote(s, nodeId, 'صورت‌جلسه\nتخفیف بدهیم', { asNote: true }); old(m);
+  repo.updateNote(s, m.id, 'صورت‌جلسه\n[ایده] تخفیف بدهیم');
+  const line = repo.listThoughts(s).find((t) => t.sourceNoteId === m.id)!;
+  repo.updateNote(s, m.id, 'صورت‌جلسه\n[سؤال] تخفیف بدهیم'); repo.updateNote(s, m.id, 'صورت‌جلسهٔ شنبه\n[سؤال] تخفیف بدهیم');
+  assert.equal(repo.getThought(s, line.id)?.kind, 'question');
+  assert.deepEqual(events(line.id).map((e) => [e.k, e.b, e.a]), [['became_thought', null, m.id], ['reclassified', 'idea', 'question']]);
+  assert.deepEqual(repo.getThoughtHistory(s, line.id).entries.map((e) => e.kind), ['created', 'reclassification']);
+  // a thought written as one was never a note
+  repo.createNote(s, nodeId, '[ایده] کارت هدیه'); const born = repo.listThoughts(s).find((t) => t.text === 'کارت هدیه')!;
+  assert.deepEqual(events(born.id), []);
+  // a backup carries them, pointing at the restored note; an erased thought leaves none
+  const back = restoreWorkspace(repo, U, JSON.parse(JSON.stringify(exportWorkspace(repo, s))));
+  const bs = { userId: U, workspaceId: back.id }; const twin = repo.listThoughts(bs).find((t) => t.text === 'تخفیف بدهیم')!;
+  assert.deepEqual(events(twin.id).map((e) => [e.k, e.a]), [['became_thought', twin.sourceNoteId], ['reclassified', 'question']]);
+  repo.eraseThoughts(s, [line.id]);
+  assert.deepEqual(events(line.id), []);
+});

@@ -100,7 +100,7 @@ export const notesMethods = {
     const cur = this.getNote(s, note.id); const t = this.getThought(s, thoughtId);
     if (!cur || !t || t.sourceNoteId !== cur.id) throw new RepoError('not_found', 'فکر پیدا نشد.');
     const touched = t.status !== 'open' || t.text !== note.content.trim() || cur.content !== composeThought(note.content, t.kind)
-      || (this.db.prepare('SELECT COUNT(*) AS n FROM thought_events WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').get(thoughtId, s.workspaceId, s.userId) as { n: number }).n > 1;
+      || (this.db.prepare("SELECT COUNT(*) AS n FROM thought_events WHERE thought_id = ? AND event_kind NOT IN ('created','became_thought') AND workspace_id = ? AND user_id = ?").get(thoughtId, s.workspaceId, s.userId) as { n: number }).n > 0;
     if (touched) throw new RepoError('invalid', 'این فکر از آن وقت عوض شده است؛ از منوی خودش «نگه داشتن به‌عنوان یادداشت» را بزن.');
     this.db.transaction(() => {
       this.eraseThoughts(s, [thoughtId]);
