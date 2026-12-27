@@ -76,7 +76,7 @@ export function registerCanvasRoutes(ctx: RouteContext): void {
     const b = body(req);
     const text = String(b.content ?? '').trim();
     if (!text) throw new RepoError('invalid', 'متن یادداشت خالی است.');
-    const note = repo.createNote(s, typeof b.nodeId === 'string' ? b.nodeId : '', text);
+    const note = repo.createNote(s, typeof b.nodeId === 'string' ? b.nodeId : '', text, { asNote: true });
     repo.saveCanvasItem(s, 'free', `note:${note.id}`, { x: Number(b.x) || 0, y: Number(b.y) || 0 });
     res.json({ note, ...canvasBundle(s) });
   }));

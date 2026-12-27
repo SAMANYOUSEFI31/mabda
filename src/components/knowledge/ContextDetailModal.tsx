@@ -301,7 +301,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const [provenance, setProvenance] = useState<ContextProvenance>(
     object?.provenance || 'User Input'
   );
-  const [reach, setReach] = useState<'global' | 'position'>(object?.reach ?? (!object ? 'global' : defaultReach(object.type)));
+  const [reach, setReach] = useState<'global' | 'position'>(object?.reach ?? (!object?.id ? 'global' : defaultReach(object.type)));
   // an observation says the day it happened (decisions §۸۳): today unless she says another day
   const [observedOn, setObservedOn] = useState(object?.observedOn ?? todayIso());
   const [validUntil, setValidUntil] = useState(object?.validUntil ?? '');

@@ -32,7 +32,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -253,7 +253,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
                 const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
-              onOpenNote={(_noteId, nodeId) => openThinkingSpace(nodeId)}
+              onOpenNote={openNoteRow}
               onMoveNoteNode={async (noteId, nodeId) => {
                 const r = await attempt(() => dataApi.noteMoveNode(wid, noteId, nodeId));
                 if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === noteId ? r.note : n)), thoughts: r.thoughts }));

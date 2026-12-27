@@ -41,7 +41,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   };
   /** returns false when saving failed (the error toast is already shown): a caller that keeps a draft must not clear it. `quiet`: the caller shows its own confirmation (ثبت سریع) */
   const handleSaveThought = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
-    if (!(await handleAddNote(nodeId, content))) return false;
+    if (!(await addRow(nodeId, content))) return false;
     if (!quiet) toast.show({ intent: 'success', message: 'فکر ثبت شد.', ...seeThoughts() });
     return true;
   };
@@ -61,7 +61,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   const handleSaveThoughts = async (notes: Array<{ nodeId: string; content: string }>, count: number, quiet = false): Promise<boolean> => {
-    for (const n of notes) if (!(await handleAddNote(n.nodeId, n.content))) return false;
+    for (const n of notes) if (!(await addRow(n.nodeId, n.content))) return false;
     if (quiet) return true;
     toast.show({ intent: 'success', message: `${formatNumber(count)} فکر ثبت شد.`, ...seeThoughts() });
     return true;
@@ -93,15 +93,31 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
-  const handleAddNote = async (nodeId: string, content: string): Promise<boolean> => {
+  const handleAddNote = (nodeId: string, content: string): Promise<boolean> => addRow(nodeId, content, 'note');
+  /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
+  const handleSaveNote = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
+    if (!(await handleAddNote(nodeId, content))) return false;
+    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openThinkingSpace(nodeId, ['notes'], true) } });
+    return true;
+  };
+  /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰) */
+  const addRow = async (nodeId: string, content: string, as?: 'note'): Promise<boolean> => {
     const now = new Date().toISOString();
-    const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, createdAt: now, updatedAt: now };
+    const temp: Note = { id: `${PENDING_NOTE}${now}-${Math.random().toString(36).slice(2, 8)}`, workspaceId: wid, nodeId, content, ...(as ? { asThought: false } : {}), createdAt: now, updatedAt: now };
     const here = (d: { workspace: { id: string } }) => d.workspace.id === wid;
     patch((d) => (here(d) ? { ...d, notes: [temp, ...d.notes] } : d));
-    const r = await attempt(() => dataApi.createNote(wid, nodeId, content));
+    const r = await attempt(() => dataApi.createNote(wid, nodeId, content, as));
     if (r) patch((d) => (here(d) ? { ...d, notes: [r.note, ...d.notes.filter((n) => n.id !== temp.id)], thoughts: r.thoughts } : d));
     else patch((d) => (here(d) ? { ...d, notes: d.notes.filter((n) => n.id !== temp.id) } : d));
     return !!r;
+  };
+  /** «تبدیل به فکر»: the whole note is one thought; «واگرد» brings the note back as it was (§۱۱۰) */
+  const handleNoteToThought = async (id: string) => {
+    const r = await attempt(() => dataApi.noteToThought(wid, id));
+    if (!r) return;
+    const put = (note: Note, thoughts: typeof r.thoughts) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? note : n)), thoughts }));
+    put(r.note, r.thoughts);
+    toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)).then((u) => { if (u) put(u.note, u.thoughts); }); } } });
   };
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since
@@ -155,5 +171,5 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
       toast.show({ intent: r.created.length ? 'success' : 'info', message: r.created.length ? `${formatNumber(r.created.length)} پیشنهاد ساخته شد و در «خانه» منتظر تأیید توست.` : 'در این یادداشت چیزی پیدا نشد.', ...(r.created.length > 0 && activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(noteNodeId, ['waiting']) } } : {}) });
     } finally { setExtractingNoteId(null); }
   };
-  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { previewTruth, startSectionFromThought, startSectionFromNote, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

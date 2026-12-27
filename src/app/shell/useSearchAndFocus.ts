@@ -25,7 +25,7 @@ import { letterKeysOn } from '../../core/shortcuts';
 export type SearchAndFocusScope = ReturnType<typeof useSearchAndFocus>;
 
 export function useSearchAndFocus(p: AppCoreScope) {
-  const { activeTab, data, linkedSpace, nodes, openThinkingSpace, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
+  const { activeTab, data, linkedSpace, myNotes, nodes, openNotes, openThinkingSpace, setSpaceNode, setSpaceOwn, workspaceContexts, toast } = p;
   // ── global search (Ctrl/⌘+K): the index is built once per data change; notes are for DISPLAY here, never for an AI ──
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [usageOpen, setUsageOpen] = useState(false);
@@ -150,5 +150,11 @@ export function useSearchAndFocus(p: AppCoreScope) {
     let tries = 0;
     const t = setInterval(() => { const el = document.getElementById(`thought-${id}`); if (el || ++tries > 20) clearInterval(t); if (el) { el.setAttribute('data-arrived', ''); setTimeout(() => el.removeAttribute('data-arrived'), 3000); } }, 60);
   };
-  return { allChangesOpen, setAllChangesOpen, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
+  /** the row an item came from: a note among the notes, a thought (also one that was a note) as itself */
+  const openNoteRow = (noteId: string, nodeId: string) => {
+    const t = (data?.thoughts ?? []).find((x) => x.sourceNoteId === noteId && !x.sourceState);
+    if (myNotes.some((n) => n.id === noteId) || !t) { openNotes(nodeId); return; }
+    openThought(t.id);
+  };
+  return { allChangesOpen, setAllChangesOpen, openNoteRow, openThought, openReviews, openStale, contradictions, paletteOpen, setPaletteOpen, usageOpen, setUsageOpen, canvasReveal, setCanvasReveal, savedPackCount, setSavedPackCount, focusAsset, setFocusAsset, searchIdx, focusNodeId, goFocus, focusSection, focusScope, revealWhenThere, deliverables, ledgerEntries, stale, reviewNeeds, reviewIdSet, staleIdSet, waiting, markInheritSeen, inheritNotices, flips, compare, setCompare };
 }

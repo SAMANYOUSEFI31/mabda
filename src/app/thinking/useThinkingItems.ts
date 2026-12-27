@@ -132,6 +132,15 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     patch((d) => ({ ...d, relationships: r.relationships, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: 'کنار گذاشته شد؛ در «فکرهای بسته» می‌ماند.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.reopenThought(wid, id)).then((u) => { if (u) patch((d) => ({ ...d, relationships: u.relationships, thoughts: u.thoughts })); }); } } });
   };
+  /** «نگه داشتن به‌عنوان یادداشت»: its words stay as a note of the same section and the thought closes; «واگرد» takes both back (§۱۱۰) */
+  const handleKeepAsNote = async (item: NoteThinkingItem) => {
+    if (!item.id) return;
+    const id = item.id;
+    const r = await attempt(() => dataApi.keepThoughtAsNote(wid, id));
+    if (!r) return;
+    patch((d) => ({ ...d, notes: [r.note, ...d.notes], thoughts: r.thoughts }));
+    toast.show({ intent: 'success', message: 'حالا در «یادداشت‌ها» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(async () => { const back = await dataApi.reopenThought(wid, id); await dataApi.deleteNote(wid, r.note.id); return back; }).then((u) => { if (u) patch((d) => ({ ...d, notes: d.notes.filter((n) => n.id !== r.note.id), relationships: u.relationships, thoughts: u.thoughts })); }); } } });
+  };
   /** a closed thought she wants back (from «فکرهای بسته»): open again, as it was */
   const handleReopenThought = async (item: NoteThinkingItem) => {
     if (!item.id) return;
@@ -179,5 +188,5 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
   /** what a date or a loose number asks: one list for Home and for every «منتظر تو (N)» (§۱۱۴) */
   const upkeep = useMemo(() => upkeepOf({ objects: workspaceContexts, dueDecisions, metrics: data?.metrics ?? [], measurements: data?.measurements ?? [], now: new Date() }), [workspaceContexts, dueDecisions, data?.metrics, data?.measurements]);
-  return { thinking, handleSetAsideThought, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions, upkeep };
+  return { thinking, handleSetAsideThought, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions, upkeep };
 }

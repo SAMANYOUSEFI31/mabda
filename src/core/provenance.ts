@@ -26,7 +26,10 @@ export const SOURCE_FA: Record<NonNullable<ContextObject['source']>['kind'], str
   mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', file: 'فایل', note: 'یادداشت', paste: 'پاسخ چسبانده‌شده', user: 'خودت', asset: 'خروجی ساخته‌شده',
 };
 
-export function provenanceOf(input: { objectId: string; objects: ContextObject[]; relationships: ContextRelationship[]; notes: Pick<Note, 'id' | 'nodeId' | 'content'>[]; deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'title' | 'usedContext' | 'archivedAt'>> }): Provenance {
+/** a row is a note or a thought by what she calls it today, also after it was turned from one to the other (decisions §۱۱۰) */
+const sayRow = (thought: boolean, words?: string) => `از ${thought ? 'فکری' : 'یک یادداشت'} آمد${words ? `: «${words.slice(0, 90)}»` : ''}`;
+
+export function provenanceOf(input: { objectId: string; objects: ContextObject[]; relationships: ContextRelationship[]; notes: Pick<Note, 'id' | 'nodeId' | 'content' | 'asThought'>[]; deliverables: Array<Pick<GeneratedDeliverable, 'id' | 'title' | 'usedContext' | 'archivedAt'>> }): Provenance {
   const byId = new Map(input.objects.map((o) => [o.id, o]));
   const o = byId.get(input.objectId);
   if (!o) return { links: [], counts: { outputs: 0, replaced: 0 } };
@@ -38,7 +41,7 @@ export function provenanceOf(input: { objectId: string; objects: ContextObject[]
   if (src?.kind === 'note' && src.noteId) {
     const note = input.notes.find((n) => n.id === src.noteId);
     const line = note ? thinkingOf([note]).find((t) => t.hash === src.lineKey || (!!src.quote && t.text.replace(/\s+/g, ' ').trim() === src.quote.replace(/\s+/g, ' ').trim())) : undefined;
-    if (note) links.push({ kind: 'thought', text: line ? `از فکری آمد: «${line.text.slice(0, 90)}»` : 'از یک یادداشت آمد', target: { type: 'note', noteId: note.id, nodeId: note.nodeId } });
+    if (note) links.push({ kind: 'thought', text: sayRow(note.asThought === true || (!!line && !line.inferred), line?.text ?? src.quote), target: { type: 'note', noteId: note.id, nodeId: note.nodeId } });
     else links.push({ kind: 'thought', text: 'از یک یادداشت آمد (یادداشت دیگر نیست)' });
   } else if (src?.kind === 'asset' && src.outputId) {
     // its name today, not the one it had then; an output that is gone leaves only the words

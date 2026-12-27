@@ -75,6 +75,8 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
     // «تناقض»، «قدیمی» و «پیشنهاد» are not counted here: each is a group of «منتظر تو» on this same page, with its count (§۸۳,
     // one thing, one place, one name). The census keeps what lives elsewhere: truths, open thoughts, outputs
     { state: 'thought' as const, count: count.thoughts, label: 'فکر باز', onSelect: () => openThinkingSpace() },
+    // counted under its own name: she looks for «یادداشت», not for the tab that holds it (§۱۱۰)
+    { icon: 'StickyNote' as const, count: myNotes.length, label: 'یادداشت', onSelect: () => openNotes() },
     { icon: 'Package' as const, count: deliverables.length, label: 'خروجی', onSelect: () => setActiveTab('assets') },
   ];
   const started = homeHasStarted({ knowledge: workspaceContexts.length, actions: homePlan.total, openThoughts: openThoughts.length, notes: data?.notes?.length ?? 0 });

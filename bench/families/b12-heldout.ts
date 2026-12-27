@@ -34,7 +34,7 @@ export function runB12(): FamilyResult {
       const label = (id?: string) => (id ? s.nodes.find((n) => n.id === id)?.label ?? id : '');
       const got = [m.hintNodeId, m.altNodeId].filter(Boolean).map((id) => label(id));
       // every name the sentence quotes as standing in the text does stand there
-      const quoted = [...m.reason.matchAll(/نام بخش «([^»]+)»|«([^»]+)» در متن آمده و|«([^»]+)» و «([^»]+)» در متن آمده‌اند/g)].map((x) => x.slice(1).filter(Boolean));
+      const quoted = [...m.reason.matchAll(/نام بخش «([^»]+)»|«([^»]+)» از بخش «[^»]+» در متن آمده|«([^»]+)» و «([^»]+)» در متن آمده‌اند/g)].map((x) => x.slice(1).filter(Boolean));
       const untrue = !!m.nodeId || (got.length > 0 && (quoted.length !== got.length || !quoted.flat().every((q) => namedText(text).has(q))));
       const outcome = untrue ? 'false' : !got.length ? (accept.includes('') ? 'right' : 'miss') : got.every((g) => accept.includes(g)) ? 'right' : 'stray';
       a.add(`${kind}: ${text}`, outcome, got.join('، '));

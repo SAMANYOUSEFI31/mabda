@@ -36,7 +36,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
     <ul className="flex flex-col gap-stack-xs" aria-label="فکرهای بسته">
       {items.map((it) => {
         const became = it.resolvedObjectId ? objects.find((o) => o.id === it.resolvedObjectId) : undefined;
-        const how = it.refutedAt ? 'غلط بود' : it.resolvedObjectId ? 'به مبنا رفت' : it.resolvedRemoved ? 'به مبنا رفت و آن‌جا پاک شد' : it.closedAs?.how === 'section' ? 'بخش شد' : it.closedAs ? 'کنار گذاشته شد' : '';
+        const how = it.refutedAt ? 'غلط بود' : it.resolvedObjectId ? 'به مبنا رفت' : it.resolvedRemoved ? 'به مبنا رفت و آن‌جا پاک شد' : it.closedAs?.how === 'section' ? 'بخش شد' : it.closedAs?.how === 'note' ? 'یادداشت شد' : it.closedAs ? 'کنار گذاشته شد' : '';
         const settled = !!(it.refutedAt || it.resolvedObjectId || it.resolvedRemoved || it.closedAs?.how === 'section');
         const options = it.kind === 'open_decision' ? optionTitles?.(it) ?? [] : [];
         return (

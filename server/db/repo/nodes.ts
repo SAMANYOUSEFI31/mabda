@@ -154,7 +154,7 @@ export const nodesMethods = {
       const created: TreeNode[] = [];
       for (const sec of clean) {
         const node = this.createNode(s, { parentId: note.nodeId, label: sec.title });
-        if (sec.body) this.createNote(s, node.id, sec.body);
+        if (sec.body) this.createNote(s, node.id, sec.body, { asNote: true });
         this.recordChange(s, { objectId: `node:${node.id}`, fromVersion: 0, toVersion: 0, kind: 'node_from_note', meta: { ...meta, reason: meta?.reason ?? 'بخش بزرگ‌شدهٔ یادداشت به بخش تبدیل شد؛ متن اصلی یادداشت می‌ماند.' }, after: { nodeId: node.id, parentId: note.nodeId, noteId, title: sec.title } });
         created.push(node);
       }

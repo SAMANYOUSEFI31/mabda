@@ -1,11 +1,12 @@
 /**
- * Her own words (a line of a note, a whole note, a thought) on their way to «مبنا» as an observation (decisions §۸۴, §۹۸). Pure: it only
+ * Her own words (a line of a note, a whole note, a thought) on their way to «مبنا» through its form (decisions §۸۴, §۹۸, §۱۱۰). Pure: it only
  * prepares the form; nothing is saved until she says so there, because an observation claims a DAY and the words do not say one
  * («دیروز دیدم…»). The day offered is the day they were written, not the day she got round to them, and it stands in the form in
  * plain sight.
  */
 import type { ContextObject, Note, ObjectSource, Thought } from '../types';
-import { guessTitle } from './knowledgeGuess';
+import { guessTitle, guessType } from './knowledgeGuess';
+import { truthLabel } from './typedKind';
 import { tehranDay } from './tehranDate';
 import { lineHash, withoutMarkers } from './thinkingMarkers';
 
@@ -13,9 +14,15 @@ const BULLET = /^\s*(?:[-*•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
 /** what the line says, without the list sign it stood behind */
 export const lineWords = (raw: string): string => raw.replace(/\\\s*$/, '').replace(BULLET, '').trim();
 
-export function observationDraft(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId'>, raw: string, now = new Date().toISOString()): ContextObject {
-  const text = lineWords(raw);
-  return draftOf(note, text, { kind: 'note', noteId: note.id, lineKey: lineHash(text), quote: text, at: now }, now);
+/**
+ * One line of a note: any of the five kinds, chosen in the form. It opens on what the form itself would say of these words («تصمیم: …»
+ * names its kind, else «واقعیت»), and carries the day of the note for when she says it is an observation (§۱۱۰).
+ */
+export function lineDraft(note: Pick<Note, 'id' | 'nodeId' | 'createdAt' | 'workspaceId'>, raw: string, now = new Date().toISOString()): ContextObject {
+  const line = lineWords(raw);
+  const said = truthLabel(line);
+  const text = said?.rest.trim() || line;
+  return { ...draftOf(note, text, { kind: 'note', noteId: note.id, lineKey: lineHash(line), quote: line, at: now }, now), type: said?.rest.trim() ? said.label.kind : guessType(text) };
 }
 
 /** a whole note (its card on the canvas) */

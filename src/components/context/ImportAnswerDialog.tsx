@@ -14,7 +14,7 @@ import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat'
 import { recordOfChoice } from '../../core/decisionOptions';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
-import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, cutBy, openingBlocks, outputLands, splitLines } from '../../core/importFlow';
+import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, cutBy, openingBlocks, outputLands, splitLines, noteText, wholeAsNote } from '../../core/importFlow';
 import { TruthPicker } from '../knowledge/TruthPicker';
 import type { BlockMapping, MapAction } from '../../core/answerMapping';
 import { PACK_MARKER_RE } from '../../core/contextPack';
@@ -33,11 +33,12 @@ import { addSwitchable, clearPendingAddText, clearPendingDocText, importableFile
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { copyText } from '../../services/clipboard';
 
-const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: KIND_WORD.Decision, fact: KIND_WORD.Fact, observation: KIND_WORD.Observation, constraint: KIND_WORD.Constraint, principle: KIND_WORD.Principle, asset: 'خروجی', thought: 'فکر', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', paragraph: 'متن' };
+const KIND_FA: Record<ParsedBlock['kind'], string> = { decision: KIND_WORD.Decision, fact: KIND_WORD.Fact, observation: KIND_WORD.Observation, constraint: KIND_WORD.Constraint, principle: KIND_WORD.Principle, asset: 'خروجی', thought: 'فکر', question: 'سؤال', idea: 'ایده', assumption: 'فرض', open_decision: 'تصمیم باز', note: 'یادداشت', paragraph: 'متن' };
 /** what an item can be: the same words as everywhere (knowledge is suggested, a thought is hers, an output goes to outputs) */
 const KIND_OPTIONS: Array<{ value: ParsedBlock['kind']; label: string }> = [
   ...(['fact', 'observation', 'decision', 'principle', 'constraint'] as const).map((value) => ({ value, label: `${kindWord(contextTypeOf(value))} (پیشنهاد)` })),
   { value: 'thought', label: 'فکر (بدون نوع)' }, { value: 'idea', label: 'ایده (فکر)' }, { value: 'question', label: 'سؤال (فکر)' }, { value: 'assumption', label: 'فرض (فکر)' }, { value: 'open_decision', label: 'تصمیم باز (فکر)' },
+  { value: 'note', label: 'یادداشت (فقط نگه داشته می‌شود)' },
   { value: 'asset', label: 'خروجی' },
 ];
 const METHOD_FA = { headings: 'بر اساس سرتیترها', structure: 'بر اساس ساختار خود متن', ai: 'تقسیم با لایهٔ تصمیم', raw: 'متن خام' } as const;
@@ -62,13 +63,17 @@ interface Props {
   deliverables?: GeneratedDeliverable[];
   /** a question of the answer (or a thought she keeps) → a thought in a section: hers, never truth, so no approval (quiet: one toast) */
   onSaveThought?: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
+  /** text she only keeps → a note in a section, as it is (decisions §۱۱۰) */
+  onSaveNote?: (nodeId: string, content: string, quiet?: boolean) => Promise<boolean>;
+  /** to the notes, when everything she kept from this text is a note */
+  onOpenNotes?: () => void;
   /** «بخش تازه»: makes the section an item goes to (once per name, before the item is saved); resolves its id, or null */
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   /** her thoughts: an answer is checked against the open ones (the same thought is not written twice; an answer can close one) */
   thoughts?: Thought[];
   /** a thought that continues the thoughts the request was made from: a NEW thought derived from them (they stay as they are) */
   onDeriveThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
-  /** quiet path for a file or long document that the user only wants to keep as raw notes */
+  /** a file or long document in pieces, each a note, with the document itself kept as a file */
   onSaveAsNotes?: () => void;
   /** jump to «فکر» when imported items wait there and the user is on another tab */
   onOpenThinking?: () => void;
@@ -80,7 +85,7 @@ interface Props {
 
 /** the picker's own value for an AI-named section that is not in the tree yet */
 const NEW_SECTION = '__new_section__';
-/** long document threshold for showing the quiet «ذخیره به‌عنوان یادداشت» option */
+/** from this length on, a text can also be kept in pieces («تکه‌تکه»); as one note it can be kept at any length */
 const LONG_DOC_CHARS = 800;
 const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
 
@@ -95,7 +100,7 @@ const withoutTitleLine = (md: string, title: string) => {
 
 /** what became of an item once it was applied: kept in «فکر» / the proposals inbox, saved as an output, or set aside (nothing saved).
  *  The closing line reads this, never the wording of `done` */
-type Outcome = 'saved' | 'output' | 'skipped' | 'waiting';
+type Outcome = 'saved' | 'note' | 'output' | 'skipped' | 'waiting';
 type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited?: boolean };
 
 /**
@@ -107,7 +112,7 @@ export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Imp
 
 interface Choice { /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean; /** an observation's day, said by her: the day of the paste is not the day it happened */ observedOn?: string }
 
-const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
+const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes = [], objects = [], onProposeContext, onUpdateDraft, onSaveAsset, deliverables = [], onSaveThought, onSaveNote, onOpenNotes, onCreateSection, thoughts = [], onDeriveThought, onSaveAsNotes, onOpenThinking, onOpenWaiting, onOpenAssets }) => {
   const toast = useToast();
   // opened as «افزودن › وارد کردن»: the kind switch on top, and the words she had typed come along (patterns.md §۳)
   const [switchable] = useState(() => addSwitchable());
@@ -303,6 +308,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     clearBlockError(b.id);
     if (b.kind === 'asset') return saveAsAsset(b);
     const m = maps.get(b.id); const c = choice[b.id];
+    if (b.kind === 'note') {
+      if (!c || !onSaveNote) return false;
+      const dest = await sectionOf(b.id, c);
+      if (dest === null) return false;
+      const ok = await onSaveNote(dest, noteText(b), true);
+      if (ok) mark(b.id, 'یادداشت شد', 'note');
+      return ok;
+    }
     if (m && c && isThoughtKind(b.kind) && onSaveThought) {
       if (c.action !== 'new') { mark(b.id, c.action === 'duplicate' ? 'همین فکر را داری؛ چیزی ثبت نشد' : 'نادیده گرفته شد', 'skipped'); return false; }
       const words = b.title && !m.body.includes(b.title) ? `${b.title}\n\n${m.body}` : m.body;
@@ -343,7 +356,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     try { await apply(b); } finally { setApplying(null); }
   };
 
-  const actionableOpts = { hasSaveThought: Boolean(onSaveThought), hasUpdateDraft: Boolean(onUpdateDraft) };
+  const actionableOpts = { hasSaveThought: Boolean(onSaveThought), hasSaveNote: Boolean(onSaveNote), hasUpdateDraft: Boolean(onUpdateDraft) };
   const ready = blocks.filter((b) => isBlockActionable(b, maps.get(b.id), choice[b.id], actionableOpts));
   const allDone = Boolean(res) && isImportComplete(blocks, maps, choice, actionableOpts);
   const skippedCount = blocks.filter((b) => !b.done && b.kind !== 'asset' && (choice[b.id]?.action === 'duplicate' || choice[b.id]?.action === 'ignore')).length;
@@ -362,7 +375,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   };
 
   const thoughtText = (id?: string) => clip(thoughtsAtParse.find((t) => t.id === id)?.text ?? '', 40);
-  const actionOptions = (m: BlockMapping, b: ParsedBlock) => isThoughtKind(b.kind) ? [
+  const actionOptions = (m: BlockMapping, b: ParsedBlock) => b.kind === 'note' ? [] : isThoughtKind(b.kind) ? [
     { value: 'new', label: 'فکر تازه' },
     ...(m.thoughtId && m.action === 'duplicate' ? [{ value: 'duplicate', label: `${ACTION_FA.duplicate} با «${thoughtText(m.thoughtId)}» (ثبت نشود)` }] : []),
     ...(choice[b.id]?.action === 'ignore' ? [{ value: 'ignore', label: ACTION_FA.ignore }] : []),
@@ -376,7 +389,15 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   const truths = useMemo(() => objects.filter((o) => o.status === 'Confirmed').sort((a, b) => labelOf(nodes, a.nodeId, '').localeCompare(labelOf(nodes, b.nodeId, ''), 'fa') || a.title.localeCompare(b.title, 'fa')), [objects, nodes]);
 
   const showSource = !res || editingSource;
-  const canSaveAsNotes = Boolean(onSaveAsNotes) && !res && (Boolean(pickedFile) || text.trim().length >= LONG_DOC_CHARS);
+  /** «نگه داشتن به‌عنوان یادداشت»: nothing is cut or read; the review holds one note, and she only says where it goes */
+  const keepAsNote = () => {
+    if (text.trim().length > LIMITS.importTextChars) { logUi('validation_error', { form: 'import_answer', field: 'text_limit' }); setParseError(importTextLimitMessage()); return; }
+    setParseError(null); setBlockErrors({});
+    setRes({ blocks: [], method: 'raw', packId: null, packTitle: null, packSpecId: null, packDeliverableId: null, usedContext: [], ledger: [] });
+    setFromThoughts([]); setBlocks([wholeAsNote(text)]); setParts(null); setWhole(true);
+    setBeforeMerge(null); setRemoved([]); setEditingBlock(null); setExpandedDone(new Set()); setEditingSource(false);
+  };
+  const canSaveInPieces = Boolean(onSaveAsNotes) && !res && (Boolean(pickedFile) || text.trim().length >= LONG_DOC_CHARS);
   const saveAsNotes = () => {
     if (!onSaveAsNotes) return;
     setPendingImportFile(null);
@@ -385,6 +406,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   };
   const dirty = Boolean(text.trim()) && !allDone;
   const savedToThinking = allDone && blocks.some((b) => b.outcome === 'saved');
+  const savedAsNote = allDone && blocks.some((b) => b.outcome === 'note');
   const savedToWaiting = allDone && blocks.some((b) => b.outcome === 'waiting');
   const savedToAssets = allDone && blocks.some((b) => b.outcome === 'output');
   const toggleDonePreview = (id: string) => setExpandedDone((prev) => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -405,6 +427,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
             <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenWaiting(); }}>مرور در «خانه»</Button>
           ) : savedToThinking && onOpenThinking ? (
             <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenThinking(); }}>مرور در «فکر»</Button>
+          ) : savedAsNote && onOpenNotes ? (
+            <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenNotes(); }}>دیدن یادداشت‌ها</Button>
           ) : savedToAssets && onOpenAssets ? (
             <Button variant="secondary" iconEnd="ChevronLeft" disabled={busy || Boolean(applying)} onClick={() => { onClose(); onOpenAssets(); }}>دیدن خروجی‌ها</Button>
           ) : null}
@@ -438,17 +462,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                   hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
                   options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.createdAt ? `${p.title}، ${formatJalaliDate(p.createdAt)}` : p.title }))]} />
               </div>}
-              <div className="flex flex-wrap items-center gap-inline-xs">
+              <div className="flex flex-wrap items-center gap-inline-xs sm:flex-1">
                 {res && editingSource && <Button variant="ghost" disabled={busy} onClick={() => setEditingSource(false)}>برگشت به موردها</Button>}
                 <Button variant="primary" loading={busy} disabled={!text.trim()} iconStart="ScanText" onClick={parse}>{res ? 'جدا کردن دوباره' : 'جدا کردن موردها'}</Button>
+                {/* the other answer to «what should become of this text?», beside the first and in the words «فکر» uses for the same act (§۱۱۰) */}
+                {onSaveNote && !res && text.trim() && <Button variant="ghost" iconStart="StickyNote" data-testid="keep-as-note" onClick={keepAsNote}>نگه داشتن به‌عنوان یادداشت</Button>}
+                {onSaveNote && !res && canSaveInPieces && <Button variant="ghost" iconStart="Split" onClick={saveAsNotes}>نگه داشتن در چند یادداشت</Button>}
               </div>
             </div>
-            {canSaveAsNotes && (
-              <div className="flex flex-wrap items-center gap-inline-xs border-t border-border-subtle pt-stack-sm">
-                <span className="body-sm text-text-subtle">می‌خواهی کل این سند فقط یادداشت بماند؟</span>
-                <Button size="sm" variant="ghost" iconStart="StickyNote" onClick={saveAsNotes}>ذخیره به‌عنوان یادداشت</Button>
-              </div>
-            )}
           </div>
         )}
 
@@ -495,9 +516,11 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const c = choice[b.id];
               const isAsset = b.kind === 'asset';
               const isThought = isThoughtKind(b.kind);
-              const ctx = isContextKind(b.kind) || (isThought && Boolean(onSaveThought));
+              const isNote = b.kind === 'note';
+              const ctx = isContextKind(b.kind) || (isNote && Boolean(onSaveNote)) || (isThought && Boolean(onSaveThought));
               const isEditing = editingBlock?.id === b.id;
-              const doneBody = m?.body ?? b.markdown;
+              const shownBody = isNote ? b.markdown : m?.body ?? b.markdown; // a note is kept as it came
+              const doneBody = shownBody;
               const autoOpenDone = hasMarkdown(doneBody) && doneBody.length <= 1200;
               const doneOpen = expandedDone.has(b.id) ? !autoOpenDone : autoOpenDone;
               const cardErr = blockErrors[b.id];
@@ -506,7 +529,10 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const actOpts = ctx && m && c ? actionOptions(m, b) : [];
               // why this was chosen sits with the field it explains: a new item's reason is about its section, any other is about «چه شود؟»
               const basisOfSection = m?.action === 'new' && c?.action === 'new';
-              const basis = m && c && !c.pick && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>;
+              // a section the text names is said only while it is not the one chosen; a note with no clue already stands in its section
+              const offers = basisOfSection && m && c ? [...new Set([m.hintNodeId, m.altNodeId])].filter((id): id is string => Boolean(id) && id !== (c.nodeId || defaultNodeId(nodes))) : [];
+              const quiet = basisOfSection && (m?.hintNodeId ? offers.length === 0 : isNote && m?.basis === 'none');
+              const basis = m && c && !c.pick && !quiet && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{BASIS_FA[m.basis]}</Badge> {m.reason}</p>;
 
               if (mergeFrom && !b.done) {
                 const source = b.id === mergeFrom;
@@ -534,7 +560,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       </div>
                       <Button size="sm" variant="ghost" iconStart={doneOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={doneOpen} onClick={() => toggleDonePreview(b.id)}>{doneOpen ? 'بستن متن' : 'نمایش متن'}</Button>
                     </div>
-                    {doneOpen && <Markdown>{m?.body ?? b.markdown}</Markdown>}
+                    {doneOpen && <Markdown>{shownBody}</Markdown>}
                   </div>
                 );
               }
@@ -543,7 +569,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 <div key={b.id} ref={(el) => { if (el) rows.current.set(b.id, el); else rows.current.delete(b.id); }} tabIndex={-1} role="group" aria-label={b.title} className="flex flex-col gap-stack-sm rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg" data-testid="answer-block">
                   <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                     <div className="flex min-w-space-0 flex-wrap items-center gap-inline-sm">
-                      <span className="label min-w-space-0 text-text-default">{b.title}</span>
+                      {/* a note is one text: its first line stays in it, not lifted over the fields as a title */}
+                      <span className="label min-w-space-0 text-text-default">{isNote ? 'یادداشت' : b.title}</span>
                       {skipped && <Badge intent="neutral" icon={false}>{c?.action === 'duplicate' ? 'تکراری' : 'ثبت نمی‌شود'}</Badge>}
                     </div>
                     <div className="flex flex-wrap items-center gap-inline-xs">
@@ -551,12 +578,12 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                         <Button
                           size="sm"
                           variant="secondary"
-                          iconStart={isAsset ? 'Package' : 'Check'}
+                          iconStart={isAsset ? 'Package' : isNote ? 'StickyNote' : 'Check'}
                           loading={applying === b.id}
                           disabled={busy || (Boolean(applying) && applying !== b.id)}
                           onClick={() => void applyOne(b)}
                         >
-                          {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isThought ? 'فرستادن به فکر' : 'ثبت پیشنهاد'}
+                          {isAsset ? (target ? 'به‌روزرسانی خروجی' : 'ذخیره خروجی') : c?.action === 'update' ? 'ساخت پیش‌نویس' : isNote ? 'ثبت یادداشت' : isThought ? 'فرستادن به فکر' : 'ثبت پیشنهاد'}
                         </Button>
                       )}
                       {/* one ⋯ for what reshapes the item (the one-menu grammar of PR 150): on a phone the card keeps one action and one menu,
@@ -600,6 +627,14 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                             extra={[{ value: '', label: defaultSectionLabel ? `بخش پیش‌فرض (${defaultSectionLabel})` : 'بخش پیش‌فرض' }, ...(c.nodeId === NEW_SECTION ? [{ value: NEW_SECTION, label: `بخش تازه: «${c.newLabel || b.title}»` }] : [])]}
                           />
                           {basisOfSection && basis}
+                          {/* the way to the section the text names, under the field it fills */}
+                          {offers.length > 0 && (
+                            <div className="flex flex-wrap gap-inline-xs">
+                              {offers.map((id) => (
+                                <Button key={id} personal size="sm" variant="ghost" iconStart="FolderTree" onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>{`انتخاب «${labelOf(nodes, id, '')}»`}</Button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                       {ctx && m && c && c.action === 'new' && c.nodeId === NEW_SECTION && <TextField label={c.parentId ? `نام بخش تازه، زیر «${labelOf(nodes, c.parentId, '')}»` : 'نام بخش تازه'} value={c.newLabel ?? ''} onChange={(e) => setChoice((s) => ({ ...s, [b.id]: { ...c, newLabel: e.target.value } }))} hint="با ثبت ساخته می‌شود." />}
@@ -620,13 +655,6 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                               ? <>واژه‌های مشترک با «{markWords(titleOf(m.targetId), m.alike.words).map((w, i) => (w.shared ? <span key={i} className="label-sm text-text-default">{w.text}</span> : w.text))}»</>
                               : <>بیشتر واژه‌های این متن در «<span className="text-text-default">{titleOf(m.targetId)}</span>» هم هست</>}
                           </p>
-                        )}
-                        {c.action === 'new' && [m.hintNodeId, m.altNodeId].some((id) => id && id !== c.nodeId) && (
-                          <div className="flex flex-wrap gap-inline-xs">
-                            {[...new Set([m.hintNodeId, m.altNodeId])].filter((id): id is string => Boolean(id) && id !== c.nodeId).map((id) => (
-                              <Button key={id} personal size="sm" variant="ghost" iconStart="FolderTree" aria-label={`انتخاب بخش ${labelOf(nodes, id, '')}`} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, nodeId: id } }))}>{m.altNodeId ? `انتخاب «${labelOf(nodes, id, '')}»` : 'انتخاب همین بخش'}</Button>
-                            ))}
-                          </div>
                         )}
                       </div>
                       {c.action === 'update' && <p className="body-sm text-text-subtle">متن فعلی عوض نمی‌شود تا در «خانه» «جایگزینی» را بزنی.</p>}
@@ -659,7 +687,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       </div>
                     </div>
                   ) : (
-                    <Markdown>{withoutTitleLine(m?.body ?? b.markdown, b.title)}</Markdown>
+                    isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
                   )}
                 </div>
               );

@@ -196,7 +196,8 @@ export const dataApi = {
 
   objectVersions: (id: string, objectId: string) => call<{ versions: Array<{ version: number; type: string; title: string; content: string; createdAt: string }> }>('GET', `${ws(id)}/objects/${objectId}/versions`).then((r) => r.versions),
 
-  createNote: (id: string, nodeId: string, content: string) => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes`, { nodeId, content }),
+  /** `as: 'note'`: written as a note, whatever its text looks like (without it the server reads it from the text) */
+  createNote: (id: string, nodeId: string, content: string, as?: 'note') => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes`, { nodeId, content, ...(as ? { as } : {}) }),
   updateNote: (id: string, noteId: string, content: string, expectedUpdatedAt?: string) => call<{ note: Note; thoughts: import('../types').Thought[] }>('PATCH', `${ws(id)}/notes/${noteId}`, { content, ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}) }),
   deleteNote: (id: string, noteId: string, removeThoughts = false) => call<{ ok: true; note?: Note; position?: { x?: number; y?: number }; keptThoughts: number; removedThoughts: number; thoughts: import('../types').Thought[] }>('DELETE', `${ws(id)}/notes/${noteId}${removeThoughts ? '?thoughts=remove' : ''}`),
   extractDeliverable: (id: string, deliverableId: string) => call<{ created: ContextObject[]; found: number; skipped: number; ledger: LedgerEntry[] }>('POST', `${ws(id)}/deliverables/${deliverableId}/extract`, {}),
@@ -245,6 +246,9 @@ export const dataApi = {
   /** what an open decision rests on: the same relation as an item's (§۱۱۴) */
   setThoughtDependencies: (id: string, thoughtId: string, dependsOn: string[], expectedDependsOn?: string[]) => call<{ relationships: ContextRelationship[] }>('PUT', `${ws(id)}/thoughts/${thoughtId}/dependencies`, { dependsOn, ...(expectedDependsOn ? { expectedDependsOn } : {}) }),
   anchorDecisionNote: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; note?: import('../types').Note; notes: import('../types').Note[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/decision-note`, {}),
+  noteToThought: (id: string, noteId: string) => call<{ note: Note; was: Note; thought: import('../types').Thought; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes/${noteId}/to-thought`, {}),
+  undoNoteToThought: (id: string, was: Note, thoughtId: string) => call<{ note: Note; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/notes/${was.id}/to-thought/undo`, { note: was, thoughtId }),
+  keepThoughtAsNote: (id: string, thoughtId: string) => call<{ note: Note; thought: import('../types').Thought; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/keep-as-note`, {}),
   setAsideThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/set-aside`, {}),
   reopenThought: (id: string, thoughtId: string) => call<{ thought: import('../types').Thought; relationships: ContextRelationship[]; thoughts: import('../types').Thought[] }>('POST', `${ws(id)}/thoughts/${thoughtId}/reopen`, {}),
   resolveThought: (id: string, thoughtId: string, resolution: { objectId?: string; nodeId?: string }) => call<{ thought: import('../types').Thought }>('POST', `${ws(id)}/thoughts/${thoughtId}/resolve`, resolution),
@@ -306,6 +310,7 @@ export const dataApi = {
     if (nodeId) form.set('nodeId', nodeId);
     return call<{ file: StoredFile; charge: FileChargeInfo; period: string; policy: 'ok' | 'blocked' }>('POST', `${ws(id)}/files`, form);
   },
+  fileText: (id: string, fileId: string) => call<{ text: string }>('GET', `${ws(id)}/files/${fileId}/text`),
   processFile: (id: string, fileId: string) => call<ProcessedFile>('POST', `${ws(id)}/files/${fileId}/process`, {}),
   moveFile: (id: string, fileId: string, nodeId: string) => call<{ file: StoredFile }>('POST', `${ws(id)}/files/${fileId}/move`, { nodeId }),
   deleteFile: (id: string, fileId: string) => call<{ ok: true }>('DELETE', `${ws(id)}/files/${fileId}`),

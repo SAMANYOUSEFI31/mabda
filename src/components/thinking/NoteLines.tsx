@@ -6,7 +6,7 @@
 import React, { useRef } from 'react';
 import { THINKING_FA, displayLine, kindOfLine, markLine, parseThinking, continuationLines } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
-import { Button, IconButton, Menu, ThinkingBadge } from '../../ui';
+import { Button, IconButton, Menu, ThinkingBadge, thinkingIcon } from '../../ui';
 
 const KINDS: ThinkingKind[] = ['question', 'assumption', 'open_decision', 'idea'];
 
@@ -14,22 +14,23 @@ interface Props {
   content: string;
   /** the note text with a line marked / unmarked (the caller saves it) */
   onChange: (content: string) => void | Promise<void>;
-  /** a bare line → an observation of «مبنا»: opens the form with the line in it (decisions §۸۴) */
-  onObserve?: (raw: string) => void;
+  /** did this line (by its hash) become a thought? A «؟» at its end alone does not make it one (decisions §۱۱۰) */
+  linked?: (hash: string) => boolean;
+  /** a bare line → «مبنا», as any of its five kinds: opens the form with the line in it (decisions §۸۴, §۱۱۰) */
+  onToBasis?: (raw: string) => void;
   /** the item this line already became, and the way to it */
   made?: (raw: string) => { open: () => void } | undefined;
 }
 
 /**
- * A note shown line by line. The system's reading of each line is a quiet badge (a line that ends with «؟» is a question by
- * itself); the «⋯» at its end (or holding the line on a phone) opens a small menu «علامت‌گذاری» that writes the marker for the user.
+ * A note shown line by line. A line she marked as a thought carries its badge; the «⋯» at its end (or holding the line on a phone) opens a small menu «علامت‌گذاری» that writes the marker for the user.
  * It is there at rest: seen only under a pointer, nobody knew a line could be more than text (decisions §۱۰۷).
  * Nobody has to learn a bracket, and the note text is never changed except by choosing from this menu.
  */
-export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made }) => {
+export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasis, made }) => {
   const press = useRef<number | undefined>(undefined);
   const lines = content.split('\n');
-  const items = new Map(parseThinking(content).map((i) => [i.line, i]));
+  const items = new Map(parseThinking(content).filter((i) => !i.inferred || linked?.(i.hash)).map((i) => [i.line, i]));
   const continued = continuationLines(content);
   return (
     <div className="flex flex-col" data-testid="note-lines">
@@ -37,7 +38,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made 
         if (!raw.trim()) return <div key={i} className="h-stack-sm" aria-hidden="true" />;
         // the 2nd, 3rd… line of ONE thought: it is part of the thought above, so no badge and no marker menu of its own
         if (continued.has(i)) return <p key={i} data-line={i} className="body ps-inset-lg whitespace-pre-wrap text-text-default">{raw.replace(/\\\s*$/, '')}</p>;
-        const kind = kindOfLine(raw);
+        const kind = items.has(i) ? kindOfLine(raw) : null;
         // a line that is a thought carries its badge, a thought with no kind too («فکر», §۸۴): a bare line is not a thought yet
         const isThought = items.has(i);
         const explicit = isThought && !items.get(i)!.inferred;
@@ -65,11 +66,11 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, onObserve, made 
               trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
               items={[
                 // «فکر»: a thought, no kind chosen (the default of free writing, §۸۴); a kind is one tap more
-                { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: isThought && !kind ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, 'untyped')) },
-                ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: kind === k ? ('Check' as const) : undefined, onSelect: () => void onChange(markLine(content, i, k)) })),
-                ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', onSelect: () => void onChange(markLine(content, i, null)) }] : []),
-                // an observation is not a kind of thought: it goes to «مبنا», with its day, so it stands under that name
-                ...(onObserve && !isThought && !there ? [{ divider: true, heading: 'به مبنا' } as const, { label: 'مشاهده…', onSelect: () => onObserve(raw) }] : []),
+                { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: thinkingIcon(null), onSelect: () => void onChange(markLine(content, i, 'untyped')) },
+                ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: thinkingIcon(k), onSelect: () => void onChange(markLine(content, i, k)) })),
+                ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', icon: 'X' as const, onSelect: () => void onChange(markLine(content, i, null)) }] : []),
+                // a line she stands behind is no kind of thought: the form asks which of the five it is, and its day if it is an observation
+                ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(raw) }] : []),
               ]}
             />
           </div>

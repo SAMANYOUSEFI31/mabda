@@ -40,9 +40,11 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       case 'record': openContext(null, focusNodeId ?? undefined); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
       case 'thought': setTimeout(() => requestAdd({ kind: 'thought' }), 120); break;
+      case 'note': setTimeout(() => requestAdd({ kind: 'note' }), 120); break;
       case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
       case 'batch-knowledge': setIsBatchOpen(true); break;
+      case 'go-notes': openNotes(); break;
       case 'go-thinking': openThinkingSpace(); break;
       case 'go-archive': setArchiveOpen(true); break;
       case 'go-thinking-canvas': setThinkingView('canvas'); setActiveTab('thinking'); break;
@@ -55,7 +57,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
       case 'packs': setIsPacksOpen(true); break;
       case 'import': setIsImportOpen(true); break;
       case 'templates': setIsStarterOpen(true); break;
-      case 'files': setActiveTab('context'); setContextViewMode('doc'); setFilesOpen(true); break;
+      case 'files': setFilesOpen(true); break;
       default: break;
     }
   };

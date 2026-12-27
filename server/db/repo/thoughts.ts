@@ -12,18 +12,20 @@ import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 import { normalizeFa } from '../../../src/core/contextEngine.ts';
 import { lineOrigins } from '../../../src/core/noteEdits.ts';
-import { keepsThoughtsOnly } from '../../../src/core/noteRecord.ts';
+import { optionsOf } from '../../../src/core/decisionOptions.ts';
+import { keepsThoughtsOnly, onlyWords } from '../../../src/core/noteRecord.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
 
 type ClosedAs = NonNullable<Thought['closedAs']>;
 /** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
 function closings(repo: Repo, s: Scope, thoughtId?: string): Map<string, ClosedAs> {
-  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
+  const rows = repo.db.prepare(`SELECT thought_id, event_kind, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('set_aside','kept_as_note','resolved')${thoughtId ? ' AND thought_id = ?' : ''} ORDER BY at, id`)
     .all(...[s.workspaceId, s.userId, ...(thoughtId ? [thoughtId] : [])]) as Array<{ thought_id: string; event_kind: string; after_value: string | null }>;
   const out = new Map<string, ClosedAs>();
   for (const r of rows) {
     if (r.event_kind === 'set_aside') out.set(r.thought_id, { how: 'set_aside' });
+    else if (r.event_kind === 'kept_as_note') out.set(r.thought_id, { how: 'note' });
     else if (r.after_value) out.set(r.thought_id, { how: 'section', nodeId: r.after_value });
     else out.delete(r.thought_id);
   }
@@ -123,10 +125,13 @@ export const thoughtsMethods = {
    *      cosmetic change records no revision; its history shows before and after), never duplicated. No shared-word threshold:
    *      until 1405/09/13 a 15/25/50% word overlap re-pointed a Thought to another line's text (likeness acting on identity);
    *   3. a resolved (converted) Thought that matches the same way is left alone: editing the note neither changes it nor makes a twin;
-   *   4. only a line that matches nothing makes a new Thought.
+   *   4. only a line that matches nothing makes a new Thought, and only a line she MARKED: a «؟» at the end of a line of minutes is
+   *      someone's question written down, not one she put on her list (decisions §۱۱۰). Two exceptions, where the line already was a
+   *      thought: a row from before that rule (`imported`, no `asThought`), and the undo of a delete (`questions`).
    * A Thought whose line is gone stays OPEN (it is the user's) with `sourceState = 'line_deleted'`; it is never closed or erased in silence.
    */
-  syncNoteThoughts(this: Repo, s: Scope, note: Note, deterministicIds = false, before?: string): void {
+  syncNoteThoughts(this: Repo, s: Scope, note: Note, opts: { imported?: boolean; before?: string; questions?: Set<string> } = {}): void {
+    const { imported = false, before, questions } = opts;
     const current = this.db.prepare('SELECT * FROM thoughts WHERE workspace_id = ? AND user_id = ? AND source_note_id = ? ORDER BY source_line,id').all(s.workspaceId, s.userId, note.id) as Array<Record<string, unknown>>;
     const anchored = current.filter((t) => t.source_line !== null).map((r) => rowToThought(r));
     const used = new Set<string>();
@@ -157,8 +162,9 @@ export const thoughtsMethods = {
     for (const p of pairs) {
       const { item, thought } = p;
       if (!thought) { // 4. really new
+        if (item.inferred && !(imported && note.asThought === undefined) && !questions?.has(item.hash)) continue;
         this.insertThought(s, {
-          ...(deterministicIds && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
+          ...(imported && current.length === 0 ? { id: `imported_thought_${note.id}_${p.ordinal}` } : {}), nodeId: note.nodeId, kind: item.kind, text: item.text, sourceNoteId: note.id,
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
           at: note.createdAt,
         });
@@ -475,7 +481,7 @@ export const thoughtsMethods = {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: { ...(ev.after_value ? { objectId: ev.after_value } : {}), ...(ev.before_value ? { note: ev.before_value } : {}) } });
       } else if (ev.event_kind === 'truth_history') {
         try { entries.push({ kind: 'truth_history', at: ev.at, actor: ev.actor, details: { change: JSON.parse(ev.after_value ?? '{}') } }); } catch { /* unreadable: skipped, the row stays */ }
-      } else if (ev.event_kind === 'set_aside' || ev.event_kind === 'reopened' || ev.event_kind === 'rests_on') {
+      } else if (ev.event_kind === 'set_aside' || ev.event_kind === 'kept_as_note' || ev.event_kind === 'reopened' || ev.event_kind === 'rests_on') {
         entries.push({ kind: ev.event_kind, at: ev.at, actor: ev.actor, details: {} });
       } else if (ev.event_kind === 'resolved') {
         entries.push({
@@ -532,6 +538,27 @@ export const thoughtsMethods = {
   },
 
   /** a closed thought open again: the undo of «کنار گذاشتن», and a proposal made from it that was refused (it is hers again) */
+  /**
+   * «نگه داشتن به‌عنوان یادداشت»: what she wrote as a thought was only text to keep (minutes, a message). Its words become a note of the
+   * same section with the day she wrote them, and the thought closes saying so. Nothing is moved or erased: the thought keeps its row
+   * and history, its kind too. Only one that holds nothing a note cannot keep (`onlyWords`, decisions §۱۱۰).
+   */
+  keepThoughtAsNote(this: Repo, s: Scope, id: string): { thought: Thought; note: Note } {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.status !== 'open') throw new RepoError('invalid', 'این فکر بسته است.');
+    const row = cur.sourceNoteId && !cur.sourceState && cur.sourceLine !== undefined ? this.getNote(s, cur.sourceNoteId) : undefined;
+    if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی یا بازبینی دارد که در یادداشت جا ندارد.');
+    return this.db.transaction(() => {
+      const note = this.createNote(s, cur.nodeId, cur.text, { asNote: true });
+      this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);
+      const at = now();
+      this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
+      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(newId('th_ev'), id, s.userId, s.workspaceId, 'kept_as_note', 'open', note.id, 'user', at);
+      return { thought: this.getThought(s, id)!, note: this.getNote(s, note.id)! };
+    })();
+  },
   reopenThought(this: Repo, s: Scope, id: string): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');

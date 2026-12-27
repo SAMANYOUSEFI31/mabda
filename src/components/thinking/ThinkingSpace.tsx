@@ -49,7 +49,7 @@ interface Props {
   /** the empty space's one action: open «افزودن» on «فکر» (in this section when one is picked) */
   onNewThought?: () => void;
   /** the kinds to tick when «فکر» is opened from a count that names one (a new object = apply again) */
-  presetKinds?: { kinds: ThinkingFacet[]; write?: boolean };
+  presetKinds?: { kinds: ThinkingFacet[] };
   /** the preset was applied: the page forgets it, so a later visit (the bar's «فکر») starts unfiltered as before */
   onPresetUsed?: () => void;
   /** «دیدن این بخش در حقیقت»: the thought's section, in the truth */
@@ -66,12 +66,15 @@ interface Props {
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   onDeriveThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   onSetAside?: (item: NoteThinkingItem) => void;
+  onKeepAsNote?: (item: NoteThinkingItem) => void;
   onReopen: (item: NoteThinkingItem) => Promise<void>;
   onSynthesizeThought?: (parentIds: string[], nodeId: string, kind: ThoughtKind | null, text: string) => Promise<boolean>;
   onThinkWithAi?: (thoughtIds: string[]) => void;
   onOpenObject: (o: ContextObject) => void;
   /** an assumption: «رویش کار می‌کنم» and its review, in «فکر» (decisions §۵۸) */
   assumption?: AssumptionHandlers;
+  /** the kept files: like a note, a thing kept as it is, so they are found beside the notes (§۱۱۰) */
+  files?: { count: number; onOpen: () => void };
   /** the notes (decisions §۸۴: raw text, the source of thoughts; they moved here from the truth tab) */
   noteHandlers?: {
     extractingId: string | null;
@@ -80,7 +83,8 @@ interface Props {
     onDelete: (noteId: string) => Promise<void>;
     onExtract: (noteId: string) => Promise<void>;
     onSplit?: (noteId: string) => Promise<void>;
-    onObserve?: (note: Note, raw: string) => void;
+    onToBasis?: (note: Note, raw: string) => void;
+    onToThought?: (noteId: string) => Promise<void>;
   };
 }
 
@@ -103,19 +107,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const norm = (ks: ThinkingFacet[]): ThinkingFacet[] => { const t: ThinkingFacet[] = ks.filter((k) => k !== 'waiting'); return THOUGHT_SPACE_KINDS.every((k) => t.includes(k)) && !t.includes('notes') && !t.includes('closed') ? [] : t; };
   const [kinds, setKinds] = useState<ThinkingFacet[]>(() => norm(p.presetKinds?.kinds ?? []));
   const kind = kinds.length ? kinds.join() : 'all'; // a key: what is chosen, for the effects and the empty state
-  // «افزودن ← یادداشت» of a section: its new note's field takes the focus once the list is drawn
-  const [writeTo, setWriteTo] = useState<string | null>(() => (p.presetKinds?.write && p.nodeId) || null);
-  useEffect(() => { if (p.presetKinds) { setKinds(norm(p.presetKinds.kinds)); if (p.presetKinds.write && p.nodeId) setWriteTo(p.nodeId); p.onPresetUsed?.(); } }, [p.presetKinds]);
-  useEffect(() => {
-    if (!writeTo) return;
-    const t = requestAnimationFrame(() => requestAnimationFrame(() => {
-      const box = document.querySelector<HTMLElement>(`[data-notes-for="${CSS.escape(writeTo)}"]`);
-      box?.scrollIntoView({ block: 'nearest' });
-      [...(box?.querySelectorAll<HTMLTextAreaElement>('textarea') ?? [])].pop()?.focus();
-      setWriteTo(null);
-    }));
-    return () => cancelAnimationFrame(t);
-  }, [writeTo]);
+  useEffect(() => { if (p.presetKinds) { setKinds(norm(p.presetKinds.kinds)); p.onPresetUsed?.(); } }, [p.presetKinds]);
   const toggleKind = (k: ThinkingFacet) => setKinds((cur) => (cur.includes(k) ? cur.filter((x) => x !== k) : [...cur, k]));
   const [anchorsOpen, setAnchorsOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -193,6 +185,9 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a kind with nothing in it is not offered (decisions §۳۰); a chosen one stays even at zero, so she can see where she is
   const offered = KINDS.filter((c) => kinds.includes(c.id) || count(c.id) > 0);
 
+  const notesLink = !kinds.length && noteCount > 0 && !!p.noteHandlers;
+  // the list of files is the space's, so its count is not offered while one section or one label is chosen
+  const filesLink = (!kinds.length || showNotes) && !p.nodeId && !label && !!p.files?.count;
   const phone = useMedia(PHONE);
   // all four kinds of thought (Home's «N فکر باز») read as one filter, «everything but what waits», not four chips; the button counts the chips
   const chips = [
@@ -231,8 +226,11 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
       <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
       {p.lead}
-      {!kinds.length && noteCount > 0 && p.noteHandlers && (
-        <div><Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button></div>
+      {(notesLink || filesLink) && (
+        <div className="flex flex-wrap items-center gap-inline-sm">
+          {notesLink && <Button size="sm" variant="ghost" iconStart="StickyNote" data-testid="thinking-notes-link" onClick={() => setKinds(['notes'])}>{`${formatNumber(noteCount)} یادداشت`}</Button>}
+          {filesLink && <Button size="sm" variant="ghost" iconStart="Paperclip" data-testid="thinking-files-link" onClick={p.files!.onOpen}>{`${formatNumber(p.files!.count)} فایل`}</Button>}
+        </div>
       )}
       {empty && (nothingYet || (kind === 'all' && !p.nodeId && !label)
         ? <EmptyState figure="thinking" title="فکری این‌جا نیست" description="ایده، سؤال یا هر چیزی که هنوز از آن مطمئن نیستی را این‌جا بنویس." action={p.onNewThought && <Button variant="secondary" iconStart="Plus" onClick={p.onNewThought}>افزودن فکر</Button>} />
@@ -262,6 +260,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             onCreateSection={p.onCreateSection}
             onDerive={p.onDeriveThought}
             onSetAside={p.onSetAside}
+            onKeepAsNote={p.onKeepAsNote}
             onToSection={p.onToSection}
             onGoToNode={p.onGoToNode}
             onOptions={p.onOptions}
@@ -280,7 +279,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       )}
 
       {/* the notes (§۸۴): the raw text the thoughts come from, after the thoughts, one group per section in the tree's order. A
-          section that is chosen always has its group, so a note is written to it here (the section's «افزودن ← یادداشت» lands on it) */}
+          section that is chosen always has its group, so a note is written to it here */}
       {showNotes && p.noteHandlers && noteGroups.length > 0 && (
         <section className="flex flex-col gap-stack-sm" aria-label="یادداشت‌ها" data-testid="thinking-notes">
           <h2 className="title-3 text-text-default">یادداشت‌ها ({formatNumber(noteCount)})</h2>
@@ -288,8 +287,8 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
             <div key={g.nodeId} className="flex flex-col gap-stack-xs">
               {/* the section is named when there is more than one, or when it is not the one already in the filter chip */}
               {(noteGroups.length > 1 || g.nodeId !== p.nodeId) && <h3 className="label text-text-default">{nodeLabel(g.nodeId)}</h3>}
-              <NodeNotes nodeId={g.nodeId} notes={g.notes} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
-                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onObserve={p.noteHandlers!.onObserve} onOpenObject={p.onOpenObject} />
+              <NodeNotes nodeId={g.nodeId} notes={g.notes} thoughts={p.thoughts} objects={p.objects} extractingId={p.noteHandlers!.extractingId}
+                onAdd={p.noteHandlers!.onAdd} onUpdate={p.noteHandlers!.onUpdate} onDelete={p.noteHandlers!.onDelete} onExtract={p.noteHandlers!.onExtract} onSplit={p.noteHandlers!.onSplit} onToBasis={p.noteHandlers!.onToBasis} onToThought={p.noteHandlers!.onToThought} onOpenObject={p.onOpenObject} />
             </div>
           ))}
         </section>

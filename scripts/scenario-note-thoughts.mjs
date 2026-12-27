@@ -72,8 +72,9 @@ try {
     await page.waitForTimeout(1200);
     if (process.env.DEBUG_NOTE) { await shot('dbg'); console.log((await page.locator('main').innerText()).replace(/\s+/g, ' ').slice(0, 700)); }
     await click(page.getByRole('button', { name: /^یادداشت‌ها/ }).first());
-    await page.getByLabel('حذف یادداشت').first().waitFor({ timeout: 15000 });
-    await click(page.getByLabel('حذف یادداشت').first());
+    await page.getByLabel('کارهای یادداشت').first().waitFor({ timeout: 15000 });
+    await click(page.getByLabel('کارهای یادداشت').first());
+    await click(page.getByRole('menuitem', { name: 'حذف یادداشت' }));
     const dlg = page.getByRole('dialog');
     await dlg.waitFor();
     const text = (await dlg.innerText()).replace(/\s+/g, ' ');

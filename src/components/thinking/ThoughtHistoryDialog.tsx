@@ -70,6 +70,7 @@ export const ThoughtHistoryDialog: React.FC<Props> = ({ item, workspaceId, secti
                           : entry.kind === 'refuted' ? 'بازبینی: غلط بود'
                           : entry.kind === 'truth_history' ? 'از وقتی در «مبنا» نگه داشته می‌شد'
                           : entry.kind === 'set_aside' ? 'کنار گذاشته شد'
+                          : entry.kind === 'kept_as_note' ? 'یادداشت شد'
                           : entry.kind === 'rests_on' ? 'آنچه به آن بسته است عوض شد'
                           : entry.kind === 'reopened' ? 'دوباره باز شد'
                           : 'به‌روزرسانی'}

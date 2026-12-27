@@ -10,8 +10,8 @@ import type { ContextType } from '../types';
 export type ContextBlockKind = 'decision' | 'fact' | 'observation' | 'constraint' | 'principle';
 /** knowledge (the five kinds of «مبنا»), an output (asset), or a THOUGHT (question / idea / assumption / open decision: hers, never
  *  truth, docs/decisions §۵۸); a paragraph is text outside every heading */
-/** `thought`: a thought with no kind (free writing, decisions §۸۴); `paragraph`: prose not yet given a kind at all */
-export type ParsedKind = ContextBlockKind | 'asset' | 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'paragraph';
+/** `thought`: a thought with no kind (free writing, decisions §۸۴); `note`: text only kept (§۱۱۰), said by her, never read from the text; `paragraph`: prose not yet given a kind at all */
+export type ParsedKind = ContextBlockKind | 'asset' | 'thought' | 'question' | 'idea' | 'assumption' | 'open_decision' | 'note' | 'paragraph';
 
 export interface ParsedBlock {
   id: string;

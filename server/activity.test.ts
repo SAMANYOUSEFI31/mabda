@@ -46,7 +46,7 @@ test('the test record: actions and screens are logged without text, only after c
     assert.ok(own.id && !own.isDemo);
     const st = (await a.call('GET', `/workspaces/${own.id}/state`)).json;
     const nodeId = st.nodes[0].id;
-    assert.equal((await a.call('POST', `/workspaces/${own.id}/notes`, { nodeId, content: `${SECRET}\nآیا این درست است؟` })).status, 200);
+    assert.equal((await a.call('POST', `/workspaces/${own.id}/notes`, { nodeId, content: `${SECRET}\n[سؤال] آیا این درست است؟` })).status, 200);
     const made = await a.call('POST', `/workspaces/${own.id}/objects`, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: SECRET, content: SECRET, nodeId });
     assert.equal(made.status, 200);
     // a refusal is recorded too (status 4xx)

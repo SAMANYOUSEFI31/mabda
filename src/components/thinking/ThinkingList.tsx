@@ -4,6 +4,7 @@
  */
 
 import { ThoughtKindPicker } from './ThoughtKindPicker';
+import { onlyWords } from '../../core/noteRecord';
 import React, { useMemo, useState } from 'react';
 import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
 import type { ContextObject, ContextRelationship, ThoughtKind, TreeNode } from '../../types';
@@ -48,6 +49,8 @@ interface Props {
   onDerive?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null) => Promise<boolean>;
   /** «کنار گذاشتن»: an open thought she no longer needs leaves the list (kept in history; the toast undoes it) */
   onSetAside?: (item: NoteThinkingItem) => void;
+  /** a thought that was only text to keep: it becomes a note (decisions §۱۱۰) */
+  onKeepAsNote?: (item: NoteThinkingItem) => void;
   selectedIds?: string[];
   onToggleSelection?: (id: string, selected: boolean) => void;
   /** an open decision: its options side by side (the count is how many it has) */
@@ -73,7 +76,7 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels, runs, relationships = [], onSetRest, allThoughts }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onKeepAsNote, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels, runs, relationships = [], onSetRest, allThoughts }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -175,6 +178,8 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
                     ...(!done && onDerive ? [{ label: 'فکر تازه از این', icon: 'CopyPlus' as const, onSelect: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); } }] : []),
                     // «ساخت بخش» is used now and then: under «بیشتر», not on every row
                     ...(!done && onToSection && it.noteId ? [{ label: 'ساخت بخش', icon: 'FolderPlus' as const, onSelect: () => onToSection(it) }] : []),
+                    // only where nothing but words would move: options, labels and a review have no place on a note (§۱۱۰)
+                    ...(!done && it.id && onKeepAsNote && onlyWords(it, it.kind === 'open_decision' ? optionCount?.(it) ?? 0 : 0, relationships.some((r) => r.sourceId === it.id || r.targetId === it.id)) ? [{ label: 'نگه داشتن به‌عنوان یادداشت', icon: 'StickyNote' as const, onSelect: () => onKeepAsNote(it) }] : []),
                     // then where it is seen or sent: the way back to where the thought lives in the truth (Thinking → Truth), another tool, its history
                     { divider: true },
                     ...(onGoToNode && it.nodeId ? [{ label: 'دیدن در مبنا', icon: 'BookOpen' as const, onSelect: () => onGoToNode(it.nodeId) }] : []),

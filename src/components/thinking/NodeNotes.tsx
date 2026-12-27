@@ -10,12 +10,15 @@ import { NoteLines } from './NoteLines';
 import { canSplit } from '../../core/thinkingMarkers';
 import { madeFromLine } from '../../core/noteDraft';
 import { isPendingNote } from '../../core/pendingNote';
-import { Badge, Button, IconButton, Textarea, cx, formatJalaliDate, useLeaving } from '../../ui';
+import { wholeNote } from '../../core/noteRecord';
+import { Badge, Button, IconButton, Menu, Textarea, cx, formatJalaliDate, useLeaving } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 
 interface Props {
   nodeId: string;
   notes: Note[];
+  /** the thoughts her lines became: a line that only ends with «؟» is a thought when one of these is it (§۱۱۰) */
+  thoughts?: Array<{ noteId: string; sourceLineKey?: string; sourceState?: string }>;
   /** for «@»: the knowledge a note can name (a note itself holds no relationship) */
   objects: ContextObject[];
   extractingId: string | null;
@@ -25,8 +28,10 @@ interface Props {
   onDelete: (noteId: string) => Promise<void>;
   /** «استخراج»: the note becomes Proposed objects (never facts) */
   onExtract: (noteId: string) => Promise<void>;
-  /** a line of the note as an observation: opens the form of «مبنا» with it (§۸۴) */
-  onObserve?: (note: Note, raw: string) => void;
+  /** a line of the note to «مبنا»: opens its form with the line (§۸۴, §۱۱۰) */
+  onToBasis?: (note: Note, raw: string) => void;
+  /** the whole note is one thought (§۱۱۰) */
+  onToThought?: (noteId: string) => Promise<void>;
   /** opens an item of «مبنا» (the one a line already became) */
   onOpenObject?: (o: ContextObject) => void;
   /** «تبدیل به بخش»: a note with several ## headings → one child node per section (the note stays) */
@@ -34,7 +39,7 @@ interface Props {
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onObserve, onOpenObject }) => {
+export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onOpenObject }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
@@ -71,8 +76,8 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
                 </>
               ) : (
                 <>
-                  <NoteLines content={n.content} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
-                    onObserve={onObserve && !isPendingNote(n.id) ? (raw) => onObserve(n, raw) : undefined}
+                  <NoteLines content={n.content} linked={(hash) => !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState && t.sourceLineKey === hash)} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
+                    onToBasis={onToBasis && !isPendingNote(n.id) ? (raw) => onToBasis(n, raw) : undefined}
                     made={(raw) => { const o = onOpenObject && madeFromLine(n.id, raw, objects); return o ? { open: () => onOpenObject!(o) } : undefined; }} />
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
@@ -88,7 +93,10 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
                         استخراج
                       </Button>}
                       <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => setEditing({ id: n.id, text: n.content, base: n.updatedAt })} />
-                      <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => onDelete(n.id)} />
+                      <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={[
+                        ...(onToThought && wholeNote(n.content, !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState)) ? [{ label: 'تبدیل به فکر', icon: 'Thought' as const, onSelect: () => void onToThought(n.id) }] : []),
+                        { label: 'حذف یادداشت', icon: 'Trash2' as const, onSelect: () => void onDelete(n.id) },
+                      ]} />
                     </div>}
                   </div>
                 </>
@@ -98,7 +106,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, objects, extractingI
         </ul>
       )}
 
-      <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder="صورت‌جلسه، یک پیام، یا هر متنی که می‌خواهی نگه داری." hint="یادداشت خام است؛ هر خطش بعداً می‌تواند فکر شود. با @ از یک مورد نام ببر." />
+      <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder="صورت‌جلسه، یک پیام، یا هر متنی که می‌خواهی نگه داری." hint="متن همان‌طور می‌ماند؛ هر خطش بعداً می‌تواند فکر شود یا به مبنا برود. با @ از یک مورد نام ببر." />
       <div className="flex justify-end">
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>
