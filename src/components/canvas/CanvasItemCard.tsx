@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { ACTS } from '../../core/itemActions';
 import type { SceneItem } from '../../core/canvasScene';
 import { promotionTypesForThought } from '../../core/thoughts';
 import type { Lod } from '../../core/canvasLod';
@@ -174,11 +175,11 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
               <span className="flex items-center gap-inline-xs"><Icon name={noteIcon(item)} size="sm" className="text-icon-subtle" />{p.selected ? <span className="mb-sr">{noteTag(item)}</span> : <span className="label-sm text-text-subtle">{noteTag(item)}</span>}</span>
               {p.selected && (
                 <span className="flex items-center">
-                  <IconButton icon="Pencil" label={`ویرایش ${noteName(item)}`} size="sm" onClick={() => p.onEdit(item)} />
+                  <IconButton icon="Pencil" label={`${ACTS.edit.label} ${noteName(item)}`} size="sm" onClick={() => p.onEdit(item)} />
                   {/* «به حقیقت» is the note's way into the loop and its book-with-arrow is Mabda's own sign, not one a person knows: it keeps its
                       words (buttons.md «آیکن تنها»); edit and delete are the universal pencil and bin. The card's name steps aside for it */}
-                  {canGoToTruth(item) && <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>به مبنا</Button>}
-                  {item.noteId && <IconButton icon="Trash2" label="حذف یادداشت" size="sm" onClick={() => p.onDelete(item)} />}
+                  {canGoToTruth(item) && <Button size="sm" variant="ghost" iconStart="BookUp" onClick={() => p.onConvert(item)}>{ACTS.toBasis.label}</Button>}
+                  {item.noteId && <IconButton icon="Trash2" label={`${ACTS.delete.label} ${noteName(item)}`} size="sm" onClick={() => p.onDelete(item)} />}
                 </span>
               )}
             </span>}

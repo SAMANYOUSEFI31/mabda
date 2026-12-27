@@ -17,7 +17,6 @@ import { isActiveContext } from '../../core/contextStatus';
 import { filterOn, inSection, inTruthFilter } from '../../core/truthFilter';
 import type { TruthFilter } from '../../core/truthFilter';
 import { TRUTH_FILTER_SLOT, TruthFilters, filterWords } from '../../components/knowledge/TruthFilters';
-import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { spaceCounter, thoughtTotal } from '../../core/thinkingSpace';
 import type { SectionCounts } from '../../components/knowledge/ContextTreeDocView';
 import { NodePicker } from '../../components/structure/NodePicker';
@@ -39,9 +38,9 @@ type ContextObject = import('../../types').ContextObject;
 const NO_RELATIONS: import('../../types').ContextRelationship[] = [];
 const VIEW_ORDER = ['doc', 'canvas', 'read', 'table'] as const;
 
-export type KnowledgePageProps = Pick<ReadyScope, 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteSamples' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectAside' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
+export type KnowledgePageProps = Pick<ReadyScope, 'arrange' | 'upkeep' | 'myNotes' | 'approvals' | 'contextViewMode' | 'contradictions' | 'currentWorkspace' | 'data' | 'deliverables' | 'setFilesOpen' | 'focusNodeId' | 'goFocus' | 'handleDeleteSamples' | 'handleUploadFile' | 'nodeOp' | 'nodes' | 'openContext' | 'openThinkingSpace' | 'openNotes' | 'renderCanvas' | 'reviewIdSet' | 'openReviews' | 'reviewNeeds' | 'setAiRequest' | 'patch' | 'attempt' | 'createSection' | 'canvasReveal' | 'setActiveTab' | 'setArchiveOpen' | 'setContextViewMode' | 'setEffectAside' | 'setEffectNodeId' | 'openMemory' | 'setIsImportOpen' | 'setIsStarterOpen' | 'setNodeDialog' | 'setReadNodeId' | 'setTemplateDraft' | 'setThoughtDialog' | 'setThreadNodeId' | 'thinking' | 'toast' | 'vf' | 'wid' | 'workspaceContexts'>;
 
-export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, setFilesOpen, focusNodeId, goFocus, handleDeleteSamples, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, patch, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectAside, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
+export function KnowledgePage({ arrange, upkeep, myNotes, approvals, contextViewMode, contradictions, currentWorkspace, data, deliverables, setFilesOpen, focusNodeId, goFocus, handleDeleteSamples, handleUploadFile, nodeOp, nodes, openContext, openThinkingSpace, openNotes, renderCanvas, reviewIdSet, openReviews, reviewNeeds, setAiRequest, patch, attempt, createSection, canvasReveal, setActiveTab, setArchiveOpen, setContextViewMode, setEffectAside, setEffectNodeId, openMemory, setIsImportOpen, setIsStarterOpen, setNodeDialog, setReadNodeId, setTemplateDraft, setThoughtDialog, setThreadNodeId, thinking, toast, vf, wid, workspaceContexts }: KnowledgePageProps) {
   // processing a file is Mabda's own AI: with it frozen (MABDA_MANAGED_AI off) a file is only kept, and the words say only that
   const { managedEnabled } = useAiStatus();
   // «N فکر باز» and «N منتظر تو»: counted by the thinking space's own rule, with the same inputs it is opened with (contradictions only
@@ -110,24 +109,6 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
   const left = useMemo(() => (filtering ? inView.filter((o) => inTruthFilter(o, filter, reviewIdSet)) : inView), [filtering, inView, filter, reviewIdSet]);
   const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
-  /** several items labelled or moved at once: done, said, and taken back by one press (their places and labels as they were) */
-  const arrange: Arrange = async (items, done) => {
-    const before = new Map(workspaceContexts.map((o) => [o.id, o]));
-    const send = async (list: typeof items) => {
-      const res = await attempt(() => dataApi.arrangeObjects(wid, list));
-      if (!res) return undefined;
-      const now = new Map(res.objects.map((o) => [o.id, o]));
-      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), changes: res.changes, stale: res.stale } : d));
-      return res.objects;
-    };
-    const made = await send(items);
-    if (!made) return false;
-    toast.show({ intent: 'success', message: done, duration: 10000, action: { label: 'واگرد', onClick: () => {
-      void send(made.map((o) => { const was = before.get(o.id)!; return { id: o.id, nodeId: was.nodeId, alsoIn: was.alsoIn ?? null, facets: was.facets ?? null, expectedUpdatedAt: o.updatedAt }; }))
-        .then((back) => { if (back) toast.show({ intent: 'success', message: 'برگشت.' }); });
-    } } });
-    return true;
-  };
   // every row, not only her notes: the row a thought is kept in says what an older item came from
   const sourceOf = (o: ContextObject) => sourceWord(o, data.notes);
   const basisEmpty = <BasisEmpty nodes={nodes} focusNodeId={focusNodeId} onAdd={(nodeId) => openContext(null, nodeId)} />;

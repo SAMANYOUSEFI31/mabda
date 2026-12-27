@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ACTS } from '../../core/itemActions';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 import type { ArrangeItem } from '../../services/dataApi';
 import { labelOf } from '../../core/nodeTree';
@@ -58,13 +59,13 @@ export const ArrangeBar: React.FC<{
       <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با موردهای انتخاب‌شده" data-testid="arrange-bar">
         <span className="body-sm min-w-space-0 flex-1 text-text-subtle" aria-live="polite">{formatNumber(items.length)} {phone ? 'انتخاب' : 'مورد انتخاب شده'}</span>
         <Button size="sm" variant="secondary" iconStart="TagIcon" aria-label="برچسب زدن به موردهای انتخاب‌شده" onClick={() => setLabelling(true)}>برچسب زدن</Button>
-        <Button ref={anchor} size="sm" variant="secondary" iconStart="Move" aria-haspopup="dialog" aria-expanded={moving} aria-label={phone ? 'جابه‌جایی موردهای انتخاب‌شده' : 'بردن به بخش دیگر: موردهای انتخاب‌شده'} onClick={() => setMoving(true)}>{phone ? 'جابه‌جایی' : 'بردن به بخش دیگر'}</Button>
+        <Button ref={anchor} size="sm" variant="secondary" iconStart="Move" aria-haspopup="dialog" aria-expanded={moving} aria-label={`${ACTS.changeSection.label} موردهای انتخاب‌شده`} onClick={() => setMoving(true)}>{ACTS.changeSection.label}</Button>
         <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={onClear} />
       </Card>
       <NodePicker open={moving} onClose={() => setMoving(false)} anchor={anchor} title={`${formatNumber(items.length)} مورد به کدام بخش برود؟`} nodes={nodes} value={items.every((o) => o.nodeId === items[0]?.nodeId) ? items[0]?.nodeId ?? '' : ''} onPick={(v) => { setMoving(false); setTarget(v); }} onCreate={onCreateSection} />
       {effect && effect.length > 0 && (
         <Dialog open onClose={busy ? undefined : () => setTarget('')} size="sm" title={`${formatNumber(items.filter((o) => o.nodeId !== target).length)} مورد به «${labelOf(nodes, target, '')}»`}
-          footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={() => setTarget('')}>انصراف</Button><Button variant="primary" loading={busy} onClick={() => void go()}>جابه‌جایی</Button></>}>
+          footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={() => setTarget('')}>انصراف</Button><Button variant="primary" loading={busy} onClick={() => void go()}>{ACTS.changeSection.label}</Button></>}>
           <div className="flex flex-col gap-stack-md">
             <MoveEffectNote said={effect} />
             <p className="body-sm text-text-subtle">هیچ خروجی‌ای با این کار «قدیمی» نمی‌شود.</p>

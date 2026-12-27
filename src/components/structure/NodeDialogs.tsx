@@ -19,7 +19,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import type { LedgerEntry } from '../../types';
 
 export type NodeDialogState =
-  | { kind: 'create'; parentId: string; /** prefilled name (a thought turned into a section) */ label?: string; /** show the parent picker (with the top level) */ chooseParent?: boolean; thought?: { id: string; noteId: string; line: number; text: string } }
+  | { kind: 'create'; parentId: string; /** prefilled name (a thought turned into a section) */ label?: string; /** show the parent picker (with the top level) */ chooseParent?: boolean; thought?: { id: string } }
   | { kind: 'rename'; nodeId: string }
   | { kind: 'move'; nodeId: string; /** a destination chosen by a quick move («یک سطح بیرون بیاور»): '' = the top level */ preset?: string }
   | { kind: 'delete'; nodeId: string }
@@ -48,7 +48,7 @@ interface Props {
   /** «بالاتر» / «پایین‌تر» among its sisters, at once (nothing that reaches it changes) */
   onReorder?: (nodeId: string, index: number) => Promise<void>;
   /** a thought that became a section: its line in the note is done */
-  onThoughtSectioned?: (thought: { id: string; noteId: string; line: number; text: string }, label: string, nodeId: string) => Promise<void>;
+  onThoughtSectioned?: (thought: { id: string }, label: string, nodeId: string) => Promise<void>;
   relationships?: ContextRelationship[];
   onDelete: (nodeId: string, transferTo?: string, mode?: RemovalMode) => Promise<void>;
 }

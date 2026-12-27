@@ -74,7 +74,7 @@ try {
     await click(page.getByRole('button', { name: /^یادداشت‌ها/ }).first());
     await page.getByLabel('کارهای یادداشت').first().waitFor({ timeout: 15000 });
     await click(page.getByLabel('کارهای یادداشت').first());
-    await click(page.getByRole('menuitem', { name: 'حذف یادداشت' }));
+    await click(page.getByRole('menuitem', { name: 'حذف', exact: true }));
     const dlg = page.getByRole('dialog');
     await dlg.waitFor();
     const text = (await dlg.innerText()).replace(/\s+/g, ' ');

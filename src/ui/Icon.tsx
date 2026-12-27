@@ -14,7 +14,7 @@ import {
   CircleDashed, FlaskConical, Replace, Footprints, GitCompareArrows, Combine, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, CopyPlus, ArrowDownFromLine, Paperclip, Hash, Printer, SearchCheck,
   Shapes, EyeOff, Ban, Focus, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus,
-  Heading, Bold, Table, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
+  Heading, Bold, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease, BookOpenText, Presentation,
   ExternalLink, Download, Upload, FolderInput, PackageOpen, LogOut, BookUp,
   Lightbulb, Anchor, Hourglass, ClipboardCheck,
   createLucideIcon,
@@ -135,7 +135,7 @@ const ICONS = {
   CircleDashed, FlaskConical, MessageCircleQuestion: MessageCircleQuestionFa, BookUp, Replace, Footprints, GitCompareArrows, Combine, ListTree: ListTreeRtl, Library,
   MapPin, GraduationCap, Move, Split, FolderPlus, SubSection: SubSectionRtl, CopyPlus, ArrowDownFromLine, ScanText: ScanTextRtl, Paperclip, Hash, Printer, SearchCheck,
   Shapes, EyeOff, Ban, Focus, Quote: QuoteFa, LayoutTemplate, Users, ScanSearch, FileX, LayoutGrid, CalendarCheck, CalendarX, Bookmark, ListPlus: ListPlusRtl,
-  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCode, ListIndentIncrease, ListIndentDecrease,
+  Heading, Bold, List: ListRtl, ListOrdered: ListOrderedRtl, TextQuote: TextQuoteRtl, Table, SquareCheck, SquareCode, ListIndentIncrease, ListIndentDecrease,
   BookOpenText, Presentation,
 } as const;
 

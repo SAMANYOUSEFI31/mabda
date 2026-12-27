@@ -10,6 +10,7 @@ import { ThoughtHistoryDialog } from './ThoughtHistoryDialog';
 import { stripAbout } from '../../core/thoughtAbout';
 import { Facts } from '../shared/Facts';
 import { Button, Nuqta } from '../../ui';
+import { ACTS } from '../../core/itemActions';
 import { joinNames } from '../../core/said';
 
 interface Props {
@@ -51,7 +52,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
               {became
                 ? <Button size="sm" variant="secondary" onClick={() => onOpenObject(became)}>در مبنا</Button>
                 : !settled && it.id && <Button size="sm" variant="secondary" iconStart="Undo2" loading={busy === it.key} onClick={() => void reopen(it)}>باز کردن دوباره</Button>}
-              {it.id && <Button size="sm" variant="ghost" onClick={() => setHistory(it)}>تاریخچه</Button>}
+              {it.id && <Button size="sm" variant="ghost" onClick={() => setHistory(it)}>{ACTS.history.label}</Button>}
             </span>
           </li>
         );
