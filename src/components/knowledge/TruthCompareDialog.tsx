@@ -136,7 +136,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                 </div>
                 {momentDays.length > 0 && <div className="flex flex-wrap items-center gap-inline-xs">
                   <span className="caption text-text-subtle">زودتر:</span>
-                  {momentDays.map((m) => <Button personal key={m} size="sm" variant="ghost" aria-label={`از روز تأیید ${formatJalaliDate(m)} تا امروز`} onClick={() => { setFrom(tehranDay(m)); setTo(days.today); }}>از تأیید {formatJalaliDate(m)}</Button>)}
+                  {momentDays.map((m) => <Button personal key={m} size="sm" variant="ghost" aria-label={`از تأیید ${formatJalaliDate(m)} تا امروز`} onClick={() => { setFrom(tehranDay(m)); setTo(days.today); }}>از تأیید {formatJalaliDate(m)}</Button>)}
                 </div>}
               </div>
             )}

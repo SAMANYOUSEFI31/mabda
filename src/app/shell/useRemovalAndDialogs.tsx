@@ -32,7 +32,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleReviseThought, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, startSectionFromNote, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -145,7 +145,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     proposalBusy.current.add(o.id);
     try {
       const old = workspaceContexts.find((x) => x.id === replacesId);
-      if (old && !(await askConfirm(replaceAsk(old.title, outputsUsing(replacesId, deliverables), o.title)))) return;
+      if (old && !(await askConfirm(replaceAsk(old.title, reachOfChange(replacesId), o.title)))) return;
       const seen = old?.updatedAt; // the text it replaces is the one she saw (409 if not)
       const r = await attempt(() => dataApi.replaceWith(wid, o.id, { replacesId, expectedProposalUpdatedAt: o.updatedAt, ...(reason ? { reason } : {}), ...(seen ? { expectedUpdatedAt: seen } : {}) }));
       if (!r) return;

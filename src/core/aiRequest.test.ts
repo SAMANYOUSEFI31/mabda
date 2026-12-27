@@ -347,3 +347,10 @@ test('a title that only opens the text is not said twice', () => {
   assert.equal(count('اجارهٔ خانه ۲۲ میلیون است', 'اجارهٔ خانه ۲۲ میلیون است. از مهر.'), 1);
   assert.equal(count('اجارهٔ خانه', 'هر ماه ۲۲ میلیون'), 1, 'a title that adds something stays');
 });
+
+test('the example id in the request has the shape of the ids it carries (§۱۲۳)', async () => {
+  const { refOf } = await import('./aiRequest');
+  const { newId } = await import('../../server/db/repo/shared');
+  const shown = COMMON_RULES.join(' ').match(/`([a-z]+)_\w+@v\d+`/)?.[1];
+  assert.equal(shown, refOf({ id: newId('ctx'), version: 2 }).split('_')[0]);
+});

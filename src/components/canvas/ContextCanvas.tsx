@@ -1145,7 +1145,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
           {!isMobile && <p className="body-sm text-text-subtle" data-testid="layout-about">{aboutText.question}</p>}
           {/* the chips above the board say the page's filters; full screen covers them, so there it is said here */}
           {((fullscreen && p.filter) || onlyReview || showPending || rowsBy === 'facet') && !lineage && <span role="status" data-testid="filter-active" className="body-sm rounded-pill border border-border-selected bg-bg-selected px-inset-sm text-text-default">نما فیلتر دارد: {[...(fullscreen ? p.filter?.words ?? [] : []), onlyReview ? 'فقط قدیمی‌ها' : '', showPending ? 'با آنچه در راه است' : '', rowsBy === 'facet' ? 'ردیف‌ها: برچسب' : ''].filter(Boolean).join('، ')}</span>}
-          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم، نمای کلی مبنا" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
+          {mode === 'thinking' && p.onPreviewTruth && <Button size="sm" variant="ghost" iconStart="Eye" onClick={p.onPreviewTruth}>پیش‌نمایش تأیید</Button>}
         </div>
       )}
 

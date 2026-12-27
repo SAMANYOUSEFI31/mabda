@@ -58,7 +58,7 @@ export const ArrangeBar: React.FC<{
       <Card padding="none" className="think-bar flex items-center gap-inline-sm p-inset-sm shadow-overlay" aria-label="کار با موردهای انتخاب‌شده" data-testid="arrange-bar">
         <span className="body-sm min-w-space-0 flex-1 text-text-subtle" aria-live="polite">{formatNumber(items.length)} {phone ? 'انتخاب' : 'مورد انتخاب شده'}</span>
         <Button size="sm" variant="secondary" iconStart="TagIcon" aria-label="برچسب زدن به موردهای انتخاب‌شده" onClick={() => setLabelling(true)}>برچسب زدن</Button>
-        <Button ref={anchor} size="sm" variant="secondary" iconStart="Move" aria-haspopup="dialog" aria-expanded={moving} aria-label="بردن موردهای انتخاب‌شده به بخش دیگر" onClick={() => setMoving(true)}>{phone ? 'جابه‌جایی' : 'بردن به بخش دیگر'}</Button>
+        <Button ref={anchor} size="sm" variant="secondary" iconStart="Move" aria-haspopup="dialog" aria-expanded={moving} aria-label={phone ? 'جابه‌جایی موردهای انتخاب‌شده' : 'بردن به بخش دیگر: موردهای انتخاب‌شده'} onClick={() => setMoving(true)}>{phone ? 'جابه‌جایی' : 'بردن به بخش دیگر'}</Button>
         <IconButton icon="X" label="لغو انتخاب" size="sm" onClick={onClear} />
       </Card>
       <NodePicker open={moving} onClose={() => setMoving(false)} anchor={anchor} title={`${formatNumber(items.length)} مورد به کدام بخش برود؟`} nodes={nodes} value={items.every((o) => o.nodeId === items[0]?.nodeId) ? items[0]?.nodeId ?? '' : ''} onPick={(v) => { setMoving(false); setTarget(v); }} onCreate={onCreateSection} />

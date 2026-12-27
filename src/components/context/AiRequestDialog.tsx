@@ -412,7 +412,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
                     <span className="body-sm text-text-default">{i.title}<span className="caption text-text-subtle">، {i.nodeLabel}</span></span>
                     <span className="flex items-center gap-inline-xs">
                       <span className="caption text-text-subtle" data-testid="included-from">{i.from}، {INCLUDE_REASON_FA[i.reason]}</span>
-                      {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`باز کردن یا ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>دیدن و ویرایش</Button>}
+                      {i.type === 'Constraint' && onOpenObject && <Button size="sm" variant="ghost" iconStart="Pencil" aria-label={`دیدن و ویرایش خط قرمز «${i.title}»`} onClick={() => onOpenObject(i.id)}>دیدن و ویرایش</Button>}
                       {/* any row she may leave out (red lines and «همه‌جا» decisions always go): it moves to «چه نیامد و چرا» as «برداشتی» */}
                       {i.reason !== 'constraint' && i.reason !== 'global_decision' && <Button size="sm" variant="ghost" aria-label={`برداشتن «${i.title}»`} onClick={() => dropItem(i.id)}>برداشتن</Button>}
                     </span>

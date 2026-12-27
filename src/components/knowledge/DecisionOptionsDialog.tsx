@@ -75,7 +75,7 @@ export const DecisionOptionsDialog: React.FC<Props> = (p) => {
           <>
             {/* every line that applies, for her to judge; the badge on an option is only what the rule can prove (§۹۵) */}
             <GoverningRedLines lines={redLines} nodes={p.nodes} open />
-            {options.length === 0 && <p className="body text-text-subtle">هنوز گزینه‌ای ننوشته‌ای. دست‌کم دو گزینه بنویس، هرکدام یک جملهٔ کوتاه.</p>}
+            {options.length === 0 && <p className="body text-text-subtle">گزینه‌ای این‌جا نیست. دست‌کم دو گزینه بنویس، هرکدام یک جملهٔ کوتاه.</p>}
             {options.length > 0 && (
               <ul className="grid grid-cols-1 gap-inline-lg md:grid-cols-2 xl:grid-cols-3" data-testid="decision-options">
                 {options.map((o, i) => (

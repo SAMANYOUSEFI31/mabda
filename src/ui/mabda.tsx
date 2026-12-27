@@ -1,10 +1,11 @@
-import type { ContextObject, ContextProvenance, ContextStatus, ContextType, ExecutionMode, GapItem, LedgerEntry, ReadinessResult } from '../types';
+import type { ContextObject, ContextStatus, ContextType, ExecutionMode, GapItem, LedgerEntry, ReadinessResult } from '../types';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
 import type { IconName } from './Icon.tsx';
 import type { KnowledgeState } from './Display.tsx';
 import { Nuqta, type NuqtaState } from './Nuqta.tsx';
 import { reachOf } from '../core/effectiveContext';
+import { PROVENANCE_LABEL } from '../core/provenance';
 import { defaultReach, hasReachChoice } from '../core/kinds';
 
 /**
@@ -100,14 +101,7 @@ export function LedgerStatusBadge({ value, className, iconOnly }: { value: Ledge
   return <MabdaLabel entry={LEDGER_META[value]} className={className} iconOnly={iconOnly} />;
 }
 
-export const PROVENANCE_LABEL: Record<ContextProvenance, string> = {
-  Onboarding: 'شروع سریع',
-  'User Input': 'نوشتهٔ خودت',
-  'AI Suggested': 'پیشنهاد هوش مصنوعی',
-  'Asset Derived': 'برگرفته از یک خروجی',
-  Imported: 'وارد شده از بیرون',
-  Sample: 'نمونهٔ مبدأ',
-};
+export { PROVENANCE_LABEL };
 
 /**
  * The one quiet marker of Mabda's own example, appended to a knowledge item's meta line (type · section) everywhere it is listed:

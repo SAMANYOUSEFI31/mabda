@@ -8,6 +8,7 @@
  * (docs/current/engineering/data-model.md: «یادداشت … هرگز تزریق نمی‌شود»). Examples (samples), archived and superseded objects are not searched.
  * Pure.
  */
+import { clipWords } from './said';
 import { parseThinking } from './thinkingMarkers';
 import { ownNotes } from './noteRecord';
 
@@ -91,7 +92,6 @@ export interface SearchIndex { docs: Doc[]; vocab: string[]; df: Map<string, num
 /** Okapi BM25 (same formula and constants as `retrieval.bm25Rank`) over the pre-counted words of the index */
 const K1 = 1.5, B = 0.75;
 
-const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 const firstLine = (s: string) => s.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
 
 export function buildSearchIndex(input: {
@@ -125,7 +125,7 @@ export function buildSearchIndex(input: {
   const beside = new Map((input.notes ?? []).filter((n) => !own.has(n.id)).map((n) => [n.id, noteProse(n.content)]));
   for (const t of input.thoughts ?? []) {
     const more = (t.sourceNoteId && beside.get(t.sourceNoteId)) || '';
-    const title = clip(firstLine(t.text), 90);
+    const title = clipWords(firstLine(t.text), 90);
     raw.push({ kind: 'thought', id: t.id, title, content: more ? `${t.text}\n${more}` : t.text, text: `${title} ${t.text} ${more} ${(t.facets ?? []).join(' ')}`, subtitle: [t.status === 'resolved' ? 'بسته' : '', path(t.nodeId)].filter(Boolean).join('، '), state: t.status === 'resolved' ? 'past' : 'thought', labels: t.facets });
   }
   for (const d of input.deliverables ?? []) raw.push({ kind: 'asset', id: d.id, title: d.title, content: d.content, text: `${d.title} ${d.title} ${d.title} ${d.content} ${(d.facets ?? []).join(' ')}`, labels: d.facets });
@@ -135,7 +135,7 @@ export function buildSearchIndex(input: {
     // a marked line («[ایده] …») is a thought and already comes as one: the note keeps only its other text, and a note that is only thoughts is not listed twice
     const prose = noteProse(n.content);
     if (!prose.trim()) continue;
-    const title = clip(firstLine(prose), 70);
+    const title = clipWords(firstLine(prose), 70);
     raw.push({ kind: 'note', id: n.id, title, content: prose, text: `${title} ${prose}`, subtitle: path(n.nodeId) });
   }
   const docs: Doc[] = [];
@@ -184,16 +184,26 @@ function foldWithMap(s: string): { text: string; at: (i: number) => number } {
 }
 
 /** the text around the first typed word, cut from the ORIGINAL text (the folding keeps a map back, so digits / ي / ZWNJ never shift the cut) */
-function snippetOf(content: string, typed: string[]): string | undefined {
+function snippetOf(content: string, typed: string[], title?: string): string | undefined {
   if (!content) return undefined;
-  const flat = content.replace(/\s+/g, ' ');
+  const flat = content.replace(/\s+/g, ' ').trim();
   const f = foldWithMap(flat);
+  // a thought or note is titled by its own first words: those are already on the row, so only what comes after them can add anything
+  const head = title?.replace(/…$/, '').replace(/\s+/g, ' ').trim() ?? '';
+  const after = head && flat.startsWith(head) ? head.length : 0;
   let at = -1;
-  for (const q of typed) { const i = f.text.indexOf(q); if (i >= 0 && (at < 0 || i < at)) at = i; }
+  for (const q of typed) {
+    let i = f.text.indexOf(q);
+    while (i >= 0 && f.at(i) < after) i = f.text.indexOf(q, i + 1);
+    if (i >= 0 && (at < 0 || i < at)) at = i;
+  }
   if (at < 0) return undefined;
-  const from = Math.max(0, f.at(at) - 28);
+  const from = Math.max(after ? after + 1 : 0, f.at(at) - 28);
   return `${from > 0 ? '…' : ''}${flat.slice(from, from + 96)}${from + 96 < flat.length ? '…' : ''}`;
 }
+
+/** the title, where it is the text's own first words (a thought, a note); an item or an output has a name of its own */
+const ownWords = (d: Doc) => (d.kind === 'thought' || d.kind === 'note' ? d.title : undefined);
 
 /** hits per group whose snippet is cut right away; the rest are cut when they are shown (`snippetFor`) — a keystroke never pays for thousands of snippets */
 const EAGER_SNIPPETS = 30;
@@ -202,7 +212,7 @@ export function snippetFor(index: SearchIndex, query: string, hit: SearchHit): s
   const d = index.docs.find((x) => x.kind === hit.kind && x.id === hit.id);
   if (!d) return undefined;
   const typed = [...new Set(tokenize(query))];
-  return snippetOf(d.content, typed);
+  return snippetOf(d.content, typed, ownWords(d));
 }
 
 /** the labels that explain a hit: each typed word that neither the title nor the text has, looked up in the labels (as `expandQuery` matches: a start, or a part from 3 letters) */
@@ -265,7 +275,7 @@ export function searchIndex(index: SearchIndex, query: string, opts: { limitPerG
     if (g.length >= limit) continue;
     const inTitle = typed.some((t) => d.ftitle.includes(t));
     const wantsSnippet = !inTitle || d.kind === 'note' || d.kind === 'thought';
-    const snippet = wantsSnippet && g.length < EAGER_SNIPPETS ? snippetOf(d.content, typed) : undefined;
+    const snippet = wantsSnippet && g.length < EAGER_SNIPPETS ? snippetOf(d.content, typed, ownWords(d)) : undefined;
     const labels = matchedLabels(d, typed);
     g.push({ kind: d.kind, id: d.id, title: d.title, ...(labels.length ? { labels } : {}), ...(d.subtitle ? { subtitle: d.subtitle } : {}), ...(d.state ? { state: d.state } : {}), ...(snippet ? { snippet } : {}), ...(wantsSnippet ? { wantsSnippet } : {}), score: sc, covered: cv });
   }

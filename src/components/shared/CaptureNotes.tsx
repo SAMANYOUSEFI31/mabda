@@ -5,12 +5,13 @@
  */
 import React, { useMemo } from 'react';
 import type { ContextObject, Thought } from '../../types';
+import { clipWords } from '../../core/said';
 import { Alert } from '../../ui';
 import { findExactDuplicate, findNearDuplicate } from '../../core/quickCapture';
 import { isQuestionLine } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 
-const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
+const clip = (t: string) => clipWords(t, 80);
 
 /** «سؤال» was read from a line that ends with «؟», or the kind came from a typed word; nothing when it is the plain default */
 export function kindNote(text: string, kind: ThinkingKind | null, typedWord?: string): string | null {

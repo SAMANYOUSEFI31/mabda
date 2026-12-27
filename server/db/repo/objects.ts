@@ -9,6 +9,7 @@ import { CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, R
 import { diffFields, recordSays, statusChangeKind } from '../../../src/core/changeLog.ts';
 import { objectLimitMessage } from '../../../src/core/limits.ts';
 import { computeStaleAssets, newlyStale } from '../../../src/core/impactEngine.ts';
+import { needsReview, newlyAsked } from '../../../src/core/decisionGraph.ts';
 import type { StaleAsset } from '../../../src/core/impactEngine.ts';
 import { resolveNodeId } from '../../../src/core/nodeTree.ts';
 import { canHaveExamples, cleanExamples } from '../../../src/core/redlineExamples.ts';
@@ -108,13 +109,15 @@ export const objectsMethods = {
     this.snapshot(s, o, o.createdAt);
   },
 
-  /** impact of a mutation = assets that are stale after it but were not before */
+  /** impact of a mutation = the outputs that are behind and the items that need a look after it, but not before */
   withImpact<T>(this: Repo, s: Scope, run: () => T): { value: T; impact: ImpactResult } {
     const dels = this.listDeliverables(s);
-    const before = this.computeStale(s, dels);
+    const look = () => { const objects = this.listObjects(s); return { objects, stale: this.computeStale(s, dels), reviews: needsReview(objects, this.listRelationships(s), this.listChanges(s)) }; };
+    const before = look();
     const value = run();
-    const after = this.computeStale(s, dels);
-    return { value, impact: this.describeImpact(newlyStale(before, after), dels) };
+    const after = look();
+    const items = newlyAsked(before.reviews, after.reviews).map((id) => ({ id, title: after.objects.find((o) => o.id === id)!.title }));
+    return { value, impact: { ...this.describeImpact(newlyStale(before.stale, after.stale), dels), items } };
   },
 
   /** stale assets with every reason: changed versions AND decisions they rest on (depends_on) that changed unreviewed */
@@ -130,7 +133,7 @@ export const objectsMethods = {
     return computeStaleAssets(dels.filter((d) => !d.archivedAt), this.engineObjects(s, { reviewed: true }), { relationships: this.listRelationships(s), changes: this.listChanges(s), numbers: { metrics: this.listMetrics(s), measurements: this.listMeasurements(s) }, nodes: this.listNodes(s) });
   },
 
-  describeImpact(this: Repo, list: StaleAsset[], dels: GeneratedDeliverable[]): ImpactResult {
+  describeImpact(this: Repo, list: StaleAsset[], dels: GeneratedDeliverable[]): Omit<ImpactResult, 'items'> {
     return { count: list.length, assets: list.map((a) => ({ id: a.deliverableId, title: dels.find((d) => d.id === a.deliverableId)?.title ?? a.deliverableId, reasons: a.reasons.map((r) => r.message) })) };
   },
 

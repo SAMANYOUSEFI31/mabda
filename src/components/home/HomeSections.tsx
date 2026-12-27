@@ -160,7 +160,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   ) : notes?.count ? (
     // only notes (a pasted text, a document): «رفتن به فکرها» would lead to an empty list, so the way goes to the notes
     <section aria-labelledby="home-first" className="flex flex-col gap-stack-sm">
-      <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ هنوز چیزی به مبنا نرفته است.`}</h2>
+      <h2 id="home-first" className="title-3 text-text-default">{`${formatNumber(notes.count)} یادداشت داری؛ چیزی در مبنا نیست.`}</h2>
       <p className="body text-text-subtle">از هر خط یادداشت می‌شود فکر ساخت.</p>
       <div><Button size="sm" variant="secondary" iconEnd="ChevronLeft" onClick={notes.onOpen}>دیدن یادداشت‌ها</Button></div>
     </section>
@@ -170,7 +170,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const missing = (
     <Section id="home-missing" title="چه چیزی کم است" info={gapsFor ? `چیزهایی که «${gapsFor}» لازم دارد. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.` : 'چیزهایی که لازم‌اند. اگر چیزی را با نام دیگری نوشته‌ای، «دارمش» را بزن.'} items={sections.missing} render={(g) => (
       // «دارمش»: she wrote it under another title; only for a slot that is EMPTY (an unclear or old one is already hers)
-      <Row key={g.key} lead={dot('gap')} text={gapLine(g)} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `«${g.label}» را دارم؛ انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
+      <Row key={g.key} lead={dot('gap')} text={gapLine(g)} button="افزودن" icon="Plus" onClick={() => onAnswerGap(g)} also={onHaveGap && g.status === 'missing' ? { aria: `دارمش: «${g.label}»، انتخاب از مبنا`, onClick: () => onHaveGap(g) } : undefined} />
     )} />
   );
   return (

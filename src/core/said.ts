@@ -25,4 +25,16 @@ export function listNames(names: string[]): string {
   return (names.some((n) => /[،,؛]/.test(n)) ? names.map((n) => `«${n}»`) : names).join('، ');
 }
 
+/**
+ * Her words, shortened: always between two words and always with «…», so a name read aloud or in a list never ends in half a word and
+ * never looks whole when it is not. A single word longer than the room is cut where the room ends.
+ */
+export function clipWords(text: string, max: number): string {
+  const one = text.replace(/\s+/g, ' ').trim();
+  if (one.length <= max) return one;
+  const room = one.slice(0, max - 1);
+  const end = one[max - 1] === ' ' ? room.length : room.lastIndexOf(' ');
+  return `${(end > 0 ? room.slice(0, end) : room).replace(/[\s،,؛:]+$/, '')}…`;
+}
+
 export const saidText = (s: Said): string => s.map((p) => (typeof p === 'string' ? p : joinNames(p.names))).join('');

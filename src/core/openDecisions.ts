@@ -9,6 +9,7 @@
 import type { ContextObject, ContextRelationship } from '../types';
 import { isActiveContext } from './contextStatus';
 import { openThoughts } from './thinkingSpace';
+import { clipWords } from './said';
 import { stripAbout } from './thoughtAbout';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
 
@@ -18,7 +19,7 @@ export const WAITED_KINDS: readonly ThinkingKind[] = ['open_decision', 'question
 /** what a thought is called where another item names it: its first line, without its «دربارهٔ» links */
 export const thoughtTitle = (t: Pick<NoteThinkingItem, 'text'>): string => {
   const line = (stripAbout(t.text) || t.text).split('\n').map((l) => l.trim()).find(Boolean) ?? '';
-  return line.length > 80 ? `${line.slice(0, 79).trimEnd()}…` : line;
+  return clipWords(line, 80);
 };
 
 /** the open thoughts that stand at an end of a relation, as undecided decisions of the graph. For planDecisions only: never shown as items */
