@@ -253,6 +253,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
           <ThinkingList
             items={shownThoughts}
             objects={p.objects}
+            onOpenObject={p.onOpenObject}
             nodes={p.nodes}
             workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId}
             onConvert={p.onToKnowledge}

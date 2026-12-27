@@ -39,6 +39,8 @@ interface Props {
   workspaceId?: string;
   onConvert: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
   onGoToNode?: (nodeId: string) => void;
+  /** opens the item a thought became, from its history */
+  onOpenObject?: (o: ContextObject) => void;
   /** «ساخت بخش»: the thought becomes a section of the tree (she picks the name and the parent) */
   onToSection?: (item: NoteThinkingItem) => void;
   /** `about`: what the thought is about, when she changed it (§۵۳ ۱۱: it was set only when the thought was made) */
@@ -76,7 +78,7 @@ interface Props {
 /**
  * Persisted Thoughts are presented in the existing compact list; promotion always requires an explicit Knowledge type.
  */
-export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onKeepAsNote, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels, runs, relationships = [], onSetRest, allThoughts }) => {
+export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspaceId, onConvert, onGoToNode, onOpenObject, onToSection, onRevise, onCreateSection, onDerive, onSetAside, onKeepAsNote, onOptions, onThinkWithAi, optionCount, optionTitles, empty, selectedIds = [], onToggleSelection, assumption, inlineReview, knownLabels, runs, relationships = [], onSetRest, allThoughts }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
   const [draftText, setDraftText] = useState('');
@@ -232,7 +234,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
         </Dialog>
       )}
 
-      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={workspaceId || objects[0]?.workspaceId || ''} sectionName={label} onClose={() => setHistoryItem(null)} />}
+      {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={workspaceId || objects[0]?.workspaceId || ''} sectionName={label} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={onOpenObject} />}
     </ul>
   );
 };

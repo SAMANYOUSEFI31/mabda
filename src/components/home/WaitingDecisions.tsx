@@ -204,7 +204,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
   );
   const groups: Array<{ id: WaitingGroup; count: number; render: () => React.ReactNode }> = [
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
-    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
+    { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} onOpenObject={p.onOpenObject} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
     { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
     // «پیش‌نویس‌ها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)

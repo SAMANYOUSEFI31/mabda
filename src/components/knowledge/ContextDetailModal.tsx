@@ -45,7 +45,7 @@ import { conflictPartners, displayState, rivalsPhrase } from '../../core/display
 import { clearPendingAddText, takePendingAddText } from '../../core/addRequest';
 import { AddKindSwitch } from '../shared/AddKindSwitch';
 import { addSwitchable, markAddSwitchable } from '../../core/addRequest';
-import { reasonAllowed, versionHistory } from '../../core/versionHistory';
+import { reasonAllowed, versionHistory, earlierLives } from '../../core/versionHistory';
 import type { ContextChange, Measurement, Note } from '../../types';
 import { MX } from '../../core/metricsText';
 import { EXAMPLE_LIMIT, EXAMPLE_MAX_CHARS, canHaveExamples, cleanExamples } from '../../core/redlineExamples';
@@ -379,17 +379,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   }, [content, object?.id, allObjects, relationships, deps, turnedDown]);
   const turnDown = (targetId: string) => { const next = [...turnedDown, noKey(targetId)].slice(-200); setTurnedDown(next); try { localStorage.setItem('mabda.mentions.no', JSON.stringify(next)); } catch { /* optional */ } };
   const history = useMemo(() => versionHistory(changes), [changes]);
-  // the items this one replaced, newest first (each replaced item points at what replaced it: supersededById)
-  const earlier = useMemo(() => {
-    const out: Array<{ id: string; title: string; replacedAt?: string }> = [];
-    const seen = new Set<string>();
-    for (let cur = object?.id, n = 0; cur && n < 20; n++) {
-      const prev = allObjects.find((o) => o.supersededById === cur && !seen.has(o.id));
-      if (!prev) break;
-      seen.add(prev.id); out.push({ id: prev.id, title: prev.title, replacedAt: prev.updatedAt }); cur = prev.id;
-    }
-    return out;
-  }, [object?.id, allObjects]);
+  const earlier = useMemo(() => (object ? earlierLives(object.id, allObjects) : []), [object?.id, allObjects]);
   const loadEarlier = useCallback((id: string) => dataApi.changeLog(object!.workspaceId, { objectId: id }).then((r) => r.changes), [object]);
   // a title that is not the text's own never moves by itself; once the text has moved on, that is said, with the one press that lets it
   // follow (decisions §۱۰۱)
