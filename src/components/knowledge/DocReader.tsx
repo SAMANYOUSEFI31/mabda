@@ -131,7 +131,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, tail, titl
       {header}
       {/* everything here acts on the one document, so it is one group at its start: spread over the frame, «با ارجاع‌ها» stood far from
           what it changes (proximity; layout.md «گروه کنترل‌ها»). Only a page's head spreads, title at one edge and controls at the other */}
-      {!unwritten && <div className={`flex gap-inline-xs ${title ? 'items-start' : 'flex-wrap items-center'}`}>
+      {!unwritten && <div className={`flex items-center gap-inline-xs ${title ? '' : 'flex-wrap'}`}>
           {title && notice}
           {refs && <Switch label="با ارجاع‌ها" checked={refs.checked} onChange={(e) => refs.onChange(e.target.checked)} />}
           <Menu
