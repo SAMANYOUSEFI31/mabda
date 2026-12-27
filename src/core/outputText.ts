@@ -3,7 +3,7 @@
  * text in it: the day shown, the order of the list and «what changed since it was built» all go by the text (decisions §۱۰۴). Pure.
  */
 import type { EarlierOutputText, GeneratedDeliverable, TextVersion } from '../types';
-import { markdownPlain } from './markdownPlain';
+import { markdownExcerpt, markdownPlain } from './markdownPlain';
 import { persianFold } from './persianFold';
 
 /** when the text it has now was made: a brought-back answer says it itself, a record whose text never changed is as old as its text */
@@ -31,7 +31,7 @@ const k = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 
 /** the opening words of a text for a closed row: one run, without Markdown signs, and without a first line that only repeats the title */
 export function outputExcerpt(title: string, content: string, max = EXCERPT_CHARS): string {
-  const lines = markdownPlain(content).split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = markdownExcerpt(content).split('\n').map((l) => l.trim()).filter(Boolean);
   if (lines.length > 1 && k(lines[0]) === k(title)) lines.shift();
   let out = '';
   for (const l of lines) {

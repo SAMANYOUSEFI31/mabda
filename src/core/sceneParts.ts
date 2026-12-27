@@ -2,11 +2,11 @@
 
 import type { ContextObject } from '../types';
 import { isExpired, reachOf } from './effectiveContext';
-import { markdownPlain } from './markdownPlain';
+import { markdownExcerpt } from './markdownPlain';
 import { withoutMarkers } from './thinkingMarkers';
 
 export const cleanCardText = (s: string): string =>
-  markdownPlain(withoutMarkers(s).replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
+  markdownExcerpt(withoutMarkers(s).replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
 
 export const noteCardLabel = (s: string, n = 80): string => {
   const first = cleanCardText(s).split('\n').find((l) => l.trim())?.trim() ?? '';
