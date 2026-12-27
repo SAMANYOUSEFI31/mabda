@@ -525,6 +525,23 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const isEditing = editingBlock?.id === b.id;
               const shownBody = isNote ? b.markdown : m?.body ?? b.markdown; // a note is kept as it came
               const doneBody = shownBody;
+              // she reads it, then says what it is: the words stand under their title. A text of pages stands after the choices, or they
+              // would be pages away. By its length, not its kind: changing the kind must not move the field under her finger
+              const textFirst = b.markdown.length < LONG_DOC_CHARS;
+              const words = isEditing ? (
+                <div className="flex flex-col gap-stack-sm">
+                  <TextField personal label="عنوان" value={editingBlock.title} onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })} />
+                  <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setCursor(e.target.selectionStart); setEditingBlock({ ...editingBlock, markdown: e.target.value }); }} />
+                  <div className="flex flex-wrap gap-inline-xs">
+                    <Button size="sm" variant="secondary" iconStart="Check" onClick={saveBlockEdit}>ذخیره</Button>
+                    <Button size="sm" variant="ghost" onClick={() => { clearBlockError(b.id); setEditingBlock(null); }}>انصراف</Button>
+                    {/* one item that is really two: the cursor says where the second begins; offered only when both sides hold words */}
+                    {cutHere(b) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => cutBlock(b)}>جدا کردن از جای نشانگر</Button>}
+                  </div>
+                </div>
+              ) : (
+                isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
+              );
               const autoOpenDone = hasMarkdown(doneBody) && doneBody.length <= 1200;
               const doneOpen = expandedDone.has(b.id) ? !autoOpenDone : autoOpenDone;
               const cardErr = blockErrors[b.id];
@@ -614,6 +631,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
 
                   {cardErr && <Alert intent="danger">{cardErr}</Alert>}
 
+                  {textFirst && words}
                   <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md" data-testid="block-mapping">
                     <div className="grid grid-cols-1 gap-inline-md sm:grid-cols-2">
                       <Select label="چیست؟" value={b.kind === 'paragraph' ? 'thought' : b.kind} onChange={(e) => setKind(b.id, e.target.value as ParsedBlock['kind'])} options={KIND_OPTIONS} hint={b.kindGuessed && b.kind === 'question' ? 'سؤال، چون «؟» دارد.' : undefined} />
@@ -673,7 +691,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       {/* a closed question on each item, not a list on each: an answer of ten items must stay readable. An observation is the
                           record of a day and never goes stale, so it is not asked */}
                       {isContextKind(b.kind) && b.kind !== 'observation' && c.action === 'new' && carried.length > 0 && (c.asksBasis
-                        ? <BasisOffer focus items={carried} picked={c.dependsOn ?? []} from="درخواست این جواب این‌ها را داشت." onChange={(ids) => setChoice((s) => ({ ...s, [b.id]: { ...c, dependsOn: ids } }))} />
+                        ? <BasisOffer focus items={carried} nodes={nodes} picked={c.dependsOn ?? []} from="درخواست این جواب این‌ها را داشت." onChange={(ids) => setChoice((s) => ({ ...s, [b.id]: { ...c, dependsOn: ids } }))} />
                         : <div><Button size="sm" variant="ghost" iconStart="ChevronDown" className="-ms-inset-md" aria-expanded={false} onClick={() => setChoice((s) => ({ ...s, [b.id]: { ...c, asksBasis: true } }))}>به کدام وابسته است؟</Button></div>)}
                       {Boolean(m.rejected?.length) && (
                         <div className="flex flex-col gap-stack-xs" data-testid="block-rejected">
@@ -683,21 +701,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       )}
                     </>)}
                   </div>
-
-                  {isEditing ? (
-                    <div className="flex flex-col gap-stack-sm">
-                      <TextField personal label="عنوان" value={editingBlock.title} onChange={(e) => setEditingBlock({ ...editingBlock, title: e.target.value })} />
-                      <Textarea label="متن مورد" rows={5} value={editingBlock.markdown} onSelect={(e) => setCursor(e.currentTarget.selectionStart)} onChange={(e) => { setCursor(e.target.selectionStart); setEditingBlock({ ...editingBlock, markdown: e.target.value }); }} />
-                      <div className="flex flex-wrap gap-inline-xs">
-                        <Button size="sm" variant="secondary" iconStart="Check" onClick={saveBlockEdit}>ذخیره</Button>
-                        <Button size="sm" variant="ghost" onClick={() => { clearBlockError(b.id); setEditingBlock(null); }}>انصراف</Button>
-                        {/* one item that is really two: the cursor says where the second begins; offered only when both sides hold words */}
-                        {cutHere(b) && <Button size="sm" variant="ghost" iconStart="Split" onClick={() => cutBlock(b)}>جدا کردن از جای نشانگر</Button>}
-                      </div>
-                    </div>
-                  ) : (
-                    isNote ? <p className="body whitespace-pre-wrap text-text-default" data-testid="note-whole">{noteText(b)}</p> : <Markdown>{withoutTitleLine(shownBody, b.title)}</Markdown>
-                  )}
+                  {!textFirst && words}
                 </div>
               );
             })}

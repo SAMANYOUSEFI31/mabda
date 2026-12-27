@@ -767,7 +767,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </ul>
         )}
 
-        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} picked={deps} onChange={setDeps} />}
+        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} nodes={nodes} picked={deps} onChange={setDeps} />}
 
         {isEditing && object && reviewNeed && onAcceptReview && (
           <Alert
