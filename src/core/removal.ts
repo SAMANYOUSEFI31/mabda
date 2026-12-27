@@ -129,11 +129,44 @@ export const normalizeForMatch = (s: string): string => s
  * common to mean anything. Digit needles start with `#` and are compared without spaces and dashes.
  */
 export function needlesOf(o: Pick<ContextObject, 'title' | 'content' | 'examples'>): string[] {
-  const all = [o.title, ...o.content.split(/\r?\n/), ...(o.examples ?? []).flatMap((e) => [e.text])].map(normalizeForMatch);
-  const lines = all.filter((p) => p.length >= 8 || (p === normalizeForMatch(o.title) && p.length >= 6));
-  const runs = all.flatMap((p) => p.match(/\d[\d\s-]{6,}\d/g) ?? []).map((r) => r.replace(/[\s-]/g, '')).filter((r) => r.length >= 8).map((r) => `#${r}`);
-  return [...new Set([...lines, ...runs])];
+  const { said, names } = wordsOf([o]);
+  return [...new Set([...names, ...said])];
 }
+
+/** The words of a removed item in every text it had: what it said, and what it was called */
+export interface RemovedWords { said: string[]; names: string[] }
+export function wordsOf(texts: Array<Pick<ContextObject, 'title' | 'content' | 'examples'>>): RemovedWords {
+  const names = texts.map((o) => normalizeForMatch(o.title)).filter((t) => t.length >= 6);
+  const lines = texts.flatMap((o) => [...o.content.split(/\r?\n/), ...(o.examples ?? []).map((e) => e.text)]).map(normalizeForMatch);
+  const runs = [...texts.map((o) => normalizeForMatch(o.title)), ...lines].flatMap((p) => p.match(/\d[\d\s-]{6,}\d/g) ?? []).map((r) => r.replace(/[\s-]/g, '')).filter((r) => r.length >= 8).map((r) => `#${r}`);
+  return { said: [...new Set([...lines.filter((l) => l.length >= 8), ...runs])], names: [...new Set(names)] };
+}
+
+/**
+ * Does this line SAY the removed text? What the item said, anywhere in the line; its name only as the whole line: a name inside a longer
+ * sentence («مخاطب اصلی را با علی چک کنم») is that sentence's own word, and erasing it would take words that were never the item's.
+ */
+const saysIt = (line: string, w: RemovedWords): boolean => containsAny(line, w.said) || w.names.includes(normalizeForMatch(line));
+export const saysRemoved = (text: string, w: RemovedWords): boolean => text.split(/\r?\n/).some((l) => saysIt(l, w));
+/** every line of it says the removed text: erasing the whole takes nothing else with it */
+export const onlySaysRemoved = (text: string, w: RemovedWords): boolean => text.split(/\r?\n/).filter((l) => l.trim()).every((l) => saysIt(l, w));
+
+/** what stands where a text was erased from a history that goes on */
+export const ERASED = 'حذف‌شده';
+/** a stored value (a text, or anything holding texts) without the lines that say the removed text; a text with nothing rest says so */
+export function withoutRemoved<T>(value: T, w: RemovedWords): T {
+  if (typeof value === 'string') {
+    if (!saysRemoved(value, w)) return value;
+    const rest = value.split(/\r?\n/).filter((l) => !saysIt(l, w)).join('\n');
+    return (rest.trim() ? rest : ERASED) as T;
+  }
+  if (Array.isArray(value)) return value.map((x) => withoutRemoved(x, w)) as T;
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, x]) => [k, withoutRemoved(x, w)])) as T;
+  return value;
+}
+/** does any text inside a stored value say it? */
+export const anySaysRemoved = (value: unknown, w: RemovedWords): boolean =>
+  typeof value === 'string' ? saysRemoved(value, w) : !!value && typeof value === 'object' && Object.values(value).some((x) => anySaysRemoved(x, w));
 export const containsAny = (text: string, needles: string[]): boolean => {
   const t = normalizeForMatch(text);
   const flat = t.replace(/[\s-]/g, '');

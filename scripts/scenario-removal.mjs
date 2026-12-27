@@ -86,7 +86,9 @@ try {
     await purge.getByTestId('purge-effects').waitFor();
     assert.match(await purge.getByTestId('purge-effects').innerText(), /نسخه و .* ردّ تغییر/);
     await purge.getByTestId('purge-copies').waitFor();
-    assert.ok(await purge.getByRole('checkbox', { name: /خط‌های یادداشتِ بخش/ }).isChecked(), 'the note that says the same is found (digits typed in another script) and ticked');
+    const inNote = purge.getByRole('checkbox', { name: /یادداشت بخش/ });
+    assert.equal(await inNote.isChecked(), false, 'the note that says the same is found (digits typed in another script); taking its line is hers to choose');
+    await inNote.evaluate((n) => n.click());
     await shot('1-purge-step1');
     await purge.getByRole('button', { name: 'ادامه' }).click();
     assert.equal(await purge.getByRole('button', { name: 'حذف دائمی' }).isDisabled(), true, 'the last step needs a tick');
