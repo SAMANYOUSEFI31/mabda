@@ -2,7 +2,7 @@ import { nowIso } from './clock.ts';
 import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace } from '../../src/types/index.ts';
 import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
-import { cleanEarlierTexts, cleanItemPasts, dropQuotesOf, findCopies, removedWords } from './purgeCopies.ts';
+import { cleanEarlierTexts, cleanItemPasts, copiesMark, dropQuotesOf, findCopies, removedWords } from './purgeCopies.ts';
 import type { Copies } from './purgeCopies.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
@@ -42,6 +42,8 @@ export interface PurgeImpact {
   pointers: { thoughtsAbout: number; thoughtsConverted: number };
   /** other places that say the same words — she picks which to clean (files cannot be edited: they are listed so she knows) */
   copies: Copies;
+  /** what she was shown, to send back with the last press (copiesMark) */
+  seen: string;
 }
 
 export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
@@ -64,6 +66,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
     })(),
     usedIn: deliverables.filter((d) => builtFrom(d.usedContext).some((u) => u.id === id)).map((d) => ({ id: d.id, title: d.title })),
     copies: findCopies(repo, s, o),
+    seen: copiesMark(repo, s, o),
   };
 }
 
@@ -102,7 +105,7 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
   purgeObject(repo, s, id, {}, { undo: true });
 }
 
-export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[]; items?: string[] } = {}, opts: { undo?: boolean } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number; items: number } } {
+export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[]; items?: string[] } = {}, opts: { undo?: boolean; seen?: string } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number; items: number } } {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
@@ -112,6 +115,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
   const needles = [...words.names, ...words.said];
   const out = { notes: 0, thoughts: 0, sessions: 0, deliverables: 0, items: 0 };
   repo.db.transaction(() => {
+    if (opts.seen !== undefined && opts.seen !== copiesMark(repo, s, o)) throw new RepoError('conflict', 'از وقتی این فهرست را دیدی، چیزی در آن عوض شده و هیچ چیزی پاک نشد. فهرست تازه است؛ یک بار دیگر نگاه کن.');
     const w = s.workspaceId, u = s.userId;
     repo.db.prepare('DELETE FROM context_object_versions WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
     repo.db.prepare('DELETE FROM context_changes WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);

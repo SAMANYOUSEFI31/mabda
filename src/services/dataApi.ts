@@ -35,6 +35,8 @@ export interface PurgeImpactInfo {
     files: Array<{ id: string; name: string }>;
     stays: Array<{ kind: 'item' | 'template' | 'request' | 'section' | 'number' | 'record'; name?: string }>;
   };
+  /** the mark of what she was shown: sent back with the last press, so nothing newer than it is erased */
+  seen: string;
 }
 import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
@@ -184,8 +186,8 @@ export const dataApi = {
   archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگرداندن» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
   restoreObject: (id: string, objectId: string, nodeId?: string) => call<{ object: ContextObject; /** what she got back: the item as a truth or a suggestion, or its old text as a draft on the truth in force */ as: 'truth' | 'proposal' | 'draft'; impact: ImpactInfo; stale: StaleAsset[]; thoughts?: import('../types').Thought[] }>('POST', `${ws(id)}/objects/${objectId}/restore`, nodeId ? { nodeId } : {}),
   purgeImpact: (id: string, objectId: string) => call<{ impact: PurgeImpactInfo }>('GET', `${ws(id)}/objects/${objectId}/purge-impact`),
-  purgeObject: (id: string, objectId: string, copies: PurgePicks) =>
-    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number>; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies }),
+  purgeObject: (id: string, objectId: string, copies: PurgePicks, seen: string) =>
+    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number>; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies, seen }),
   archiveDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
   restoreDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */

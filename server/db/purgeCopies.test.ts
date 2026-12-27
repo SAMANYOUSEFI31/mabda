@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SqlDatabase } from './sql/types.ts';
-import { Repo } from './repo.ts';
+import { Repo, RepoError } from './repo.ts';
 import { openDatabase } from './database.ts';
 import { purgeImpact, purgeObject, undoCreate } from './removal.ts';
 import type { GeneratedDeliverable, Workspace } from '../../src/types/index.ts';
@@ -52,8 +52,8 @@ test('nothing ticked: every other place keeps its words, and the dialog had name
   const o = archived(c);
   const before = others();
   const { copies } = purgeImpact(repo, s, o.id);
-  assert.deepEqual(copies.notes.map((n) => [n.id, n.lines, n.earlier, n.sure]).sort(), [[note.id, 1, 0, true], [past.id, 0, 1, true]].sort());
-  assert.deepEqual(copies.deliverables.map((d) => [d.id, d.now, d.sure]).sort(), [['امروز', true, false], ['دیروز', false, true]].sort());
+  assert.deepEqual(copies.notes.map((n) => [n.id, n.lines, n.earlier, n.sure]).sort(), [[note.id, 1, 0, false], [past.id, 0, 1, false]].sort());
+  assert.deepEqual(copies.deliverables.map((d) => [d.id, d.now, d.sure]).sort(), [['امروز', true, false], ['دیروز', false, false]].sort());
   assert.deepEqual(copies.items, [{ id: was.id, title: 'مورد دیگر' }]);
   assert.deepEqual(copies.stays, [{ kind: 'item', name: 'مورد زنده' }, { kind: 'template', name: 'قالب من' }]);
   purgeObject(repo, s, o.id);
@@ -103,7 +103,7 @@ test('words the item said in an earlier version, or in its draft, are looked for
   repo.updateObject(s, o.id, { status: 'Archived' });
   const i = purgeImpact(repo, s, o.id);
   assert.ok(i.copies.notes.some((n) => n.id === a.id));
-  purgeObject(repo, s, o.id, ticked(i));
+  purgeObject(repo, s, o.id, { notes: [a.id] });
   assert.ok(!dump(db).includes('گاوصندوق'));
   assert.ok(repo.getNote(s, b.id), 'archiving threw the draft away already; the note is hers');
 });
@@ -113,4 +113,42 @@ test('a place nobody listed is still found: any table of the space whose text sa
   repo.updateNode(s, node, { description: WORDS } as never);
   const o = archived(c);
   assert.deepEqual(purgeImpact(repo, s, o.id).copies.stays.map((x) => x.kind), ['section']);
+});
+
+test('ticked from the start: only where the item came from, or what was made from it, and only when nothing else goes; the same words elsewhere are hers to tick', () => {
+  const c = fresh(); const { repo, s, node } = c;
+  repo.createNote(s, node, `[ایده] ${WORDS}`);
+  const [from] = repo.listThoughts(s);
+  const o = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'جای رمز', content: WORDS, nodeId: node, source: { kind: 'note', thoughtId: from.id, quote: WORDS, at: 't' } }, undefined, { byHand: true });
+  repo.createNote(s, node, `[ایده] ${WORDS}`); repo.createNote(s, node, WORDS, { asNote: true });
+  const made = { ...output('از آن', `سلام\n${WORDS}`), usedContext: [{ id: o.id, version: 1 }] };
+  repo.saveDeliverable(s, made); repo.saveDeliverable(s, { ...made, content: 'سلام' });
+  repo.saveDeliverable(s, output('جدا', WORDS)); repo.saveDeliverable(s, output('جدا', 'سلام'));
+  repo.updateObject(s, o.id, { status: 'Archived' });
+  const i = purgeImpact(repo, s, o.id);
+  assert.deepEqual([i.copies.thoughts.length, i.copies.notes.length, i.copies.deliverables.length], [2, 1, 2], 'all are named');
+  assert.deepEqual(ticked(i), { notes: [], thoughts: [from.id], deliverables: ['از آن'] });
+});
+
+test('something changed after she looked: the last press erases nothing at all, and a fresh look does it', () => {
+  const others: Array<[string, (c: ReturnType<typeof fresh>, note: string) => void]> = [
+    ['a new copy', ({ repo, s, node }) => { repo.createNote(s, node, `تازه\n${WORDS}`, { asNote: true }); }],
+    ['a line in a place she ticked', ({ repo, s }, note) => { repo.updateNote(s, note, `جلسه\n${WORDS}\n${WORDS} و دومی زیر میز`); }],
+    ['an item that says it', (c) => { make(c, 'دیگر', WORDS); }],
+  ];
+  for (const [name, change] of others) {
+    const c = fresh(); const { db, repo, s, node } = c;
+    const note = repo.createNote(s, node, `جلسه\n${WORDS}`, { asNote: true });
+    const o = archived(c);
+    const { seen } = purgeImpact(repo, s, o.id);
+    change(c, note.id);
+    const before = dump(db);
+    assert.throws(() => purgeObject(repo, s, o.id, { notes: [note.id] }, { seen }), (e: unknown) => e instanceof RepoError && e.code === 'conflict', name);
+    assert.equal(dump(db), before, name);
+    purgeObject(repo, s, o.id, { notes: [note.id] }, { seen: purgeImpact(repo, s, o.id).seen });
+    assert.equal(repo.getNote(s, note.id)?.content, 'جلسه');
+  }
+  const c = fresh(); const o = archived(c);
+  purgeObject(c.repo, c.s, o.id, {}, { seen: purgeImpact(c.repo, c.s, o.id).seen });
+  assert.equal(c.repo.getObjectAny(c.s, o.id), undefined, 'nothing changed: it goes');
 });

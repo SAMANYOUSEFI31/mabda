@@ -86,10 +86,13 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
   const [picked, setPicked] = useState<PurgePicks>(NONE);
   const [ack, setAck] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** the list is asked for again when it was out of date at the last press; the message that says so stays above it */
+  const [look, setLook] = useState<{ of?: string }>({});
   useEffect(() => {
-    if (!object) return undefined;
+    if (!object) { setError(null); return undefined; }
     let live = true;
-    setImpact(null); setError(null); setStep(1); setAck(false);
+    setImpact(null); setStep(1); setAck(false);
+    if (look.of !== object.id) setError(null);
     dataApi.purgeImpact(workspaceId, object.id).then((r) => {
       if (!live) return;
       setImpact(r.impact);
@@ -97,21 +100,23 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
       setPicked({ notes: sure('notes'), thoughts: sure('thoughts'), sessions: sure('sessions'), deliverables: sure('deliverables'), items: sure('items') });
     }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
-  }, [workspaceId, object?.id]);
+  }, [workspaceId, object?.id, look]);
   if (!object) return null;
   const toggle = (k: Copy['kind'], id: string) => setPicked((p) => ({ ...p, [k]: p[k].includes(id) ? p[k].filter((x) => x !== id) : [...p[k], id] }));
   const run = async () => {
-    setBusy(true);
-    try { onDone(await dataApi.purgeObject(workspaceId, object.id, picked)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره امتحان کن.'); } finally { setBusy(false); }
+    if (!impact) return;
+    setBusy(true); setError(null);
+    try { onDone(await dataApi.purgeObject(workspaceId, object.id, picked, impact.seen)); } catch (e) { setError(e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره امتحان کن.'); if (e instanceof DataApiError && e.code === 'conflict') setLook({ of: object.id }); } finally { setBusy(false); }
   };
   const copies = impact ? copiesOf(impact.copies) : [];
+  const idsOf = (k: Copy['kind']) => copies.filter((c) => c.kind === k).map((c) => c.id);
   const on = (c: Copy) => picked[c.kind].includes(c.id);
   const always = impact ? staysOf(impact.copies) : [];
   const left = [...copies.filter((c) => !on(c)).map((c) => c.place), ...always];
   return (
     <Dialog
       alert size="md" open onClose={onClose} title={step === 1 ? `حذف دائمی «${object.title}»` : `«${object.title}» برای همیشه پاک شود؟`}
-      description={step === 1 ? 'خودش، نسخه‌ها و تاریخچه‌اش پاک می‌شود و برنمی‌گردد.' : 'در «تغییرها» فقط یک خط بی‌محتوا می‌ماند: «یک مورد حذف دائمی شد».'}
+      description={step === 1 ? 'خودش، نسخه‌ها و تاریخچه‌اش پاک می‌شود و برنمی‌گردد.' : 'در «تغییرهای مبنا» فقط یک خط بی‌محتوا می‌ماند: «یک مورد حذف دائمی شد».'}
       footer={step === 1
         ? <><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="secondary" disabled={!impact} onClick={() => setStep(2)}>ادامه</Button></>
         : <><Button variant="ghost" onClick={() => setStep(1)}>برگشت</Button><Button variant="danger" iconStart="Trash2" disabled={!ack} loading={busy} onClick={run}>حذف دائمی</Button></>}
@@ -127,11 +132,12 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
               {impact.relationships > 0 && <li>{formatNumber(impact.relationships)} رابطه با موردهای دیگر برداشته می‌شود.</li>}
               <li>اگر پیش‌نویسی دارد، همراهش می‌رود.</li>
               {impact.pointers.thoughtsAbout + impact.pointers.thoughtsConverted > 0 && <li>{formatNumber(impact.pointers.thoughtsAbout + impact.pointers.thoughtsConverted)} فکر دربارهٔ آن بوده یا به آن تبدیل شده؛ می‌مانند ولی منبعشان «حذف‌شده» نشان داده می‌شود.</li>}
-              {impact.usedIn.length > 0 && <li>در {formatNumber(impact.usedIn.length)} خروجی استفاده شده (<Names names={impact.usedIn.map((d) => d.title)} />). آن خروجی‌ها متن خودشان را نگه می‌دارند{impact.usedIn.some((d) => impact.copies.deliverables.some((c) => c.now && c.id === d.id)) ? '، مگر پایین‌تر انتخابشان کنی،' : ''} و منبعش «حذف‌شده» نشان داده می‌شود.</li>}
+              {impact.usedIn.length > 0 && <li>در {formatNumber(impact.usedIn.length)} خروجی استفاده شده (<Names names={impact.usedIn.map((d) => d.title)} />). {impact.usedIn.length === 1 ? 'آن خروجی متن خودش را نگه می‌دارد' : 'آن خروجی‌ها متن خودشان را نگه می‌دارند'}{impact.usedIn.some((d) => impact.copies.deliverables.some((c) => c.now && c.id === d.id)) ? '، مگر پایین‌تر انتخابش کنی،' : ''} و منبعش «حذف‌شده» نشان داده می‌شود.</li>}
             </ul>
             {copies.length > 0 && (
               <section className="flex flex-col gap-stack-sm rounded-control border border-border-default p-inset-lg" aria-label="جاهای دیگری که همین متن هست" data-testid="purge-copies">
                 <h3 className="label text-text-default">همین متن این‌جاها هم هست. از کدام پاک شود؟</h3>
+                {copies.length > 1 && <Checkbox label="همه" checked={copies.every(on)} onChange={() => setPicked(copies.every(on) ? NONE : { notes: idsOf('notes'), thoughts: idsOf('thoughts'), sessions: idsOf('sessions'), deliverables: idsOf('deliverables'), items: idsOf('items') })} />}
                 {copies.map((c) => <Checkbox key={`${c.kind}${c.id}`} label={c.label} checked={on(c)} onChange={() => toggle(c.kind, c.id)} />)}
               </section>
             )}

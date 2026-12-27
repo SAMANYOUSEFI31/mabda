@@ -899,6 +899,9 @@ try {
         };
         await edit(say('دوم')); await page.getByRole('button', { name: 'واگرد', exact: true }).last().click(); await note.getByText(say('اول')).waitFor();
         await edit(say('سوم'));
+        // counted once the new message is up and the one before has finished leaving (it fades out in the page for a moment)
+        await page.getByText('یادداشت ذخیره شد.').last().waitFor();
+        await page.waitForFunction(() => !document.querySelector('.mb-toast-stack [data-state="closed"]'));
         assert.equal(await page.getByRole('button', { name: 'واگرد', exact: true }).count(), 1, 'one way back at a time: that of the last save');
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const list = page.getByTestId('text-versions'); await list.waitFor();

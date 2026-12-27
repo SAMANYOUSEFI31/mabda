@@ -3,12 +3,14 @@
  *
  * One rule: what the dialog names and she ticks loses the words, and nothing else does; what keeps them is said by name. So this file
  * has the finding (`findCopies`, read by the dialog) and the cleaning of the places that are not a whole row (`cleanCopies`), side by side.
- *  · ticked from the start (`sure`): only where the erasing takes nothing but these words;
+ *  · ticked from the start (`sure`): only where the item came from that place, or that place was made from the item, and the erasing takes
+ *    nothing but these words. A place that merely says the same is hers to choose: an erase is never done on her behalf;
  *  · another item is never touched in what it says today. Its past (earlier versions, history, the quote of where it came from) is
  *    offered, unticked: that past is its own;
  *  · a place nobody thought of is still found: every other table of the space is read (`elsewhere`), so a new table cannot keep the
  *    words in silence.
  */
+import { createHash } from 'node:crypto';
 import type { ContextObject, GeneratedDeliverable, Note, ObjectSource, Thought } from '../../src/types/index.ts';
 import { ERASED, anySaysRemoved, containsAny, onlySaysRemoved, saysRemoved, scrubLines, withoutRemoved, wordsOf } from '../../src/core/removal.ts';
 import type { RemovedWords } from '../../src/core/removal.ts';
@@ -84,18 +86,19 @@ export function findCopies(repo: Repo, s: Scope, o: ContextObject): Copies {
   const noteCopies = notes.filter((n) => !records.has(n.id)).map((n) => {
     const now = said(n.content);
     const past = repo.listTextVersions(s, 'note', n.id).map((v) => said(v.content)).filter((l) => l.length);
-    return { id: n.id, nodeLabel: labelOf(n.nodeId), lines: now.length, earlier: past.length, sure: [now, ...past].every((l) => onlySaysRemoved(l.join('\n'), w)) };
+    return { id: n.id, nodeLabel: labelOf(n.nodeId), lines: now.length, earlier: past.length, sure: o.source?.noteId === n.id && [now, ...past].every((l) => onlySaysRemoved(l.join('\n'), w)) };
   }).filter((n) => n.lines + n.earlier > 0);
 
   const textsOf = (t: Thought) => [t.text, t.sourceQuote ?? '', recordOf(records.get(t.sourceNoteId ?? '') ?? '', t)?.text ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText]),
     ...(records.has(t.sourceNoteId ?? '') ? repo.listTextVersions(s, 'note', t.sourceNoteId!).map((v) => v.content) : [])];
   const thoughtCopies = thoughts.filter((t) => textsOf(t).some((x) => containsAny(x, needles))).map((t) => {
     const became = items.find((x) => x.source?.thoughtId === t.id);
-    return { id: t.id, nodeLabel: labelOf(t.nodeId), status: t.status, sure: !became && onlySaysRemoved(t.text, w), ...(became ? { origin: became.title } : {}) };
+    return { id: t.id, nodeLabel: labelOf(t.nodeId), status: t.status, sure: !became && (o.source?.thoughtId === t.id || t.resolvedObjectId === o.id) && onlySaysRemoved(t.text, w), ...(became ? { origin: became.title } : {}) };
   });
 
+  const madeFrom = new Set(repo.listDeliverables(s).filter((d) => o.source?.outputId === d.id || [d, ...(d.previous ? [d.previous] : [])].some((x) => (x.usedContext ?? []).some((c) => c.id === o.id))).map((d) => d.id));
   const deliverables = repo.listDeliverables(s).map((d) => ({ id: d.id, title: d.title, now: containsAny(d.content, w.said) || saysRemoved(d.content, w), earlier: repo.listTextVersions(s, 'output', d.id).filter((v) => saysRemoved(v.content, w)).length }))
-    .filter((d) => d.now || d.earlier).map((d) => ({ ...d, sure: !d.now }));
+    .filter((d) => d.now || d.earlier).map((d) => ({ ...d, sure: !d.now && madeFrom.has(d.id) }));
 
   const today = items.filter((x) => anySaysRemoved(itemToday(x), w));
   const past = new Set<string>();
@@ -116,6 +119,24 @@ export function findCopies(repo: Repo, s: Scope, o: ContextObject): Copies {
       // the history of a section or a number, or of something already gone, that says it
       ...([...past].some((id) => id !== o.id && !known.has(id) && !id.startsWith('metric:')) ? [{ kind: 'record' as const }] : [])],
   };
+}
+
+/**
+ * What she was shown, as one mark: every place that has the words, with its text of that moment. The last press sends it back, and one that no
+ * longer fits (another device wrote a line, a copy was added) erases nothing: she looks again.
+ */
+export function copiesMark(repo: Repo, s: Scope, o: ContextObject): string {
+  const c = findCopies(repo, s, o);
+  const id = (x: { id: string }) => x.id;
+  const texts = [
+    c, o, repo.listVersions(s, o.id),
+    c.notes.map((n) => [repo.getNote(s, n.id)?.content, repo.listTextVersions(s, 'note', n.id)]),
+    c.thoughts.map((t) => [repo.getThought(s, t.id), repo.listThoughtRevisions(s, t.id)]),
+    c.deliverables.map((d) => [repo.getDeliverable(s, d.id), repo.listTextVersions(s, 'output', d.id)]),
+    repo.listSessions(s).filter((x) => c.sessions.map(id).includes(x.id)),
+    versionRows(repo, s).filter((v) => c.items.map(id).includes(v.object_id)), changeRows(repo, s).filter((v) => c.items.map(id).includes(v.object_id)),
+  ];
+  return createHash('sha256').update(JSON.stringify(texts)).digest('hex');
 }
 
 /** the quote an item keeps of a thought that is erased goes with it, as the dialog says beside that thought: it was a copy of it */
