@@ -6,14 +6,14 @@
  *  • an object in node M applies to M and to M's sub-nodes — never to M's parent and never to a sibling;
  *  • a Constraint (or anything marked reach = 'global') applies everywhere;
  *  • an `overrides` relation switches an ancestor or a global object off for the source's node and its sub-tree only,
- *    and only while the overriding object is live and not expired;
+ *    and only while the overriding object is approved and not expired;
  *  • `validUntil` in the past → expired: kept in history, never in force.
  */
 
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { ancestorIds } from './nodeTree';
 import { isActiveContext } from './contextStatus';
-import { isExpired } from './validity';
+import { canSetAside, isExpired } from './validity';
 import { defaultReach } from './kinds';
 
 export type Origin = 'own' | 'inherited' | 'global' | 'overridden' | 'expired';
@@ -42,7 +42,7 @@ function validOverrides(objects: ContextObject[], nodes: TreeNode[], relations: 
   for (const r of relations) {
     if (r.type !== 'overrides') continue;
     const by = byId.get(r.sourceId), target = byId.get(r.targetId);
-    if (!by || !target || !isActiveContext(by) || isExpired(by, now)) continue;
+    if (!by || !target || !canSetAside(by, now)) continue;
     if (overrideProblem(by, target, nodes)) continue;
     out.push({ by, target });
   }
@@ -89,6 +89,19 @@ export function effectiveFor(nodeId: string, objects: ContextObject[], nodes: Tr
 }
 
 export const inForce = (items: EffectiveItem[]): EffectiveItem[] => items.filter((i) => IN_FORCE.has(i.origin));
+
+/** the exceptions in force on an item: who sets it aside, for that one's section and its sub-sections. An item that itself stands in the section stays */
+export const exceptionsOf = (o: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>
+  relations.some((r) => r.type === 'overrides' && r.targetId === o.id)
+    ? validOverrides(objects, nodes, relations, now).filter((x) => x.target.id === o.id && !placesOf(o).includes(x.by.nodeId)).map((x) => x.by)
+    : [];
+
+/** what `by` will set aside once it is approved: said while it waits, so the approval hides nothing (decisions §۱۲۸) */
+export const waitingExceptions = (by: ContextObject, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[]): ContextObject[] => {
+  if (by.status !== 'Proposed') return [];
+  const ids = new Set(relations.filter((r) => r.type === 'overrides' && r.sourceId === by.id).map((r) => r.targetId));
+  return ids.size ? objects.filter((o) => ids.has(o.id) && isActiveContext(o) && !overrideProblem(by, o, nodes)) : [];
+};
 
 /** the objects a model may see at this node */
 export const effectiveObjects = (nodeId: string, objects: ContextObject[], nodes: TreeNode[], relations: ContextRelationship[], now: Date | string | number): ContextObject[] =>

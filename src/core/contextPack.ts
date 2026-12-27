@@ -9,8 +9,8 @@ import { calculateReadinessAndGaps } from './contextEngine';
 import type { AmbiguityMap } from './contextEngine';
 import { ancestorIds, placeOf, resolveNodeId, subtreeIds , labelOf } from './nodeTree';
 import { estimateTokens } from './tokens';
-import { IN_FORCE } from './effectiveContext';
-import { fromText, leftWhy, scopeSeeds, standingOver } from './packScope';
+import { IN_FORCE, exceptionsOf, reachOf } from './effectiveContext';
+import { fromText, leftWhy, reachWhere, scopeSeeds, standingOver } from './packScope';
 import type { Explain, ExplainItem, ExplainSkipped } from './scopeExplain';
 import { guardrailText } from './redlineExamples';
 import { metricsPackSection, packedMetrics, withNumberRefs } from './metrics';
@@ -109,7 +109,7 @@ export function buildContextPack(input: PackInput): ContextPack {
     return [...byNode.entries()].map(([n, os]) => `### ${path(n)}\n${os.map(line).join('\n')}`).join('\n\n');
   };
 
-  const guardrails = [...(spec?.guardrails ?? []), ...input.objects.filter((o) => guardIds.has(o.id)).map(guardrailText)].filter(Boolean);
+  const guardrails = [...(spec?.guardrails ?? []), ...input.objects.filter((o) => guardIds.has(o.id)).map((o) => { const off = exceptionsOf(o, input.objects, nodes, rels, now).map((b) => b.nodeId); return reachOf(o) === 'global' && !off.length ? guardrailText(o) : `(${reachWhere(o, nodes, off)}) ${guardrailText(o)}`; })].filter(Boolean);
   const gaps = spec ? calculateReadinessAndGaps(spec, input.objects, rels, input.judgments, now, input.reviews).gaps.filter((g) => g.importance === 'required' || g.status !== 'confirmed') : [];
   const depTitles = (deliverable?.dependsOn ?? []).map((id) => spec?.deliverables.find((d) => d.id === id)?.title).filter(Boolean);
 
