@@ -205,7 +205,7 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
               onChatWithNode={(nodeId) => setAiRequest({ scopeNodeId: nodeId })}
               onReadNode={setReadNodeId}
               onShowEffect={(id) => { setEffectAside(null); setEffectNodeId(id); }}
-              effectCount={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], new Date()).length}
+              effectIds={(id) => effectiveObjects(id, workspaceContexts, nodes, data.relationships ?? [], new Date()).map((o) => o.id)}
               openCount={(id) => ownCounts.get(id) ?? NO_COUNTS}
               onOpenThinking={(id, kinds, own) => openThinkingSpace(id, kinds, own)}
               onNewThought={(id) => setThoughtDialog({ nodeId: id })}

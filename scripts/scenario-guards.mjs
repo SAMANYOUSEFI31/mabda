@@ -2320,7 +2320,12 @@ try {
       const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/reach-${width}-${n}.png` })) : null);
       try {
         await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
-        await nav(page, 'مبنا'); await shot('1-page');
+        await nav(page, 'مبنا');
+        // an empty section under a red line: nothing of its own is not «nothing applies here»
+        const empty = page.getByText('چیزی از مبنا در این بخش نیست.').locator('visible=true').last().locator('..');
+        const applies = empty.getByRole('button', { name: '۱ چیز این‌جا به کار می‌رود' }); await applies.scrollIntoViewIfNeeded(); await shot('1-page');
+        await applies.click(); await page.getByText('آنچه در «مغازه» اثر دارد').waitFor(); await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click();
+        assert.equal(await page.getByText('چیزی از مبنا در این بخش نیست.').locator('visible=true').first().locator('..').getByRole('button').count(), 0, 'said only where something applies');
         await page.getByText('بدون تخفیف', { exact: true }).locator('visible=true').first().click();
         const form = page.locator('#context-detail-form'); await form.waitFor();
         const said = form.getByTestId('reach-sentence');
