@@ -117,7 +117,9 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
   return (
     <div className={`mx-auto flex w-full flex-col gap-stack-md ${items.length ? '' : 'max-w-reading'}`}>
       {header}
-      {!unwritten && <div className="flex flex-wrap items-center justify-between gap-inline-sm">
+      {/* everything here acts on the one document, so it is one group at its start: spread over the frame, «با ارجاع‌ها» stood 615px from the
+          view it changes (proximity; layout.md «گروه کنترل‌ها»). Only a page's head spreads, title at one edge and controls at the other */}
+      {!unwritten && <div className="flex flex-wrap items-center gap-inline-md">
         <SegmentedControl
           label="شیوهٔ نمایش سند"
           value={view}

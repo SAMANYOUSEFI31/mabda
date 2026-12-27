@@ -7,6 +7,7 @@ import { track } from '../../services/usage';
 import React, { useEffect, useState } from 'react';
 import type { PackInfo } from '../../types/state';
 import { dataApi, DataApiError } from '../../services/dataApi';
+import { ClosedSection } from '../shared/ClosedSection';
 import { copyText } from '../../services/clipboard';
 import { Alert, Badge, Button, Dialog, Spinner, Textarea, formatNumber, useToast, Caution, wordCount } from '../../ui';
 
@@ -71,7 +72,10 @@ export const ContextPackDialog: React.FC<Props> = ({ workspaceId, target, onClos
             {pack.counts.gaps > 0 && <Caution>{formatNumber(pack.counts.gaps)} جای خالی</Caution>}
             {pack.counts.guardrails > 0 && <Badge intent="neutral" icon={false}>{formatNumber(pack.counts.guardrails)} خط قرمز</Badge>}
           </div>
-          <Textarea label="پیش‌نمایش بسته (فقط‌خواندنی)" rows={12} readOnly value={pack.markdown} className="code" />
+          {/* what is in it reads first; the text written for the other tool is one tap away, as in the request and the saved packs (§۹۳) */}
+          <ClosedSection title="متن دقیقی که کپی می‌شود">
+            <Textarea label="متن بسته (فقط‌خواندنی)" rows={12} readOnly value={pack.markdown} className="code bidi-plain" />
+          </ClosedSection>
           <p className="caption text-text-subtle">جواب ابزار را که برگرداندی، معلوم می‌ماند از همین بسته ساخته شده.</p>
         </div>
       )}

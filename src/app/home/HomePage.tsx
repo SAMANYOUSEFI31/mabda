@@ -110,6 +110,8 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
                   <span className="flex flex-col items-start gap-stack-md">
                     <span className="flex flex-wrap items-center gap-inline-sm">
                       <Button variant="primary" iconStart="Plus" onClick={() => requestAdd({ kind: 'thought' })}>نوشتن اولین فکر</Button>
+                      {/* the two other ways in keep together: where the row is short they go under the first step as a pair, not one of them alone */}
+                      <span className="flex flex-wrap items-center gap-inline-sm">
                       {/* the same name as the page menus' entry for the same box (one thing, one name): «چسباندن متن» promised her text would become
                           thoughts, the line above says «اول فکر می‌شود», but this box keeps a document as notes. Short lists go in «نوشتن
                           اولین فکر» (several lines become several thoughts); a whole document comes here */}
@@ -117,6 +119,7 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
                       {/* a blank page asks her to recall what to write; a few questions fitted to the space let her recognise it
                           instead (Nielsen 6). They work with no AI and leave confirmed truths, so they belong where she starts */}
                       <Button variant="ghost" onClick={() => { openQuickStartOnQuestions(true); setIsOnboardingOpen(true); }}>چند سؤال</Button>
+                      </span>
                     </span>
                     {first.sections.length > 0 && (
                       <span className="flex flex-col items-start gap-stack-xs" role="group" aria-label="یا از یک بخش شروع کن">

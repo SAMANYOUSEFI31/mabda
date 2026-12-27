@@ -42,6 +42,13 @@ function cellDir(children: unknown): 'ltr' | undefined {
 }
 
 /**
+ * How a cell of a written table takes its width (decisions §۱۲۱). What is short (a name, an amount with its unit) stays in one piece; anything
+ * longer, the column's own name too, breaks into lines of a readable width. One long name used to hold its whole column open on a phone.
+ */
+const cellSize = (children: unknown): string => (nodeText(children).trim().length <= SHORT_CELL ? 'is-short' : 'is-long');
+const SHORT_CELL = 16;
+
+/**
  * rehype plugin: gives the i-th expected heading its id. A heading that is not next in the list (a «##» written inside an object's
  * own text) gets none and does not shift the list, so ids never land on the wrong heading.
  */
@@ -130,8 +137,8 @@ const compact: Components = {
       <table dir={blockDir(children)} className="mb-table">{children}</table>
     </div>
   ),
-  th: ({ children }) => <th scope="col" className="label-sm"><span dir={cellDir(children)}>{children}</span></th>,
-  td: ({ children }) => <td className="body-sm"><span dir={cellDir(children)}>{children}</span></td>,
+  th: ({ children }) => <th scope="col" className={`label-sm ${cellSize(children)}`}><span dir={cellDir(children)}>{children}</span></th>,
+  td: ({ children }) => <td className={`body-sm ${cellSize(children)}`}><span dir={cellDir(children)}>{children}</span></td>,
 };
 
 /**

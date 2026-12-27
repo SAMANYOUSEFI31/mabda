@@ -2037,6 +2037,44 @@ try {
     } finally { await ctx.close(); }
   }
 
+  for (const width of [320, 390, 1280]) {
+    const { ctx, page } = await open(width, 900);
+    try {
+      await sample(page);
+      await guard(`Home at ${width}: every sign of a row is level with the row's first line (§۱۲۱)`, async () => {
+        await page.locator('.mb-li__row').first().waitFor();
+        const off = await page.evaluate(() => [...document.querySelectorAll('.mb-li__row')].filter((r) => r.offsetParent && r.querySelector('.mb-li__desc')).flatMap((row) => {
+          const g = document.createRange(); g.selectNodeContents(row.querySelector('.mb-li__title')); const line = g.getClientRects()[0];
+          return [...row.querySelectorAll('.mb-li__lead svg, .mb-li__chev')].map((x) => { const b = x.getBoundingClientRect(); return Math.abs(b.top + b.height / 2 - line.top - line.height / 2); });
+        }));
+        assert.ok(off.length > 0, 'no two-line row to measure'); assert.ok(Math.max(...off) <= 1.5, `${Math.max(...off).toFixed(1)}px from the first line`);
+      });
+      await guard(`page heads at ${width}: «فیلترها» stands with the controls at the end edge on every page, and nothing leaves the screen (§۱۲۱)`, async () => {
+        for (const [tab, view] of [['فکر', 'فهرست'], ['مبنا', 'ساختار'], ['خروجی‌ها']]) {
+          await nav(page, tab); if (view) await radio(page, view);
+          const f = page.getByRole('button', { name: /^فیلترها/ }).locator('visible=true').first(); await f.waitFor();
+          const head = await page.evaluate(() => { const bs = [...document.querySelectorAll('.mb-page-head button')].filter((b) => b.offsetParent).map((b) => b.getBoundingClientRect()); return { left: Math.min(...bs.map((b) => b.left)), h1: document.querySelector('main h1').getBoundingClientRect().left, all: bs.map((b) => b.right) }; });
+          const b = await f.boundingBox();
+          assert.ok(head.left >= 0, `${tab}: a control is cut at the screen's edge (${head.left})`);
+          // in RTL the next control toward the end edge is the one on its left; the last one has only the page's padding after it
+          const next = Math.max(...head.all.filter((r) => r <= b.x + 1), 0);
+          assert.ok(b.x - next <= 40, `${tab}: ${Math.round(b.x - next)}px between «فیلترها» and the next control`);
+        }
+      });
+      if (width === 1280) await guard('«جدول» goes by the page\'s room: cards at 900, the table at 1280; one order in both (§۱۲۱)', async () => {
+        await nav(page, 'مبنا'); await radio(page, 'جدول');
+        const table = page.locator('.mb-table').locator('visible=true');
+        await table.waitFor(); const cols = await table.evaluate((t) => [...t.querySelectorAll('thead th')].map((h) => h.offsetWidth));
+        assert.ok(cols[0] > cols[3], `the name (${cols[0]}px) has more room than the state (${cols[3]}px)`);
+        await page.setViewportSize({ width: 900, height: 900 }); await settled(page);
+        assert.equal(await table.count(), 0, 'a six-column table in a page with no room for it');
+        const order = page.getByRole('combobox', { name: 'ترتیب' }); await order.selectOption({ label: 'عنوان' });
+        await page.setViewportSize({ width: 1280, height: 900 }); await table.waitFor();
+        assert.equal(await table.locator('th[aria-sort=ascending]').innerText(), 'عنوان');
+      });
+    } finally { await ctx.close(); }
+  }
+
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

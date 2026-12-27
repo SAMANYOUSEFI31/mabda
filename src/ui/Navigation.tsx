@@ -114,18 +114,27 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
 
 /* ---------------- Table ---------------- */
 export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
+export interface TableSort { key: string; down: boolean }
+/** the rows in the order of one column; without one, as they were given */
+export function orderRows<Row>(rows: Row[], columns: Array<Pick<TableColumn<Row>, 'key' | 'sortBy'>>, sort: TableSort | null): Row[] {
+  const by = sort && columns.find((c) => c.key === sort.key)?.sortBy;
+  if (!by) return rows;
+  return [...rows].sort((a, b) => { const x = by(a), y = by(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'fa', { numeric: true }); return sort.down ? -d : d; });
+}
 export interface TableProps<Row extends Record<string, unknown>> {
   caption?: string; columns: Array<TableColumn<Row>>; rows: Row[]; onRowClick?: (row: Row) => void; empty?: ReactNode; className?: string;
+  /** the order, held by the page when it shows the same rows in another shape too (cards where there is no room for the table) */
+  sort?: TableSort | null; onSort?: (sort: TableSort | null) => void;
   /** rows that can be picked, to act on several at once: a box at the start of each, and one over them all */
   selection?: { picked: ReadonlySet<string>; onToggle: (id: string, on: boolean) => void; onAll: (on: boolean) => void; nameOf: (row: Row) => string; canPick?: (row: Row) => boolean };
 }
 
-export function Table<Row extends Record<string, unknown>>({ caption, columns, rows: given, onRowClick, empty, className, selection }: TableProps<Row>) {
+export function Table<Row extends Record<string, unknown>>({ caption, columns, rows: given, onRowClick, empty, className, selection, sort: held, onSort }: TableProps<Row>) {
   // ordering is a way of looking: up, down, then back to the order the page gave. Nothing is stored
-  const [sort, setSort] = useState<{ key: string; down: boolean } | null>(null);
-  const by = sort && columns.find((c) => c.key === sort.key)?.sortBy;
-  const rows = by ? [...given].sort((a, b) => { const x = by(a), y = by(b); const d = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'fa', { numeric: true }); return sort!.down ? -d : d; }) : given;
-  const turn = (key: string) => setSort((s) => (s?.key !== key ? { key, down: false } : s.down ? null : { key, down: true }));
+  const [own, setOwn] = useState<TableSort | null>(null);
+  const sort = held === undefined ? own : held;
+  const rows = orderRows(given, columns, sort);
+  const turn = (key: string) => (onSort ?? setOwn)(sort?.key !== key ? { key, down: false } : sort.down ? null : { key, down: true });
   const pickable = selection ? given.filter((r) => selection.canPick?.(r) ?? true) : [];
   const pickedHere = pickable.filter((r) => selection!.picked.has(r.id as string)).length;
   const span = columns.length + (onRowClick ? 1 : 0) + (selection ? 1 : 0);
@@ -195,19 +204,20 @@ export interface ListItemProps {
 export function ListItem({ leading, title, description, trailing, chevron = false, href, onClick, selected, disabled = false, className, expanded, controls }: ListItemProps) {
   const inner = (
     <>
+      {/* every sign and control of the row stands on the title's line (layout.md «تراز»), however long the line under it is */}
       {leading && <span className="mb-li__lead">{leading}</span>}
       <span className="mb-li__text">
-        <span className="mb-li__title body">{title}</span>
+        <span className="mb-li__title">{title}</span>
         {description && <span className="mb-li__desc body-sm">{description}</span>}
       </span>
       {trailing && <span className="mb-li__trail">{trailing}</span>}
-      {expanded !== undefined ? <Icon name={expanded ? 'ChevronUp' : 'ChevronDown'} size="md" className="mb-li__chev" /> : chevron && <Icon name="ChevronLeft" size="md" className="mb-li__chev mb-flip" />}
+      {(expanded !== undefined || chevron) && <span className="mb-lead"><Icon name={expanded === undefined ? 'ChevronLeft' : expanded ? 'ChevronUp' : 'ChevronDown'} size="md" className={cx('mb-li__chev', expanded === undefined && 'mb-flip')} /></span>}
     </>
   );
   let row: ReactNode;
-  if (href && !disabled) row = <a href={href} className="mb-li__row" aria-current={selected ? 'page' : undefined}>{inner}</a>;
-  else if (onClick) row = <button type="button" className="mb-li__row" disabled={disabled} aria-current={selected ? 'true' : undefined} aria-expanded={expanded} aria-controls={controls} onClick={onClick}>{inner}</button>;
-  else row = <div className="mb-li__row">{inner}</div>;
+  if (href && !disabled) row = <a href={href} className="mb-li__row body" aria-current={selected ? 'page' : undefined}>{inner}</a>;
+  else if (onClick) row = <button type="button" className="mb-li__row body" disabled={disabled} aria-current={selected ? 'true' : undefined} aria-expanded={expanded} aria-controls={controls} onClick={onClick}>{inner}</button>;
+  else row = <div className="mb-li__row body">{inner}</div>;
   return <li className={cx('mb-li', (href || onClick) && 'is-interactive', selected && 'is-selected', disabled && 'is-disabled', className)}>{row}</li>;
 }
 

@@ -539,7 +539,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             )}
             {many
               ? <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!batch.lines.length}>{batch.lines.length ? `افزودن ${formatNumber(batch.lines.length)} پیشنهاد` : 'افزودن پیشنهادها'}</Button>
-              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving}>{isEditing ? saveLabel : addLabel}</Button>}
+              : <Button variant="primary" type="submit" form="context-detail-form" loading={saving} disabled={!body.trim()}>{isEditing ? saveLabel : addLabel}</Button>}
             {confirmedEdit && (
               // the choice that changes the button sits by the button (§۱۴: like «Create more» beside «Create»), always on screen:
               // in the body it fell below the fold. A row of its own, above the buttons, on a phone and on a desk

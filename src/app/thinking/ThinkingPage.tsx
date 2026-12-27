@@ -43,7 +43,6 @@ export function ThinkingPage({ openVersions, setFilesOpen, handleNoteToThought, 
             info={{ term: 'فکر', text: 'هرچه داری و هنوز پایش نایستاده‌ای این‌جاست: فکرهایی که باید تکلیفشان روشن شود، و یادداشت‌ها و فایل‌هایی که همان‌طور که هستند نگه داشته‌ای، مثل صورت‌جلسه. فقط با تأیید خودت به مبنا می‌رود.' }}
             // the list's «فیلترها (n)» (ThinkingSpace puts it here: its state is the list's); the canvas has its own tools
             tools={thinkingView === 'list' ? <span id="thinking-filter-slot" className="contents" /> : toWaiting}
-            toolsEnd
             // adding a thought is the top bar's «افزودن» (and the phone bar's): one way for one thing (patterns.md §۳)
             views={<SegmentedControl
               label="نمای فکر"
