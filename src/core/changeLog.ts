@@ -79,6 +79,25 @@ export const CHANGE_KIND_FA: Record<ContextChangeKind, string> = {
 };
 export const ACTOR_FA: Record<ContextChangeActor, string> = { user: 'خودت', mcp: 'ابزار دیگر', chat: 'گفتگو', coach: 'مربی دانش', import: 'ورود', system: 'سامانه' };
 
+const IN_BASIS: ReadonlyArray<unknown> = ['Confirmed', 'Needs Review'] satisfies ContextObject['status'][];
+/**
+ * «تغییرهای مبنا»: the changes of what is confirmed, newest first. A suggestion that came, was edited or was refused never was in the
+ * basis (Home says so above them: «تا تأیید نکنی، به مبنا نمی‌روند»), so it changed nothing there; from its approval on, it did.
+ * The status an item had at each step is read back from the one it has now, by the before and after every change keeps.
+ */
+export function basisChanges(changes: ContextChange[], objects: Array<Pick<ContextObject, 'id' | 'status'>>): ContextChange[] {
+  const now = new Map<string, unknown>(objects.map((o) => [o.id, o.status]));
+  // two steps in one moment stay in the order they were recorded in (the log is kept oldest first)
+  return [...changes].reverse().sort((a, b) => b.at.localeCompare(a.at)).filter((c) => {
+    if (!now.has(c.objectId)) return false;
+    const after = c.after?.status ?? now.get(c.objectId);
+    const born = c.kind === 'created' || c.kind === 'imported';
+    const before = born ? undefined : c.before?.status ?? after;
+    now.set(c.objectId, before);
+    return IN_BASIS.includes(after) || IN_BASIS.includes(before);
+  });
+}
+
 /** the latest changed ITEMS, newest first, one line each (three edits of one truth do not fill three lines), whenever they were (§۴۹) */
 export function latestItemChanges(changes: ContextChange[], objects: Array<{ id: string }>, n = 3): ContextChange[] {
   const here = new Set(objects.map((o) => o.id));

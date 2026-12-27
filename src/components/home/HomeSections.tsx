@@ -41,7 +41,7 @@ interface Props {
   /** a line of the latest thoughts or changes opens that very item */
   onOpenThought: (id: string) => void;
   onOpenChanged: (objectId: string) => void;
-  /** «همهٔ تغییرها»: the list «آخرین تغییرها» begins (ChangesDialog) */
+  /** «تغییرهای مبنا»: the list «آخرین تغییرهای مبنا» begins (ChangesDialog) */
   onAllChanges?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
@@ -139,9 +139,9 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       )}
       {!sections.empty && recent.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
-          <p className="caption text-text-subtle">آخرین تغییرها</p>
+          <p className="caption text-text-subtle">آخرین تغییرهای مبنا</p>
           {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
-          {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرها</Button></div>}
+          {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button></div>}
         </div>
       )}
     </div>
@@ -184,7 +184,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
               <h2 id="home-clear" className="title-3 text-text-default">{HOME_CLEAR}</h2>
               {recent.length > 0 && (
                 <>
-                  <p className="body-sm text-text-subtle">آخرین تغییرها:</p>
+                  <p className="body-sm text-text-subtle">آخرین تغییرهای مبنا:</p>
                   <ul className="flex flex-col divide-y divide-border-subtle">
                     {recent.map((c) => (
                       <li key={c.id}>
@@ -195,7 +195,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                       </li>
                     ))}
                   </ul>
-                  {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرها</Button></div>}
+                  {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button></div>}
                 </>
               )}
             </section>

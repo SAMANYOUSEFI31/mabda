@@ -14,6 +14,7 @@
  */
 import type { ContextObject, GeneratedDeliverable, TreeNode } from '../types';
 import { ancestorIds, flatten, subtreeIds, treeIndent } from './nodeTree';
+import { builtFrom } from './outputTaken';
 import { reachOf } from './effectiveContext';
 import { labelsOf, sameLabels } from './labels';
 
@@ -36,7 +37,7 @@ export function recordedPlace(d: Out, objects: readonly Basis[], nodes: TreeNode
   if (picked.length) return { kind: 'sections', nodeIds: picked, facets };
   const byId = new Map(objects.map((o) => [o.id, o]));
   const homes = new Set<string>();
-  for (const ref of d.usedContext ?? []) {
+  for (const ref of builtFrom(d.usedContext)) {
     const o = byId.get(ref.id);
     if (o && reachOf(o) === 'global') continue;
     const home = o?.nodeId ?? ref.nodeId;

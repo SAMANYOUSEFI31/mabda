@@ -52,7 +52,7 @@ export type SearchGroups = Record<SearchKind, SearchHit[]>;
 export interface SearchCommand { id: string; title: string; keywords?: string[]; /** a command registered from outside (`registerPaletteCommand`) carries its own action */ run?: () => void }
 /** the shortcuts of the palette; the UI binds each id to an action */
 export const COMMANDS: SearchCommand[] = [
-  { id: 'changes', title: 'همهٔ تغییرها', keywords: ['چه عوض شد', 'تغییر', 'تاریخچه', 'آخرین تغییرها'] },
+  { id: 'changes', title: 'تغییرهای مبنا', keywords: ['چه عوض شد', 'تغییر', 'تاریخچه', 'همهٔ تغییرها', 'آخرین تغییرها'] },
   { id: 'compare', title: 'مقایسهٔ مبنا', keywords: ['مقایسهٔ حقیقت', 'دو لحظه', 'چه عوض شد', 'تغییر', 'هفتهٔ پیش', 'قبل و بعد', 'مقایسهٔ منبع'] },
   { id: 'thought', title: 'افزودن فکر', keywords: ['فکر تازه', 'ایده', 'سؤال', 'فرض', 'تصمیم باز', 'فکر خام', 'فوری', 'Ctrl+J'] },
   { id: 'note', title: 'افزودن یادداشت', keywords: ['یادداشت تازه', 'یادداشت جدید', 'صورت‌جلسه', 'متن خام', 'نگه داشتن متن'] },
