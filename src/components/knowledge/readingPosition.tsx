@@ -12,6 +12,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { formatNumber } from '../../ui/format';
 import { replayOn } from '../../ui/privacy';
+import { SectionPath } from '../../ui/SectionPath';
+import { PATH_SEP } from '../../core/pathForms';
 import { prefersReducedMotion } from '../../ui/motion';
 import { activeIndex, readingLineY } from '../../core/readingLine';
 
@@ -88,11 +90,11 @@ const progressIn = (items: ReadingItem[], k: number, anchorOf: (id: string) => s
 export const SectionScrubber: React.FC<{
   items: ReadingItem[]; active?: string; anchorOf: (id: string) => string;
   onGo: (id: string, opts: { instant?: boolean; focus?: boolean }) => void; label: string;
-  /** what «اکنون» says when it is more than the part's name (the structure: the path of the section being read) */
-  now?: string; nowFull?: string;
+  /** what «اکنون» says when it is more than the part's name: the path of the section being read, main level first */
+  path?: string[];
   /** the element whose bottom ends the last part (the content's own end) */
   endId?: string;
-}> = ({ items, active, anchorOf, onGo, label, now, nowFull, endId }) => {
+}> = ({ items, active, anchorOf, onGo, label, path, endId }) => {
   const [preview, setPreview] = useState<number | null>(null);
   const [fill, setFill] = useState(0);
   const track = useRef<HTMLDivElement>(null);
@@ -107,6 +109,7 @@ export const SectionScrubber: React.FC<{
     return () => { window.removeEventListener('scroll', on, true); window.removeEventListener('resize', on); if (raf) cancelAnimationFrame(raf); };
   }, [items, idx, anchorOf, endId]);
   const shown = preview ?? idx;
+  const nowFull = path?.join(` ${PATH_SEP} `);
   /** the part under the finger; past either end, the end part */
   const at = (x: number) => {
     const parts = [...(track.current?.children ?? [])] as HTMLElement[];
@@ -136,9 +139,12 @@ export const SectionScrubber: React.FC<{
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
       className="flex min-h-touch min-w-space-0 flex-1 cursor-pointer touch-pan-y select-none flex-col justify-center gap-stack-xs rounded-control-sm px-inset-xs outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
     >
-      <p className={`body-sm truncate ${preview !== null ? 'text-text-default' : 'text-text-subtle'}`} aria-hidden="true">
-        {preview !== null ? `${formatPos(shown + 1, items.length)}، ${cur?.label ?? ''}` : `اکنون: ${now || cur?.label || ''}`}
-      </p>
+      {/* sighted only: the slider's value text says it whole */}
+      <div className={`body-sm ${preview !== null ? 'text-text-default' : 'text-text-subtle'}`} aria-hidden="true">
+        {preview !== null
+          ? <p className="truncate">{`${formatPos(shown + 1, items.length)}، ${cur?.label ?? ''}`}</p>
+          : <SectionPath prefix="اکنون: " path={path?.length ? path : [cur?.label ?? '']} />}
+      </div>
       <div ref={track} className={`flex h-space-1 items-stretch ${dense ? 'gap-space-0' : 'gap-space-1'}`} aria-hidden="true">
         {items.map((i, k) => (
           <span

@@ -1266,3 +1266,11 @@ button.mb-picklist__head{cursor:pointer;border-radius:var(--radius-control-sm)}
 .mb-picklist__row{border-block-end:var(--border-width-thin) solid var(--border-subtle);padding-block:var(--stack-xs);content-visibility:auto;contain-intrinsic-size:auto var(--touch-target-min)}
 .mb-picklist__radio{inline-size:100%}
 }
+
+/* a path of section names on one line (SectionPath.tsx, decisions §۱۳۰): the whole of a shortened one is under the control it
+   stands in while that control has the keyboard (the pointer has the title) */
+@layer components{
+  .mb-path{display:block;position:relative;min-inline-size:0;max-inline-size:100%}
+  :is([tabindex],button,a):focus-visible .mb-path[data-full]::after{content:attr(data-full);position:absolute;inset-inline:0;inset-block-start:100%;z-index:var(--layer-tooltip);
+    background:var(--bg-neutral-bold);color:var(--text-on-neutral);border-radius:var(--radius-control-sm);box-shadow:var(--shadow-overlay);padding:var(--inset-xs) var(--inset-sm);white-space:normal}
+}

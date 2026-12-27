@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { SectionPath } from '../../ui/SectionPath';
 import type { TreeNode } from '../../types';
 import { ancestorIds, flatten, parentChain, placeOf , labelOf } from '../../core/nodeTree';
 import { findsAll, persianFold } from '../../core/persianFold';
@@ -44,7 +45,7 @@ export interface NodePickerProps {
 const fold = (s: string) => persianFold(s).replace(/\s+/g, ' ').trim();
 const WIDE = '(min-width: 768px)';
 
-interface Row { value: string; label: string; depth: number; path: string; disabled: boolean; mark?: string; extra: boolean; kids: boolean; open: boolean }
+interface Row { value: string; label: string; depth: number; path: string[]; disabled: boolean; mark?: string; extra: boolean; kids: boolean; open: boolean }
 /** a tree this short is shown whole: folding it would only add taps (every level fits on one screen) */
 const FOLD_FROM = 16;
 
@@ -57,7 +58,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
   // both walks go through parentChain: it stops at a node it has seen, so a tree with a loop (a bad import, a hand-edited file) can
   // never hang the picker (nodeTree.test.ts «parentChain»)
-  const pathOf = (n: TreeNode) => parentChain(byId, n).reverse().map((p) => p.label).join(' › ');
+  const pathOf = (n: TreeNode) => parentChain(byId, n).reverse().map((p) => p.label);
   const needle = fold(q);
   const parents = useMemo(() => new Set(nodes.map((n) => n.parentId).filter(Boolean) as string[]), [nodes]);
   // a long tree opens folded to its main sections, with only the way to the current one unfolded (Finder, VS Code «reveal»):
@@ -81,12 +82,12 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
     setExpanded((e) => { const need = ancestorIds(nodes, value).filter((i) => !e.has(i)); return need.length ? new Set([...e, ...need]) : e; });
   }, [value, place]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows: Row[] = [
-    ...(needle ? [] : extra.map((o) => ({ value: o.value, label: o.label, depth: 0, path: '', disabled: false, extra: true, kids: false, open: false }))),
+    ...(needle ? [] : extra.map((o) => ({ value: o.value, label: o.label, depth: 0, path: [], disabled: false, extra: true, kids: false, open: false }))),
     ...flat
-      .filter(({ node }) => needle ? findsAll(`${pathOf(node)} ${node.label} ${node.description ?? ''}`, q) : !folds || visible(node))
+      .filter(({ node }) => needle ? findsAll(`${pathOf(node).join(' ')} ${node.label} ${node.description ?? ''}`, q) : !folds || visible(node))
       .map(({ node, depth }) => {
         const disabled = !!disabledIds?.has(node.id);
-        return { value: node.id, label: node.label, depth, path: needle ? pathOf(node) : '', disabled, mark: disabled ? disabledReason ?? marks?.[node.id] : marks?.[node.id], extra: false, kids: !needle && folds && parents.has(node.id), open: expanded.has(node.id) };
+        return { value: node.id, label: node.label, depth, path: needle ? pathOf(node) : [], disabled, mark: disabled ? disabledReason ?? marks?.[node.id] : marks?.[node.id], extra: false, kids: !needle && folds && parents.has(node.id), open: expanded.has(node.id) };
       }),
   ];
   const hasSearch = flat.length > 7;
@@ -175,7 +176,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
             <React.Fragment key={`${r.extra ? 'x' : 'n'}-${r.value}`}>
               <div id={optionId(i)} role="treeitem" aria-level={r.extra || needle ? 1 : r.depth + 1} aria-selected={on} aria-disabled={r.disabled || undefined} aria-expanded={r.kids ? r.open : undefined}
                 tabIndex={i === active ? 0 : -1} data-value={r.value} onClick={() => choose(r)} onFocus={() => setActiveValue(r.value)}
-                className={cx('mb-nodepicker__row', r.path && 'has-path', r.disabled && 'is-disabled', on && 'is-current')}
+                className={cx('mb-nodepicker__row', r.path.length > 0 && 'has-path', r.disabled && 'is-disabled', on && 'is-current')}
                 style={needle || r.extra ? undefined : { paddingInlineStart: `calc(var(--inset-sm) + ${Math.min(r.depth, 4)} * var(--nodepicker-step))` }}>
                 {folds && !needle && !r.extra && (r.kids
                   ? <span className="mb-nodepicker__twisty" aria-hidden="true" onClick={(e) => { e.stopPropagation(); toggle(r.value); }}><Icon name={r.open ? 'ChevronDown' : 'ChevronLeft'} size="md" /></span>
@@ -184,7 +185,7 @@ function PickerBody({ title, nodes, value, onPick, extra = [], disabledIds, disa
                   <span className={cx(!needle && r.depth === 0 ? 'label-lg' : 'body', r.disabled ? 'text-text-disabled' : 'text-text-default')}>
                     {r.label}{r.mark && <span className={cx('body-sm font-normal', r.disabled ? 'text-text-disabled' : 'text-text-subtle')}> ({r.mark})</span>}
                   </span>
-                  {r.path && <span className="body-sm text-text-subtle">{r.path}</span>}
+                  {r.path.length > 0 && <SectionPath wrap className="body-sm text-text-subtle" path={r.path} />}
                 </span>
                 {on && <Icon name="Check" size="md" className="text-icon-default" />}
               </div>

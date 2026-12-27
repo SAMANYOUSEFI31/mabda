@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { needsNumbers, sectionNumbers } from '../../core/nodeTree';
+import { formatNumber } from '../../ui';
 import React, { useState } from 'react';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
-import { contextToMarkdown } from '../../core/contextMarkdown';
+import { contextDoc } from '../../core/contextMarkdown';
 import { Dialog, Button, EmptyState } from '../../ui';
 import { DocReader } from './DocReader';
 
@@ -17,11 +19,13 @@ interface Props {
   onClose: () => void;
 }
 
-/** «سند این بخش»: the node and everything under it as a typeset document (Markdown source one click away). */
+/** «سند این بخش»: the node and everything under it as a typeset document (copy and download give its Markdown). */
 export const NodeReaderDialog: React.FC<Props> = ({ nodeId, nodes, objects, relationships = [], onClose }) => {
   const [refs, setRefs] = useState(false);
   const node = nodes.find((n) => n.id === nodeId);
-  const markdown = nodeId ? contextToMarkdown({ nodes, objects, nodeId, refs, relationships }) : '';
+  const doc = nodeId ? contextDoc({ nodes, objects, nodeId, refs, relationships }) : undefined;
+  const markdown = doc?.markdown ?? '';
+  const numbers = needsNumbers(nodes, (doc?.outline ?? []).filter((i) => i.kind === 'node').map((i) => i.refId)) ? sectionNumbers(nodes, formatNumber) : undefined;
   return (
     <Dialog
       open={!!nodeId && !!node}
@@ -33,6 +37,8 @@ export const NodeReaderDialog: React.FC<Props> = ({ nodeId, nodes, objects, rela
     >
       <DocReader
         markdown={markdown}
+        marks={doc?.outline}
+        numbers={numbers}
         fileName={node?.label ?? 'context'}
         refs={{ checked: refs, onChange: setRefs }}
         empty={<EmptyState title="چیزی از مبنا در این بخش نیست" />}

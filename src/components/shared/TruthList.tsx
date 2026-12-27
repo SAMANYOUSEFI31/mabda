@@ -3,6 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { PATH_SEP } from '../../core/pathForms';
+import { SectionPath } from '../../ui/SectionPath';
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ContextObject, TreeNode } from '../../types';
 import { findsAll, persianFold } from '../../core/persianFold';
@@ -53,7 +55,8 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
   const [q, setQ] = useState('');
   const needle = fold(q);
   const order = useMemo(() => new Map(flatten(nodes).map(({ node }, i) => [node.id, i])), [nodes]);
-  const pathOf = (nodeId: string) => ancestorIds(nodes, nodeId).reverse().map((n) => labelOf(nodes, n, '')).filter(Boolean).join(' › ');
+  const namesOf = (nodeId: string) => ancestorIds(nodes, nodeId).reverse().map((n) => labelOf(nodes, n, '')).filter(Boolean);
+  const pathOf = (nodeId: string) => namesOf(nodeId).join(` ${PATH_SEP} `);
   const matches = useMemo(() => {
     if (!needle) return items;
     // the row's whole section path, as its group head shows it: a parent's name finds every truth under it (persianFold.findsAll)
@@ -67,7 +70,7 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
       by.set(key, [...(by.get(key) ?? []), o]);
     }
     const sorted = [...by.entries()].sort(([a], [b]) => (a === '\u0000lead' ? -1 : b === '\u0000lead' ? 1 : a === '' ? 1 : b === '' ? -1 : (order.get(a) ?? 0) - (order.get(b) ?? 0)));
-    return sorted.map(([key, list]) => ({ key, title: key === '\u0000lead' ? lead!.label : key ? pathOf(key) : 'بی‌بخش', list: [...list].sort((x, y) => byName(x.title, y.title)) }));
+    return sorted.map(([key, list]) => ({ key, title: key === '\u0000lead' ? lead!.label : key ? pathOf(key) : 'بی‌بخش', path: key && key !== '\u0000lead' ? namesOf(key) : undefined, list: [...list].sort((x, y) => byName(x.title, y.title)) }));
   }, [matches, needle, lead, order]); // eslint-disable-line react-hooks/exhaustive-deps
   const folds = !needle && items.length > OPEN_UP_TO && groups.length > 1;
   // a group with a choice in it stays open while the list is open, even once that choice is taken off (it must not fold under her
@@ -136,10 +139,10 @@ export const TruthList: React.FC<TruthListProps> = ({ items, nodes, label, mode,
                 {folds ? (
                   <button type="button" className="mb-picklist__head" aria-expanded={open} onClick={() => flip(g)}>
                     <Icon name={open ? 'ChevronDown' : 'ChevronLeft'} size="sm" className="text-icon-subtle" />
-                    <span className="label min-w-space-0 flex-1 text-start text-text-default">{g.title}</span>
+                    <span className="label min-w-space-0 flex-1 text-start text-text-default">{g.path ? <SectionPath wrap path={g.path} /> : g.title}</span>
                     <span className="caption shrink-0 text-text-subtle">{mode === 'multi' && chosen ? `${formatNumber(chosen)} از ` : ''}{formatNumber(g.list.length)}</span>
                   </button>
-                ) : <h3 className="mb-picklist__head label text-text-subtle">{g.title}</h3>}
+                ) : <h3 className="mb-picklist__head label text-text-subtle">{g.path ? <SectionPath wrap path={g.path} /> : g.title}</h3>}
                 {open && (
                   <ul className="flex flex-col">
                     {g.list.map((o) => <li key={o.id} className="mb-picklist__row">{row(o)}</li>)}

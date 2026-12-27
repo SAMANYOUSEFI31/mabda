@@ -7,7 +7,8 @@ import { copyText } from '../../services/clipboard';
 import { track } from '../../services/usage';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { OutlineItem } from '../../core/contextMarkdown';
-import { Button, IconButton, Menu, Markdown, SegmentedControl, Switch, useToast } from '../../ui';
+import type { HeadingAnchor } from '../../ui/Markdown';
+import { Button, IconButton, Menu, Markdown, Switch, useToast } from '../../ui';
 import { SectionScrubber, useReadingPosition } from './readingPosition';
 
 interface DocReaderProps {
@@ -24,6 +25,12 @@ interface DocReaderProps {
   empty?: React.ReactNode;
   /** the headings of `markdown` with stable ids: gives the outline rail (desktop) / menu (phone), scroll-spy and permalinks */
   outline?: OutlineItem[];
+  /** the headings by what they are, when there is no outline to take them from (a document in a dialog, §۱۳۰) */
+  marks?: HeadingAnchor[];
+  /** the heading that only wraps the whole tree (one root): a path does not name it, as in «ساختار» (§۵۳ ۷) */
+  wrapper?: string;
+  /** each section's number, by node id */
+  numbers?: Map<string, string>;
   /** above the document: the tabs */
   header?: React.ReactNode;
   /** «با ارجاع‌ها»: the parent rebuilds `markdown` with the reference lines */
@@ -37,13 +44,12 @@ interface DocReaderProps {
 const sameId = (id: string) => id;
 const indent = (level: number) => (level <= 1 ? '' : level === 2 ? 'ps-inset-md' : level === 3 ? 'ps-inset-xl' : 'ps-inset-2xl');
 
-/** A Markdown document the way people want to read it: typeset by default, raw source one click away, copy and download. With an outline: where you are, and a stable link to every section. */
-export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd, unwritten, fileName, empty, outline, header, refs, whole, notice }) => {
+/** A document, shown only as it is read (§۱۳۰): its Markdown is for taking elsewhere, by «کپی» and «دانلود». With an outline: where you are, and a stable link to every section. */
+export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd, unwritten, fileName, empty, outline, marks, numbers, wrapper, header, refs, whole, notice }) => {
   const toast = useToast();
-  const [view, setView] = useState<'read' | 'source'>('read');
   const items = useMemo(() => outline ?? [], [outline]);
   const reading = useMemo(() => items.map((i) => ({ id: i.id, label: i.text, level: i.level })), [items]);
-  const { active, goTo: reach } = useReadingPosition(reading, sameId, view === 'read');
+  const { active, goTo: reach } = useReadingPosition(reading, sameId);
   // the scrubber's parts are the document's main headings only (§۵۴ ۱۳, the same rule as the structure); «اکنون» still names the
   // exact heading being read
   const top = useMemo(() => Math.min(...reading.map((r) => r.level)), [reading]);
@@ -91,42 +97,29 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
   }, [items, goTo]);
 
   const activeItem = items.find((i) => i.id === active);
-  // «اکنون» names the heading with the headings above it, the same form as «ساختار» (the last two, the whole path on hover)
+  // «اکنون» names the heading with the headings above it, the same form as «ساختار» (§۱۳۰)
   const path = useMemo(() => {
     const at = items.findIndex((i) => i.id === active);
     if (at < 0) return [];
     const out = [items[at].text];
     let level = items[at].level;
     for (let k = at - 1; k >= 0 && level > top; k--) if (items[k].level < level) { out.unshift(items[k].text); level = items[k].level; }
-    return out;
-  }, [items, active, top]);
-  const now = path.length > 2 ? `… › ${path.slice(-2).join(' › ')}` : path.join(' › ');
-  const withOutline = items.length > 0 && view === 'read';
+    return out.length > 1 && items.find((i) => i.text === out[0])?.id === wrapper ? out.slice(1) : out;
+  }, [items, active, top, wrapper]);
+  const withOutline = items.length > 0;
 
-  const doc = markdown.trim().length === 0 ? (empty ?? null) : view === 'read' ? (
+  const doc = markdown.trim().length === 0 ? (empty ?? null) : (
     <article id="doc-body" className="w-full min-w-space-0 max-w-reading" aria-label="سند">
-      <Markdown variant="document" anchors={items.map(({ id, text }) => ({ id, text }))} headingEnd={headingEnd}>{page ?? markdown}</Markdown>
+      <Markdown variant="document" anchors={(marks ?? items).map(({ id, text, ...h }) => ({ id, text, kind: 'kind' in h ? h.kind : undefined, num: 'refId' in h && h.kind === 'node' ? numbers?.get(h.refId as string) : ('num' in h ? h.num : undefined) }))} headingEnd={headingEnd}>{page ?? markdown}</Markdown>
     </article>
-  ) : (
-    // the source of a Persian document: every line takes its own direction (plaintext bidi), so «#» and «>» stay at the start of a
-    // Persian line and its full stop at its end; and the text face, not a monospace one — no monospace face has Persian letters,
-    // and the fallback drew them apart. Copy and download still give the exact source.
-    <pre dir="auto" style={{ unicodeBidi: 'plaintext' }} className="body overflow-auto whitespace-pre-wrap rounded-control border border-border-default bg-surface-sunken p-inset-lg text-start">{markdown}</pre>
   );
 
   return (
     <div className={`mx-auto flex w-full flex-col gap-stack-md ${items.length ? '' : 'max-w-reading'}`}>
       {header}
-      {/* everything here acts on the one document, so it is one group at its start: spread over the frame, «با ارجاع‌ها» stood 615px from the
-          view it changes (proximity; layout.md «گروه کنترل‌ها»). Only a page's head spreads, title at one edge and controls at the other */}
-      {!unwritten && <div className="flex flex-wrap items-center gap-inline-md">
-        <SegmentedControl
-          label="شیوهٔ نمایش سند"
-          value={view}
-          onChange={(id) => setView(id as 'read' | 'source')}
-          items={[{ id: 'read', label: 'خوانا', icon: 'BookOpenText' }, { id: 'source', label: 'Markdown', icon: 'Code' }]}
-        />
-        <div className="flex flex-wrap items-center gap-inline-xs">
+      {/* everything here acts on the one document, so it is one group at its start: spread over the frame, «با ارجاع‌ها» stood far from
+          what it changes (proximity; layout.md «گروه کنترل‌ها»). Only a page's head spreads, title at one edge and controls at the other */}
+      {!unwritten && <div className="flex flex-wrap items-center gap-inline-xs">
           {refs && <Switch label="با ارجاع‌ها" checked={refs.checked} onChange={(e) => refs.onChange(e.target.checked)} />}
           <Menu
             label="بیشتر دربارهٔ سند"
@@ -146,7 +139,6 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
               ] : []),
             ]}
           />
-        </div>
       </div>}
       {notice}
       {withOutline && (
@@ -167,7 +159,7 @@ export const DocReader: React.FC<DocReaderProps> = ({ markdown, page, headingEnd
               onSelect: () => { setTimeout(() => goTo(i.id), 60); },
             }))}
           />
-          {activeItem && <SectionScrubber items={parts} active={partOf(active)} now={now} nowFull={path.join(' › ')} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" />}
+          {activeItem && <SectionScrubber items={parts} active={partOf(active)} path={path} anchorOf={sameId} endId="doc-body" onGo={(id, o) => { reach(id, o); if (o.focus !== false) window.history.replaceState(window.history.state, '', `#${id}`); }} label="جای خواندن در سند" />}
         </div>
       )}
       {withOutline && markdown.trim().length > 0 ? (

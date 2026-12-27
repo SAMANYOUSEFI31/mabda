@@ -3,7 +3,9 @@ import type { ReactNode } from 'react';
 import { cx } from './cx.ts';
 
 /** an expected heading and the id it gets (the reading document passes stable ids: a node's or object's, never made from the text) */
-export interface HeadingAnchor { id: string; text: string }
+/** `kind` and `num` (decisions §۱۳۰): a section's heading, an item's, and (any heading with no anchor) one written inside an item's text
+ *  look different, so what is under what is seen; `num` is the section's number as «ساختار» writes it, drawn, never part of the text */
+export interface HeadingAnchor { id: string; text: string; kind?: 'node' | 'object'; num?: string }
 
 interface MarkdownProps { children: string; className?: string; variant?: 'compact' | 'output' | 'document'; anchors?: HeadingAnchor[]; /** what stands at the end of a heading's line, by its anchor id (a step for that part of the document) */ headingEnd?: (id: string) => ReactNode }
 

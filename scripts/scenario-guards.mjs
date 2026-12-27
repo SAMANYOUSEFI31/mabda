@@ -13,7 +13,7 @@
  */
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
@@ -1522,8 +1522,10 @@ try {
       await doc.getByRole('heading', { name: /اجاره ماهی/ }).waitFor();
       assert.equal(await page.getByRole('button', { name: `افزودن به مبنا در ${names[2]}` }).count(), 0, 'a filled section is read, not asked for');
       await doc.getByRole('heading', { name: names[0], exact: true }).waitFor();
-      await page.locator('main [role=radio]', { hasText: 'Markdown' }).click();
-      const text = await page.locator('main pre').innerText(); assert.ok(text.includes(names[2]) && !text.includes(names[0]), text);
+      // the Markdown is not a view (§۱۳۰): it is taken from the document's «⋯», here as the downloaded file
+      await page.getByRole('button', { name: 'بیشتر دربارهٔ سند' }).click();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'دانلود .md' }).first().click()]);
+      const text = readFileSync(await file.path(), 'utf8'); assert.ok(text.includes(names[2]) && !text.includes(names[0]), text);
       // one section only: no shape to show, so every view but the structure is the empty place itself
       await make(`بی‌قالب ${width}`, 'دیگر');
       for (const v of ['نمای کلی', 'سند', 'جدول']) { await view(v); await page.locator('main .mb-figure[data-figure=basis]').waitFor(); assert.equal(await page.getByTestId('basis-starts').count(), 0); }
@@ -2163,6 +2165,40 @@ try {
         await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
         const s = page.getByLabel(/از کدام بسته/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
+      });
+    } finally { await ctx.close(); }
+  }
+
+  { // where she is stays readable, a document is only read, and what is under what is seen (§۱۳۰)
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/ws_path${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+    const NAME = 'فضای مسیر';
+    await api('PUT', '', { id: 'ws_path', name: NAME, slug: 'path', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+    let at = (await api('GET', '/state')).nodes.find((n) => !n.parentId).id;
+    const names = ['خدمت‌های اشتراکی قهوهٔ تخصصی', 'اشتراک ماهانه و فصلی', 'ارسال و بسته‌بندی Logistics & SEO', 'پیک شهری'];
+    for (const label of names) {
+      at = (await api('POST', '/nodes', { parentId: at, label })).node.id;
+      await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', nodeId: at, title: `دربارهٔ ${label.slice(0, 6)}`, content: `${'متنی که صفحه را بلند می‌کند. '.repeat(30)}\n\n## جزئیات\n\nیک خط.` });
+    }
+    const { ctx, page } = await open(320);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+      await nav(page, 'مبنا'); await radio(page, 'سند'); await page.locator('#doc-body h2').first().waitFor();
+      await guard('the document has no «خوانا / Markdown» switch: it is only read (§۱۳۰)', async () => {
+        assert.equal(await page.getByRole('radio', { name: /خوانا|Markdown/ }).count(), 0);
+      });
+      await guard('a section, an item and a heading inside its text look different, and sections are numbered (§۱۳۰)', async () => {
+        const look = (sel) => page.locator(`#doc-body ${sel}`).first().evaluate((e) => { const s = getComputedStyle(e.querySelector('span') ?? e); return `${s.fontSize} ${s.fontWeight} ${s.color} ${getComputedStyle(e).borderBottomWidth}`; });
+        const looks = [await look(`[data-kind=node]#n-${at}`), await look('[data-kind=object]'), await look(':is(h3,h4,h5,h6):not([data-kind])')];
+        assert.equal(new Set(looks).size, 3, looks.join(' | '));
+        assert.match(await page.locator(`#n-${at}`).getAttribute('data-num'), /^[۰-۹]+\.([۰-۹]+\.)+$/);
+      });
+      await guard('the section being read stays whole in «اکنون» on the narrowest phone (§۱۳۰)', async () => {
+        await page.locator(`#n-${at}`).evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY));
+        await page.locator(`#n-${at} ~ [data-kind=object]`).first().evaluate((e) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY + 40));
+        const p = page.getByTestId('section-scrubber').locator('[data-path]');
+        await page.waitForFunction(() => document.querySelector('[data-testid=section-scrubber] [data-path]')?.textContent.includes('دربارهٔ پیک'));
+        assert.ok(await p.evaluate((e) => e.getBoundingClientRect().left >= e.closest('.mb-path').getBoundingClientRect().left - 1), 'the line holds it');
+        assert.ok((await page.getByTestId('section-scrubber').getAttribute('aria-valuetext')).includes(names[1]), 'the whole path is read out');
       });
     } finally { await ctx.close(); }
   }
