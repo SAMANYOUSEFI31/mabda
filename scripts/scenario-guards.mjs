@@ -941,6 +941,8 @@ try {
         await row(say('سوم')).getByRole('button', { name: /کارهای|بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: /تاریخچه/ }).click();
         const path = page.getByTestId('thought-path'); await path.waitFor();
         assert.equal(await path.locator(':scope > ol > li').count(), 2, 'two edits in a row are one step, after «نوشته شد»');
+        await path.getByRole('button', { name: /^نوشته شد/ }).click(); await path.getByText(`متنی که از آن آمد: «${say('اول')}»`).waitFor(); // the first words are never lost to an edit
+        await path.getByRole('button', { name: /^نوشته شد/ }).click();
         assert.equal(await path.getByTestId('diff-summary').count(), 0, 'one line per event: no text until a row is opened');
         await path.getByRole('button', { name: /^متنش ۲ بار عوض شد/ }).click();
         await path.getByRole('button', { name: /^متنش عوض شد/ }).last().click();
@@ -1078,7 +1080,7 @@ try {
       await closed.waitFor();
       await closed.getByText(/کنار گذاشته شد/).waitFor(); // the row says how it was closed
       await closed.getByRole('button', { name: 'تاریخچه' }).click();
-      await page.getByRole('dialog').getByText('متنی که از آن آمد').waitFor();
+      await page.getByRole('dialog').getByTestId('thought-path').waitFor(); await page.getByRole('dialog').getByText(text).first().waitFor(); // her words, whole
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).last().click();
       await closed.getByRole('button', { name: 'باز کردن دوباره' }).click();
       await closed.waitFor({ state: 'detached' });
@@ -1732,8 +1734,8 @@ try {
         assert.equal(await short.locator('.mb-output-toggle').count(), 0, 'a short text has nothing to open');
         await card.getByText('به موردی وصل نیست').waitFor();
         // the row opens by its words; its own buttons stay its buttons
-        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'تغییر نام' }).waitFor(); await page.keyboard.press('Escape');
-        await page.getByRole('menuitem', { name: 'تغییر نام' }).waitFor({ state: 'detached' });
+        await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click(); await page.getByRole('menuitem', { name: 'ویرایش' }).waitFor(); await page.keyboard.press('Escape');
+        await page.getByRole('menuitem', { name: 'ویرایش' }).waitFor({ state: 'detached' });
         assert.equal(await card.locator('.mb-output-preview').count(), 0, 'its menu does not open the text');
         await card.scrollIntoViewIfNeeded();
         const at = await card.getByTestId('output-excerpt').boundingBox();
@@ -1845,6 +1847,65 @@ try {
       await dialog.getByRole('button', { name: /^ثبت ۲ مورد$/ }).click();
       await dialog.getByRole('button', { name: 'تمام' }).waitFor();
       assert.deepEqual((await state()).links, [['نگهبان وابستگی دو', 0], ['نگهبان وابستگی یک', 1]]);
+    } finally { await ctx.close(); }
+  });
+
+  step('§۱۱۹ · an output is corrected by hand; whether it matches today is her answer, and no text is lost');
+  for (const width of [390, 1280]) await guard(`an output corrected by hand at ${width}: saving is no answer, a tick is, «واگرد» brings both back, and a text saved elsewhere is not lost`, async () => {
+    const { ctx, page } = await open(width); await sample(page);
+    const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/edit-${width}-${n}.png` })) : null);
+    try {
+      await nav(page, 'خروجی‌ها');
+      const card = page.locator('article').filter({ has: page.getByTestId('output-again') }).first();
+      await card.waitFor();
+      const name = await card.getAttribute('aria-label');
+      const row = page.getByRole('article', { name, exact: true });
+      const dialog = page.getByRole('dialog');
+      await row.scrollIntoViewIfNeeded(); await shot('1row');
+      const edit = async () => { await row.getByTestId('output-again').getByRole('button', { name: 'ویرایش' }).click(); await dialog.getByTestId('edit-matches').waitFor(); };
+      const text = dialog.getByRole('textbox', { name: 'متن', exact: true });
+      await edit();
+      assert.equal(await dialog.getByRole('checkbox', { checked: true }).count(), 0, 'nothing is answered for her');
+      await page.waitForTimeout(500); // the sheet has come up
+      const q = await dialog.getByTestId('edit-matches').boundingBox(), b = await dialog.getByRole('button', { name: 'ذخیره' }).boundingBox();
+      const seen = { bottom: q.y + q.height, save: b.y };
+      assert.ok(seen.bottom <= seen.save, `the question is seen before «ذخیره»: ${JSON.stringify(seen)}`);
+      assert.equal(await text.evaluate((e) => e === document.activeElement), width === 1280, 'writing starts in the text; a phone keeps its keyboard down, the changes are read first');
+      await shot('2open');
+      const before = await text.inputValue();
+      // the words behind a change, read here: the draft stays
+      await text.fill('پیش‌نویس.');
+      await dialog.getByTestId('edit-matches').getByRole('button', { name: /^متن «/ }).first().click();
+      await dialog.getByRole('group', { name: 'قبلاً و حالا' }).or(dialog.getByTestId('diff-merged')).first().waitFor({ state: 'attached' });
+      assert.equal(await text.inputValue(), 'پیش‌نویس.');
+      await shot('2words');
+      await text.fill(`${before}\n\nجملهٔ نگهبان.`);
+      await dialog.getByRole('button', { name: 'ذخیره' }).click(); await dialog.waitFor({ state: 'detached' });
+      await row.getByText(/ویرایش .*۱۴/).waitFor();
+      assert.equal(await row.getByTestId('output-again').count(), 1, 'saving alone does not make it current');
+      await edit();
+      for (const box of await dialog.getByTestId('edit-matches').getByRole('checkbox').all()) await box.evaluate((e) => e.click());
+      await settled(page); await dialog.getByTestId('edit-matches').scrollIntoViewIfNeeded(); await shot('3ticked');
+      await dialog.getByRole('button', { name: 'ذخیره' }).click(); await dialog.waitFor({ state: 'detached' });
+      await row.getByTestId('output-again').waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'واگرد' }).click();
+      await row.getByTestId('output-again').waitFor();
+      // another tab saves another text while she writes
+      await edit(); await text.fill('متن من.');
+      await page.evaluate(async (title) => {
+        const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+        const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((w) => w.name === 'قهوهٔ تخصصی آنلاین');
+        const d = (await (await fetch(`/api/workspaces/${ws.id}/state`, { headers })).json()).deliverables.find((x) => x.title === title);
+        await fetch(`/api/workspaces/${ws.id}/deliverables/${d.id}`, { method: 'PUT', headers, body: JSON.stringify({ ...d, content: 'متن آن یکی.' }) });
+      }, name);
+      await dialog.getByRole('button', { name: 'ذخیره' }).click();
+      await dialog.getByText('متن این خروجی جای دیگری هم عوض شده بود').waitFor();
+      assert.equal(await text.inputValue(), 'متن من.', 'her words stay');
+      await shot('4clash');
+      await dialog.getByRole('button', { name: 'ذخیره' }).click(); await dialog.waitFor({ state: 'detached' });
+      await row.getByText('متن من.').waitFor();
+      await row.getByRole('button', { name: `بیشتر دربارهٔ ${name}` }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
+      await dialog.getByText('متن آن یکی.').first().waitFor();
     } finally { await ctx.close(); }
   });
 

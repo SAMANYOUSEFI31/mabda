@@ -8,13 +8,13 @@ import { logUi } from '../../services/activity';
 import React, { useRef, useState } from 'react';
 import type { AiPlan, ContentBlock, GenerationResult, UsageSummary, UsedContextRef } from '../../types';
 import { GeneratedDeliverable, LedgerEntry, Note, TextOwner, TextVersion, Workspace } from '../../types';
-import { textOf, withVersion } from '../../core/outputText';
+import { textOf, withEdit, withVersion } from '../../core/outputText';
 import { LIMITS, chatCountToday, workspaceLimitMessage } from '../../core/limits';
 import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { templateTree } from '../../core/startTemplate';
-import { dataApi } from '../../services/dataApi';
+import { dataApi, DataApiError } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { titleFromMarkdown } from '../../core/blocks';
@@ -48,6 +48,26 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     });
     const saved = await put(answerStale(del, reasons), del);
     if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
+  };
+  /**
+   * «ویرایش» of an output (§۱۱۹): `base` = the copy she opened, `reasons` = the changes she says the text matches now. The server keeps the
+   * text it replaces. 'changed' = the output was saved elsewhere meanwhile: the screen takes the stored one and her words stay in the form.
+   */
+  const handleEditOutput = async (base: GeneratedDeliverable, edit: { title: string; content: string }, reasons: StaleReason[]): Promise<'saved' | 'changed' | 'failed'> => {
+    const put = async (d: GeneratedDeliverable, seen: GeneratedDeliverable) => {
+      const r = await dataApi.saveDeliverable(wid, d, seen.updatedAt ?? seen.createdAt);
+      patch((x) => ({ ...x, deliverables: x.deliverables.map((y) => (y.id === r.deliverable.id ? r.deliverable : y)), stale: r.stale }));
+      return r.deliverable;
+    };
+    try {
+      const saved = await put(answerStale(withEdit(base, edit), reasons), base);
+      sayTextUndo(toast, 'خروجی ذخیره شد.', () => void attempt(() => put({ ...withVersion(saved, { content: base.content, output: textOf(base) }), title: base.title }, saved)));
+      return 'saved';
+    } catch (e) {
+      if (e instanceof DataApiError && e.status === 409) { await reload(wid); return 'changed'; }
+      await attempt(() => Promise.reject(e));
+      return 'failed';
+    }
   };
   // ── «نسخه‌های قبلی» of a note or an output (§۱۱۷) ──────────────────────────────────────────────────────
   const [versionsOf, setVersionsOf] = useState<{ kind: TextOwner; id: string } | null>(null);
@@ -262,5 +282,5 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     return true;
   };
 
-  return { versionsOf, setVersionsOf, openVersions, handleRestoreVersion, handleClearVersions, persistDeliverable, handleOutputStillRight, rerequestOutput, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
+  return { versionsOf, setVersionsOf, openVersions, handleRestoreVersion, handleClearVersions, persistDeliverable, handleOutputStillRight, handleEditOutput, rerequestOutput, persistLedger, handleSaveDeliverable, handleRecordChatUsage, handleIncrementChatCount, handleSetLibrarySpecs, ensureLibrarySpec, demoConfirm, setDemoConfirm, demoBusy, handleResetDemo, handleCreateWorkspace, creatingWorkspace, extractingAssetId, handleExtractFromAsset, handleExportAllData, handleRestoreBackup };
 }

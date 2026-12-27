@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeStaleAssets } from './impactEngine';
-import { basisToOffer, cellsOf, draftOfParts, inForceOf, joinParts, kindUnsaid, madeFromParts, partsOf } from './outputParts';
+import { basisToOffer, cellsOf, draftOfParts, inForceOf, joinParts, kindUnsaid, madeFromParts, partsOf, takenFromChanged } from './outputParts';
 import { recordedPlace } from './outputPlace';
 import { goingBy, notGoingBy } from './outputTaken';
 import { provenanceOf } from './provenance';
@@ -137,4 +137,12 @@ test('the kind is asked, not assumed, unless the words themselves name it', () =
 test('what a record names is offered as it stands today: the newest version once, nothing that left «مبنا»', () => {
   const objects = [item('old', { status: 'Superseded', supersededById: 'new' }), item('new'), item('gone', { status: 'Archived' }), item('maybe', { status: 'Proposed' })];
   assert.deepEqual(inForceOf([{ id: 'old' }, { id: 'new' }, { id: 'gone' }, { id: 'maybe' }, { id: 'erased' }], objects).map((o) => o.id), ['new']);
+});
+
+test('correcting words that are in «مبنا» already names the item; correcting others does not (§۱۱۹)', () => {
+  const parts = partsOf(TEXT);
+  const made = item('plan', { source: { kind: 'asset', outputId: 'd1', partKeys: [parts[1].key], at: '' } });
+  assert.deepEqual(takenFromChanged('d1', TEXT, TEXT.replace('دیدار با مدیرها', 'تماس با مدیرها'), [made]).map((o) => o.id), ['plan']);
+  assert.deepEqual(takenFromChanged('d1', TEXT, TEXT.replace('این ماه', 'ماه بعد'), [made]), []);
+  assert.deepEqual(takenFromChanged('other', TEXT, 'هیچ', [made]), []);
 });

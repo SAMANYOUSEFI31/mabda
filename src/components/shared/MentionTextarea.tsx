@@ -116,7 +116,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
   return (
     <div className="flex flex-col gap-stack-xs">
       <Textarea
-        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? 'با @ از موردی نام ببر'}
+        id={id} label={label} required={required} error={error} rows={rows} value={value} placeholder={placeholder} hint={hint ?? (objects.length ? 'با @ از موردی نام ببر' : undefined)}
         onChange={(e) => {
           const el = e.target;
           // the text before THIS change, as the box last had it: the prop can be a render behind when keys come faster than frames

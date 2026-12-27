@@ -66,6 +66,8 @@ export const ThoughtPath: React.FC<{ report: ThoughtHistoryReport; workspaceId: 
   const inside = (e: ThoughtHistoryEntry): React.ReactNode => {
     const d = e.details;
     if (e.kind === 'revision') return <><BeforeAfter before={d.beforeText} after={d.afterText ?? ''} />{restore(e)}</>;
+    // the words it was first written with; not repeated when they are still the ones above
+    if (e.kind === 'created' && d.sourceQuote && d.sourceQuote.trim() !== report.thought.text.trim()) return <p dir="auto" className="body-sm whitespace-pre-wrap break-words text-text-subtle">متنی که از آن آمد: «{d.sourceQuote}»</p>;
     if (e.kind === 'moved' && d.beforeNodeId && d.afterNodeId) return <p className="body-sm text-text-subtle">پیش از آن در «{sectionName(d.beforeNodeId)}» بود.</p>;
     if (e.kind === 'derived') return <p dir="auto" className="body-sm text-text-subtle">«{d.afterText}»</p>;
     if (e.kind === 'truth_history' && d.change?.reason) return <p className="body-sm text-text-subtle">{d.change.reason}</p>;

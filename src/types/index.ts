@@ -451,7 +451,7 @@ export type ExecutionMode = 'fast' | 'auto' | 'critique' | 'sensitive';
 export interface AnsweredChange { ids: string[]; state: string }
 
 /** a text an output had before, with its own basis and source */
-export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId' | 'stillRight'>;
+export type EarlierOutputText = Pick<GeneratedDeliverable, 'content' | 'usedContext' | 'createdAt' | 'blocks' | 'source' | 'sourcePackId' | 'stillRight' | 'editedAt'>;
 
 /** what can have «نسخه‌های قبلی»: a thought and an item of «مبنا» keep their own history */
 export type TextOwner = 'note' | 'output';
@@ -500,6 +500,9 @@ export interface GeneratedDeliverable {
   createdAt: string;
   /** set by the server on every save: the version a later save must have seen (409 otherwise) */
   updatedAt?: string;
+  /** when she last corrected this text by hand (§۱۱۹); a text that took its place starts without it. It never says the text matches today's
+   *  basis: only her answer (`stillRight`) does */
+  editedAt?: string;
   /** the one earlier text an output kept before §۱۱۷, with what THAT text rested on. No longer written: it is read as this output's
    *  first version (server/db/repo/textVersions.ts), and stays where it is */
   previous?: EarlierOutputText;
