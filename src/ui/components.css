@@ -288,6 +288,23 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table .is-go{inline-size:var(--icon-md);padding-inline-start:0}
 .mb-table thead .is-go{background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default)}
 .mb-table .is-num{text-align:end;font-variant-numeric:tabular-nums}
+/* no room for the columns (data-narrow, measured in Table; §۱۲۵): the same table, scrolled sideways. The box and the name stay at the start,
+   on an opaque ground, with a line after them where the rest passes under */
+.mb-table-wrap[data-narrow]{--table-name:clamp(var(--space-32),36cqi,calc(var(--space-32) * 2));--table-pick:0px;--table-ground:var(--card-surface);overscroll-behavior-x:contain;
+  /* a shade at the end edge while there is more to see there: the first ground moves with the rows and covers it at the end of the way */
+  background:linear-gradient(90deg,var(--card-surface) 40%,transparent) 0 0 / var(--space-12) 100% no-repeat local,
+    linear-gradient(90deg,color-mix(in oklch,var(--text-default) 16%,transparent),transparent) 0 0 / var(--space-4) 100% no-repeat scroll,var(--card-surface)}
+.mb-table-wrap[data-narrow][data-picks]{--table-pick:var(--touch-target-min)}
+.mb-table-wrap[data-narrow] .mb-table{inline-size:max-content;min-inline-size:100%;border-collapse:separate;border-spacing:0}
+.mb-table-wrap[data-narrow] :is(th,td){padding-inline:var(--inset-md)}
+.mb-table-wrap[data-narrow] :is(.is-pick,.is-name){position:sticky;z-index:var(--layer-raised)}
+.mb-table-wrap[data-narrow] tbody :is(.is-pick,.is-name){background:var(--table-ground)}
+.mb-table-wrap[data-narrow] .is-pick{inset-inline-start:0;padding-inline:0;min-inline-size:var(--touch-target-min);max-inline-size:var(--touch-target-min)}
+.mb-table-wrap[data-narrow] .is-pick .mb-check{justify-content:center;gap:0}
+.mb-table-wrap[data-narrow] .is-name{inset-inline-start:var(--table-pick);inline-size:var(--table-name);min-inline-size:var(--table-name);max-inline-size:var(--table-name);padding-inline:var(--inset-sm);border-inline-end:var(--border-width-thin) solid var(--border-default);overflow-wrap:anywhere}
+.mb-table-wrap[data-narrow] .is-text{inline-size:calc(var(--space-32) * 2);min-inline-size:calc(var(--space-32) * 2)}
+@media (hover:hover){.mb-table-wrap[data-narrow] tbody tr.is-clickable:hover :is(.is-pick,.is-name){background-image:linear-gradient(var(--interaction-hover),var(--interaction-hover))}}
+.mb-table__name{display:flex;align-items:flex-start;gap:var(--inline-xs)}
 
 /* ---------- Fields ---------- */
 .mb-field{position:relative;display:flex;flex-direction:column;gap:var(--stack-xs);inline-size:100%}
@@ -802,12 +819,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-knowledge__go{position:absolute;inset-inline-end:var(--space-2);inset-block-start:var(--knowledge-dot);translate:0 -50%;color:var(--icon-subtle)}
 /* «ردیف‌های کارتی» (§۱۲۱): a table's rows where there is no room for the table. They keep what the table's rows have: the mark that a row opens,
    there at rest for a mouse too (§۱۰۷), a box on the level of the title, and one box over them all */
-.mb-rows .mb-knowledge.mb-card--interactive{padding-inline-end:var(--space-8)!important}
-.mb-rows .mb-knowledge__go{display:flex}
-.mb-rows__pick{flex:none;--card-pad:var(--inset-md);margin-block-start:calc(var(--card-pad) + var(--type-headline-size) * var(--type-headline-lh) / 2 - var(--touch-target-min) / 2)}
-.mb-rows__pick .mb-check{min-inline-size:var(--touch-target-min);justify-content:center;gap:0}
-.mb-rows__all{display:flex;justify-content:flex-end;padding-inline-end:calc((var(--touch-target-min) - var(--indicator-size)) / 2)}
-.mb-rows__all .mb-check{flex-direction:row-reverse}
 /* identity.md «متن و حاشیه»: a truth is a passage of the text, never a card. Hovering it marks the passage like a reader's pencil
    (a quiet tint), no border, no shadow, no press-shrink; the focus ring still shows for the keyboard */
 .mb-knowledge.mb-card--interactive[data-force~=hover]{border-color:transparent;box-shadow:none;background-image:linear-gradient(var(--interaction-hover),var(--interaction-hover))}
@@ -913,10 +924,6 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    a surface and not a page of text, takes the whole main area (it bleeds, as a picture does in print). Before, each page chose its
    own width (680, 1080, 1280) and all of them hugged the right edge of a centred 1280 area */
 @layer components{ .mb-page-frame{inline-size:100%;container:mb-frame / inline-size} }
-/* what has one shape where the frame is wide and another where it is not (a table, and the same rows as cards): by the room the page has, as
-   its head, not by the window, which counts the side bar too (at 1024 with the bar open the page has 696, and a six-column table gave a name 92px) */
-.mb-frame-wide{display:none}
-@container mb-frame (min-width: 54rem){ .mb-frame-wide{display:block} .mb-frame-narrow{display:none} }
 /* the measure belongs to running text, wherever it sits: a paragraph in a full-width list row or card stops at the reading column
    (680 ≈ 70 Persian characters; WCAG 1.4.8 ≤ 80), while the row, card and its actions keep the frame's width (round 4) */
 @layer components{ .mb-page-frame p:is(.body,.body-reading,.body-sm){max-inline-size:var(--container-prose)} }
