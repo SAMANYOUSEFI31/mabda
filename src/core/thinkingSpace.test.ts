@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canvasWaiting, notesInScope, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
+import { THOUGHT_SPACE_KINDS, canvasWaiting, closedThoughts, notesInScope, openThoughtCount, spaceCounter, thinkingSpace } from './thinkingSpace';
 import { composeThought, guessThoughtKind, promotionTypesForThought, thoughtToDraft } from './thoughts';
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
@@ -182,4 +182,20 @@ test('§۸۴ notes in «فکر»: grouped by section in tree order; a chosen sec
   assert.deepEqual(notesInScope(notes, nodes, 'a', true).map((g) => g.nodeId), ['a'], '«فقط همین بخش»');
   assert.deepEqual(notesInScope([], nodes, 'b'), [{ nodeId: 'b', notes: [] }], 'a section with no note still has a place to write one');
   assert.deepEqual(notesInScope([], nodes), []);
+});
+
+test('§۱۲۵ a filter only takes away: every open thought is under exactly one kind, all kinds together are the whole list, and the closed ones follow the same kinds', () => {
+  const mixed = [{ id: 'n3', nodeId: 'offer', content: '[فکر] شاید شعبهٔ دوم\n[ایده] جعبهٔ هدیه\n[سؤال] قیمت گروهی چقدر باشد؟' }];
+  const base = { objects: [], notes: mixed, nodes: DEFAULT_TREE_NODES };
+  const ids = (kinds?: typeof THOUGHT_SPACE_KINDS) => thinkingSpace(base, { kinds }).thoughts.map((x) => x.id).sort();
+  const all = ids();
+  assert.equal(all.length, 3);
+  assert.deepEqual(thinkingSpace(base, { kinds: ['untyped'] }).thoughts.map((x) => x.kind ?? null), [null], '«بدون نوع» is a choice of its own');
+  assert.deepEqual(THOUGHT_SPACE_KINDS.flatMap((k) => ids([k])).sort(), all, 'none is missing, none is twice');
+  assert.deepEqual(ids(THOUGHT_SPACE_KINDS), all, 'every kind ticked = nothing taken away');
+  const thoughts = thinkingOf(mixed).map((x) => ({ ...x, status: 'resolved' as const }));
+  const closed = (kinds?: typeof THOUGHT_SPACE_KINDS) => closedThoughts({ thoughts, objects: [], nodes: DEFAULT_TREE_NODES }, { kinds }).map((x) => x.kind ?? null);
+  assert.equal(closed().length, 3);
+  assert.deepEqual(closed(['idea']), ['idea']);
+  assert.deepEqual(closed(['untyped']), [null]);
 });

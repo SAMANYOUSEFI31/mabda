@@ -18,7 +18,7 @@ export const byTextAge = <T extends Parameters<typeof textMadeAt>[0]>(list: T[])
 
 /** what a row shows of a text; a text no longer than this, in a few lines, is shown whole (decisions §۱۰۷) */
 export const EXCERPT_CHARS = 240;
-const WHOLE_LINES = 4;
+export const WHOLE_LINES = 4;
 
 /** the whole text fits where its opening words would stand. By the text and not by measured pixels, so a row does not change its shape
  *  with the width of the window */

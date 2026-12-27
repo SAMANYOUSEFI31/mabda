@@ -22,7 +22,8 @@ import { tehranDay } from './tehranDate';
 import { convertedTo, thinkingOf } from './thinkingMarkers';
 import type { NoteThinkingItem, ThinkingKind } from './thinkingMarkers';
 
-export type SpaceKind = ThinkingKind | 'waiting';
+/** `untyped`: a thought with no kind (free writing, §۸۴), a choice of the filter like any other (§۱۲۵) */
+export type SpaceKind = ThinkingKind | 'untyped' | 'waiting';
 /** `kinds`: several at once, OR within the facet (faceted search, NN/g); with the section, AND. `kind` is one of them (kept) */
 /** `own`: the section alone, without its sub-sections («فقط همین بخش»); default = its whole sub-tree («با زیربخش‌ها») */
 export interface SpaceFilter { kind?: SpaceKind; kinds?: SpaceKind[]; nodeId?: string; own?: boolean }
@@ -72,7 +73,7 @@ export const dueTest = (now?: Date | string | number) => { const today = tehranD
  * counter counted the node alone and its proposals as «فکر», the page showed the sub-tree and the contradictions too).
  * Returns a counter for many sections at once (the lists are read once, not once per section).
  */
-export type SpaceCounts = Record<SpaceKind, number> & { /** thoughts with no kind (free writing, §۸۴): a thought like any other */ untyped: number };
+export type SpaceCounts = Record<SpaceKind, number>;
 export function spaceCounter(input: SpaceInput): (nodeId?: string, own?: boolean) => SpaceCounts {
   const { objects, nodes } = input;
   const waitingAll = waitingOf(objects, input.reviews);
@@ -104,8 +105,8 @@ export function canvasWaiting(counter: ReturnType<typeof spaceCounter>): { count
   return { count: counter(open.nodeId, open.own).waiting, open };
 }
 /** the kinds that are a thought (not «منتظر تو»): what «N فکر باز» counts and opens */
-export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption', 'open_decision'];
-export const thoughtTotal = (c: SpaceCounts): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], c.untyped);
+export const THOUGHT_SPACE_KINDS: SpaceKind[] = ['idea', 'question', 'assumption', 'open_decision', 'untyped'];
+export const thoughtTotal = (c: SpaceCounts): number => THOUGHT_SPACE_KINDS.reduce((n, k) => n + c[k], 0);
 
 /** the three lists, filtered by kind and by node (a node's whole sub-tree) */
 export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): SpaceView {
@@ -139,8 +140,7 @@ export function thinkingSpace(input: SpaceInput, filter: SpaceFilter = {}): Spac
     contradictions: has('waiting') ? contradictionsScoped : [],
     due: has('waiting') ? thoughtsScoped.filter(isDue).sort((a, b) => a.reviewBy!.localeCompare(b.reviewBy!)) : [],
     // a due assumption is listed once: on top in «منتظر تو» when that is shown, else with the other assumptions
-    // a thought with no kind is listed whenever the view is not narrowed to some kinds of thought (all four = no narrowing)
-    thoughts: thoughtsAll.filter((t) => inScope(t) && (t.kind ? has(t.kind) : THOUGHT_SPACE_KINDS.every(has)) && !(isDue(t) && has('waiting'))),
+    thoughts: thoughtsAll.filter((t) => inScope(t) && has(t.kind ?? 'untyped') && !(isDue(t) && has('waiting'))),
     // a chip says how many it will show when tapped: the section filter applies to the counts too (NEW-08), the kind filter does not
     counts: spaceCounter(input)(filter.nodeId, filter.own),
   };
@@ -152,17 +152,15 @@ export function openThoughtCount(input: { objects: ContextObject[]; notes: Pick<
   return v.waiting.filter((w) => w.object.nodeId === nodeId).length + v.due.filter((t) => t.nodeId === nodeId).length + v.thoughts.filter((t) => t.nodeId === nodeId).length;
 }
 
-/** what «فکر» can be filtered to: the kinds of thought, the notes (raw text she keeps; decisions §۸۴) and the closed thoughts (§۱۰۶) */
-export type ThinkingFacet = SpaceKind | 'notes' | 'closed';
-
-/** the thoughts that are closed (went to «مبنا», became a section, set aside, reviewed as wrong), newest first, in the same scope as the open ones */
-export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 'nodes'>, filter: Pick<SpaceFilter, 'nodeId' | 'own'> = {}): NoteThinkingItem[] {
+/** the thoughts that are closed (went to «مبنا», became a section, set aside, reviewed as wrong), newest first, in the same scope as the open ones and by the same kinds (§۱۲۵: what narrows the open ones narrows these) */
+export function closedThoughts(input: Pick<SpaceInput, 'thoughts' | 'objects' | 'nodes'>, filter: Pick<SpaceFilter, 'nodeId' | 'own' | 'kinds'> = {}): NoteThinkingItem[] {
+  const ks = filter.kinds?.length ? new Set(filter.kinds) : null;
   const ids = filter.nodeId ? new Set(filter.own ? [filter.nodeId] : subtreeIds(input.nodes, filter.nodeId)) : null;
-  return (input.thoughts ?? []).filter((t) => t.status === 'resolved' && (!ids || thoughtInScope(t, ids, input.objects, input.nodes))).reverse();
+  return (input.thoughts ?? []).filter((t) => t.status === 'resolved' && (!ks || ks.has(t.kind ?? 'untyped')) && (!ids || thoughtInScope(t, ids, input.objects, input.nodes))).reverse();
 }
 
 /**
- * The notes «فکر» shows (§۸۴: notes moved from the truth tab to «فکر», view only): with a section, that section (and its
+ * The notes of «یادداشت‌ها», a view of «فکر» (§۸۴, §۱۲۵): with a section, that section (and its
  * sub-sections unless `own`); without one, every section. One group per section that has notes, in the tree's order; the
  * chosen section always has a group (empty too), so a note can be written to it from there.
  */
