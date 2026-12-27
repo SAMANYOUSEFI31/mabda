@@ -38,3 +38,9 @@ test('§۱۲۹ silent where a heading may not be a part at all', () => {
   assert.deepEqual(emptyHeadings('مقدمه\n##\n## ب\nمتن\n#برچسب'), [], 'a heading with no name has nothing to be called by');
   assert.deepEqual(emptyHeadings(''), []);
 });
+
+test('§۱۲۹ text only under the sub-headings, a list, a table, a picture or a link: each fills the heading above it', () => {
+  assert.deepEqual(emptyHeadings('مقدمه\n## برنامه\n### صبح\nکوه\n### عصر\nبازار'), []);
+  for (const under of ['- نان\n- شیر', '۱. اول', '| الف | ب |\n|---|---|\n| ۱ | ۲ |', '![نقشه](https://x.ir/a.png)', '[نقشه](https://x.ir)', 'https://x.ir', '> نقل', '- [ ] بلیت'])
+    assert.deepEqual(emptyHeadings(`مقدمه\n## بخش\n\n${under}\n\n## بعدی\nمتن`), [], under);
+});
