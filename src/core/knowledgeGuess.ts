@@ -14,7 +14,7 @@
  * The lists below (hedge, reversed, reported, conditional) now only keep a question from being asked where it would be odd; a gap in
  * them costs one needless question, never a wrong kind. Measured in bench B2 and src/core/heuristicFixtures.ts.
  */
-
+import { foldLines, sayTables } from './markdownPlain';
 import type { ContextType } from '../types';
 import { normalizeFa } from './contextEngine';
 import { foldList } from './persianFold';
@@ -143,8 +143,7 @@ export const plainLine = (line: string): string => line
  * sentence is followed by a space, any other by «؛». HTML folds a newline into a space, so «سلامت\n- هر روز …» used to read
  * «سلامت - هر روز …», the list's dash in the middle of a sentence.
  */
-export const previewLine = (text: string): string => text.replace(/\r/g, '').split('\n').map(plainLine).filter(Boolean)
-  .reduce((out, line) => (out ? `${out}${/[.!؟?:؛…]$/.test(out) ? ' ' : '؛ '}${line}` : line), '');
+export const previewLine = (text: string): string => foldLines(sayTables(text).split('\n').map(plainLine));
 
 const TABLE_ROW = /^\s*\|.*\|\s*$/;
 const TABLE_RULE = /^\s*\|?\s*:?-{3,}/;

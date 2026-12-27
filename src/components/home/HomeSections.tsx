@@ -4,7 +4,7 @@
  */
 
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { markdownPlain } from '../../core/markdownPlain';
+import { markdownGlance } from '../../core/markdownPlain';
 import { gapLine } from '../../core/contextEngine';
 import { GROUP_FIRST, HOME_CLEAR } from '../../core/homeActions';
 import type { HomeSections as Sections } from '../../core/homeActions';
@@ -140,7 +140,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
       {!sections.empty && recent.length > 0 && (
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرهای مبنا</p>
-          {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownPlain(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
+          {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownGlance(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
           {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button></div>}
         </div>
       )}
@@ -189,7 +189,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                     {recent.map((c) => (
                       <li key={c.id}>
                         <button type="button" className="mb-textrow flex w-full items-baseline justify-between gap-inline-md py-stack-xs text-start" onClick={() => onOpenChanged(c.objectId)}>
-                          <span className="mb-textrow__say body min-w-space-0 text-text-default">{markdownPlain(c.text)}</span>
+                          <span className="mb-textrow__say body min-w-space-0 text-text-default">{markdownGlance(c.text)}</span>
                           <span className="caption shrink-0 text-text-subtle">{formatJalaliDate(c.at)}</span>
                         </button>
                       </li>

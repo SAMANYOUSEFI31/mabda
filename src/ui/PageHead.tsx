@@ -23,18 +23,17 @@ export interface PageAction { label: string; icon: IconName; onSelect: () => voi
  * Where the head is narrow or wide is decided by the page frame's width (container query `mb-frame`, components.css), not by
  * the screen, so a narrow window on a computer gets the same compact head as a phone.
  */
-export function PageHead({ title, context, info, tools, toolsEnd = false, views, actions = [], more = [], moreLabel = 'بیشتر' }: {
+export function PageHead({ title, context, info, tools, views, actions = [], more = [], moreLabel = 'بیشتر' }: {
   title: string;
   /** what the page is OF (the space's name): written after the title where the head is wide; where it is narrow (a phone) the
    *  app bar right above already names it, so it is left to screen readers there, and the title keeps to one line */
   context?: string;
   info?: { term: string; text: ReactNode };
   /** controls of what the page shows that stay in the title's row at every width, before «⋯» (a page's «فیلترها (n)», as in
-   *  Mail and Files on iOS and Gmail on Android): a filter is not a secondary step, so it never folds into «⋯» */
+   *  Mail and Files on iOS and Gmail on Android): a filter is not a secondary step, so it never folds into «⋯». On every page they sit at
+   *  the end edge, with the page's other controls (HIG toolbars «trailing»; one role, one place, decisions §۱۲۱) */
   tools?: ReactNode;
-  /** where the tools sit: by the title (a count belongs to what it counts: Truth's «۴۳ حقیقت») or at the end edge with the page's other
-   *  controls (a filter: GitHub, HIG toolbars «trailing», Fitts: controls clustered at one edge) */
-  toolsEnd?: boolean; views?: ReactNode; actions?: PageAction[]; more?: MenuItem[]; moreLabel?: string;
+  views?: ReactNode; actions?: PageAction[]; more?: MenuItem[]; moreLabel?: string;
 }) {
   const full = context ? `${title}: ${context}` : title;
   // the words before the last one, and the last one, which is glued to ⓘ; with a context, the last word is the context's
@@ -56,10 +55,10 @@ export function PageHead({ title, context, info, tools, toolsEnd = false, views,
             ) : info ? <>{lead}<span className="whitespace-nowrap">{last}<span className="mb-page-head__info"><InfoTip term={info.term}>{info.text}</InfoTip></span></span></> : title}
           </h1>
         </div>
-        {tools && <span className={`mb-page-head__tools flex min-w-space-0 shrink-0 items-center gap-inline-xs ${toolsEnd ? 'ms-auto' : ''}`}>{tools}</span>}
+        {tools && <span className="mb-page-head__tools ms-auto flex min-w-space-0 items-center gap-inline-xs">{tools}</span>}
         {/* the step and «⋯» are one group: when enlarged text leaves no room beside the title, they go under it together */}
         {(narrowInTitle || more.length > 0) && (
-          <span className={`mb-page-head__overflow--narrow shrink-0 items-center gap-inline-sm ${toolsEnd && tools ? '' : 'ms-auto'}`}>
+          <span className={`mb-page-head__overflow--narrow shrink-0 items-center gap-inline-sm ${tools ? '' : 'ms-auto'}`}>
             {narrowInTitle && <Button size="sm" variant="secondary" iconStart={actions[0].icon} onClick={actions[0].onSelect}>{actions[0].label}</Button>}
             {more.length > 0 && <Menu label={moreLabel} align="end" trigger={<IconButton icon="Ellipsis" label={moreLabel} variant="ghost" />} items={more} />}
           </span>

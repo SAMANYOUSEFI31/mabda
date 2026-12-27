@@ -2,11 +2,11 @@
 
 import type { ContextObject } from '../types';
 import { isExpired, reachOf } from './effectiveContext';
-import { markdownPlain } from './markdownPlain';
+import { foldLines, markdownExcerpt } from './markdownPlain';
 import { withoutMarkers } from './thinkingMarkers';
 
 export const cleanCardText = (s: string): string =>
-  markdownPlain(withoutMarkers(s).replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
+  markdownExcerpt(withoutMarkers(s).replace(/\\[ \t]*(?=\r?\n|$)/g, ''));
 
 export const noteCardLabel = (s: string, n = 80): string => {
   const first = cleanCardText(s).split('\n').find((l) => l.trim())?.trim() ?? '';
@@ -14,7 +14,7 @@ export const noteCardLabel = (s: string, n = 80): string => {
 };
 
 export const extract = (s: string, n = 140) => {
-  const t = cleanCardText(s).replace(/\s+/g, ' ').trim();
+  const t = foldLines(cleanCardText(s).split('\n')).replace(/\s+/g, ' ');
   return t.length > n ? `${t.slice(0, n)}…` : t;
 };
 

@@ -58,9 +58,9 @@ export function StatusBadge({ value, className, iconOnly, conflict }: { value: C
   const shown = conflict && value !== 'Superseded' && value !== 'Archived';
   const label = shown ? 'تناقض' : STATUS_META[value].label;
   return (
-    <span className={cx('inline-flex items-center gap-inline-xs whitespace-nowrap body-sm text-text-default', className)}>
-      <Nuqta state={shown ? 'conflict' : STATUS_NUQTA[value]} size="sm" label={iconOnly ? label : false} />
-      {!iconOnly && label}
+    <span className={cx('inline-flex items-start gap-inline-xs body-sm text-text-default', className)}>
+      <span className="mb-lead"><Nuqta state={shown ? 'conflict' : STATUS_NUQTA[value]} size="sm" label={iconOnly ? label : false} /></span>
+      {!iconOnly && <span>{label}</span>}
     </span>
   );
 }

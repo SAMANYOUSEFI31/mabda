@@ -44,6 +44,16 @@ test('controls in a page or section head are level with the title\'s first line'
   assert.doesNotMatch(css, /\.mb-section-head(\.mb-section-head)?\{flex-direction:row;align-items:center/, 'a wrapped section title keeps «⋯» on its first line');
 });
 
+test('a list row: its sign, what stands at its end and its chevron are on the title\'s line, not in the middle of title and description', () => {
+  // §۱۲۱: the row centred them, so with a second line they sat 12px under the title they mark. This file did not look at `.mb-li`, and the
+  // browser's measure (`bun run screens`) is not in CI; the pixels are now measured there too (scenario-guards.mjs)
+  assert.match(css, /\.mb-li__row\{display:flex;align-items:flex-start/);
+  for (const part of ['lead', 'trail']) assert.match(css, new RegExp(`\\.mb-li__${part}\\{[^}]*block-size:1lh`));
+  const nav = readFileSync('src/ui/Navigation.tsx', 'utf8');
+  assert.match(nav, /<span className="mb-lead"><Icon [^>]*'mb-li__chev'/);
+  assert.doesNotMatch(nav, /className="mb-li__row"/, 'the row carries the title\'s own type, or its 1lh is another line\'s');
+});
+
 test('a button inside a sentence does not make its line taller (its hit area comes from the role rule, invisibly)', () => {
   const tall = tsx.flatMap(({ p, s }) => [...s.matchAll(/<MarginNote[^]*?<\/MarginNote>/g)].map((m) => m[0]).filter((m) => /action=\{<button[^>]*min-h-touch/.test(m)).map(() => p));
   assert.deepEqual(tall, []);

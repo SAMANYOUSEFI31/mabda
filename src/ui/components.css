@@ -281,6 +281,8 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table__sort:focus-visible{outline:var(--focus-width) solid var(--border-focus);outline-offset:var(--focus-offset);border-radius:var(--radius-control-sm)}
 .mb-table .is-pick{inline-size:var(--touch-target-min);padding-inline-end:0;cursor:default}
 .mb-table thead .is-pick{background:var(--surface-sunken);border-block-end:var(--border-width-thin) solid var(--border-default)}
+.mb-table .is-short{white-space:nowrap}
+.mb-table .is-long{white-space:normal;min-inline-size:calc(var(--space-16) * 1.5 + var(--inset-lg) * 2)}
 .mb-table .is-name{inline-size:24%}
 .mb-table .is-text{inline-size:30%}
 .mb-table .is-go{inline-size:var(--icon-md);padding-inline-start:0}
@@ -440,7 +442,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* a compact phone (page frame under 21rem, or a screen under 400px) ADAPTS before it shrinks (typography.md «گوشی کوچک»): text keeps its role's
    size, the segment first gives up its padding and then its icon, which only repeats the word (so does a page-head tool's leading icon); only a label that still does not fit flows
    onto a second row (never a smaller font) */
-@container mb-frame (max-width: 20.98rem){ .mb-tabs .mb-tab{padding-inline:var(--inset-sm)} .mb-tabs .mb-tab__label{min-inline-size:calc(var(--touch-target-min) - 2 * var(--inset-sm))} .mb-seg .mb-tab:has(.mb-tab__label) > .mb-icon{display:none} .mb-page-head__tools .mb-btn__content > .mb-icon:first-child:not(:only-child){display:none} }
+@container mb-frame (max-width: 20.98rem){ .mb-tabs .mb-tab{padding-inline:var(--inset-sm)} .mb-tabs .mb-tab__label{min-inline-size:calc(var(--touch-target-min) - 2 * var(--inset-sm))} .mb-seg .mb-tab:has(.mb-tab__label) > .mb-icon{display:none} }
+/* the section, «فیلترها» and «⋯» share the title's row (390 and below) */
+@container mb-frame (max-width: 22.98rem){ .mb-page-head__tools .mb-btn__content > .mb-icon:first-child:not(:only-child){display:none} }
+@container mb-frame (max-width: 19rem){ .mb-page-head__tools .mb-btn{padding-inline:var(--inset-xs)} }
 /* the same on a compact phone screen (under 400px) for what lives outside the page frame: sheets, dialogs, a card's own controls */
 @media (max-width: 399.98px){ .mb-tabs .mb-tab{padding-inline:var(--inset-sm)} .mb-tabs .mb-tab__label{min-inline-size:calc(var(--touch-target-min) - 2 * var(--inset-sm))} }
 .mb-tab{display:inline-flex;align-items:center;justify-content:center;gap:var(--inline-xs);min-block-size:var(--control-sm);padding-inline:var(--inset-md);border:0;border-radius:var(--tabs-tab-radius);background:transparent;color:var(--text-subtle);cursor:pointer;white-space:nowrap;
@@ -608,17 +613,20 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 /* ---------- List ---------- */
 .mb-list{list-style:none;margin:0;padding:0;border:var(--border-width-thin) solid var(--card-border);border-radius:var(--card-radius);background:var(--card-surface);overflow:hidden}
 .mb-li+.mb-li{border-block-start:var(--border-width-thin) solid var(--border-subtle)}
-.mb-li__row{display:flex;align-items:center;gap:var(--inline-md);inline-size:100%;min-block-size:var(--touch-target-comfortable);padding:var(--inset-sm) var(--inset-lg);border:0;background:transparent;color:var(--text-default);text-align:start;text-decoration:none;font:inherit}
+/* the lead, what stands at the end and the chevron sit in boxes one title line tall, and the row is top-aligned (layout.md «تراز»): with a second
+   line they were level with the middle of the two, 12px under the title they mark. The room above and below keeps a one-line row centred in
+   its 48px */
+.mb-li__row{display:flex;align-items:flex-start;gap:var(--inline-md);inline-size:100%;min-block-size:var(--touch-target-comfortable);padding:max(var(--inset-sm), calc((var(--touch-target-comfortable) - 1lh) / 2)) var(--inset-lg);border:0;background:transparent;color:var(--text-default);text-align:start;text-decoration:none}
 .mb-li.is-interactive .mb-li__row{cursor:pointer;transition:background-color var(--duration-fast) var(--ease-standard)}
 .mb-li__row[data-force~=hover]{background:var(--interaction-hover)}@media (hover:hover){.mb-li.is-interactive .mb-li__row:hover{background:var(--interaction-hover)}}
 .mb-li.is-interactive .mb-li__row:active{background:var(--interaction-pressed)}
 .mb-li.is-selected .mb-li__row{background:var(--bg-selected)}
 .mb-li__row:focus-visible{outline-offset:calc(var(--focus-width) * -1)}
 /* one column whatever stands in it: a nuqta is smaller than an icon, and the titles under each other start at one line */
-.mb-li__lead{display:grid;place-items:center;flex:none;min-inline-size:var(--icon-md);color:var(--icon-subtle)}
+.mb-li__lead{display:grid;place-items:center;flex:none;block-size:1lh;min-inline-size:var(--icon-md);color:var(--icon-subtle)}
 .mb-li__text{flex:1;display:flex;flex-direction:column;min-inline-size:0}
 .mb-li__desc{color:var(--text-subtle)}
-.mb-li__trail{flex:none;display:inline-flex;align-items:center;gap:var(--inline-sm);color:var(--text-subtle)}
+.mb-li__trail{flex:none;display:inline-flex;align-items:center;block-size:1lh;gap:var(--inline-sm);color:var(--text-subtle)}
 .mb-li__chev{flex:none;color:var(--icon-subtle)}
 .mb-li.is-disabled .mb-li__row{color:var(--text-disabled);cursor:not-allowed}
 .mb-li.is-disabled .mb-li__desc,.mb-li.is-disabled .mb-li__lead{color:var(--text-disabled)}
@@ -788,8 +796,18 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-knowledge__go{display:none}
 @media (pointer:coarse){
   .mb-knowledge.mb-card--interactive{padding-inline-end:var(--space-8)!important}
-  .mb-knowledge__go{display:flex;position:absolute;inset-inline-end:var(--space-2);inset-block-start:50%;translate:0 -50%;color:var(--icon-subtle)}
+  .mb-knowledge__go{display:flex}
 }
+/* on the first line, as the nuqta at the other end and a list row's chevron (layout.md «تراز») */
+.mb-knowledge__go{position:absolute;inset-inline-end:var(--space-2);inset-block-start:var(--knowledge-dot);translate:0 -50%;color:var(--icon-subtle)}
+/* «ردیف‌های کارتی» (§۱۲۱): a table's rows where there is no room for the table. They keep what the table's rows have: the mark that a row opens,
+   there at rest for a mouse too (§۱۰۷), a box on the level of the title, and one box over them all */
+.mb-rows .mb-knowledge.mb-card--interactive{padding-inline-end:var(--space-8)!important}
+.mb-rows .mb-knowledge__go{display:flex}
+.mb-rows__pick{flex:none;--card-pad:var(--inset-md);margin-block-start:calc(var(--card-pad) + var(--type-headline-size) * var(--type-headline-lh) / 2 - var(--touch-target-min) / 2)}
+.mb-rows__pick .mb-check{min-inline-size:var(--touch-target-min);justify-content:center;gap:0}
+.mb-rows__all{display:flex;justify-content:flex-end;padding-inline-end:calc((var(--touch-target-min) - var(--indicator-size)) / 2)}
+.mb-rows__all .mb-check{flex-direction:row-reverse}
 /* identity.md «متن و حاشیه»: a truth is a passage of the text, never a card. Hovering it marks the passage like a reader's pencil
    (a quiet tint), no border, no shadow, no press-shrink; the focus ring still shows for the keyboard */
 .mb-knowledge.mb-card--interactive[data-force~=hover]{border-color:transparent;box-shadow:none;background-image:linear-gradient(var(--interaction-hover),var(--interaction-hover))}
@@ -895,6 +913,10 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
    a surface and not a page of text, takes the whole main area (it bleeds, as a picture does in print). Before, each page chose its
    own width (680, 1080, 1280) and all of them hugged the right edge of a centred 1280 area */
 @layer components{ .mb-page-frame{inline-size:100%;container:mb-frame / inline-size} }
+/* what has one shape where the frame is wide and another where it is not (a table, and the same rows as cards): by the room the page has, as
+   its head, not by the window, which counts the side bar too (at 1024 with the bar open the page has 696, and a six-column table gave a name 92px) */
+.mb-frame-wide{display:none}
+@container mb-frame (min-width: 54rem){ .mb-frame-wide{display:block} .mb-frame-narrow{display:none} }
 /* the measure belongs to running text, wherever it sits: a paragraph in a full-width list row or card stops at the reading column
    (680 ≈ 70 Persian characters; WCAG 1.4.8 ≤ 80), while the row, card and its actions keep the frame's width (round 4) */
 @layer components{ .mb-page-frame p:is(.body,.body-reading,.body-sm){max-inline-size:var(--container-prose)} }
@@ -958,6 +980,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
   .mb-page-head{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:var(--inline-md)}
   .mb-page-head__actions{flex-wrap:nowrap;flex-shrink:0;inline-size:auto;block-size:var(--head-line)}
   .mb-page-head__title{flex:1}
+  .mb-page-head__tools{flex-shrink:0} /* beside a long title the title takes a second line; a tool's name is not cut */
 }
 /* one column (no margin beside it): the header, the list and what opens under it share the reading column's two edges, so the
    row buttons end where the header's actions end. Before, the header ran to the frame's edge and the column stopped at 680px
@@ -1113,6 +1136,7 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-page-head__title--step{flex-wrap:wrap}
 .mb-page-head__steps{gap:var(--inline-sm);inline-size:100%}
 .mb-page-head__steps > .mb-btn{flex:1 1 auto;min-inline-size:0}
+.mb-page-head__tools > .mb-btn{min-inline-size:0;flex-shrink:1}
 .mb-page-head__tools .mb-btn__label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mb-page-head__context{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
