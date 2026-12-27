@@ -14,6 +14,7 @@ import { resolveNodeId } from '../../core/nodeTree';
 import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/changeLog';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useMemo, useState } from 'react';
+import { compareOpening } from '../../core/truthCompare';
 import { WaitingDecisions } from '../../components/home/WaitingDecisions';
 import type { WaitingGroup } from '../../core/homeActions';
 import { ContradictionPanel } from '../../components/knowledge/ContradictionPanel';
@@ -61,6 +62,9 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
       }}
     />
   );
+  // «مقایسهٔ مبنا» straight from Home (§۱۲۷), on the range that holds the changes listed above it
+  const { hasBefore, ...compareRange } = useMemo(() => compareOpening(data.changes ?? [], workspaceContexts, new Date()), [data.changes, workspaceContexts]);
+  const compareWay = hasBefore ? () => setCompare(compareRange) : undefined;
   const toWaiting = (group?: WaitingGroup) => { setWaitScope({ group: group && { id: group, n: Date.now() } }); revealWhenThere(group ? `waiting-${group}` : 'home-waiting'); };
   const openThoughts = (data?.thoughts ?? []).filter((t) => t.status === 'open'); // a thought with no kind is a thought too (§۸۴) // the latest few, for the margin
   // «فکر باز» is counted by the thinking space's own rule (spaceCounter), so the row says what tapping it lists
@@ -165,6 +169,7 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
               onOpenThought={openThought}
               onOpenChanged={(id) => { const o = workspaceContexts.find((x) => x.id === id); if (o) openContext(o); }}
               onAllChanges={() => setAllChangesOpen(true)}
+              onCompare={compareWay}
               notice={inheritNotice}
               gapsFor={attentionSpec?.title}
             />
