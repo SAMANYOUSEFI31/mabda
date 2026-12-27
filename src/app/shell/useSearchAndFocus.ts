@@ -140,7 +140,7 @@ export function useSearchAndFocus(p: AppCoreScope) {
   const inheritNotices = useMemo(() => buildInheritNotices({ changes: data?.changes ?? [], objects: data?.objects ?? [], nodes, relationships: data?.relationships ?? [], seen: inheritSeen }), [data?.changes, data?.objects, data?.relationships, nodes, inheritSeen]);
   const flips = useMemo(() => flipFlops(data?.objects ?? [], data?.changes ?? []), [data?.objects, data?.changes]);
   const [compare, setCompare] = useState<{ mode: CompareMode; scopeNodeId?: string; from?: string; returned?: boolean; ofChanges?: boolean } | null>(null);
-  /** «همهٔ تغییرها», the list Home's «آخرین تغییرها» begins */
+  /** «تغییرهای مبنا», the list Home's «آخرین تغییرهای مبنا» begins */
   const [allChangesOpen, setAllChangesOpen] = useState<boolean | 'returned'>(false);
   /** one thought, where it lives: «فکر» with no filter, at its own row */
   const openThought = (id: string) => {
