@@ -10,9 +10,11 @@ import type {
 import type { ImportParseResult, PackInfo, CostReportRowInfo, UsageInfo, CoachQuota, CoachResultInfo, FileChargeInfo, FileQuotaInfo, ImpactInfo, ProcessedFile, WorkspaceState } from '../types/state';
 import type { StaleAsset } from '../core/impactEngine';
 import { KINDS_VERSION } from '../core/kinds';
-/** what an erase for good would touch (server/db/removal.ts → purgeImpact) */
 /** one item of a group that is labelled or moved together: only its place and labels, from the copy she saw */
 export interface ArrangeItem { id: string; facets?: string[] | null; nodeId?: string; alsoIn?: string[] | null; expectedUpdatedAt?: string }
+/** what she ticked: the places that lose the words too */
+export type PurgePicks = Record<'notes' | 'thoughts' | 'sessions' | 'deliverables' | 'items', string[]>;
+/** what an erase for good would touch (server/db/removal.ts → purgeImpact) */
 export interface PurgeImpactInfo {
   title: string; status: string; versions: number; changes: number; relationships: number;
   /** its monitor and every number go with it */
@@ -20,7 +22,21 @@ export interface PurgeImpactInfo {
   usedIn: Array<{ id: string; title: string }>;
   /** thoughts that were only ABOUT it or became it: they stay and say «منبع حذف‌شده» */
   pointers: { thoughtsAbout: number; thoughtsConverted: number };
-  copies: { notes: Array<{ id: string; nodeLabel: string; lines: number }>; thoughts: Array<{ id: string; nodeLabel: string; status: string }>; sessions: Array<{ id: string; title: string }>; deliverables: Array<{ id: string; title: string }>; files: Array<{ id: string; name: string }> };
+  /** where else its words are (server/db/purgeCopies.ts). `sure` = ticked from the start: only these words would go */
+  copies: {
+    notes: Array<{ id: string; nodeLabel: string; lines: number; earlier: number; sure: boolean }>;
+    /** `origin`: the living item it became, whose quote of it goes with it */
+    thoughts: Array<{ id: string; nodeLabel: string; status: string; sure: boolean; origin?: string }>;
+    sessions: Array<{ id: string; title: string }>;
+    /** `now`: today's text says it, so the whole output goes; else only its earlier versions lose the lines */
+    deliverables: Array<{ id: string; title: string; now: boolean; earlier: number; sure: boolean }>;
+    /** other items that say it only in their past */
+    items: Array<{ id: string; title: string }>;
+    files: Array<{ id: string; name: string }>;
+    stays: Array<{ kind: 'item' | 'template' | 'request' | 'section' | 'number' | 'record'; name?: string }>;
+  };
+  /** the mark of what she was shown: sent back with the last press, so nothing newer than it is erased */
+  seen: string;
 }
 import type { UsageSummary } from '../types/ai';
 import { getUserId } from './apiClient';
@@ -170,8 +186,8 @@ export const dataApi = {
   archive: (id: string) => call<{ objects: ContextObject[]; restoreTo?: Record<string, string>; supersededBy?: Record<string, { id: string; title: string; active: boolean; /** «برگرداندن» puts the old text as a draft on it (a version), else it comes back as a suggestion */ draft?: boolean }>; removals: Array<{ id: string; kind: string; label: string; createdAt: string }>; deliverables: GeneratedDeliverable[] }>('GET', `${ws(id)}/archive`),
   restoreObject: (id: string, objectId: string, nodeId?: string) => call<{ object: ContextObject; /** what she got back: the item as a truth or a suggestion, or its old text as a draft on the truth in force */ as: 'truth' | 'proposal' | 'draft'; impact: ImpactInfo; stale: StaleAsset[]; thoughts?: import('../types').Thought[] }>('POST', `${ws(id)}/objects/${objectId}/restore`, nodeId ? { nodeId } : {}),
   purgeImpact: (id: string, objectId: string) => call<{ impact: PurgeImpactInfo }>('GET', `${ws(id)}/objects/${objectId}/purge-impact`),
-  purgeObject: (id: string, objectId: string, copies: { notes: string[]; thoughts: string[]; sessions: string[]; deliverables: string[] }) =>
-    call<{ purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number }; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies }),
+  purgeObject: (id: string, objectId: string, copies: PurgePicks, seen: string) =>
+    call<{ purged: string; scrubbed: Record<keyof PurgePicks, number>; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies, seen }),
   archiveDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
   restoreDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
   /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */

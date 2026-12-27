@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDatabase } from './database.ts';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
-import { deleteDeliverable, purgeObject, undoCreate } from './removal.ts';
+import { deleteDeliverable, purgeImpact, purgeObject, undoCreate } from './removal.ts';
 import { tieToOutput, untieFromOutput } from './outputTie.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 import type { AddressInfo } from 'node:net';
@@ -96,7 +96,7 @@ test('another person, or another space, sees and clears none of them', () => {
   assert.throws(() => repo.listTextVersions(s, 'object', n.id));
 });
 
-test('an item erased for good leaves no words in any version: a note\'s lose the line, an output\'s go; the rest stays', () => {
+test('an item erased for good leaves no words in any version: a note\'s and an output\'s lose the line; the rest stays', () => {
   const { repo, s, node } = fresh();
   const secret = 'رمز گاوصندوق هفت هشت نه است';
   const o = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'رمز', content: secret, nodeId: node });
@@ -105,7 +105,9 @@ test('an item erased for good leaves no words in any version: a note\'s lose the
   repo.saveDeliverable(s, out({ content: 'بی‌خطر', usedContext: [{ id: o.id, version: 1 }] }));
   repo.saveDeliverable(s, out({ content: 'امروز' }));
   repo.updateObject(s, o.id, { status: 'Archived' });
-  purgeObject(repo, s, o.id);
+  const { copies } = purgeImpact(repo, s, o.id);
+  assert.deepEqual([copies.notes.map((x) => [x.id, x.lines, x.earlier]), copies.deliverables.map((d) => [d.id, d.now, d.earlier])], [[[n.id, 0, 1]], [['d1', false, 1]]], 'named before she confirms');
+  purgeObject(repo, s, o.id, { notes: [n.id], deliverables: ['d1'] });
   const all = JSON.stringify(repo.db.prepare('SELECT * FROM text_versions').all());
   assert.ok(!all.includes('گاوصندوق') && !all.includes(o.id));
   assert.deepEqual([texts(repo, s, 'note', n.id), texts(repo, s, 'output', 'd1')], [['جلسهٔ شنبه'], ['بی‌خطر']]);

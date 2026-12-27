@@ -62,12 +62,13 @@ test('permanent delete: after it, NO table holds any trace of the text — versi
   assert.ok(impact.versions >= 2 && impact.changes >= 3 && impact.relationships === 1);
   assert.deepEqual(impact.copies.notes.map((n) => n.id), [note.id], 'a note that says the same, found though its digits are in another script');
   assert.deepEqual(impact.copies.sessions.map((x) => x.id), ['ses1']);
-  assert.deepEqual(impact.copies.deliverables.map((x) => x.id), ['d_copy']);
+  assert.deepEqual(impact.copies.deliverables.map((x) => [x.id, x.now]).sort(), [['d_copy', true], ['d_prev', false]], 'the one that said it only before is named too');
   assert.deepEqual(impact.copies.files.map((x) => x.id), [f.id], 'a file can not be edited: it is listed so she knows');
   assert.doesNotMatch(JSON.stringify(impact), CARD_PART, 'the impact never repeats the text it is about to erase');
 
-  const r = purgeObject(repo, s, o.id, { notes: [note.id], sessions: ['ses1'], deliverables: ['d_copy'] });
-  assert.deepEqual(r.scrubbed, { notes: 1, thoughts: 0, sessions: 1, deliverables: 1 });
+  const r = purgeObject(repo, s, o.id, { notes: [note.id], sessions: ['ses1'], deliverables: ['d_copy', 'd_prev'] });
+  assert.deepEqual(r.scrubbed, { notes: 1, thoughts: 0, sessions: 1, deliverables: 1, items: 0 });
+  assert.equal(repo.getDeliverable(s, 'd_prev')?.content, 'متن امروز، بدون آن کلمات', 'its text of today is not touched');
   // the file is the one place she did not (and could not) clean: take it out of the measure, then NOTHING may be left
   repo.deleteFile(s, f.id);
   const after = dump(db);
