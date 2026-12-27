@@ -72,7 +72,7 @@ test('§۷۶: an open question is a thought, never a row of «منتظر تو» 
 
 test('§۱۱۴: every question the product has for her is in «منتظر تو», one group each, whichever tab the thing lives in', () => {
   const r = homeSections(base({
-    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueAssumptions: 1,
+    contradictions: [{ id: 'c1', titles: ['الف', 'ب'] }], reviews: [{ id: 'r', title: 'ر', because: ['ب'] }], proposedCount: 1, draftCount: 2, dueThoughts: 1,
     expired: [{ id: 'x', title: 'الف' }], dueDecisions: 1, suggested: [{ objectId: 's', title: 'فروش' }], monitors: [{ objectId: 'w', title: 'وزن', cadence: 'week', never: false }], unlinked: [{ id: 'm', name: 'پس‌انداز' }], deliverables: [dl('a1', 'متن', 3)], stale: [{ deliverableId: 'a1', reasons: [] }],
   }), []);
   assert.equal(new Set(r.waiting.map((a) => a.kind)).size, WAITING_GROUPS.length);
@@ -157,17 +157,17 @@ test('exactly one waiting draft: Home names it and opens that truth (a list of o
   assert.deepEqual(many?.target, { type: 'thinking' });
 });
 
-test('due decisions and due assumptions are two lines: each count is exactly what its line opens', () => {
-  const r = homeActions(base({ dueDecisions: 2, dueAssumptions: 3 }));
+test('due decisions and due thoughts are two lines: each count is exactly what its line opens', () => {
+  const r = homeActions(base({ dueDecisions: 2, dueThoughts: 3 }));
   const all = [...r.top, ...r.rest];
   const dec = all.find((a) => a.kind === 'due');
-  const asm = all.find((a) => a.kind === 'due-assumptions');
+  const asm = all.find((a) => a.kind === 'due-thoughts');
   assert.match(dec!.text, /^(۲|2) تصمیم/);
   assert.deepEqual(dec!.target, { type: 'due' });
-  assert.match(asm!.text, /^(۳|3) فرض/);
+  assert.match(asm!.text, /^(۳|3) فکر/);
   assert.deepEqual(asm!.target, { type: 'thinking' });
-  const onlyAssumptions = homeActions(base({ dueDecisions: 0, dueAssumptions: 1 }));
-  assert.deepEqual([...onlyAssumptions.top, ...onlyAssumptions.rest].map((a) => a.kind), ['due-assumptions']);
+  const onlyThoughts = homeActions(base({ dueDecisions: 0, dueThoughts: 1 }));
+  assert.deepEqual([...onlyThoughts.top, ...onlyThoughts.rest].map((a) => a.kind), ['due-thoughts']);
 });
 
 test('three claims that disagree on one thing are ONE row, not three rows of two', () => {
@@ -210,8 +210,8 @@ test('«منتظر تو» opens one group: the one she was sent to when it has i
 });
 
 test('the groups of «منتظر تو» follow the same consequence scores as the rest of Home (one order, §۸۳)', async () => {
-  const kindOf = { contradictions: 'contradiction', reviews: 'review', outputs: 'stale', proposals: 'proposals', drafts: 'drafts', due: 'due-assumptions', expired: 'expired', outcomes: 'due', suggested: 'suggested', numbers: 'monitor', unlinked: 'unlinked' } as const;
-  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueAssumptions: 1, dueDecisions: 1, expired: [{ id: 'e', title: 'e' }], suggested: [{ objectId: 's', title: 's' }], monitors: [{ objectId: 'w', title: 'w', cadence: 'week', never: true }], unlinked: [{ id: 'm', name: 'm' }], deliverables: [dl('a1', 'متن', 90)], stale: [{ deliverableId: 'a1', reasons: [] }] } as HomeInput);
+  const kindOf = { contradictions: 'contradiction', reviews: 'review', outputs: 'stale', proposals: 'proposals', drafts: 'drafts', due: 'due-thoughts', expired: 'expired', outcomes: 'due', suggested: 'suggested', numbers: 'monitor', unlinked: 'unlinked' } as const;
+  const r = homeActions({ ...base(), contradictions: [{ id: 'c', titles: ['a', 'b'] }, { id: 'd', titles: ['a', 'c'] }], reviews: [{ id: 'x', title: 'x', because: [] }, { id: 'y', title: 'y', because: [] }], proposedCount: 2, draftCount: 2, dueThoughts: 1, dueDecisions: 1, expired: [{ id: 'e', title: 'e' }], suggested: [{ objectId: 's', title: 's' }], monitors: [{ objectId: 'w', title: 'w', cadence: 'week', never: true }], unlinked: [{ id: 'm', name: 'm' }], deliverables: [dl('a1', 'متن', 90)], stale: [{ deliverableId: 'a1', reasons: [] }] } as HomeInput);
   const all = [...r.top, ...r.rest];
   const score = (k: string) => all.find((a) => a.kind === k)!.score;
   const scores = WAITING_GROUPS.map((g) => score(kindOf[g]));
@@ -225,7 +225,7 @@ test('an empty Home claims only that its own lists are empty: never that all is 
   assert.match(HOME_CLEAR, /مبنا/, 'an open thought is not in «مبنا», so the sentence stays true beside one');
 });
 
-test('the line under «قدیمی‌ها» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
+test('the line under «موردهای قدیمی» gives the reason its items have: a change underneath, a mark put by hand, or both (§۹۳)', () => {
   const at = '2026-05-01T00:00:00Z';
   const changed: ReviewNeed = { since: at, changedDependencies: [{ id: 'x', at }] };
   const marked: ReviewNeed = { since: at, changedDependencies: [], marked: { at } };

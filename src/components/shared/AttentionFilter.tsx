@@ -7,10 +7,10 @@ import React from 'react';
 import { Button, formatNumber } from '../../ui';
 
 /** the one sentence of each tab, after its number */
-export const ATTENTION_FA = { outputs: 'خروجی به‌روز نیست', assumptions: 'فرض وقت بازبینی دارد', truth: 'مورد یک نگاه می‌خواهد' } as const;
+export const ATTENTION_FA = { outputs: 'خروجی قدیمی شده', thoughts: 'فکر وقت بازبینی دارد', truth: 'مورد یک نگاه می‌خواهد' } as const;
 
 /**
- * What needs her IN THIS TAB, said once above the tab's own list (decisions §۱۰۹): «۲ خروجی به‌روز نیست», «۱ فرض وقت بازبینی دارد»,
+ * What needs her IN THIS TAB, said once above the tab's own list (decisions §۱۰۹): «۲ خروجی قدیمی شده», «۱ فکر وقت بازبینی دارد»,
  * «۳ مورد یک نگاه می‌خواهد». Pressed, the list keeps only those; each is then acted on in its own row, with what the tab knows about it.
  * It is a filter of the same list, not Home's queue brought here: no reason, no action and no second copy of a row.
  * `detail` = what the number is made of, where one word covers several states or some of it is answered elsewhere.

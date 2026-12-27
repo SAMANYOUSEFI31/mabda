@@ -57,7 +57,7 @@ interface Props {
   /** a thought becomes a SECTION of the tree */
   onToSection?: (item: NoteThinkingItem) => void;
   onToKnowledge: (item: NoteThinkingItem, type: ContextObject['type']) => Promise<void>;
-  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]) => Promise<boolean>;
+  onReviseThought?: (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[], reviewBy?: string | null) => Promise<boolean>;
   /** every label of the space (one list for «مبنا», «فکر» and «خروجی‌ها») */
   knownLabels?: string[];
   /** what waits, open decisions included, in the steps its relations give (decisionGraph.waitingDecisions) */
@@ -117,7 +117,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   const [synthesis, setSynthesis] = useState<{ text: string; kind: ThoughtKind | null; nodeId: string } | null>(null);
   const [synthesisBusy, setSynthesisBusy] = useState(false);
   // §۸۳: «فکر» holds her own thoughts only; what waits for a decision is decided on Home («منتظر تو»). With no kind ticked it
-  // is every kind of thought, never «منتظر تو»; a due assumption is listed here with the other assumptions
+  // is every kind of thought, never «منتظر تو»; a thought whose day came is listed here with the others
   const thoughtKinds = kinds.filter((k): k is SpaceKind => k !== 'waiting' && k !== 'notes' && k !== 'closed');
   // «یادداشت‌ها» alone is a filter TO the notes: no thought is shown. With no facet the page is the thoughts, and the notes are one
   // named row above them («N یادداشت»): seen at once, without pushing the thoughts a screen down (audit of PR 219)
@@ -131,7 +131,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
   // a note is raw text and carries no label: narrowed to one label, no note is in the view
   const noteGroups = useMemo(() => (label ? [] : notesInScope(p.notes, p.nodes, p.nodeId, p.own)), [label, p.notes, p.nodes, p.nodeId, p.own]);
   const noteCount = noteGroups.reduce((n, g) => n + g.notes.length, 0);
-  // what of the list needs her: an assumption she works on whose review day has come (§۱۰۹). It narrows the list, it is not a kind
+  // what of the list needs her: a thought whose review day has come (§۱۰۹, §۱۲۴). It narrows the list, it is not a kind
   const [dueOnly, setDueOnly] = useState(false);
   const due = useMemo(() => (showThoughts ? view.thoughts.filter(dueTest()) : []), [showThoughts, view.thoughts]);
   const narrowed = dueOnly && due.length > 0;
@@ -225,7 +225,7 @@ export const ThinkingSpace: React.FC<Props> = (p) => {
       <div className="flex flex-col gap-stack-lg">
       {/* arriving from «خانه» with two kinds chosen, a count on the title's button was the only sign that the other thoughts were hidden */}
       {!nothingYet && <ActiveFilters chips={chips} onClear={clearFilters} testId="thinking" />}
-      <AttentionFilter of="assumptions" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
+      <AttentionFilter of="thoughts" count={due.length} on={narrowed} onToggle={() => setDueOnly(!narrowed)} testId="thinking-due" />
       {p.lead}
       {(notesLink || filesLink) && (
         <div className="flex flex-wrap items-center gap-inline-sm">

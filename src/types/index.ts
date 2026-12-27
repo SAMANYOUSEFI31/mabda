@@ -63,10 +63,10 @@ export interface Thought {
   /**
    * An assumption (kind 'assumption') the person works on: «رویش کار می‌کنم» (docs/current/product/product-scope.md → «هویت بخش‌ها»). It stays a
    * thought, never truth; while open it goes to packs in its own labelled section, is checked against red lines and facts, and
-   * waits in «منتظر تو» when `reviewBy` comes. Absent = a raw assumption (or any other thought)
+   * says so to the outputs made with it. Absent = a raw assumption (or any other thought)
    */
   workingSince?: string;
-  /** YYYY-MM-DD: when the working assumption should be looked at again */
+  /** YYYY-MM-DD: when she wants to look at this thought again, whatever its kind; on that day it waits in «منتظر تو» (decisions §۱۲۴) */
   reviewBy?: string;
   /** «غلط بود»: the working assumption was reviewed and found wrong (status 'resolved', kept in history) */
   refutedAt?: string;
@@ -319,13 +319,13 @@ export interface UsedContextRef {
   id: string;
   version: number;
   /** the section the item stood in when the output was built: the place is part of what the reader saw («node» in the pack).
-   *  A later move to another section makes the output «به‌روز نیست» (scope_changed). Absent on outputs made before it was kept. */
+   *  A later move to another section makes the output «قدیمی» (scope_changed). Absent on outputs made before it was kept. */
   nodeId?: string;
   /** the section's place in the tree at that time (`placeOf`: its id, then its parents up to the root). Moving the whole section
    *  elsewhere changes it even though `nodeId` stays: the pack's «node» path changed, so the output is stale too */
   place?: string;
   /** a monitored truth whose number went into the text (the pack's «اندازه‌گیری‌ها»): which monitor and which recorded number it
-   *  carried. A newer confirmed number with another value makes only these outputs «به‌روز نیست» (docs/decisions §۴۲) */
+   *  carried. A newer confirmed number with another value makes only these outputs «قدیمی» (docs/decisions §۴۲) */
   number?: NumberRef;
   /** the item was taken out of this text (§۱۱۶), at this time: the text has to match it, but was not made from it. What changed before that
    *  moment is no news for it, and it is never counted among what the output was built from */

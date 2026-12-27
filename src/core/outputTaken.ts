@@ -1,6 +1,6 @@
 /**
  * An item taken out of an output and the output it came from (decisions §۱۱۶). From that moment the item is what holds, and the output is one
- * of the texts that must match it: when the item changes, the output is «به‌روز نیست». A record of what she did, never a guess. Pure.
+ * of the texts that must match it: when the item changes, the output is «قدیمی». A record of what she did, never a guess. Pure.
  */
 import type { ContextObject, GeneratedDeliverable, UsedContextRef } from '../types';
 

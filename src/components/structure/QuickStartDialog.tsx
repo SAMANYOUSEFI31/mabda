@@ -250,7 +250,7 @@ const Wizard: React.FC<Props> = ({ onClose, workspaceId, onImported, onCreateObj
               {sample ? (
                 <div className="flex flex-col gap-stack-sm">
                   <div className="rounded-control border border-border-default bg-surface-sunken p-inset-lg"><Markdown>{sample.content}</Markdown></div>
-                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} مورد ساخته شد؛ اگر یکی را عوض کنی، خروجی دیگر به‌روز نیست.</p>
+                  <p className="body-sm text-text-subtle">این خروجی از {formatNumber(sample.usedContext.length)} مورد ساخته شد؛ اگر یکی را عوض کنی، خروجی قدیمی می‌شود و خبرت می‌کند.</p>
                 </div>
               ) : (
                 <div><Button variant="secondary" iconStart="Shapes" loading={sampling} disabled={!ai.available || !pack} onClick={makeSample}>ساخت جملهٔ موقعیت‌یابی</Button></div>
