@@ -5,11 +5,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
-import { clampView, firstX, zoomRange } from '../../core/canvasLod';
+import { clampView, firstX, FIRST_VIEW_K, fitZoom, zoomOnCard, zoomRange, type CardBox } from '../../core/canvasLod';
 
 export interface View { x: number; y: number; k: number }
 // zoom range and what each range shows: src/core/canvasLod.ts (`zoomRange`), docs/decisions §۵۰
-const READABLE_K = 0.85;
 const CARD_W = 220;
 
 const pinchDistance = (pts: Map<number, { x: number; y: number }>) => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -28,7 +27,10 @@ const pinchCenter = (pts: Map<number, { x: number; y: number }>) => { const [a, 
 export interface ZoomSteps { floor: number; intent: (factor: number, x: number, y: number, atFloor: boolean) => boolean }
 /** `wheelPans`: the stage fills what is left of the window (nothing around it scrolls), so a plain wheel / two-finger trackpad swipe
  *  pans it, the way every canvas tool does (Figma, FigJam, tldraw, Excalidraw); ctrl/⌘ + wheel and a trackpad pinch zoom */
-export function usePanZoom(content: { width: number; height: number }, shapeKey: string, readableK = READABLE_K, remountKey: unknown = 0, endInset: (w: number, k: number) => number | null = () => null, roam = false, steps?: ZoomSteps, wheelPans = false) {
+/** `cards`: what a zoom without a pointer aims at (`zoomOnCard`), and the room the pinned labels cover at the end edge */
+export interface ZoomCards { all: CardBox[]; selected: CardBox[]; covered: number }
+/** `content.arranged`: the height of what she arranged herself, when more waits beside it (`fitZoom`) */
+export function usePanZoom(content: { width: number; height: number; arranged?: number }, shapeKey: string, cards: (stageW: number) => ZoomCards, remountKey: unknown = 0, endInset: (w: number, k: number) => number | null = () => null, roam = false, steps?: ZoomSteps, wheelPans = false) {
   const [view, setRawView] = useState<View>({ x: 0, y: 0, k: 1 });
   // «moving»: a gesture is under way. Only then is the stage a fixed bitmap (`will-change: transform`, smooth on a mid phone); once it
   // rests the hint is dropped and the browser draws the text again at the new scale, so no zoom ever leaves text blurred
@@ -73,23 +75,30 @@ export function usePanZoom(content: { width: number; height: number }, shapeKey:
   const stepsRef = useRef(steps); stepsRef.current = steps;
   /** «متناسب‌سازی»: everything, or as much as still reads (a tall board: from its start, at the far floor) */
   const fit = useCallback(() => {
-    const k = Math.min(1, Math.max(range.min, range.fit));
+    const k = Math.max(range.min, fitZoom({ stageW: size.w - inset, stageH: size.h, contentW: content.width, contentH: content.height, arrangedH: content.arranged }));
     const ch = content.height * k;
     setView({ k, x: firstX(size.w, content.width * k, endInset(size.w, k)), y: ch <= size.h - 32 ? (size.h - ch) / 2 : 16 });
-  }, [size.w, size.h, content.width, content.height, endInset, range.min, range.fit, setView]);
+  }, [size.w, size.h, content.width, content.height, content.arranged, inset, endInset, range.min, setView]);
   /** first view: readable (cards stay comfortably tappable), anchored at the START of the flow (the right edge in RTL) */
   const overview = useCallback(() => {
-    const k = Math.min(1, Math.max(readableK, Math.min((size.w - inset - 32) / Math.max(content.width, 1), (size.h - 32) / Math.max(content.height, 1))));
+    const k = Math.min(1, Math.max(FIRST_VIEW_K, Math.min((size.w - inset - 32) / Math.max(content.width, 1), (size.h - 32) / Math.max(content.height, 1))));
     setView({ k, x: firstX(size.w, content.width * k, endInset(size.w, k)), y: content.height * k <= size.h - 32 ? (size.h - content.height * k) / 2 : 16 });
-  }, [size.w, size.h, content.width, content.height, readableK, inset, endInset, setView]);
+  }, [size.w, size.h, content.width, content.height, inset, endInset, setView]);
   useEffect(() => { if (measured) overview(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapeKey, measured]);
 
-  const zoomAt = useCallback((factor: number, cx = size.w / 2, cy = size.h / 2) => {
+  const cardsRef = useRef(cards); cardsRef.current = cards;
+  /** with a point (a wheel, a pinch) the zoom is around it; without one (a button, a key) it is on a card (`zoomOnCard`) */
+  const zoomAt = useCallback((factor: number, cx?: number, cy?: number) => {
     const st = stepsRef.current;
-    if (st && st.intent(factor, cx, cy, viewNow.current.k <= range.min + 0.005)) return;
+    if (st && st.intent(factor, cx ?? size.w / 2, cy ?? size.h / 2, viewNow.current.k <= range.min + 0.005)) return;
+    // pinned names at the start edge: the zoom keeps the board's start beside them
+    const b = bounds.current;
+    const startX = b.endInset(size.w, 1) === null ? undefined : (k: number) => firstX(size.w, b.content.width * k, b.endInset(size.w, k));
     // a view already outside the range (the stage was resized) is never pushed further out, only back toward it
-    setView((v) => { const k = Math.min(Math.max(range.max, v.k), Math.max(Math.min(range.min, v.k), v.k * factor)); const r = k / v.k; return { k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }; });
+    setView((v) => { const k = Math.min(Math.max(range.max, v.k), Math.max(Math.min(range.min, v.k), v.k * factor));
+      if (cx === undefined || cy === undefined) { const c = cardsRef.current(size.w); return zoomOnCard(v, k, { cards: c.all, selected: c.selected, w: size.w - c.covered, h: size.h - bottomRoom.current, startX }); }
+      const r = k / v.k; return { k, x: cx - (cx - v.x) * r, y: cy - (cy - v.y) * r }; });
   }, [size.w, size.h, range.min, range.max, setView]);
   useEffect(() => { // ctrl/⌘ + wheel (and a trackpad pinch, which the browser sends as one) zooms; a plain wheel pans when `wheelPans`
     const el = box.current;

@@ -82,7 +82,7 @@ export interface SceneItem {
 }
 export interface SceneBox { id: string; kind: 'group' | 'column' | 'row' | 'zone'; label: string; depth: number; x: number; y: number; w: number; h: number; nodeId?: string; count?: number; expanded?: boolean; hint?: string }
 export interface SceneEdge { id: string; kind: MapEdgeKind; label: string; /** one end is not approved yet: a suggested relation — it becomes real by itself when that end is approved */ pending?: boolean; /** the one that acts */ influencer: string; /** the one that is acted on */ influenced: string; count: number; /** a direct link that adds nothing: the same reach goes through another card — drawn quieter, never hidden */ redundant?: boolean }
-export interface Scene { /** lineage: the levels around the center and the what-if list */ lineage?: import('./lineage').Lineage; /** overview: the rows with their counters, the lines between rows and the layer count */ overview?: import('./swimlane').OverviewData; /** board: the ordered object ids of every cell (`column|row`) — what an undo of a move restores */ cells?: Record<string, string[]>; layout: CanvasLayout; items: SceneItem[]; boxes: SceneBox[]; edges: SceneEdge[]; width: number; height: number; summary: { objects: number; assets: number; notes: number; /** cards that are a thought, counted apart from the notes */ thoughts?: number }; /** the board's column / row kinds (display only unless columns = status) */ board?: { columns: BoardColumns; rows: BoardRows } }
+export interface Scene { /** free: the height of what she arranged, when things not arranged yet stand beside it */ arrangedHeight?: number; /** lineage: the levels around the center and the what-if list */ lineage?: import('./lineage').Lineage; /** overview: the rows with their counters, the lines between rows and the layer count */ overview?: import('./swimlane').OverviewData; /** board: the ordered object ids of every cell (`column|row`) — what an undo of a move restores */ cells?: Record<string, string[]>; layout: CanvasLayout; items: SceneItem[]; boxes: SceneBox[]; edges: SceneEdge[]; width: number; height: number; summary: { objects: number; assets: number; notes: number; /** cards that are a thought, counted apart from the notes */ thoughts?: number }; /** the board's column / row kinds (display only unless columns = status) */ board?: { columns: BoardColumns; rows: BoardRows } }
 
 export interface SceneInput {
   nodes: TreeNode[];
@@ -154,6 +154,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   }
   for (const it of items) if (it.objectId) { const o = byId.get(it.objectId); if (o && isProposal(o)) it.pending = true; }
   const boxes: SceneBox[] = [];
+  let arrangedHeight: number | undefined;
   if (opts.tray) {
     // what has no place yet and is NOT truth yet: suggestions and notes holding an open thought (what the tray's own hint says), in
     // one column after everything placed. A truth that needs a look is truth: it was here by its stored «Needs Review» only, a second
@@ -180,10 +181,11 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
       loose.push({ id: `thought:${t.id ?? t.key}`, kind: 'note', label: noteCardLabel(t.text), summary: extract(t.text, 400), x: 0, y: 0, w: NOTE_W, h: NOTE_H, thoughtId: t.id ?? t.key, thought: t, nodeId: t.nodeId, unplaced: true });
     }
     if (loose.length) {
+      arrangedHeight = Math.max(0, ...items.map((i) => i.y + i.h + 60));
       const x0 = items.length ? Math.max(...items.map((i) => i.x + i.w)) + 80 : 40;
-      let y = 60;
+      let y = 68; // under its name, which keeps 13px on screen at every zoom
       for (const it of loose) { it.x = x0; it.y = y; y += it.h + 24; items.push(it); }
-      boxes.push({ id: 'zone:tray', kind: 'zone', label: 'هنوز روی بوم نیامده', depth: 0, x: x0 - 20, y: 10, w: Math.max(...loose.map((i) => i.w)) + 40, h: y - 10, hint: 'فکرها و پیشنهادهایی که هنوز روی بوم نیستند؛ بکش و هرجا خواستی بگذار.' });
+      boxes.push({ id: 'zone:tray', kind: 'zone', label: 'هنوز روی بوم نیامده', count: loose.length, depth: 0, x: x0 - 20, y: 10, w: Math.max(...loose.map((i) => i.w)) + 40, h: y - 10, hint: 'فکرها و پیشنهادهایی که هنوز روی بوم نیستند؛ بکش و هرجا خواستی بگذار.' });
     }
   }
   const present = new Set(items.map((i) => i.objectId));
@@ -194,7 +196,7 @@ export function buildScene(layout: CanvasLayout, input: SceneInput, opts: SceneO
   }
   const width = Math.max(960, ...items.map((i) => i.x + i.w + 60));
   const height = Math.max(520, ...items.map((i) => i.y + i.h + 60));
-  return { layout, items, boxes, edges, width, height, summary: { objects: items.filter((i) => i.kind === 'object').length, assets: 0, notes: items.filter((i) => i.kind === 'note' && !i.thought).length, thoughts: items.filter((i) => i.thought).length } };
+  return { layout, items, boxes, edges, width, height, ...(arrangedHeight !== undefined ? { arrangedHeight } : {}), summary: { objects: items.filter((i) => i.kind === 'object').length, assets: 0, notes: items.filter((i) => i.kind === 'note' && !i.thought).length, thoughts: items.filter((i) => i.thought).length } };
 }
 
 /** objects that can be placed in the free space: live, not placed yet */
