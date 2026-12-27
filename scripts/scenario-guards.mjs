@@ -1232,7 +1232,7 @@ try {
       const d = page.getByRole('dialog', { name: 'ویرایش فکر' }); await d.waitFor();
       await d.getByRole('textbox').first().fill('کارت تازه روی بوم'); await d.getByRole('button', { name: 'ذخیره', exact: true }).click(); await d.waitFor({ state: 'detached' });
       await page.locator('.canvas-card', { hasText: 'کارت تازه روی بوم' }).first().waitFor();
-      await onCard('تغییر بخش…'); await page.getByRole('dialog').getByRole('button', { name: 'تغییر بخش', exact: true }).waitFor();
+      await onCard('تغییر بخش…'); await page.getByRole('dialog').getByRole('button', { name: 'تغییر بخش', exact: true }).waitFor(); await settled(page);
       await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
       await onCard('کنار گذاشتن'); await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).waitFor();
       assert.equal((await api('GET', 'state')).thoughts.find((t) => t.text === 'کارت تازه روی بوم')?.status === 'open', false);

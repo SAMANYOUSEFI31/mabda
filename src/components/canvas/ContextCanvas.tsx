@@ -803,6 +803,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) { e.preventDefault(); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setCtx({ item, x: r.left + 8, y: r.top + 8 }); }
   };
   const onRootKey = (e: React.KeyboardEvent) => {
+    // a dialog opened here is a portal: React sends its keys through the canvas too, and they are the dialog's own (Escape closes it)
+    if (!root.current?.contains(e.target as Node)) return;
     const tag = (e.target as HTMLElement).tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     if (e.key === 'Escape') {
