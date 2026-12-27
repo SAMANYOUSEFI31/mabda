@@ -1329,12 +1329,21 @@ try {
       const placeOf = async () => (await api('GET', 'state')).notes.find((n) => n.id === kept.id).nodeId;
       await page.locator('li', { hasText: 'صورت‌جلسهٔ دیروز' }).getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'تغییر بخش…' }).click();
       const m = page.getByRole('dialog', { name: 'تغییر بخش' }); await m.getByRole('button', { name: /دربارهٔ من|بخش/ }).first().click();
-      await page.getByRole('option', { name: /بخش دیگر/ }).or(page.getByRole('treeitem', { name: /بخش دیگر/ })).or(page.getByRole('button', { name: 'بخش دیگر' })).first().click();
+      await page.getByRole('option', { name: /بخش دیگر/ }).or(page.getByRole('treeitem', { name: /بخش دیگر/ })).or(page.getByRole('button', { name: 'بخش دیگر', exact: true })).last().click();
       await m.getByRole('button', { name: 'تغییر بخش', exact: true }).click();
       const back = page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }); await back.waitFor(); assert.notEqual(await placeOf(), kept.nodeId);
       await back.click(); await page.locator('.mb-toast').filter({ hasText: 'برگشت' }).waitFor(); assert.equal(await placeOf(), kept.nodeId);
       assert.ok(idea.includes('ویرایش') && idea.includes('کنار گذاشتن'), idea.join(' · '));
       for (const other of rest) assert.deepEqual(other, idea);
+      // and an item of «مبنا», from the menu of its own window: the window gives way to the same small one
+      const item = (await api('POST', 'objects', { type: 'Fact', title: 'ساعت کار', content: 'هشت تا چهار', status: 'Confirmed', provenance: 'User Input', nodeId: nodes[0].id })).object;
+      await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'مبنا'); await page.getByText('ساعت کار', { exact: true }).locator('visible=true').first().click();
+      await page.getByRole('dialog').getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'تغییر بخش…' }).click();
+      await m.waitFor(); assert.equal(await page.getByRole('dialog').count(), 1); await m.getByRole('button', { name: /دربارهٔ من|بخش/ }).first().click();
+      await page.getByRole('option', { name: /بخش دیگر/ }).or(page.getByRole('treeitem', { name: /بخش دیگر/ })).or(page.getByRole('button', { name: 'بخش دیگر', exact: true })).last().click();
+      await m.getByRole('button', { name: 'تغییر بخش', exact: true }).click(); await page.locator('.mb-toast').filter({ hasText: 'ساعت کار' }).getByRole('button', { name: 'واگرد' }).waitFor();
+      assert.notEqual((await api('GET', 'state')).objects.find((o) => o.id === item.id).nodeId, item.nodeId);
+      await nav(page, 'فکر');
       await radio(page, 'بوم'); await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
       const onCard = async (row) => { await page.locator('.canvas-card', { hasText: 'کارت' }).first().click({ button: 'right' }); const all = await names(); if (row) await page.getByRole('menuitem', { name: row, exact: true }).click(); return all; };
       const cardRows = await onCard('ویرایش');
@@ -1344,7 +1353,7 @@ try {
       await page.locator('.canvas-card', { hasText: 'کارت تازه روی بوم' }).first().waitFor();
       await onCard('تغییر بخش…'); await page.getByRole('dialog').getByRole('button', { name: 'تغییر بخش', exact: true }).waitFor(); await settled(page);
       await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' });
-      await onCard('کنار گذاشتن'); await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).waitFor();
+      await onCard('کنار گذاشتن'); await page.locator('.canvas-card', { hasText: 'کارت تازه روی بوم' }).waitFor({ state: 'detached' });
       assert.equal((await api('GET', 'state')).thoughts.find((t) => t.text === 'کارت تازه روی بوم')?.status === 'open', false);
       assert.ok((await api('DELETE', '', { confirmName: 'نگهبان منوها' })).workspaces); // a person has room for LIMITS.workspaces spaces, and later guards make their own
     } finally { await ctx.close(); }

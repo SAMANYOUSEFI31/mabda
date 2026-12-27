@@ -119,6 +119,8 @@ interface ContextDetailModalProps {
   thoughts?: NoteThinkingItem[];
   onOpenThinking?: () => void;
   onThinkAbout?: (object: ContextObject) => void;
+  /** «تغییر بخش…»: the same small window as everywhere; this one closes, asking about unsaved words first (§۱۲۶) */
+  onChangeSection: (object: ContextObject) => void;
   /** «هنوز مطمئن نیستی؟»: what she wrote goes to «فکر» as an assumption (one place for one thing; decisions §۵۸) */
   onWriteAsAssumption?: (text: string, nodeId?: string, kind?: import('../../types').ThoughtKind) => void;
   /** derived «needs review»: a dependency changed and nobody reviewed this object since */
@@ -229,6 +231,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   thoughts = [],
   onOpenThinking: onOpenThinkingRaw,
   onThinkAbout: onThinkAboutRaw,
+  onChangeSection: onChangeSectionRaw,
   onWriteAsAssumption,
   reviewNeed,
   timesChanged,
@@ -252,7 +255,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const out = <A extends unknown[]>(fn?: (...a: A) => void) => fn && ((...a: A) => { if (leave.current) leave.current(() => fn(...a)); else fn(...a); });
   /** a button that acts on the item at once and closes the form («بایگانی»، «انتقال»، …): unsaved writing in the form asks first */
   const aside = (act: () => unknown) => () => { if (leave.current) leave.current(() => { void act(); }); else void act(); };
-  const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onOpenNote = out(onOpenNoteRaw);
+  const onOpenThinking = out(onOpenThinkingRaw), onThinkAbout = out(onThinkAboutRaw), onChangeSection = out(onChangeSectionRaw)!, onOpenNote = out(onOpenNoteRaw);
   const onOpenAssets = out(onOpenAssetsRaw), onOpenTogether = out(onOpenTogetherRaw);
   const isEditing = !!object && object.id !== ''; // id '' = a prefilled draft (e.g. from an AI block)
   // the kind switch only when opened from the global «افزودن»; a section's «+ حقیقت» is locked to «حقیقت» (addRequest.ts)
@@ -544,7 +547,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={itemMenu('basis', { confirmed: object.status === 'Confirmed', monitored: !!(currentMonitor && onStopMonitor) }, {
-                  open: notHere('this is its window'), changeSection: notHere('«در: …» under its title, in this same window'), thinkAbout: notHere('a button in the window'),
+                  open: notHere('this is its window'), changeSection: () => onChangeSection(object), thinkAbout: notHere('a button in the window'),
                   stopMonitor: aside(() => { void onStopMonitor!(currentMonitor!.id); onClose(); }), archive: aside(() => { onArchive(object.id); onClose(); }),
                 })}
               />
