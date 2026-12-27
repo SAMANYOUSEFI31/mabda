@@ -60,6 +60,7 @@ export const ThoughtPath: React.FC<{ report: ThoughtHistoryReport; workspaceId: 
     if (e.kind === 'moved' && d.beforeNodeId && d.afterNodeId) return `به «${sectionName(d.afterNodeId)}» رفت`;
     if (e.kind === 'reclassification') return d.beforeKind ? `از ${thinkingLabel(d.beforeKind)}، ${thinkingLabel(d.afterKind ?? null)} شد` : `${thinkingLabel(d.afterKind ?? null)} شد`;
     if ((e.kind === 'working' || e.kind === 'review_date') && d.reviewBy) return `${STEP_FA[e.kind]}: ${formatJalaliDate(d.reviewBy)}`;
+    if (e.kind === 'review_date') return 'روز بازبینی‌اش برداشته شد';
     if (e.kind === 'truth_history' && d.change) return `${STEP_FA[e.kind]}: ${TRUTH_HISTORY_FA[d.change.kind] ?? 'تغییر'}`;
     return STEP_FA[e.kind];
   };

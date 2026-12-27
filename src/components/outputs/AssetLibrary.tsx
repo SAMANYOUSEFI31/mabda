@@ -62,7 +62,7 @@ interface AssetLibraryProps {
 
 /**
  * «خروجی‌ها» at its core (docs/current/product/product-scope.md): what she made from her truths or sent to another tool, the text that came back,
- * which truths it rests on (the trail) and whether it is still up to date (Context Replay). The list is one list, newest first; «فیلترها» (section, label, «به‌روز نیست»; §۱۰۵, §۱۰۹) narrows it.
+ * which truths it rests on (the trail) and whether it is still up to date (Context Replay). The list is one list, newest first; «فیلترها» (section, label, «قدیمی»; §۱۰۵, §۱۰۹) narrows it.
  * The production workshop (workstreams, specs, acceptance criteria, the library) is not on this page any more; its data stays.
  */
 export const AssetLibrary: React.FC<AssetLibraryProps> = ({
@@ -173,11 +173,11 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
               options={[{ value: ALL, label: `همهٔ بخش‌ها (${formatNumber(counts.allSections)})` }, ...counts.sections.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
             {filters.labels.length > 0 && <Select label="کدام برچسب؟" value={tagged} onChange={(e) => setLabel(e.target.value)}
               options={[{ value: ALL, label: `همهٔ برچسب‌ها (${formatNumber(counts.allLabels)})` }, ...counts.labels.map((x) => ({ value: x.value, label: `${x.label} (${formatNumber(x.count)})` }))]} />}
-            {behind.length > 0 && <Checkbox label={`فقط آنچه به‌روز نیست (${formatNumber(behind.length)})`} checked={narrowed} onChange={(e) => setBehindOnly(e.target.checked)} />}
+            {behind.length > 0 && <Checkbox label={`فقط قدیمی‌ها (${formatNumber(behind.length)})`} checked={narrowed} onChange={(e) => setBehindOnly(e.target.checked)} />}
           </div>
         </ListFilters>
         <ActiveFilters chips={chips} onClear={clearFilters} testId="outputs" />
-        {/* «به‌روز نیست» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
+        {/* «قدیمی» is a state some outputs are in, not a second kind of output: as a heading it split the page in two and moved an
             output away from its place in the list each time a truth changed (§۱۰۹). Its row says it, and this keeps only those */}
         <AttentionFilter of="outputs" count={behind.length} on={narrowed} onToggle={() => setBehindOnly(!narrowed)} testId="outputs-behind" detail={waitingElsewhere ? OUTPUTS_BEHIND(waitingElsewhere, true) : undefined} />
       </>}

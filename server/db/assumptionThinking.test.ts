@@ -54,7 +54,11 @@ test('«رویش کار می‌کنم»: an assumption has two states (raw, work
   assert.equal(repo.setAssumptionWork(s, t.id, { reviewBy: '2026-12-15' }).reviewBy, '2026-12-15', 'the date moves');
   assert.equal(repo.setAssumptionWork(s, t.id, { reviewBy: null }).reviewBy, undefined, 'and can be cleared');
   const back = repo.setAssumptionWork(s, t.id, { working: false });
-  assert.deepEqual([back.workingSince, back.reviewBy], [undefined, undefined], 'back to raw');
+  assert.equal(back.workingSince, undefined, 'back to raw');
+  repo.setAssumptionWork(s, t.id, { reviewBy: '2026-12-20' });
+  const again = repo.setAssumptionWork(s, t.id, { working: true });
+  assert.equal(again.reviewBy, '2026-12-20', 'the day she gave it while raw stays when she starts working on it');
+  assert.equal(repo.setAssumptionWork(s, t.id, { working: false }).reviewBy, '2026-12-20', 'and when she stops: a day is never dropped unsaid');
   const kinds = repo.getThoughtHistory(s, t.id).entries.map((e) => e.kind);
   for (const k of ['working', 'review_date', 'not_working'] as const) assert.ok(kinds.includes(k), `${k} is in its history`);
   assert.throws(() => repo.setAssumptionWork(s, t.id, { reviewBy: 'فردا' }), /تاریخ/);
@@ -126,7 +130,7 @@ test('contradiction: a working assumption is weighed against the red lines and f
   } finally { t.close(); }
 });
 
-test('Context Replay: an output that carried a working assumption is «به‌روز نیست» when the assumption changes, when it becomes a fact, and when it is rejected', () => {
+test('Context Replay: an output that carried a working assumption is «قدیمی» when the assumption changes, when it becomes a fact, and when it is rejected', () => {
   const { repo, s } = fresh();
   const changed = working(repo, s, 'مشتری‌ها پیام‌رسان را بیشتر می‌خوانند');
   const right = working(repo, s, 'تمدید بعد از سه ماه است');
@@ -175,15 +179,32 @@ test('«غلط بود»: closed and kept in the history of «فکر», with her 
   assert.ok(repo.listThoughts(s, { includeResolved: true }).some((x) => x.id === w.id), 'kept');
 });
 
-test('«هنوز زود است»: a new review date (hers, or the next look when there can be new evidence); only for one she works on', () => {
+test('«هنوز زود است»: a new review date (hers, or the next look when there can be new evidence), of any open thought', () => {
   const { repo, s } = fresh();
   const w = working(repo, s, 'تورم ماهانه حدود ۳ درصد می‌ماند', '2026-01-01');
   assert.equal(repo.reviewAssumption(s, w.id, { verdict: 'later', reviewBy: '2027-02-01' }).thought.reviewBy, '2027-02-01');
   const auto = repo.reviewAssumption(s, w.id, { verdict: 'later' }).thought;
   assert.ok(auto.reviewBy && auto.reviewBy > '2027-02-01' || auto.reviewBy! > new Date().toISOString().slice(0, 10), 'a date after today');
   assert.equal(auto.status, 'open', 'still worked on');
-  const raw = repo.insertThought(s, { nodeId: 'business', kind: 'assumption', text: 'خام' });
-  assert.throws(() => repo.reviewAssumption(s, raw.id, { verdict: 'later' }), /رویش کار می‌کنی/);
+  const q = repo.insertThought(s, { nodeId: 'business', kind: 'question', text: 'خام' });
+  assert.ok(repo.reviewAssumption(s, q.id, { verdict: 'later' }).thought.reviewBy! > new Date().toISOString().slice(0, 10));
+  assert.throws(() => repo.reviewAssumption(s, q.id, { verdict: 'right' }), /فقط یک فرض/, 'right or wrong is asked of an assumption only');
+});
+
+test('§۱۲۴: any open thought can be given a day to look at it again; it is in its history, can be moved and taken off, and never of a closed one', () => {
+  const { repo, s } = fresh();
+  for (const kind of ['question', 'idea', 'open_decision', 'assumption', null] as const) {
+    const t = repo.insertThought(s, { nodeId: 'business', kind, text: `فکر ${kind}` });
+    assert.equal(repo.setAssumptionWork(s, t.id, { reviewBy: '2027-01-05' }).reviewBy, '2027-01-05', `${kind}`);
+    assert.equal(repo.getThought(s, t.id)!.workingSince, undefined, 'a day is not «رویش کار می‌کنم»: it goes to no request');
+    assert.equal(repo.reclassifyThought(s, t.id, 'idea').reviewBy, '2027-01-05', 'it is the thought\'s day, whatever its kind becomes');
+    assert.equal(repo.setAssumptionWork(s, t.id, { reviewBy: null }).reviewBy, undefined);
+    assert.equal(repo.getThoughtHistory(s, t.id).entries.filter((e) => e.kind === 'review_date').length, 2);
+  }
+  assert.equal(repo.engineObjects(s).length, 0, 'no engine reads a thought for having a day');
+  const t = repo.insertThought(s, { nodeId: 'business', kind: 'question', text: 'بسته' });
+  repo.setAsideThought(s, t.id);
+  assert.throws(() => repo.setAssumptionWork(s, t.id, { reviewBy: '2027-01-05' }), /بسته/);
 });
 
 test('routes: «رویش کار می‌کنم» and the review answer with the new thoughts, objects and stale outputs; «حقیقت» refuses an assumption with the way to «فکر»', async () => {
@@ -293,7 +314,7 @@ function checkMoved(db: SqlDatabase) {
   assert.deepEqual(repo.listDeliverables(s)[0].usedContext.map((u) => u.id), ['a_work', 'f_plain']);
   assert.deepEqual(repo.computeStale(s), [], 'the output that carried it still points at it, at the same version');
   repo.reviseThought(s, 'a_work', 'متن تازهٔ فرض');
-  assert.equal(repo.computeStale(s).length, 1, 'and goes «به‌روز نیست» when it changes');
+  assert.equal(repo.computeStale(s).length, 1, 'and goes «قدیمی» when it changes');
   assert.deepEqual(moveAssumptionsToThinking(db), { moved: 0, removedSamples: 0 }, 'a second run finds nothing');
 }
 

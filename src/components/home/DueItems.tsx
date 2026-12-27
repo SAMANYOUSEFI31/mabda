@@ -4,21 +4,14 @@
  */
 
 import React, { useState } from 'react';
-import type { ContextObject, ExpectationVerdict, Thought } from '../../types';
-import { AssumptionActions } from '../thinking/AssumptionActions';
-import type { AssumptionHandlers } from '../thinking/AssumptionActions';
+import type { ContextObject, ExpectationVerdict } from '../../types';
 import type { ExpectationRow } from '../../core/metrics';
 import { asksVerdict, suggestVerdict } from '../../core/metrics';
 import { afterSentence, expectationSentence, MX, VERDICT_FA } from '../../core/metricsText';
-import { TextBody, WorkingAssumptionBadge, Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
+import { Badge, Button, Textarea, Checkbox, formatJalaliDate, formatNumber, Caution, sampleMark } from '../../ui';
 
 interface Props {
-  /** working assumptions of «فکر» whose review date has come (decisions §۵۸) */
-  assumptions: Thought[];
   decisions: ContextObject[];
-  titleOfNode: (nodeId: string) => string;
-  /** the review of an assumption, three ways: «درست بود» (a fact in «حقیقت»), «غلط بود» (closed), «هنوز زود است» (a new date) */
-  assumption: AssumptionHandlers;
   /** «نتیجه چه شد؟» → a Change (`outcome_noted`) */
   onOutcome: (id: string, text: string, verdict?: ExpectationVerdict, asObservation?: boolean) => Promise<void | boolean>;
   /** «هنوز زود است»: not judged yet; the decision is looked at again later (its review date moves). Not a verdict */
@@ -29,32 +22,16 @@ interface Props {
   heading?: boolean;
 }
 
-/** What has come due: assumptions to look at again, and decisions that ask «نتیجه چه شد؟». Derived from dates — nothing notifies anyone. */
-export const DueItems: React.FC<Props> = ({ assumptions, decisions, titleOfNode, assumption, onOutcome, onTooEarly, expectations = [], heading = true }) => {
+/** What has come due: decisions that ask «نتیجه چه شد؟» (a thought whose day came is a row of ThinkingList). Derived from dates — nothing notifies anyone. */
+export const DueItems: React.FC<Props> = ({ decisions, onOutcome, onTooEarly, expectations = [], heading = true }) => {
   const [busy, setBusy] = useState<string | null>(null);
   const [text, setText] = useState<Record<string, string>>({});
   // her answer, in her words, kept as an «مشاهده» tied to the decision: only when she ticks it (nothing enters «مبنا» unasked; §۸۳)
   const [keep, setKeep] = useState<Record<string, boolean>>({});
   const run = async (key: string, fn: () => Promise<unknown>) => { setBusy(key); try { await fn(); } finally { setBusy(null); } };
-  if (assumptions.length === 0 && decisions.length === 0) return null;
+  if (decisions.length === 0) return null;
   return (
     <section id="due-items" tabIndex={-1} className="flex flex-col gap-stack-md" aria-label="سررسیدها">
-      {assumptions.length > 0 && (
-        <div className="flex flex-col gap-stack-sm">
-          <h3 className="label text-text-default">فرض‌هایی که وقت بازبینی‌شان رسیده</h3>
-          {assumptions.map((t) => (
-            <div key={t.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
-              {/* the sentence takes the line on a phone, its marks under it (side by side they squeezed it to two words a line) */}
-              <div className="flex flex-col gap-stack-xs sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-inline-sm">
-                <div className="min-w-space-0 flex-1"><TextBody text={t.text} /></div>
-                <span className="flex flex-wrap items-center gap-inline-xs"><WorkingAssumptionBadge thought={t} /><Caution>موعد {formatJalaliDate(t.reviewBy!)}</Caution></span>
-              </div>
-              <p className="body-sm text-text-subtle">فرض در «فکر»، {titleOfNode(t.nodeId)}</p>
-              <div className="flex flex-wrap gap-inline-xs"><AssumptionActions thought={t} handlers={assumption} inline /></div>
-            </div>
-          ))}
-        </div>
-      )}
       {decisions.length > 0 && (
         <div className="flex flex-col gap-stack-sm">
           {heading && <h3 className="label text-text-default">تصمیم‌هایی که وقت نگاه به عقب‌شان رسیده</h3>}

@@ -1,6 +1,6 @@
 /**
  * A long history hides nothing. The log was read with a silent cap (the OLDEST 5000 rows): from the 5001st change on, a new edit
- * reached neither the list of changes nor «قدیمی» / «به‌روز نیست», whose silence reads as «all is current». A cap on the newest rows would
+ * reached neither the list of changes nor «قدیمی», whose silence reads as «all is current». A cap on the newest rows would
  * be wrong too: an item's last answer can be older than any number of changes elsewhere.
  */
 import test from 'node:test';
@@ -36,7 +36,7 @@ function space() {
 }
 const reviewed = (repo: Repo, s: { userId: string; workspaceId: string }) => needsReview(repo.listObjects(s), repo.listRelationships(s), repo.state(s).changes);
 
-test('after more than 5000 changes, a new edit is still in the log, still makes what rests on it «قدیمی», and the output «به‌روز نیست»', () => {
+test('after more than 5000 changes, a new edit is still in the log, still makes what rests on it «قدیمی», and the output «قدیمی»', () => {
   const { repo, s, base, rests, other } = space();
   busy(repo, s, other.id, 5200, Date.now() - 20 * DAY);
   const out = repo.saveDeliverable(s, { id: 'd1', workspaceId: 'w1', title: 'برگهٔ قیمت', content: 'متن', type: 'Document', createdAt: at(Date.now() - DAY), usedContext: [{ id: rests.id, title: rests.title, version: rests.version }] } as unknown as GeneratedDeliverable);
