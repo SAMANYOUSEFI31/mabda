@@ -39,7 +39,7 @@ interface AssetLibraryProps {
   /** «به مبنا…»: a piece of an output, or all of it, becomes an item (the output stays) */
   onToBasis?: (d: GeneratedDeliverable) => void;
   /** «تغییر نام»: a new title for an output (its text and lineage stay) */
-  onRename?: (d: GeneratedDeliverable, title: string) => Promise<boolean>;
+  onEdit?: (d: GeneratedDeliverable) => void;
   /** the text an output had before, back on it */
   onVersions?: (d: GeneratedDeliverable) => void;
   /** per output: the required truths its recipe still lacks («چه کم است») */
@@ -79,7 +79,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onStillRight,
   onThinkAbout,
   onToBasis,
-  onRename,
+  onEdit,
   onVersions,
   missingOf,
   stale,
@@ -146,7 +146,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onStillRight={onStillRight}
         onThinkAbout={onThinkAbout}
         onToBasis={onToBasis}
-        onRename={onRename}
+        onEdit={onEdit}
         onVersions={onVersions}
         open={isOpen(del.id)}
         onToggle={() => setOpened((o) => ({ ...o, [del.id]: !isOpen(del.id) }))}

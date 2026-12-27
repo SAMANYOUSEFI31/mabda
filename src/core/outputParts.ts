@@ -105,6 +105,13 @@ export function madeFromParts<T extends Pick<ContextObject, 'status' | 'source'>
   return out;
 }
 
+/** the items of «مبنا» taken from words of this output that a new text no longer has as they were: they stay as they are, so she is told (§۱۱۹) */
+export function takenFromChanged<T extends Pick<ContextObject, 'status' | 'source'>>(outputId: string, before: string, after: string, objects: readonly T[]): T[] {
+  if (before === after) return [];
+  const was = new Set(partsOf(before).map((p) => p.key)), now = new Set(partsOf(after).map((p) => p.key));
+  return [...new Set([...madeFromParts(outputId, objects)].filter(([k]) => was.has(k) && !now.has(k)).map(([, o]) => o))];
+}
+
 /**
  * What the output was made from, offered to the item taken out of it as «وابسته به»: a fact of the record, not a guess, but whether THIS
  * piece rests on each is hers to say, so nothing is picked for her.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, textOf, textMadeAt, forStoring, withVersion } from './outputText';
+import { EXCERPT_CHARS, byTextAge, outputExcerpt, textFits, textOf, textMadeAt, forStoring, withEdit, withVersion } from './outputText';
 import { answerStale, askedOutputs, computeStaleAssets } from './impactEngine';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable } from '../types';
 import { staleTogether } from './impactEngine';
@@ -89,4 +89,23 @@ test('a short text is shown whole, so its row has nothing to open; a long or man
   assert.equal(textFits('**پست:** یک\n**استوری:** دو'), true);
   assert.equal(textFits('الف'.repeat(EXCERPT_CHARS)), false);
   assert.equal(textFits('- یک\n- دو\n- سه\n- چهار\n- پنج'), false, 'five lines are a list to open');
+});
+
+test('her own correction keeps what the text was made from and its day: only her answer makes it current, and an answer she gave before stays (§۱۱۹)', () => {
+  const obj = (id: string, version: number) => ({ id, workspaceId: 'w', nodeId: 'n', type: 'Fact', title: id, content: id, status: 'Confirmed', provenance: 'User Input', version, createdAt: '2025-12-01', updatedAt: '2025-12-01' }) as ContextObject;
+  const now = [obj('a', 2), obj('b', 2)];
+  const d = out({ usedContext: [{ id: 'a', version: 1 }, { id: 'b', version: 1 }], checks: [], blocks: [] });
+  const [a, b] = computeStaleAssets([d], now)[0].reasons;
+  const seen = answerStale(d, [a]);
+  const fixed = forStoring(withEdit(seen, { title: '  ', content: 'متن اول، درست‌شده' }, '2026-05-01T00:00:00.000Z'), seen);
+  assert.deepEqual([fixed.title, textMadeAt(fixed), fixed.editedAt, fixed.checks, fixed.blocks], [d.title, textMadeAt(d), '2026-05-01T00:00:00.000Z', undefined, undefined]);
+  assert.deepEqual(computeStaleAssets([fixed], now)[0].reasons.map((r) => r.objectId), ['b'], 'saving is no answer; the one she gave before is not asked again');
+  assert.deepEqual(computeStaleAssets([forStoring(answerStale(withEdit(seen, { title: 'x', content: 'دیگر' }), [b]), seen)], now), []);
+
+  const renamed = withEdit(fixed, { title: 'نام تازه', content: fixed.content }, '2026-06-01T00:00:00.000Z');
+  assert.equal(renamed.editedAt, fixed.editedAt, 'a new name is not a new text');
+  const undone = forStoring(withVersion(fixed, { content: seen.content, output: textOf(seen) }), fixed);
+  assert.equal(undone.editedAt, undefined, 'the text she had before was not the corrected one');
+  const answer = forStoring({ ...fixed, content: 'جواب تازه' }, fixed);
+  assert.deepEqual([answer.editedAt, answer.stillRight], [undefined, undefined], 'a text from elsewhere is not her correction, and was never judged');
 });
