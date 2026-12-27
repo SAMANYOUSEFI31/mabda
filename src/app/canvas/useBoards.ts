@@ -14,7 +14,8 @@ import { askConfirm, formatNumber } from '../../ui';
 import { observationOfNote } from '../../core/noteDraft';
 import { outputsUsing } from '../../core/acceptance';
 import { livingRelations } from '../../core/openDecisions';
-import { togetherSteps } from '../../core/decisionGraph';
+import { impactAhead } from '../../core/impactEngine';
+import { togetherSteps, wouldAsk } from '../../core/decisionGraph';
 import { useEffect, useRef, useState } from 'react';
 import type { AppCoreScope } from '../shell/useAppCore';
 import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
@@ -23,14 +24,19 @@ import type { UsageCountersScope } from '../shell/useUsageCounters';
 export type BoardsScope = ReturnType<typeof useBoards>;
 
 /** the one question before approved text gives way to another (a draft, or a suggestion that replaces a truth) */
-export const replaceAsk = (title: string, outputs: number, by?: string) => ({
+export const replaceAsk = (title: string, reach: { items: string[]; outputs: number }, by?: string) => ({
   title: `جایگزین «${title}» شود؟`,
-  description: `${by ? `«${by}» جای آن می‌نشیند` : 'متن تازه جای متن تأییدشده می‌نشیند'}. متن قبلی در تاریخچه می‌ماند ولی خودبه‌خود برنمی‌گردد.${outputs ? ` ${formatNumber(outputs)} خروجی که از آن ساخته شده «قدیمی» می‌شود.` : ''}`,
+  description: `${by ? `«${by}» جای آن می‌نشیند` : 'متن تازه جای متن تأییدشده می‌نشیند'}. متن قبلی در تاریخچه می‌ماند ولی خودبه‌خود برنمی‌گردد. ${impactAhead(reach.items, reach.outputs)}`.trim(),
   confirmLabel: 'جایگزینی',
 });
 
 export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersScope) {
   const { ai, attempt, data, deliverables, openContext, patch, reload, showImpact, toast, wid, workspaceContexts } = p;
+  /** what a new text for this item would leave behind, for the question asked before it */
+  const reachOfChange = (id: string) => ({
+    items: wouldAsk(id, data?.objects ?? [], data?.relationships ?? [], data?.changes ?? []).map((x) => data!.objects.find((o) => o.id === x)!.title),
+    outputs: outputsUsing(id, deliverables),
+  });
   // ── boards: every action returns the pieces of state it touched ──
   const applyBundle = (r: CanvasBundle) => patch((d) => ({ ...d, objects: r.objects, relationships: r.relationships, changes: r.changes, notes: r.notes, thoughts: r.thoughts, stale: r.stale, canvas: r.canvas }));
   const handleCanvasMove = async (m: MovePayload) => {
@@ -90,8 +96,8 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleApproveDraft = async (objectId: string): Promise<boolean> => {
     const o0 = workspaceContexts.find((o) => o.id === objectId);
     // the approved text gives way to the new one: it stays in the history but no «واگرد» puts it back, so ask first (patterns.md §۴)
-    // and say what leans on it (the outputs that will be «قدیمی»)
-    if (o0 && !(await askConfirm(replaceAsk(o0.title, outputsUsing(objectId, deliverables))))) return false;
+    // and say what leans on it (what will need a look: items and outputs)
+    if (o0 && !(await askConfirm(replaceAsk(o0.title, reachOfChange(objectId))))) return false;
     const seen = o0?.updatedAt;
     const r = await attempt(() => dataApi.approveDraft(wid, objectId, seen));
     if (!r) return false;
@@ -294,5 +300,5 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [changedSig]);
   useEffect(() => { if (canJudge) refreshJudged(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [canJudge, wid]);
-  return { handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
+  return { reachOfChange, handleCanvasMove, handleCanvasConnect, handleFreeNoteCreate, handleFreeNoteMove, handlePlaceObject, handleUnplaceObject, handleNoteToKnowledge, handleAutoLayout, handleApproveDraft, handleRejectDraft, handleSetDependencies, handleAcceptReview, handleDecideTogether, setStatus, handleArchiveContext, handleKeepContradiction, handleSeparateContradiction, judging, judgedToday, canJudge, handleCheckContradictions };
 }

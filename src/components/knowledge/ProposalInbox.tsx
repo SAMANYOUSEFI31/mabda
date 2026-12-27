@@ -8,19 +8,19 @@ import { restatesTitle } from '../../core/persianFold';
 import { labelOf } from '../../core/nodeTree';
 import React, { useRef, useState } from 'react';
 import { proposalConflicts, proposalContext } from '../../core/proposalContext';
-import { SOURCE_FA } from '../../core/provenance';
+import { sourceSaid } from '../../core/provenance';
+import type { NoteRow } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { governingRedLines } from '../../core/governingRedLines';
 import { placesOf } from '../../core/effectiveContext';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, TreeNode } from '../../types';
-import { TextBody, Badge, Button, Card, Icon, IconButton, cx, Menu, PROVENANCE_LABEL, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
+import { TextBody, Badge, Button, Card, Icon, IconButton, cx, Menu, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
 import { RunHeads, inRun } from '../shared/RunHeads';
 import { joinNames } from '../../core/said';
 
-const KIND_FA = SOURCE_FA; // one dictionary with the provenance lines (core/provenance.ts)
 
 interface Props {
   objects: ContextObject[];
@@ -30,6 +30,8 @@ interface Props {
   onReplace: (obj: ContextObject, replacesId: string, reason?: string) => void | Promise<unknown>;
   onEdit: (obj: ContextObject) => void;
   onReject: (obj: ContextObject, reason?: string) => void | Promise<unknown>;
+  /** for «منبع»: whether the row it came from is a thought or a note today */
+  notes?: NoteRow[];
   onOpenImport?: () => void;
   onOpenPack?: () => void;
   onOpenMemory?: () => void;
@@ -58,7 +60,7 @@ interface Props {
 }
 
 /** Suggested, imported and pasted content waits here. Nothing is a fact until the user confirms it. */
-export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, runs, nested, bare, context, conflicts, relationships, together, onTogether }) => {
+export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onReplace, onEdit, onReject, keepOrder, hints, runs, nested, bare, context, conflicts, relationships, together, onTogether, notes }) => {
   // a phone: the decision and its everyday alternative (تأیید · رد) stay seen; ویرایش and the optional reason go into the card's
   // «⋯» (root-cause audit, blind spot 4: a card was ~260px, so not even two fitted on a 390 screen)
   const narrow = useMedia(PHONE);
@@ -191,7 +193,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                 <div className="flex flex-wrap items-center justify-between gap-inline-sm border-t border-border-subtle pt-inset-sm">
                   <span className="flex flex-wrap items-center gap-inline-sm">
                     <span className="body-sm text-text-subtle">
-                      منبع: {o.provenance === 'Sample' ? `${PROVENANCE_LABEL.Sample}، ${formatJalaliDate(o.createdAt)}` : o.source ? `${KIND_FA[o.source.kind]}${o.source.label ? ` («${o.source.label}»)` : ''}، ${formatJalaliDate(o.source.at)}` : `${PROVENANCE_LABEL[o.provenance]}، ${formatJalaliDate(o.createdAt)}`}
+                      منبع: {`${sourceSaid(o, notes ?? [])}، ${formatJalaliDate((o.provenance !== 'Sample' && o.source?.at) || o.createdAt)}`}
                     </span>
                     {!narrow && !replaces && !sameTitle && <Button size="sm" variant="ghost" iconStart="MessageSquare" aria-label={`${reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'} برای «${o.title}»`} aria-expanded={reasonOpen} onClick={toggleReason}>{reasonOpen ? 'برداشتن دلیل' : 'افزودن دلیل'}</Button>}
                   </span>

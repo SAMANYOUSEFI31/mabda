@@ -22,7 +22,7 @@ import type { SpaceKind } from '../../core/thinkingSpace';
 import { ORIGIN_FA } from '../../core/effectiveContext';
 import { childrenOf, flatten, subtreeIds, primaryDepth, sectionPath, labelOf } from '../../core/nodeTree';
 import type { MenuItem } from '../../ui';
-import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, PROVENANCE_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
+import { Badge, Button, cx, InfoTip, Card, Markdown, Dialog, EmptyState, Icon, Menu, IconButton, MarginItem, MarginList, MarginNote, Nuqta, NUQTA_LABEL, SampleBadge, TypeBadge, formatNumber, formatJalaliDate, knowledgeState, useMedia, PHONE } from '../../ui';
 import { hasMarkdown } from '../../core/answerStructure';
 import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
@@ -56,6 +56,8 @@ interface ContextTreeDocViewProps {
   focusId?: string | null;
   onFocus?: (id: string | null) => void;
   notes: Note[];
+  /** «منبع» of an item in a word (provenance.sourceWord) */
+  sourceOf: (o: ContextObject) => string;
   files: StoredFile[];
   onSelectObject: (obj: ContextObject) => void;
   onAddNewToNode: (nodeId: string) => void;
@@ -164,7 +166,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           <Facts className="mt-stack-xs" first={exception && <span className="font-bold text-text-default">{exception}</span>} type={obj.type} labels={obj.facets} rest={[
             away && <span data-testid="home-section">{`جای اصلی: «${nodeName(obj.nodeId)}»`}</span>,
             `نسخهٔ ${formatNumber(obj.version)}`,
-            `از «${PROVENANCE_LABEL[obj.provenance]}»`,
+            `از «${props.sourceOf(obj)}»`,
           ]} />
         </Card>
       </MarginItem>
@@ -264,7 +266,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
           // a branch without established truth gets a quiet dashed row, without hiding its samples, proposals or notes
           // state: the branch's own row above already has «افزودن»
           <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-dashed border-border-default px-inset-md py-inset-sm">
-            <p className="body-sm text-text-subtle">هنوز چیزی از مبنا در این بخش نیست.</p>
+            <p className="body-sm text-text-subtle">چیزی از مبنا در این بخش نیست.</p>
             <span className="flex flex-wrap items-center gap-inline-xs">
               {/* on a phone the head folds «افزودن حقیقت» into «⋯»: the empty row is where it is needed, so it is here, once (md:hidden:
                   from 768 the head shows it) */}
@@ -288,7 +290,7 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
                 </div>
                 {established.length === 0 ? (
                   // «جای خالی»: a hollow gap dot and why the slot matters, not a bare «nothing yet»
-                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>هنوز چیزی اینجا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
+                  <p className="flex items-start gap-inline-sm body text-text-subtle"><span className="mb-lead"><Nuqta state="gap" /></span><span>چیزی این‌جا نیست{node.description ? `: ${node.description}` : ''}.</span></p>
                 ) : (
                   <>
                     <div className="mb-items-host"><MarginList className="mb-margin--inline">{(showAllIn.has(node.id) ? established : established.slice(0, 4)).map((o) => card(o, node.id))}</MarginList></div>

@@ -14,7 +14,7 @@ import { stateOf } from '../../core/truthFilter';
 import { Facts } from '../shared/Facts';
 import { ArrangeBar } from './ArrangeBar';
 import type { Arrange } from './ArrangeBar';
-import { Button, Card, Checkbox, CONTEXT_TYPE_OPTIONS, EmptyState, PROVENANCE_LABEL, ReachBadge, SampleBadge, StatusBadge, Table, TextField, TypeBadge } from '../../ui';
+import { Button, Card, Checkbox, CONTEXT_TYPE_OPTIONS, EmptyState, ReachBadge, SampleBadge, StatusBadge, Table, TextField, TypeBadge } from '../../ui';
 
 const TYPE_ORDER = CONTEXT_TYPE_OPTIONS.map((o) => o.value);
 
@@ -37,6 +37,8 @@ interface ContextTableViewProps {
   relationships: ContextRelationship[];
   onArrange: Arrange;
   knownLabels: string[];
+  /** «منبع» of an item in a word (provenance.sourceWord) */
+  sourceOf: (o: ContextObject) => string;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
 }
 
@@ -44,7 +46,7 @@ type Row = Record<string, unknown> & ContextObject;
 /** an example is not hers yet, and what was replaced or archived is history: neither is arranged */
 const canArrange = (o: ContextObject) => !o.sample && isActiveContext(o);
 
-export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection }) => {
+export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, known, nodes, onSelectObject, conflicts, reviews, empty, onClearFilters, relationships, onArrange, knownLabels, onCreateSection, sourceOf }) => {
   const [search, setSearch] = useState('');
   const partners = useMemo(() => conflictPartners(known, conflicts), [known, conflicts]);
   // the same folding as every other search (ي/ك, digits, half-space, case): «۲۰» finds «20», «كتاب» finds «کتاب»; its labels too
@@ -86,7 +88,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
                   <span className="flex shrink-0 items-center gap-inline-xs"><ReachBadge object={obj} />{obj.sample && <SampleBadge />}</span>
                 </div>
                 {!restatesTitle(obj.title, obj.content) && <p className="body-sm line-clamp-2 text-text-subtle">{markdownPlain(obj.content)}</p>}
-                <Facts first={!obj.sample && stateLabel(obj)} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${PROVENANCE_LABEL[obj.provenance]}»`]} />
+                <Facts first={!obj.sample && stateLabel(obj)} type={obj.type} sections={[getNodeLabel(obj.nodeId)]} labels={obj.facets} rest={[`از «${sourceOf(obj)}»`]} />
               </Card>
               {/* last in the row, against its edge, as on a thought (§۱۰۷) */}
               {canArrange(obj) && <span className="think-pick"><Checkbox aria-label={`انتخاب «${obj.title}»`} checked={pickedIds.has(obj.id)} onChange={(e) => toggle(obj.id, e.target.checked)} /></span>}
@@ -110,7 +112,7 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
               { key: 'status', label: 'وضعیت', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
               // by the tree's own order, not the alphabet: the sections stand in the order she gave them
               { key: 'nodeId', label: 'بخش', sortBy: (r) => place.get(r.nodeId)?.at ?? -1, render: (r) => getNodeLabel(r.nodeId) },
-              { key: 'provenance', label: 'منبع', sortBy: (r) => PROVENANCE_LABEL[r.provenance], render: (r) => PROVENANCE_LABEL[r.provenance] },
+              { key: 'provenance', label: 'منبع', sortBy: (r) => sourceOf(r), render: (r) => sourceOf(r) },
             ]}
           />
         </div>

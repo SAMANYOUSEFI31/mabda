@@ -30,7 +30,7 @@ export const now = () => nowIso();
 /** who did it and why — optional on every mutating call; the actor is otherwise inferred from the object's `source` (none = the user) */
 export interface ChangeMeta { actor?: ContextChangeActor; label?: string; reason?: string; kind?: ContextChangeKind }
 
-export interface ImpactResult { count: number; assets: Array<{ id: string; title: string; reasons: string[] }> }
+export interface ImpactResult { count: number; /** items that rest on what changed and are asked about because of it (decisionGraph.newlyAsked) */ items: Array<{ id: string; title: string }>; assets: Array<{ id: string; title: string; reasons: string[] }> }
 
 export const CONTEXT_TYPES: ContextType[] = ['Fact', 'Observation', 'Decision', 'Principle', 'Constraint'];
 

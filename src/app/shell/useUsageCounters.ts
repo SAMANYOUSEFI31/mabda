@@ -49,7 +49,8 @@ export function useUsageCounters(p: AppCoreScope & SearchAndFocusScope) {
     : [];
 
   const showImpact = (impact: ImpactInfo) => {
-    if (impact.count > 0) toast.show({ intent: 'warning', message: impactMessage(impact.count), duration: 7000 });
+    const said = impactMessage(impact);
+    if (said) toast.show({ intent: 'warning', message: said, duration: 7000 });
   };
   return { enabledLibrary, specs, contradictions, attentionSpec, attentionGaps, showImpact };
 }

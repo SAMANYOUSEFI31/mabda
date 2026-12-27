@@ -1,3 +1,4 @@
+import { wouldAsk } from '../../src/core/decisionGraph.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import Database from 'better-sqlite3';
@@ -221,6 +222,29 @@ test('impact: changing an object reports the assets that become stale, with the 
   const state = repo.state(s);
   assert.deepEqual(state.stale.map((x) => x.deliverableId).sort(), ['a1', 'a2']);
   assert.deepEqual(computeStaleAssets(state.deliverables, state.objects).map((x) => x.deliverableId).sort(), ['a1', 'a2']);
+});
+
+test('impact: a change says which items rest on it and need a look, the same ones before it is made; what waits for their answer is not counted (§۱۲۳)', () => {
+  const { repo, s } = fresh();
+  const mk = (title: string, status: 'Confirmed' | 'Proposed' = 'Confirmed') => repo.createObject(s, { type: 'Decision', status, provenance: 'User Input', title, content: 'الف', nodeId: 'business' });
+  const aud = mk('مخاطب'), channel = mk('کانال'), budget = mk('بودجه'), other = mk('نام');
+  repo.setDependencies(s, channel.id, [aud.id]); repo.setDependencies(s, budget.id, [channel.id]);
+  // every write in this test is within one millisecond; the engine compares days and hours, so the past is set apart
+  repo.db.prepare("UPDATE context_changes SET at = '2026-01-01T00:00:00.000Z' WHERE workspace_id = ?").run(s.workspaceId);
+  const ahead = (id: string) => wouldAsk(id, repo.listObjects(s), repo.listRelationships(s), repo.listChanges(s));
+  assert.deepEqual(ahead(aud.id), [channel.id]); assert.deepEqual(ahead(other.id), []);
+  assert.deepEqual(repo.updateObject(s, other.id, { content: 'ب' }).impact.items, []);
+  assert.deepEqual(repo.updateObject(s, aud.id, { content: 'ب' }).impact.items, [{ id: channel.id, title: 'کانال' }]);
+  assert.deepEqual(repo.updateObject(s, aud.id, { nodeId: 'offer' }).impact.items, [], 'a move changes no text');
+  const past = (at: string) => repo.db.prepare('UPDATE context_changes SET at = ? WHERE workspace_id = ? AND at > ?').run(at, s.workspaceId, at);
+  past('2026-01-02T00:00:00.000Z');
+  assert.deepEqual(ahead(aud.id), [], 'already «قدیمی»: a second change does not make it so');
+  assert.deepEqual(repo.updateObject(s, aud.id, { content: 'پ' }).impact.items, []);
+  past('2026-01-03T00:00:00.000Z');
+  repo.acceptReview(s, channel.id); past('2026-01-04T00:00:00.000Z');
+  assert.deepEqual(ahead(aud.id), [channel.id], 'answered: the next change is news again');
+  const by = mk('مخاطب تازه', 'Proposed');
+  assert.deepEqual(repo.supersedeBy(s, aud.id, by.id).impact.items.map((x) => x.title), ['کانال'], 'the same for a suggestion that takes its place');
 });
 
 test('an object cannot be saved without provenance or into a missing node', () => {

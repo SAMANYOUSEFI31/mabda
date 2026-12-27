@@ -12,6 +12,7 @@ import type { ParsedBlock } from '../../core/answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind, thoughtKindOf } from '../../core/answerParser';
 import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
 import { recordOfChoice } from '../../core/decisionOptions';
+import { clipWords } from '../../core/said';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
 import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, cutBy, openingBlocks, outputLands, splitLines, noteText, wholeAsNote } from '../../core/importFlow';
@@ -25,6 +26,7 @@ import { hasMarkdown, splitBlock, splitKind } from '../../core/answerStructure';
 import { dataApi, DataApiError } from '../../services/dataApi';
 import { titleAfter } from '../../core/knowledgeGuess';
 import { todayIso } from '../../core/tehranDate';
+import { whenSaid } from '../../ui/format';
 import { Alert, Badge, Button, Checkbox, DateField, Dialog, IconButton, Markdown, Menu, Select, TextField, Textarea, formatJalaliDate, formatNumber, useToast } from '../../ui';
 import { clientId } from '../../core/ids';
 import { LIMITS, importTextLimitMessage } from '../../core/limits';
@@ -89,7 +91,7 @@ interface Props {
 const NEW_SECTION = '__new_section__';
 /** from this length on, a text can also be kept in pieces («تکه‌تکه»); as one note it can be kept at any length */
 const LONG_DOC_CHARS = 800;
-const clip = (s: string, n = 60) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > n ? `${one.slice(0, n - 1)}…` : one; };
+const clip = (s: string, n = 60) => clipWords(stripAbout(s), n);
 
 /** the card already names the item: a first line that only repeats that name is not shown twice (the saved text keeps it) */
 const withoutTitleLine = (md: string, title: string) => {
@@ -110,6 +112,15 @@ type ReviewBlock = ParsedBlock & { done?: string; outcome?: Outcome; titleEdited
  * Paste an outside answer or text → split deterministically → review each item (kind, destination, section, inline edit) →
  * save one by one or all at once (including outputs). Nothing is saved without the user's explicit step.
  */
+/** each request by its name and day; the hour only when that day has another of the same name, and the newest says so when even the minute is one */
+function packOptions(packs: Array<{ id: string; title: string; createdAt?: string }>): Array<{ value: string; label: string }> {
+  const named = packs.map((p) => ({ value: p.id, at: p.createdAt ?? '', label: p.createdAt ? `${p.title}، ${whenSaid(packs.filter((x) => x.title === p.title && x.createdAt).map((x) => x.createdAt!))(p.createdAt)}` : p.title }));
+  return named.map(({ value, at, label }) => {
+    const twins = named.filter((x) => x.label === label);
+    return { value, label: twins.length > 1 && twins.every((x) => x.at <= at) ? `${label} (تازه‌ترین)` : label };
+  });
+}
+
 export const ImportAnswerDialog: React.FC<Props> = (props) => (props.open ? <Importer {...props} /> : null);
 
 interface Choice { /** «به کدام وابسته است؟»: opened, and what she ticked (§۱۱۶) */ asksBasis?: boolean; dependsOn?: string[]; /** the kind the choice was made for: a new kind is a new mapping */ kind?: ParsedBlock['kind']; action: MapAction; nodeId: string; /** with nodeId NEW_SECTION: the new section's name and parent */ newLabel?: string; parentId?: string; /** knowledge: the suggestion closes the mapping's thought */ closes?: boolean; /** «به‌روزرسانی موردی دیگر…»: the truth she picked herself (else the mapping's) */ targetId?: string; pick?: boolean; /** an observation's day, said by her: the day of the paste is not the day it happened */ observedOn?: string }
@@ -464,7 +475,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 <Select label="این جواب از کدام بسته است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}
                   // said before she splits it: the answer of a «درخواست دوباره» takes the place of its output (not a second one)
                   hint={(() => { const o = deliverables.find((d) => d.id === packs.find((p) => p.id === packId)?.replaces && !d.archivedAt); return o ? `جای خروجی «${clip(o.title, 40)}» می‌نشیند.` : undefined; })()}
-                  options={[{ value: '', label: 'هیچ‌کدام' }, ...packs.map((p) => ({ value: p.id, label: p.createdAt ? `${p.title}، ${formatJalaliDate(p.createdAt)}` : p.title }))]} />
+                  options={[{ value: '', label: 'هیچ‌کدام' }, ...packOptions(packs)]} />
               </div>}
               <div className="flex flex-wrap items-center gap-inline-xs sm:flex-1">
                 {res && editingSource && <Button variant="ghost" disabled={busy} onClick={() => setEditingSource(false)}>برگشت به موردها</Button>}
@@ -563,7 +574,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                       <span className="label min-w-space-0 text-text-default">{b.title}</span>
                       {source
                         ? <Badge intent="neutral" icon={false}>همین مورد</Badge>
-                        : <Button size="sm" variant="secondary" iconStart="Combine" aria-label={`ادغام در «${b.title}»`} onClick={() => mergeInto(mergeFrom, b.id)}>اینجا</Button>}
+                        : <Button size="sm" variant="secondary" iconStart="Combine" aria-label={`اینجا: ادغام در «${b.title}»`} onClick={() => mergeInto(mergeFrom, b.id)}>اینجا</Button>}
                     </div>
                     <p className="body-sm text-text-subtle">{clip(withoutTitleLine(m?.body ?? b.markdown, b.title), 160)}</p>
                   </div>

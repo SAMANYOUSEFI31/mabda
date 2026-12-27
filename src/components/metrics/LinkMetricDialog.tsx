@@ -56,7 +56,7 @@ export const LinkMetricDialog: React.FC<Props> = ({ metric, metrics, objects, no
         // the same list as every other choice of a truth (TruthList), not a dropdown of every title
         <TruthList items={candidates.map((c) => c.object)} nodes={nodes} label="کدام مورد؟" mode="single" selected={value ? [value] : []} onToggle={setPicked} autoFocus
           lead={like.length ? { label: 'نامشان شبیه این عدد است', ids: like.map((c) => c.object.id) } : undefined} empty="" />
-      ) : <p className="body text-text-subtle">هنوز واقعیتی بدون پایش نداری؛ مورد تازه‌ای با همین نام بساز.</p>}
+      ) : <p className="body text-text-subtle">واقعیتی بدون پایش نداری؛ مورد تازه‌ای با همین نام بساز.</p>}
     </Dialog>
   );
 };

@@ -44,7 +44,7 @@ export const GapHaveDialog: React.FC<{
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
         {/* the section's own truths first, as their own open group (the likeliest answer, named by why); every other truth by its section */}
-        <TruthList items={list} nodes={nodes} label="مبنا" mode="action" autoFocus lead={near.length ? { label: `در «${labelOf(nodes, gap?.nodeId, '')}»`, ids: near } : undefined} empty="هنوز چیزی در مبنا نیست که این‌جا بنشیند."
+        <TruthList items={list} nodes={nodes} label="مبنا" mode="action" autoFocus lead={near.length ? { label: `در «${labelOf(nodes, gap?.nodeId, '')}»`, ids: near } : undefined} empty="چیزی در مبنا نیست که این‌جا بنشیند."
           action={(o) => <Button size="sm" variant="secondary" className="whitespace-nowrap" disabled={!!busy} loading={busy === o.id} aria-label={`همین است: ${o.title}`} onClick={() => void pick(list.find((x) => x.id === o.id)!)}>همین است</Button>} />
       </div>
     </Dialog>

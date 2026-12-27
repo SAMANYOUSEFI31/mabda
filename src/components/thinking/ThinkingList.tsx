@@ -194,7 +194,7 @@ export const ThinkingList: React.FC<Props> = ({ items, objects, nodes, workspace
               )}
               {/* §۵۴ ۱۵, §۱۰۷: a box on every open thought, no «انتخاب» mode first, and there at rest at every width. Last in the row,
                   against its edge, so the boxes stand in one straight column whatever steps a row has */}
-              {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`} label={<span className="sr-only">{`انتخاب فکر «${stripAbout(it.text).slice(0, 40)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
+              {onToggleSelection && it.id && !done && <span className="think-pick"><Checkbox aria-label={`انتخاب فکر «${thoughtTitle(it)}»`} label={<span className="sr-only">{`انتخاب فکر «${thoughtTitle(it)}»`}</span>} checked={selectedIds.includes(it.id)} onChange={(e) => { if (it.id) onToggleSelection(it.id, e.target.checked); }} /></span>}
             </span>
           </li>
           </React.Fragment>

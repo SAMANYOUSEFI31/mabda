@@ -37,6 +37,8 @@ export interface CanvasItem { itemRef: string; lane?: string; rank?: number; x?:
 
 export interface ImpactInfo {
   count: number;
+  /** items of «مبنا» that rest on what changed and are asked about because of it */
+  items: Array<{ id: string; title: string }>;
   assets: Array<{ id: string; title: string; reasons: string[] }>;
 }
 

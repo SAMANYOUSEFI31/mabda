@@ -104,7 +104,7 @@ export const FilesPanel: React.FC<Props> = ({ files, nodes, quota, onUpload, onP
 
       {files.length === 0 ? (
         // the upload button is right above; an empty file list is one quiet line, not a third empty state on the page
-        <p className="body-sm text-text-subtle">هنوز فایلی نگذاشته‌ای.</p>
+        <p className="body-sm text-text-subtle">فایلی این‌جا نیست.</p>
       ) : (
         <ul className="flex flex-col gap-stack-sm" aria-label="فایل‌های بارگذاری‌شده">
           {files.map((f) => (

@@ -179,7 +179,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
       ) : packs === null ? (
         <div className="flex justify-center p-inset-xl"><Spinner /></div>
       ) : packs.length === 0 ? (
-        <EmptyState title="هنوز بسته‌ای نساخته‌ای" description="بخش‌ها و یک دستور کوتاه را انتخاب کن؛ از آن به بعد فقط «کپی» را بزن." />
+        <EmptyState title="بسته‌ای نداری" description="بخش‌ها و یک دستور کوتاه را انتخاب کن؛ از آن به بعد فقط «کپی» را بزن." />
       ) : (
         <ul className="flex flex-col gap-stack-sm" aria-label="بسته‌های ذخیره‌شده">
           {packs.map((p) => (

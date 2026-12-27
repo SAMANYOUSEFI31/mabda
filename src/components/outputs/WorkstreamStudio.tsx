@@ -522,7 +522,7 @@ export const WorkstreamStudio: React.FC<WorkstreamStudioProps> = ({
 
           {workstreamDeliverables.length === 0 ? (
             <EmptyState
-              title={managed ? 'هنوز خروجی‌ای برای این جریان کار تولید نشده' : 'هنوز خروجی‌ای برای این جریان کار ثبت نشده'}
+              title="خروجی‌ای برای این جریان کار نیست"
               action={<Button variant="primary" onClick={() => setActiveTab('create')}>{managed ? 'ساخت اولین خروجی' : 'آماده‌سازی اولین خروجی'}</Button>}
             />
           ) : (

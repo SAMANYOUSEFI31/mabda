@@ -206,7 +206,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
     { id: 'contradictions', count: conflictGroups.length, render: () => p.renderContradictions?.(view.contradictions) },
     { id: 'due', count: view.due.length, render: () => <ThinkingList items={view.due} objects={p.objects} onOpenObject={p.onOpenObject} nodes={p.nodes} workspaceId={p.workspaceId ?? p.objects[0]?.workspaceId} onConvert={p.onToKnowledge} onRevise={p.onReviseThought} onCreateSection={p.onCreateSection} assumption={p.assumption} inlineReview /> },
     { id: 'drafts', count: drafts.length, render: () => drafts.map(draftCard) },
-    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
+    { id: 'proposals', count: proposalsHere.length, render: () => <ProposalInbox {...p.proposals} notes={p.notes} objects={runs.order.map((id) => proposalsHere.find((o) => o.id === id)!)} context={p.objects} conflicts={p.contradictions} relationships={p.relationships} nodes={p.nodes} keepOrder nested bare hints={proposalHints} runs={runs} /> },
     // «پیش‌نویس‌ها» a new text for THIS truth, «قدیمی‌ها» something it rests on: each says so in one line (decisions §۸۲)
     { id: 'reviews', count: reviews.length, render: () => <ul className="flex flex-col gap-stack-xs" aria-label="قدیمی‌ها">{reviews.map(reviewCard)}</ul> },
     // one change can leave several outputs behind: it is said once above them, as in «خروجی‌ها» (§۱۰۴)
@@ -251,7 +251,7 @@ export const WaitingDecisions: React.FC<WaitingDecisionsProps> = (p) => {
           <h2 id="home-waiting" className="title-3 text-text-default">منتظر تو ({formatNumber(count)})</h2>
           <InfoTip term="منتظر تو">تصمیم‌هایی که فقط با تو گرفته می‌شوند: پیشنهادی که از بیرون آمده، پیش‌نویس متن تازه برای یک مورد مبنا، تناقض، مورد قدیمی، خروجی‌ای که مبنایش عوض شده، و هر چه موعدش رسیده یا عددش کم است.</InfoTip>
         </div>
-        {previewItems.length > 0 && view.waiting.length > 0 && <Menu label="اگر همه را تأیید کنم" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye" aria-label="اگر همه را تأیید کنم">پیش‌نمایش تأیید</Button>} items={previewItems} />}
+        {previewItems.length > 0 && proposalsHere.length + drafts.length > 0 && <Menu label="پیش‌نمایش تأیید" align="end" trigger={<Button size="sm" variant="ghost" iconStart="Eye">پیش‌نمایش تأیید</Button>} items={previewItems} />}
       </div>
       {/* opened from a section's counter: the section stays in sight, removable (the same chip «فکر» uses) */}
       {p.nodeId && (
