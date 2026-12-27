@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import type { Arrange } from '../../components/knowledge/ArrangeBar';
 import { requestAdd } from '../../core/addRequest';
 import type { SearchHit } from '../../core/globalSearch';
 import { ContextDraft, ContextObject } from '../../types';
@@ -128,5 +129,23 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     showImpact(r.impact);
     return r.object;
   };
-  return { handlePick, sayWentToTruth, handleSaveContextObject, handlePatchObject };
+  /** several items labelled or moved at once: done, said, and taken back by one press (their places and labels as they were) */
+  const arrange: Arrange = async (items, done) => {
+    const before = new Map(workspaceContexts.map((o) => [o.id, o]));
+    const send = async (list: typeof items) => {
+      const res = await attempt(() => dataApi.arrangeObjects(wid, list));
+      if (!res) return undefined;
+      const now = new Map(res.objects.map((o) => [o.id, o]));
+      patch((d) => (d.workspace.id === wid ? { ...d, objects: d.objects.map((o) => now.get(o.id) ?? o), changes: res.changes, stale: res.stale } : d));
+      return res.objects;
+    };
+    const made = await send(items);
+    if (!made) return false;
+    toast.show({ intent: 'success', message: done, duration: 10000, action: { label: 'واگرد', onClick: () => {
+      void send(made.map((o) => { const was = before.get(o.id)!; return { id: o.id, nodeId: was.nodeId, alsoIn: was.alsoIn ?? null, facets: was.facets ?? null, expectedUpdatedAt: o.updatedAt }; }))
+        .then((back) => { if (back) toast.show({ intent: 'success', message: 'برگشت.' }); });
+    } } });
+    return true;
+  };
+  return { arrange, handlePick, sayWentToTruth, handleSaveContextObject, handlePatchObject };
 }

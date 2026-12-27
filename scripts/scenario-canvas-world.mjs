@@ -261,7 +261,7 @@ try {
     const before0 = await pos(nA.id);
     if (mobile) { // a phone: the same thing from the «⋯» menu, in 44px buttons (the in-stage header scales with the zoom)
       await toolbar.getByRole('button', { name: 'بیشتر', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'جابه‌جایی بخش…' }).click();
+      await page.getByRole('menuitem', { name: 'جابه‌جایی قاب…' }).click();
       { const sel = page.getByTestId('frame-dialog').getByRole('combobox').first(); const v = await sel.evaluate((el, id) => [...el.options].find((o) => o.value.startsWith(`${id}|`))?.value, ship); await sel.selectOption(v); } // a frame is one group of a section's cards: its value is `<section>|<first card>`
       await page.getByTestId('frame-dialog').getByRole('button', { name: 'پایین‌تر' }).click();
       await page.getByRole('dialog').getByRole('button', { name: 'بستن' }).first().click();
@@ -296,11 +296,11 @@ try {
     await noteEl.focus();
     await page.keyboard.press('Shift+F10');
     if (process.env.DEBUG_CTX) await shot('dbg-ctx');
-    await page.getByRole('menuitem', { name: 'جابه‌جایی به بخش…' }).click();
+    await page.getByRole('menuitem', { name: 'تغییر بخش…' }).click();
     // the section picker (NodePicker): open it, pick the row by its id
     await page.getByRole('dialog').getByRole('button', { name: /^بخش،/ }).click();
     await click(page.locator(`[role=treeitem][data-value="${sub}"]`).first());
-    await page.getByRole('dialog').getByRole('button', { name: 'جابه‌جایی' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'تغییر بخش' }).click();
     await page.waitForTimeout(700);
     assert.equal((await state()).notes.find((n) => n.id === nA.id).nodeId, sub, 'the menu moved it too');
 

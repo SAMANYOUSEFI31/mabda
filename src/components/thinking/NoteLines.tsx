@@ -4,6 +4,7 @@
  */
 
 import React, { useRef } from 'react';
+import { ACTS, actRow } from '../../core/itemActions';
 import { THINKING_FA, displayLine, kindOfLine, markLine, parseThinking, continuationLines } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
 import { clipWords } from '../../core/said';
@@ -101,7 +102,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
                 ...KINDS.map((k) => ({ label: `${THINKING_FA[k]}${kind === k ? ' ✓' : ''}`, icon: thinkingIcon(k), onSelect: () => void onChange(markLine(content, i, k)) })),
                 ...(explicit ? [{ divider: true } as const, { label: 'بدون علامت', icon: 'X' as const, onSelect: () => void onChange(markLine(content, i, null)) }] : []),
                 // a line she stands behind is no kind of thought: the form asks which of the five it is, and its day if it is an observation
-                ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(raw) }] : []),
+                ...(onToBasis && !isThought && !there ? [{ divider: true } as const, { label: actRow('toBasis'), icon: ACTS.toBasis.icon, onSelect: () => onToBasis(raw) }] : []),
               ]}
             />
           </div>

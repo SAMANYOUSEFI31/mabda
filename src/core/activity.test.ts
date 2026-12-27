@@ -10,7 +10,7 @@ const persons = [{ id: 'a', name: 'الف', role: 'tester' }, { id: 'b', name: '
 test('props keep labels and numbers only; historical labels can still be displayed', () => {
   assert.deepEqual(cleanProps({ tab: 'home', n: 3.14159, ok: true, text: 'سلام دنیا', evil: 'a'.repeat(80), 'bad key': 'x' }), { tab: 'home', n: 3.14, ok: true });
   assert.equal(uiLabel('حذف «پروژهٔ مخفی»'), 'حذف …');
-  assert.equal(uiLabel('انتقال و اتصال: عنوان شخصی'), 'انتقال و اتصال');
+  assert.equal(uiLabel('ویرایش: عنوان شخصی'), 'ویرایش');
   assert.equal(uiLabel('گفتگوی متمرکز · نام بخش'), 'گفتگوی متمرکز');
   assert.deepEqual(actionProps({ type: 'Fact', status: 'Confirmed', title: 'abc', content: 'سلام', source: { kind: 'paste' }, items: [1, 2] }), { type: 'Fact', status: 'Confirmed', sourceKind: 'paste', chars: 7, items: 2 });
   assert.equal(actionProps({ status: 'خیلی شخصی' }), undefined);

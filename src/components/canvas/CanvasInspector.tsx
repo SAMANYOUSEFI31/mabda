@@ -5,6 +5,7 @@
 
 import React from 'react';
 import { labelOf } from '../../core/nodeTree';
+import { ACTS } from '../../core/itemActions';
 import type { ContextChange, ContextObject, ContextRelationship, GeneratedDeliverable, TreeNode } from '../../types';
 import type { Scene, SceneEdge, SceneItem } from '../../core/canvasScene';
 import { cardEditText, EDGE_ABOUT, LAYOUT_ABOUT, LAYOUT_FA } from '../../core/canvasScene';
@@ -37,7 +38,8 @@ interface Props {
   canMoveStatus: boolean;
   onOpenObject: (o: ContextObject) => void;
   onOpenAssets: () => void;
-  onActions: (objectId: string) => void;
+  onConnect: (objectId: string) => void;
+  onChangeSection: (objectId: string) => void;
   onAcceptReview: (objectId: string) => Promise<void>;
   reviewNeeds?: Map<string, ReviewNeed>;
   changes?: ContextChange[];
@@ -90,8 +92,8 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         <h3 className="title-3 text-text-default">{formatNumber(p.selection.length)} مورد انتخاب شده</h3>
         <ul className="flex max-h-overlay-xs flex-col gap-stack-xs overflow-y-auto overscroll-contain">{p.selection.map((id) => <li key={id}><button type="button" className="body-sm text-start text-text-default underline-offset-2 hover:underline" onClick={() => p.onSelect(id)}>{titleOf(id)}</button></li>)}</ul>
         <div className="flex flex-wrap gap-inline-xs">
-          {p.onMakeSection && <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={p.onMakeSection}>ساخت بخش</Button>}
-          <Button size="sm" variant="ghost" onClick={p.onClear}>پاک کردن انتخاب</Button>
+          {p.onMakeSection && <Button size="sm" variant="secondary" iconStart="FolderPlus" onClick={p.onMakeSection}>{ACTS.makeSection.label}</Button>}
+          <Button size="sm" variant="ghost" onClick={p.onClear}>لغو انتخاب</Button>
         </div>
       </div>
     );
@@ -126,7 +128,7 @@ export const CanvasInspector: React.FC<Props> = (p) => {
   if (item.kind === 'object' && o) {
     const inf = influenceOf(o.id, p.objects, p.nodes, p.relationships, p.deliverables, p.now);
     const sum = inf ? influenceSummary(inf, formatNumber) : undefined;
-    const moveBtn = <Button key="move" size="sm" variant="secondary" iconStart="Link2" onClick={() => p.onActions(o.id)}>انتقال و اتصال</Button>;
+    const connectBtn = <Button size="sm" variant="secondary" iconStart={ACTS.connect.icon} onClick={() => p.onConnect(o.id)}>{ACTS.connect.label}</Button>;
     return (
       <div key={o.id} className="flex flex-col gap-stack-sm" data-testid="inspector-object">
         <h3 className="title-3 text-text-default">{o.title}</h3>
@@ -136,8 +138,8 @@ export const CanvasInspector: React.FC<Props> = (p) => {
         {item.review && p.reviewNeeds?.get(o.id) && <ReviewEvidence need={p.reviewNeeds.get(o.id)!} objects={p.objects} changes={p.changes ?? []} titleOf={(id) => p.objects.find((x) => x.id === id)?.title ?? id} />}
         {/* at most two actions in the first view; everything else is one click away under «بیشتر» */}
         <div className="flex flex-wrap gap-inline-xs" data-testid="inspector-actions">
-          {item.review ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onAcceptReview(o.id)}>هنوز درست است</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button> : moveBtn}
-          <Button size="sm" variant="secondary" onClick={() => p.onOpenObject(o)}>باز کردن</Button>
+          {item.review ? <Button size="sm" variant="secondary" iconStart="Check" onClick={() => void p.onAcceptReview(o.id)}>هنوز درست است</Button> : p.onLineage ? <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>{ACTS.around.label}</Button> : connectBtn}
+          <Button size="sm" variant="secondary" onClick={() => p.onOpenObject(o)}>{ACTS.open.label}</Button>
         </div>
         {inf && <InfluencePanel compact influence={inf} nodes={p.nodes} onOpenObject={p.onOpenObject} onOpenAssets={p.onOpenAssets} />}
         <DetailSection title="منشأ" count={0}>
@@ -150,9 +152,10 @@ export const CanvasInspector: React.FC<Props> = (p) => {
           <TextBody text={o.content.length > 600 && !o.content.includes('|') ? `${o.content.slice(0, 600)}…` : o.content} />
           <div className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={o.type} /><StatusBadge value={o.status} />{item.expired && <Badge intent="neutral" icon={false}>اعتبارش گذشته</Badge>}</div>
           <div className="flex flex-wrap gap-inline-xs">
-            {(item.review || p.onLineage) && moveBtn}
-            {item.review && p.onLineage && <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>دور این مورد</Button>}
-            {p.placed && p.onUnplace ? <Button size="sm" variant="ghost" onClick={() => p.onUnplace!(o.id)}>برداشتن از بوم</Button> : p.onPlace && scene.layout !== 'free' ? <Button size="sm" variant="ghost" onClick={() => p.onPlace!(o.id)}>گذاشتن روی بوم</Button> : null}
+            {(item.review || p.onLineage) && connectBtn}
+            <Button size="sm" variant="secondary" iconStart={ACTS.changeSection.icon} onClick={() => p.onChangeSection(o.id)}>{ACTS.changeSection.label}</Button>
+            {item.review && p.onLineage && <Button size="sm" variant="secondary" iconStart="Focus" onClick={() => p.onLineage!(o.id)}>{ACTS.around.label}</Button>}
+            {p.placed && p.onUnplace ? <Button size="sm" variant="ghost" onClick={() => p.onUnplace!(o.id)}>{ACTS.offBoard.label}</Button> : p.onPlace && scene.layout !== 'free' ? <Button size="sm" variant="ghost" onClick={() => p.onPlace!(o.id)}>{ACTS.onBoard.label}</Button> : null}
           </div>
         </DetailSection>
       </div>
@@ -172,6 +175,6 @@ export const CanvasInspector: React.FC<Props> = (p) => {
     );
   }
   return (
-    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>قدیمی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'مبنا عوض شود، قدیمی می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>باز کردن</Button></div></div>
+    <div className="flex flex-col gap-stack-sm"><span className="label-sm text-text-subtle">{item.kind === 'assets' ? 'خروجی‌ها' : 'خروجی'}</span><h3 className="title-3 text-text-default">{item.label}</h3>{item.review && <Caution>قدیمی</Caution>}<p className="body-sm text-text-subtle">{item.kind === 'assets' ? `${formatNumber(item.count ?? 0)} خروجی` : 'مبنا عوض شود، قدیمی می‌شود.'}</p><div><Button size="sm" variant="secondary" onClick={p.onOpenAssets}>{ACTS.open.label}</Button></div></div>
   );
 };
