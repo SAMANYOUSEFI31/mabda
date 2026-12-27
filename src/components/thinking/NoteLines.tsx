@@ -36,9 +36,10 @@ const plain = (shape: NoteLineShape) => strongRuns(shape.text).map((r) => r.text
 const Line: React.FC<{ shape: NoteLineShape; className?: string | false; lead?: React.ReactNode; tail?: React.ReactNode; line?: number }> = ({ shape, className, lead, tail, line }) => {
   if (shape.kind === 'item') {
     return (
-      <p data-line={line} dir="auto" className={cx('body flex min-w-space-0 flex-1 gap-inline-xs text-text-default', DEPTH[shape.depth])}>
+      <p data-line={line} dir={shape.dir} className={cx('body flex min-w-space-0 flex-1 gap-inline-xs text-text-default', DEPTH[shape.depth])}>
         <span className="shrink-0 text-text-subtle">{shape.marker}</span>
-        <span className={cx('min-w-space-0 flex-1 whitespace-pre-wrap', className)}>{lead}{words(shape.text)}{tail}</span>
+        {lead && <span className="shrink-0">{lead}</span>}
+        <span className={cx('min-w-space-0 flex-1 whitespace-pre-wrap', className)}>{words(shape.text)}{tail}</span>
       </p>
     );
   }
