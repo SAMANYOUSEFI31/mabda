@@ -82,7 +82,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
           ? sameDraft ? 'ذخیره شد؛ پیش‌نویس هنوز منتظر تأیید توست.' : 'پیش‌نویس ذخیره شد؛ تا تأییدش نکنی، همه‌جا متن فعلی به کار می‌رود.'
           : existing.draft ? 'پیش‌نویس برداشته شد؛ متن تأییدشده همان است.' : 'ذخیره شد؛ متن عوض نشده بود، پس پیش‌نویسی ساخته نشد.'
         : replaced ? 'جایگزین شد؛ متن قبلی در «تاریخچه» می‌ماند.' : 'ذخیره شد.';
-      const effect = opts?.asDraft ? '' : impactMessage(r.impact.count);
+      const effect = opts?.asDraft ? '' : impactMessage(r.impact);
       toast.show(effect ? { intent: 'warning', message: `${said} ${effect}`, duration: 7000 } : { intent: 'success', message: said });
       return r.object;
     }

@@ -2026,13 +2026,49 @@ try {
         await page.getByLabel('جستجو').locator('visible=true').last().fill('قیمت');
         const boxes = page.getByRole('checkbox', { name: /^انتخاب «/ }).locator('visible=true');
         await boxes.nth(0).check({ force: true }); await boxes.nth(1).check({ force: true });
-        await page.getByRole('button', { name: 'بردن موردهای انتخاب‌شده به بخش دیگر' }).click();
+        await page.getByRole('button', { name: /^(جابه‌جایی|بردن به بخش دیگر)/ }).click();
         await page.getByRole('textbox', { name: 'جستجوی بخش' }).fill('کارگاه برشته');
         await page.getByRole('treeitem', { name: /^کارگاه برشته‌کاری/ }).first().click();
         const said = page.getByTestId('move-effect');
         await said.waitFor(); assert.match(await said.innerText(), /خط قرمز «بازگشت وجه کارگاه» از این پس/);
         await page.keyboard.press('Escape'); await said.waitFor({ state: 'detached' });
         assert.equal(await page.getByTestId('arrange-bar').count(), 1);
+      });
+    } finally { await ctx.close(); }
+  }
+
+  { // what the product says at the moment something happens is the whole truth, and one question has one answer everywhere (§۱۲۳)
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/ws_words${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+    const NAME = 'فضای جمله‌ها';
+    await api('PUT', '', { id: 'ws_words', name: NAME, slug: 'words', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+    const nodeId = (await api('GET', '/state')).nodes[0].id;
+    const put = async (o) => (await api('POST', '/objects', { status: 'Confirmed', provenance: 'User Input', nodeId, ...o })).object;
+    const buyers = await put({ type: 'Fact', title: 'مخاطب اصلی', content: 'دانشجوها' }); const channel = await put({ type: 'Decision', title: 'کانال فروش', content: 'فقط حضوری' });
+    await api('PUT', `/objects/${channel.id}/dependencies`, { dependsOn: [buyers.id] });
+    for (let i = 0; i < 2; i++) await api('POST', '/ai-requests', { kind: 'draft', request: 'متن معرفی', scopeNodeId: nodeId, withChildren: true, record: true });
+    const { ctx, page } = await open(390);
+    try {
+      await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+      await guard('the add form says that «بر چه تکیه دارد؟» waits in its closed part (§۱۲۳)', async () => {
+        await nav(page, 'مبنا'); await page.getByRole('button', { name: /^افزودن/ }).locator('visible=true').first().click();
+        const d = page.getByRole('dialog').first(); await d.waitFor(); await d.getByRole('tab', { name: /مبنا/ }).or(d.getByRole('radio', { name: /مبنا/ })).first().click();
+        await d.getByText(/^بر چه تکیه دارد؟.*|.*، بر چه تکیه دارد؟.*/).first().waitFor();
+        await page.keyboard.press('Escape'); await d.waitFor({ state: 'detached' });
+      });
+      await guard('replacing an item says at once which item now needs a look (§۱۲۳)', async () => {
+        await page.getByText('مخاطب اصلی', { exact: true }).locator('visible=true').first().click(); const d = page.getByRole('dialog').first(); await d.waitFor();
+        await d.getByRole('textbox', { name: 'متن', exact: true }).first().fill('دانشجوها و استادها');
+        await d.getByText('همین حالا جایگزین شود').click(); await d.getByRole('button', { name: /ذخیره|جایگزینی/ }).last().click();
+        await page.locator('.mb-toast').getByText(/«کانال فروش» به این تکیه دارد و قدیمی شد/).waitFor();
+      });
+      await guard('with only an old item waiting there is no preview of confirming: it would say nothing (§۱۲۳)', async () => {
+        await nav(page, 'خانه'); await page.locator('#waiting-body-review, [aria-controls^=waiting-body]').first().waitFor();
+        assert.equal(await page.getByRole('button', { name: /پیش‌نمایش تأیید/ }).count(), 0);
+      });
+      await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
+        await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
+        const s = page.getByLabel(/از کدام بسته/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
   }

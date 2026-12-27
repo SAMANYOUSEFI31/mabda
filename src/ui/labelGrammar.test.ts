@@ -14,7 +14,6 @@ export const ANSWERS = new Set([
   'درست بود', 'درست بود…', 'غلط بود', 'غلط بود…', 'هنوز زود است', 'دیگر رویش کار نمی‌کنم', 'رویش کار می‌کنم', // «فرض چه شد؟»
   'فرض درست بود', 'فرض غلط بود', // the same verdict on a contradiction's claim
   'شروع کنم', // the tour's closing answer to «آماده‌ای؟»
-  'اگر همه را تأیید کنم', 'اگر همه را تأیید کنم، نمای کلی مبنا', // the question the preview answers (its dialog title), not an action
   'دارمش', 'فهمیدم', 'دیدم', 'تمام شد', 'بماند', // «چیزی داری؟»، «فهمیدی؟»، the end of a guided step, the answer to «حذف شود؟»
 ]);
 
@@ -79,6 +78,29 @@ test('no action is named with an imperative or a first-person/past verb (answers
     }
   }
   assert.deepEqual(bad, [], 'name the action with an infinitive or a noun («برگرداندن»), or list it as an answer with the reason');
+});
+
+/** a button's visible words that its own accessible name leaves out: [name, words] */
+export function unnamedWords(source: string): Array<[string, string]> {
+  const out: Array<[string, string]> = [];
+  for (const m of source.matchAll(/<Button\b/g)) {
+    const end = tagEnd(source, m.index! + m[0].length);
+    if (end < 0 || source[end - 1] === '/') continue;
+    const name = source.slice(m.index!, end).match(/aria-label=("[^"]*"|\{(?:`[^`]*`|[^{}`]*)\})/)?.[1];
+    if (!name || !/["'`]/.test(name)) continue; // a name handed in is checked where it is written
+    const inner = source.slice(end + 1, source.indexOf('</Button>', end)).trim();
+    // plain words, or the two sides of a condition; words that are data are the caller's
+    const words = inner.startsWith('{') ? [...inner.matchAll(/[?:]\s*'([^']+)'/g)].map((x) => x[1]) : [inner.replace(/\{[^}]*\}/g, '')];
+    for (const w of words.map((x) => x.replace(/…/g, '').replace(/\s+/g, ' ').trim())) if (/[؀-ۿ]/.test(w) && !name.includes(w)) out.push([name, w]);
+  }
+  return out;
+}
+
+test('what a button shows is in what it is called (WCAG 2.5.3): she can say it aloud, and hears what she sees (§۱۲۳)', () => {
+  const bad = ['src/app', 'src/components', 'src/ui'].flatMap(walk).flatMap((f) => unnamedWords(readFileSync(f, 'utf8')).map(([n, w]) => `${f}: shows «${w}», is called ${n}`));
+  assert.deepEqual(bad, [], 'drop the aria-label, or begin it with the visible words');
+  assert.deepEqual(unnamedWords('<Button aria-label="اگر همه را تأیید کنم">پیش‌نمایش تأیید</Button>'), [['"اگر همه را تأیید کنم"', 'پیش‌نمایش تأیید']]);
+  assert.deepEqual(unnamedWords('<Button aria-label={`تأیید «${t}»`} onClick={() => f()}>تأیید…</Button>'), []);
 });
 
 test('the scanner sees what it should (so an empty pass means something)', () => {

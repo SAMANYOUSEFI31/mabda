@@ -6,6 +6,7 @@
 import React, { useRef } from 'react';
 import { THINKING_FA, displayLine, kindOfLine, markLine, parseThinking, continuationLines } from '../../core/thinkingMarkers';
 import type { ThinkingKind } from '../../core/thinkingMarkers';
+import { clipWords } from '../../core/said';
 import { Button, IconButton, Menu, ThinkingBadge, thinkingIcon } from '../../ui';
 
 const KINDS: ThinkingKind[] = ['question', 'assumption', 'open_decision', 'idea'];
@@ -63,7 +64,7 @@ export const NoteLines: React.FC<Props> = ({ content, onChange, linked, onToBasi
             <Menu
               label="علامت‌گذاری"
               align="end"
-              trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${raw.trim().slice(0, 24)}`} className="note-mark shrink-0" />}
+              trigger={<IconButton icon="Ellipsis" size="sm" label={`علامت‌گذاری: ${clipWords(raw, 80)}`} className="note-mark shrink-0" />}
               items={[
                 // «فکر»: a thought, no kind chosen (the default of free writing, §۸۴); a kind is one tap more
                 { label: `فکر${isThought && !kind ? ' ✓' : ''}`, icon: thinkingIcon(null), onSelect: () => void onChange(markLine(content, i, 'untyped')) },

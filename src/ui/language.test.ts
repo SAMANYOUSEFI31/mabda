@@ -142,3 +142,13 @@ test('an arrow in a Persian text points the way it is read: «قبل ← بعد�
   look(join(import.meta.dirname, '..'));
   assert.deepEqual(bad, []);
 });
+
+/** «هنوز … نیست» claims nothing was ever there; an emptied place is empty too, so it is false there (decisions §۹۹, §۱۲۳) */
+const NEVER = /هنوز [^.؛:«»]*(نیست|نداری|ندارد|نگذاشته‌ای|نساخته‌ای|ننوشته‌ای|نکرده‌ای)(?=$|[.؛:\s])/;
+/** true whenever they show: they speak of one thing that is there, or of a record that only grows */
+const STILL = ['روشن', 'تأیید', 'قفل', 'منتظر', 'قطعی', 'مطمئن', 'تصمیم', 'پایش', 'مبنا نیستند', 'رویداد'];
+test('an empty place says it is empty, never that it always was (§۱۲۳)', () => {
+  const bad = ROOTS.flatMap(walk).flatMap((f) => uiTexts(f).filter((t) => NEVER.test(t) && !STILL.some((w) => t.includes(w))).map((t) => `${f}: «${t.match(NEVER)![0]}»`));
+  assert.deepEqual(bad, []);
+  assert.ok(NEVER.test('هنوز چیزی از مبنا در این بخش نیست.') && NEVER.test('هنوز بسته‌ای نساخته‌ای') && !NEVER.test('چیزی در این بخش نیست.'));
+});

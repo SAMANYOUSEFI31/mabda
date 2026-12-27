@@ -62,7 +62,7 @@ import { reveal } from '../../ui/keyboard';
 import { KIND_ASK, KIND_EXAMPLE, KIND_ORDER, defaultReach, hasReachChoice, kindWord } from '../../core/kinds';
 import { todayIso } from '../../core/tehranDate';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
-import { joinNames, listNames } from '../../core/said';
+import { clipWords, joinNames, listNames } from '../../core/said';
 
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
@@ -157,7 +157,7 @@ const writeTruthDraft = (wid: string, d: { title: string; content: string }) => 
   try { if (d.title.trim() || d.content.trim()) sessionStorage.setItem(truthDraftKey(wid), JSON.stringify(d)); else sessionStorage.removeItem(truthDraftKey(wid)); } catch { /* optional */ }
 };
 
-const clip = (t: string) => (t.length > 80 ? `${t.slice(0, 80)}…` : t);
+const clip = (t: string) => clipWords(t, 80);
 const normalizedSame = (d: ExactDuplicate, text: string) => normalizeForDuplicate(d.text) === normalizeForDuplicate(text);
 
 /**
@@ -796,7 +796,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-more'))) setMoreOpen((v) => !v); }}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'برچسب', isEditing ? 'بخش‌های دیگر' : null].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'برچسب', isEditing ? 'بخش‌های دیگر' : null, onSetDependencies && candidates.length > 0 ? 'بر چه تکیه دارد؟' : null].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
@@ -825,7 +825,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             {/* one item in more than one section, never a copy: its home stays where it is; here it is also listed, and what holds in
                 these sections (their red lines, a request for them) reaches it. Picking a section adds it; × takes it off */}
             <NodePickerField label="بخش‌های دیگر (اختیاری)" nodes={nodes} value="" placeholder="افزودن بخش" disabledIds={new Set([nodeId, ...alsoIn])} disabledReason="همین حالا این‌جاست" onChange={(v) => { if (v && v !== nodeId) setAlsoIn((l) => (l.includes(v) || l.length >= 8 ? l : [...l, v])); }} />
-            {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, x)}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
+            {alsoIn.filter((x) => x !== nodeId).length > 0 && <div className="flex flex-wrap gap-inline-xs">{alsoIn.filter((x) => x !== nodeId).map((x) => <Button personal key={x} type="button" size="sm" variant="secondary" iconEnd="X" aria-label={`برداشتن از ${labelOf(nodes, x, 'بخشی که دیگر نیست')}`} onClick={() => setAlsoIn((l) => l.filter((y) => y !== x))}>{labelOf(nodes, x, 'بخشی که دیگر نیست')}</Button>)}</div>}
             <p className="body-sm text-text-subtle">همین مورد، بی رونوشت، در این بخش‌ها هم دیده می‌شود و خط قرمزهای آن‌جا به آن می‌رسد.</p>
           </div>
         )}

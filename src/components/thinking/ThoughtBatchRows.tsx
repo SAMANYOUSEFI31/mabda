@@ -11,6 +11,7 @@ import type { BatchLine } from '../../core/thoughtBatch';
 import type { SplitMode } from '../../core/typedKind';
 import { THINKING_FA, THOUGHT_KINDS } from '../../core/thoughts';
 import { joinToPrevious, splitFromPrevious, canSplit } from '../../core/batchLines';
+import { clipWords } from '../../core/said';
 import { Button, IconButton, SegmentedControl, formatNumber } from '../../ui';
 import { NodePlaceChip } from '../structure/NodePicker';
 import type { NodePickerOption } from '../structure/NodePicker';
@@ -47,7 +48,7 @@ export function ThoughtBatchRows({ lines, edits, onEdits, sharedNode, nodes, ext
           <li key={l.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default bg-surface-raised p-inset-sm">
             <div className="flex items-start justify-between gap-inline-sm">
               <p className="body min-w-space-0 flex-1 whitespace-pre-wrap text-text-default">{l.text}</p>
-              <IconButton icon="X" label={`برداشتن «${l.text.slice(0, 30)}»`} onClick={() => onEdits({ ...edits, dropped: new Set(edits.dropped).add(l.id) })} />
+              <IconButton icon="X" label={`برداشتن «${clipWords(l.text, 80)}»`} onClick={() => onEdits({ ...edits, dropped: new Set(edits.dropped).add(l.id) })} />
             </div>
             {mode === 'line' && (l.id > 0 || l.rest.length > 0) && (
               <div className="flex flex-wrap gap-inline-xs">

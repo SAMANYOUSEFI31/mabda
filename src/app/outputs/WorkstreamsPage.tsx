@@ -19,7 +19,7 @@ export function WorkstreamsPage({ handlePatchObject, currentWorkspace, data, del
     <>
         {specs.length === 0 && (
           <EmptyState
-            title="هنوز چیزی برای ساختن انتخاب نکرده‌ای"
+            title="چیزی برای ساختن انتخاب نشده"
             description="از کتابخانه یک جریان آماده بردار یا خودت یکی بساز."
             action={<div className="flex flex-wrap justify-center gap-inline-md"><Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button><Button variant="secondary" iconStart="Plus" onClick={() => openSpecEditor()}>جریان کار تازه</Button></div>}
           />

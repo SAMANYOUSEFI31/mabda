@@ -130,7 +130,7 @@ try {
       assert.ok(free.some((i) => i.itemRef.startsWith('note:')), 'the dragged thought now has a place of its own');
     }
     await shot('2-thinking-canvas');
-    await page.getByRole('button', { name: /اگر همه را تأیید کنم، نمای کلی مبنا/ }).click();
+    await page.getByRole('button', { name: 'پیش‌نمایش تأیید' }).click();
     await page.getByTestId('canvas-stage').waitFor();
     await page.waitForTimeout(600);
     await page.getByRole('button', { name: 'متناسب‌سازی' }).click(); await page.waitForTimeout(500);

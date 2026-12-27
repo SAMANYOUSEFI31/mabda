@@ -6,6 +6,7 @@
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import { convertedTo, withoutMarkers } from '../../core/thinkingMarkers';
 import { dataApi, DataApiError } from '../../services/dataApi';
+import { clipWords } from '../../core/said';
 import { formatNumber } from '../../ui';
 import { recordOfChoice } from '../../core/decisionOptions';
 import { sectionNameFromThought } from '../../core/thoughts';
@@ -84,7 +85,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   const handleChooseOption = async (p: { question: string; chosen: { title: string; text: string }; others: Array<{ title: string; reason: string }> }) => {
     if (!optionsItem?.id) return;
     const r = await attempt(() => dataApi.createObject(wid, {
-      type: 'Decision', status: 'Proposed', provenance: 'User Input', title: p.chosen.title.slice(0, 80), content: p.chosen.text, nodeId: optionsItem.nodeId,
+      type: 'Decision', status: 'Proposed', provenance: 'User Input', title: clipWords(p.chosen.title, 80), content: p.chosen.text, nodeId: optionsItem.nodeId,
       record: recordOfChoice(p.question, p.chosen.title, p.others),
       source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: new Date().toISOString() },
     }));
