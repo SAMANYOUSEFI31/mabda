@@ -93,16 +93,20 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
   const clearFilter = () => setFilter({});
   // «نشان دادن روی نما» of one item: what she came for is never hidden behind a filter
   useEffect(() => { if (canvasReveal) setFilter({}); }, [canvasReveal]);
+  /** «نشان بده چه در راه است» of the map is on */
+  const [mapPending, setMapPending] = useState(false);
   const filtering = filterOn(filter) > 0;
   const words = filterWords(filter);
-  /** what this view can show before it is narrowed: each view has its own share of the space (the document only the truth in force) */
+  /** what this view shows before it is narrowed: each view has its own share of the space (the document only the truth in force). A state the view
+   *  hides at rest (the replaced in «ساختار», the suggestions on the map) is no choice of its filter, or pressing it would ADD rows (§۱۲۵); one
+   *  brought along from another view stays what she asked for */
   const inView = useMemo(() => {
     const here = inSection(nodes, focusNodeId);
     if (contextViewMode === 'table') return [...workspaceContexts, ...(data.samples ?? [])].filter(here);
     if (contextViewMode === 'read') return workspaceContexts.filter((o) => here(o) && inDocument(o));
-    if (contextViewMode === 'canvas') return workspaceContexts.filter((o) => here(o) && isActiveContext(o));
+    if (contextViewMode === 'canvas') return workspaceContexts.filter((o) => here(o) && isActiveContext(o) && (o.status !== 'Proposed' || mapPending || filter.state === 'Proposed'));
     return workspaceContexts.filter((o) => here(o) && (isActiveContext(o) || (o.status === 'Superseded' && (showPast || filter.state === 'Superseded'))));
-  }, [nodes, focusNodeId, contextViewMode, workspaceContexts, data.samples, showPast, filter.state]);
+  }, [nodes, focusNodeId, contextViewMode, workspaceContexts, data.samples, showPast, mapPending, filter.state]);
   const left = useMemo(() => (filtering ? inView.filter((o) => inTruthFilter(o, filter, reviewIdSet)) : inView), [filtering, inView, filter, reviewIdSet]);
   const keep = useMemo(() => new Set(left.map((o) => o.id)), [left]);
   const knownLabels = useMemo(() => labelsOf(data.objects, data.thoughts, data.deliverables), [data.objects, data.thoughts, data.deliverables]);
@@ -157,7 +161,7 @@ export function KnowledgePage({ upkeep, myNotes, approvals, contextViewMode, con
           <div className="mb-page-frame empty:hidden"><TruthFilters objects={inView} reviews={reviewIdSet} value={filter} onChange={setFilter} shown={contextViewMode === 'canvas' ? undefined : left.length} /></div>
           {/* keyed by the view: a new view fades in place like a new page (taste-review.md «تعویض نما»), built in a transition */}
           <div key={contextViewMode} className={viewEnterClass} data-axis={axis}>
-          {contextViewMode === 'canvas' ? renderCanvas('truth', filtering ? { keep, words, pending: filter.state === 'Proposed', onClear: clearFilter } : undefined) : <div className="mb-page-frame space-y-stack-lg">
+          {contextViewMode === 'canvas' ? renderCanvas('truth', filtering ? { keep, words, pending: filter.state === 'Proposed', onClear: clearFilter } : undefined, setMapPending) : <div className="mb-page-frame space-y-stack-lg">
           {contextViewMode === 'read' ? (
             // a section chosen in the side bar is a new place, like a page: it arrives with the page's own entrance (motion.md);
             // «ساختار» has its own («رفتن به عمق»), «سند» and «جدول» had none, so a click there seemed to do nothing (round 4)

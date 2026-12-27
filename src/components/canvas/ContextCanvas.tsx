@@ -14,6 +14,7 @@ import type { CanvasItem } from '../../types/state';
 import { ACTS } from '../../core/itemActions';
 import { noteState } from '../../core/noteRecord';
 import { itemMenu, notHere } from '../shared/itemMenu';
+import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { useThoughtMenu } from '../thinking/useThoughtMenu';
 import type { ThoughtActs } from '../thinking/useThoughtMenu';
 import { moveEffect } from '../../core/canvasModel';
@@ -98,6 +99,8 @@ export interface CanvasProps {
   previewNonce?: number;
   /** thinking canvas: go to the truth map with the suggestions shown */
   onPreviewTruth?: () => void;
+  /** the suggestions are drawn or not (its own switch): the page's filter offers only what the map can show (§۱۲۵) */
+  onPendingShown?: (on: boolean) => void;
   /** Ctrl/⌘K picked an item while the truth canvas is open: show it here (a new `n` = a new request) */
   revealObject?: { id: string; n: number };
   /** «دور یک مورد» looks beyond the section we are inside: everything in the workspace */
@@ -169,7 +172,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const [frameMenuAt, setFrameMenuAt] = useState<{ key: string; anchor: HTMLElement; at: AnchorBox } | null>(null);
   const lastFrameMenu = useRef(frameMenuAt);
   if (frameMenuAt) lastFrameMenu.current = frameMenuAt;
-  const [moveTo, setMoveTo] = useState<{ noteId?: string; objectId?: string; itemId: string; nodeId: string } | null>(null);
+  const [moveTo, setMoveTo] = useState<SceneItem | null>(null);
   /** «ساخت بخش از این موارد»: the name and where it hangs; the cards are the current selection */
   const [fromItems, setFromItems] = useState<{ label: string; parentId: string } | null>(null);
   const [selection, setSelection] = useState<string[]>([]);
@@ -203,6 +206,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   // asked for the suggestions by the page's filter: they are drawn, without a second switch to find
   const pendingShown = showPending || !!p.filter?.pending;
+  const { onPendingShown } = p;
+  useEffect(() => { onPendingShown?.(showPending); }, [showPending, onPendingShown]);
   const layoutEff: CanvasLayout = lineage ? 'lineage' : layout;
   const scene: Scene = useMemo(
     () => buildScene(layoutEff, { nodes: p.nodes, objects: lineage ? p.lineageObjects ?? p.objects : p.objects, relationships: p.relationships, deliverables: p.deliverables, notes: p.notes, thoughts: p.thoughts, canvas: p.canvas, reviewIds: p.reviewIds, staleAssetIds: p.staleAssetIds, now }, { onlyReview, showPending: pendingShown, tray: mode === 'thinking', keep: p.filter?.keep, rowsBy, opened: openedRows, rowOrder, centerId: lineage?.id, depth: lineage?.depth }),
@@ -930,9 +935,9 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     // all from one section: the new one goes under it (the cluster is a part of that section); otherwise a main section
     setFromItems({ label, parentId: shared.size === 1 ? [...shared][0] : '' });
   };
-  const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => setToKnowledge(scene.items.find((i) => i.thought?.key === t.key) ?? null) });
+  const { menu: thoughtMenu, edit: editThought, dialogs: thoughtDialogs } = useThoughtMenu(p.thoughtActs, { options: p.onThoughtOptions, toBasis: (t) => setToKnowledge(scene.items.find((i) => i.thought?.key === t.key) ?? null), changeSection: (t) => openMoveTo(scene.items.find((i) => i.thought?.key === t.key)) });
   const editCard = (it: SceneItem) => (it.thought ? editThought(it.thought) : setEditing({ id: it.id, text: cardEditText(it, p.notes), base: p.notes.find((n) => n.id === it.noteId)?.updatedAt }));
-  const openMoveTo = (it?: SceneItem) => it && setMoveTo({ noteId: it.noteId, objectId: it.objectId, itemId: it.id, nodeId: it.nodeId ?? '' });
+  const openMoveTo = (it?: SceneItem) => setMoveTo(it ?? null);
   /** the same line she draws with the mouse, from this card: then she picks the other one */
   const connectFromHere = (objectId: string) => { setConnectMode(true); setConnectFrom(objectId); setSelection([`o:${objectId}`]); };
   /** a card's menu: the item's own acts, then what is done with a card on a board. An output and a section have none: they open on a press */
@@ -941,14 +946,13 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     const note = !it.thought && it.noteId ? p.notes.find((n) => n.id === it.noteId) : undefined;
     const of = it.thought ? 'thought' : note ? 'note' : o ? 'basis' : 'other';
     const own = it.thought ? thoughtMenu(it.thought)
-      : note ? itemMenu('note', noteState(note, p.thoughts), { edit: () => editCard(it), toBasis: () => setToKnowledge(it), toThought: () => void p.noteActs.onToThought(note.id), versions: () => p.noteActs.onVersions(note.id), delete: () => void p.onDeleteNote(note.id) })
-      : o ? itemMenu('basis', { confirmed: o.status === 'Confirmed', monitored: false }, { open: () => p.onOpenObject(o), thinkAbout: () => p.onThinkAbout(o), stopMonitor: notHere('the number is in its window'), archive: () => p.onArchiveObject(o.id) })
+      : note ? itemMenu('note', noteState(note, p.thoughts), { edit: () => editCard(it), changeSection: () => openMoveTo(it), toBasis: () => setToKnowledge(it), toThought: () => void p.noteActs.onToThought(note.id), versions: () => p.noteActs.onVersions(note.id), delete: () => void p.onDeleteNote(note.id) })
+      : o ? itemMenu('basis', { confirmed: o.status === 'Confirmed', monitored: false }, { open: () => p.onOpenObject(o), changeSection: () => openMoveTo(it), thinkAbout: () => p.onThinkAbout(o), stopMonitor: notHere('the number is in its window'), archive: () => p.onArchiveObject(o.id) })
       : [];
     const lane = it.lane ?? (o?.status === 'Confirmed' ? 'confirmed' : 'thinking');
     const card = itemMenu('card', { many: mode === 'thinking', picked: selSet.has(it.id), of, confirmed: lane === 'confirmed', free: mode === 'thinking' && !!p.onSectionFromItems, placed: !!o && placedIds.has(o.id) }, {
       pickMore: () => select(it.id, true), pickLess: () => select(it.id, true),
       confirm: () => void request({ objectId: o!.id, lane: 'confirmed' }), unconfirm: () => void request({ objectId: o!.id, lane: 'thinking' }),
-      changeSection: () => openMoveTo(it),
       makeSection: () => { select(it.id); openFromItems(sectionNameFromThought(note!.content), [it]); },
       connect: () => connectFromHere(o!.id), around: () => enterLineage(o!.id),
       onBoard: () => { void p.onPlaceObject(o!.id, 40, 40); setLayout('free'); }, offBoard: () => void p.onUnplaceObject(o!.id),
@@ -1377,10 +1381,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
         })()}
       </Dialog>
 
-      <Dialog open={!!moveTo} onClose={() => setMoveTo(null)} size="sm" title={ACTS.changeSection.label} description="فقط بخش عوض می‌شود، نه جای کارت."
-        footer={<><Button variant="ghost" data-cancel onClick={() => setMoveTo(null)}>انصراف</Button><Button variant="primary" disabled={!moveTo?.nodeId || moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId} loading={busy} onClick={async () => { const it = moveTo && byId.get(moveTo.itemId); if (moveTo && it) { await changeSection(it, moveTo.nodeId); setMoveTo(null); } }}>{ACTS.changeSection.label}</Button></>}>
-        {moveTo && <NodePickerField label="بخش" hint={moveTo.nodeId === byId.get(moveTo.itemId)?.nodeId ? 'این مورد همین حالا در این بخش است؛ بخش دیگری انتخاب کن.' : undefined} nodes={p.nodes} value={moveTo.nodeId} onChange={(v) => setMoveTo({ ...moveTo, nodeId: v })} />}
-      </Dialog>
+      {moveTo && <ChangeSectionDialog nodes={p.nodes} from={moveTo.nodeId ?? ''} description="فقط بخش عوض می‌شود، نه جای کارت." onClose={() => setMoveTo(null)} onMove={(nodeId) => changeSection(moveTo, nodeId)} onCreateSection={p.thoughtActs.onCreateSection} />}
 
       <Dialog open={!!fromItems} onClose={busy ? undefined : () => setFromItems(null)} dirty={Boolean(fromItems?.label.trim())} size="sm" title={`ساخت بخش از ${formatNumber(picked.length)} مورد`}
         description="متن موردها دست نمی‌خورد."

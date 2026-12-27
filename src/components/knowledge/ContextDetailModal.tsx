@@ -527,7 +527,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 side="top"
                 trigger={<Button type="button" variant="ghost" iconStart="Ellipsis">بیشتر</Button>}
                 items={itemMenu('basis', { confirmed: object.status === 'Confirmed', monitored: !!(currentMonitor && onStopMonitor) }, {
-                  open: notHere('this is its window'), thinkAbout: notHere('a button in the window'),
+                  open: notHere('this is its window'), changeSection: notHere('«در: …» under its title, in this same window'), thinkAbout: notHere('a button in the window'),
                   stopMonitor: aside(() => { void onStopMonitor!(currentMonitor!.id); onClose(); }), archive: aside(() => { onArchive(object.id); onClose(); }),
                 })}
               />

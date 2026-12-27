@@ -30,9 +30,15 @@ test('an output that is behind shows «ویرایش» and «درخواست دو�
 
 test('a card has the board\'s acts for what it is', () => {
   const s = { many: true, picked: false, of: 'basis' as const, confirmed: true, free: true, placed: true };
-  assert.deepEqual(flat('card', s), ['pickMore', 'unconfirm', 'changeSection', 'connect', 'offBoard']);
-  assert.deepEqual(flat('card', { ...s, of: 'thought', placed: false }), ['pickMore', 'changeSection']);
+  assert.deepEqual(flat('card', s), ['pickMore', 'unconfirm', 'connect', 'offBoard']);
+  assert.deepEqual(flat('card', { ...s, of: 'thought', placed: false }), ['pickMore']);
   assert.deepEqual(flat('card', { ...s, of: 'other', placed: false }), []);
+});
+
+test('where a thing belongs is an act of the thing, not of the board it is seen on', () => {
+  assert.ok(flat('thought', thought).includes('changeSection'));
+  assert.ok(flat('note', { whole: false, earlier: false }).includes('changeSection'));
+  assert.ok(flat('basis', { confirmed: true, monitored: false }).includes('changeSection'));
 });
 
 /** two ids with one name: the same words for the same act on two kinds of thing */

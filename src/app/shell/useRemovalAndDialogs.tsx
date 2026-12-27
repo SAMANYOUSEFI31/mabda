@@ -33,7 +33,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -214,13 +214,14 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
       <Button size="sm" variant="secondary" iconStart="ArrowRight" onClick={() => goFocus(null)}>خروج از بخش</Button>
     </div>
   );
-  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter) => (
+  const renderCanvas = (mode: 'truth' | 'thinking', filter?: CanvasFilter, onPendingShown?: (on: boolean) => void) => (
     <div className="flex flex-col gap-stack-sm">
     {/* «حقیقت» says its section in its title row (KnowledgePage «بخش»); «فکر» has no such control, so its map keeps the chip */}
     {mode === 'thinking' && scopeChip}
     <PageSuspense minHeight="75vh"><ContextCanvas
       mode={mode}
       filter={filter}
+      onPendingShown={onPendingShown}
       previewNonce={mode === 'truth' ? previewNonce : undefined}
       lineageObjects={workspaceContexts}
       revealObject={mode === 'truth' ? canvasReveal ?? undefined : undefined}
@@ -259,10 +260,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
               }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={async (noteId, nodeId) => {
-                const r = await attempt(() => dataApi.noteMoveNode(wid, noteId, nodeId));
-                if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === noteId ? r.note : n)), thoughts: r.thoughts }));
-              }}
+              onMoveNoteNode={async (noteId, nodeId) => { await putNoteIn(noteId, nodeId); }}
               onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
               onMoveNote={handleFreeNoteMove}

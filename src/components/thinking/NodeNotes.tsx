@@ -4,15 +4,17 @@
  */
 
 import React, { useState } from 'react';
-import type { ContextObject, Note } from '../../types';
+import type { ContextObject, Note, TreeNode } from '../../types';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { NoteLines } from './NoteLines';
 import { canSplit } from '../../core/thinkingMarkers';
 import { madeFromLine } from '../../core/noteDraft';
 import { isPendingNote } from '../../core/pendingNote';
+import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import { noteState } from '../../core/noteRecord';
-import { Badge, Button, IconButton, Menu, Textarea, cx, formatJalaliDate, useLeaving } from '../../ui';
+import { WHOLE_LINES, textFits } from '../../core/outputText';
+import { Button, IconButton, Menu, cx, formatJalaliDate, useLeaving } from '../../ui';
 import { useAiStatus } from '../../services/aiStatus';
 
 interface Props {
@@ -33,18 +35,31 @@ interface Props {
   onToBasis?: (note: Note, raw: string) => void;
   /** the whole note is one thought (§۱۱۰) */
   onToThought: (noteId: string) => Promise<void>;
+  /** «تغییر بخش…» (§۱۲۶) */
+  nodes: TreeNode[];
+  onMove: (note: Note, nodeId: string) => Promise<void>;
+  onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۷) */
   onVersions: (noteId: string) => void;
   /** opens an item of «مبنا» (the one a line already became) */
   onOpenObject?: (o: ContextObject) => void;
   /** «ساخت بخش از تیترها»: a note with several ## headings → one child node per section (the note stays) */
   onSplit?: (noteId: string) => Promise<void>;
+  /** the one section the view is on: the box for a new note stands under its notes. In the list of every section it is «افزودن یادداشت»
+   *  beside each name, not a dozen empty boxes between the notes (§۱۲۵) */
+  compose: boolean;
+  /** the note she came for (a search, an item's source): open, however long */
+  shown?: string;
 }
 
 /** Free-form notes of one node. They are not injected automatically; «استخراج» reads one only on explicit click. */
-export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onVersions, onOpenObject }) => {
+export const NodeNotes: React.FC<Props> = ({ nodes, onMove, onCreateSection, nodeId, notes, thoughts, objects, extractingId, onAdd, onUpdate, onDelete, onExtract, onSplit, onToBasis, onToThought, onVersions, onOpenObject, compose, shown }) => {
   const { managedEnabled } = useAiStatus(); // «استخراج» reads a note with the managed AI: with it off it is not offered
   const [draft, setDraft] = useState('');
+  // a long note is its first lines and «بقیهٔ متن», as an output is (§۱۰۷): the view is a list to find a text in
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string) => setOpen((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
+  const [moving, setMoving] = useState<Note | null>(null);
   const [editing, setEditing] = useState<{ id: string; text: string; base: string } | null>(null);
 
   // optimistic (useNotes.handleAddNote): the note is in the list on the press and the field is empty for the next one; if the
@@ -59,16 +74,14 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
   // a note added comes in under the others; a deleted one fades and its gap closes (motion.md «حذف و بایگانی ردیف»)
   const { rows, rowRef } = useLeaving(notes, (n) => n.id);
   return (
-    <div className="flex flex-col gap-stack-sm rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" data-notes-for={nodeId}>
-      {/* one name, «یادداشت» (§۸۴: free writing is a thought with no kind; a note is raw text): the section above names it */}
-      <div className="flex flex-wrap items-center gap-inline-sm">
-        <Badge intent="neutral" icon="EyeOff">فقط برای خودت؛ جایی فرستاده نمی‌شود</Badge>
-      </div>
-
+    <div className="flex flex-col gap-stack-sm" data-notes-for={nodeId}>
       {rows.length > 0 && (
         <ul className="flex flex-col gap-stack-sm" aria-label="یادداشت‌های این بخش">
-          {rows.map(({ item: n, key, entering }) => (
-            <li key={key} ref={rowRef(key)} aria-busy={isPendingNote(n.id) || undefined} className={cx(entering && 'mb-appear', 'flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md')}>
+          {rows.map(({ item: n, key, entering }) => {
+            const long = !textFits(n.content);
+            const whole = !long || open.has(n.id) !== (n.id === shown);
+            return (
+            <li key={key} id={`note-${n.id}`} tabIndex={-1} ref={rowRef(key)} aria-busy={isPendingNote(n.id) || undefined} className={cx(entering && 'mb-appear', 'flex flex-col gap-stack-xs rounded-control-sm border border-border-default bg-surface-raised p-inset-md')}>
               {editing?.id === n.id ? (
                 <>
                   <MentionTextarea label="ویرایش یادداشت" structure="lists" rows={3} value={editing.text} onValueChange={(t) => setEditing({ ...editing, text: t })} objects={objects} />
@@ -79,9 +92,10 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                 </>
               ) : (
                 <>
-                  <NoteLines content={n.content} linked={(hash) => !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState && t.sourceLineKey === hash)} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
+                  <NoteLines content={n.content} first={whole ? undefined : WHOLE_LINES} linked={(hash) => !!thoughts?.some((t) => t.noteId === n.id && !t.sourceState && t.sourceLineKey === hash)} onChange={async (c) => { if (!isPendingNote(n.id)) await onUpdate(n.id, c); }}
                     onToBasis={onToBasis && !isPendingNote(n.id) ? (raw) => onToBasis(n, raw) : undefined}
                     made={(raw) => { const o = onOpenObject && madeFromLine(n.id, raw, objects); return o ? { open: () => onOpenObject!(o) } : undefined; }} />
+                  {long && <div><Button size="sm" variant="ghost" iconEnd={whole ? 'ChevronUp' : 'ChevronDown'} aria-expanded={whole} onClick={() => toggle(n.id)}>{whole ? 'بستن متن' : 'بقیهٔ متن'}</Button></div>}
                   {onSplit && !isPendingNote(n.id) && canSplit(n.content) && (
                     <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control-sm border border-border-subtle p-inset-sm">
                       <span className="body-sm text-text-subtle">این یادداشت چند تیتر دارد. هر تیتر می‌تواند یک بخش شود؛ متن یادداشت سر جایش می‌ماند.</span>
@@ -97,7 +111,7 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                       </Button>}
                       <IconButton icon="Pencil" label="ویرایش یادداشت" size="sm" onClick={() => setEditing({ id: n.id, text: n.content, base: n.updatedAt })} />
                       <Menu label="کارهای یادداشت" align="end" trigger={<IconButton icon="Ellipsis" label="کارهای یادداشت" size="sm" />} items={itemMenu('note', noteState(n, thoughts ?? []), {
-                        edit: notHere('the pencil beside this menu'), toBasis: notHere('each line has its own: a note is raw text, and one line of it settles something'),
+                        edit: notHere('the pencil beside this menu'), changeSection: () => setMoving(n), toBasis: notHere('each line has its own: a note is raw text, and one line of it settles something'),
                         toThought: () => void onToThought(n.id), versions: () => onVersions(n.id), delete: () => void onDelete(n.id),
                       })} />
                     </div>}
@@ -105,14 +119,18 @@ export const NodeNotes: React.FC<Props> = ({ nodeId, notes, thoughts, objects, e
                 </>
               )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 
+      {compose && <>
       <MentionTextarea label="یادداشت تازه" structure="lists" rows={2} value={draft} onValueChange={setDraft} objects={objects} placeholder="صورت‌جلسه، یک پیام، یا هر متنی که می‌خواهی نگه داری." hint="متن همان‌طور می‌ماند؛ هر خطش بعداً می‌تواند فکر شود یا به مبنا برود. با @ از یک مورد نام ببر." />
       <div className="flex justify-end">
         <Button size="sm" variant="secondary" iconStart="Plus" disabled={!draft.trim()} onClick={add}>افزودن یادداشت</Button>
       </div>
+      </>}
+      {moving && <ChangeSectionDialog nodes={nodes} from={moving.nodeId} onClose={() => setMoving(null)} onMove={(to) => onMove(moving, to)} onCreateSection={onCreateSection} />}
     </div>
   );
 };

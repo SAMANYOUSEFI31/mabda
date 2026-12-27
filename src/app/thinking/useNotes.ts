@@ -23,7 +23,7 @@ import type { ThinkingItemsScope } from './useThinkingItems';
 export type NotesScope = ReturnType<typeof useNotes>;
 
 export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsScope) {
-  const { activeTab, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, toast, wid, workspaceContexts } = p;
+  const { activeTab, attempt, createSection, data, handleDeriveThought, handleKeepAsNote, handleReviseThought, handleSetAsideThought, handleSetThoughtRest, nodes, openContext, openNotes, startThoughtAi, goFocus, myNotes, openThinkingSpace, patch, reload, revealWhenThere, setActiveTab, setContextViewMode, setExtractingNoteId, setNodeDialog, setPreviewNonce, setThoughtDialog, thinking, thinkingView, toast, wid, workspaceContexts } = p;
   const previewTruth = () => { setPreviewNonce((n) => n + 1); setActiveTab('context'); setContextViewMode('canvas'); };
   /** a thought becomes a SECTION: she names it and picks the parent (or the top level); the thought's line is then done */
   const startSectionFromThought = (t: NoteThinkingItem) => {
@@ -43,7 +43,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return true;
   };
   /** the way to what was just written; not offered on «فکر» itself, where it is already in sight (§۹۸) */
-  const seeThoughts = () => (activeTab === 'thinking' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
+  const seeThoughts = () => (activeTab === 'thinking' && thinkingView !== 'notes' ? {} : { action: { label: 'دیدن', onClick: () => openThinkingSpace() } });
   const handleSaveAiThought = async (parentIds: string[], nodeId: string, text: string): Promise<boolean> => {
     if (!(await handleDeriveFrom(parentIds, nodeId, 'idea', text))) return false;
     toast.show({ intent: 'success', message: 'جواب به‌عنوان فکری تازه ذخیره شد؛ فکرهای قبلی دست نخوردند.' });
@@ -96,7 +96,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
   /** «افزودن ← یادداشت»: the same save, and where it went («quiet»: the box stays open and says it itself) */
   const handleSaveNote = async (nodeId: string, content: string, quiet = false): Promise<boolean> => {
     if (!(await handleAddNote(nodeId, content))) return false;
-    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openThinkingSpace(nodeId, ['notes'], true) } });
+    if (!quiet) toast.show({ intent: 'success', message: 'یادداشت ثبت شد.', action: { label: 'دیدن', onClick: () => openNotes(nodeId) } });
     return true;
   };
   /** one row, for a note or for the thought(s) it only holds; `as` says which when the text alone could be read either way (§۱۱۰) */
@@ -117,6 +117,17 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     const put = (note: Note, thoughts: typeof r.thoughts) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? note : n)), thoughts }));
     put(r.note, r.thoughts);
     toast.show({ intent: 'success', message: 'حالا در «فکرهای باز» است.', duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.undoNoteToThought(wid, r.was, r.thought.id)).then((u) => { if (u) put(u.note, u.thoughts); }); } } });
+  };
+  /** a note to another section, with the thoughts written in it (they are its lines) */
+  const putNoteIn = async (id: string, nodeId: string) => {
+    const r = await attempt(() => dataApi.noteMoveNode(wid, id, nodeId));
+    if (r) patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? r.note : n)), thoughts: r.thoughts }));
+    return !!r;
+  };
+  const handleMoveNote = async (note: Note, nodeId: string) => {
+    if (!(await putNoteIn(note.id, nodeId))) return;
+    const name = nodes.find((n) => n.id === nodeId)?.label;
+    toast.show({ intent: 'success', message: `یادداشت به ${name ? `«${name}»` : 'بخش تازه'} رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void putNoteIn(note.id, note.nodeId).then((ok) => { if (ok) toast.show({ intent: 'success', message: 'برگشت.' }); }); } } });
   };
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since
@@ -189,5 +200,5 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     onGoToNode: (nodeId) => { goFocus(nodeId); setContextViewMode('doc'); setActiveTab('context'); revealWhenThere(`node-${nodeId}`); },
     onThinkWithAi: startThoughtAi, onOpenObject: (o) => openContext(o),
   };
-  return { previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
+  return { putNoteIn, handleMoveNote, previewTruth, thinkAboutObject, thoughtActs, optionsOfThought, handleThoughtSectioned, handleSaveThought, handleSaveAiThought, handleDeriveFrom, handleSaveThoughts, handleSaveNote, handleNoteToThought, setOptionsItemKey, openDecisionOptions, optionsItem, optionsNote, handleChooseOption, handleAddNote, handleUpdateNote, handleDeleteNote, noteDeleteAsk, setNoteDeleteAsk, noteDeleteWithThoughts, setNoteDeleteWithThoughts, askDeleteNote, handleExtractNote };
 }

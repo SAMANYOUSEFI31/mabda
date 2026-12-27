@@ -46,7 +46,7 @@ export const ClosedThoughts: React.FC<Props> = ({ items, objects, sectionName, w
             <div className="flex min-w-space-0 flex-1 flex-col gap-stack-xs">
               <span className="body whitespace-pre-wrap text-text-default">{stripAbout(it.text) || it.text}</span>
               {options.length > 0 && <span className="body-sm text-text-default">گزینه‌ها: {joinNames(options)}</span>}
-              <Facts first={how} thought={it.kind} sections={[sectionName(it.nodeId)].filter(Boolean)} labels={it.facets} />
+              <Facts first={how} thought={it.kind ?? undefined} sections={[sectionName(it.nodeId)].filter(Boolean)} labels={it.facets} />
             </div>
             <span className="mb-row-actions body flex flex-wrap items-center gap-inline-xs">
               {became

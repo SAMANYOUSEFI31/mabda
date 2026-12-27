@@ -17,6 +17,7 @@ import { DELETED_SECTION } from '../../core/nodeTree';
 import { livingRelations, restCandidates, thoughtTitle } from '../../core/openDecisions';
 import { Button, Dialog, Textarea, ThinkingBadge, thinkingLabel } from '../../ui';
 import type { MenuItem } from '../../ui';
+import { ChangeSectionDialog } from '../shared/ChangeSectionDialog';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 import { NodePickerField } from '../structure/NodePicker';
@@ -62,12 +63,14 @@ const BESIDE = notHere('a button of the row');
 
 /**
  * A thought's «⋯» rows, and the windows they open: `dialogs` is drawn once by the place. `next`: a card has no room for the buttons a
- * row shows beside its «⋯» («گزینه‌ها»، «به مبنا»), so there they are the menu's first rows.
+ * row shows beside its «⋯» («گزینه‌ها»، «به مبنا»), so there they are the menu's first rows; and
+ * a card moves together with the note it is written in.
  */
-export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThinkingItem) => void; toBasis: (it: NoteThinkingItem) => void }): { menu: (it: NoteThinkingItem) => MenuItem[]; edit: (it: NoteThinkingItem) => void; dialogs: React.ReactNode } {
+export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThinkingItem) => void; toBasis: (it: NoteThinkingItem) => void; changeSection: (it: NoteThinkingItem) => void }): { menu: (it: NoteThinkingItem) => MenuItem[]; edit: (it: NoteThinkingItem) => void; dialogs: React.ReactNode } {
   const { objects, nodes, thoughts, relationships } = acts;
   const [busy, setBusy] = useState(false);
   const [manage, setManage] = useState<{ item: NoteThinkingItem; mode: 'revise' | 'derive' } | null>(null);
+  const [moving, setMoving] = useState<NoteThinkingItem | null>(null);
   const [historyItem, setHistoryItem] = useState<NoteThinkingItem | null>(null);
   const [draftText, setDraftText] = useState('');
   const [draftKind, setDraftKind] = useState<ThoughtKind | null>(null);
@@ -108,6 +111,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
   }, {
     options: next ? () => next.options(it) : BESIDE, toBasis: next ? () => next.toBasis(it) : BESIDE,
     edit: () => edit(it),
+    changeSection: () => (next ? next.changeSection(it) : setMoving(it)),
     derive: () => { setDraftText(''); setDraftKind(null); setManage({ item: it, mode: 'derive' }); },
     toSection: () => acts.onToSection(it),
     toNote: () => acts.onKeepAsNote(it),
@@ -151,6 +155,7 @@ export function useThoughtMenu(acts: ThoughtActs, next?: { options: (it: NoteThi
           </div>
         </Dialog>
       )}
+      {moving && <ChangeSectionDialog nodes={nodes} from={moving.nodeId} onClose={() => setMoving(null)} onMove={(nodeId) => acts.onRevise(moving, moving.text, moving.kind, undefined, nodeId)} onCreateSection={acts.onCreateSection} />}
       {historyItem && <ThoughtHistoryDialog item={historyItem} workspaceId={acts.workspaceId} sectionName={(id) => nodes.find((n) => n.id === id)?.label ?? DELETED_SECTION} onClose={() => setHistoryItem(null)} objects={objects} onOpenObject={acts.onOpenObject} onRestore={(text) => acts.onRevise(historyItem, text, historyItem.kind)} />}
     </>
   );

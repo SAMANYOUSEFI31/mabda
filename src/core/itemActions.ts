@@ -45,7 +45,7 @@ export const ACTS = {
   thoughts: { label: 'فکرها', icon: 'Thought' },
   read: { label: 'خواندن', icon: 'BookOpenText' },
   thread: { label: 'گفتگوی متمرکز', icon: 'MessageSquare' },
-  addBasis: { label: 'افزودن به مبنا', icon: 'BookOpen' },
+  addBasis: { label: 'مبنا', icon: 'BookOpen' },
   addThought: { label: 'فکر', icon: 'Thought' },
   addNote: { label: 'یادداشت', icon: 'StickyNote' },
   addFile: { label: 'فایل', icon: 'Upload' },
@@ -79,9 +79,9 @@ interface Group { heading?: string; acts: readonly ActId[] }
  * two groups. `card` is not a kind of thing but the board it stands on: what is done with a card, after the item's own acts.
  */
 export const ITEM_ACTS = {
-  thought: [{ acts: ['options', 'toBasis'] }, { acts: ['edit', 'derive', 'toSection', 'toNote'] }, { acts: ['goSection', 'request', 'history'] }, { acts: ['setAside'] }],
-  note: [{ acts: ['edit', 'toBasis', 'toThought', 'versions'] }, { acts: ['delete'] }],
-  basis: [{ acts: ['open', 'thinkAbout', 'stopMonitor'] }, { acts: ['archive'] }],
+  thought: [{ acts: ['options', 'toBasis'] }, { acts: ['edit', 'changeSection', 'derive', 'toSection', 'toNote'] }, { acts: ['goSection', 'request', 'history'] }, { acts: ['setAside'] }],
+  note: [{ acts: ['edit', 'changeSection', 'toBasis', 'toThought', 'versions'] }, { acts: ['delete'] }],
+  basis: [{ acts: ['open', 'changeSection', 'thinkAbout', 'stopMonitor'] }, { acts: ['archive'] }],
   output: [{ acts: ['edit', 'critique', 'rebuild', 'rerequest', 'thinkAbout', 'toBasis', 'linkBasis', 'place', 'versions'] }, { acts: ['archive', 'delete'] }],
   section: [
     { heading: 'این بخش', acts: ['thoughts', 'request', 'read', 'thread'] },
@@ -89,7 +89,7 @@ export const ITEM_ACTS = {
     { heading: 'مدیریت بخش', acts: ['coach', 'saveTemplate', 'rename', 'reorder'] },
     { acts: ['delete'] },
   ],
-  card: [{ heading: 'روی بوم', acts: ['pickMore', 'pickLess', 'confirm', 'unconfirm', 'changeSection', 'makeSection', 'connect', 'around', 'onBoard', 'offBoard'] }],
+  card: [{ heading: 'روی بوم', acts: ['pickMore', 'pickLess', 'confirm', 'unconfirm', 'makeSection', 'connect', 'around', 'onBoard', 'offBoard'] }],
 } as const satisfies Record<string, readonly Group[]>;
 export type ItemKind = keyof typeof ITEM_ACTS;
 export type ActOf<K extends ItemKind> = (typeof ITEM_ACTS)[K][number]['acts'][number];
@@ -112,7 +112,7 @@ export interface ItemState {
 export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => boolean } } = {
   thought: {
     options: (s) => s.open && s.choice, toBasis: (s) => s.open && s.settles,
-    edit: (s) => s.open, derive: (s) => s.open, toSection: (s) => s.open, request: (s) => s.open,
+    edit: (s) => s.open, changeSection: (s) => s.open, derive: (s) => s.open, toSection: (s) => s.open, request: (s) => s.open,
     toNote: (s) => s.open && s.plain,
     // requests are built on an assumption she works on: it is reviewed («غلط بود»، «دیگر رویش کار نمی‌کنم»), never dropped in silence
     setAside: (s) => s.open && !s.relied,
@@ -131,7 +131,7 @@ export const WHEN: { [K in ItemKind]: { [A in ActOf<K>]?: (s: ItemState[K]) => b
   card: {
     pickMore: (s) => s.many && s.of !== 'other' && !s.picked, pickLess: (s) => s.many && s.picked,
     confirm: (s) => s.of === 'basis' && !s.confirmed, unconfirm: (s) => s.of === 'basis' && s.confirmed,
-    changeSection: (s) => s.of !== 'other', makeSection: (s) => s.free && s.of === 'note', connect: (s) => s.of === 'basis',
+    makeSection: (s) => s.free && s.of === 'note', connect: (s) => s.of === 'basis',
     around: (s) => s.of === 'basis' && !s.many, onBoard: (s) => s.of === 'basis' && s.many && !s.placed, offBoard: (s) => s.of === 'basis' && s.many && s.placed,
   },
 };
