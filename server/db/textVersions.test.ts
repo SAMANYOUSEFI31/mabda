@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDatabase } from './database.ts';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
-import { deleteDeliverable, purgeObject } from './removal.ts';
+import { deleteDeliverable, purgeObject, undoCreate } from './removal.ts';
 import { tieToOutput, untieFromOutput } from './outputTie.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 import type { AddressInfo } from 'node:net';
@@ -194,4 +194,15 @@ test('an item taken out of an output stays with the text it came from (§۱۱۶)
   assert.ok(repo.listTextVersions(s, 'output', 'd1')[0].output?.usedContext[0].takenAt);
   untieFromOutput(repo, s, item);
   assert.deepEqual([repo.listTextVersions(s, 'output', 'd1')[0].output?.usedContext, texts(repo, s, 'output', 'd1')], [[], ['متن مهر']]);
+});
+
+test('«واگرد» of a newly made item takes no words out of any version: the note and the output keep what they said, only the tie goes', () => {
+  const { repo, s, node } = fresh();
+  const said = 'هر سه‌شنبه منتشر می‌کنیم';
+  const n = repo.createNote(s, node, `جلسه\n${said}`, { asNote: true }); repo.updateNote(s, n.id, 'جلسه');
+  repo.saveDeliverable(s, out({ content: `برنامه: ${said}` })); repo.saveDeliverable(s, { ...repo.getDeliverable(s, 'd1')!, content: 'برنامهٔ تازه' });
+  const item = repo.createObject(s, { type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: said, content: said, nodeId: node });
+  undoCreate(repo, s, item.id);
+  assert.equal(repo.getObjectAny(s, item.id), undefined);
+  assert.deepEqual([texts(repo, s, 'note', n.id), texts(repo, s, 'output', 'd1')], [[`جلسه\n${said}`], [`برنامه: ${said}`]]);
 });
