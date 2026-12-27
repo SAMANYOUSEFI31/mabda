@@ -94,6 +94,8 @@ export interface CanvasProps {
   previewNonce?: number;
   /** thinking canvas: go to the truth map with the suggestions shown */
   onPreviewTruth?: () => void;
+  /** the suggestions are drawn or not (its own switch): the page's filter offers only what the map can show (§۱۲۵) */
+  onPendingShown?: (on: boolean) => void;
   /** Ctrl/⌘K picked an item while the truth canvas is open: show it here (a new `n` = a new request) */
   revealObject?: { id: string; n: number };
   /** «دور یک مورد» looks beyond the section we are inside: everything in the workspace */
@@ -195,6 +197,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
 
   // asked for the suggestions by the page's filter: they are drawn, without a second switch to find
   const pendingShown = showPending || !!p.filter?.pending;
+  const { onPendingShown } = p;
+  useEffect(() => { onPendingShown?.(showPending); }, [showPending, onPendingShown]);
   const layoutEff: CanvasLayout = lineage ? 'lineage' : layout;
   const scene: Scene = useMemo(
     () => buildScene(layoutEff, { nodes: p.nodes, objects: lineage ? p.lineageObjects ?? p.objects : p.objects, relationships: p.relationships, deliverables: p.deliverables, notes: p.notes, thoughts: p.thoughts, canvas: p.canvas, reviewIds: p.reviewIds, staleAssetIds: p.staleAssetIds, now }, { onlyReview, showPending: pendingShown, tray: mode === 'thinking', keep: p.filter?.keep, rowsBy, opened: openedRows, rowOrder, centerId: lineage?.id, depth: lineage?.depth }),

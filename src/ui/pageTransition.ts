@@ -20,7 +20,7 @@ import { startTransition, useEffect, useRef } from 'react';
  * Two kinds of switch, two movements (motion.md «رفتن بین صفحه‌ها» and «نمای صفحه»):
  *  · another PLACE (خانه، فکر، حقیقت، خروجی‌ها): the places are not side by side in any space, so nothing slides; the new page is
  *    laid down: it fades in and settles 4px («fade through» without the exit, so the press still answers at once).
- *  · another VIEW of the same place (ساختار / نمای کلی / سند / جدول، فهرست / بوم): the views ARE side by side, in the switch
+ *  · another VIEW of the same place (ساختار / نمای کلی / سند / جدول، فکرها / یادداشت‌ها / بوم): the views ARE side by side, in the switch
  *    above them, so the new one comes in from the side of the key that was pressed, 24px, the same way the key's thumb glides
  *    («shared axis»). In RTL a key further to the left (later in the switch) brings its view in from the left.
  */
