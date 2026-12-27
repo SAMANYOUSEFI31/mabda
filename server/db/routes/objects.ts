@@ -4,6 +4,7 @@
  */
 import type { RouteContext } from './context.ts';
 import { CHANGED_ELSEWHERE, RepoError } from '../repo.ts';
+import { tieToOutput } from '../outputTie.ts';
 import { keepStoredKind } from '../kindsCompat.ts';
 
 export function registerObjectsRoutes(ctx: RouteContext): void {
@@ -19,8 +20,8 @@ export function registerObjectsRoutes(ctx: RouteContext): void {
     const s = scopeOf(req);
     // the server names a new row and its origin's «Sample»: a client's `id` is never used, and it cannot claim to be an example
     const { change: _c, reason: _r, id: _id, ...input } = body(req);
-    const object = repo.createObject(s, input as never, metaOf(body(req)));
-    res.json({ object, relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }) });
+    const object = repo.transaction(() => { const o = repo.createObject(s, input as never, metaOf(body(req))); tieToOutput(repo, s, o); return o; });
+    res.json({ object, relationships: repo.listRelationships(s), thoughts: repo.listThoughts(s, { includeResolved: true }), ...(object.source?.outputId ? { deliverables: repo.listDeliverables(s), stale: stale(s) } : {}) });
   }));
   router.patch('/workspaces/:wid/objects/:id', wrap((req, res) => {
     const s = scopeOf(req);

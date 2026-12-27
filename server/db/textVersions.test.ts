@@ -4,6 +4,7 @@ import { openDatabase } from './database.ts';
 import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { deleteDeliverable, purgeObject } from './removal.ts';
+import { tieToOutput, untieFromOutput } from './outputTie.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
 import type { AddressInfo } from 'node:net';
 import { createApp } from '../app.ts';
@@ -181,4 +182,16 @@ test('through the real routes: an older text brought back is judged by what IT w
     await back('متن با صد و بیست تومان');
     assert.deepEqual(await back('متن با صد تومان'), [`قیمت@${again.version}`], 'a later change is never hidden by the old answer');
   } finally { server.close(); }
+});
+
+test('an item taken out of an output stays with the text it came from (§۱۱۶): taking it makes no version, the text keeps the tie as a version, and undoing it clears the tie there too', () => {
+  const { repo, s, node } = fresh();
+  repo.saveDeliverable(s, out());
+  const item = repo.createObject(s, { type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: 'سه‌شنبه‌ها', content: 'سه‌شنبه‌ها منتشر می‌کنیم', nodeId: node, source: { kind: 'asset', outputId: 'd1', at: '2026-01-02T00:00:00.000Z' } });
+  tieToOutput(repo, s, item);
+  assert.deepEqual([repo.getDeliverable(s, 'd1')?.usedContext.map((u) => u.id), texts(repo, s, 'output', 'd1')], [[item.id], []]);
+  repo.saveDeliverable(s, { ...repo.getDeliverable(s, 'd1')!, content: 'متن آبان', usedContext: [] });
+  assert.ok(repo.listTextVersions(s, 'output', 'd1')[0].output?.usedContext[0].takenAt);
+  untieFromOutput(repo, s, item);
+  assert.deepEqual([repo.listTextVersions(s, 'output', 'd1')[0].output?.usedContext, texts(repo, s, 'output', 'd1')], [[], ['متن مهر']]);
 });

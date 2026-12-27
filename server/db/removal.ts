@@ -6,6 +6,8 @@ import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
+import { builtFrom } from '../../src/core/outputTaken.ts';
+import { untieFromOutput } from './outputTie.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -76,7 +78,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
       const ms = rows<{ id: string }>(repo, 'SELECT id FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?', id, s.workspaceId, s.userId);
       return ms.length ? { numbers: ms.reduce((n, m) => n + count('SELECT COUNT(*) AS n FROM measurements WHERE metric_id = ? AND workspace_id = ? AND user_id = ?', m.id, s.workspaceId, s.userId), 0) } : null;
     })(),
-    usedIn: deliverables.filter((d) => (d.usedContext ?? []).some((u) => u.id === id)).map((d) => ({ id: d.id, title: d.title })),
+    usedIn: deliverables.filter((d) => builtFrom(d.usedContext).some((u) => u.id === id)).map((d) => ({ id: d.id, title: d.title })),
     copies: {
       notes: noteCopies,
       thoughts: thoughtCopies,
@@ -98,7 +100,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
  * thought it came from is open again. Only while it is exactly as made (version 1, still Confirmed, nothing built on it, no output
  * using it); after that it is ordinary knowledge and leaves by «بایگانی» like any other.
  */
-export function undoCreate(repo: Repo, s: Scope, id: string): void {
+export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly string[] = []): void {
   const o = repo.getObject(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   // the relations its thought had, carried over when it was made (§۱۱۴), are not something that happened since: they go with it, and the
@@ -107,13 +109,17 @@ export function undoCreate(repo: Repo, s: Scope, id: string): void {
   const all = rows<{ source_id: string; target_id: string; type: string }>(repo, 'SELECT source_id, target_id, type FROM context_relationships WHERE workspace_id = ? AND user_id = ?', s.workspaceId, s.userId);
   const had = new Set(all.map((r) => `${r.type}:${r.source_id}>${r.target_id}`));
   const carried = (r: { source_id: string; target_id: string; type: string }) => !!thought0 && had.has(`${r.type}:${r.source_id === id ? thought0 : r.source_id}>${r.target_id === id ? thought0 : r.target_id}`);
+  // the form that made it wrote these links with it («وابسته به», «روی چه اثر دارد»): the same act, so not something since (§۱۱۶)
+  const withIt = (r: { source_id: string; target_id: string; type: string }) => r.type === 'depends_on' && linked.includes(r.source_id === id ? r.target_id : r.source_id);
   const busy = o.version !== 1 || o.status !== 'Confirmed' || o.provenance === 'Imported'
-    || all.some((r) => (r.source_id === id || r.target_id === id) && !carried(r))
-    || repo.listDeliverables(s).some((d) => (d.usedContext ?? []).some((u) => u.id === id))
+    || all.some((r) => (r.source_id === id || r.target_id === id) && !carried(r) && !withIt(r))
+    || repo.listDeliverables(s).some((d) => builtFrom(d.usedContext).some((u) => u.id === id))
     || !!repo.db.prepare('SELECT 1 FROM metrics WHERE object_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId);
   if (busy) throw new RepoError('invalid', 'از آن موقع تغییر کرده یا به کار رفته؛ اگر نمی‌خواهی‌اش، بایگانی‌اش کن.');
   const thoughtId = o.source?.thoughtId;
   if (thoughtId) { const t = repo.getThought(s, thoughtId); if (t && t.status !== 'open' && t.resolvedObjectId === id) repo.reopenThought(s, thoughtId); }
+  // the output it was taken from went by it since that same act (§۱۱۶)
+  untieFromOutput(repo, s, o);
   repo.db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
   purgeObject(repo, s, id, {}, { undo: true });
 }
@@ -175,7 +181,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     for (const d of repo.listDeliverables(s) as Array<GeneratedDeliverable & { removedSources?: number }>) {
       if (!(d.usedContext ?? []).some((u) => u.id === id)) continue;
       const kept = d.usedContext.filter((u) => u.id !== id);
-      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, usedContext: kept, removedSources: (d.removedSources ?? 0) + (d.usedContext.length - kept.length) }), d.id, w, u);
+      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, usedContext: kept, removedSources: (d.removedSources ?? 0) + builtFrom(d.usedContext).filter((u) => u.id === id).length }), d.id, w, u);
     }
     // the text an output had before (§۱۰۴) is not in the list she chose from: it goes when it has these words, else only its pointer goes
     for (const d of repo.listDeliverables(s)) {

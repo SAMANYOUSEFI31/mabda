@@ -245,12 +245,33 @@ test('Thought API: stable revision/reclassification, explicit derivation, and Pr
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { content: 'متن تازه' });
     assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${again.json.object.id}/undo-create`, {})).status, 400);
     await t.call('PATCH', `/workspaces/ws_studio/objects/${again.json.object.id}`, { status: 'Archived' });
+    // taken out of an output with what it rests on, in one form: «واگرد» of that form takes both; a link it did not write stops it (§۱۱۶)
+    const plan = async () => (await t.call('POST', '/workspaces/ws_studio/objects', { type: 'Decision', provenance: 'Asset Derived', title: 'برنامهٔ پست', content: 'هر هفته سه پست', nodeId: 'offer', source: { kind: 'asset', outputId: 'd_x', partKeys: ['k'], at: new Date().toISOString() } })).json.object;
+    const others = (await t.call('GET', '/workspaces/ws_studio/state')).json.objects.filter((o: any) => o.status === 'Confirmed').slice(0, 2).map((o: any) => o.id);
+    const first = await plan();
+    assert.deepEqual([first.source.outputId, first.source.partKeys], ['d_x', ['k']]);
+    await t.call('PUT', `/workspaces/ws_studio/objects/${first.id}/dependencies`, { dependsOn: others });
+    assert.equal((await t.call('POST', `/workspaces/ws_studio/objects/${first.id}/undo-create`, { linked: [others[0]] })).status, 400);
+    const back = await t.call('POST', `/workspaces/ws_studio/objects/${first.id}/undo-create`, { linked: others });
+    assert.equal(back.status, 200);
+    assert.ok(!back.json.objects.some((o: any) => o.id === first.id) && !back.json.relationships.some((r: any) => r.sourceId === first.id));
     const reproposed = await t.call('POST', `/workspaces/ws_studio/thoughts/${derived.json.thought.id}/promote`, { type: 'Decision' });
     assert.equal(reproposed.json.object.status, 'Confirmed');
     const promotedProposal = (await t.call('POST', '/workspaces/ws_studio/objects', {
       type: 'Decision', status: 'Proposed', provenance: 'User Input', title: 'پیشنهاد', content: 'از فکر', nodeId: 'offer',
       source: { kind: 'note', thoughtId: (await t.call('POST', '/workspaces/ws_studio/thoughts/derive', { parentIds: [thought.id], nodeId: 'offer', kind: 'idea', text: 'فکر سوم' })).json.thought.id, at: '2026-03-01T00:00:00Z' },
     })).json.object;
+    // the output it was taken from goes by it from the same act: its change makes the output «به‌روز نیست», undo and erasing leave no trace
+    await t.call('PUT', '/workspaces/ws_studio/deliverables/d_x', { id: 'd_x', workspaceId: 'ws_studio', workstreamId: 'external', deliverableId: 'd_x', title: 'تقویم', content: 'هر هفته سه پست', executionMode: 'auto', usedContext: [], rebuildCount: 0, createdAt: new Date().toISOString() });
+    const made = await t.call('POST', '/workspaces/ws_studio/objects', { type: 'Decision', provenance: 'Asset Derived', title: 'برنامهٔ پست', content: 'هر هفته سه پست', nodeId: 'offer', source: { kind: 'asset', outputId: 'd_x', at: new Date().toISOString() } });
+    const plan2 = made.json.object, dx = (list: any[]) => list.find((d) => d.id === 'd_x');
+    assert.deepEqual(dx(made.json.deliverables).usedContext.map((u: any) => [u.id, u.version, !!u.takenAt]), [[plan2.id, 1, true]]);
+    assert.ok(!made.json.stale.some((x: any) => x.deliverableId === 'd_x'));
+    const untied = await t.call('POST', `/workspaces/ws_studio/objects/${plan2.id}/undo-create`, {});
+    assert.deepEqual([untied.status, dx(untied.json.deliverables).usedContext, dx(untied.json.deliverables).removedSources ?? 0], [200, [], 0]);
+    const plan3 = (await t.call('POST', '/workspaces/ws_studio/objects', { type: 'Decision', provenance: 'Asset Derived', title: 'برنامهٔ پست', content: 'هر هفته سه پست', nodeId: 'offer', source: { kind: 'asset', outputId: 'd_x', at: new Date().toISOString() } })).json.object;
+    const moved = await t.call('PATCH', `/workspaces/ws_studio/objects/${plan3.id}`, { content: 'هر هفته دو پست' });
+    assert.equal(moved.json.stale.find((x: any) => x.deliverableId === 'd_x')?.reasons[0].objectId, plan3.id);
     const forbidden = await t.call('POST', '/workspaces/ws_studio/objects', {
       type: 'Decision', status: 'Confirmed', provenance: 'User Input', title: 'مستقیم', content: 'نباید حقیقت شود', nodeId: 'offer',
       source: { kind: 'note', thoughtId: (await t.call('POST', '/workspaces/ws_studio/thoughts/derive', { parentIds: [thought.id], nodeId: 'offer', kind: 'idea', text: 'فکر چهارم' })).json.thought.id, at: '2026-03-01T00:00:00Z' },

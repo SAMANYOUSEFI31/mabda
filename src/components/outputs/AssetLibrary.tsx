@@ -36,6 +36,8 @@ interface AssetLibraryProps {
   onStillRight?: (del: GeneratedDeliverable, reasons: StaleAsset['reasons']) => void;
   /** a thought about one output, tied to the truths it rests on (it goes to «فکر») */
   onThinkAbout?: (d: GeneratedDeliverable, stale?: StaleAsset) => void;
+  /** «به مبنا…»: a piece of an output, or all of it, becomes an item (the output stays) */
+  onToBasis?: (d: GeneratedDeliverable) => void;
   /** «تغییر نام»: a new title for an output (its text and lineage stay) */
   onRename?: (d: GeneratedDeliverable, title: string) => Promise<boolean>;
   /** the text an output had before, back on it */
@@ -76,6 +78,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onRerequest,
   onStillRight,
   onThinkAbout,
+  onToBasis,
   onRename,
   onVersions,
   missingOf,
@@ -142,6 +145,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onRerequest={onRerequest}
         onStillRight={onStillRight}
         onThinkAbout={onThinkAbout}
+        onToBasis={onToBasis}
         onRename={onRename}
         onVersions={onVersions}
         open={isOpen(del.id)}

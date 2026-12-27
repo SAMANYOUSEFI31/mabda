@@ -12,6 +12,7 @@ import { RepoError, newId, now } from './shared.ts';
 import type { Scope } from './shared.ts';
 import type { EarlierOutputText, GeneratedDeliverable, TextOwner, TextVersion } from '../../../src/types/index.ts';
 import { textMadeAt } from '../../../src/core/outputText.ts';
+import { notGoingBy } from '../../../src/core/outputTaken.ts';
 
 interface Row { id: string; content: string; data: string | null; written_at: string; kept_at: string }
 
@@ -33,6 +34,14 @@ export const textVersionsMethods = {
     const ins = this.db.prepare('INSERT INTO text_versions (id, user_id, workspace_id, owner_kind, owner_id, content, data, written_at, kept_at) VALUES (?,?,?,?,?,?,?,?,?)');
     const at = now();
     for (const v of list) ins.run(newId('txt'), s.userId, s.workspaceId, owner, ownerId, v.content, v.output ? JSON.stringify(v.output) : null, v.at, at);
+  },
+
+  /** an item taken out of an earlier text of this output, and taken back (outputTie.ts) */
+  untieTextVersions(this: Repo, s: Scope, outputId: string, itemId: string): void {
+    for (const v of this.listTextVersions(s, 'output', outputId)) {
+      if (!v.output?.usedContext.some((u) => u.id === itemId && u.takenAt)) continue;
+      this.db.prepare('UPDATE text_versions SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(notGoingBy(v.output, itemId)), v.id, s.workspaceId, s.userId);
+    }
   },
 
   /** the versions of one text, newest first by the day each was written */

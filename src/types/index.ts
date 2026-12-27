@@ -29,6 +29,9 @@ export interface ObjectSource {
   /** stable Thought identity when this object was promoted from a persisted Thought */
   thoughtId?: string;
   lineKey?: string;
+  /** kind 'asset': the output it was taken from, and which pieces of its text (hashes), so the output says «در مبنا» by them (core/outputParts.ts) */
+  outputId?: string;
+  partKeys?: string[];
   at: string;
 }
 
@@ -316,6 +319,9 @@ export interface UsedContextRef {
   /** a monitored truth whose number went into the text (the pack's «اندازه‌گیری‌ها»): which monitor and which recorded number it
    *  carried. A newer confirmed number with another value makes only these outputs «به‌روز نیست» (docs/decisions §۴۲) */
   number?: NumberRef;
+  /** the item was taken out of this text (§۱۱۶), at this time: the text has to match it, but was not made from it. What changed before that
+   *  moment is no news for it, and it is never counted among what the output was built from */
+  takenAt?: string;
 }
 
 export interface NumberRef {
