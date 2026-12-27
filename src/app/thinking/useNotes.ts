@@ -140,7 +140,7 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     }
     const put = (x: NonNullable<typeof r>) => patch((d) => ({ ...d, notes: d.notes.map((n) => (n.id === id ? x.note : n)), thoughts: x.thoughts }));
     put(r);
-    // an edit of a note's own words says so with a way back (§۱۱۶); marking a line, and the row a thought is kept in, stay quiet
+    // an edit of a note's own words says so with a way back (§۱۱۷); marking a line, and the row a thought is kept in, stay quiet
     const saved = r.note;
     if (cur && withoutMarkers(cur.content) !== withoutMarkers(content) && myNotes.some((n) => n.id === id)) {
       sayTextUndo(toast, 'یادداشت ذخیره شد.', () => { void attempt(() => dataApi.updateNote(wid, id, cur.content, saved.updatedAt)).then((u) => { if (u) put(u); }); });

@@ -49,7 +49,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
     const saved = await put(answerStale(del, reasons), del);
     if (saved) toast.show({ intent: 'success', message: `«${del.title}» همان که هست ماند.`, duration: 8000, action: { label: 'واگرد', onClick: () => void put({ ...saved, stillRight: del.stillRight }, saved) } });
   };
-  // ── «نسخه‌های قبلی» of a note or an output (§۱۱۶) ──────────────────────────────────────────────────────
+  // ── «نسخه‌های قبلی» of a note or an output (§۱۱۷) ──────────────────────────────────────────────────────
   const [versionsOf, setVersionsOf] = useState<{ kind: TextOwner; id: string } | null>(null);
   const openVersions = (kind: TextOwner, id: string) => { endTextUndo(toast); setVersionsOf({ kind, id }); };
   /** an earlier text back: the same save as any other, so its «واگرد» is one more save and nothing is lost on the way */

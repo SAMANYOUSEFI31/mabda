@@ -32,7 +32,7 @@ interface Props {
   onToBasis?: (note: Note, raw: string) => void;
   /** the whole note is one thought (§۱۱۰) */
   onToThought?: (noteId: string) => Promise<void>;
-  /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۶) */
+  /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۷) */
   onVersions?: (noteId: string) => void;
   /** opens an item of «مبنا» (the one a line already became) */
   onOpenObject?: (o: ContextObject) => void;

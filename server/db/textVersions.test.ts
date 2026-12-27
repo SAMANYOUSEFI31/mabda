@@ -5,9 +5,18 @@ import { migrate } from './migrations.ts';
 import { Repo } from './repo.ts';
 import { deleteDeliverable, purgeObject } from './removal.ts';
 import { exportWorkspace, restoreWorkspace } from './workspaceBackup.ts';
+import type { AddressInfo } from 'node:net';
+import { createApp } from '../app.ts';
+import { SessionResolver } from '../ai/session.ts';
+import { loadModelsConfig } from '../ai/config.ts';
+import { AiService } from '../ai/service.ts';
+import { MockProvider } from '../ai/testing/mockProvider.ts';
+import { withVersion } from '../../src/core/outputText.ts';
+import { answerStale } from '../../src/core/impactEngine.ts';
+import type { StaleReason } from '../../src/core/impactEngine.ts';
 import type { GeneratedDeliverable, Note, Workspace } from '../../src/types/index.ts';
 
-// decisions §۱۱۶: every save that changes a text of hers keeps the one it replaces; bringing one back is a save too
+// decisions §۱۱۷: every save that changes a text of hers keeps the one it replaces; bringing one back is a save too
 const ws = (id: string): Workspace => ({ id, name: id, slug: id, description: '', todayChatCount: 0, createdAt: '2026-01-01T00:00:00Z' } as Workspace);
 const fresh = () => {
   const repo = new Repo(openDatabase(':memory:')); repo.saveWorkspace('local', ws('w1'));
@@ -55,7 +64,7 @@ test('a note deleted and brought back has its versions; one that became a though
   assert.deepEqual([note.content, texts(repo, s, 'note', note.id)], ['ب', ['الف']]);
 });
 
-test('every new text of an output keeps the one before with its basis; a new name does not; the one earlier text of before §۱۱۶ is its first version, unmoved', () => {
+test('every new text of an output keeps the one before with its basis; a new name does not; the one earlier text of before §۱۱۷ is its first version, unmoved', () => {
   const { repo, s } = fresh();
   repo.saveDeliverable(s, out({ previous: { content: 'متن شهریور', usedContext: [], createdAt: '2025-12-01T00:00:00.000Z' } }));
   assert.deepEqual([repo.getDeliverable(s, 'd1')?.earlierTexts, texts(repo, s, 'output', 'd1')], [1, ['متن شهریور']]);
@@ -111,7 +120,7 @@ test('the copy she chose to clean makes no new version of the words she erased',
   assert.deepEqual([repo.getNote(s, n.id)?.content, texts(repo, s, 'note', n.id)], ['جلسه', []]);
 });
 
-test('a backup carries the versions, resting on the restored things; one from before §۱۱۶ comes back whole without them', () => {
+test('a backup carries the versions, resting on the restored things; one from before §۱۱۷ comes back whole without them', () => {
   const { repo, s, node } = fresh();
   const o = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: 'صد', nodeId: node });
   const n = repo.createNote(s, node, 'الف', { asNote: true }); repo.updateNote(s, n.id, 'ب');
@@ -137,4 +146,39 @@ test('the migration only adds an empty table: a database of before it keeps ever
   assert.deepEqual(migrate(db), [42]);
   assert.equal(all(), before);
   assert.equal((db.prepare('SELECT COUNT(*) AS n FROM text_versions').get() as { n: number }).n, 0);
+});
+
+test('through the real routes: an older text brought back is judged by what IT was made from, with the answers given about it; «واگرد» brings the newer one back as it was', async () => {
+  const db = openDatabase(':memory:');
+  const cfg = loadModelsConfig();
+  const sessions = new SessionResolver({ managedEnabled: false, cfg, factory: () => new MockProvider(() => ({ blocks: [] })) });
+  const server = createApp(db, { sessions, service: new AiService({ sessions, cfg }) }).app.listen(0);
+  try {
+    const repo = new Repo(db); repo.saveWorkspace('local', ws('w1'));
+    const s = { userId: 'local', workspaceId: 'w1' };
+    const price = repo.createObject(s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت', content: 'صد تومان', nodeId: repo.listNodes(s)[0].id });
+    let now = repo.saveDeliverable(s, out({ content: 'متن با صد تومان', usedContext: [{ id: price.id, version: price.version }], createdAt: new Date().toISOString() }));
+    const put = async (d: GeneratedDeliverable): Promise<string[]> => {
+      const r = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/workspaces/w1/deliverables/d1`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-mabda-user': 'local' }, body: JSON.stringify({ ...d, expectedUpdatedAt: now.updatedAt ?? now.createdAt }) });
+      const j = await r.json() as { deliverable: GeneratedDeliverable; stale: Array<{ reasons: StaleReason[] }> };
+      assert.equal(r.status, 200); now = j.deliverable;
+      return j.stale.flatMap((x) => x.reasons).map((x) => `${x.objectId === price.id ? 'قیمت' : x.objectId}@${x.currentVersion}`);
+    };
+    const back = (content: string) => put(withVersion(now, repo.listTextVersions(s, 'output', 'd1').find((v) => v.content === content)!));
+    const raised = repo.updateObject(s, price.id, { content: 'صد و بیست تومان' }).object;
+    const v = raised.version; assert.ok(v > price.version);
+    // the answer brought back by «درخواست دوباره» was made from today's price
+    assert.deepEqual(await put({ ...now, content: 'متن با صد و بیست تومان', usedContext: [{ id: price.id, version: v }], rebuildCount: 1, source: { ...now.source, at: new Date().toISOString() } as GeneratedDeliverable['source'] }), []);
+    assert.deepEqual(await back('متن با صد تومان'), [`قیمت@${v}`], 'the older text says it is not up to date');
+    assert.deepEqual(await back('متن با صد و بیست تومان'), [], '«واگرد»: the newer text rests on the newer price again');
+    // answered «هنوز درست است» on the older text: the answer is about that text, goes away with it and comes back with it
+    assert.equal((await back('متن با صد تومان')).length, 1);
+    assert.deepEqual(await put(answerStale(now, repo.computeStale(s).flatMap((x) => x.reasons))), []);
+    await back('متن با صد و بیست تومان');
+    assert.equal(now.stillRight, undefined);
+    assert.deepEqual(await back('متن با صد تومان'), [], 'she is not asked again about the same change');
+    const again = repo.updateObject(s, price.id, { content: 'صد و پنجاه تومان' }).object;
+    await back('متن با صد و بیست تومان');
+    assert.deepEqual(await back('متن با صد تومان'), [`قیمت@${again.version}`], 'a later change is never hidden by the old answer');
+  } finally { server.close(); }
 });

@@ -101,3 +101,21 @@ export function mergeable(segments: DiffSegment[]): boolean {
   const words = segments.reduce((n, s) => n + (s.text.trim() ? s.text.trim().split(/\s+/).length : 0), 0);
   return removed + added <= 0.35 * words;
 }
+
+/**
+ * What tells an earlier text apart in a closed list, next to its day: its own words from the first place where it differs from `newer`
+ * (two words before it, so it reads), or, when it only lacks something, the words it lacks. Null when only marks or spaces differ.
+ */
+export function tellApart(text: string, newer: string, max = 60): { words: string; missing: boolean } | null {
+  const segs = diffWords(text, newer);
+  const hasWord = (s: DiffSegment) => /[\p{L}\p{N}]/u.test(s.text);
+  const own = segs.findIndex((s) => s.kind === 'del' && hasWord(s));
+  const at = own >= 0 ? own : segs.findIndex((s) => s.kind === 'add' && hasWord(s));
+  if (at < 0) return null;
+  const mine = own >= 0 ? 'del' : 'add';
+  const sideOf = (list: DiffSegment[]) => list.filter((s) => s.kind === 'same' || s.kind === mine).map((s) => s.text).join('');
+  const lead = own >= 0 ? (sideOf(segs.slice(0, at)).split('\n').at(-1) ?? '').match(/(?:\S+\s+){0,2}\S*$/)?.[0] ?? '' : '';
+  const tail = own >= 0 ? sideOf(segs.slice(at)) : segs[at].text;
+  const line = (lead + tail).trim().split('\n')[0].trim();
+  return { words: line.length > max ? `${line.slice(0, max).replace(/\s+\S*$/, '')}…` : line, missing: own < 0 };
+}

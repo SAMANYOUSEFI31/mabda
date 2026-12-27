@@ -948,7 +948,7 @@ export const MIGRATIONS: Migration[] = [
   },
   {
     version: 42,
-    name: 'text_versions: what a note or an output said before each save that changed its text (decisions §۱۱۶). Additive (docs/architecture.md §۱۲): a new, empty table; no text is moved, and a build before it ignores it',
+    name: 'text_versions: what a note or an output said before each save that changed its text (decisions §۱۱۷). Additive (docs/architecture.md §۱۲): a new, empty table; no text is moved, and a build before it ignores it',
     up(db) {
       db.exec(`
         CREATE TABLE text_versions (

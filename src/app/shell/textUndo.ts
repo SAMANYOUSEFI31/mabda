@@ -1,5 +1,5 @@
 /**
- * The message after a text of hers was replaced (an edit of a note, an earlier version brought back), with its «واگرد» (decisions §۱۱۶).
+ * The message after a text of hers was replaced (an edit of a note, an earlier version brought back), with its «واگرد» (decisions §۱۱۷).
  * One at a time: a second save makes the first one's way back untrue (it would undo a text that is no longer there), so it leaves.
  */
 import type { useToast } from '../../ui';

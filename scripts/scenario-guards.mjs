@@ -883,7 +883,7 @@ try {
     } finally { await ctx.close(); }
   });
 
-  await guard('§۱۱۶ · an edited note keeps what it said: «واگرد» right after the save, and «نسخه‌های قبلی» later; two edits lose neither text', async () => {
+  await guard('§۱۱۷ · an edited note keeps what it said: «واگرد» right after the save, and «نسخه‌های قبلی» later; two edits lose neither text', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
@@ -903,11 +903,18 @@ try {
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const list = page.getByTestId('text-versions'); await list.waitFor();
         assert.equal(await list.locator(':scope > div').count(), 2, 'both earlier texts are there, and not the one of today');
+        const heads = await list.locator(':scope > div > button').allTextContents();
+        assert.equal(new Set(heads).size, 2, `texts of one minute are told apart while closed: ${heads}`);
         await page.getByRole('dialog').getByRole('button', { name: 'برگرداندن' }).first().click();
         await list.waitFor({ state: 'detached' });
         await note.getByText(say('سوم')).waitFor({ state: 'detached' });
         await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click(); await list.waitFor();
         assert.equal(await list.locator(':scope > div').count(), 2, 'the text of today joined the list');
+        // «پاک کردن نسخه‌ها» says how many went, and its «واگرد» puts every one back
+        await page.getByRole('dialog').getByRole('button', { name: 'پاک کردن نسخه‌ها' }).click(); await page.getByText('۲ نسخهٔ قبلی پاک شد.').first().waitFor();
+        await page.getByRole('button', { name: 'واگرد', exact: true }).last().click();
+        await page.waitForTimeout(600); await note.getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click(); await list.waitFor();
+        assert.equal(await list.locator(':scope > div').count(), 2, 'the way back of the clear');
       } finally { await ctx.close(); }
     }
   });
@@ -1693,7 +1700,7 @@ try {
         await page.mouse.click(at.x + at.width - 8, at.y + at.height / 2); // the words, not only the name
         await card.locator('.mb-output-preview').getByText('پاراگراف پایانی دوم.').waitFor();
         await card.getByRole('button', { name: 'بیشتر دربارهٔ متن نگهبان' }).click();
-        // §۱۱۶: what it said before is kept; bringing it back keeps the text of today, and «واگرد» is one more save
+        // §۱۱۷: what it said before is kept; bringing it back keeps the text of today, and «واگرد» is one more save
         await page.getByRole('menuitem', { name: 'نسخه‌های قبلی' }).click();
         const dlg = page.getByRole('dialog');
         await dlg.getByText('پاراگراف پایانی اول.').waitFor();

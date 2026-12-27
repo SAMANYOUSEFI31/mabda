@@ -1,5 +1,5 @@
 /**
- * «نسخه‌های قبلی» of a note or an output: what its text said before each save that changed it (decisions §۱۱۶).
+ * «نسخه‌های قبلی» of a note or an output: what its text said before each save that changed it (decisions §۱۱۷).
  *
  * One rule for both: every text stays once, and never the one it has now. So a save puts the text it replaces in, and takes the text
  * it brings (one she had before) out; bringing an earlier text back is that same save, and has the same way back.

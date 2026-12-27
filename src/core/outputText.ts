@@ -41,19 +41,22 @@ export function outputExcerpt(title: string, content: string, max = EXCERPT_CHAR
   return out;
 }
 
-/** the part of an output that is its text, kept as a version when another text takes its place (§۱۱۶) */
+/** the part of an output that is its text, kept as a version when another text takes its place (§۱۱۷) */
 export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
   content: d.content, usedContext: d.usedContext ?? [], createdAt: d.createdAt,
   ...(d.blocks ? { blocks: d.blocks } : {}), ...(d.source ? { source: d.source } : {}), ...(d.sourcePackId ? { sourcePackId: d.sourcePackId } : {}),
+  ...(d.stillRight?.length ? { stillRight: d.stillRight } : {}),
 });
 
-/** what is stored on a save. The text it replaces is kept by the save itself (Repo.saveDeliverable, §۱۱۶); the one earlier text from before
+/** what is stored on a save. The text it replaces is kept by the save itself (Repo.saveDeliverable, §۱۱۷); the one earlier text from before
  *  that stays on the record, unless it is the text that has come back */
-export function forStoring(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined): GeneratedDeliverable {
+export function forStoring(next: GeneratedDeliverable, stored: GeneratedDeliverable | undefined, versions: TextVersion[] = []): GeneratedDeliverable {
   const { previous: _claimed, ...given } = next;
-  // «هنوز درست است» was said about the text that was there, never about the one that takes its place (§۱۰۹)
+  // «هنوز درست است» was said about the text that was there, never about the one that takes its place (§۱۰۹). A text she had before comes
+  // back with what she answered about IT; read from its version, never from the copy that is sent
   const { stillRight: _answered, ...fresh } = given;
-  const rest = stored && stored.content !== next.content ? fresh : given;
+  const answered = versions.find((v) => v.content === next.content)?.output?.stillRight;
+  const rest = stored && stored.content !== next.content ? { ...fresh, ...(answered?.length ? { stillRight: answered } : {}) } : given;
   const previous = stored?.previous;
   return previous && previous.content !== next.content ? { ...rest, previous } : rest;
 }

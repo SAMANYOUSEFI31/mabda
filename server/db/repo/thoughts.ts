@@ -551,7 +551,7 @@ export const thoughtsMethods = {
     if (!onlyWords(cur, row && cur.kind === 'open_decision' ? optionsOf(row.content, cur.sourceLine!, [], []).length : 0, this.listRelationships(s).some((r) => r.sourceId === id || r.targetId === id))) throw new RepoError('invalid', 'این فکر گزینه، برچسب، وابستگی یا بازبینی دارد که در یادداشت جا ندارد.');
     return this.db.transaction(() => {
       const note = this.createNote(s, cur.nodeId, cur.text, { asNote: true });
-      // a text that was a note before it was a thought has its «نسخه‌های قبلی» in the thought's row: the note has them too (§۱۱۶)
+      // a text that was a note before it was a thought has its «نسخه‌های قبلی» in the thought's row: the note has them too (§۱۱۷)
       if (row) this.putTextVersionsBack(s, 'note', note.id, this.listTextVersions(s, 'note', row.id));
       this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);
       const at = now();

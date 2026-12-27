@@ -54,7 +54,7 @@ export const deliverablesMethods = {
     const nodeIds = cleanList(n, (x) => x, 40), facets = cleanList(f, cleanLabel, LABELS_PER_ITEM);
     const keep: GeneratedDeliverable = { ...rest, ...(nodeIds ? { nodeIds } : {}), ...(facets ? { facets } : {}), ...(stillRight.length ? { stillRight } : {}), workspaceId: s.workspaceId, ...(archivedAt ? { archivedAt } : {}) };
     if (!archivedAt) delete keep.archivedAt;
-    // a save that changes its text keeps the one it replaces, with what that text rested on (§۱۱۶); a new name or basis is no new text
+    // a save that changes its text keeps the one it replaces, with what that text rested on (§۱۱۷); a new name or basis is no new text
     const replaced = cur && cur.content !== d.content ? textOf(cur) : undefined;
     if (replaced && d.content.length > replaced.content.length) this.assertRoom(s.userId, d.content.length); // its growth and the version; a shorter one is always saved
     this.db.transaction(() => {

@@ -22,13 +22,13 @@ export function registerOutputsRoutes(ctx: RouteContext): void {
     if (cur && typeof expectedUpdatedAt === 'string' && (cur.updatedAt ?? cur.createdAt) !== expectedUpdatedAt) throw new RepoError('conflict', CHANGED_ELSEWHERE);
     // «واگرد» of a delete: the output comes back with its versions (`versions`), in one step
     const saved = repo.transaction(() => {
-      const r = repo.saveDeliverable(s, { ...forStoring(rest, cur), updatedAt: new Date().toISOString() });
+      const r = repo.saveDeliverable(s, { ...forStoring(rest, cur, cur && cur.content !== rest.content ? repo.listTextVersions(s, 'output', d.id) : []), updatedAt: new Date().toISOString() });
       if (!cur && versions) { repo.putTextVersionsBack(s, 'output', d.id, versions); return repo.getDeliverable(s, d.id)!; }
       return r;
     });
     res.json({ deliverable: saved, stale: stale(s) });
   }));
-  // «نسخه‌های قبلی» of a note or an output (§۱۱۶): read when she opens them, never with the space
+  // «نسخه‌های قبلی» of a note or an output (§۱۱۷): read when she opens them, never with the space
   router.get('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.listTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
   router.delete('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { res.json({ versions: repo.clearTextVersions(scopeOf(req), req.params.kind, req.params.id) }); }));
   router.post('/workspaces/:wid/versions/:kind/:id', wrap((req, res) => { const s = scopeOf(req); repo.putTextVersionsBack(s, req.params.kind, req.params.id, body(req).versions); res.json({ versions: repo.listTextVersions(s, req.params.kind, req.params.id) }); }));

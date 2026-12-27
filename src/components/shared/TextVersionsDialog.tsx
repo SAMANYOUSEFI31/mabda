@@ -3,13 +3,15 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { BeforeAfter } from './BeforeAfter';
 import { ClosedSection } from './ClosedSection';
 import type { TextOwner, TextVersion } from '../../types';
 import { Button, Dialog, Markdown, Spinner, formatJalaliDate, formatJalaliDateTime, useToast } from '../../ui';
 import { copyText } from '../../services/clipboard';
 import { dataApi } from '../../services/dataApi';
+import { markdownPlain } from '../../core/markdownPlain';
+import { tellApart } from '../../core/textDiff';
 
 interface Props {
   workspaceId: string;
@@ -24,7 +26,7 @@ interface Props {
   onClear: () => Promise<boolean>;
 }
 
-/** «نسخه‌های قبلی» of a note or an output (decisions §۱۱۶): one list, one look. The texts are read when it opens, never with the space */
+/** «نسخه‌های قبلی» of a note or an output (decisions §۱۱۷): one list, one look. The texts are read when it opens, never with the space */
 export const TextVersionsDialog: React.FC<Props> = ({ workspaceId, of, name, today, onClose, onRestore, onClear }) => {
   const [list, setList] = useState<TextVersion[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -48,6 +50,15 @@ export const TextVersionsDialog: React.FC<Props> = ({ workspaceId, of, name, tod
   };
   // two texts of one day are told apart by the hour; a day known without its hour (a text found in that day's backup) says only the day
   const day = (v: TextVersion) => (v.at.length > 10 ? formatJalaliDateTime(v.at) : formatJalaliDate(v.at));
+  // several saves of one minute have one label, so each row also says its first words that the text after it does not have
+  const apart = useMemo(() => {
+    const plain = of.kind === 'output' ? markdownPlain : (x: string) => x;
+    return (list ?? []).map((v, i) => tellApart(plain(v.content), plain(i ? list![i - 1].content : today)));
+  }, [list, today, of.kind]);
+  const title = (v: TextVersion, i: number) => {
+    const a = apart[i];
+    return <>{day(v)}{a && <span dir="auto" className="body-sm block break-words text-text-subtle">{a.missing ? `بدون «${a.words}»` : a.words}</span>}</>;
+  };
   return (
     <Dialog open onClose={() => { if (!busy) onClose(); }} size="lg" title={name ? `نسخه‌های قبلی «${name}»` : 'نسخه‌های قبلی یادداشت'}
       description="هر کدام را برگردانی، متن فعلی هم این‌جا می‌ماند."
@@ -64,7 +75,7 @@ export const TextVersionsDialog: React.FC<Props> = ({ workspaceId, of, name, tod
         : !list.length ? <p className="body text-text-subtle">نسخهٔ دیگری نمانده است.</p> : (
           <div className="flex flex-col gap-stack-sm" data-testid="text-versions">
             {list.map((v, i) => (
-              <ClosedSection key={v.id} title={day(v)} defaultOpen={i === 0}>
+              <ClosedSection key={v.id} title={title(v, i)} defaultOpen={i === 0}>
                 <div className="flex flex-col gap-stack-sm">
                   {of.kind === 'output' ? <Markdown variant="output">{v.content}</Markdown> : <p dir="auto" className="body whitespace-pre-wrap break-words text-text-default">{v.content}</p>}
                   <ClosedSection title="فرقش با متن فعلی"><BeforeAfter before={v.content} after={today} labels={['این نسخه', 'متن فعلی']} /></ClosedSection>

@@ -26,7 +26,7 @@ export function ShellDialogs({ versionsOf, setVersionsOf, handleRestoreVersion, 
   const versioned = versionsOf?.kind === 'note' ? data.notes.find((n) => n.id === versionsOf.id) : data.deliverables.find((d) => d.id === versionsOf?.id);
   return (
     <>
-    {/* «نسخه‌های قبلی» of a note («فکر») or an output («خروجی‌ها»): one dialog for both (§۱۱۶) */}
+    {/* «نسخه‌های قبلی» of a note («فکر») or an output («خروجی‌ها»): one dialog for both (§۱۱۷) */}
     {versionsOf && versioned && <PageSuspense><TextVersionsDialog workspaceId={data.workspace.id} of={versionsOf} name={'title' in versioned ? versioned.title : undefined} today={versioned.content} onClose={() => setVersionsOf(null)}
       onRestore={(v) => handleRestoreVersion(versionsOf.kind, versionsOf.id, v)} onClear={() => handleClearVersions(versionsOf.kind, versionsOf.id)} /></PageSuspense>}
     <CommandPalette open={paletteOpen} index={searchIdx} onClose={() => setPaletteOpen(false)} commands={commands} onPick={handlePick} onAddThought={(text) => setTimeout(() => requestAdd({ kind: 'thought', text }), 120)} />

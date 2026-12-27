@@ -23,7 +23,7 @@ test('the opening words: no Markdown sign, no line that repeats the title, one r
   assert.equal(outputExcerpt('x', ''), '');
 });
 
-test('the one earlier text from before §۱۱۶ stays on the record until it is the text again, and a client cannot write it', () => {
+test('the one earlier text from before §۱۱۷ stays on the record until it is the text again, and a client cannot write it', () => {
   const old = out({ content: 'متن دوم', previous: { content: 'متن اول', usedContext: [], createdAt: 't' } });
   assert.equal(forStoring({ ...old, title: 'نام تازه' }, old).previous?.content, 'متن اول');
   assert.equal(forStoring(out({ content: 'متن سوم' }), old).previous?.content, 'متن اول', 'a copy without it never drops it');

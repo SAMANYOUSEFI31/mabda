@@ -1050,7 +1050,7 @@ test('the text one person keeps is capped across ALL their workspaces, not per w
     assert.ok(repo.storedText('p1') >= 400);
     assert.throws(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)), /حذف کن/, 'another workspace does not reset the cap');
     repo.updateNote(a, note.id, 'کوتاه'); // shrinking is always allowed
-    assert.throws(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)), /نسخه‌های قبلی/, 'the longer text is kept as a version, and counts (§۱۱۶)');
+    assert.throws(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)), /نسخه‌های قبلی/, 'the longer text is kept as a version, and counts (§۱۱۷)');
     repo.clearTextVersions(a, 'note', note.id);
     assert.doesNotThrow(() => repo.createNote(b, repo.listNodes(b)[0].id, 'y'.repeat(400)));
     // another person is not affected

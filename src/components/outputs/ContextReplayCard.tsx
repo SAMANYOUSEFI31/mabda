@@ -50,7 +50,7 @@ interface ContextReplayCardProps {
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
   onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
-  /** «نسخه‌های قبلی»: what it said before each new text (§۱۱۶) */
+  /** «نسخه‌های قبلی»: what it said before each new text (§۱۱۷) */
   onVersions?: (deliverable: GeneratedDeliverable) => void;
   /** the list already said why (several outputs, one reason): the row keeps only its action */
   reasonAbove?: boolean;

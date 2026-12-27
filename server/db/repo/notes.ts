@@ -52,7 +52,7 @@ export const notesMethods = {
   },
 
   /**
-   * A save that changes her words keeps the ones it replaces (§۱۱۶). Marking a line changes what the line is, not what it says; a row that
+   * A save that changes her words keeps the ones it replaces (§۱۱۷). Marking a line changes what the line is, not what it says; a row that
    * only keeps thoughts is no note (§۱۰۶), and its thoughts have their own history. `keep: false`: an erase for good, which must leave no copy.
    */
   updateNote(this: Repo, s: Scope, id: string, content: string, opts: { keep?: boolean } = {}): Note {

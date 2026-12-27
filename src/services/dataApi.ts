@@ -174,7 +174,7 @@ export const dataApi = {
     call<{ purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number }; objects: ContextObject[]; notes: Note[]; thoughts: import('../types').Thought[]; sessions: ChatSession[]; deliverables: GeneratedDeliverable[]; relationships: ContextRelationship[]; changes: ContextChange[]; stale: StaleAsset[] }>('DELETE', `${ws(id)}/objects/${objectId}/permanent`, { confirm: true, copies }),
   archiveDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/archive`, {}),
   restoreDeliverable: (id: string, did: string) => call<{ deliverables: GeneratedDeliverable[]; stale: StaleAsset[] }>('POST', `${ws(id)}/deliverables/${did}/restore`, {}),
-  /** «نسخه‌های قبلی» of a note or an output (§۱۱۶); clearing hands them back, so «واگرد» can put them back */
+  /** «نسخه‌های قبلی» of a note or an output (§۱۱۷); clearing hands them back, so «واگرد» can put them back */
   textVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('GET', `${ws(id)}/versions/${kind}/${ownerId}`),
   clearTextVersions: (id: string, kind: TextOwner, ownerId: string) => call<{ versions: TextVersion[] }>('DELETE', `${ws(id)}/versions/${kind}/${ownerId}`),
   putTextVersionsBack: (id: string, kind: TextOwner, ownerId: string, versions: TextVersion[]) => call<{ versions: TextVersion[] }>('POST', `${ws(id)}/versions/${kind}/${ownerId}`, { versions }),
