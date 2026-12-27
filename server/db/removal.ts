@@ -193,9 +193,10 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(next), d.id, w, u);
     }
     // «نسخه‌های قبلی» (§۱۱۷) are not in the list she chose from either: a note's lose the lines that say it, an output's go whole when they
-    // say it and lose the pointer when they only rested on it. Always: she erased the words, and nothing on the screen shows these copies
+    // say it and lose the pointer when they only rested on it. Always: she erased the words, and nothing on the screen shows these copies.
+    // «واگرد» of an item just made erases no words of hers: only the pointer goes
     for (const x of rows<{ id: string; owner_kind: string; content: string; data: string | null }>(repo, 'SELECT id, owner_kind, content, data FROM text_versions WHERE workspace_id = ? AND user_id = ?', w, u)) {
-      const text = x.owner_kind === 'note' ? scrubLines(x.content, needles).content : containsAny(x.content, needles) ? '' : x.content;
+      const text = opts.undo ? x.content : x.owner_kind === 'note' ? scrubLines(x.content, needles).content : containsAny(x.content, needles) ? '' : x.content;
       const rested = x.data ? JSON.parse(x.data) as Partial<EarlierOutputText> : undefined;
       const points = rested?.usedContext?.some((c) => c.id === id) || rested?.stillRight?.some((k) => k.ids.includes(id));
       const data = points ? JSON.stringify({ ...rested, usedContext: rested?.usedContext?.filter((c) => c.id !== id), stillRight: rested?.stillRight?.filter((k) => !k.ids.includes(id)) }) : x.data;
