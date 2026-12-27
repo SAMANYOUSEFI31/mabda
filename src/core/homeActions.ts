@@ -21,8 +21,7 @@ export type HomeTarget = { type: 'asset' | 'object' | 'link-metric'; id: string 
  * ONE name, ONE set (decisions §۷۶, §۸۳, §۱۱۴): «منتظر تو» is every question the product has that only she can answer, whichever tab the
  * thing lives in: a contradiction, a truth gone «قدیمی», an output left behind, a suggestion, a rewrite, and what came due by its own date
  * (upkeep.ts; it had a section of its own, «نگه‌داری», from the days «منتظر تو» was a list of «فکر»). What is NOT a question of the
- * product's stays out: an open thought is hers to pick up when she likes (the margin counts it), «چه چیزی کم است» is a template's list,
- * and «به زیربخش‌ها هم رسید» is news.
+ * product's stays out: an open thought is hers to pick up when she likes (the margin counts it), and «به زیربخش‌ها هم رسید» is news.
  */
 export interface HomeAction { id: string; kind: HomeActionKind; text: string; button: string; target: HomeTarget; score: number }
 
@@ -55,9 +54,7 @@ export interface HomeInput {
 }
 
 export const HOME_TOP = 3;
-/** a list Home shows unasked («چه چیزی کم است») opens with its first few, the rest one tap away IN PLACE. A group of
- *  «منتظر تو» is closed until she opens it, and then it is whole: she already asked for it (decisions §۱۰۹) */
-export const GROUP_FIRST = 3;
+
 /** the groups of «منتظر تو», in Home's one order of consequence (the scores below: contradiction 85, «قدیمی» 80, output 75, proposal 62,
  *  rewrite 61, expired 52, a decision's outcome 50, due assumption 49, a suggested number 48.5, a number to record 48, one on no truth 40): what is already wrong downstream first. Guarded against the scores in homeActions.test.ts */
 export const WAITING_GROUPS = ['contradictions', 'reviews', 'outputs', 'proposals', 'drafts', 'expired', 'outcomes', 'due', 'suggested', 'numbers', 'unlinked'] as const;
@@ -156,32 +153,30 @@ export function homeActions(input: HomeInput): { top: HomeAction[]; rest: HomeAc
 }
 
 /**
- * The home page: «منتظر تو» (every question that waits for her answer, decisions §۸۳, §۱۱۴), then «چه چیزی کم است» (the required gaps). Each
- * list is ranked best first; a section with nothing in it is not shown.
+ * The home page: «منتظر تو» (every question that waits for her answer, decisions §۸۳, §۱۱۴), ranked best first.
+ * What a template would ask is not here: nobody asked for it, and that nothing carries its name is no proof it is missing (§۱۲۹).
  */
-export interface HomeSections { waiting: HomeAction[]; missing: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>; empty: boolean }
+export interface HomeSections { waiting: HomeAction[]; empty: boolean }
 
 /** what Home says when every section is empty. It claims the emptiness of its own lists and nothing about what they cannot see: not «all
  *  is up to date» or «nothing disagrees» (a conflict in other words is not read, engines.md), and not that no thought is open (a
  *  thought is not in «مبنا»; the margin counts them). decisions §۹۲ */
 export const HOME_CLEAR = 'در مبنا چیزی منتظر تو نیست.';
 
-export function homeSections(input: HomeInput, gaps: Array<Pick<GapItem, 'key' | 'label' | 'question' | 'nodeId' | 'importance' | 'status'>>): HomeSections {
+export function homeSections(input: HomeInput): HomeSections {
   const waiting = allActions(input);
-  const missing = gaps.filter((g) => g.status !== 'confirmed').map(({ key, label, question, nodeId, importance, status }) => ({ key, label, question, nodeId, importance, status }));
-  return { waiting, missing, empty: waiting.length + missing.length === 0 };
+  return { waiting, empty: waiting.length === 0 };
 }
 
 /**
- * UX-01: the home has two places to answer a gap (the top «چه چیزی کم است» and the full list under «جزئیات بیشتر»). Both make
- * the SAME knowledge: before, the top made a «واقعیت» and the list below silently made a «تصمیم» for a required gap.
+ * Answering a gap of the recipe she picked in the (frozen) studio: a «واقعیت», never silently a «تصمیم», bound to that gap.
  */
 export function gapAnswer(gap: Pick<GapItem, 'key' | 'label' | 'nodeId'>, answer: string, workspaceId: string): Omit<ContextObject, 'id' | 'version' | 'createdAt' | 'updatedAt'> {
   const { id: _id, version: _v, createdAt: _c, updatedAt: _u, ...rest } = gapDraft(gap, workspaceId);
   return { ...rest, content: answer };
 }
 
-/** answering a gap from home: a new truth already bound to that gap (its slot), in its place, for her to write and save. A gap
+/** answering a gap: a new truth already bound to that gap (its slot), in its place, for her to write and save. A gap
  *  says nothing about its kind («حساسیت‌ها» is not a decision), so it starts as «واقعیت», the plainest; she can change it there */
 export function gapDraft(gap: Pick<GapItem, 'key' | 'label' | 'nodeId'>, workspaceId: string, now = new Date().toISOString()): ContextObject {
   return {

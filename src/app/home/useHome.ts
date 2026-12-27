@@ -27,7 +27,7 @@ import type { SearchAndFocusScope } from '../shell/useSearchAndFocus';
 export type HomeScope = ReturnType<typeof useHome>;
 
 export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScope & KnowledgeScope & SearchAndFocusScope) {
-  const { aiRequest, attentionGaps, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
+  const { aiRequest, attempt, contradictions, currentWorkspace, data, dueAssumptions, dueDecisions, handleAssumptionWork, handleReviewAssumption, handlePatchObject, isPacksOpen, nodes, openContext, patch, openReviews, openStale, savedPackCount, setSavedPackCount, thinking, toast, upkeep, waiting, wid, workspaceContexts } = p;
   // ── home: what is worth doing now (three things) and which level-2 features have something in them ──
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
@@ -58,8 +58,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [openStale, data?.deliverables, contradictions.length, openReviews, waiting, dueAssumptions.length, dueDecisions.length, workspaceContexts, thinking, upkeep, data?.metrics, data?.measurements]);
   const homePlan = useMemo(() => homeActions(homeInput), [homeInput]);
-  // patterns.md §۸: «منتظر تو» › «چه چیزی کم است»
-  const homeView = useMemo(() => homeSections(homeInput, attentionGaps), [homeInput, attentionGaps]);
+  const homeView = useMemo(() => homeSections(homeInput), [homeInput]);
   const [linkingMetricId, setLinkingMetricId] = useState('');
   /** the truths whose numbers are asked for together (a section's own, when Home was opened on it); empty = closed */
   const [monitorsOpen, setMonitorsOpen] = useState<string[]>([]);

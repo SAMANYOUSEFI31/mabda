@@ -28,6 +28,7 @@ import { Alert, Badge, Button, Checkbox, Dialog, IconButton, Menu, Select, Spinn
 import { copyWhenReady } from '../../services/clipboard';
 import { Facts } from '../shared/Facts';
 import { listNames } from '../../core/said';
+import { Names } from '../shared/Names';
 
 type Result = AiRequestResult & { packId: string; recorded: boolean };
 interface Props {
@@ -369,6 +370,12 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
           )}
         </fieldset>
         {hasKids && <Checkbox label="زیربخش‌هایشان هم بیایند" checked={withChildren} onChange={(e) => { setWithChildren(e.target.checked); setExtraIds([]); }} />}
+        {/* a section she picked that holds nothing (§۱۲۹): said where she picks it, before the copy, and only as what it is */}
+        {scopes.length > 0 && !!result?.empty.length && (
+          <p className="body-sm text-text-subtle" aria-live="polite" data-testid="request-empty">
+            {hasKids && !withChildren ? 'در مبنا، خودِ ' : 'در مبنا، '}<Names names={result.empty} /> خالی است.
+          </p>
+        )}
         {/* a «برچسب» is on (hers, or a saved pack's): said, with the one way to drop it (never a hidden filter) */}
         {facets.length > 0 && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="request-facets">

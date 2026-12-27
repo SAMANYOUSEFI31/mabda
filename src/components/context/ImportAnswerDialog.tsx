@@ -13,6 +13,8 @@ import { contextTypeOf, isContextKind, isThoughtKind, thoughtKindOf } from '../.
 import { sessionSummaryPrompt, thoughtsOfMarker } from '../../core/answerFormat';
 import { recordOfChoice } from '../../core/decisionOptions';
 import { clipWords } from '../../core/said';
+import { emptyHeadings } from '../../core/emptyPlaces';
+import { Names } from '../shared/Names';
 import { stripAbout } from '../../core/thoughtAbout';
 import { ACTION_FA, mapAnswer, markWords } from '../../core/answerMapping';
 import { cutAt, isBlockActionable, isImportComplete, mergeBlockInto, mergeImportBlocks, normalizeParsedBlocks, cutBy, openingBlocks, outputLands, splitLines, noteText, wholeAsNote } from '../../core/importFlow';
@@ -538,6 +540,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
               const doneBody = shownBody;
               // she reads it, then says what it is: the words stand under their title. A text of pages stands after the choices, or they
               // would be pages away. By its length, not its kind: changing the kind must not move the field under her finger
+              const emptyParts = isAsset ? [...new Set(emptyHeadings(b.markdown))] : [];
               const textFirst = b.markdown.length < LONG_DOC_CHARS;
               const words = isEditing ? (
                 <div className="flex flex-col gap-stack-sm">
@@ -678,6 +681,8 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                         {target ? `جایگزین متن خروجی «${clip(target.title, 40)}» می‌شود؛ متن قبلی کنارش می‌ماند.` : outputLands(res?.usedContext.length ?? 0)}
                       </p>
                     )}
+                    {/* a part that came with no text (§۱۲۹): seen here, she can still ask her tool for it */}
+                    {isAsset && emptyParts.length > 0 && <p className="body-sm text-text-subtle" data-testid="import-empty">زیر <Names names={emptyParts} /> چیزی نوشته نشده.</p>}
 
                     {ctx && m && c && (<>
                       <div className="flex flex-col gap-stack-xs">

@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { emptyHeadings } from '../../core/emptyPlaces';
 import { takenFromChanged } from '../../core/outputParts';
 import { staleTexts } from '../../core/staleTexts';
 import type { StaleReason } from '../../core/impactEngine';
@@ -62,6 +63,9 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
     setBase(output);
   }, [clash, output]); // eslint-disable-line react-hooks/exhaustive-deps
   const taken = useMemo(() => takenFromChanged(output.id, base.content, content, objects), [output.id, base.content, content, objects]);
+  // only the parts that were empty when she came (§۱۲۹): a heading she has just typed is one she is about to write under
+  const cameEmpty = useMemo(() => new Set(emptyHeadings(output.content)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = useMemo(() => [...new Set(emptyHeadings(content))].filter((h) => cameEmpty.has(h)), [content, cameEmpty]);
   return (
     <Dialog open onClose={busy ? undefined : onClose} dirty={dirty} size="lg" title="ویرایش خروجی"
       footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!dirty || !title.trim() || !content.trim()} onClick={() => void save()}>ذخیره</Button></>}>
@@ -90,6 +94,7 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
           </fieldset>
         )}
         <div ref={words}><MentionTextarea label="متن" structure="full" rows={12} value={content} onValueChange={setContent} objects={[]} /></div>
+        {empty.length > 0 && <p className="body-sm text-text-subtle" data-testid="edit-empty">زیر <Names names={empty} /> چیزی نوشته نشده.</p>}
         {taken.length > 0 && <p className="body-sm text-text-default" role="status" data-testid="edit-taken">از جایی که عوض کردی <Names names={taken.map((o) => o.title)} /> به مبنا رفته و آن‌جا همان که بود می‌ماند.</p>}
       </div>
     </Dialog>

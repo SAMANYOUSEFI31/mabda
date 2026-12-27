@@ -1116,18 +1116,46 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
     await page.locator('#home-first').waitFor();
   };
-  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, before any gap of the template', async () => {
+  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, and no template question stands beside it', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
         await nav(page, 'مبنا');
         await freshSpace(page, `نگهبان ${width}`, 'اجارهٔ خانه این ماه ۱۸ میلیون است');
-        await page.locator('#home-missing').waitFor();
-        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y), missing: y(document.getElementById('home-missing')) }; });
+        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y) }; });
         assert.equal(at.own.length, 1, 'her thought is on Home once, not again in the margin');
-        assert.ok(at.first < at.own[0] && at.own[0] < at.missing, `[${width}] ${JSON.stringify(at)}`);
+        assert.ok(at.first < at.own[0], `[${width}] ${JSON.stringify(at)}`);
         const main = await page.locator('main').innerText();
         assert.deepEqual([/۰ مورد/.test(main), main.match(/۱ فکر باز/g)?.length], [false, 1], `[${width}] a zero, or one count said twice`);
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۲۹ Home asks nothing of a template\'s own; a picked section that holds nothing is said in the request, in the window and in the text', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await freshSpace(page, `نگهبان خالی ${width}`, 'یک فکر');
+        const { bare, held } = await page.evaluate(async (name) => {
+          const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === name);
+          const { nodes } = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+          const [a, b] = nodes.filter((n) => !nodes.some((k) => k.parentId === n.id));
+          await fetch(`/api/workspaces/${w.id}/objects`, { method: 'POST', headers, body: JSON.stringify({ type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'یک واقعیت', content: 'متنی', nodeId: b.id }) });
+          return { bare: a.label, held: b.label };
+        }, `نگهبان خالی ${width}`);
+        await page.reload({ waitUntil: 'networkidle' }); await page.locator('main h1').first().waitFor();
+        await nav(page, 'خانه');
+        assert.doesNotMatch(await page.locator('main').innerText(), /کم است|؟/, `[${width}] Home asks for something she never set`);
+        await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+        const d = page.getByRole('dialog');
+        await d.getByRole('button', { name: /^تغییر بخش/ }).click();
+        await d.getByRole('checkbox', { name: held, exact: true }).first().check({ force: true });
+        await d.getByRole('checkbox', { name: bare, exact: true }).first().check({ force: true });
+        const line = d.getByTestId('request-empty'); await line.waitFor();
+        const said = await line.innerText();
+        assert.ok(said.includes(`«${bare}»`) && !said.includes(`«${held}»`), `[${width}] ${said}`);
+        const text = await d.locator('textarea[readonly]').inputValue();
+        assert.match(text.slice(text.indexOf('## بخش‌های خالی')), new RegExp(`- .*${bare}`), 'the text says the same');
       } finally { await ctx.close(); }
     }
   });

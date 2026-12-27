@@ -23,8 +23,6 @@ import { chosenPlace, outputPlace } from '../../core/outputPlace';
 import { labelsOf } from '../../core/labels';
 import { OutputEditDialog } from '../../components/outputs/OutputEditDialog';
 import { OutputBasisDialog } from '../../components/outputs/OutputBasisDialog';
-import { calculateReadinessAndGaps } from '../../core/contextEngine';
-import { needsReview } from '../../core/decisionGraph';
 import { withAssumptions } from '../../core/assumptions';
 import { thoughtSeedFromOutput } from '../../core/outputsOfTruth';
 import { REQUEST_KINDS } from '../../core/aiRequest';
@@ -73,16 +71,6 @@ export function AssetsPage({ openVersions, currentWorkspace, data, deliverables,
   };
   const withThoughts = useMemo(() => withAssumptions(workspaceContexts, data.thoughts, { reviewed: true }), [workspaceContexts, data.thoughts]);
   const live = deliverables.filter((d) => d.workspaceId === currentWorkspace.id && !d.archivedAt);
-  // «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required gaps of the recipe it was made from (deterministic)
-  const reviews = useMemo(() => needsReview(workspaceContexts, data.relationships ?? [], data.changes ?? []), [workspaceContexts, data.relationships, data.changes]); // the one «قدیمی»
-  const missing = useMemo(() => {
-    const out = new Map<string, string[]>();
-    for (const sp of specs) {
-      const gaps = calculateReadinessAndGaps(sp, workspaceContexts, data.relationships ?? [], {}, Date.now(), reviews).gaps.filter((g) => g.importance === 'required' && g.status !== 'confirmed');
-      out.set(sp.id, gaps.map((g) => g.label));
-    }
-    return out;
-  }, [specs, workspaceContexts, data.relationships, reviews]);
   const request = (d?: GeneratedDeliverable) => (d ? rerequestOutput(d) : setAiRequest({ scopeNodeId: '' }));
   const exportJson = () => {
     // a Blob, not a data: address: a space with many long outputs is past what an address can carry (like «دانلود» of the document)
@@ -151,7 +139,6 @@ export function AssetsPage({ openVersions, currentWorkspace, data, deliverables,
         onVersions={(d) => openVersions('output', d.id)}
         onThinkAbout={(d, st) => { const seed = thoughtSeedFromOutput(d, workspaceContexts, (st?.reasons ?? []).map((r) => r.currentId ?? r.objectId)); setThoughtDialog({ nodeId: seed.nodeId, initialKind: 'question', initialAbout: seed.initialAbout, initialText: seed.initialText }); }}
         onToBasis={toBasis}
-        missingOf={(d) => missing.get(d.workstreamId) ?? []}
         emptyAction={requestButton}
         emptyDescription="یکی را انتخاب کن تا متنش برای هوش مصنوعی خودت آماده شود؛ از آن خواسته می‌شود هرچه کم است، اول از تو بپرسد."
         // Mabda's own rebuild runs in the (frozen) studio; it is only offered when MABDA_MANAGED_AI is on (ContextReplayCard)

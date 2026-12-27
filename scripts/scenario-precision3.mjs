@@ -73,10 +73,6 @@ try {
     assert.equal(kept.sourceState, 'line_deleted');
     assert.ok(r.thoughts.some((t) => t.text === 'کارگاه حضوری ماهانه' && t.id !== online.id), 'the sibling is its own thought');
 
-    // 3. a template's gaps are named
-    const put = await call('PUT', `/workspaces/${wid}`, { ...ws, enabledSpecIds: ['lib_trip_plan'] });
-    if (put?.error) missed.push(`[${suffix}] enable spec: ${JSON.stringify(put.error).slice(0, 120)}`);
-
     await page.reload({ waitUntil: 'networkidle' }); await page.getByText(/^خانه: /).waitFor();
     if (!(await page.getByText(`خانه: ${wsName}`).count())) { await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: wsName }).first().click(); await page.getByText(`خانه: ${wsName}`).waitFor(); }
 
@@ -112,14 +108,6 @@ try {
       if (await discard.count()) await discard.click().catch(() => {});
     });
 
-    await tryStep('template gaps', async () => {
-      await nav('خانه');
-      const sec = page.locator('#home-missing');
-      await sec.waitFor({ timeout: 6000 }); await sec.scrollIntoViewIfNeeded(); await shot('template-gaps');
-
-      const text = await page.locator('main').innerText();
-      assert.match(text, /بودجهٔ سفر: کل سفر/); assert.doesNotMatch(text, /(^|\n)بودجه:/);
-    });
     if (errors.length) missed.push(`[${suffix}] page errors: ${errors.join(' | ').slice(0, 300)}`);
     for (const c of children.splice(0)) { try { process.kill(-c.pid); } catch {} }
   }

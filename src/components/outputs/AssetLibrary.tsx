@@ -42,8 +42,6 @@ interface AssetLibraryProps {
   onEdit?: (d: GeneratedDeliverable) => void;
   /** the text an output had before, back on it */
   onVersions?: (d: GeneratedDeliverable) => void;
-  /** per output: the required truths its recipe still lacks («چه کم است») */
-  missingOf?: (del: GeneratedDeliverable) => string[];
   stale: StaleAsset[];
   /** the ones Home asks about (impactEngine.askedOutputs): the rest wait for the answer about a «قدیمی» item, and the count says so */
   asked?: StaleAsset[];
@@ -81,7 +79,6 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
   onToBasis,
   onEdit,
   onVersions,
-  missingOf,
   stale,
   asked = stale,
   changes,
@@ -150,7 +147,6 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
         onVersions={onVersions}
         open={isOpen(del.id)}
         onToggle={() => setOpened((o) => ({ ...o, [del.id]: !isOpen(del.id) }))}
-        missing={missingOf?.(del)}
         onArchive={onArchive}
         onDelete={onDelete}
         onLinkBasis={onLinkBasis}
