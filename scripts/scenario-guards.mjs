@@ -2059,7 +2059,7 @@ try {
         await page.getByText('مخاطب اصلی', { exact: true }).locator('visible=true').first().click(); const d = page.getByRole('dialog').first(); await d.waitFor();
         await d.getByRole('textbox', { name: 'متن', exact: true }).first().fill('دانشجوها و استادها');
         await d.getByText('همین حالا جایگزین شود').click(); await d.getByRole('button', { name: /ذخیره|جایگزینی/ }).last().click();
-        await page.locator('.mb-toast').getByText(/«کانال فروش» به این تکیه دارد و قدیمی است/).waitFor();
+        await page.locator('.mb-toast').getByText(/«کانال فروش» به این تکیه دارد و قدیمی شد/).waitFor();
       });
       await guard('with only an old item waiting there is no preview of confirming: it would say nothing (§۱۲۳)', async () => {
         await nav(page, 'خانه'); await page.locator('#waiting-body-review, [aria-controls^=waiting-body]').first().waitFor();

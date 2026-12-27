@@ -67,8 +67,11 @@ test('newlyStale counts only assets that became stale because of this change', (
   assert.deepEqual(newlyStale(before, after).map((s) => s.deliverableId).sort(), ['a1', 'a3']);
   assert.equal(impactMessage({ count: 2 }), '۲ خروجی به‌روز نیست.');
   assert.equal(impactMessage({ count: 0, items: [] }), '');
-  assert.equal(impactMessage({ count: 0, items: [{ title: 'کانال' }] }), '«کانال» به این تکیه دارد و قدیمی است.');
-  assert.equal(impactMessage({ count: 1, items: [{ title: 'کانال' }, { title: 'بودجه' }] }), '۲ مورد مبنا به این تکیه دارد و قدیمی است. ۱ خروجی هم به‌روز نیست.');
+  assert.equal(impactMessage({ count: 0, items: [{ title: 'کانال' }] }), '«کانال» به این تکیه دارد و قدیمی شد.');
+  assert.equal(impactMessage({ count: 1, items: [{ title: 'کانال' }, { title: 'بودجه' }] }), '۲ مورد مبنا به این تکیه دارد و قدیمی شد. ۱ خروجی هم به‌روز نیست.');
+  // however many there are and however long a name is, it stays one short line
+  assert.equal(impactMessage({ count: 0, items: Array.from({ length: 40 }, (_, i) => ({ title: `مورد ${i}` })) }), '۴۰ مورد مبنا به این تکیه دارد و قدیمی شد.');
+  assert.ok(impactMessage({ count: 9, items: [{ title: 'واژه '.repeat(60) }] }).length < 130);
 });
 
 test('dependency_changed: an asset made from a dependent goes stale when what it rests on changes; reviewing clears it', () => {

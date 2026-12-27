@@ -236,7 +236,13 @@ test('impact: a change says which items rest on it and need a look, the same one
   assert.deepEqual(repo.updateObject(s, other.id, { content: 'ب' }).impact.items, []);
   assert.deepEqual(repo.updateObject(s, aud.id, { content: 'ب' }).impact.items, [{ id: channel.id, title: 'کانال' }]);
   assert.deepEqual(repo.updateObject(s, aud.id, { nodeId: 'offer' }).impact.items, [], 'a move changes no text');
-  repo.acceptReview?.(s, channel.id);
+  const past = (at: string) => repo.db.prepare('UPDATE context_changes SET at = ? WHERE workspace_id = ? AND at > ?').run(at, s.workspaceId, at);
+  past('2026-01-02T00:00:00.000Z');
+  assert.deepEqual(ahead(aud.id), [], 'already «قدیمی»: a second change does not make it so');
+  assert.deepEqual(repo.updateObject(s, aud.id, { content: 'پ' }).impact.items, []);
+  past('2026-01-03T00:00:00.000Z');
+  repo.acceptReview(s, channel.id); past('2026-01-04T00:00:00.000Z');
+  assert.deepEqual(ahead(aud.id), [channel.id], 'answered: the next change is news again');
   const by = mk('مخاطب تازه', 'Proposed');
   assert.deepEqual(repo.supersedeBy(s, aud.id, by.id).impact.items.map((x) => x.title), ['کانال'], 'the same for a suggestion that takes its place');
 });

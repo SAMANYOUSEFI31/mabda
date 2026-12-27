@@ -8,6 +8,7 @@ import type { AnsweredChange, ContextChange, ContextObject, ContextRelationship,
 import { placeOf } from './nodeTree';
 import { latestOf } from './metrics';
 import { formatNumber } from '../ui/format';
+import { clipWords } from './said';
 import { needsReview } from './decisionGraph';
 import type { ReviewNeed } from './decisionGraph';
 import { isExpired } from './validity';
@@ -265,14 +266,14 @@ export function newlyStale(before: StaleAsset[], after: StaleAsset[]): StaleAsse
 /** Sentence for the toast after a change. Empty when nothing is affected. */
 export function impactMessage(impact: { count: number; items?: Array<{ title: string }> }): string {
   const items = impact.items ?? [];
-  const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${items[0].title}»` : `${fa(items.length)} مورد مبنا`} به این تکیه دارد و قدیمی است.`;
+  const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${clipWords(items[0].title, 60)}»` : `${fa(items.length)} مورد مبنا`} به این تکیه دارد و قدیمی شد.`;
   const outputs = impact.count > 0 ? `${fa(impact.count)} خروجی ${rest ? 'هم ' : ''}به‌روز نیست.` : '';
   return [rest, outputs].filter(Boolean).join(' ');
 }
 
 /** the same, said BEFORE a text gives way to another: what will need a look once it does */
 export function impactAhead(items: string[], outputs: number): string {
-  const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${items[0]}»` : `${fa(items.length)} مورد مبنا`} به آن تکیه دارد و قدیمی می‌شود.`;
+  const rest = items.length === 0 ? '' : `${items.length === 1 ? `«${clipWords(items[0], 60)}»` : `${fa(items.length)} مورد مبنا`} به آن تکیه دارد و قدیمی می‌شود.`;
   const made = outputs > 0 ? `${fa(outputs)} خروجی از آن ساخته شده و دیگر به‌روز نخواهد بود.` : '';
   return [rest, made].filter(Boolean).join(' ');
 }
