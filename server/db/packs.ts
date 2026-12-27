@@ -16,7 +16,7 @@ export function renderSavedPack(repo: Repo, s: Scope, pack: SavedPack, now: Date
   if (pack.kind) {
     // EVERY picked section is read (a saved request is the same selection as a pack), with or without its sub-sections
     const r = renderAiRequest(repo, s, { kind: pack.kind, request: pack.template ?? '', scopeNodeIds: pack.selection.nodeIds, withChildren: pack.selection.withChildren === true, facets: pack.selection.facets, assumptionsByLabel: pack.selection.assumptionsByLabel === true, packId: pack.id }, now);
-    return { explain: explainOfRequest(r), markdown: r.markdown, tokens: r.tokens, chars: r.chars, refs: r.refs, counts: { confirmed: r.counts.facts + r.counts.constraints + r.counts.decisions, proposed: 0, assumptions: r.counts.assumptions, rejected: r.counts.rejected, gaps: r.counts.gaps, guardrails: r.counts.constraints, metrics: r.counts.metrics } };
+    return { explain: explainOfRequest(r), markdown: r.markdown, tokens: r.tokens, chars: r.chars, refs: r.refs, counts: { confirmed: r.counts.facts + r.counts.constraints + r.counts.decisions, proposed: 0, assumptions: r.counts.assumptions, rejected: r.counts.rejected, gaps: 0, guardrails: r.counts.constraints, metrics: r.counts.metrics } };
   }
   const ws = repo.getWorkspace(s.userId, s.workspaceId);
   const objects = repo.engineObjects(s), relationships = repo.listRelationships(s), changes = repo.listChanges(s);

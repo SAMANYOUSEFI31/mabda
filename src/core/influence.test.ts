@@ -68,7 +68,7 @@ test('influenceSummary: «N چیز روی این اثر دارد و M چیز ا�
 
 test('aboutSentence: one plain sentence — kind, place, reach, and only when it matters that it is not final', () => {
   assert.equal(aboutSentence({ type: 'Constraint', status: 'Confirmed' }, 'آفر'), 'خط قرمزی در «آفر»؛ همه‌جا به کار می‌رود.');
-  assert.equal(aboutSentence({ type: 'Constraint', status: 'Confirmed', reach: 'position' }, 'آفر'), 'خط قرمزی در «آفر»؛ فقط در همین بخش به کار می‌رود.');
+  assert.equal(aboutSentence({ type: 'Constraint', status: 'Confirmed', reach: 'position' }, 'آفر'), 'خط قرمزی در «آفر»؛ در همین بخش و زیربخش‌هایش به کار می‌رود.');
   assert.equal(aboutSentence({ type: 'Fact', status: 'Confirmed' }, 'مخاطب'), 'واقعیتی در «مخاطب».');
   assert.equal(aboutSentence({ type: 'Decision', status: 'Confirmed' }, 'قیمت'), 'تصمیمی در «قیمت».');
   assert.equal(aboutSentence({ type: 'Decision', status: 'Confirmed', reach: 'global' }, 'قیمت'), 'تصمیمی در «قیمت»؛ همه‌جا به کار می‌رود.');

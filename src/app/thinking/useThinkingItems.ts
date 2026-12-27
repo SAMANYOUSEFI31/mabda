@@ -7,7 +7,7 @@ import { upkeepOf } from '../../core/upkeep';
 import type { AboutTarget } from '../../core/thoughtAbout';
 import type { NoteThinkingItem } from '../../core/thinkingMarkers';
 import type { ContextObject, Note, Thought, ThoughtKind } from '../../types';
-import { assumptionsDue, decisionsDue } from '../../core/assumptions';
+import { thoughtsDue, decisionsDue } from '../../core/assumptions';
 import { dataApi } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { labelOf } from '../../core/nodeTree';
@@ -37,7 +37,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
   };
   /** a changed thought, with the row it is kept in: its section follows the thought (§۱۰۶) */
   const taken = (r: { thought: Thought; note?: Note }) => <D extends { thoughts: Thought[]; notes: Note[] }>(d: D): D => ({ ...d, thoughts: d.thoughts.map((t) => (t.id === r.thought.id ? r.thought : t)), ...(r.note ? { notes: d.notes.map((n) => (n.id === r.note!.id ? r.note! : n)) } : {}) });
-  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[]): Promise<boolean> => {
+  const handleReviseThought = async (item: NoteThinkingItem, text: string, kind: ThoughtKind | null, about?: AboutTarget[], nodeId?: string, facets?: string[], reviewBy?: string | null): Promise<boolean> => {
     if (!item.id) return false;
     // «دربارهٔ» after the fact (§۵۳ ۱۱): the durable link (thought_about), not the text, so the words she wrote stay hers
     let seen = (data?.thoughts ?? []).find((t) => t.id === item.id)?.updatedAt; // the thought as she saw it (409 if another tab changed it)
@@ -62,10 +62,15 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
       if (!r) return false;
       patch(taken(r));
     }
+    if (reviewBy !== undefined) {
+      const r = await attempt(() => dataApi.setAssumptionWork(wid, item.id!, { reviewBy }));
+      if (!r) return false;
+      patch((d) => ({ ...d, thoughts: r.thoughts, stale: r.stale }));
+    }
     if (nodeChanged && nodeId) {
       const id = item.id!;
       const dest = labelOf(nodes, nodeId, 'بخش دیگر');
-      const otherEdited = text !== item.text || kind !== item.kind || aboutEdited || !!facets;
+      const otherEdited = text !== item.text || kind !== item.kind || aboutEdited || !!facets || reviewBy !== undefined;
       toast.show({
         intent: 'success',
         message: otherEdited ? `فکر به‌روز شد و به «${dest}» رفت.` : `فکر به «${dest}» رفت.`,
@@ -162,7 +167,7 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     patch((d) => ({ ...d, thoughts: r.thoughts, stale: r.stale }));
     toast.show({ intent: 'success', message: input.working === true
       ? 'رویش کار می‌کنی؛ در «فکر» می‌ماند و در درخواست‌ها به‌عنوان فرض می‌رود.'
-      : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : 'تاریخ بازبینی ثبت شد.' });
+      : input.working === false ? 'دوباره یک فرض ساده است و در درخواست‌ها نمی‌رود.' : input.reviewBy ? 'تاریخ بازبینی ثبت شد.' : 'تاریخ بازبینی برداشته شد.' });
     return true;
   };
   const handleReviewAssumption = async (thoughtId: string, verdict: 'right' | 'wrong' | 'later', note?: string): Promise<boolean> => {
@@ -182,11 +187,10 @@ export function useThinkingItems(p: AppCoreScope & Pick<KnowledgeScope, 'sayWent
     }
     return true;
   };
-  // due: assumptions to look at again, decisions that ask «نتیجه چه شد؟»
-  // an assumption lives in «فکر»: the ones she works on whose date has come (core/assumptions.ts; decisions §۵۸)
-  const dueAssumptions = useMemo(() => assumptionsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
+  // due: thoughts whose day has come, of any kind (core/assumptions.ts; decisions §۱۲۴), and decisions that ask «نتیجه چه شد؟»
+  const dueThoughts = useMemo(() => thoughtsDue(data?.thoughts ?? [], new Date()), [data?.thoughts]);
   const dueDecisions = useMemo(() => decisionsDue(data?.objects ?? [], data?.changes ?? [], new Date()), [data?.objects, data?.changes]);
   /** what a date or a loose number asks: one list for Home and for every «منتظر تو (N)» (§۱۱۴) */
   const upkeep = useMemo(() => upkeepOf({ objects: workspaceContexts, dueDecisions, metrics: data?.metrics ?? [], measurements: data?.measurements ?? [], now: new Date() }), [workspaceContexts, dueDecisions, data?.metrics, data?.measurements]);
-  return { thinking, handleSetAsideThought, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueAssumptions, dueDecisions, upkeep };
+  return { thinking, handleSetAsideThought, handleKeepAsNote, handleReopenThought, handleAssumptionWork, handleReviewAssumption, handleConvertItem, handleSetThoughtRest, handleReviseThought, handleDeriveThought, handleSynthesizeThought, startThoughtAi, handleSplitNote, dueThoughts, dueDecisions, upkeep };
 }

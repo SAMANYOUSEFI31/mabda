@@ -4,6 +4,7 @@
  */
 
 import { StaleReasons } from './StaleReasons';
+import { StaleWords } from './StaleWords';
 import { Facts } from '../shared/Facts';
 import { Names } from '../shared/Names';
 import React, { useState } from 'react';
@@ -60,8 +61,6 @@ interface ContextReplayCardProps {
    *  With no `onToggle` (the frozen studio's own history) it is simply open */
   open?: boolean;
   onToggle?: () => void;
-  /** «این خروجی به چه حقیقت‌هایی نیاز دارد و کدام کم است»: the required truths its recipe still lacks (from the gap engine) */
-  missing?: string[];
 }
 
 export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
@@ -87,7 +86,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   reasonAbove = false,
   open: wantOpen = true,
   onToggle,
-  missing = [],
 }) => {
   const [showCritique, setShowCritique] = useState(false);
   const [showRawContext, setShowRawContext] = useState(false);
@@ -176,14 +174,15 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
             deliverable.editedAt && `ویرایش ${formatJalaliDate(deliverable.editedAt)}`,
             // who wrote it matters only where Mabda itself writes: with the managed AI off every text here is brought by her (§۱۰۷)
             ai.managedEnabled && (sample ? 'نمونهٔ دستی' : <ModeBadge value={deliverable.executionMode} />),
-            // closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است»)
+            // closed, the row still says when it will never be told «قدیمی» (gate 2: silence is not «به‌روز است»)
             !open && !hasChecks && usedObjects.length === 0 && 'به موردی وصل نیست',
             hasChecks && (passedAll ? `${formatNumber(deliverable.checks!.length)} معیار برقرار` : <Caution>{formatNumber(deliverable.checks!.filter((c) => c.passed).length)} از {formatNumber(deliverable.checks!.length)} معیار برقرار</Caution>),
           ]} />
         </div>
-        {/* «به‌روز نیست»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
+        {/* «قدیمی»: the reason, as a line of the row. A filled box outweighed the closed row it was about, once per row
             (decisions §۱۰۴). Said above by the list where several share it (staleTogether), so here only for a screen reader */}
         {stale && <div data-testid="output-stale" className={reasonAbove ? 'sr-only' : undefined}><StaleReasons reasons={stale.reasons} hidden={reasonAbove} /></div>}
+        {stale && <StaleWords output={deliverable} reasons={stale.reasons} objects={allContextObjects} changes={changes} />}
         {/* the text in the size and ink it has when it is open, so opening adds the rest of it and changes nothing else. The words
             «بقیهٔ متن» say there is more; the button is the name (one control), and its area covers them */}
         {excerpt && <div className="flex flex-col items-start gap-stack-xs">
@@ -213,7 +212,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
 
       {/* the trail (what it was built from) and the criteria: a closed section */}
       <div className="flex flex-col gap-stack-sm">
-        {/* §۷۶: an output on no truth is never told «به‌روز نیست», so it says so (silence is not «به‌روز است»; gate 2) and offers
+        {/* §۷۶: an output on no truth is never told «قدیمی», so it says so (silence is not «به‌روز است»; gate 2) and offers
             the one explicit way to fix it: she names its truths (OutputBasisDialog). «بر پایهٔ ۰ حقیقت» over an empty disclosure said nothing */}
         {usedObjects.length === 0 && !hasChecks ? (
           <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-unlinked">
@@ -227,12 +226,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           </Button>
           {usedObjects.length > 0 && <span className="body-sm text-text-subtle">{[sources.length ? builtFromSentence(sources) : '', taken ? `${formatNumber(taken)} مورد از همین متن به مبنا رفت.` : ''].filter(Boolean).join(' ')}{deliverable.removedSources ? ` ${formatNumber(deliverable.removedSources)} منبعش حذف‌شده است؛ متن خروجی همان مانده.` : ''}</span>}
         </div>
-        )}
-        {/* what a new request still lacks: said where the request is one tap away, not on every row */}
-        {missing.length > 0 && (
-          <p className="body-sm text-text-default" data-testid="output-missing">
-            برای درخواست دوبارهٔ این خروجی، {formatNumber(missing.length)} مورد لازم هنوز کم است: <Names names={missing} />.
-          </p>
         )}
         {traceOpen && (
           <div id={traceId} className="flex flex-col gap-stack-md rounded-control-sm border border-border-default bg-surface-sunken p-inset-lg">

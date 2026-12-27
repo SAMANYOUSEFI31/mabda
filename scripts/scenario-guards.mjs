@@ -59,6 +59,12 @@ const toStudio = async (page) => {
   }
   await settled(page);
 };
+/** a guard that makes a space of its own puts it away when done: a person has a cap of live spaces (LIMITS.workspaces), and all guards share one person */
+const putAway = (page, names) => page.evaluate(async (names) => {
+  const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+  const { workspaces } = await (await fetch('/api/workspaces', { headers })).json();
+  for (const w of workspaces.filter((x) => names.includes(x.name))) { const r = await fetch(`/api/workspaces/${w.id}/archive`, { method: 'POST', headers, body: '{}' }); if (!r.ok) throw new Error(`space not put away: ${r.status}`); }
+}, names);
 const nav = async (page, name) => {
   await page.evaluate((n) => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes(n)); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); }, name);
   await page.waitForFunction((n) => [...document.querySelectorAll('nav button[aria-current=page]')].some((b) => b.textContent.includes(n)), name);
@@ -126,7 +132,7 @@ try {
       await thought.click();
       await page.waitForFunction((w) => document.activeElement?.id?.startsWith('thought-') && document.activeElement.textContent.includes(w), words, { timeout: 4000 });
     });
-    await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی به‌روز نیست» keeps those, and the last answer gives the list back`, async () => {
+    await guard(`[${width}] §۱۰۹ «خروجی‌ها» is one list; «N خروجی قدیمی شده» keeps those, and the last answer gives the list back`, async () => {
       await nav(page, 'خروجی‌ها');
       const rows = page.locator('main article'); const all = await rows.count();
       const only = page.getByTestId('outputs-behind');
@@ -146,6 +152,59 @@ try {
       const dlg = page.getByRole('dialog'); await dlg.getByRole('button', { name: 'رد کردن' }).click();
       await dlg.waitFor({ state: 'detached' });
       await page.waitForFunction((n) => !document.querySelector('[data-testid=truth-look]')?.textContent.includes(n), before.toLocaleString('fa'));
+    });
+    await ctx.close();
+    await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
+  }
+
+  step('§۱۲۴ · what a concept can do follows from what it is: a day for any thought; an old output is judged beside what changed');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width);
+    await sample(page);
+    const num = (t) => Number((t.match(/[۰-۹]+/)?.[0] ?? '0').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+    const due = page.locator('button[aria-controls=waiting-body-due]');
+    await guard(`[${width}] §۱۲۴ a question given a day is asked about on Home when it comes; «هنوز زود است» moves it on, and can be undone`, async () => {
+      const before = await due.count() ? num(await due.innerText()) : 0;
+      await nav(page, 'فکر');
+      const row = page.locator('li[id^=thought-]', { hasText: 'سؤال' }).first();
+      const id = await row.getAttribute('id');
+      await row.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+      await page.getByRole('menuitem', { name: 'بازنگری' }).click();
+      const dlg = page.getByRole('dialog'); const day = dlg.getByLabel('تاریخ بازبینی (اختیاری)');
+      await day.fill('۱ آذر ۱۴۰۴'); await day.press('Tab');
+      await dlg.getByRole('button', { name: 'ذخیرهٔ بازنگری' }).click(); await dlg.waitFor({ state: 'detached' });
+      assert.match(await page.locator(`#${id}`).innerText(), /بازبینی ۱ آذر ۱۴۰۴/);
+      // the button above the list only takes rows away (§۱۲۵), and says how many it leaves; it speaks of the open thoughts alone
+      const ids = () => page.locator('main li[id^=thought-]').evaluateAll((els) => els.map((e) => e.id));
+      const all = new Set(await ids()); const only = page.getByTestId('thinking-due');
+      const said = num(await only.innerText()); await only.click(); await settled(page);
+      const left = await ids(); assert.ok(left.includes(id) && left.every((x) => all.has(x))); assert.equal(left.length, said);
+      await only.click(); await settled(page); assert.deepEqual(new Set(await ids()), all);
+      await nav(page, 'خانه');
+      assert.equal(num(await due.innerText()), before + 1);
+      await due.click();
+      const asked = page.locator(`#waiting-body-due #${id}`);
+      await asked.getByRole('button', { name: 'هنوز زود است' }).click();
+      await asked.waitFor({ state: 'detached' });
+      await page.getByRole('button', { name: 'واگرد' }).first().click();
+      await asked.waitFor();
+      await nav(page, 'فکر'); await only.waitFor();
+      const other = page.locator('main li[id^=thought-]').filter({ hasNotText: 'بازبینی' }).first(); const gone = page.locator(`#${await other.getAttribute('id')}`);
+      await gone.getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click(); await page.getByRole('menuitem', { name: 'کنار گذاشتن', exact: true }).click(); await gone.waitFor({ state: 'detached' });
+      await page.getByTestId('thinking-to-closed').first().click(); await page.getByTestId('thinking-to-open').waitFor(); assert.equal(await only.count(), 0, 'the button for open thoughts stands above the closed ones');
+    });
+    await guard(`[${width}] §۱۲۴ Home's old output shows what changed, and is corrected there in the dialog of «خروجی‌ها»`, async () => {
+      const outs = page.locator('button[aria-controls=waiting-body-outputs]');
+      if (await outs.count() === 0) { await nav(page, 'خروجی‌ها'); await page.getByTestId('outputs-behind').click(); } else await outs.click();
+      const words = page.getByTestId('stale-words').first();
+      await words.getByRole('button', { name: 'چه عوض شده؟' }).click();
+      assert.ok(await words.getByText('حالا', { exact: true }).count() > 0 || await words.getByTestId('diff-merged').count() > 0, 'the text of before and of today is not shown');
+      if (await outs.count() === 0) return;
+      await page.getByTestId('waiting-output').first().getByRole('button', { name: 'ویرایش' }).click();
+      const dlg = page.getByRole('dialog', { name: 'ویرایش خروجی' }); await dlg.waitFor();
+      assert.ok(await dlg.getByTestId('edit-matches').count() === 1);
+      await page.keyboard.press('Escape'); await dlg.waitFor({ state: 'detached' });
+      assert.match(await page.locator('main h1').innerText(), /خانه/, 'she is still on Home');
     });
     await ctx.close();
     await fetch(`${BASE}/api/demo/reset`, { method: 'POST' });
@@ -405,18 +464,18 @@ try {
     await ctx.close();
   }
 
-  step('Context Replay (the product\'s core loop) · an output whose truth changes says «به‌روز نیست»');
+  step('Context Replay (the product\'s core loop) · an output whose truth changes says «قدیمی»');
   {
     // the goal only: after a truth an output was built from changes, the outputs page counts that output as not up to date. How it
     // is shown (a tab, a badge) is free; which output and truth are picked comes from the data, not from fixed ids.
     const { ctx, page } = await open(1280); await sample(page);
     const staleCount = async () => {
       await nav(page, 'خروجی‌ها');
-      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی به‌روز نیست» (§۱۰۹)
+      const t = page.getByTestId('outputs-behind'); // the tab's own line, «N خروجی قدیمی شده» (§۱۰۹)
       if (!(await t.count())) return 0;
       return Number((await t.first().innerText()).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''));
     };
-    await guard('editing a truth an up-to-date output used makes one more output «به‌روز نیست»', async () => {
+    await guard('editing a truth an up-to-date output used makes one more output «قدیمی»', async () => {
       const before = await staleCount();
       const edited = await page.evaluate(async () => {
         const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
@@ -1127,18 +1186,48 @@ try {
     await page.getByRole('dialog').getByRole('button', { name: 'افزودن فکر' }).click();
     await page.locator('#home-first').waitFor();
   };
-  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, before any gap of the template', async () => {
+  await guard('§۹۸ a space made from «مبنا» opens its Home; the first thought leads Home, and no template question stands beside it', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
       try {
         await nav(page, 'مبنا');
         await freshSpace(page, `نگهبان ${width}`, 'اجارهٔ خانه این ماه ۱۸ میلیون است');
-        await page.locator('#home-missing').waitFor();
-        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y), missing: y(document.getElementById('home-missing')) }; });
+        const at = await page.evaluate(() => { const y = (e) => e.getBoundingClientRect().top; const own = [...document.querySelectorAll('main *')].filter((e) => !e.children.length && e.textContent.includes('اجارهٔ خانه')); return { first: y(document.getElementById('home-first')), own: own.map(y) }; });
         assert.equal(at.own.length, 1, 'her thought is on Home once, not again in the margin');
-        assert.ok(at.first < at.own[0] && at.own[0] < at.missing, `[${width}] ${JSON.stringify(at)}`);
+        assert.ok(at.first < at.own[0], `[${width}] ${JSON.stringify(at)}`);
         const main = await page.locator('main').innerText();
         assert.deepEqual([/۰ مورد/.test(main), main.match(/۱ فکر باز/g)?.length], [false, 1], `[${width}] a zero, or one count said twice`);
+      } finally { await ctx.close(); }
+    }
+  });
+  await guard('§۱۲۹ Home asks nothing of a template\'s own; a picked section that holds nothing is said in the request, in the window and in the text', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await freshSpace(page, `نگهبان خالی ${width}`, 'یک فکر');
+        const { bare, held } = await page.evaluate(async (name) => {
+          const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === name);
+          const { nodes } = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+          const [a, b] = nodes.filter((n) => !nodes.some((k) => k.parentId === n.id));
+          await fetch(`/api/workspaces/${w.id}/objects`, { method: 'POST', headers, body: JSON.stringify({ type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'یک واقعیت', content: 'متنی', nodeId: b.id }) });
+          return { bare: a.label, held: b.label };
+        }, `نگهبان خالی ${width}`);
+        await page.reload({ waitUntil: 'networkidle' }); await page.locator('main h1').first().waitFor();
+        await nav(page, 'خانه');
+        assert.doesNotMatch(await page.locator('main').innerText(), /کم است|؟/, `[${width}] Home asks for something she never set`);
+        await page.getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+        const d = page.getByRole('dialog');
+        await d.getByRole('button', { name: /^تغییر بخش/ }).click();
+        await d.getByRole('checkbox', { name: held, exact: true }).first().check({ force: true });
+        await d.getByRole('checkbox', { name: bare, exact: true }).first().check({ force: true });
+        const line = d.getByTestId('request-empty'); await line.waitFor();
+        const said = await line.innerText();
+        assert.ok(said.includes(`«${bare}»`) && !said.includes(`«${held}»`), `[${width}] ${said}`);
+        await d.getByRole('button', { name: /جزئیات$/ }).click(); await d.getByRole('button', { name: 'متن کامل' }).click();
+        const text = await d.locator('textarea[readonly]').inputValue();
+        assert.match(text.slice(text.indexOf('## بخش‌های خالی')), new RegExp(`- .*${bare}`), 'the text says the same');
+        await putAway(page, [`نگهبان خالی ${width}`]);
       } finally { await ctx.close(); }
     }
   });
@@ -1521,6 +1610,8 @@ try {
     const figure = page.locator('main .mb-figure');
     try {
       await make(`قالب ${width}`);
+      // a tree is drawn a few sections at a time: read the names once more than three are there
+      await page.locator('main h3[id^=node-]').nth(3).waitFor();
       const names = (await page.locator('main h3[id^=node-]').allInnerTexts()).map((s) => s.trim()); assert.ok(names.length > 3);
       await view('سند'); const doc = page.locator('#doc-body'); await doc.waitFor();
       for (const n of names) await doc.getByRole('heading', { name: n, exact: true }).waitFor();
@@ -1542,6 +1633,7 @@ try {
       await nav(page, 'خانه'); await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click(); await dialog.waitFor(); await dialog.locator('textarea').first().fill('شاید خانه را عوض کنیم');
       await dialog.getByRole('button', { name: 'افزودن فکر' }).click(); await dialog.waitFor({ state: 'detached' });
       await nav(page, 'مبنا'); await view('نمای کلی'); await page.locator('main .mb-figure[data-figure=basis]').waitFor();
+      await putAway(page, [`قالب ${width}`, `بی‌قالب ${width}`]);
     } finally { await ctx.close(); }
   });
 
@@ -2233,6 +2325,62 @@ try {
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }
+  }
+
+  step('§۱۲۸ · a red line set aside from its own form: it says its sub-sections, the way to an exception, and the exception by name');
+  // the guards above leave their spaces behind and the product holds 20 (src/core/limits.ts): the finished ones are archived, as it asks
+  for (const w of (await (await fetch(`${BASE}/api/workspaces`)).json()).workspaces) {
+    if (['قهوهٔ تخصصی آنلاین', 'استودیو استراتژی استایلوجیکس'].includes(w.name) || w.archivedAt) continue;
+    await fetch(`${BASE}/api/workspaces/${w.id}/archive`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ archive: true }) });
+  }
+  for (const width of [1280, 390]) {
+    const wid = `ws_reach_${width}`, NAME = `کافهٔ من ${width}`;
+    const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${wid}${path}`, { method, headers: { 'Content-Type': 'application/json' }, ...(body ? { body: JSON.stringify(body) } : {}) }); if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`); return r.json(); };
+    await guard(`at ${width}: a red line of «فروش» is set aside in «عمده», and every place says so`, async () => {
+      await api('PUT', '', { id: wid, name: NAME, slug: `reach${width}`, description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+      const add = async (label, parentId) => { const r = await api('POST', '/nodes', { label, ...(parentId ? { parentId } : {}) }); return (r.nodes ?? (await api('GET', '/state')).nodes).find((n) => n.label === label).id; };
+      const sales = await add('فروش'), bulk = await add('عمده', sales), shop = await add('مغازه', sales);
+      const put = async (o) => (await api('POST', '/objects', { status: 'Confirmed', provenance: 'User Input', ...o })).object;
+      await put({ type: 'Constraint', title: 'بدون تخفیف', content: 'تخفیف نمی‌دهیم.', nodeId: sales, reach: 'position' });
+      await put({ type: 'Decision', title: 'سفارش بالای صد عدد', content: 'سفارش بالای صد عدد ده درصد ارزان‌تر است.', nodeId: bulk });
+      const { ctx, page } = await open(width);
+      const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/reach-${width}-${n}.png` })) : null);
+      try {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await nav(page, 'مبنا'); await shot('1-page');
+        await page.getByText('بدون تخفیف', { exact: true }).locator('visible=true').first().click();
+        const form = page.locator('#context-detail-form'); await form.waitFor();
+        const said = form.getByTestId('reach-sentence');
+        assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود.'); await said.scrollIntoViewIfNeeded(); await shot('2-form');
+        const pick = async (label) => { await form.getByRole('button', { name: /به کار نرفتن در یک بخش/ }).click(); await page.getByRole('treeitem', { name: new RegExp(`^${label}`) }).or(page.getByRole('option', { name: new RegExp(`^${label}`) })).first().click(); };
+        // a section with nothing of its own: it says what is missing, and closing goes back to the red line
+        await pick('مغازه'); await page.getByTestId('aside-needs-item').waitFor(); await shot('3-empty');
+        await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click(); await form.waitFor();
+        await pick('عمده'); const ask = page.getByRole('group', { name: 'کنار گذاشتن برای این بخش' }); await ask.waitFor(); await shot('4-ask');
+        // it comes into sight by itself (the sheet is still rising when the question is first there)
+        const inSight = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; };
+        await page.waitForFunction(inSight, await ask.elementHandle(), { timeout: 5000 }).catch(() => assert.fail('the question is out of sight'));
+        await ask.getByLabel(/دلیل/).fill('عمده حاشیهٔ سود جدا دارد'); await ask.getByRole('button', { name: 'کنار گذاشتن', exact: true }).click();
+        await ask.waitFor({ state: 'detached' }); await page.getByRole('dialog').first().getByRole('button', { name: 'بستن', exact: true }).last().click();
+        await form.waitFor(); await said.getByText('جز در').waitFor(); assert.equal(await said.innerText(), 'در «فروش» و زیربخش‌هایش به کار می‌رود، جز در «عمده».'); await said.scrollIntoViewIfNeeded(); await shot('5-form-after');
+        assert.ok(shop);
+      } finally { await ctx.close(); }
+    });
+    await guard(`at ${width}: a proposal says what it will set aside, and its approval says it did`, async () => {
+      const st = await api('GET', '/state'), bulk = st.nodes.find((n) => n.label === 'عمده').id, line = st.objects.find((o) => o.title === 'بدون تخفیف'), by = st.objects.find((o) => o.title === 'سفارش بالای صد عدد');
+      await api('PATCH', `/objects/${by.id}`, { status: 'Proposed' });
+      const { ctx, page } = await open(width);
+      const shot = async (n) => (process.env.SHOTS ? (await page.waitForTimeout(500), page.screenshot({ path: `${process.env.SHOTS}/reach-${width}-${n}.png` })) : null);
+      try {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await page.locator('#waiting-row-proposals').click();
+        const card = page.locator('[data-knowledge=proposed]').filter({ hasText: 'سفارش بالای صد عدد' }).first();
+        await card.getByTestId('waiting-exception').getByText('بدون تخفیف').waitFor(); await card.scrollIntoViewIfNeeded(); await shot('6-proposal');
+        await card.getByRole('button', { name: /^تأیید/ }).first().click();
+        await page.locator('.mb-toast').getByText(/«بدون تخفیف» در «عمده» کنار رفت/).waitFor(); await shot('7-approved');
+        assert.ok(line && bulk);
+      } finally { await ctx.close(); }
+    });
   }
 
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');

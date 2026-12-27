@@ -8,7 +8,7 @@ import { PlacePicker } from '../shared/PlacePicker';
 import React, { useState } from 'react';
 import { GapItem, ReadinessResult, WorkstreamSpec } from '../../types';
 import type { ContextObject, TreeNode } from '../../types';
-import { GapHaveDialog } from '../home/GapHaveDialog';
+import { GapHaveDialog } from './GapHaveDialog';
 import { Badge, Button, Card, GapBadge, Icon, Progress, ReadinessBadge, TextField, formatNumber, Caution } from '../../ui';
 
 interface GapEnginePanelProps {

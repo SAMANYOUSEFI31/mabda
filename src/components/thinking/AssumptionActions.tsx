@@ -24,17 +24,17 @@ const COPY: Record<Mode, { title: string; description: string; field: string; ac
   work: {
     title: 'رویش کار می‌کنم',
     description: 'با آن جلو می‌روی، ولی به مبنا نمی‌رود و در «فکر» می‌ماند. در درخواست‌ها جدا و به‌عنوان فرض می‌آید.',
-    field: 'بازبینی تا (اختیاری)', action: 'رویش کار می‌کنم',
+    field: 'تاریخ بازبینی (اختیاری)', action: 'رویش کار می‌کنم',
   },
-  date: { title: 'تاریخ بازبینی', description: 'روزی که این فرض در «منتظر تو» می‌آید تا دوباره نگاهش کنی.', field: 'بازبینی تا', action: 'ثبت تاریخ' },
+  date: { title: 'تاریخ بازبینی', description: 'روزی که این فرض در «منتظر تو» می‌آید تا دوباره نگاهش کنی.', field: 'تاریخ بازبینی', action: 'ثبت تاریخ' },
   'right': {
     title: 'درست بود',
-    description: 'در همین بخش به مبنا می‌رود. خروجی‌هایی که روی این فرض ساخته شده‌اند «به‌روز نیست» می‌شوند.',
+    description: 'در همین بخش به مبنا می‌رود. خروجی‌هایی که روی این فرض ساخته شده‌اند قدیمی می‌شوند.',
     field: 'شاهد یا توضیح (اختیاری)', action: 'ثبت: درست بود',
   },
   wrong: {
     title: 'غلط بود',
-    description: 'فرض بسته می‌شود و فقط در تاریخچه می‌ماند. خروجی‌هایی که روی آن ساخته شده‌اند «به‌روز نیست» می‌شوند.',
+    description: 'فرض بسته می‌شود و فقط در تاریخچه می‌ماند. خروجی‌هایی که روی آن ساخته شده‌اند قدیمی می‌شوند.',
     field: 'چرا؟ (اختیاری)', action: 'ثبت: غلط بود',
   },
 };
@@ -42,7 +42,7 @@ const COPY: Record<Mode, { title: string; description: string; field: string; ac
 export const AssumptionActions: React.FC<{
   thought: { id?: string; text?: string; workingSince?: string; reviewBy?: string };
   handlers: AssumptionHandlers;
-  /** «منتظر تو» / Home: the three ways as buttons, not under «بازبینی» */
+  /** its day has come (Home): the three ways as buttons, not under «بازبینی», whether she worked on it or only dated it */
   inline?: boolean;
 }> = ({ thought, handlers, inline }) => {
   const [mode, setMode] = useState<Mode | null>(null);
@@ -51,11 +51,11 @@ export const AssumptionActions: React.FC<{
   const [busy, setBusy] = useState<string | null>(null);
   const id = thought.id;
   if (!id) return null;
-  const open = (m: Mode) => { setNote(''); setDate(m === 'date' ? thought.reviewBy ?? '' : ''); setMode(m); };
+  const open = (m: Mode) => { setNote(''); setDate(m === 'work' || m === 'date' ? thought.reviewBy ?? '' : ''); setMode(m); };
   const run = async (key: string, fn: () => Promise<boolean>) => { setBusy(key); try { if (await fn()) setMode(null); } finally { setBusy(null); } };
   const submit = () => {
     if (!mode) return;
-    if (mode === 'work') return void run('work', () => handlers.onWork(id, { working: true, ...(date ? { reviewBy: date } : {}) }));
+    if (mode === 'work') return void run('work', () => handlers.onWork(id, { working: true, reviewBy: date || null }));
     if (mode === 'date') return void run('date', () => handlers.onWork(id, { reviewBy: date || null }));
     return void run(mode, () => handlers.onReview(id, mode, note));
   };
@@ -63,7 +63,7 @@ export const AssumptionActions: React.FC<{
   const copy = mode ? COPY[mode] : null;
   return (
     <>
-      {!thought.workingSince
+      {!thought.workingSince && !inline
         // a raw assumption: work on it, or (already known) say it was right; «درست بود» is its one way to «حقیقت» (§۵۸)
         ? (
           <span className="flex flex-wrap gap-inline-xs">

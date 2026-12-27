@@ -403,7 +403,7 @@ for (const scheme of SCHEMES) for (const baseSize of SIZES) {
   await goTab(TABS[1]);
   await page.getByTestId('canvas-stage').focus(); await page.keyboard.press('KeyF'); await page.waitForTimeout(400); await shoot('canvas-fullscreen');
   await page.keyboard.press('Escape'); await page.waitForTimeout(200);
-  // the showcase's outputs (two are «به‌روز نیست») and a monitored truth (its number, chart and the field for the next one)
+  // the showcase's outputs (two are «قدیمی») and a monitored truth (its number, chart and the field for the next one)
   await goTab(TABS[2]); await shoot('assets-demo');
   await page.keyboard.press('Control+k'); await page.keyboard.type('سفارش هفتگی'); await page.waitForTimeout(600); await page.keyboard.press('Enter');
   await page.getByTestId('monitor-panel').waitFor(); await shoot('truth-monitor');

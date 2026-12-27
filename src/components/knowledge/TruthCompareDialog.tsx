@@ -160,7 +160,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                 </div>
                 {outputs.length > 0 && (
                   <section className="flex flex-col gap-stack-xs rounded-control border border-border-warning-subtle bg-bg-warning-subtle p-inset-md" aria-label="خروجی‌های اثرپذیر" data-testid="compare-outputs">
-                    <h3 className="label text-text-default">{formatNumber(outputs.length)} خروجی با این تغییرها دیگر به‌روز نیست</h3>
+                    <h3 className="label text-text-default">{formatNumber(outputs.length)} خروجی با این تغییرها قدیمی می‌شود</h3>
                     <ul className="flex flex-col gap-stack-xs">{outputs.map((o) => <li key={o.id} className="body-sm text-text-default">{o.title} <span className="text-text-subtle">— از روی <Names names={o.because} first={2} /></span></li>)}</ul>
                     {p.onOpenAssets && <div><Button size="sm" variant="ghost" iconStart="Package" onClick={() => { p.onClose(); p.onOpenAssets?.(); }}>باز کردن خروجی‌ها</Button></div>}
                   </section>
@@ -190,7 +190,7 @@ export const TruthCompareDialog: React.FC<Props> = (p) => {
                                     {mode === 'pending' && <Checkbox label="در این پیش‌نمایش بیاید" checked={!skip.has(d.id)} onChange={(e) => setSkip((s) => { const n = new Set(s); if (e.target.checked) n.delete(d.id); else n.add(d.id); return n; })} />}
                                     {range && (() => { const why = reasonFor([d.id, d.before?.id ?? d.id, d.after?.id ?? d.id], p.changes, range.a, range.b); return why ? <p className="body-sm text-text-subtle" data-testid="change-reason">دلیل: {why}</p> : null; })()}
                                     {d.kinds.includes('moved') && d.before && d.after && <p className="body-sm text-text-subtle">از «{labelOf(p.nodes, d.before!.nodeId, '؟')}» به «{labelOf(p.nodes, d.after!.nodeId, '؟')}»</p>}
-                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در همین بخش به کار می‌رود.'}</p>}
+                                    {d.kinds.includes('reach') && d.before && d.after && <p className="body-sm text-text-subtle">{d.after.reach === 'global' ? 'حالا همه‌جا به کار می‌رود.' : 'حالا فقط در بخش خودش و زیربخش‌هایش به کار می‌رود.'}</p>}
                                     {d.diff && d.before && d.after && <BeforeAfter before={d.before.title === d.after.title ? d.before.content : `${d.before.title}\n${d.before.content}`} after={d.before.title === d.after.title ? d.after.content : `${d.after.title}\n${d.after.content}`} />}
                                     {d.kinds.includes('added') && d.after && <p className="body-sm line-clamp-3 text-text-default">{d.after.content}</p>}
                                     {d.kinds.some((k) => OUT_KINDS.includes(k)) && d.before && <p className="body-sm line-clamp-3 text-text-subtle line-through">{d.before.content}</p>}
