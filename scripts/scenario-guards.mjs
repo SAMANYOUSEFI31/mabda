@@ -1203,6 +1203,53 @@ try {
       assert.deepEqual(await now(), [text, []], 'taken back');
     } finally { await ctx.close(); }
   });
+  await guard('§۱۲۲ «متناسب‌سازی» keeps the cards\' names, every «بزرگ‌نمایی» after it keeps a whole card on the stage, and bare board offers the way back', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      let wid;
+      page.on('request', (r) => { wid = r.url().match(/workspaces\/([^/]+)\/state/)?.[1] ?? wid; });
+      await freshSpace(page, 'نگهبان زوم بوم', 'یک فکر');
+      const api = (method, path, data) => page.evaluate(async ([m, u, b]) => (await fetch(`/api/workspaces/${u}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: JSON.stringify(b) })).json(), [method, `${wid}/${path}`, data]);
+      // an L: a column at the start edge and a row beside its top; the middle of the whole is bare board
+      const spots = [...Array.from({ length: 17 }, (_, i) => [1200, 60 + i * 150]), [60, 60], [440, 60], [820, 60]];
+      for (const [n, [x, y]] of spots.entries()) { const { note } = await api('POST', 'canvas/free/notes', { content: `یادداشت شمارهٔ ${n + 1} روی بوم` }); await api('PUT', `canvas/free/items/${note.id}`, { x, y }); }
+      await page.reload({ waitUntil: 'networkidle' });
+      await nav(page, 'فکر'); await radio(page, 'بوم');
+      const stage = page.getByTestId('canvas-stage');
+      const cards = () => stage.evaluate((s) => { const b = s.getBoundingClientRect(); const r = [...s.querySelectorAll('[data-item-id]')].map((e) => e.getBoundingClientRect()); return { seen: r.filter((c) => c.right > b.left && c.left < b.right && c.bottom > b.top && c.top < b.bottom).length, whole: r.filter((c) => c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1).length }; });
+      await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+      assert.ok(await stage.locator('[data-card-title]').count() > 0, 'the whole shows shapes without a name');
+      const more = page.getByRole('button', { name: 'بزرگ‌نمایی', exact: true });
+      for (let i = 0; i < 10 && await more.isEnabled(); i++) { await more.click(); await settled(page); assert.ok((await cards()).whole > 0, `zoom step ${i + 1}: no whole card on the stage`); }
+      const b = await stage.boundingBox();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.wheel(-6000, 0); await page.mouse.wheel(0, 6000);
+      const back = page.getByTestId('canvas-nearest');
+      await back.waitFor(); assert.equal((await cards()).seen, 0);
+      await back.click(); await back.waitFor({ state: 'detached' });
+      assert.ok((await cards()).whole > 0, 'back on a card');
+    } finally { await ctx.close(); }
+  });
+  await guard('§۱۲۲ «نمای کلی» on a phone: from the whole, every «بزرگ‌نمایی» leaves a whole card beside the section names, none of them under a name', async () => {
+    const { ctx, page } = await open(390);
+    try {
+      await sample(page);
+      await nav(page, 'مبنا'); await radio(page, 'نمای کلی');
+      await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page);
+      for (let i = 0; i < 6; i++) {
+        await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر' }).click();
+        const more = page.getByRole('menuitem', { name: 'بزرگ‌نمایی' });
+        if (!await more.isEnabled()) { await page.keyboard.press('Escape'); break; }
+        await more.click(); await settled(page);
+        const seen = await page.getByTestId('canvas-stage').evaluate((s) => {
+          const b = s.getBoundingClientRect(), of = (q) => [...s.querySelectorAll(q)].map((e) => e.getBoundingClientRect());
+          const cards = of('[data-item-id]').filter((c) => c.right > b.left && c.left < b.right && c.bottom > b.top && c.top < b.bottom), names = of('[data-testid="row-rail"]');
+          return { whole: cards.filter((c) => c.left >= b.left - 1 && c.right <= b.right + 1 && c.top >= b.top - 1 && c.bottom <= b.bottom + 1).length, under: cards.filter((c) => names.some((n) => c.right > n.left + 1 && c.left < n.right - 1 && c.bottom > n.top + 1 && c.top < n.bottom - 1)).length };
+        });
+        assert.ok(seen.whole > 0 && seen.under === 0, `step ${i + 1}: ${JSON.stringify(seen)}`);
+      }
+    } finally { await ctx.close(); }
+  });
   await guard('§۹۸ Home opened on one section\'s waiting items is the whole space again after she leaves it', async () => {
     const { ctx, page } = await open(1280);
     try {

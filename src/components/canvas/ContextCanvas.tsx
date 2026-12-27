@@ -19,7 +19,7 @@ import { buildScene, cardEditText, HEAD, LAYOUT_ABOUT, LAYOUT_FA, neighbourInDir
 import type { CanvasLayout, Scene, SceneItem } from '../../core/canvasScene';
 import { canRedo, canUndo, createHistory, record, redo, undo } from '../../core/canvasHistory';
 import type { CanvasAction, HistoryEntry } from '../../core/canvasHistory';
-import { clusterItems, edgeBudget, firstX, FIRST_VIEW_K, LOD_FAR_BELOW, lodOf, MIN_SCREEN_TEXT, readablePx } from '../../core/canvasLod';
+import { clusterItems, edgeBudget, firstX, isOnStage, lodOf, MID_MARKS_FROM, MIN_SCREEN_TEXT, nearestCard, OVERVIEW_FLOOR, readablePx } from '../../core/canvasLod';
 import { fromJsonCanvas, toJsonCanvas } from '../../core/jsonCanvas';
 import type { AnchorBox, MenuItem } from '../../ui';
 import { NodePickerField } from '../structure/NodePicker';
@@ -214,11 +214,18 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // begins, and one more step out (or «متناسب‌سازی» when the whole does not fit there) shows the list; a step in on a row opens it
   const [farList, setFarList] = useState(false);
   const stepIntent = useRef<ZoomSteps['intent']>(() => false);
-  const steps = useMemo<ZoomSteps | undefined>(() => (layoutEff === 'overview' ? { floor: LOD_FAR_BELOW, intent: (f, x, y, atFloor) => stepIntent.current(f, x, y, atFloor) } : undefined), [layoutEff]);
+  const steps = useMemo<ZoomSteps | undefined>(() => (layoutEff === 'overview' ? { floor: OVERVIEW_FLOOR, intent: (f, x, y, atFloor) => stepIntent.current(f, x, y, atFloor) } : undefined), [layoutEff]);
   // the board reaches to the bottom of the window (see the layout effect below); then nothing around it scrolls and a wheel pans it
   const [fitH, setFitH] = useState<number | null>(null);
   const wheelPans = fullscreen || fitH !== null;
-  const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, holdPointer, bottomRoom, handlers } = usePanZoom({ width: scene.width, height: scene.height }, shapeKey, layoutEff === 'free' ? (isMobile ? 0.68 : 0.85) : FIRST_VIEW_K, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
+  const zoomCards = (w: number) => ({ all: scene.items, selected: scene.items.filter((i) => selection.includes(i.id)), covered: layoutEff === 'overview' ? railInset(w) : 0 });
+  const { box, view, moving, setView, size, range, fit, zoomAt, reveal, toStage, panned, holdPointer, bottomRoom, handlers } = usePanZoom({ width: scene.width, height: scene.height, arranged: scene.arrangedHeight }, shapeKey, zoomCards, fullscreen, overviewInset, layoutEff === 'free', steps, wheelPans);
+  /** the free canvas has room around its cards, so a drag or a pinch can end on bare board: then the way back is offered there */
+  const lost = layoutEff === 'free' && !moving && scene.items.length > 0 && !scene.items.some((i) => isOnStage(i, view, size.w, size.h));
+  const toNearest = () => setView((v) => {
+    const c = nearestCard(scene.items, v, size.w / 2, size.h / 2);
+    return c ? { ...v, x: size.w / 2 - (c.x + c.w / 2) * v.k, y: size.h / 2 - (c.y + c.h / 2) * v.k } : v;
+  });
   /** a card's menu (overlays.md «منوی زمینه»): with a mouse it opens at the pointer; held by a finger or opened from the keyboard
    *  it stands against the card's visible part (below it, or above when there is no room), so the finger never covers it */
   // the last menu's rows stay while it fades out
@@ -1173,7 +1180,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               {shownBoxes.filter((b) => !(b.kind === 'column' && (overviewFar || b.h * 0.6 * view.k < MIN_SCREEN_TEXT))).map((b) => (
                 <div key={b.id} title={b.hint} className={`absolute top-space-0 start-space-0 rounded-control-sm border ${b.kind === 'group' ? `${b.depth === 0 ? 'border-border-bold' : 'border-border-default'}` : b.kind === 'column' ? 'border-border-default bg-surface-raised' : 'border-border-subtle bg-surface-raised/40'} ${selection.length && b.kind === 'group' ? 'opacity-70' : ''}`} style={{ transform: `translate(${b.x}px, ${b.y}px)`, inlineSize: b.w, blockSize: b.h, pointerEvents: b.kind === 'group' ? 'none' : undefined }}>
                   <div dir="rtl" className={`flex items-center justify-between gap-inline-sm px-inset-sm ${b.kind === 'column' ? 'h-full justify-center' : ''}`} style={b.kind === 'group' ? { blockSize: Math.max(56, 40 * headScale), pointerEvents: 'auto', fontSize: headPx } : undefined}>
-                    <span className="flex min-w-space-0 items-center gap-inline-xs"><span className={`${b.kind === 'column' ? 'label text-text-default' : 'label truncate text-text-subtle'}`} style={b.kind === 'row' ? { paddingInlineEnd: b.depth * 12 } : b.kind === 'column' ? { fontSize: Math.min(headPx, b.h * 0.6) } : b.kind === 'group' || b.kind === 'zone' ? { fontSize: headPx } : undefined}>{layoutEff === 'overview' && b.kind === 'row' ? '' : b.label}</span>{b.kind === 'group' && (b.count ?? 0) > 0 && <Badge intent="neutral" icon={false}>{formatNumber(b.count!)} مورد</Badge>}</span>
+                    <span className="flex min-w-space-0 items-center gap-inline-xs"><span className={`${b.kind === 'column' ? 'label text-text-default' : 'label truncate text-text-subtle'}`} style={b.kind === 'row' ? { paddingInlineEnd: b.depth * 12 } : b.kind === 'column' ? { fontSize: Math.min(headPx, b.h * 0.6) } : b.kind === 'group' || b.kind === 'zone' ? { fontSize: headPx } : undefined}>{layoutEff === 'overview' && b.kind === 'row' ? '' : b.label}</span>{b.kind === 'zone' && b.count ? <span className="label shrink-0 text-text-subtle" style={{ fontSize: headPx }}>({formatNumber(b.count)})</span> : null}{b.kind === 'group' && (b.count ?? 0) > 0 && <Badge intent="neutral" icon={false}>{formatNumber(b.count!)} مورد</Badge>}</span>
                   </div>
                 </div>
               ))}
@@ -1191,15 +1198,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
               {frames.map((f) => {
                 const live = groupDrag?.key === f.key ? { dx: groupDrag.dx, dy: groupDrag.dy } : { dx: 0, dy: 0 };
                 return (
-                  /* far: the cards are shapes and the frame's NAME is what is read, so the head sits above them on the board's own
-                     colour, and a name too long wraps to a second line instead of «مالی ش…» (Miro and FigJam keep frame titles readable
-                     at every zoom; Obsidian's users complain when they vanish). Its «⋯» waits for a nearer view (a 10px target there) */
+                  /* the name keeps to the one line above its cards at every zoom, and its count is never cut (Miro and FigJam keep frame
+                     titles readable at every zoom). Its «⋯» waits until it is a target one can hit */
                   /* positioned in the stage's own (LTR) coordinates; dir="rtl" sits on the inner row, or `start` would resolve to the stage's right edge */
                   <div key={`head-${f.key}`} data-testid="section-frame-head" data-frame={f.nodeId} data-no-pan="" className="absolute top-space-0 start-space-0 cursor-grab"
-                    style={{ transform: `translate(${f.head.x + live.dx}px, ${f.head.y + live.dy}px)`, inlineSize: f.head.w, minBlockSize: Math.max(f.head.h, 32 * headScale), zIndex: lod === 'far' ? 'var(--layer-raised)' : undefined }} onPointerDown={(e) => startFrameDrag(e, f)}>
-                   <div dir="rtl" className={`flex justify-between gap-inline-sm px-inset-sm ${lod === 'far' ? 'items-start' : 'items-center'}`} style={{ minBlockSize: Math.max(f.head.h, 32 * headScale) }}>
-                    <span className={`label text-text-subtle ${lod === 'far' ? 'rounded-control-sm bg-surface-sunken' : 'truncate'}`} style={{ fontSize: headPx, ...(lod === 'far' ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden', lineHeight: 1.4 } : {}) }}>{f.label} ({formatNumber(f.ids.length)})</span>
-                    {lod !== 'far' && <IconButton icon="Ellipsis" label={`جابه‌جایی: ${f.label}`} aria-haspopup="menu" aria-expanded={frameMenuAt?.key === f.key} onClick={(e) => { const b = e.currentTarget as HTMLElement; setFrameMenuAt(frameMenuAt?.key === f.key ? null : { key: f.key, anchor: b, at: b.getBoundingClientRect() }); }} />}
+                    style={{ transform: `translate(${f.head.x + live.dx}px, ${f.head.y + live.dy}px)`, inlineSize: f.head.w, minBlockSize: f.head.h }} onPointerDown={(e) => startFrameDrag(e, f)}>
+                   <div dir="rtl" className="flex items-center justify-between gap-inline-sm px-inset-sm" style={{ minBlockSize: f.head.h }}>
+                    <span className="flex min-w-space-0 items-center gap-inline-xs"><span className="label truncate text-text-subtle" style={{ fontSize: headPx }}>{f.label}</span><span className="label shrink-0 text-text-subtle" style={{ fontSize: headPx }}>({formatNumber(f.ids.length)})</span></span>
+                    {view.k >= MID_MARKS_FROM && <IconButton icon="Ellipsis" label={`جابه‌جایی: ${f.label}`} aria-haspopup="menu" aria-expanded={frameMenuAt?.key === f.key} onClick={(e) => { const b = e.currentTarget as HTMLElement; setFrameMenuAt(frameMenuAt?.key === f.key ? null : { key: f.key, anchor: b, at: b.getBoundingClientRect() }); }} />}
                    </div>
                   </div>
                 );
@@ -1235,6 +1241,11 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
                   <p className="body text-text-default">{layout === 'free' ? 'بوم فکر خالی است. فکرها و یادداشت‌هایت را این‌جا بچین.' : p.filter ? 'با این فیلترها چیزی در نما نیست.' : onlyReview ? 'چیز قدیمی‌ای نیست.' : 'چیزی برای نمایش در این چیدمان نیست.'}</p>
                   <Button size="sm" variant="secondary" iconStart={p.filter ? undefined : 'Plus'} onClick={layout === 'free' ? () => setNewNote({ content: '', nodeId: '', ...freeNoteSpot() }) : p.filter ? p.filter.onClear : onlyReview ? () => setOnlyReview(false) : p.onAddKnowledge}>{layout === 'free' ? 'یادداشت آزاد تازه' : p.filter ? 'پاک کردن فیلترها' : onlyReview ? 'نمایش همه' : 'افزودن'}</Button>
                 </div>
+              </div>
+            )}
+            {lost && (
+              <div className="pointer-events-none absolute top-space-0 bottom-space-0 start-space-0 end-space-0 flex items-center justify-center">
+                <span className="pointer-events-auto" data-no-pan=""><Button size="sm" variant="secondary" data-testid="canvas-nearest" onClick={toNearest}>نزدیک‌ترین کارت</Button></span>
               </div>
             )}
             {/* the minimap: whenever the canvas is larger than the window (and the window is wide enough not to hide cards), at the START-bottom corner where nothing else lives */}

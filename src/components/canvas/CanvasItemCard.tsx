@@ -7,7 +7,7 @@ import React from 'react';
 import type { SceneItem } from '../../core/canvasScene';
 import { promotionTypesForThought } from '../../core/thoughts';
 import type { Lod } from '../../core/canvasLod';
-import { midLayout, MID_MARKS_FROM } from '../../core/canvasLod';
+import { midLayout, MID_MARKS_FROM, readableScale, TITLE_LEADING } from '../../core/canvasLod';
 import { Badge, Button, Icon, IconButton, StatusBadge, TypeBadge, formatNumber, Caution, thinkingIcon, thinkingLabel } from '../../ui';
 
 /** «رنگ بر اساس برچسب»: a group is told by a quiet wash from the six space colours (color.md «رنگ فضا»), never by a status colour
@@ -71,9 +71,14 @@ interface CardProps {
 
 /**
  * ONE card anatomy for every layout: type icon · status chip · small marks on the first row, the title (two lines) under it,
- * and — close up — a short summary. Far away it is only a shape (no text), so thousands stay readable and cheap.
+ * and — close up — a short summary. Far away it keeps one line of its title; hundreds in view become counted clusters, so thousands stay readable and cheap.
  */
-const clampLines = (lines: number): React.CSSProperties => ({ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
+const clampLines = (lines: number): React.CSSProperties => ({ lineHeight: TITLE_LEADING, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' });
+
+/** far: one line of the title, the most a card still holds; two words of a name tell more than a blank shape (§۱۲۲) */
+const FarTitle: React.FC<{ item: SceneItem; k: number; dimmed: boolean }> = ({ item, k, dimmed }) => (
+  <span dir="rtl" className="flex h-full items-center px-inset-xs" style={{ zoom: readableScale(k) }}><span data-card-title="" className={`body-sm truncate ${dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={{ lineHeight: TITLE_LEADING }}>{item.label}</span></span>
+);
 
 export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
   const { item, lod } = p;
@@ -88,10 +93,10 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
   if (lod === 'far') {
     return (
       <div
-        data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-pending={item.pending || undefined} data-no-pan="" data-lod="far" role="button" tabIndex={0} aria-label={aria(item)} aria-pressed={p.selected}
+        data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-pending={item.pending || undefined} data-no-pan="" data-lod="far" role="button" tabIndex={0} title={item.label} aria-label={aria(item)} aria-pressed={p.selected}
         onClick={(e) => p.onSelect(item.id, e.shiftKey || e.metaKey || e.ctrlKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)}
         className={`${common} ${item.kind === 'note' ? 'bg-bg-warning-subtle' : ''}`} style={style}
-      />
+      ><FarTitle item={item} k={p.k ?? 1} dimmed={p.dimmed} /></div>
     );
   }
   const role = item.kind === 'object' ? 'group' : 'group';
@@ -109,7 +114,7 @@ export const CanvasItemCard = React.memo(function CanvasItemCard(p: CardProps) {
       className={`${common} p-inset-sm`}
       style={style}
     >
-      {item.kind === 'object' && p.onLink && <button type="button" aria-label={`وصل کردن: ${item.label}`} title="بکش روی کارت دیگر تا وصل شود" onPointerDown={(e) => p.onLink?.(e, item)} onClick={() => p.onActions?.(item)} className="absolute top-space-0 start-space-0 flex min-h-touch-comfortable min-w-touch-comfortable items-center justify-center rounded-control-sm text-icon-subtle"><Icon name="Link2" size="sm" /></button>}
+      {item.kind === 'object' && p.onLink && marks && <button type="button" aria-label={`وصل کردن: ${item.label}`} title="بکش روی کارت دیگر تا وصل شود" onPointerDown={(e) => p.onLink?.(e, item)} onClick={() => p.onActions?.(item)} className="absolute top-space-0 start-space-0 flex min-h-touch-comfortable min-w-touch-comfortable items-center justify-center rounded-control-sm text-icon-subtle"><Icon name="Link2" size="sm" /></button>}
       <div dir="rtl" className="flex h-full flex-col justify-start gap-stack-xs" style={m ? { zoom: m.s } : undefined}>
         {marks && item.kind === 'object' && (
           <span className="flex items-center justify-between gap-inline-xs">
@@ -151,7 +156,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
   const style = { transform: `translate(${item.x}px, ${item.y}px)`, inlineSize: item.w, blockSize: item.h };
   const base = `canvas-card canvas-glide absolute top-space-0 start-space-0 overflow-hidden rounded-control border ${p.dragging ? 'is-lifted is-note' : ''} ${p.dimmed ? 'border-border-subtle bg-surface-sunken' : `${p.selected ? 'border-border-selected' : 'border-border-default'} bg-bg-warning-subtle`}`;
   const nm = p.lod === 'mid' ? midLayout(p.k ?? 1, item.h, (p.k ?? 1) >= MID_MARKS_FROM || p.selected) : null;
-  if (p.lod === 'far') return <div data-item-id={item.id} data-no-pan="" data-lod="far" role="button" tabIndex={0} aria-label={`${noteTag(item)} روی بوم: ${item.label}`} onClick={(e) => p.onSelect(item.id, e.shiftKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={base} style={style} />;
+  if (p.lod === 'far') return <div data-item-id={item.id} data-no-pan="" data-lod="far" role="button" tabIndex={0} title={item.label} aria-label={`${noteTag(item)} روی بوم: ${item.label}`} onClick={(e) => p.onSelect(item.id, e.shiftKey)} onFocus={() => p.onFocus(item)} onKeyDown={(e) => p.onKey(e, item)} className={base} style={style}><FarTitle item={item} k={p.k ?? 1} dimmed={p.dimmed} /></div>;
   return (
     <div data-item-id={item.id} data-dimmed={p.dimmed || undefined} data-no-pan="" data-lod={p.lod} tabIndex={0} role="group" aria-label={`${noteTag(item)} روی بوم: ${item.label}. با کلیدهای جهت‌دار جابه‌جا می‌شود.`}
       onPointerDown={(e) => p.onPointerDown(e, item)} onClick={(e) => { if ((e.target as HTMLElement).closest('button, textarea')) return; p.onSelect(item.id, e.shiftKey); }}
@@ -177,7 +182,7 @@ export const CanvasNoteCard = React.memo(function CanvasNoteCard(p: NoteProps) {
                 </span>
               )}
             </span>}
-            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} flex-1 whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{p.lod === 'near' ? (item.summary ?? item.label) : item.label}</p>
+            <p data-card-title="" className={`body-sm ${p.lod === 'mid' ? '' : 'line-clamp-3'} whitespace-pre-wrap ${p.dimmed ? 'text-text-subtle' : 'text-text-default'}`} style={nm ? clampLines(nm.lines) : undefined}>{p.lod === 'near' ? (item.summary ?? item.label) : item.label}</p>
           </>
         )}
       </div>

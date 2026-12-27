@@ -59,7 +59,7 @@ test('mid: marks and title fit the 120px card; the first view keeps the marks an
     const m = midLayout(k, 120, k >= MID_MARKS_FROM);
     assert.ok(m.lines >= 1, `k=${k}`);
     // drawn height (marks + lines, in the card's own units) fits inside the card
-    assert.ok(((k >= MID_MARKS_FROM ? 30 : 0) + m.lines * 21) * m.s <= 120 - 16 + 1e-9, `k=${k}`);
+    assert.ok(((k >= MID_MARKS_FROM ? 30 : 0) + m.lines * 14 * TITLE_LEADING) * m.s <= 120 - 16 + 1e-9, `k=${k}`);
   }
 });
 
@@ -90,4 +90,65 @@ test('a first view with labels pinned at the start: a small board begins beside 
   assert.equal(firstX(1000, 400, 50), 1000 - 50 - 16 - 400);
   assert.equal(firstX(360, 624, -40), 360 + 40 - 16 - 624); // the board's own margin is wider than the label: it runs off the stage
   assert.equal(firstX(360, 624, null), 360 - 16 - 624);
+});
+
+// ── a zoom without a pointer, and «متناسب‌سازی» (docs/decisions §۱۲۲) ──
+import { TITLE_LEADING, fitZoom, isOnStage, nearestCard, OVERVIEW_FLOOR, zoomOnCard } from './canvasLod.ts';
+
+test('the far level begins where a card no longer holds two lines of its title', () => {
+  assert.equal(midLayout(LOD_FAR_BELOW, 120, false).lines, 2);
+  assert.equal(midLayout(LOD_FAR_BELOW - 0.02, 120, false).lines, 1);
+  assert.ok(OVERVIEW_FLOOR >= LOD_FAR_BELOW, 'the overview turns into its list before that');
+});
+
+test('zooming with a button never ends on bare board: from any view, out or in, a whole card is on the stage', () => {
+  // an L: a tall column at the start edge and a few cards beside its top, the shape of a real thinking board
+  const cards = [...Array.from({ length: 17 }, (_, i) => ({ x: 1500, y: 60 + i * 144, w: 220, h: 120 })), ...[40, 330, 620, 910].map((x) => ({ x, y: 60, w: 220, h: 120 }))];
+  for (const [w, h] of [[650, 660], [358, 461], [470, 660]]) for (const k0 of [0.25, 0.36, 0.65, 1]) for (const x of [-1200, -400, 0, 60, 300]) for (const y of [-1800, -300, 16, 200]) {
+    let v = { x, y, k: k0 };
+    for (const f of [1.25, 1.25, 1.25, 1.25, 1.25, 1 / 1.25, 1 / 1.25]) {
+      v = zoomOnCard(v, Math.min(1.25, Math.max(0.25, v.k * f)), { cards, w, h });
+      const whole = cards.some((b) => v.x + b.x * v.k >= 0 && v.y + b.y * v.k >= 0 && v.x + (b.x + b.w) * v.k <= w && v.y + (b.y + b.h) * v.k <= h);
+      assert.ok(whole, `${w}x${h} from ${k0} at ${x},${y}: no whole card at ${v.k}`);
+    }
+  }
+});
+
+test('a button zooms on the selected card when it is in sight, and around the middle when a card is there', () => {
+  const a = { x: 0, y: 0, w: 220, h: 120 }, b = { x: 600, y: 0, w: 220, h: 120 };
+  const on = (v: { x: number; y: number; k: number }, c: typeof a) => isOnStage(c, v, 800, 400);
+  let v = { x: 0, y: 100, k: 0.5 };
+  for (let i = 0; i < 4; i++) v = zoomOnCard(v, v.k * 1.25, { cards: [a, b], selected: [b], w: 800, h: 400 });
+  assert.ok(on(v, b) && !on(v, a));
+  // the middle (400, 200) is on card a: its point under the middle stays there
+  const at = zoomOnCard({ x: 300, y: 150, k: 1 }, 1.25, { cards: [a, b], w: 800, h: 400 });
+  assert.ok(Math.abs((400 - at.x) / 1.25 - 100) < 1e-9 && Math.abs((200 - at.y) / 1.25 - 50) < 1e-9);
+  assert.equal(nearestCard([a, b], { x: 0, y: 0, k: 1 }, 700, 300), b);
+});
+
+test('a board read from its start edge stays at that start while a button zooms, until she moves away or picks a card', () => {
+  // the overview on a phone: names pinned over the last 108 of 358 px, the first column beside them, an empty row between two others
+  const w = 250, h = 505, width = 1700;
+  const startX = (k: number) => w - 16 - (width - 230) * k;
+  const cards = [40, 640, 784, 928].flatMap((y) => [{ x: 1250, y, w: 220, h: 120 }, { x: 1000, y, w: 220, h: 120 }]);
+  let v = { x: startX(0.45), y: 16, k: 0.45 };
+  for (const f of [1.25, 1.25, 1.25, 1.25, 1 / 1.25, 1 / 1.25]) {
+    v = zoomOnCard(v, Math.min(1, v.k * f), { cards, w, h, startX });
+    const first = cards.filter((b) => b.x === 1250 && v.x + b.x * v.k >= 0 && v.x + (b.x + b.w) * v.k <= w && v.y + b.y * v.k >= 0 && v.y + (b.y + b.h) * v.k <= h);
+    assert.ok(first.length, `no whole card of the first column at ${v.k}`);
+  }
+  const moved = { x: startX(0.65) + 90, y: 16, k: 0.65 };
+  assert.notEqual(Math.round(zoomOnCard(moved, 0.8, { cards, w, h, startX }).x), Math.round(startX(0.8)));
+});
+
+test('fit: the whole; the tail of what waits, or a whole that cannot be seen anyway, never costs the cards their names', () => {
+  assert.equal(fitZoom({ stageW: 1000, stageH: 700, contentW: 500, contentH: 300 }), 1);
+  assert.equal(fitZoom({ stageW: 1032, stageH: 732, contentW: 2000, contentH: 1000 }), 0.5);
+  // seventeen things not arranged yet make the board tall; what she arranged fits with names
+  assert.equal(fitZoom({ stageW: 650, stageH: 660, contentW: 1600, contentH: 2560, arrangedH: 520 }), LOD_FAR_BELOW);
+  // arranged by hand and large: the whole, with one line of each name
+  const big = fitZoom({ stageW: 1032, stageH: 732, contentW: 3500, contentH: 2300, arrangedH: 2300 });
+  assert.ok(big > FAR_MIN_K && big < LOD_FAR_BELOW);
+  // a phone and a board it cannot show whole even at the floor
+  assert.equal(fitZoom({ stageW: 358, stageH: 461, contentW: 1700, contentH: 2560, arrangedH: 520 }), LOD_FAR_BELOW);
 });
