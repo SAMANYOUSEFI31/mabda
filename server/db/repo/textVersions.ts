@@ -17,7 +17,7 @@ import { notGoingBy } from '../../../src/core/outputTaken.ts';
 interface Row { id: string; content: string; data: string | null; written_at: string; kept_at: string }
 
 const ownerOf = (v: string): TextOwner => { if (v === 'note' || v === 'output') return v; throw new RepoError('invalid', 'این نوشته نسخه ندارد.'); };
-export const outputVersion = ({ content, ...output }: EarlierOutputText): Pick<TextVersion, 'content' | 'at' | 'output'> => ({ content, output, at: textMadeAt({ ...output, rebuildCount: 1 }) });
+export const outputVersion = ({ content, ...output }: EarlierOutputText): Pick<TextVersion, 'content' | 'at' | 'output'> => ({ content, output, at: output.editedAt ?? textMadeAt({ ...output, rebuildCount: 1 }) });
 
 export const textVersionsMethods = {
   /** the text a save replaces goes in; the text it brings goes out of the list (it is the one of today again) */

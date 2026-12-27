@@ -7,7 +7,7 @@ import type { useToast } from '../../ui';
 type Toasts = Pick<ReturnType<typeof useToast>, 'show' | 'dismiss'>;
 let last: string | null = null;
 
-/** «نسخه‌های قبلی» is opened: it holds the same way back, and the message would lie over it on a phone */
+/** «نسخه‌های قبلی» or the next edit is opened: the way back is in the earlier versions, and the message would lie over the window on a phone */
 export const endTextUndo = (toast: Toasts) => { if (last) toast.dismiss(last); last = null; };
 export const sayTextUndo = (toast: Toasts, message: string, undo: () => void) => {
   endTextUndo(toast);

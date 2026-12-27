@@ -12,7 +12,7 @@ import type { OutputPlace } from '../../core/outputPlace';
 import { labelOf } from '../../core/nodeTree';
 import { versionTexts } from '../../core/versionHistory';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { Alert, Badge, Button, Dialog, Icon, IconButton, cx, Markdown, TextBody, TextField, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
+import { Alert, Badge, Button, Icon, IconButton, cx, Markdown, TextBody, Menu, ModeBadge, formatJalaliDate, formatNumber, Caution, useToast } from '../../ui';
 import { PlanLine } from '../shared/AiNotices';
 import { useAiStatus } from '../../services/aiStatus';
 import type { StaleAsset } from '../../core/impactEngine';
@@ -50,8 +50,8 @@ interface ContextReplayCardProps {
   onThinkAbout?: (deliverable: GeneratedDeliverable, stale?: StaleAsset) => void;
   /** «به مبنا…»: a piece of the text, or all of it, that others have to go by (decisions §۱۱۶) */
   onToBasis?: (deliverable: GeneratedDeliverable) => void;
-  /** «تغییر نام»: the title she gave it (an answer's first heading is often not what she calls it) */
-  onRename?: (deliverable: GeneratedDeliverable, title: string) => Promise<boolean>;
+  /** «ویرایش»: its name and its text, corrected by hand (OutputEditDialog, §۱۱۹) */
+  onEdit?: (deliverable: GeneratedDeliverable) => void;
   /** «نسخه‌های قبلی»: what it said before each new text (§۱۱۷) */
   onVersions?: (deliverable: GeneratedDeliverable) => void;
   /** the list already said why (several outputs, one reason): the row keeps only its action */
@@ -82,7 +82,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   onStillRight,
   onThinkAbout,
   onToBasis,
-  onRename,
+  onEdit,
   onVersions,
   reasonAbove = false,
   open: wantOpen = true,
@@ -93,16 +93,6 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
   const [showRawContext, setShowRawContext] = useState(false);
   const [copied, setCopied] = useState(false);
   const [traceOpen, setTraceOpen] = useState(false);
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [renameBusy, setRenameBusy] = useState(false);
-  const saveName = async () => {
-    const t = renaming?.trim();
-    if (!t || !onRename) return;
-    if (t === deliverable.title) { setRenaming(null); return; }
-    setRenameBusy(true);
-    try { if (await onRename(deliverable, t)) setRenaming(null); } finally { setRenameBusy(false); }
-  };
-
   // exactly what was injected: id + the version the model saw; the object may have moved on since
   const usedObjects = (deliverable.usedContext || [])
     .map((ref) => ({ ref, obj: allContextObjects.find((c) => c.id === ref.id) }))
@@ -161,6 +151,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                 align="end"
                 trigger={<IconButton icon="Ellipsis" label={`بیشتر دربارهٔ ${deliverable.title}`} size="sm" />}
                 items={[
+                  ...(onEdit ? [{ label: 'ویرایش', icon: 'Pencil' as const, onSelect: () => onEdit(deliverable) }] : []),
                   ...(deliverable.critiqueFeedback ? [{ label: 'نقد و چک‌لیست', icon: 'SearchCheck' as const, onSelect: () => { setShowCritique(true); setTraceOpen(true); if (!open) onToggle?.(); } }] : []),
                   ...(canRebuild && !stale && !sample ? [{ label: rebuildLabel, icon: 'RefreshCw' as const, disabled: isRebuilding, onSelect: () => onRebuild(deliverable) }] : []),
                   ...(!canRebuild && !stale && onRerequest ? [{ label: 'درخواست دوباره', icon: 'RefreshCw' as const, onSelect: () => onRerequest(deliverable) }] : []),
@@ -170,10 +161,9 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
                   ...(onToBasis ? [{ label: 'به مبنا…', icon: 'BookUp' as const, onSelect: () => onToBasis(deliverable) }] : []),
                   ...(onLinkBasis && usedObjects.length > 0 ? [{ label: 'وصل کردن', icon: 'Link2' as const, onSelect: () => onLinkBasis(deliverable) }] : []),
                   ...(onPlace ? [{ label: 'بخش و برچسب', icon: 'TagIcon' as const, onSelect: () => onPlace(deliverable) }] : []),
-                  ...(onRename ? [{ label: 'تغییر نام', icon: 'Pencil' as const, onSelect: () => setRenaming(deliverable.title) }] : []),
                   ...(deliverable.earlierTexts && onVersions ? [{ label: 'نسخه‌های قبلی', icon: 'History' as const, onSelect: () => onVersions(deliverable) }] : []),
                   // «ردپای دانش» is not here: it is the disclosure under the text, with its count (one way to one thing, round 4)
-                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.earlierTexts && onVersions) || onThinkAbout || onToBasis || onPlace || onRename || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
+                  ...((onArchive || onDelete) && (deliverable.critiqueFeedback || (deliverable.earlierTexts && onVersions) || onThinkAbout || onToBasis || onPlace || onEdit || (onLinkBasis && usedObjects.length > 0) || (!stale && (canRebuild ? !sample : onRerequest))) ? [{ divider: true } as const] : []),
                   ...(onArchive ? [{ label: 'بایگانی', icon: 'Archive' as const, onSelect: () => onArchive(deliverable) }] : []),
                   ...(onDelete ? [{ label: 'حذف', icon: 'Trash2' as const, intent: 'danger' as const, onSelect: () => onDelete(deliverable) }] : []),
                 ]}
@@ -183,6 +173,7 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
           {/* under the name and its steps, over the row's whole width: on a phone they left it half a line */}
           <Facts whole={place?.kind === 'whole'} sections={place?.kind === 'sections' ? place.nodeIds.map((n) => labelOf(nodes, n, n)) : []} labels={place?.facets} rest={[
             formatJalaliDate(textMadeAt(deliverable)),
+            deliverable.editedAt && `ویرایش ${formatJalaliDate(deliverable.editedAt)}`,
             // who wrote it matters only where Mabda itself writes: with the managed AI off every text here is brought by her (§۱۰۷)
             ai.managedEnabled && (sample ? 'نمونهٔ دستی' : <ModeBadge value={deliverable.executionMode} />),
             // closed, the row still says when it will never be told «به‌روز نیست» (gate 2: silence is not «به‌روز است»)
@@ -330,20 +321,13 @@ export const ContextReplayCard: React.FC<ContextReplayCardProps> = ({
       </div>}
       {/* the step a row that is out of date asks for: its last line in every row, open or closed, whether its reason stands in the
           row or once above several. Between the name and the text it cut one from the other (decisions §۱۰۷) */}
-      {stale && (onStillRight || canRebuild || onRerequest) && <div className="flex flex-wrap items-center gap-inline-sm" data-testid="output-again">
-        {/* the same two answers in the same order as Home's card: first the one that ends the question here, then the one that starts a new text */}
+      {stale && (onStillRight || onEdit || canRebuild || onRerequest) && <div className="flex flex-wrap items-center gap-inline-xs" data-testid="output-again">
+        {/* first the answer that ends the question here, then correcting the words herself, then the one that starts a new text */}
         {onStillRight && <Button variant="secondary" size="sm" iconStart="Check" onClick={() => onStillRight(deliverable, stale.reasons)}>هنوز درست است</Button>}
+        {onEdit && <Button variant="ghost" size="sm" iconStart="Pencil" onClick={() => onEdit(deliverable)}>ویرایش</Button>}
         {canRebuild ? <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" loading={isRebuilding} onClick={() => onRebuild(deliverable)}>{rebuildLabel}</Button>
           : onRerequest && <Button variant={onStillRight ? 'ghost' : 'secondary'} size="sm" iconStart="RefreshCw" onClick={() => onRerequest(deliverable)}>درخواست دوباره</Button>}
       </div>}
-      {renaming !== null && (
-        <Dialog open onClose={() => { if (!renameBusy) setRenaming(null); }} size="sm" title="تغییر نام خروجی"
-          footer={<><Button variant="ghost" data-cancel disabled={renameBusy} onClick={() => setRenaming(null)}>انصراف</Button><Button variant="primary" loading={renameBusy} disabled={!renaming.trim()} onClick={() => void saveName()}>ذخیره</Button></>}>
-          <form onSubmit={(e) => { e.preventDefault(); void saveName(); }}>
-            <TextField label="نام" value={renaming} autoFocus personal onChange={(e) => setRenaming(e.target.value)} />
-          </form>
-        </Dialog>
-      )}
     </article>
   );
 };
