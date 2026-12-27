@@ -59,6 +59,12 @@ const toStudio = async (page) => {
   }
   await settled(page);
 };
+/** a guard that makes a space of its own puts it away when done: a person has a cap of live spaces (LIMITS.workspaces), and all guards share one person */
+const putAway = (page, names) => page.evaluate(async (names) => {
+  const headers = { 'content-type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+  const { workspaces } = await (await fetch('/api/workspaces', { headers })).json();
+  for (const w of workspaces.filter((x) => names.includes(x.name))) { const r = await fetch(`/api/workspaces/${w.id}/archive`, { method: 'POST', headers, body: '{}' }); if (!r.ok) throw new Error(`space not put away: ${r.status}`); }
+}, names);
 const nav = async (page, name) => {
   await page.evaluate((n) => { const bs = [...document.querySelectorAll('nav button')].filter((b) => b.textContent.includes(n)); (bs.find((b) => b.offsetParent) ?? bs[0])?.click(); }, name);
   await page.waitForFunction((n) => [...document.querySelectorAll('nav button[aria-current=page]')].some((b) => b.textContent.includes(n)), name);
@@ -1168,6 +1174,7 @@ try {
         await d.getByRole('button', { name: /جزئیات$/ }).click(); await d.getByRole('button', { name: 'متن کامل' }).click();
         const text = await d.locator('textarea[readonly]').inputValue();
         assert.match(text.slice(text.indexOf('## بخش‌های خالی')), new RegExp(`- .*${bare}`), 'the text says the same');
+        await putAway(page, [`نگهبان خالی ${width}`]);
       } finally { await ctx.close(); }
     }
   });
@@ -1550,6 +1557,8 @@ try {
     const figure = page.locator('main .mb-figure');
     try {
       await make(`قالب ${width}`);
+      // a tree is drawn a few sections at a time: read the names once more than three are there
+      await page.locator('main h3[id^=node-]').nth(3).waitFor();
       const names = (await page.locator('main h3[id^=node-]').allInnerTexts()).map((s) => s.trim()); assert.ok(names.length > 3);
       await view('سند'); const doc = page.locator('#doc-body'); await doc.waitFor();
       for (const n of names) await doc.getByRole('heading', { name: n, exact: true }).waitFor();
@@ -1571,6 +1580,7 @@ try {
       await nav(page, 'خانه'); await page.getByRole('button', { name: 'نوشتن اولین فکر' }).click(); await dialog.waitFor(); await dialog.locator('textarea').first().fill('شاید خانه را عوض کنیم');
       await dialog.getByRole('button', { name: 'افزودن فکر' }).click(); await dialog.waitFor({ state: 'detached' });
       await nav(page, 'مبنا'); await view('نمای کلی'); await page.locator('main .mb-figure[data-figure=basis]').waitFor();
+      await putAway(page, [`قالب ${width}`, `بی‌قالب ${width}`]);
     } finally { await ctx.close(); }
   });
 
