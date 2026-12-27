@@ -164,7 +164,7 @@ export function AssetsPage({ openVersions, currentWorkspace, data, deliverables,
       /></PageSuspense>
       {taking && <OutputToBasisDialog key={taking.id} output={taking} objects={workspaceContexts} onClose={() => setTaking(null)} onNext={(picked) => toForm(taking, picked)}
         onOpenObject={(o) => { const d = taking; setTaking(null); openContext(o, undefined, () => setTaking(d)); }} />}
-      {edited && <OutputEditDialog key={edited.id} output={edited} reasons={stale.find((x) => x.deliverableId === edited.id)?.reasons ?? []} objects={workspaceContexts} onClose={() => setEditing(null)} onSave={handleEditOutput} />}
+      {edited && <OutputEditDialog key={edited.id} output={edited} reasons={stale.find((x) => x.deliverableId === edited.id)?.reasons ?? []} objects={withThoughts} changes={data.changes} onClose={() => setEditing(null)} onSave={handleEditOutput} />}
       <OutputBasisDialog output={linking} objects={workspaceContexts} nodes={nodes} onClose={() => setLinking(null)} onSave={linkBasis} />
       {placing && <OutputPlaceDialog key={placing.id} title={placing.title} place={outputPlace(placing, withThoughts, nodes)} nodes={nodes} knownLabels={knownLabels} onClose={() => setPlacing(null)}
         onSave={(choice) => persistDeliverable({ ...placing, ...chosenPlace(placing, choice, withThoughts, nodes) })} />}

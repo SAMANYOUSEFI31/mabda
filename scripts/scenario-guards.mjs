@@ -1831,8 +1831,15 @@ try {
       const q = await dialog.getByTestId('edit-matches').boundingBox(), b = await dialog.getByRole('button', { name: 'ذخیره' }).boundingBox();
       const seen = { bottom: q.y + q.height, save: b.y };
       assert.ok(seen.bottom <= seen.save, `the question is seen before «ذخیره»: ${JSON.stringify(seen)}`);
+      assert.equal(await text.evaluate((e) => e === document.activeElement), width === 1280, 'writing starts in the text; a phone keeps its keyboard down, the changes are read first');
       await shot('2open');
       const before = await text.inputValue();
+      // the words behind a change, read here: the draft stays
+      await text.fill('پیش‌نویس.');
+      await dialog.getByTestId('edit-matches').getByRole('button', { name: /^متن «/ }).first().click();
+      await dialog.getByRole('group', { name: 'قبلاً و حالا' }).or(dialog.getByTestId('diff-merged')).first().waitFor({ state: 'attached' });
+      assert.equal(await text.inputValue(), 'پیش‌نویس.');
+      await shot('2words');
       await text.fill(`${before}\n\nجملهٔ نگهبان.`);
       await dialog.getByRole('button', { name: 'ذخیره' }).click(); await dialog.waitFor({ state: 'detached' });
       await row.getByText(/ویرایش .*۱۴/).waitFor();

@@ -3,11 +3,13 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { takenFromChanged } from '../../core/outputParts';
+import { staleTexts } from '../../core/staleTexts';
 import type { StaleReason } from '../../core/impactEngine';
-import type { ContextObject, GeneratedDeliverable } from '../../types';
+import type { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { Alert, Button, Checkbox, Dialog, TextField } from '../../ui';
+import { BeforeAfter } from '../shared/BeforeAfter';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { Names } from '../shared/Names';
 
@@ -17,6 +19,8 @@ interface Props {
   /** why it is «به‌روز نیست», when it is */
   reasons: StaleReason[];
   objects: ContextObject[];
+  /** the change log: with it each change shows its words, before and now */
+  changes?: ContextChange[];
   onClose: () => void;
   onSave: (base: GeneratedDeliverable, edit: { title: string; content: string }, matches: StaleReason[]) => Promise<'saved' | 'changed' | 'failed'>;
 }
@@ -25,11 +29,18 @@ interface Props {
  * Correcting an output by hand (decisions §۱۱۹). When it is «به‌روز نیست», each change is a line she can tick: whether the text matches it now
  * is hers to say, so a save alone never makes it current. The text it replaces stays in «نسخه‌های قبلی» (§۱۱۷).
  */
-export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, onClose, onSave }) => {
+export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, changes = [], onClose, onSave }) => {
   const [base, setBase] = useState(output);
   const [title, setTitle] = useState(output.title);
   const [content, setContent] = useState(output.content);
   const [ticked, setTicked] = useState<string[]>([]);
+  /** the changes whose words are open */
+  const [shown, setShown] = useState<string[]>([]);
+  const flip = (list: string[], k: string) => (list.includes(k) ? list.filter((x) => x !== k) : [...list, k]);
+  // she came to the words, so writing starts there and not in the name. On a touch screen nothing is focused: the keyboard would cover the
+  // changes that say what to correct
+  const words = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (matchMedia('(pointer: fine)').matches) words.current?.querySelector('textarea')?.focus({ preventScroll: true }); }, []);
   const [busy, setBusy] = useState(false);
   /** saved elsewhere while she wrote: the copy she had been writing on */
   const [clash, setClash] = useState<GeneratedDeliverable | null>(null);
@@ -64,10 +75,21 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, on
           <fieldset className="flex min-w-space-0 flex-col gap-stack-sm" data-testid="edit-matches">
             <legend className="label mb-stack-xs text-text-default">چه عوض شده؟</legend>
             <p className="body-sm text-text-subtle">هر کدام را که متن حالا با آن می‌خواند بزن؛ وگرنه خروجی «به‌روز نیست» می‌ماند.</p>
-            {reasons.map((r) => { const k = keyOf(r); return <Checkbox key={k} label={r.message} checked={ticked.includes(k)} onChange={() => setTicked((t) => (t.includes(k) ? t.filter((x) => x !== k) : [...t, k]))} />; })}
+            {reasons.map((r) => {
+              const k = keyOf(r), texts = staleTexts(r, base, objects, changes), open = shown.includes(k);
+              return (
+                <div key={k} className="flex flex-col gap-stack-xs">
+                  <Checkbox label={r.message} checked={ticked.includes(k)} onChange={() => setTicked((t) => flip(t, k))} />
+                  {texts && <div><Button type="button" size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} onClick={() => setShown((s) => flip(s, k))}>{`متن «${texts.title}»`}</Button></div>}
+                  {texts && open && (texts.now === undefined
+                    ? <p dir="auto" className="body whitespace-pre-wrap break-words border-s border-border-default ps-inset-md text-text-default">{texts.was}</p>
+                    : <BeforeAfter before={texts.was} after={texts.now} labels={['قبلاً', 'حالا']} />)}
+                </div>
+              );
+            })}
           </fieldset>
         )}
-        <MentionTextarea label="متن" structure="full" rows={12} value={content} onValueChange={setContent} objects={[]} />
+        <div ref={words}><MentionTextarea label="متن" structure="full" rows={12} value={content} onValueChange={setContent} objects={[]} /></div>
         {taken.length > 0 && <p className="body-sm text-text-default" role="status" data-testid="edit-taken">از جایی که عوض کردی <Names names={taken.map((o) => o.title)} /> به مبنا رفته و آن‌جا همان که بود می‌ماند.</p>}
       </div>
     </Dialog>
