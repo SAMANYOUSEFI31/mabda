@@ -28,8 +28,10 @@ import type { NodeDialogState } from '../structure/NodeDialogs';
 import { useAiStatus } from '../../services/aiStatus';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { defaultReach, kindWord } from '../../core/kinds';
-import { reachOf } from '../../core/effectiveContext';
+import { exceptionsOf, reachOf } from '../../core/effectiveContext';
+import { reachSaid } from '../../core/packScope';
 import { Facts } from '../shared/Facts';
+import { SaidText } from '../shared/Names';
 import { bySection, inSection } from '../../core/truthFilter';
 import { listNames } from '../../core/said';
 
@@ -118,6 +120,8 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
   const conflictWith = useMemo(() => conflictPartners(objects, conflicts), [objects, conflicts]);
   const nodeName = (id: string) => labelOf(nodes, id, '');
   const usedBy = useMemo(() => outputsByObject(props.deliverables ?? [], objects, nodes), [props.deliverables, objects, nodes]);
+  const exceptions = props.relationships?.filter((r) => r.type === 'overrides') ?? [];
+  const setAsideIn = (obj: ContextObject) => (exceptions.some((r) => r.targetId === obj.id) ? exceptionsOf(obj, objects, nodes, exceptions, new Date()).map((b) => b.nodeId) : []);
   const marginFor = (obj: ContextObject) => {
     const reach = reachOf(obj);
     const notes: React.ReactNode[] = [];
@@ -145,7 +149,9 @@ export const ContextTreeDocView: React.FC<ContextTreeDocViewProps> = (props) => 
     // red line it was the same sentence six times in a row (user, 2026-11-28: no repeated signal)
     // an observation is what happened ON A DAY: the day is part of what it says (decisions §۸۳)
     if (obj.type === 'Observation' && obj.observedOn) notes.push(<MarginNote key="o">{`دیده شد ${formatJalaliDate(obj.observedOn)}`}</MarginNote>);
-    if (reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}>{reach === 'global' ? 'همه‌جای این فضا به کار می‌رود.' : obj.alsoIn?.length ? 'فقط در بخش‌های خودش به کار می‌رود.' : 'فقط در همین بخش به کار می‌رود.'}</MarginNote>);
+    // where it was set aside is never the default: «همه‌جا» with a silent hole would not be true (decisions §۱۲۸)
+    const off = setAsideIn(obj);
+    if (off.length || reach !== defaultReach(obj.type)) notes.push(<MarginNote key="r" icon={reach === 'global' ? 'Layers' : 'MapPin'}><SaidText said={reachSaid(obj, nodes, off)} /></MarginNote>);
     return notes.length ? <>{notes}</> : undefined;
   };
   // `here`: the section the card is listed under. An item that is ALSO in this section (decisions §۸۷) is the same item, never a copy:

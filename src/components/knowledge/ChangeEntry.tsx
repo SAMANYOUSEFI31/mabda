@@ -10,7 +10,7 @@ import { VERDICT_FA } from '../../core/metricsText';
 import { DELETED_SECTION } from '../../core/nodeTree';
 import type { NuqtaState } from '../../ui';
 import { BeforeAfter } from '../shared/BeforeAfter';
-import { kindWord } from '../../core/kinds';
+import { REACH_WORD, kindWord } from '../../core/kinds';
 import { joinNames, listNames } from '../../core/said';
 
 // every field a Change can carry has a name here: a field without one used to print its raw key and value («overrides: ← dm_…»,
@@ -35,7 +35,7 @@ function shown(field: string, v: unknown, l: Lookups): string {
   if (field === 'dependsOn' || field === 'overrides') return ids(v).length ? joinNames(ids(v).map(title)) : 'هیچ‌چیز';
   if (field === 'supersededById' || field === 'supersedes') return title(String(v));
   if (field === 'alsoIn') return ids(v).length ? listNames(ids(v).map((id) => l.nodeLabel?.(id) ?? DELETED_SECTION)) : 'هیچ بخش دیگری';
-  if (field === 'reach') return v === 'global' ? 'همه‌جا' : 'همین بخش و زیربخش‌ها';
+  if (field === 'reach') return REACH_WORD[v === 'global' ? 'global' : 'position'];
   if (field === 'validUntil' || field === 'reviewBy') return formatJalaliDate(String(v));
   if (field === 'assumption') return v ? 'بله' : 'نه';
   if (field === 'verdict') return VERDICT_FA[v as keyof typeof VERDICT_FA] ?? 'ثبت شد';
