@@ -222,10 +222,12 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'st
   const seen = new Set<string>();
   // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before it (§۱۰۴)
   const builtAt = d.createdAt ? textMadeAt({ ...d, createdAt: d.createdAt }) : undefined;
+  // read once, not once per used item: the log has no cap, and only a few of its rows are about where an item applies
+  const scopeChanges = changes?.filter((c) => Array.isArray(c.before?.overrides) && Array.isArray(c.after?.overrides));
   for (const used of d.usedContext ?? []) {
     // the first reason she has not answered: an answered one must not hide a different change of the same item behind it
     const open = (r: StaleReason | null) => (r && !d.stillRight?.some((k) => sameKey(k, staleKey(r))) ? r : null);
-    const r = open(reasonFor(used, byId, place, changes, now)) ?? (changes ? open(overrideReason(used, byId, changes, builtAt)) : null) ?? (review ? open(dependencyReason(used, byId, review, builtAt)) : null) ?? (numbers ? open(numberReason(used, byId, numbers)) : null);
+    const r = open(reasonFor(used, byId, place, changes, now)) ?? (scopeChanges ? open(overrideReason(used, byId, scopeChanges, builtAt)) : null) ?? (review ? open(dependencyReason(used, byId, review, builtAt)) : null) ?? (numbers ? open(numberReason(used, byId, numbers)) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;

@@ -23,12 +23,16 @@ export const changesMethods = {
       .run(newId('chg'), s.userId, s.workspaceId, c.objectId, c.fromVersion, c.toVersion, c.kind, actor, label ?? null, c.meta?.reason?.trim() || null, c.before ? JSON.stringify(c.before) : null, c.after ? JSON.stringify(c.after) : null, c.at ?? now());
   },
 
-  listChanges(this: Repo, s: Scope, f: { objectId?: string; since?: string; limit?: number; includeNodes?: boolean } = {}): ContextChange[] {
+  /**
+   * The whole log asked for, oldest first, with NO cap: «قدیمی» and «به‌روز نیست» are read from it and their silence says «all is current»,
+   * while an item's last answer can be older than any number of later changes. A cap, on either end, would make them wrong without a word.
+   */
+  listChanges(this: Repo, s: Scope, f: { objectId?: string; since?: string; includeNodes?: boolean } = {}): ContextChange[] {
     const where = ['workspace_id = ?', 'user_id = ?']; const args: unknown[] = [s.workspaceId, s.userId];
     if (!f.includeNodes) where.push("object_id NOT LIKE 'node:%' AND object_id NOT LIKE 'metric:%'"); // records about a node or a metric (not a Context object) are read only on request
     if (f.objectId) { where.push('object_id = ?'); args.push(f.objectId); }
     if (f.since) { where.push('at >= ?'); args.push(f.since); }
-    const rows = this.db.prepare(`SELECT * FROM context_changes WHERE ${where.join(' AND ')} ORDER BY at, rowid LIMIT ?`).all(...args, f.limit ?? 5000) as Array<Record<string, unknown>>;
+    const rows = this.db.prepare(`SELECT * FROM context_changes WHERE ${where.join(' AND ')} ORDER BY at, rowid`).all(...args) as Array<Record<string, unknown>>;
     return rows.map((r) => ({
       id: r.id as string, workspaceId: r.workspace_id as string, objectId: r.object_id as string, fromVersion: r.from_version as number, toVersion: r.to_version as number,
       kind: r.kind as ContextChangeKind, actor: r.actor as ContextChangeActor, ...(r.actor_label ? { actorLabel: r.actor_label as string } : {}), ...(r.reason ? { reason: r.reason as string } : {}),
