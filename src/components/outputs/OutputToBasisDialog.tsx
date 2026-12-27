@@ -5,9 +5,17 @@
 
 import React, { useMemo, useState } from 'react';
 import type { ContextObject, GeneratedDeliverable } from '../../types';
-import { madeFromParts, partsOf } from '../../core/outputParts';
+import { cellsOf, madeFromParts, partsOf } from '../../core/outputParts';
+import type { OutputPart } from '../../core/outputParts';
 import { markdownPlain } from '../../core/markdownPlain';
-import { Button, Checkbox, Dialog, Icon, Markdown, formatNumber } from '../../ui';
+import { Button, Checkbox, Dialog, Icon, formatNumber } from '../../ui';
+
+/** one row of a table, read on its own: each cell with the name of its column, so it needs no table around it on a phone */
+const Row: React.FC<{ part: OutputPart }> = ({ part }) => (
+  <span className="flex flex-wrap gap-x-inline-md">
+    {cellsOf(part.markdown).map((c, i) => (c ? <span key={i}>{part.table!.columns[i] && <span className="text-text-subtle">{markdownPlain(part.table!.columns[i])}: </span>}{markdownPlain(c)}</span> : null))}
+  </span>
+);
 
 /**
  * «به مبنا…» of an output (decisions §۱۱۶): which piece of it do others have to go by? The pieces stand in the order and under the headings of the
@@ -25,7 +33,7 @@ export const OutputToBasisDialog: React.FC<{
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const free = parts.flatMap((p, i) => (made.has(p.key) ? [] : [i]));
   const all = free.length > 0 && picked.size === free.length;
-  const toggle = (i: number, on: boolean) => setPicked((cur) => { const n = new Set(cur); if (on) n.add(i); else n.delete(i); return n; });
+  const toggle = (ids: number[], on: boolean) => setPicked((cur) => { const n = new Set(cur); for (const i of ids) if (on) n.add(i); else n.delete(i); return n; });
   return (
     <Dialog open onClose={onClose} size="lg" title="چه چیزی به مبنا برود؟"
       description="آنچه بقیهٔ کارها باید با آن بخوانند، مثل برنامه یا قولی که قطعی کرده‌ای. متن خروجی همان که هست می‌ماند."
@@ -35,16 +43,18 @@ export const OutputToBasisDialog: React.FC<{
         <div className="flex flex-col gap-stack-md border-t border-border-subtle pt-inset-md">
           {parts.map((p, i) => {
             const there = made.get(p.key);
-            const words = p.kind === 'table' ? <Markdown variant="output">{p.markdown}</Markdown> : <span className="whitespace-pre-wrap">{markdownPlain(p.markdown)}</span>;
+            const first = p.table && parts[i - 1]?.table?.n !== p.table.n;
+            const rows = p.table ? free.filter((k) => parts[k].table?.n === p.table!.n) : [];
+            const words = p.table ? <Row part={p} /> : <span className="whitespace-pre-wrap">{markdownPlain(p.markdown)}</span>;
             return (
               <React.Fragment key={i}>
                 {p.heading && p.heading !== parts[i - 1]?.heading && <h3 className="headline text-text-default">{p.heading}</h3>}
+                {/* the whole table in one press; its rows follow, each on its own */}
+                {first && rows.length > 1 && <Checkbox label={`همهٔ ${formatNumber(rows.length)} سطر`} checked={rows.every((k) => picked.has(k))} indeterminate={rows.some((k) => picked.has(k)) && !rows.every((k) => picked.has(k))}
+                  onChange={() => toggle(rows, !rows.every((k) => picked.has(k)))} />}
                 {there
                   ? <div className="flex items-start gap-inline-sm"><span className="mb-lead text-icon-subtle"><Icon name="BookOpen" size="md" /></span><div className="body min-w-space-0 flex-1 text-text-subtle">{words}</div><Button size="sm" variant="ghost" onClick={() => onOpenObject(there)}>در مبنا</Button></div>
-                  // a table has its own scroll and its own names: it stands under its box, not inside the label that covers the words
-                  : p.kind === 'table'
-                    ? <div className="flex flex-col gap-stack-xs"><Checkbox label="این جدول" aria-label={p.heading ? `جدول ${p.heading}` : 'این جدول'} checked={picked.has(i)} onChange={(e) => toggle(i, e.target.checked)} />{words}</div>
-                    : <Checkbox label={words} checked={picked.has(i)} onChange={(e) => toggle(i, e.target.checked)} />}
+                  : <Checkbox label={words} checked={picked.has(i)} onChange={(e) => toggle([i], e.target.checked)} />}
               </React.Fragment>
             );
           })}

@@ -11,27 +11,39 @@ import { tehranDay } from './tehranDate';
 import { lineHash } from './thinkingMarkers';
 import { truthLabel } from './typedKind';
 
-export interface OutputPart { key: string; /** exactly as it stands in the text */ markdown: string; kind: 'text' | 'item' | 'table'; /** the heading it stands under */ heading?: string }
+export interface OutputPart { key: string; /** exactly as it stands in the text */ markdown: string; kind: 'text' | 'item' | 'row'; /** the heading it stands under */ heading?: string; /** a row of a table: which table of the text, and its head (the names of the columns and the rule under them) */ table?: { n: number; head: string; columns: string[] } }
 
 const HEADING = /^#{1,6}\s+(.*?)\s*#*$/;
 const BULLET = /^(?:[-*+•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
 const FENCE = /^\s*(?:```|~~~)/;
 const plainHeading = (s: string) => s.replace(/[*_`]/g, '').trim();
 
-/** paragraphs, list items (with what is indented under them) and whole tables, in the order they stand. Nothing but headings and rules is left out */
+export const cellsOf = (row: string): string[] => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, '|').trim());
+const RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
+
+/** paragraphs, list items (with what is indented under them) and the rows of tables, in the order they stand. Nothing but headings and rules
+ *  is left out; a row carries the head of its table, for a day of a calendar says nothing without the names of its columns */
 export function partsOf(content: string): OutputPart[] {
   const out: OutputPart[] = [];
   let heading: string | undefined;
-  let open: { lines: string[]; kind: OutputPart['kind'] } | null = null;
+  let open: { lines: string[]; kind: 'text' | 'item' | 'table' } | null = null;
+  let tables = 0;
   let fenced = false;
   const close = () => {
     const markdown = open?.lines.join('\n').trim();
-    if (open && markdown) out.push({ key: lineHash(markdown), markdown, kind: open.kind, ...(heading ? { heading } : {}) });
+    const under = heading ? { heading } : {};
+    if (open?.kind === 'table') {
+      const lines = open.lines.filter((l) => l.trim());
+      const headed = lines.length > 2 && RULE.test(lines[1]);
+      // a table with no head, or nothing under it, is not a table to pick rows from: it stays whole
+      if (!headed) out.push({ key: lineHash(markdown!), markdown: markdown!, kind: 'text', ...under });
+      else { const table = { n: tables++, head: lines.slice(0, 2).join('\n'), columns: cellsOf(lines[0]) }; for (const l of lines.slice(2)) out.push({ key: lineHash(l), markdown: l, kind: 'row', ...under, table }); }
+    } else if (open && markdown) out.push({ key: lineHash(markdown), markdown, kind: open.kind, ...under });
     open = null;
   };
-  const start = (kind: OutputPart['kind'], line: string) => { close(); open = { kind, lines: [line] }; };
+  const start = (kind: 'text' | 'item' | 'table', line: string) => { close(); open = { kind, lines: [line] }; };
   for (const line of content.replace(/\r\n?/g, '\n').split('\n')) {
-    const now = open as { lines: string[]; kind: OutputPart['kind'] } | null;
+    const now = open as { lines: string[]; kind: 'text' | 'item' | 'table' } | null;
     if (FENCE.test(line)) { if (fenced) { now?.lines.push(line); close(); } else start('text', line); fenced = !fenced; continue; }
     if (fenced) { now?.lines.push(line); continue; }
     const h = HEADING.exec(line);
@@ -50,8 +62,13 @@ export function partsOf(content: string): OutputPart[] {
 export function joinParts(content: string, parts: readonly OutputPart[], picked: ReadonlySet<number>): string {
   if (picked.size === parts.length) return content.trim();
   const mine = parts.filter((_, i) => picked.has(i));
-  if (mine.length === 1) return mine[0].kind === 'item' ? lineWords(mine[0].markdown) : mine[0].markdown;
-  return mine.map((p, i) => (i === 0 ? '' : p.kind === 'item' && mine[i - 1].kind === 'item' ? '\n' : '\n\n') + p.markdown).join('');
+  if (mine.length === 1 && !mine[0].table) return mine[0].kind === 'item' ? lineWords(mine[0].markdown) : mine[0].markdown;
+  // rows go with the head of their own table, so what she takes is a table too, in the words of the text
+  return mine.map((p, i) => {
+    const before = mine[i - 1];
+    if (p.table) return before?.table?.n === p.table.n ? `\n${p.markdown}` : `${before ? '\n\n' : ''}${p.table.head}\n${p.markdown}`;
+    return (!before ? '' : p.kind === 'item' && before.kind === 'item' ? '\n' : '\n\n') + p.markdown;
+  }).join('');
 }
 
 /** the form of «مبنا» with these pieces in it. Its kind is what the form itself would say of the words; her «افزودن» there is the yes (§۶۴) */
@@ -60,9 +77,9 @@ export function draftOfParts(d: Pick<GeneratedDeliverable, 'id' | 'workspaceId' 
   const text = joinParts(d.content, parts, picked);
   const said = truthLabel(text);
   const body = said?.rest.trim() || text;
-  // a whole output keeps its name; pieces that all stand under one heading carry it; one sentence names itself
-  const heading = mine.length > 1 || mine[0]?.kind === 'table' ? (mine.every((p) => p.heading === mine[0].heading) ? mine[0].heading : undefined) : undefined;
-  const title = parts.length > 1 && mine.length === parts.length ? d.title : heading ?? (mine[0]?.kind === 'table' ? d.title : guessTitle(body));
+  // a whole output keeps its name; pieces that all stand under one heading carry it; one sentence, or one row, names itself
+  const heading = mine.length > 1 && mine.every((p) => p.heading === mine[0].heading) ? mine[0].heading : undefined;
+  const title = parts.length > 1 && mine.length === parts.length ? d.title : heading ?? (mine[0]?.table ? (mine.length > 1 ? d.title : guessTitle(cellsOf(mine[0].markdown).filter(Boolean).join('، '))) : guessTitle(body));
   const source: ObjectSource = { kind: 'asset', outputId: d.id, partKeys: mine.map((p) => p.key), quote: text.slice(0, 200), at: now };
   return {
     id: '', workspaceId: d.workspaceId, type: said?.rest.trim() ? said.label.kind : guessType(body), status: 'Confirmed', provenance: 'Asset Derived',
