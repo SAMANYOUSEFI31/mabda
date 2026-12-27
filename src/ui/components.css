@@ -290,21 +290,33 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 .mb-table .is-num{text-align:end;font-variant-numeric:tabular-nums}
 /* no room for the columns (data-narrow, measured in Table; §۱۲۵): the same table, scrolled sideways. The box and the name stay at the start,
    on an opaque ground, with a line after them where the rest passes under */
-.mb-table-wrap[data-narrow]{--table-name:clamp(var(--space-32),36cqi,calc(var(--space-32) * 2));--table-pick:0px;--table-ground:var(--card-surface);overscroll-behavior-x:contain;
+.mb-table-wrap[data-narrow]{--table-name:clamp(calc(var(--space-32) - var(--space-4)),34cqi,calc(var(--space-32) * 2));--table-pick:0px;--table-ground:var(--card-surface);overscroll-behavior-x:contain;
   /* a shade at the end edge while there is more to see there: the first ground moves with the rows and covers it at the end of the way */
   background:linear-gradient(90deg,var(--card-surface) 40%,transparent) 0 0 / var(--space-12) 100% no-repeat local,
     linear-gradient(90deg,color-mix(in oklch,var(--text-default) 16%,transparent),transparent) 0 0 / var(--space-4) 100% no-repeat scroll,var(--card-surface)}
 .mb-table-wrap[data-narrow][data-picks]{--table-pick:var(--touch-target-min)}
 .mb-table-wrap[data-narrow] .mb-table{inline-size:max-content;min-inline-size:100%;border-collapse:separate;border-spacing:0}
-.mb-table-wrap[data-narrow] :is(th,td){padding-inline:var(--inset-md)}
+.mb-table-wrap[data-narrow] :is(th,td){padding-inline:var(--inset-sm)}
+/* what an item is worth is read whole beside its name at rest: a long state takes a second line, never the width of the phone */
+.mb-table-wrap[data-narrow] td.is-state{max-inline-size:var(--space-24);white-space:normal}
 .mb-table-wrap[data-narrow] :is(.is-pick,.is-name){position:sticky;z-index:var(--layer-raised)}
 .mb-table-wrap[data-narrow] tbody :is(.is-pick,.is-name){background:var(--table-ground)}
 .mb-table-wrap[data-narrow] .is-pick{inset-inline-start:0;padding-inline:0;min-inline-size:var(--touch-target-min);max-inline-size:var(--touch-target-min)}
 .mb-table-wrap[data-narrow] .is-pick .mb-check{justify-content:center;gap:0}
-.mb-table-wrap[data-narrow] .is-name{inset-inline-start:var(--table-pick);inline-size:var(--table-name);min-inline-size:var(--table-name);max-inline-size:var(--table-name);padding-inline:var(--inset-sm);border-inline-end:var(--border-width-thin) solid var(--border-default);overflow-wrap:anywhere}
-.mb-table-wrap[data-narrow] .is-text{inline-size:calc(var(--space-32) * 2);min-inline-size:calc(var(--space-32) * 2)}
+.mb-table-wrap[data-narrow] .is-name{inset-inline-start:var(--table-pick);inline-size:var(--table-name);min-inline-size:var(--table-name);max-inline-size:var(--table-name);border-inline-end:var(--border-width-thin) solid var(--border-default);overflow-wrap:anywhere}
+.mb-table-wrap[data-narrow] {--table-text:min(calc(100cqi - var(--table-pick) - var(--table-name) - var(--border-width-thin) * 2),calc(var(--space-32) * 2))}
+/* the text is never wider than the room beside the held name, so at the end of the way its lines are read from their first word */
+.mb-table-wrap[data-narrow] .is-text{inline-size:var(--table-text);min-inline-size:var(--table-text);max-inline-size:var(--table-text)}
 @media (hover:hover){.mb-table-wrap[data-narrow] tbody tr.is-clickable:hover :is(.is-pick,.is-name){background-image:linear-gradient(var(--interaction-hover),var(--interaction-hover))}}
-.mb-table__name{display:flex;align-items:flex-start;gap:var(--inline-xs)}
+.mb-table__name{display:flex;align-items:center;gap:var(--inline-xs)}
+/* the column names of a table with its own scroller cannot be sticky under the app's bars, so they are carried there by the page's scroll (a view
+   timeline of the frame, no script per frame). Where the browser has none, they scroll away as before */
+@supports (animation-timeline:view()){
+  .mb-table-wrap[data-narrow]{view-timeline:--mb-table block;view-timeline-inset:calc(var(--sticky-top,0px) + var(--sticky-secondary,0px)) 0px}
+  .mb-table-wrap[data-narrow] thead :is(th,td){position:relative;z-index:calc(var(--layer-raised) + 1);animation:mb-table-head linear both;animation-duration:auto;animation-timeline:--mb-table;animation-range:exit-crossing 0% exit-crossing calc(100% - var(--table-head))}
+  .mb-table-wrap[data-narrow] thead :is(.is-pick,.is-name){position:sticky;z-index:calc(var(--layer-raised) + 2)}
+}
+@keyframes mb-table-head{to{transform:translateY(calc(var(--table-block) - var(--table-head)))}}
 
 /* ---------- Fields ---------- */
 .mb-field{position:relative;display:flex;flex-direction:column;gap:var(--stack-xs);inline-size:100%}

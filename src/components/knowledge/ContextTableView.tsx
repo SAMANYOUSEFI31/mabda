@@ -69,8 +69,8 @@ export const ContextTableView: React.FC<ContextTableViewProps> = ({ objects, kno
   const columns: Array<TableColumn<Row>> = [
     { key: 'title', label: 'عنوان', reads: 'name', sortBy: (r) => r.title, render: (r) => <span className="flex flex-col gap-stack-xs"><span className="label text-text-default">{r.title}</span>{!!r.facets?.length && <Facts labels={r.facets} />}</span> },
     { key: 'content', label: 'محتوا', reads: 'text', render: (r) => <span className="line-clamp-2 text-text-subtle">{markdownGlance(r.content)}</span> },
+    { key: 'status', label: 'وضعیت', reads: 'state', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
     { key: 'type', label: 'نوع', sortBy: (r) => TYPE_ORDER.indexOf(r.type), render: (r) => <span className="flex flex-wrap items-center gap-inline-xs"><TypeBadge value={r.type} /><ReachBadge object={r} />{r.sample && <SampleBadge />}</span> },
-    { key: 'status', label: 'وضعیت', sortBy: (r) => stateLabel(r), render: (r) => <StatusBadge value={r.sample ? r.status : stateOf(r, reviews)} conflict={!r.sample && partners.has(r.id)} /> },
     // by the tree's own order, not the alphabet: the sections stand in the order she gave them
     { key: 'nodeId', label: 'بخش', sortBy: (r) => place.get(r.nodeId)?.at ?? -1, render: (r) => getNodeLabel(r.nodeId) },
     { key: 'provenance', label: 'منبع', sortBy: (r) => sourceOf(r), render: (r) => sourceOf(r) },

@@ -113,7 +113,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
 }
 
 /* ---------------- Table ---------------- */
-export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest */ reads?: 'name' | 'text'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
+export interface TableColumn<Row> { key: string; label: ReactNode; numeric?: boolean; /** what a person reads in the row, its name and its text: these take their share of the width first, the one-word columns the rest. `state`: the one short value that must be read beside the name */ reads?: 'name' | 'text' | 'state'; render?: (row: Row) => ReactNode; /** the column can order the table: what it is ordered by */ sortBy?: (row: Row) => string | number }
 export interface TableSort { key: string; down: boolean }
 /** the rows in the order of one column; without one, as they were given */
 export function orderRows<Row>(rows: Row[], columns: Array<Pick<TableColumn<Row>, 'key' | 'sortBy'>>, sort: TableSort | null): Row[] {
@@ -148,7 +148,8 @@ export function Table<Row extends Record<string, unknown>>({ caption, columns: c
     const el = wrap.current; if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const table = el.firstElementChild as HTMLElement | null;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const on = () => { setNarrow(named && el.clientWidth < 54 * rem); setFit((table?.offsetWidth ?? Infinity) <= el.clientWidth + 1); };
+    const head = table?.querySelector('thead');
+    const on = () => { el.style.setProperty('--table-block', `${table?.offsetHeight ?? 0}px`); el.style.setProperty('--table-head', `${head?.offsetHeight ?? 0}px`); setNarrow(named && el.clientWidth < 54 * rem); setFit((table?.offsetWidth ?? Infinity) <= el.clientWidth + 1); };
     const ro = new ResizeObserver(on); ro.observe(el); if (table) ro.observe(table); on();
     return () => ro.disconnect();
   }, [named]);
