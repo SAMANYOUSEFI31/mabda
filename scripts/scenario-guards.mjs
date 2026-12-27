@@ -2172,6 +2172,8 @@ try {
   { // where she is stays readable, a document is only read, and what is under what is seen (§۱۳۰)
     const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/ws_path${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
     const NAME = 'فضای مسیر';
+    // the run has made as many spaces as one person may have (core/limits): the last one's room is this one's
+    await fetch(`${BASE}/api/workspaces/ws_words`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: 'فضای جمله‌ها' }) });
     await api('PUT', '', { id: 'ws_path', name: NAME, slug: 'path', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
     let at = (await api('GET', '/state')).nodes.find((n) => !n.parentId).id;
     const names = ['خدمت‌های اشتراکی قهوهٔ تخصصی', 'اشتراک ماهانه و فصلی', 'ارسال و بسته‌بندی Logistics & SEO', 'پیک شهری'];
