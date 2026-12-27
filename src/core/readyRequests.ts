@@ -1,7 +1,7 @@
 /**
  * «درخواست‌های آماده» (decisions §۸۰): for a new person the hardest part of «درخواست برای ابزار دیگر» is the empty line, «what do I
  * even ask?». A ready request is a request written by us: its kind, its line and its sections, all filled in the SAME request dialog
- * and all still visible and editable. It is not a fourth thing beside a saved request (بستهٔ دانش) and an output: it is a saved
+ * and all still visible and editable. It is not a fourth thing beside a saved request («درخواست‌های ذخیره‌شده») and an output: it is a saved
  * request that ships with the template the space was made from, so a shop is offered shop work and a health space health work.
  *
  * Each line ends with ASK_FIRST: when the space does not hold what the work needs, her own AI asks her first and gives her answers

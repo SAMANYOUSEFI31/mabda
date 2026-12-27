@@ -9,8 +9,7 @@ import { defaultNodeId, labelOf } from '../../core/nodeTree';
 import { convertedTo } from '../../core/thinkingMarkers';
 import { livingRelations, thoughtTitle } from '../../core/openDecisions';
 import { labelsOf } from '../../core/labels';
-import { basisChanges, latestItemChanges } from '../../core/changeLog';
-import { compareRangeFor } from '../../core/truthCompare';
+import { compareOpening } from '../../core/truthCompare';
 import { useMemo } from 'react';
 import { thinkingLabel } from '../../ui';
 import { dataApi } from '../../services/dataApi';
@@ -103,7 +102,7 @@ export function KnowledgeDialogs({ openNoteRow, handleAcceptProposal, handleRepl
     /></Deferred>
     {/* the comparison opens on a range that holds the latest changes Home shows (a fixed «۷ روز اخیر» opened empty when they were older, §۷۹) */}
     <Deferred when={!!allChangesOpen}><ChangesDialog open={!!allChangesOpen} returned={allChangesOpen === 'returned'} onClose={() => setAllChangesOpen(false)} changes={data?.changes ?? []} objects={data?.objects ?? []} onOpenObject={(o) => openContext(o, undefined, () => setAllChangesOpen('returned'))}
-      onCompare={() => { setAllChangesOpen(false); const at = latestItemChanges(basisChanges(data?.changes ?? [], workspaceContexts), workspaceContexts).at(-1)?.at; setCompare({ ...(at ? compareRangeFor(at, new Date()) : { mode: 'week' as const }), scopeNodeId: focusNodeId ?? undefined, ofChanges: true }); }} /></Deferred>
+      onCompare={() => { setAllChangesOpen(false); const { hasBefore: _h, ...range } = compareOpening(data?.changes ?? [], workspaceContexts, new Date()); setCompare({ ...range, scopeNodeId: focusNodeId ?? undefined, ofChanges: true }); }} /></Deferred>
     <Deferred when={!!compare}><TruthCompareDialog
       open={!!compare} returned={compare?.returned} onClose={() => setCompare(null)} onBack={compare?.ofChanges ? () => { setCompare(null); setAllChangesOpen('returned'); } : undefined} mode={compare?.mode} scopeNodeId={compare?.scopeNodeId} from={compare?.from}
       objects={data?.objects ?? []} changes={data?.changes ?? []} nodes={nodes} deliverables={deliverables}

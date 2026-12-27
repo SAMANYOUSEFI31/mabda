@@ -34,6 +34,8 @@ interface Props {
   onOpenChanged: (objectId: string) => void;
   /** «تغییرهای مبنا»: the list «آخرین تغییرهای مبنا» begins (ChangesDialog) */
   onAllChanges?: () => void;
+  /** «مقایسهٔ مبنا»: the net difference between then and now; absent while there is no «then» (core/truthCompare compareOpening) */
+  onCompare?: () => void;
   /** calm news (not a task, so not in the to-do): after the to-do */
   notice?: React.ReactNode;
 }
@@ -57,7 +59,7 @@ function useBeside(ref: React.RefObject<HTMLDivElement | null>): boolean {
 const dot = (state: NuqtaState) => <Nuqta state={state} size="sm" label={false} />;
 
 /** «خانه» (patterns.md §۸): what waits for her; in the margin, the latest thoughts and one number. */
-export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, notes, recent, notice }) => {
+export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped = false, truthCount, tally, thoughts, openThoughtCount = thoughts.length, onOpenThinking, onOpenThought, onOpenChanged, onAllChanges, onCompare, notes, recent, notice }) => {
   // the margin (identity.md «متن و حاشیه»): what the space holds, in the words of its states, and what moved last. Beside the
   // to-do on a wide page, under it on a narrow one; the page is complete without it
   const host = useRef<HTMLDivElement>(null);
@@ -68,6 +70,13 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
   const firstThoughts = truthCount === 0 && openThoughtCount > 0;
   const census = firstThoughts ? tally.filter((r) => r.count > 0 && r.state !== 'thought') : tally;
   const hasMargin = census.length > 0 || (!firstThoughts && thoughts.length > 0) || (!sections.empty && recent.length > 0);
+  // two questions about the same past, side by side: what happened, step by step, and what is different now (§۱۲۷)
+  const changesWays = onAllChanges && (
+    <div className="-ms-inset-md flex flex-wrap items-center">
+      <Button size="sm" variant="ghost" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button>
+      {onCompare && <Button size="sm" variant="ghost" onClick={onCompare}>مقایسهٔ مبنا</Button>}
+    </div>
+  );
   const margin = !hasMargin ? undefined : (
     <div className="mb-home-margin__blocks">
       {/* while her thoughts lead the page, its first line already says how many there are and that «مبنا» is empty: the census keeps
@@ -85,7 +94,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
         <div className="mb-home-margin__block flex flex-col gap-stack-xs">
           <p className="caption text-text-subtle">آخرین تغییرهای مبنا</p>
           {recent.map((c) => <MarginNote key={c.id} icon="History" onOpen={() => onOpenChanged(c.objectId)}><span className="flex flex-col"><span className="line-clamp-2">{markdownGlance(c.text)}</span><span className="caption text-text-subtle">{formatJalaliDate(c.at)}</span></span></MarginNote>)}
-          {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button></div>}
+          {changesWays}
         </div>
       )}
     </div>
@@ -130,7 +139,7 @@ export const HomeSections: React.FC<Props> = ({ sections, waiting, waitingScoped
                       </li>
                     ))}
                   </ul>
-                  {onAllChanges && <div><Button size="sm" variant="ghost" className="-ms-inset-md" onClick={onAllChanges}>همهٔ تغییرهای مبنا</Button></div>}
+                  {changesWays}
                 </>
               )}
             </section>

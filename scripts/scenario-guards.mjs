@@ -2097,6 +2097,33 @@ try {
     } finally { await ctx.close(); }
   }
 
+  step('§۱۲۷ · a saved request is found where a request is made; «مقایسهٔ مبنا» is one tap from Home');
+  for (const width of [390, 1280]) {
+    const { ctx, page } = await open(width); await sample(page);
+    try {
+      await guard(`saved requests at ${width}: over the request, what she wrote waits under them, and one of them can start it`, async () => {
+        await nav(page, 'خانه');
+        await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+        const line = page.locator('#ai-request-line'); await line.fill('نوشتهٔ خودم');
+        await page.getByRole('dialog').first().getByRole('button', { name: 'بیشتر', exact: true }).click(); await page.getByRole('menuitem', { name: 'ذخیرهٔ درخواست' }).click();
+        const way = page.getByRole('button', { name: /^درخواست‌های ذخیره‌شده/ }); await way.waitFor(); await way.click();
+        const list = page.getByRole('list', { name: 'درخواست‌های ذخیره‌شده' }); await list.waitFor();
+        await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
+        assert.equal(await line.inputValue(), 'نوشتهٔ خودم', 'closing the list lost what she wrote');
+        await line.fill(''); await way.click(); await list.waitFor();
+        await list.getByRole('button', { name: /^باز کردن درخواست «.*نوشتهٔ خودم/ }).click(); await list.waitFor({ state: 'detached' });
+        assert.equal(await line.inputValue(), 'نوشتهٔ خودم', 'the saved request did not start this one');
+        await page.keyboard.press('Escape');
+      });
+      await guard(`compare at ${width}: from Home and back to Home`, async () => {
+        await nav(page, 'خانه');
+        await page.getByRole('main').getByRole('button', { name: 'مقایسهٔ مبنا' }).first().click();
+        await page.getByTestId('compare-range').waitFor(); await page.waitForTimeout(300); await page.keyboard.press('Escape');
+        await page.waitForTimeout(400); assert.equal(await page.getByRole('dialog').count(), 0);
+      });
+    } finally { await ctx.close(); }
+  }
+
   step('§۱۱۴ · an item opened from a list goes back to it; one order for what waits on another; every question is in «منتظر تو»');
   for (const width of [390, 1280]) {
     const { ctx, page } = await open(width); await sample(page);
@@ -2112,7 +2139,7 @@ try {
         await list.waitFor(); await page.waitForTimeout(300);
         assert.ok(Math.abs(await top() - was) < 3, 'the list came back at another line');
         assert.ok(await row.evaluate((e) => e === document.activeElement), 'the line she pressed holds the focus');
-        await page.getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
+        await page.getByRole('dialog').getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor();
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); assert.equal(await page.getByRole('dialog').count(), 0);
@@ -2294,7 +2321,7 @@ try {
       });
       await guard('two requests of one day and one kind can be told apart when an answer is pasted (§۱۲۳)', async () => {
         await page.keyboard.press('Control+k'); await page.getByRole('combobox', { name: 'جستجو' }).fill('وارد کردن'); await page.getByRole('option').first().waitFor(); await page.keyboard.press('Enter');
-        const s = page.getByLabel(/از کدام بسته/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
+        const s = page.getByLabel(/این جواب کدام درخواست است/); await s.waitFor(); const names = await s.locator('option').allInnerTexts();
         assert.equal(new Set(names).size, names.length, names.join(' | '));
       });
     } finally { await ctx.close(); }

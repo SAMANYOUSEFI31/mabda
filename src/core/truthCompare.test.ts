@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { outReasons, reasonFor, affectedOutputs, approvalMoments, compareTruth, groupBySection, mostImportant, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from './truthCompare.ts';
+import { compareOpening, outReasons, reasonFor, affectedOutputs, approvalMoments, compareTruth, groupBySection, mostImportant, successionOf, summarySentence, toMarkdown, truthAt, truthIfApproved } from './truthCompare.ts';
 import type { ContextChange, ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
@@ -129,4 +129,14 @@ test('§۷۴: what left the truth says why, by the record: archived or «اعت�
   assert.equal(mostImportant(c)!.kinds[0] === 'archived' || mostImportant(c)!.kinds[0] === 'expired', true, 'an item that left the truth outranks nothing-changed');
   const outs = affectedOutputs(c, [{ id: 'o', title: 'خروجی', usedContext: [{ id: 'exp', version: 1 }], createdAt: T('03') }] as never, T('10'));
   assert.deepEqual(outs.map((o) => o.because), [['exp']], 'an output built on a truth that expired needs a look too');
+});
+
+test('§۱۲۷ «مقایسهٔ مبنا» in Home: only when there is a «then» before the range it opens on', () => {
+  const now = new Date(T('20')); // 29 Esfand: this week and this month both hold the 19th
+  const born = (id: string, day: string) => ch(id, 'created', T(day), { after: { title: id, status: 'Confirmed', nodeId: 'price' } });
+  const fresh = [ob('a', { createdAt: T('19') }), ob('b', { createdAt: T('20') })];
+  assert.deepEqual(compareOpening([born('a', '19'), born('b', '20')], fresh, now), { mode: 'week', hasBefore: false }, 'everything is new: nothing to compare with');
+  const older = [ob('old'), ob('b', { createdAt: T('19') })];
+  assert.deepEqual(compareOpening([born('b', '19')], older, now), { mode: 'week', hasBefore: true });
+  assert.equal(compareOpening([], [], now).hasBefore, false);
 });
