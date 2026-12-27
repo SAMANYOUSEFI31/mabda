@@ -112,7 +112,7 @@ try {
       assert.ok(!(await page.locator('main').innerText()).includes(`«${behind}» یک نگاه می‌خواهد`)); assert.equal(await cards.count(), said - 1);
       assert.equal(await cards.filter({ has: page.locator('.headline', { hasText: behind }) }).count(), 0, `«${behind}» came back after the answer it waited for`);
     });
-    await guard(`[${width}] §۱۰۹ a line of «آخرین تغییرها» opens that item, one of «آخرین فکرها» its thought`, async () => {
+    await guard(`[${width}] §۱۰۹ a line of «آخرین تغییرهای مبنا» opens that item, one of «آخرین فکرها» its thought`, async () => {
       const line = page.locator('main button.mb-textrow', { hasText: '» ' }).first();
       const name = (await line.innerText()).match(/«([^»]+)»/)[1].replace(/ …$/, '');
       await line.click();
@@ -1676,7 +1676,7 @@ try {
     try {
       await guard(`return at ${width}: an item closed is the list again, at the same line; the comparison opened from it too`, async () => {
         await nav(page, 'خانه');
-        await page.getByRole('button', { name: 'همهٔ تغییرها' }).first().click();
+        await page.getByRole('button', { name: 'همهٔ تغییرهای مبنا' }).first().click();
         const list = page.getByTestId('all-changes'); await list.waitFor();
         const row = list.locator('li button').last(); await row.scrollIntoViewIfNeeded();
         const top = () => list.evaluate((e) => e.closest('.mb-dialog__body').scrollTop); const was = await top();

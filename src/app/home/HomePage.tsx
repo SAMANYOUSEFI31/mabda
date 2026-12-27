@@ -11,7 +11,7 @@ import { InheritNoticeList } from '../../components/home/InheritNoticeList';
 import { requestAdd } from '../../core/addRequest';
 import { gapAnswer, gapDraft } from '../../core/homeActions';
 import { resolveNodeId } from '../../core/nodeTree';
-import { CHANGE_KIND_FA, latestItemChanges } from '../../core/changeLog';
+import { CHANGE_KIND_FA, basisChanges, latestItemChanges } from '../../core/changeLog';
 import { GapHaveDialog } from '../../components/home/GapHaveDialog';
 import { useMemo, useState } from 'react';
 import { WaitingDecisions } from '../../components/home/WaitingDecisions';
@@ -82,7 +82,7 @@ export function HomePage({ myNotes, pendingExternalWorkspace, setPendingExternal
   const [haveGap, setHaveGap] = useState<{ key: string; label: string; nodeId: string } | null>(null);
   // the latest three CHANGED ITEMS, newest first, whenever they were (not «today»: a day away must not empty it; the date says
   // how old each is), one line per item, so three edits of one truth do not fill all three lines (decisions §۴۹)
-  const recent = latestItemChanges(data?.changes ?? [], workspaceContexts).map((c) => ({ id: c.id, objectId: c.objectId, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
+  const recent = latestItemChanges(basisChanges(data?.changes ?? [], workspaceContexts), workspaceContexts).map((c) => ({ id: c.id, objectId: c.objectId, text: `«${workspaceContexts.find((o) => o.id === c.objectId)!.title}» ${CHANGE_KIND_FA[c.kind]}`, at: c.at }));
   return (
         <div className="mb-page-frame space-y-stack-lg">
           <GapHaveDialog gap={haveGap} objects={workspaceContexts} nodes={nodes} onClose={() => setHaveGap(null)} onPick={(o) => handlePatchObject(o.id, { slotKey: haveGap!.key, expectedUpdatedAt: o.updatedAt })} />
