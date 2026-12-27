@@ -36,8 +36,8 @@ export const OutputToBasisDialog: React.FC<{
   const toggle = (ids: number[], on: boolean) => setPicked((cur) => { const n = new Set(cur); for (const i of ids) if (on) n.add(i); else n.delete(i); return n; });
   return (
     <Dialog open onClose={onClose} size="lg" title="چه چیزی به مبنا برود؟"
-      description="آنچه بقیهٔ کارها باید با آن بخوانند، مثل برنامه یا قولی که قطعی کرده‌ای. متن خروجی همان که هست می‌ماند."
-      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" disabled={!picked.size} onClick={() => onNext(picked)}>ادامه</Button></>}>
+      description="آنچه بقیهٔ کارها باید با آن بخوانند، مثل برنامه یا قولی که قطعی کرده‌ای. متن خروجی همان که هست می‌ماند؛ اگر آن مورد عوض شود، این خروجی «به‌روز نیست» می‌شود."
+      footer={<><Button variant="ghost" data-cancel onClick={onClose}>انصراف</Button><Button variant="primary" disabled={!picked.size} onClick={() => onNext(picked)}>ادامه</Button>{picked.size > 1 && <p className="mb-dialog__foot-row body-sm text-text-default" role="status">{`${formatNumber(picked.size)} تکه با هم یک مورد می‌شوند. هر تکه‌ای که شاید جدا عوض شود، جدا ببر.`}</p>}</>}>
       <div className="flex flex-col gap-stack-md" data-testid="output-parts">
         {free.length > 1 && <Checkbox label={free.length === parts.length ? 'همهٔ متن' : `همهٔ ${formatNumber(free.length)} تکهٔ مانده`} checked={all} indeterminate={!all && picked.size > 0} onChange={() => setPicked(all ? new Set() : new Set(free))} />}
         <div className="flex flex-col gap-stack-md border-t border-border-subtle pt-inset-md">

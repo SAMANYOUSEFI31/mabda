@@ -54,7 +54,9 @@ export function provenanceOf(input: { objectId: string; objects: ContextObject[]
 
   const outs = input.deliverables.filter((d) => !d.archivedAt && (d.usedContext ?? []).some((u) => u.id === o.id));
   for (const d of outs) {
-    const v = d.usedContext!.find((u) => u.id === o.id)!.version;
+    const ref = d.usedContext!.find((u) => u.id === o.id)!;
+    if (ref.takenAt) continue; // it came from there, and the line above says so: it was not used in making it
+    const v = ref.version;
     links.push({ kind: 'output', text: `در «${d.title}» استفاده شد${v !== o.version ? ` (نسخهٔ ${v})` : ''}`, target: { type: 'output', deliverableId: d.id } });
   }
   return { links, counts: { outputs: outs.length, replaced: links.filter((l) => l.kind === 'replaced').length } };

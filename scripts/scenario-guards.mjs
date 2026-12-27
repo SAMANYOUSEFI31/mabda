@@ -1594,7 +1594,7 @@ try {
           const ws = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((w) => w.name === 'قهوهٔ تخصصی آنلاین');
           const st = await (await fetch(`/api/workspaces/${ws.id}/state`, { headers })).json();
           const o = st.objects.find((x) => x.source?.outputId === id);
-          return { ws: ws.id, used: st.objects.filter((x) => x.status === 'Confirmed').slice(0, 9).map((x) => ({ id: x.id, version: x.version })), made: o && { content: o.content, status: o.status, on: st.relationships.filter((r) => r.type === 'depends_on' && r.sourceId === o.id).length }, text: st.deliverables.find((d) => d.id === id)?.content };
+          return { ws: ws.id, used: st.objects.filter((x) => x.status === 'Confirmed').slice(0, 9).map((x) => ({ id: x.id, version: x.version })), made: o && { content: o.content, status: o.status, on: st.relationships.filter((r) => r.type === 'depends_on' && r.sourceId === o.id).length, goesBy: st.deliverables.find((d) => d.id === id)?.usedContext.some((u) => u.id === o.id && u.takenAt) }, text: st.deliverables.find((d) => d.id === id)?.content };
         }, `guard116-${width}`);
         const first = await state();
         const content = 'مقدمه‌ای که چیزی را معلوم نمی‌کند.\n\n## قرارها\n\n- رونمایی ۱۵ بهمن است.\n- هر هفته سه پست.\n\n| روز | کار |\n| --- | --- |\n| شنبه | معرفی |';
@@ -1613,10 +1613,15 @@ try {
         const offer = page.getByTestId('basis-offer'); await offer.waitFor();
         assert.equal(await offer.getByRole('checkbox', { checked: true }).count(), 0, 'no dependency is assumed');
         await offer.getByRole('checkbox').first().evaluate((e) => e.click());
+        const kinds = page.getByRole('radiogroup', { name: 'نوع' });
+        assert.equal(await kinds.getByRole('radio', { checked: true }).count(), 0, 'no kind is assumed');
+        await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
+        await page.getByText('نوعش را انتخاب کن.').waitFor();
+        await kinds.getByRole('radio', { name: 'تصمیم' }).click();
         await page.getByRole('dialog').getByRole('button', { name: 'افزودن به مبنا' }).click();
         await page.getByRole('dialog').waitFor({ state: 'detached' });
         const after = await state();
-        assert.deepEqual(after.made, { content: 'رونمایی ۱۵ بهمن است.', status: 'Confirmed', on: 1 });
+        assert.deepEqual(after.made, { content: 'رونمایی ۱۵ بهمن است.', status: 'Confirmed', on: 1, goesBy: true });
         assert.equal(after.text, content, 'the output is as it was');
         await page.getByRole('button', { name: 'واگرد' }).click();
         await page.waitForFunction(() => !document.querySelector('.mb-toast')?.textContent.includes('به مبنا رفت'));

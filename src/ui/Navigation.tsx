@@ -101,7 +101,7 @@ export function SegmentedControl({ items, value, defaultValue, onChange, label, 
       {items.map((it, i) => (
         <button
           key={it.id} ref={(n) => { refs.current[it.id] = n; }} type="button" role="radio" aria-checked={current === it.id}
-          tabIndex={current === it.id ? 0 : -1} disabled={it.disabled} className="mb-tab label"
+          tabIndex={current === it.id || (i === 0 && !items.some((x) => x.id === current)) ? 0 : -1} disabled={it.disabled} className="mb-tab label"
           onClick={() => pick(it.id)} onKeyDown={(e) => onKey(e, i)}
         >
           {it.icon && <Icon name={it.icon} size="sm" />}

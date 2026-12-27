@@ -6,6 +6,7 @@
 import type { ContextObject, GeneratedDeliverable, ObjectSource } from '../types';
 import { guessTitle, guessType } from './knowledgeGuess';
 import { lineWords } from './noteDraft';
+import { builtFrom } from './outputTaken';
 import { textMadeAt } from './outputText';
 import { tehranDay } from './tehranDate';
 import { lineHash } from './thinkingMarkers';
@@ -87,6 +88,12 @@ export function draftOfParts(d: Pick<GeneratedDeliverable, 'id' | 'workspaceId' 
   };
 }
 
+/** the form does not know the kind of what was taken: nothing in the words says it for certain, so she is asked instead of «واقعیت» standing there */
+export const kindUnsaid = (source: ObjectSource | undefined): boolean => source?.kind === 'asset' && !!source.outputId && !truthLabel(source.quote ?? '')?.rest.trim();
+
+/** a table among the words: the form shows it as a table first (its raw marks are not how she knew it) */
+export const hasTable = (text: string): boolean => partsOf(text).some((p) => p.kind === 'row');
+
 /** the live item each piece already became: it says so and opens it, instead of a second copy */
 export function madeFromParts<T extends Pick<ContextObject, 'status' | 'source'>>(outputId: string, objects: readonly T[]): Map<string, T> {
   const out = new Map<string, T>();
@@ -103,6 +110,6 @@ export function madeFromParts<T extends Pick<ContextObject, 'status' | 'source'>
  */
 export function basisToOffer<T extends Pick<ContextObject, 'id'>>(source: ObjectSource | undefined, deliverables: readonly Pick<GeneratedDeliverable, 'id' | 'usedContext'>[], candidates: readonly T[]): T[] {
   if (source?.kind !== 'asset' || !source.outputId) return [];
-  const used = new Set((deliverables.find((d) => d.id === source.outputId)?.usedContext ?? []).map((u) => u.id));
+  const used = new Set(builtFrom(deliverables.find((d) => d.id === source.outputId)?.usedContext).map((u) => u.id));
   return candidates.filter((c) => used.has(c.id));
 }

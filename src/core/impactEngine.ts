@@ -223,9 +223,11 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'st
   // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before it (§۱۰۴)
   const builtAt = d.createdAt ? textMadeAt({ ...d, createdAt: d.createdAt }) : undefined;
   for (const used of d.usedContext ?? []) {
+    // an item taken out of the text says nothing about what changed before it was taken (§۱۱۶)
+    const since = used.takenAt && (!builtAt || used.takenAt > builtAt) ? used.takenAt : builtAt;
     // the first reason she has not answered: an answered one must not hide a different change of the same item behind it
     const open = (r: StaleReason | null) => (r && !d.stillRight?.some((k) => sameKey(k, staleKey(r))) ? r : null);
-    const r = open(reasonFor(used, byId, place, changes, now)) ?? (changes ? open(overrideReason(used, byId, changes, builtAt)) : null) ?? (review ? open(dependencyReason(used, byId, review, builtAt)) : null) ?? (numbers ? open(numberReason(used, byId, numbers)) : null);
+    const r = open(reasonFor(used, byId, place, changes, now)) ?? (changes ? open(overrideReason(used, byId, changes, since)) : null) ?? (review ? open(dependencyReason(used, byId, review, since)) : null) ?? (numbers ? open(numberReason(used, byId, numbers)) : null);
     if (!r) continue;
     const key = `${r.objectId}:${r.kind}`;
     if (seen.has(key)) continue;
