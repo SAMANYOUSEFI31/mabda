@@ -65,8 +65,10 @@ test('newlyStale counts only assets that became stale because of this change', (
   const before = computeStaleAssets(dels, [obj({ id: 'c1' }), obj({ id: 'c2', version: 2 })]); // a2, a3 already stale
   const after = computeStaleAssets(dels, [obj({ id: 'c1', version: 2 }), obj({ id: 'c2', version: 2 })]);
   assert.deepEqual(newlyStale(before, after).map((s) => s.deliverableId).sort(), ['a1', 'a3']);
-  assert.equal(impactMessage(2), 'این تغییر روی ۲ خروجی اثر دارد.');
-  assert.equal(impactMessage(0), '');
+  assert.equal(impactMessage({ count: 2 }), '۲ خروجی به‌روز نیست.');
+  assert.equal(impactMessage({ count: 0, items: [] }), '');
+  assert.equal(impactMessage({ count: 0, items: [{ title: 'کانال' }] }), '«کانال» به این تکیه دارد و قدیمی است.');
+  assert.equal(impactMessage({ count: 1, items: [{ title: 'کانال' }, { title: 'بودجه' }] }), '۲ مورد مبنا به این تکیه دارد و قدیمی است. ۱ خروجی هم به‌روز نیست.');
 });
 
 test('dependency_changed: an asset made from a dependent goes stale when what it rests on changes; reviewing clears it', () => {

@@ -181,7 +181,7 @@ function FrozenBuild({ specs, openSpecEditor, setIsSpecLibraryOpen, setSelectedS
     <section className="flex flex-col gap-stack-md" aria-label="ساخت" data-testid="outputs-build">
       <h2 className="title-3 text-text-default">ساخت</h2>
       {specs.length === 0 ? (
-        <EmptyState title="هنوز چیزی برای ساختن انتخاب نکرده‌ای" description="از کتابخانه یکی را بردار یا خودت یکی بنویس." action={<Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button>} />
+        <EmptyState title="چیزی برای ساختن انتخاب نشده" description="از کتابخانه یکی را بردار یا خودت یکی بنویس." action={<Button variant="secondary" iconStart="Library" onClick={() => setIsSpecLibraryOpen(true)}>افزودن از کتابخانه</Button>} />
       ) : (
         <ul className="flex flex-col" aria-label="جریان‌های کار">
           {specs.map((sp) => (

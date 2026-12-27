@@ -52,7 +52,7 @@ export const OVERRIDES_RULE = 'سندی که صفت `overrides` دارد، اس�
 
 export const COMMON_RULES: readonly string[] = [
   'فقط از اسناد بالا کار کن. چیزی را از خودت اختراع نکن و واقعیتی را فرض نگیر که در اسناد نیست.',
-  'هر ادعا را با شناسهٔ سند (مثل `fct_1@v2`) منبع بده.',
+  'هر ادعا را با شناسهٔ سند منبع بده: همان `id` که بالای سند آمده، عیناً (به شکل `ctx_1@v2`).',
   'هر چه برای ادامه لازم داری و در اسناد نیست را زیر `## سؤال:` بپرس.',
 ];
 
@@ -213,7 +213,7 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…`
 const safe = (s: string) => s.replace(/<(\/?)(document|documents|data)\b/gi, '‹$1$2');
 const SOURCE_FA: Record<ContextObject['provenance'], string> = { Onboarding: 'راه‌اندازی اولیه', 'User Input': 'ورودی کاربر', 'AI Suggested': 'پیشنهاد ابزار (تأییدشده)', 'Asset Derived': 'برگرفته از خروجی', Imported: 'واردشده', Sample: 'نمونهٔ مبدأ' };
 
-/** `fct_1@v2` */
+/** `ctx_1@v2` */
 export const refOf = (o: Pick<ContextObject, 'id' | 'version'>) => `${o.id}@v${o.version}`;
 
 export function clampBudget(n: number | undefined): number {

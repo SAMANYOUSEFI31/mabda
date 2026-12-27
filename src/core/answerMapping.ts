@@ -14,6 +14,7 @@ import { labelOf } from './nodeTree';
 import type { ParsedBlock } from './answerParser';
 import { contextTypeOf, isContextKind, isThoughtKind } from './answerParser';
 import { promotionTypesForThought } from './thoughts';
+import { clipWords } from './said';
 import { stripAbout } from './thoughtAbout';
 import { jaccard, normalizeFa, titleTokens } from './contextEngine';
 import { sameStatement } from './quickCapture';
@@ -96,7 +97,7 @@ export function extractRejected(body: string): { body: string; rejected: Array<{
 }
 
 const SAME_THOUGHT = 0.6;
-const clipT = (s: string) => { const one = stripAbout(s).replace(/\s+/g, ' ').trim(); return one.length > 60 ? `${one.slice(0, 59)}…` : one; };
+const clipT = (s: string) => clipWords(stripAbout(s), 60);
 
 const REF_LINE = /^\s*(?:Ref|Updates?|Replaces|مرجع|به‌?روزرسانی|بروزرسانی)\s*[:：]\s*(.+?)\s*$/i;
 const PLACE_LINE = /^\s*(?:Section|Node|Path|بخش|مسیر)\s*[:：]\s*(.+?)\s*$/i;

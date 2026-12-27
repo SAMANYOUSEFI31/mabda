@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSearchIndex, expandQuery, flattenGroups, groupOrder, searchIndex, totalHits } from './globalSearch';
+import { buildSearchIndex, expandQuery, flattenGroups, groupOrder, searchIndex, totalHits, snippetFor } from './globalSearch';
 import type { ContextObject, TreeNode } from '../types';
 import { timed } from './timing.testkit';
 
@@ -52,12 +52,12 @@ test('groups: nodes, knowledge, assets and notes each come back; samples, archiv
   assert.ok(searchIndex(idx(), 'تلگرام').object.some((h) => h.id === 'p' && /پیشنهاد/.test(h.subtitle ?? '') && h.state === 'proposed'), 'a Proposed item is found and labelled');
 });
 
-test('a note is found by its text and shows where it lives; the match inside the text is shown as a snippet', () => {
+test('a note is found by its text and shows where it lives; the match is in sight, in its title or under it', () => {
   const [n] = searchIndex(idx(), 'رقبا').note;
   assert.equal(n.id, 'n1');
   assert.match(n.title, /^یادداشت: باید/);
   assert.equal(n.subtitle, 'کسب‌وکار ‹ برند و پیام');
-  assert.match(n.snippet ?? '', /رقبا/);
+  assert.match(`${n.title} ${n.snippet ?? ''}`, /رقبا/);
 });
 
 test('ranking: more of the typed words matched comes first, then BM25, then a stable id order', () => {
@@ -149,4 +149,19 @@ test('a hit found by its label says which label (§۱۰۵); one whose own words 
   assert.deepEqual(labels('نورو'), [['نوروز'], undefined, ['نوروز']]);
   assert.deepEqual(labels('منوی نوروز')[2], ['نوروز'], 'one word in the title, the other in the label');
   assert.equal(searchIndex(index, 'منوی').asset[0].labels, undefined);
+});
+
+test('a thought or note does not say its own title again under it; a match further on is shown (§۱۲۳)', () => {
+  const long = 'مشتری‌های حضوری کارگاه بیشتر از خریداران اینترنتی دربارهٔ تازگی برشته‌کاری می‌پرسند و این را باید در صفحهٔ محصول بیاوریم';
+  const index = buildSearchIndex({ nodes: [], objects: [], thoughts: [
+    { id: 'a', nodeId: '', text: long, status: 'open', kind: null },
+    { id: 'b', nodeId: '', text: 'مغازه را کجا بگیریم؟\nنزدیک مترو', status: 'open', kind: null },
+  ], notes: [{ id: 'n', nodeId: '', content: 'جلسهٔ کارگاه\nنمونه‌ها دوشنبه می‌رسند' }] });
+  const hit = (q: string) => { const g = searchIndex(index, q); const h = g.thought[0] ?? g.note[0]; assert.equal(snippetFor(index, q, h), h.snippet, 'the later rows are cut by the same rule'); return h.snippet; };
+  assert.equal(hit('مشتری'), undefined);
+  assert.match(hit('محصول')!, /^….*صفحهٔ محصول بیاوریم$/);
+  assert.equal(hit('مغازه'), undefined);
+  assert.match(hit('مترو')!, /نزدیک مترو$/); assert.doesNotMatch(hit('مترو')!, /مغازه/);
+  assert.equal(hit('جلسه'), undefined);
+  assert.match(hit('دوشنبه')!, /دوشنبه/);
 });

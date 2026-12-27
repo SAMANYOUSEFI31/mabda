@@ -212,6 +212,15 @@ export function needsReview(objects: ContextObject[], relationships: ContextRela
 export function askedReviews(reviews: Map<string, ReviewNeed>): Map<string, ReviewNeed> {
   return new Map([...reviews].filter(([, n]) => !n.behind?.some((id) => reviews.has(id))));
 }
+/** the questions a change opened: asked about after it and not before, or asked again for a newer change. The same rows Home then shows */
+export function newlyAsked(before: Map<string, ReviewNeed>, after: Map<string, ReviewNeed>): string[] {
+  return [...askedReviews(after)].filter(([id, n]) => n.changedDependencies.length > 0 && before.get(id)?.since !== n.since).map(([id]) => id);
+}
+/** the same, before the change is made: what would be asked about if the text of `id` changed now */
+export function wouldAsk(id: string, objects: ContextObject[], relationships: ContextRelationship[], changes: ContextChange[], now: string = new Date().toISOString()): string[] {
+  const next = { objectId: id, kind: 'edited', at: now, before: {}, after: { content: '' } } as unknown as ContextChange;
+  return newlyAsked(needsReview(objects, relationships, changes, now), needsReview(objects, relationships, [...changes, next], now));
+}
 /** what waits for the answer to `id`: the ids of the «قدیمی» items that rest on it and are not asked about on their own */
 export function waitingBehind(id: string, reviews: Map<string, ReviewNeed>): string[] {
   const asked = askedReviews(reviews);

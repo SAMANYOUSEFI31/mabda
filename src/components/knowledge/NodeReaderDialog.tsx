@@ -35,7 +35,7 @@ export const NodeReaderDialog: React.FC<Props> = ({ nodeId, nodes, objects, rela
         markdown={markdown}
         fileName={node?.label ?? 'context'}
         refs={{ checked: refs, onChange: setRefs }}
-        empty={<EmptyState title="این بخش هنوز چیزی در مبنا ندارد" />}
+        empty={<EmptyState title="چیزی از مبنا در این بخش نیست" />}
       />
     </Dialog>
   );

@@ -56,7 +56,7 @@ export const OutputBasisDialog: React.FC<{
       </>}>
       <div className="flex flex-col gap-stack-md">
         {error && <Alert intent="danger">{error}</Alert>}
-        <TruthList items={list} nodes={nodes} label="مبنا" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="هنوز چیزی در مبنا نداری." />
+        <TruthList items={list} nodes={nodes} label="مبنا" mode="multi" selected={picked} onToggle={toggle} autoFocus empty="چیزی در مبنا نداری." />
         {/* said at the moment it matters: only once a truth it rests on is taken off */}
         {removed > 0 && <p className="body-sm text-text-subtle" role="status">{removed === 1 ? 'تغییر این مورد' : 'تغییر این‌ها'} دیگر خروجی را «به‌روز نیست» نمی‌کند.</p>}
       </div>

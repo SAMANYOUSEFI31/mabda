@@ -75,7 +75,7 @@ export function influenceSummary(inf: Influence, fmt: (n: number) => string = St
   const before = inf.shapedBy.dependencies.length + inf.shapedBy.constraints.length + inf.shapedBy.inputs.length;
   const after = inf.shapes.dependents.length + inf.shapes.assets.length;
   const sentence = !before && !after
-    ? 'هنوز چیزی به این وصل نیست.'
+    ? 'چیزی به این وصل نیست.'
     : before && after ? `${fmt(before)} چیز روی این اثر دارد و ${fmt(after)} چیز از آن اثر می‌گیرد.`
     : before ? `${fmt(before)} چیز روی این اثر دارد و چیزی به آن وصل نشده.`
     : `این به چیزی وصل نشده و ${fmt(after)} چیز از آن اثر می‌گیرد.`;
