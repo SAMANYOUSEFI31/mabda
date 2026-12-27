@@ -2036,7 +2036,7 @@ try {
         await list.waitFor(); await page.waitForTimeout(300);
         assert.ok(Math.abs(await top() - was) < 3, 'the list came back at another line');
         assert.ok(await row.evaluate((e) => e === document.activeElement), 'the line she pressed holds the focus');
-        await page.getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
+        await page.getByRole('dialog').getByRole('button', { name: 'مقایسهٔ مبنا' }).click(); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor();
         await page.waitForTimeout(300); await page.keyboard.press('Escape'); await list.waitFor({ state: 'detached' });
         await page.waitForTimeout(300); assert.equal(await page.getByRole('dialog').count(), 0);
