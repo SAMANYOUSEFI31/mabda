@@ -11,7 +11,7 @@ import { writeDump } from './db/sql/dump.ts';
 import type { SqlDatabase } from './db/sql/types.ts';
 import { migrate } from './db/migrations.ts';
 import { Repo } from './db/repo.ts';
-import { deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
+import { deleteWorkspace, purgeImpact, purgeObject, wipeUser } from './db/removal.ts';
 import { dailyBackup, listBackups } from './backup.ts';
 import { cardExtractThen } from './cutNotes.ts';
 import { cutProof, rescueAtStart, rescueCutNotes, RESCUE_UNTIL } from './rescueCutNotes.ts';
@@ -81,10 +81,14 @@ for (const [name, make] of ENGINES) {
     assert.equal(earlier(db)[id.whole], undefined);
     a.repo.restoreNote(a.s, { ...note, earlier: kept });
     assert.deepEqual(a.repo.earlierTextOf(a.s, id.whole), kept);
-    // an item erased AFTER the rescue takes its words out of the earlier text's table too
+    // an item erased AFTER the rescue: the earlier text that says it is named with its note, and goes with that note's tick
     const late = a.repo.createObject(a.s, { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'خط تازه', content: t.whole.split('\n').at(-2)!.trim(), nodeId: a.node } as never);
-    db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ?").run(late.id); purgeObject(a.repo, a.s, late.id);
-    assert.equal(earlier(db)[id.whole], undefined, 'erased for good leaves no trace here');
+    db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ?").run(late.id);
+    const found = purgeImpact(a.repo, a.s, late.id).copies.notes.map((n) => n.id);
+    assert.ok(found.includes(id.whole), 'named before she confirms');
+    purgeObject(a.repo, a.s, late.id, { notes: found });
+    const line = t.whole.split('\n').at(-2)!, rest = earlier(db)[id.whole] as { content: string };
+    assert.equal(rest.content, t.whole.split('\n').filter((l) => l !== line).join('\n'), 'the line that said it is gone, and only that line');
     deleteWorkspace(a.repo, 'a', 'wa');
     assert.deepEqual(earlier(db), {});
     (db as { close?: () => void }).close?.();

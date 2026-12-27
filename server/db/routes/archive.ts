@@ -27,7 +27,7 @@ export function registerArchiveRoutes(ctx: RouteContext): void {
     const b = body(req);
     if (b.confirm !== true) throw new RepoError('invalid', 'برای حذف دائمی، اول تأییدش کن.');
     const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, 200) : []);
-    const r = purgeObject(repo, s, req.params.id, { notes: ids(b.copies?.notes), thoughts: ids(b.copies?.thoughts), sessions: ids(b.copies?.sessions), deliverables: ids(b.copies?.deliverables) });
+    const r = purgeObject(repo, s, req.params.id, { notes: ids(b.copies?.notes), thoughts: ids(b.copies?.thoughts), sessions: ids(b.copies?.sessions), deliverables: ids(b.copies?.deliverables), items: ids(b.copies?.items) });
     res.json({ ...r, objects: repo.listObjects(s), notes: repo.listNotes(s), thoughts: repo.listThoughts(s, { includeResolved: true }), sessions: repo.listSessions(s), deliverables: repo.listDeliverables(s), relationships: repo.listRelationships(s), changes: repo.listChanges(s), stale: stale(s) });
   }));
   router.post('/workspaces/:wid/deliverables/:id/archive', wrap((req, res) => { const s = scopeOf(req); archiveDeliverable(repo, s, req.params.id); res.json({ deliverables: repo.listDeliverables(s), stale: stale(s) }); }));

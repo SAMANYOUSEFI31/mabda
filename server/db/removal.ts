@@ -1,7 +1,9 @@
 import { nowIso } from './clock.ts';
 import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace } from '../../src/types/index.ts';
-import { containsAny, needlesOf, nodeRemovalPlan, scrubLines } from '../../src/core/removal.ts';
+import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
+import { cleanEarlierTexts, cleanItemPasts, dropQuotesOf, findCopies, removedWords } from './purgeCopies.ts';
+import type { Copies } from './purgeCopies.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
 import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
@@ -39,32 +41,14 @@ export interface PurgeImpact {
   /** pointers to this knowledge that become «منبع حذف‌شده» (they are never erased: the thoughts were only ABOUT it or became it) */
   pointers: { thoughtsAbout: number; thoughtsConverted: number };
   /** other places that say the same words — she picks which to clean (files cannot be edited: they are listed so she knows) */
-  copies: {
-    notes: Array<{ id: string; nodeLabel: string; lines: number }>;
-    /** thoughts that say the same words (as text, an earlier wording, or where they came from) — she picks which to erase */
-    thoughts: Array<{ id: string; nodeLabel: string; status: string }>;
-    sessions: Array<{ id: string; title: string }>;
-    deliverables: Array<{ id: string; title: string }>;
-    files: Array<{ id: string; name: string }>;
-  };
+  copies: Copies;
 }
 
 export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
-  const needles = needlesOf(o);
-  const nodes = repo.listNodes(s);
   const count = (sql: string, ...a: unknown[]) => (repo.db.prepare(sql).get(...a) as { n: number }).n;
   const deliverables = repo.listDeliverables(s);
-  // the row a thought is kept in is not a note (§۱۰۶): what it says is asked about once, with its thought, and goes with it
-  const allThoughts = repo.listThoughts(s, { includeResolved: true });
-  const records = new Map(repo.listNotes(s).filter((n) => keepsThoughtsOnly(n, allThoughts)).map((n) => [n.id, n.content]));
-  const noteCopies = repo.listNotes(s).filter((n) => !records.has(n.id) && containsAny(n.content, needles)).map((n) => ({ id: n.id, nodeLabel: nodes.find((x) => x.id === n.nodeId)?.label ?? 'بخش حذف‌شده', lines: n.content.split(/\r?\n/).filter((l) => containsAny(l, needles)).length }));
-  const fileCopies = rows<{ id: string; name: string }>(repo, 'SELECT DISTINCT f.id, f.name FROM files f JOIN file_chunks c ON c.file_id = f.id WHERE f.workspace_id = ? AND f.user_id = ?', s.workspaceId, s.userId)
-    .filter((f) => rows<{ text: string }>(repo, 'SELECT text FROM file_chunks WHERE file_id = ? AND user_id = ?', f.id, s.userId).some((c) => containsAny(c.text, needles)));
-  const thoughtText = (t: Thought) => [t.text, t.sourceQuote ?? '', recordOf(records.get(t.sourceNoteId ?? '') ?? '', t)?.text ?? '', ...repo.listThoughtRevisions(s, t.id).flatMap((r) => [r.beforeText, r.afterText])].join(' / ');
-  const thoughtCopies = allThoughts.filter((t) => containsAny(thoughtText(t), needles))
-    .map((t) => ({ id: t.id, nodeLabel: nodes.find((x) => x.id === t.nodeId)?.label ?? 'بخش حذف‌شده', status: t.status }));
   return {
     title: o.title, status: o.status,
     pointers: {
@@ -79,13 +63,7 @@ export function purgeImpact(repo: Repo, s: Scope, id: string): PurgeImpact {
       return ms.length ? { numbers: ms.reduce((n, m) => n + count('SELECT COUNT(*) AS n FROM measurements WHERE metric_id = ? AND workspace_id = ? AND user_id = ?', m.id, s.workspaceId, s.userId), 0) } : null;
     })(),
     usedIn: deliverables.filter((d) => builtFrom(d.usedContext).some((u) => u.id === id)).map((d) => ({ id: d.id, title: d.title })),
-    copies: {
-      notes: noteCopies,
-      thoughts: thoughtCopies,
-      sessions: repo.listSessions(s).filter((c) => containsAny(JSON.stringify(c.messages ?? []), needles)).map((c) => ({ id: c.id, title: c.title || 'گفتگو' })),
-      deliverables: deliverables.filter((d) => containsAny(d.content, needles)).map((d) => ({ id: d.id, title: d.title })),
-      files: fileCopies,
-    },
+    copies: findCopies(repo, s, o),
   };
 }
 
@@ -124,14 +102,15 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
   purgeObject(repo, s, id, {}, { undo: true });
 }
 
-export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[] } = {}, opts: { undo?: boolean } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number } } {
+export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: string[]; thoughts?: string[]; sessions?: string[]; deliverables?: string[]; items?: string[] } = {}, opts: { undo?: boolean } = {}): { purged: string; scrubbed: { notes: number; thoughts: number; sessions: number; deliverables: number; items: number } } {
   const o = repo.getObjectAny(s, id);
   if (!o) throw new RepoError('not_found', 'مورد پیدا نشد.');
   if (o.status !== 'Archived' && o.status !== 'Superseded') throw new RepoError('forbidden', 'حذف دائمی فقط از بایگانی ممکن است؛ اول بایگانی کن.');
   // «واگرد» of something just made erases that thing and the pointers to it. The same words elsewhere were there before it and are not its
   // own: with no words to look for, no other text is touched
-  const needles = opts.undo ? [] : needlesOf(o);
-  const out = { notes: 0, thoughts: 0, sessions: 0, deliverables: 0 };
+  const words = opts.undo ? { said: [], names: [] } : removedWords(repo, s, o);
+  const needles = [...words.names, ...words.said];
+  const out = { notes: 0, thoughts: 0, sessions: 0, deliverables: 0, items: 0 };
   repo.db.transaction(() => {
     const w = s.workspaceId, u = s.userId;
     repo.db.prepare('DELETE FROM context_object_versions WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
@@ -185,25 +164,16 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       const kept = d.usedContext.filter((u) => u.id !== id);
       repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, usedContext: kept, removedSources: (d.removedSources ?? 0) + builtFrom(d.usedContext).filter((u) => u.id === id).length }), d.id, w, u);
     }
-    // the text an output had before (§۱۰۴) is not in the list she chose from: it goes when it has these words, else only its pointer goes
+    // the earlier texts of an output (§۱۰۴, §۱۱۷) lose the pointer; their words go only with a place she ticked (below)
     for (const d of repo.listDeliverables(s)) {
-      if (!d.previous) continue;
-      const { previous, ...rest } = d;
-      const points = previous.usedContext.some((x) => x.id === id);
-      if (!points && !containsAny(previous.content, needles)) continue;
-      const next = containsAny(previous.content, needles) ? rest : { ...rest, previous: { ...previous, usedContext: previous.usedContext.filter((x) => x.id !== id) } };
-      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(next), d.id, w, u);
+      if (!d.previous?.usedContext.some((x) => x.id === id)) continue;
+      const previous = { ...d.previous, usedContext: d.previous.usedContext.filter((x) => x.id !== id) };
+      repo.db.prepare('UPDATE deliverables SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...d, previous }), d.id, w, u);
     }
-    // «نسخه‌های قبلی» (§۱۱۷) are not in the list she chose from either: a note's lose the lines that say it, an output's go whole when they
-    // say it and lose the pointer when they only rested on it. Always: she erased the words, and nothing on the screen shows these copies.
-    // «واگرد» of an item just made erases no words of hers: only the pointer goes
-    for (const x of rows<{ id: string; owner_kind: string; content: string; data: string | null }>(repo, 'SELECT id, owner_kind, content, data FROM text_versions WHERE workspace_id = ? AND user_id = ?', w, u)) {
-      const text = opts.undo ? x.content : x.owner_kind === 'note' ? scrubLines(x.content, needles).content : containsAny(x.content, needles) ? '' : x.content;
-      const rested = x.data ? JSON.parse(x.data) as Partial<EarlierOutputText> : undefined;
-      const points = rested?.usedContext?.some((c) => c.id === id) || rested?.stillRight?.some((k) => k.ids.includes(id));
-      const data = points ? JSON.stringify({ ...rested, usedContext: rested?.usedContext?.filter((c) => c.id !== id), stillRight: rested?.stillRight?.filter((k) => !k.ids.includes(id)) }) : x.data;
-      if (!text.trim()) repo.db.prepare('DELETE FROM text_versions WHERE id = ? AND workspace_id = ? AND user_id = ?').run(x.id, w, u);
-      else if (text !== x.content || data !== x.data) repo.db.prepare('UPDATE text_versions SET content = ?, data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, data, x.id, w, u);
+    for (const x of rows<{ id: string; data: string | null }>(repo, 'SELECT id, data FROM text_versions WHERE workspace_id = ? AND user_id = ? AND data IS NOT NULL', w, u)) {
+      const rested = JSON.parse(x.data!) as Partial<EarlierOutputText>;
+      if (!rested.usedContext?.some((c) => c.id === id) && !rested.stillRight?.some((k) => k.ids.includes(id))) continue;
+      repo.db.prepare('UPDATE text_versions SET data = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify({ ...rested, usedContext: rested.usedContext?.filter((c) => c.id !== id), stillRight: rested.stillRight?.filter((k) => !k.ids.includes(id)) }), x.id, w, u);
     }
     // «هنوز درست است» names the changes it was said about by their ids: an erased one's goes too (an id is still a trace)
     for (const d of repo.listDeliverables(s)) {
@@ -233,15 +203,12 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
       const rec = recordOf(kept.get(note.id) ?? note.content, t);
       if (rec) kept.set(note.id, rec.rest);
     }
+    dropQuotesOf(repo, s, chosen);
     out.thoughts = repo.eraseThoughts(s, chosen);
     for (const [nid, rest] of kept) { if (rest.trim()) repo.updateNote(s, nid, rest, { keep: false }); else repo.deleteNote(s, nid); }
-    // a note's text from before the canvas cut it (§۹۶) is not in the list she chose from: it goes when it has these words, unless the
-    // note itself shows them today and she let that copy stay
-    for (const e of rows<{ note_id: string; content: string }>(repo, 'SELECT note_id, content FROM note_earlier_texts WHERE workspace_id = ? AND user_id = ?', w, u)) {
-      const kept = !(copies.notes ?? []).includes(e.note_id) && containsAny(repo.getNote(s, e.note_id)?.content ?? '', needles);
-      if (containsAny(e.content, needles) && !kept) repo.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(e.note_id, w, u);
-    }
-    // the copies she chose
+    // the copies she chose, and nothing else: whatever the dialog did not name, or she left, keeps its words (§۱۱۸)
+    cleanEarlierTexts(repo, s, { notes: [...(copies.notes ?? []), ...kept.keys()], outputs: copies.deliverables ?? [] }, words);
+    out.items = cleanItemPasts(repo, s, copies.items ?? [], words);
     for (const nid of copies.notes ?? []) {
       const n = repo.getNote(s, nid);
       if (!n) continue;
@@ -253,17 +220,16 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     // a version whose lines went may now be the text of today
     repo.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'note' AND workspace_id = ? AND user_id = ? AND EXISTS (SELECT 1 FROM notes n WHERE n.id = text_versions.owner_id AND n.user_id = text_versions.user_id AND n.content = text_versions.content)").run(w, u);
     for (const sid of copies.sessions ?? []) { if (repo.listSessions(s).some((c) => c.id === sid)) { repo.deleteSession(s, sid); out.sessions += 1; } }
-    for (const did of copies.deliverables ?? []) { if (repo.getDeliverable(s, did)) { deleteDeliverable(repo, s, did); out.deliverables += 1; } }
+    // an output that says it today goes whole; one that said it only before has just been cleaned
+    for (const did of copies.deliverables ?? []) { const d = repo.getDeliverable(s, did); if (d && (containsAny(d.content, words.said) || saysRemoved(d.content, words))) { deleteDeliverable(repo, s, did); out.deliverables += 1; } }
     // scrub removal_batches: a keep-batch holds the winner's title and both ids; a node-batch holds object ids
     for (const rb of rows<{ id: string; kind: string; label: string; payload: string }>(repo, 'SELECT id, kind, label, payload FROM removal_batches WHERE workspace_id = ? AND user_id = ?', w, u)) {
       if (rb.kind === 'keep') {
-        let hit = containsAny(rb.label, needles);
-        if (!hit) {
-          try {
-            const p = JSON.parse(rb.payload) as Partial<KeepBatch>;
-            hit = p.aId === id || p.bId === id || p.loserId === id || p.winnerId === id || (p.metrics ?? []).some((m) => m.objectId === id || containsAny(m.name ?? '', needles));
-          } catch { hit = rb.payload.includes(id); }
-        }
+        let hit = false;
+        try {
+          const p = JSON.parse(rb.payload) as Partial<KeepBatch>;
+          hit = p.aId === id || p.bId === id || p.loserId === id || p.winnerId === id || (p.metrics ?? []).some((m) => m.objectId === id);
+        } catch { hit = rb.payload.includes(id); }
         if (hit) repo.db.prepare('DELETE FROM removal_batches WHERE id = ? AND workspace_id = ? AND user_id = ?').run(rb.id, w, u);
       } else if (rb.kind === 'node') {
         try {
