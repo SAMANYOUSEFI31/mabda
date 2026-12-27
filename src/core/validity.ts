@@ -6,7 +6,7 @@
  *  • expired   : `validUntil` has passed. A date (YYYY-MM-DD) is valid through the END of that day in Tehran (tehranDate.ts),
  *                so a picked date never ends a day early or runs into the next morning.
  *  • exceptions: an `overrides` link switches an ancestor's item off only inside the overriding item's sub-tree, and only
- *                while that item is itself valid. That is place-dependent, so it lives in effectiveContext.ts (effectiveFor),
+ *                while that item is itself approved and valid (`canSetAside`). That is place-dependent, so it lives in effectiveContext.ts (effectiveFor),
  *                which uses `isExpired` from here.
  */
 import type { ContextObject } from '../types';
@@ -21,6 +21,14 @@ export function isExpired(o: Pick<ContextObject, 'validUntil'>, now: Date | stri
   const t = /^\d{4}-\d{2}-\d{2}$/.test(o.validUntil) ? Date.parse(tehranDayEnd(o.validUntil)) : Date.parse(o.validUntil);
   return Number.isFinite(t) && t < toMs(now);
 }
+
+/**
+ * May this item set another aside («این‌جا به کار نرود»)? Only one she has approved, while it is valid: a proposal (or an assumption)
+ * must never switch off a confirmed red line. Its exception waits with it and holds from its approval (decisions §۱۲۸). «قدیمی» is
+ * still approved, so its exception stands until she answers.
+ */
+export const canSetAside = (by: Pick<ContextObject, 'status' | 'validUntil' | 'assumption'>, now: Date | string | number): boolean =>
+  (by.status === 'Confirmed' || by.status === 'Needs Review') && !by.assumption && !isExpired(by, now);
 
 /** live and not expired: may count as knowledge anywhere (exceptions are per place: effectiveFor) */
 export const isValidKnowledge = (o: Pick<ContextObject, 'status' | 'validUntil'>, now: Date | string | number): boolean =>

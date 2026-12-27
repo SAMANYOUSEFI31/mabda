@@ -62,7 +62,7 @@ export const packsMethods = {
   saveSavedPack(this: Repo, s: Scope, input: { id?: string; name: string; selection?: Partial<PackSelection>; instruction?: string; kind?: unknown; template?: unknown }): SavedPack {
     this.assertWorkspace(s);
     const name = input.name?.trim().slice(0, 80);
-    if (!name) throw new RepoError('invalid', 'نام بسته لازم است.');
+    if (!name) throw new RepoError('invalid', 'نام درخواست لازم است.');
     const selection = JSON.stringify(this.cleanSelection(s, input.selection));
     const instruction = (input.instruction ?? '').trim().slice(0, 1000);
     const kind = isRequestKind(input.kind) ? input.kind : null;
@@ -70,7 +70,7 @@ export const packsMethods = {
     const t = now();
     if (input.id) {
       const r = this.db.prepare('UPDATE saved_packs SET name = ?, selection = ?, instruction = ?, kind = ?, template = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(name, selection, instruction, kind, template, t, input.id, s.workspaceId, s.userId);
-      if (!r.changes) throw new RepoError('not_found', 'بسته پیدا نشد.');
+      if (!r.changes) throw new RepoError('not_found', 'درخواست پیدا نشد.');
       return this.getSavedPack(s, input.id)!;
     }
     const id = newId('pk');

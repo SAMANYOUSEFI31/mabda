@@ -6,9 +6,11 @@
 
 import type { ContextObject, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../types';
 import { byOrder, childrenOf, primaryDepth, primarySections, subtreeIds } from './nodeTree';
+import { exceptionsOf, reachOf } from './effectiveContext';
+import { reachWhere } from './packScope';
 import { isActiveContext } from './contextStatus';
 import { isExpired } from './validity';
-import { kindWord } from './kinds';
+import { hasReachChoice, kindWord } from './kinds';
 import { joinNames } from './said';
 
 const STATUS_FA: Record<ContextStatus, string> = {
@@ -69,6 +71,12 @@ interface Ctx extends DocOptions { outline: OutlineItem[]; all: ContextObject[];
 const onlyLine = (what: string) => `_فقط ${what}_`;
 
 
+/** where a red line or a principle applies travels with the document (its reader may not know the defaults), and any item's exceptions do */
+function reachLine(o: ContextObject, nodes: TreeNode[], ctx: Ctx): string {
+  const off = exceptionsOf(o, ctx.all, nodes, ctx.relationships ?? [], ctx.now ?? Date.now()).map((b) => b.nodeId);
+  return hasReachChoice(o.type) || reachOf(o) === 'global' || off.length ? `${reachWhere(o, nodes, off)}، ` : '';
+}
+
 function refLines(o: ContextObject, ctx: Ctx): string[] {
   if (!ctx.refs) return [];
   const byId = new Map(ctx.all.map((x) => [x.id, x]));
@@ -117,7 +125,7 @@ function nodeSection(node: TreeNode, nodes: TreeNode[], objects: ContextObject[]
     out.push(heading(level + 1, o.title), '');
     ctx.outline.push({ id: objectAnchor(o.id), level: Math.min(6, level + 1), text: o.title, kind: 'object', refId: o.id });
     const ap = ctx.approvals?.[o.id];
-    out.push(`_${o.nodeId !== node.id ? `جای اصلی: «${nameOf(o.nodeId)}»، ` : ''}${kindWord(o.type)}، ${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
+    out.push(`_${o.nodeId !== node.id ? `جای اصلی: «${nameOf(o.nodeId)}»، ` : ''}${kindWord(o.type)}، ${reachLine(o, nodes, ctx)}${statusWord(o, ctx.reviews)}، نسخهٔ ${fa(o.version)}${ap && ap.version !== o.version ? `، آخرین تأیید: نسخهٔ ${fa(ap.version)}` : ''}_`, '');
     out.push(...refLines(o, ctx));
     out.push(nestHeadings(o.content.trim(), level + 2), '');
   }

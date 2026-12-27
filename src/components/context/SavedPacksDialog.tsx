@@ -20,7 +20,7 @@ import { track } from '../../services/usage';
 import { listNames } from '../../core/said';
 
 type PackRow = SavedPack & { tokens: number; /** the same count as the preview's «واژه» (a token is not a word she knows) */ words?: number; counts: { confirmed: number; proposed: number; assumptions: number; rejected: number } };
-interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: ContextObject[]; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (o: ContextObject) => void; /** «درخواست»: a request for another tool that starts from this pack (and can take open thoughts along) */ onRequest?: (packId: string) => void }
+interface Props { open: boolean; workspaceId: string; nodes: TreeNode[]; objects: Array<Pick<ContextObject, 'id' | 'facets'>>; onClose: () => void; /** «این خط قرمز را ببین / ویرایش کن» from the preview */ onOpenObject?: (id: string) => void; /** «درخواست»: a request for another tool that starts from this pack (and can take open thoughts along) */ onRequest?: (packId: string) => void }
 
 /** a new pack reads the sub-sections of what is picked (the rule of the node chat and of the audit's gaps); an old one keeps what it had */
 const EMPTY: PackSelection = { nodeIds: [], facets: [], statuses: [], includeAssumptions: true, withChildren: true, assumptionsByLabel: true };
@@ -35,7 +35,7 @@ export function printPack(name: string, markdown: string) {
   return true;
 }
 
-/** «بسته‌های دانش»: a named selection, built once and pasted into any outside tool in one click. The AI only gets Confirmed knowledge as fact; assumptions travel apart. */
+/** «درخواست‌های ذخیره‌شده» (was «بسته‌های دانش», decisions §۱۲۷): a request kept with its choices, built once and pasted into any outside tool in one click. The AI only gets Confirmed knowledge as fact; assumptions travel apart. */
 export const SavedPacksDialog: React.FC<Props> = (props) => (props.open ? <Packs {...props} /> : null);
 
 const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenObject, onRequest }) => {
@@ -70,7 +70,6 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
     return () => { live = false; clearTimeout(t); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [workspaceId, editing?.instruction, editing?.selection, editing?.kind, editing?.template, !!editing]);
-  const openObject = (id: string) => { const o = objects.find((x) => x.id === id); if (o && onOpenObject) onOpenObject(o); };
 
   const render = async (p: PackRow) => (await dataApi.renderSavedPack(workspaceId, p.id)).markdown;
   const copy = async (p: PackRow) => {
@@ -99,20 +98,20 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
 
   return (
     <Dialog
-      open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" activityKey="packs" title="بسته‌های دانش"
-      description="یک‌بار بساز و هر بار با یک کلیک در هر ابزاری بچسبان. فقط مبنا به‌عنوان واقعیت می‌رود؛ فرض‌ها جدا و با نشان خودشان."
+      open onClose={busy === 'save' ? undefined : onClose} dirty={packDirty} onDiscard={() => setEditing(null)} size="xl" activityKey="packs" title="درخواست‌های ذخیره‌شده"
+      description="هر بار که کپی کنی، با مبنای همان روز ساخته می‌شود. فقط مبنا به‌عنوان واقعیت می‌رود؛ فرض‌ها جدا و با نشان خودشان."
       footer={editing
-        ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ بسته</Button></>
-        : <><Button variant="secondary" iconStart="Plus" onClick={() => startEdit({ name: '', instruction: '', selection: EMPTY })}>بستهٔ تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
+        ? <><Button variant="ghost" data-cancel disabled={busy === 'save'} onClick={() => setEditing(null)}>انصراف</Button><Button variant="primary" loading={busy === 'save'} disabled={!editing.name.trim()} onClick={save}>ذخیرهٔ درخواست</Button></>
+        : <><Button variant="secondary" iconStart="Plus" onClick={() => startEdit({ name: '', instruction: '', selection: EMPTY })}>درخواست تازه</Button><Button variant="ghost" data-cancel onClick={onClose}>بستن</Button></>}
     >
       {error && <Alert intent="danger">{error}</Alert>}
       {editing ? (
-        <div className="grid grid-cols-1 gap-stack-lg md:grid-cols-2 md:items-start" role="group" aria-label="ویرایش بسته">
+        <div className="grid grid-cols-1 gap-stack-lg md:grid-cols-2 md:items-start" role="group" aria-label="ویرایش درخواست">
           <div className="flex flex-col gap-stack-md">
-          <TextField label="نام بسته" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="مثلاً: برای نوشتن متن تبلیغ" />
+          <TextField label="نام درخواست" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="مثلاً: برای نوشتن متن تبلیغ" />
           {editing.kind
-            ? <TextField label={`درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با دانش همان روز ساخته می‌شود." />
-            : <Textarea label="دستور کوتاه همراه بسته (اختیاری)" rows={2} value={editing.instruction} onChange={(e) => setEditing({ ...editing, instruction: e.target.value })} placeholder="مثلاً: فقط از همین بسته کار کن و اگر چیزی کم بود بپرس." />}
+            ? <TextField label={`متن درخواست (${KIND_LABEL[editing.kind]})`} value={editing.template ?? ''} onChange={(e) => setEditing({ ...editing, template: e.target.value })} hint="هر بار با مبنای همان روز ساخته می‌شود." />
+            : <Textarea label="متن درخواست (اختیاری)" rows={2} value={editing.instruction} onChange={(e) => setEditing({ ...editing, instruction: e.target.value })} placeholder="مثلاً: فقط بر پایهٔ همین‌ها جواب بده و اگر چیزی کم بود بپرس." />}
           <fieldset className="flex flex-col gap-stack-xs">
             <legend className="sr-only">برای کدام بخش‌ها؟</legend>
             <div className="flex flex-wrap items-center justify-between gap-inline-sm rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-xs">
@@ -120,14 +119,14 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                 <span className="label text-text-default">برای کدام بخش‌ها؟</span>
                 <span className="body-sm text-text-subtle">
                   {editing.selection.nodeIds.length === 0
-                    ? 'کل درخت'
+                    ? 'کل فضا'
                     : editing.selection.nodeIds.length === 1
                       ? labelOf(nodes, editing.selection.nodeIds[0], 'یک بخش')
                       : `${formatNumber(editing.selection.nodeIds.length)} بخش انتخاب‌شده`}
                 </span>
               </span>
               {editing.selection.nodeIds.length > 0 && (
-                <Button size="sm" variant="ghost" onClick={() => setEditing({ ...editing, selection: { ...editing.selection, nodeIds: [] } })}>کل درخت</Button>
+                <Button size="sm" variant="ghost" onClick={() => setEditing({ ...editing, selection: { ...editing.selection, nodeIds: [] } })}>کل فضا</Button>
               )}
             </div>
             <SectionChecklist nodes={nodes} picked={editing.selection.nodeIds} covered={coveredNodes}
@@ -157,8 +156,8 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
 
           </div>
 
-          <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="پیش‌نمایش بسته" data-testid="pack-preview">
-            <h3 className="headline text-text-default">این بسته چه می‌آورد؟</h3>
+          <section className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg" aria-label="پیش‌نمایش درخواست" data-testid="pack-preview">
+            <h3 className="headline text-text-default">این درخواست چه می‌آورد؟</h3>
             {previewError && <Alert intent="danger">{previewError}</Alert>}
             {!preview && !previewError && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body-sm">در حال ساخت…</span></div>}
             {preview && (
@@ -168,9 +167,9 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
                   <Badge icon={false}>{formatNumber(preview.explain.items.length)} مورد می‌آید</Badge>
                   <Badge intent="neutral" icon={false}>{formatNumber(preview.explain.skipped.length)} نمی‌آید</Badge>
                 </div>
-                <ScopeExplain explain={preview.explain} onOpenObject={onOpenObject ? openObject : undefined} />
+                <ScopeExplain explain={preview.explain} onOpenObject={onOpenObject} />
                 <ClosedSection title="متن دقیقی که کپی می‌شود">
-                  <Textarea label="متن بسته (فقط‌خواندنی)" rows={10} readOnly value={preview.markdown} className="code bidi-plain" />
+                  <Textarea label="متن درخواست (فقط‌خواندنی)" rows={10} readOnly value={preview.markdown} className="code bidi-plain" />
                 </ClosedSection>
               </>
             )}
@@ -179,29 +178,29 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
       ) : packs === null ? (
         <div className="flex justify-center p-inset-xl"><Spinner /></div>
       ) : packs.length === 0 ? (
-        <EmptyState title="بسته‌ای نداری" description="بخش‌ها و یک دستور کوتاه را انتخاب کن؛ از آن به بعد فقط «کپی» را بزن." />
+        <EmptyState title="درخواست ذخیره‌شده‌ای نداری" description="درخواستی را که تکرار می‌شود یک بار بساز؛ از آن به بعد فقط «کپی» را بزن." />
       ) : (
-        <ul className="flex flex-col gap-stack-sm" aria-label="بسته‌های ذخیره‌شده">
+        <ul className="flex flex-col gap-stack-sm" aria-label="درخواست‌های ذخیره‌شده">
           {packs.map((p) => (
             <li key={p.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                 <span className="label text-text-default">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-inline-xs">
                   {p.words !== undefined && <Badge intent="neutral" icon={false}>{formatNumber(p.words)} واژه</Badge>}
-                  <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} واقعیت</Badge>
+                  <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} مورد</Badge>
                   {p.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(p.counts.assumptions)} فرض</Badge>}
                 </span>
               </div>
-              {p.kind && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon="PackageOpen">درخواست: {KIND_LABEL[p.kind]}</Badge> {p.template}</p>}
+              {p.kind && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{KIND_LABEL[p.kind]}</Badge> {p.template}</p>}
               {p.instruction && <p className="body-sm text-text-subtle">{p.instruction}</p>}
-              <p className="caption text-text-subtle">{p.selection.nodeIds.length ? `${formatNumber(p.selection.nodeIds.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}` : 'کل درخت'}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>
+              <p className="caption text-text-subtle">{p.selection.nodeIds.length ? `${formatNumber(p.selection.nodeIds.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}` : 'کل فضا'}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>
               <div className="flex flex-wrap gap-inline-xs">
                 <Button size="sm" variant="secondary" iconStart="Copy" loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>
                 {/* the same pack as the start of a request: there, open thoughts can go along with it («افزودن فکرهای باز») */}
-                {onRequest && <Button size="sm" variant="ghost" iconStart="PackageOpen" onClick={() => onRequest(p.id)}>درخواست</Button>}
+                {onRequest && <Button size="sm" variant="ghost" iconStart="PackageOpen" aria-label={`باز کردن درخواست «${p.name}»`} onClick={() => onRequest(p.id)}>باز کردن</Button>}
                 <Button size="sm" variant="ghost" iconStart="Pencil" onClick={() => startEdit({ id: p.id, name: p.name, instruction: p.instruction, selection: p.selection, kind: p.kind, template: p.template })}>ویرایش</Button>
                 <Button size="sm" variant="ghost" iconStart="Printer" loading={busy === `p${p.id}`} onClick={() => print(p)}>نسخهٔ چاپی</Button>
-                <Button size="sm" variant="ghost" iconStart="Trash2" onClick={async () => { try { const r = await dataApi.deleteSavedPack(workspaceId, p.id); await load(); const gone = r.pack; toast.show({ intent: 'success', message: `بستهٔ «${p.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreSavedPack(workspaceId, gone).then(load); } } } : {}) }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره.' }); } }}>حذف</Button>
+                <Button size="sm" variant="ghost" iconStart="Trash2" onClick={async () => { try { const r = await dataApi.deleteSavedPack(workspaceId, p.id); await load(); const gone = r.pack; toast.show({ intent: 'success', message: `درخواست «${p.name}» حذف شد.`, duration: 10000, ...(gone ? { action: { label: 'واگرد', onClick: () => { void dataApi.restoreSavedPack(workspaceId, gone).then(load); } } } : {}) }); } catch (e) { toast.show({ intent: 'danger', message: e instanceof DataApiError ? e.message : 'حذف نشد؛ دوباره.' }); } }}>حذف</Button>
               </div>
             </li>
           ))}

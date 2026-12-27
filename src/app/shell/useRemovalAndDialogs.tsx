@@ -12,6 +12,8 @@ import { PageSuspense, lazyNamed } from '../lazy';
 import { ContextObject, GeneratedDeliverable, LedgerEntry, WorkstreamSpec } from '../../types';
 import { BasisEmpty } from '../../components/knowledge/BasisEmpty';
 import { WIPE_WORDS } from '../../components/workspace/wipeWords';
+import { waitingExceptions } from '../../core/effectiveContext';
+import { joinNames } from '../../core/said';
 import { acceptanceSentence, outputsUsing } from '../../core/acceptance';
 import { dataApi } from '../../services/dataApi';
 import { forgetDeviceData } from '../../services/session';
@@ -115,11 +117,12 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     proposalBusy.current.add(o.id);
     try {
       track('action.accept-proposal');
+      const aside = waitingExceptions(o, workspaceContexts, nodes, data?.relationships ?? []);
       const impact = await setStatus(o.id, 'Confirmed', reason);
       // «واگرد» like «رد»: a confirm is one tap on a phone, so a slip must be one tap to take back (Nielsen 3, user control; the
       // same message and time as rejecting). It puts the suggestion back as a suggestion; the stale marks follow the server's answer
       if (!impact) return;
-      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
+      showImpact(impact); toast.show({ intent: 'success', message: `«${o.title}» تأیید شد و حالا در مبناست. ${acceptanceSentence(o.title, outputsUsing(o.id, deliverables), formatNumber)}${aside.length ? ` ${joinNames(aside.map((x) => x.title))} در «${labelOf(nodes, o.nodeId, '')}» کنار رفت.` : ''}`.trim(), duration: 8000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.updateObject(wid, o.id, { status: 'Proposed' })).then((r) => { if (r) { patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === o.id ? r.object : x)), stale: r.stale })); toast.show({ intent: 'success', message: `«${o.title}» دوباره پیشنهاد است.` }); } }); } } });
       return true;
     } finally {
       proposalBusy.current.delete(o.id);

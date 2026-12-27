@@ -4,19 +4,20 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { emptyHeadings } from '../../core/emptyPlaces';
 import { takenFromChanged } from '../../core/outputParts';
 import { staleTexts } from '../../core/staleTexts';
 import type { StaleReason } from '../../core/impactEngine';
 import type { ContextChange, ContextObject, GeneratedDeliverable } from '../../types';
 import { Alert, Button, Checkbox, Dialog, TextField } from '../../ui';
-import { BeforeAfter } from '../shared/BeforeAfter';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { Names } from '../shared/Names';
+import { ChangedText } from './StaleWords';
 
 interface Props {
   /** the output as it is stored now */
   output: GeneratedDeliverable;
-  /** why it is «به‌روز نیست», when it is */
+  /** why it is «قدیمی», when it is */
   reasons: StaleReason[];
   objects: ContextObject[];
   /** the change log: with it each change shows its words, before and now */
@@ -26,7 +27,7 @@ interface Props {
 }
 
 /**
- * Correcting an output by hand (decisions §۱۱۹). When it is «به‌روز نیست», each change is a line she can tick: whether the text matches it now
+ * Correcting an output by hand (decisions §۱۱۹). When it is «قدیمی», each change is a line she can tick: whether the text matches it now
  * is hers to say, so a save alone never makes it current. The text it replaces stays in «نسخه‌های قبلی» (§۱۱۷).
  */
 export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, changes = [], onClose, onSave }) => {
@@ -62,6 +63,9 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
     setBase(output);
   }, [clash, output]); // eslint-disable-line react-hooks/exhaustive-deps
   const taken = useMemo(() => takenFromChanged(output.id, base.content, content, objects), [output.id, base.content, content, objects]);
+  // only the parts that were empty when she came (§۱۲۹): a heading she has just typed is one she is about to write under
+  const cameEmpty = useMemo(() => new Set(emptyHeadings(output.content)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = useMemo(() => [...new Set(emptyHeadings(content))].filter((h) => cameEmpty.has(h)), [content, cameEmpty]);
   return (
     <Dialog open onClose={busy ? undefined : onClose} dirty={dirty} size="lg" title="ویرایش خروجی"
       footer={<><Button variant="ghost" data-cancel disabled={busy} onClick={onClose}>انصراف</Button><Button variant="primary" loading={busy} disabled={!dirty || !title.trim() || !content.trim()} onClick={() => void save()}>ذخیره</Button></>}>
@@ -74,22 +78,21 @@ export const OutputEditDialog: React.FC<Props> = ({ output, reasons, objects, ch
         {reasons.length > 0 && (
           <fieldset className="flex min-w-space-0 flex-col gap-stack-sm" data-testid="edit-matches">
             <legend className="label mb-stack-xs text-text-default">چه عوض شده؟</legend>
-            <p className="body-sm text-text-subtle">هر کدام را که متن حالا با آن می‌خواند بزن؛ وگرنه خروجی «به‌روز نیست» می‌ماند.</p>
+            <p className="body-sm text-text-subtle">هر کدام را که متن حالا با آن می‌خواند بزن؛ وگرنه خروجی قدیمی می‌ماند.</p>
             {reasons.map((r) => {
               const k = keyOf(r), texts = staleTexts(r, base, objects, changes), open = shown.includes(k);
               return (
                 <div key={k} className="flex flex-col gap-stack-xs">
                   <Checkbox label={r.message} checked={ticked.includes(k)} onChange={() => setTicked((t) => flip(t, k))} />
                   {texts && <div><Button type="button" size="sm" variant="ghost" iconStart={open ? 'ChevronUp' : 'ChevronDown'} aria-expanded={open} onClick={() => setShown((s) => flip(s, k))}>{`متن «${texts.title}»`}</Button></div>}
-                  {texts && open && (texts.now === undefined
-                    ? <p dir="auto" className="body whitespace-pre-wrap break-words border-s border-border-default ps-inset-md text-text-default">{texts.was}</p>
-                    : <BeforeAfter before={texts.was} after={texts.now} labels={['قبلاً', 'حالا']} />)}
+                  {texts && open && <ChangedText texts={texts} />}
                 </div>
               );
             })}
           </fieldset>
         )}
         <div ref={words}><MentionTextarea label="متن" structure="full" rows={12} value={content} onValueChange={setContent} objects={[]} /></div>
+        {empty.length > 0 && <p className="body-sm text-text-subtle" data-testid="edit-empty">زیر <Names names={empty} noun="تیتر" /> چیزی نوشته نشده.</p>}
         {taken.length > 0 && <p className="body-sm text-text-default" role="status" data-testid="edit-taken">از جایی که عوض کردی <Names names={taken.map((o) => o.title)} /> به مبنا رفته و آن‌جا همان که بود می‌ماند.</p>}
       </div>
     </Dialog>

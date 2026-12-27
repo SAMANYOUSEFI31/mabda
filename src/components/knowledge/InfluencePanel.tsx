@@ -53,7 +53,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
             <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیربخش‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای یک بخش پایین‌تر کنار می‌گذارد.</>}
             </li>
-          ))}</ul> : <p className="body-sm text-text-subtle">همه‌جا به کار می‌رود.</p>}
+          ))}</ul> : <p className="body-sm text-text-subtle">هیچ‌جا کنار گذاشته نشده.</p>}
         </Closed>
         <Closed title="آنچه از بخش بالاتر آمده" count={shapedBy.inputs.length}>
           {shapedBy.inputs.length ? <ul className="flex flex-col gap-stack-xs">{shapedBy.inputs.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}</ul> : <p className="body-sm text-text-subtle">چیزی از بخش‌های بالاتر نرسیده.</p>}
@@ -85,7 +85,7 @@ export const InfluencePanel: React.FC<Props> = ({ influence, nodes, onOpenObject
         <Group title="خط قرمزهای مؤثر در این بخش" empty="خط قرمزی در این بخش اثر ندارد." count={shapedBy.constraints.length}>
           {shapedBy.constraints.map((c) => <Row key={c.object.id} o={c.object} onOpen={onOpenObject} extra={<OriginBadge value={c.origin} />} />)}
         </Group>
-        <Group title="جاهایی که به کار نمی‌رود" empty="همه‌جا به کار می‌رود." count={shapedBy.exceptions.length}>
+        <Group title="جاهایی که به کار نمی‌رود" empty="هیچ‌جا کنار گذاشته نشده." count={shapedBy.exceptions.length}>
           {shapedBy.exceptions.map((e) => (
             <li key={`${e.by.id}>${e.target.id}`} className="body text-text-default">
               {e.role === 'overrides' ? <>این مورد «{e.target.title}» را برای بخش خودش و زیربخش‌ها کنار می‌گذارد.</> : <>«{e.by.title}» آن را برای بخشی پایین‌تر کنار گذاشته است.</>}

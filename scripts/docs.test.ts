@@ -179,7 +179,7 @@ const cells = (section: string) => section.split('\n').filter((l) => l.startsWit
 // notes and thoughts overlapped for weeks because neither said what it is NOT (decisions §۱۱۵): a concept with no neighbour has no boundary
 test('every concept in the glossary says what sort it is, what it is, and how it differs from its nearest neighbour', () => {
   const words = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
-  const sorts = ['چیز', 'ویژگی', 'یک نوع مبنا', 'حالتِ مورد', 'حالتِ خروجی', 'رویداد', 'رابطه', 'کار', 'نما'];
+  const sorts = ['چیز', 'ویژگی', 'یک نوع مبنا', 'حالتِ مورد', 'حالتِ مورد و خروجی', 'رویداد', 'رابطه', 'کار', 'نما'];
   const rows = cells(glossary('بقیهٔ مفهوم‌ها'));
   assert.ok(rows.length >= 15);
   assert.deepEqual(rows.filter((r) => r.length !== 4 || !sorts.includes(r[1]) || r.some((c) => !c)).map((r) => r[0]), []);
@@ -196,7 +196,7 @@ test('every table holds a concept the glossary defines, or something she never m
   const concept: Record<string, string> = {
     workspaces: 'فضا', tree_nodes: 'بخش', context_objects: 'مورد', context_object_versions: 'مورد', context_changes: 'تغییر', context_relationships: 'وابسته به',
     notes: 'یادداشت', note_earlier_texts: 'یادداشت', thoughts: 'فکر', thought_revisions: 'فکر', thought_events: 'فکر', thought_derivations: 'فکر', thought_about: 'فکر',
-    files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', text_versions: 'نسخهٔ قبلی', context_packs: 'درخواست', saved_packs: 'بستهٔ دانش', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
+    files: 'فایل', file_chunks: 'فایل', deliverables: 'خروجی', text_versions: 'نسخهٔ قبلی', context_packs: 'درخواست', saved_packs: 'درخواست ذخیره‌شده', templates: 'قالب', metrics: 'پایش', measurements: 'پایش',
   };
   const noConcept = ['file_usage', 'specs', 'canvas_view_items', 'removal_batches', 'contradiction_judgments', 'context_judgments', 'intelligence_embeddings', 'intelligence_suggestions', 'intelligence_reactions',
     'accounts', 'auth_sessions', 'auth_codes', 'activity_events', 'client_errors', 'usage_events', 'chat_sessions', 'ledger', 'daily_usage', 'mcp_tokens', 'kv', 'schema_migrations'];
@@ -207,7 +207,7 @@ test('every table holds a concept the glossary defines, or something she never m
   assert.deepEqual([...new Set(Object.values(concept))].filter((c) => !page.includes(`**${c}**`)), []);
 });
 
-// the glossary says what a word means, content.md which word the interface writes: content.md called an outdated output «قدیمی» when the app says «به‌روز نیست»
+// the glossary says what a word means, content.md which word the interface writes: content.md once named the state of an outdated output with a word the app did not use
 test('the glossary and the interface words name each concept the same, and none of them is a banned word', () => {
   const terms = [...glossary('واژه‌ها').matchAll(/^\| \*\*([^*]+)\*\* \|/gm)].flatMap((m) => m[1].split(' · '));
   const concepts = read('docs/current/design/system/content.md').split('### مفهوم‌ها')[1].split('###')[0];

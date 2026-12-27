@@ -5,7 +5,7 @@
  */
 import type { Repo } from './index.ts';
 import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
-import { assumptionNextLookDays } from '../../../src/core/assumptions.ts';
+import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
 import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 
@@ -654,33 +654,53 @@ export const thoughtsMethods = {
   },
 
   /**
+   * The day an open thought is looked at again (decisions §۱۲۴): any kind, or none. A thought is what has no answer yet, so what it can
+   * wait for is a day; nothing else about it goes out of date. On that day it is asked about in «منتظر تو». `null` takes the day off.
+   */
+  setThoughtReview(this: Repo, s: Scope, id: string, reviewBy: string | null): Thought {
+    const cur = this.getThought(s, id);
+    if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    if (cur.status !== 'open') throw new RepoError('invalid', 'این فکر بسته است.');
+    if (reviewBy !== null && !DATE.test(reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
+    if ((reviewBy ?? undefined) === cur.reviewBy) return cur;
+    const at = now();
+    this.db.transaction(() => {
+      this.db.prepare('UPDATE thoughts SET review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(reviewBy, at, id, s.workspaceId, s.userId);
+      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(newId('th_ev'), id, s.userId, s.workspaceId, 'review_date', cur.reviewBy ?? null, reviewBy, 'user', at);
+    })();
+    return this.getThought(s, id)!;
+  },
+
+  /**
    * An assumption's state (docs/decisions §۵۸): `working: true` = «رویش کار می‌کنم» (with an optional review date),
-   * `working: false` = back to a raw assumption (an undo, or she stopped working on it); `reviewBy` alone moves the date.
+   * `working: false` = back to a raw assumption (an undo, or she stopped working on it); `reviewBy` alone is the date (setThoughtReview).
    * Never on another kind, never on a closed thought.
    */
   setAssumptionWork(this: Repo, s: Scope, id: string, input: { working?: boolean; reviewBy?: string | null }): Thought {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
+    // the date alone is any open thought's (§۱۲۴); «رویش کار می‌کنم» is an assumption's
+    if (input.working === undefined) return input.reviewBy === undefined ? cur : this.setThoughtReview(s, id, input.reviewBy);
     if (cur.kind !== 'assumption') throw new RepoError('invalid', 'فقط روی یک فرض می‌شود «رویش کار می‌کنم» زد.');
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
     if (input.reviewBy !== undefined && input.reviewBy !== null && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
     const at = now();
     const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
-    if (input.working === true && !cur.workingSince) this.markWorking(s, id, input.reviewBy ?? null, at);
+    if (input.working === true && !cur.workingSince) this.markWorking(s, id, input.reviewBy !== undefined ? input.reviewBy : cur.reviewBy ?? null, at);
     else if (input.working === false && cur.workingSince) {
-      this.db.prepare('UPDATE thoughts SET working_since = NULL, review_by = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, id, s.workspaceId, s.userId);
-      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'not_working', cur.reviewBy ?? null, null, 'user', at);
-    } else if (input.reviewBy !== undefined && (cur.workingSince || input.working) && (input.reviewBy ?? undefined) !== cur.reviewBy) {
-      this.db.prepare('UPDATE thoughts SET review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(input.reviewBy, at, id, s.workspaceId, s.userId);
-      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'review_date', cur.reviewBy ?? null, input.reviewBy, 'user', at);
-    }
+      // its day stays: she stops sending it in requests, and says nothing about when she wants to see it again
+      this.db.prepare('UPDATE thoughts SET working_since = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, id, s.workspaceId, s.userId);
+      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'not_working', null, null, 'user', at);
+    } else if (input.reviewBy !== undefined) return this.setThoughtReview(s, id, input.reviewBy);
     return this.getThought(s, id)!;
   },
 
   /** when the review date of a working assumption was last set: its last date event, else when she started working on it */
   assumptionLastLook(this: Repo, s: Scope, id: string): string | undefined {
     const r = this.db.prepare("SELECT MAX(at) AS at FROM thought_events WHERE thought_id = ? AND workspace_id = ? AND user_id = ? AND event_kind IN ('working', 'review_date')").get(id, s.workspaceId, s.userId) as { at: string | null } | undefined;
-    return r?.at ?? this.getThought(s, id)?.workingSince;
+    const cur = r?.at ? undefined : this.getThought(s, id);
+    return r?.at ?? cur?.workingSince ?? cur?.createdAt;
   },
 
   /**
@@ -695,17 +715,17 @@ export const thoughtsMethods = {
   reviewAssumption(this: Repo, s: Scope, id: string, input: { verdict: 'right' | 'wrong' | 'later'; note?: string; reviewBy?: string; title?: string }): { thought: Thought; object?: ContextObject } {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
-    if (cur.kind !== 'assumption') throw new RepoError('invalid', 'فقط یک فرض بازبینی می‌شود.');
+    // «هنوز زود است» is an answer about any thought whose day came; right or wrong is asked of an assumption only
+    if (cur.kind !== 'assumption' && input.verdict !== 'later') throw new RepoError('invalid', 'فقط یک فرض بازبینی می‌شود.');
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض پیش‌تر بازبینی شده است.');
     const note = typeof input.note === 'string' ? input.note.trim().slice(0, 2000) : '';
     const at = now();
     const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
     if (input.verdict === 'later') {
-      if (!cur.workingSince) throw new RepoError('invalid', 'تاریخ بازبینی فقط برای فرضی است که رویش کار می‌کنی.');
       let next = input.reviewBy;
       if (next !== undefined && !DATE.test(next)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
-      if (!next) next = addDays(tehranDay(new Date(at)), assumptionNextLookDays(cur, this.assumptionLastLook(s, id)));
-      return { thought: this.setAssumptionWork(s, id, { reviewBy: next }) };
+      if (!next) next = addDays(tehranDay(new Date(at)), thoughtNextLookDays(cur, this.assumptionLastLook(s, id)));
+      return { thought: this.setThoughtReview(s, id, next) };
     }
     return this.db.transaction(() => {
       if (input.verdict === 'wrong') {

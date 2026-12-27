@@ -266,6 +266,7 @@ export const objectsMethods = {
       // one record for a status transition, one for everything else that changed (edit / move / slot) — never silent
       const st = diffFields({ status: cur.status }, { status: next.status }, ['status']);
       if (st) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: cur.version, kind: statusChangeKind(cur.status, next.status), meta, before: st.before, after: st.after });
+      if (st) this.noteExceptionsTurn(s, id, cur.version, cur.status, next.status);
       const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'alsoIn', 'examples']);
       // a reason belongs to an edit of CONFIRMED knowledge; a draft (Proposed / Needs Review …) carries none (src/core/versionHistory.ts)
       if (rest) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after });
@@ -376,6 +377,7 @@ export const objectsMethods = {
       if (winner.status !== 'Confirmed') {
         this.db.prepare("UPDATE context_objects SET status='Confirmed', updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(t, winnerId, s.workspaceId, s.userId);
         this.recordChange(s, { objectId: winnerId, fromVersion: winner.version, toVersion: winner.version, kind: statusChangeKind(winner.status, 'Confirmed'), meta, before: { status: winner.status }, after: { status: 'Confirmed' } });
+        this.noteExceptionsTurn(s, winnerId, winner.version, winner.status, 'Confirmed');
       }
       return this.getObject(s, loserId)!;
     })());

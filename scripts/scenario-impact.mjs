@@ -123,27 +123,27 @@ async function scenario(width, tag) {
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).waitFor();
   await page.getByText('از چه ساخته شد').first().waitFor({ timeout: 30000 });
   await shot('4-asset-fresh');
-  assert.equal(await page.getByText('به‌روز نیست', { exact: true }).count(), 0, 'nothing is stale yet');
+  assert.equal(await page.getByText('قدیمی', { exact: true }).count(), 0, 'nothing is stale yet');
 
-  step('change the audience → toast «N خروجی به‌روز نیست»');
+  step('change the audience → toast «N خروجی قدیمی شد»');
   await goTab('مبنا', 'مبنا');
   await page.getByRole('heading', { name: 'مخاطب اصلی' }).first().click();
   await page.getByRole('dialog').getByLabel(/^(چه چیزی درست است؟|متن|متن پیش‌نویس)$/).fill('مدیران محصول استارتاپ‌های ایرانی که به منبع حقیقت واحد نیاز دارند.');
   await page.getByRole('dialog').getByRole('radio', { name: 'همین حالا جایگزین شود' }).click(); // approved knowledge: an edit is a DRAFT unless she replaces it now
   await page.getByRole('button', { name: 'ذخیرهٔ تغییرات' }).click();
-  const toastEl = page.getByText(/خروجی (هم )?به‌روز نیست\./);
+  const toastEl = page.getByText(/خروجی (هم )?قدیمی شد\./);
   await toastEl.waitFor();
   const impactText = await toastEl.first().innerText();
   console.log(`[${tag}]   toast:`, impactText);
   await shot('5-impact-toast');
 
-  step('assets: «به‌روز نیست» badge + reason + half-price rebuild');
+  step('assets: «قدیمی» badge + reason + half-price rebuild');
   await goTab('خروجی‌ها', 'خروجی‌ها');
-  await page.getByRole('tab', { name: /^به‌روز نیست/ }).click();
-  await page.getByText('این خروجی به‌روز نیست').first().waitFor();
+  await page.getByRole('tab', { name: /^قدیمی/ }).click();
+  await page.getByText('این خروجی قدیمی است').first().waitFor();
   await page.getByText(/از نسخهٔ ۱ به ۲ تغییر کرد/).first().waitFor();
   await shot('6-asset-stale', true);
-  const staleBefore = await page.getByText('این خروجی به‌روز نیست').count();
+  const staleBefore = await page.getByText('این خروجی قدیمی است').count();
   await page.getByRole('button', { name: 'بازسازی با نصف قیمت' }).first().click();
   await page.getByRole('tab', { name: /^خروجی‌ها/ }).waitFor({ timeout: 30000 });
   await page.getByText('بازسازی‌شده').first().waitFor({ timeout: 30000 });
@@ -151,8 +151,8 @@ async function scenario(width, tag) {
 
   step('assets again: one fewer stale asset, rebuilt one is fresh and replays version 2');
   await goTab('خروجی‌ها', 'خروجی‌ها');
-  await page.getByRole('tab', { name: /^به‌روز نیست/ }).waitFor();
-  const staleAfter = await page.getByText('این خروجی به‌روز نیست').count();
+  await page.getByRole('tab', { name: /^قدیمی/ }).waitFor();
+  const staleAfter = await page.getByText('این خروجی قدیمی است').count();
   console.log(`[${tag}]   stale before=${staleBefore} after=${staleAfter}`);
   await page.getByRole('tab', { name: /^همه \(/ }).click();
   for (const b of await page.getByRole('button', { name: 'از چه ساخته شد و معیارها' }).all()) await b.click(); // the trail is a closed section

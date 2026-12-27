@@ -12,12 +12,13 @@ import { sourceSaid } from '../../core/provenance';
 import type { NoteRow } from '../../core/provenance';
 import { BeforeAfter } from '../shared/BeforeAfter';
 import { governingRedLines } from '../../core/governingRedLines';
-import { placesOf } from '../../core/effectiveContext';
+import { placesOf, waitingExceptions } from '../../core/effectiveContext';
 import { GoverningRedLines } from '../shared/GoverningRedLines';
 import type { ContextObject, ContextRelationship, Contradiction, ObjectSource, TreeNode } from '../../types';
 import { TextBody, Badge, Button, Card, Icon, IconButton, cx, Menu, TextField, TypeBadge, formatJalaliDate, formatNumber, Nuqta, useLeaving, useMedia, PHONE } from '../../ui';
 import { kindWord } from '../../core/kinds';
 import { Facts } from '../shared/Facts';
+import { SaidText } from '../shared/Names';
 import { RunHeads, inRun } from '../shared/RunHeads';
 import { joinNames } from '../../core/said';
 
@@ -142,6 +143,7 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
             {!folded && <>
             {(() => {
               const ctx = proposalContext(o, context ?? objects);
+              const aside = waitingExceptions(o, context ?? objects, nodes, relationships ?? []);
               return (
                 <>
                   {/* «تغییر پیشنهادی» names a change; a new item is just its text, and a text that only repeats its title is not said twice */}
@@ -164,7 +166,8 @@ export const ProposalInbox: React.FC<Props> = ({ objects, nodes, onAccept, onRep
                     <p key={other.id} className="body-sm text-text-subtle"><span className="label-sm text-text-default">تناقض با «{other.title}»:</span> {reason}</p>
                   ))}
                   {/* the red lines she approves this under, for her to judge (§۹۵); a red line itself is not measured by the others */}
-                  {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), context ?? objects, nodes, relationships ?? [], new Date())} nodes={nodes} />}
+                  {o.type !== 'Constraint' && <GoverningRedLines lines={governingRedLines(placesOf(o), context ?? objects, nodes, relationships ?? [], new Date()).filter((l) => placesOf(o).length > 1 || !aside.some((x) => x.id === l.object.id))} nodes={nodes} />}
+                  {aside.length > 0 && <p className="body-sm text-text-default" data-testid="waiting-exception"><SaidText said={['با تأیید این، ', { names: aside.map((x) => x.title) }, ` در «${label(o.nodeId)}» و زیربخش‌هایش دیگر به کار نمی‌رود.`]} /></p>}
                   {/* the slot's other answers: with «جای X را می‌گیرد» too, since a slot holding two answers loses only the first */}
                   {ctx.related.length > 0 && (
                     <div className="flex flex-col gap-stack-xs rounded-control-sm border border-border-subtle bg-surface-raised p-inset-md">

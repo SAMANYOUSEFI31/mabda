@@ -83,7 +83,7 @@ try {
     await noMachineWords('quick start');
     await shot('2-quickstart');
     await page.getByRole('button', { name: 'ثبت جواب‌ها' }).click();
-    await page.getByText('بستهٔ دانش تو آماده است').waitFor();
+    await page.getByText('متن مبنایت آماده است').waitFor();
     await page.getByRole('button', { name: 'تمام شد' }).click();
 
     step(`[${width}] the first request for an AI: one line, one click, a text ready to paste`);

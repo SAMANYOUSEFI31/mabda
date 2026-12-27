@@ -65,10 +65,10 @@ test('newlyStale counts only assets that became stale because of this change', (
   const before = computeStaleAssets(dels, [obj({ id: 'c1' }), obj({ id: 'c2', version: 2 })]); // a2, a3 already stale
   const after = computeStaleAssets(dels, [obj({ id: 'c1', version: 2 }), obj({ id: 'c2', version: 2 })]);
   assert.deepEqual(newlyStale(before, after).map((s) => s.deliverableId).sort(), ['a1', 'a3']);
-  assert.equal(impactMessage({ count: 2 }), '۲ خروجی به‌روز نیست.');
+  assert.equal(impactMessage({ count: 2 }), '۲ خروجی قدیمی شد.');
   assert.equal(impactMessage({ count: 0, items: [] }), '');
   assert.equal(impactMessage({ count: 0, items: [{ title: 'کانال' }] }), '«کانال» به این تکیه دارد و قدیمی شد.');
-  assert.equal(impactMessage({ count: 1, items: [{ title: 'کانال' }, { title: 'بودجه' }] }), '۲ مورد مبنا به این تکیه دارد و قدیمی شد. ۱ خروجی هم به‌روز نیست.');
+  assert.equal(impactMessage({ count: 1, items: [{ title: 'کانال' }, { title: 'بودجه' }] }), '۲ مورد مبنا به این تکیه دارد و قدیمی شد. ۱ خروجی هم قدیمی شد.');
   // however many there are and however long a name is, it stays one short line
   assert.equal(impactMessage({ count: 0, items: Array.from({ length: 40 }, (_, i) => ({ title: `مورد ${i}` })) }), '۴۰ مورد مبنا به این تکیه دارد و قدیمی شد.');
   assert.ok(impactMessage({ count: 9, items: [{ title: 'واژه '.repeat(60) }] }).length < 130);

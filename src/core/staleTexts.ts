@@ -1,5 +1,5 @@
 /**
- * What a change behind «به‌روز نیست» says in words: the text this output was made from and the text of today, so she can correct the output
+ * What a change behind «قدیمی» says in words: the text this output was made from and the text of today, so she can correct the output
  * without leaving it (decisions §۱۱۹). A record of the change log, never a guess: with no known text there is nothing to show. Pure.
  */
 import { dependencyChange } from './decisionGraph';
