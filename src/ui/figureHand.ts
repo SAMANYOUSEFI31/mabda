@@ -107,14 +107,20 @@ const MISS = { mouse: 30, touch: 18 };
 /** how a thing slows once it is let go (the time its speed takes to fall to a third) */
 const SLOWS: Record<Way, number> = { free: 170, held: 90, turn: 620, slide: 230 };
 const SHEET = { x1: 60, y1: 16, x2: 212, y2: 214 };
-/** three small stirs, then it is still: life without an endless motion beside words */
-export const STIRS = { times: 3, first: 5000, every: 9000 };
+/** small stirs, then it is still: life without an endless motion beside words */
+export const STIRS = { first: 5000, every: 9000 };
+/** where a drawing stands. It is one drawing with one hand in both; this table is ALL that differs (figures.md «زندگی در هر جا»):
+ *  · an empty place: two lines beside it and nothing else to do, so it stirs a few times to say it can be taken, and a finger on it holds it;
+ *  · the end of a long page: her own words stand over it, so it does its act on arrival and is then still; and she came by scrolling, so
+ *    a finger that goes up or down is the page's. One that goes sideways takes the thing, and a tap starts it again. */
+export type FigurePlace = 'empty' | 'end';
+export const LIFE: Record<FigurePlace, { stirs: number; scrolls: boolean }> = { empty: { stirs: 3, scrolls: false }, end: { stirs: 0, scrolls: true } };
 
 /** a build may write 1000ms as 1s */
 export const milliseconds = (time: string) => parseFloat(time) * (/[\d.]\s*s\s*$/.test(time) ? 1000 : 1);
 
-/** plays the act once when `el` is first really in view, and from then on it is in the hand (`quiet`: it only plays, then rests); returns the clean-up */
-export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: number; y: number; w: number }, seen: { has: () => boolean; add: () => void }, quiet = false): () => void {
+/** plays the act once when `el` is first really in view, and from then on it is in the hand; returns the clean-up */
+export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: number; y: number; w: number }, seen: { has: () => boolean; add: () => void }, place: FigurePlace = 'empty'): () => void {
   if (prefersReducedMotion()) return () => {};
   const bodies = DESK[name], beats = ACTS[name], length = Math.max(...beats.map((b) => b.at + b.takes));
   const unit = milliseconds(getComputedStyle(el).getPropertyValue('--duration-write')) || 1000;
@@ -129,7 +135,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
   let held: { body: Body; id: number; arm: Point; at: Point; want: Point; start: Point; since: number; moved: boolean; way: number } | null = null;
   /** the thing lying on a card goes with it, also after she lets go */
   let rider: { on: Body; arm: Point; r: number } | null = null;
-  let fade = 1, stirs = quiet ? STIRS.times : 0, timer = 0, busy = 0;
+  let fade = 1, stirs = 0, timer = 0, busy = 0;
 
   /* ---- what is on the paper ---- */
   const ink = new Map<Element, string>();
@@ -244,7 +250,7 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
 
   /* ---- a stir of its own ---- */
   const push = (b: Body, x: number, y: number, r: number) => { const s = sway[b.id]; s.vx = clamp(s.vx + x, -0.06, 0.06); s.vy = clamp(s.vy + y, -0.06, 0.06); s.vr = clamp(s.vr + r, -0.06, 0.06); go(); };
-  const plan = () => { clearTimeout(timer); if (stirs < STIRS.times) timer = window.setTimeout(stir, stirs ? STIRS.every : STIRS.first); };
+  const plan = () => { clearTimeout(timer); if (stirs < LIFE[place].stirs) timer = window.setTimeout(stir, stirs ? STIRS.every : STIRS.first); };
   const stir = () => {
     if (held || phase !== 'still' || document.hidden || el.closest('[inert]') || performance.now() - busy < 3000) { plan(); return; }
     stirs++; const b = bodies[(stirs - 1) % bodies.length];
@@ -259,7 +265,13 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
   const find = (e: { clientX: number; clientY: number }, miss: number) => touched([...bodies].sort((a, b) => order(b) - order(a)), poses, at(e), miss * px());
   const order = (b: Body) => [...node[b.id].parentNode!.children].indexOf(node[b.id]);
   let over: Point | null = null;
+  /** where the page scrolls: a finger is on it, and it is not known yet whether it goes sideways (its own) or up and down (the browser then cancels it) */
+  let waiting: { id: number; x: number; y: number; since: number } | null = null;
   const move = (e: PointerEvent) => {
+    if (waiting && e.pointerId === waiting.id && Math.hypot(e.clientX - waiting.x, e.clientY - waiting.y) >= TAP) {
+      const sideways = Math.abs(e.clientX - waiting.x) > Math.abs(e.clientY - waiting.y);
+      waiting = null; if (sideways) take(e);
+    }
     const p = at(e);
     if (held && e.pointerId === held.id) {
       if (Math.hypot(p.x - held.start.x, p.y - held.start.y) / px() >= TAP) held.moved = true;
@@ -278,13 +290,17 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
   const leave = () => { over = null; el.removeAttribute('data-over'); };
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || held) return;
+    if (LIFE[place].scrolls && e.pointerType !== 'mouse') { if (find(e, MISS.touch)) waiting = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now() }; return; }
+    take(e);
+  };
+  const take = (e: PointerEvent) => {
     const body = find(e, e.pointerType === 'mouse' ? MISS.mouse : MISS.touch); if (!body) return;
     const p = at(e), q = poses[body.id], s = sway[body.id];
     for (const a of ['x', 'y', 'r'] as const) q[a] += s[a]; // caught just where it is, in the middle of whatever it was doing
     sway[body.id] = { ...REST, vx: 0, vy: 0, vr: 0 }; phase = 'still'; seen.add(); el.dataset.held = '';
     const arm = turned(minus(p, { x: body.about.x + q.x, y: body.about.y + q.y }), body.way === 'slide' ? 0 : -q.r);
     held = { body, id: e.pointerId, arm, at: p, want: p, start: p, since: performance.now(), moved: false, way: 0 };
-    speed[body.id] = { ...REST }; stirs = STIRS.times; clearTimeout(timer);
+    speed[body.id] = { ...REST }; stirs = LIFE[place].stirs; clearTimeout(timer);
     el.setPointerCapture(e.pointerId);
     if (body.id === 'pencil' || body.way === 'free') rider = null;
     if (body.way === 'free') {
@@ -293,15 +309,18 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
       node.pencil.parentNode!.insertBefore(node[body.id], node.pencil);
     }
   };
+  /** a tap: everything goes back to its beginning, softly, and the act is done again */
+  const again = () => {
+    for (const b of bodies) speed[b.id] = { ...REST };
+    back = { since: performance.now(), from: Object.fromEntries(bodies.map((b) => [b.id, { ...poses[b.id], r: b.way === 'turn' ? poses[b.id].r % 360 : poses[b.id].r }])), swept };
+    phase = 'back'; go();
+  };
   const up = (e: PointerEvent) => {
+    if (waiting?.id === e.pointerId) { const quick = performance.now() - waiting.since < TAP_MS; waiting = null; if (e.type === 'pointerup' && quick) again(); return; }
     if (!held || e.pointerId !== held.id) return;
     const { moved, since } = held; held = null; pen = null; delete el.dataset.held;
     go(); if (moved) return;
-    if (e.type === 'pointerup' && performance.now() - since < TAP_MS) {
-      for (const b of bodies) speed[b.id] = { ...REST };
-      back = { since: performance.now(), from: Object.fromEntries(bodies.map((b) => [b.id, { ...poses[b.id], r: b.way === 'turn' ? poses[b.id].r % 360 : poses[b.id].r }])), swept };
-      phase = 'back';
-    }
+    if (e.type === 'pointerup' && performance.now() - since < TAP_MS) again();
   };
   /** a finger on the instrument moves it; anywhere else on the picture it scrolls the page */
   const touch = (e: TouchEvent) => { if (e.touches.length === 1 && find(e.touches[0], MISS.touch)) e.preventDefault(); };
@@ -313,9 +332,8 @@ export function bringToLife(el: SVGSVGElement, name: FigureName, view: { x: numb
     toAct(0); put();
     watcher = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { watcher?.disconnect(); open(); } }, { threshold: 0.9 }); watcher.observe(el);
   }
-  if (quiet) return () => { cancelAnimationFrame(frame); clearTimeout(timer); watcher?.disconnect(); };
   el.addEventListener('pointermove', move); el.addEventListener('pointerleave', leave); el.addEventListener('pointerdown', down);
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('touchstart', touch, { passive: false });
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); if (!LIFE[place].scrolls) el.addEventListener('touchstart', touch, { passive: false });
   document.addEventListener('keydown', work); document.addEventListener('scroll', work, true);
   return () => {
     cancelAnimationFrame(frame); clearTimeout(timer); watcher?.disconnect();

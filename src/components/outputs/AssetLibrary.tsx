@@ -15,7 +15,7 @@ import type { StaleAsset } from '../../core/impactEngine';
 import { useAiStatus } from '../../services/aiStatus';
 import { ALL, filterCounts, inFilter, outputFilters, outputPlace } from '../../core/outputPlace';
 import { byTextAge, textFits } from '../../core/outputText';
-import { Button, Checkbox, EmptyState, Select, formatNumber } from '../../ui';
+import { Button, Checkbox, EmptyState, PageEnd, Select, formatNumber } from '../../ui';
 
 interface AssetLibraryProps {
   currentWorkspace: Workspace;
@@ -203,6 +203,7 @@ export const AssetLibrary: React.FC<AssetLibraryProps> = ({
           ))}
         </div>
       )}
+      <PageEnd figure="outputs" whole={!chips.length && !narrowed} />
     </div>
   );
 };

@@ -249,10 +249,11 @@ button,a[href],select,summary,label,[role=button],[role=menuitem],[role=option],
 }
 @container mb-frame (min-width: 54rem){ .mb-empty--figure{column-gap:var(--space-16)} }
 
-/* the tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): the same drawing at a little over half its size, in the middle under the last
- * item, the way a book closes a chapter. Not in the hand: a finger there scrolls the page */
-.mb-page-end:not(:empty){--scale:calc(clamp(var(--figure-size-min),12.5cqi,var(--figure-size-max)) * .6);--ink:1.8;display:flex;justify-content:center;padding-block:var(--space-12) var(--space-4);pointer-events:none}
-@container mb-frame (min-width: 38rem){ .mb-page-end{--ink:1.3} }
+/* the tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): the same drawing in the middle under the last item, the way a book closes
+ * a chapter. On a phone as large as in an empty place (smaller, it is neither recognised nor taken); on a wide page it stops at .6, or it would outweigh her last item */
+.mb-page-end:empty{display:none}
+  .mb-page-end:not(:empty){--scale:clamp(var(--figure-size-min),7.5cqi,calc(var(--figure-size-max) * .6));--ink:1.4;display:flex;justify-content:center;padding-block:var(--space-12) var(--space-4)}
+@container mb-frame (min-width: 38rem){ .mb-page-end:not(:empty){--ink:1.2;--hair:inline} }
 @media print{ .mb-page-end{display:none!important} }
 
 /* ---------- طرح زنده (Figure.tsx, figures.md) ----------

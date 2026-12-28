@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ARC, arcPath, bringToLife } from './figureHand.ts';
+import type { FigurePlace } from './figureHand.ts';
 import { prefersReducedMotion } from './motion.ts';
 import { NuqtaShape } from './Nuqta.tsx';
 import type { NuqtaState } from './Nuqta.tsx';
@@ -168,13 +169,13 @@ const DRAW: Record<FigureName, () => React.ReactNode> = { start: Start, thinking
 /** already played in this visit: coming back to an empty place finds the picture at rest, not a show again */
 const played = new Set<string>();
 
-export function Figure({ name, quiet = false, className }: { name: FigureName; /** plays, then rests: not in the hand, no stirs */ quiet?: boolean; className?: string }) {
-  const key = quiet ? `end-${name}` : name;
+export function Figure({ name, place = 'empty', className }: { name: FigureName; /** where it stands: the few things that differ are one table, LIFE in figureHand.ts */ place?: FigurePlace; className?: string }) {
+  const key = `${place}-${name}`;
   const svg = useRef<SVGSVGElement>(null);
   const [first] = useState(() => (played.has(key) || prefersReducedMotion() ? 'rest' : 'wait'));
   const v = VIEW[name];
   // from here on `data-play` belongs to the scene (figureHand.ts): React never writes it again
-  useLayoutEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(key), add: () => played.add(key) }, quiet); }, [name, key, quiet]);
+  useLayoutEffect(() => { const el = svg.current; if (!el) return; return bringToLife(el, name, VIEW[name], { has: () => played.has(key), add: () => played.add(key) }, place); }, [name, key, place]);
   return (
     <svg ref={svg} key={name} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className={['mb-figure', className].filter(Boolean).join(' ')} style={vars({ '--w': v.w, '--h': v.h })} data-figure={name} data-play={first} aria-hidden="true" focusable="false">
       {DRAW[name]()}
@@ -186,11 +187,11 @@ export function Figure({ name, quiet = false, className }: { name: FigureName; /
 export const LONG_PAGE = 2;
 
 /**
- * The tailpiece of a long page (figures.md «پایان صفحهٔ بلند»): under the last thing written, the place's own drawing, small, played once
- * when she gets there. It measures the page itself, so one that (nearly) fits the screen has none. The home has
- * none at any length: its drawing is about the first line.
+ * The end of a long page (figures.md «پایان صفحهٔ بلند»): under the last thing written, the place's own drawing, the same one an empty
+ * place has. It says «that is all of it», so a list that is narrowed has none, and a page that (nearly) fits the screen, which says it by
+ * itself, has none either (measured here). The home has none at any length: its drawing is about the first line.
  */
-export function PageEnd({ figure }: { figure: Exclude<FigureName, 'start'> }) {
+export function PageEnd({ figure, whole }: { figure: Exclude<FigureName, 'start'>; /** nothing is left out by a filter, a chosen section or another list in its place */ whole: boolean }) {
   const el = useRef<HTMLDivElement>(null);
   const [long, setLong] = useState(false);
   useEffect(() => {
@@ -200,5 +201,5 @@ export function PageEnd({ figure }: { figure: Exclude<FigureName, 'start'> }) {
     const watch = new ResizeObserver(measure); watch.observe(page); window.addEventListener('resize', measure);
     return () => { watch.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
-  return <div ref={el} className="mb-page-end">{long && <Figure name={figure} quiet />}</div>;
+  return <div ref={el} className="mb-page-end">{long && whole && <Figure name={figure} place="end" />}</div>;
 }

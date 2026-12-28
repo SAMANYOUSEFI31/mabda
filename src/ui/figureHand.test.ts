@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ACTS, Figure, type FigureName } from './Figure.tsx';
-import { DESK, STIRS, actAt, arcPath, milliseconds, touched, trail, turnOf, yielding, type Pose } from './figureHand.ts';
+import { readFileSync } from 'node:fs';
+import { DESK, LIFE, STIRS, actAt, arcPath, milliseconds, touched, trail, turnOf, yielding, type Pose } from './figureHand.ts';
 
 const names = Object.keys(DESK) as FigureName[];
 const still = (name: FigureName): Record<string, Pose> => Object.fromEntries(DESK[name].map((b) => [b.id, { x: 0, y: 0, r: 0 }]));
@@ -56,6 +57,11 @@ test('what the lead has gone over is one arc, up to the whole circle', () => {
   assert.equal(arcPath(0, 0), ''); assert.match(arcPath(0, 200), / 0 1 1 /); assert.equal(arcPath(-300, 75).match(/A/g)!.length, 2);
 });
 
-test('life at rest ends by itself: a few short stirs, never an endless motion beside words (WCAG 2.2.2)', () => { assert.ok(STIRS.times <= 3 && STIRS.every >= 5000); });
+test('life at rest ends by itself: a few short stirs, never an endless motion beside words (WCAG 2.2.2)', () => { assert.ok(LIFE.empty.stirs <= 3 && STIRS.every >= 5000); });
+
+test('one drawing, two places (§۱۴۳): under her own words it never stirs by itself, and a finger that scrolls is the page\'s; nothing else differs', () => {
+  assert.deepEqual(LIFE.end, { stirs: 0, scrolls: true }); assert.deepEqual(LIFE.empty, { stirs: 3, scrolls: false });
+  assert.doesNotMatch(readFileSync('src/ui/components.css', 'utf8').match(/\.mb-page-end[^}]*\}/g)!.join(''), /pointer-events/, 'a drawing that looks like the one in an empty place answers like it');
+});
 
 test('a duration reads the same however the build writes it', () => { for (const t of ['1000ms', ' 1000ms', '1s', '1.0s']) assert.equal(milliseconds(t), 1000, t); });
