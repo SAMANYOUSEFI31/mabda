@@ -1118,6 +1118,14 @@ try {
         await radio(page, 'یادداشت‌ها'); await add(); await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor(); assert.equal(await tick.isChecked(), true);
         await box.locator('textarea').fill(`یادداشت تازهٔ ${id}`); await box.getByRole('button', { name: 'افزودن یادداشت' }).click();
         await page.getByTestId('thinking-notes').getByText(`یادداشت تازهٔ ${id}`).waitFor(); await page.getByText('یادداشت ثبت شد.').first().waitFor();
+        // pressed the very moment the view changes, before the page has had an idle moment: the box still knows where she stands
+        await radio(page, 'فکرها'); await box.waitFor({ state: 'hidden' });
+        await page.evaluate((phone) => {
+          const add = phone ? document.querySelector('[data-testid=quick-capture-fab]') : [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'افزودن');
+          new MutationObserver((_, o) => { if (document.querySelector('[data-testid=thinking-notes]')) { o.disconnect(); add.click(); } }).observe(document.body, { childList: true, subtree: true });
+          [...document.querySelectorAll('[role=radio]')].find((r) => r.textContent.trim() === 'یادداشت‌ها').click();
+        }, width < 768);
+        await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor({ timeout: 5000 }); await page.keyboard.press('Escape'); await box.waitFor({ state: 'hidden' });
         // on the thoughts again: a thought again
         await radio(page, 'فکرها'); await add(); await box.waitFor(); assert.equal(await tick.isChecked(), false);
       } finally { await ctx.close(); }
