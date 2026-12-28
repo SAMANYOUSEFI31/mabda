@@ -2829,6 +2829,40 @@ try {
         await page.locator('main').getByText('دفتر سبز').first().waitFor();
         assert.equal(await page.locator('main').getByText('چراغ راهرو').count(), 0);
       });
+      /** a thought of the first space set aside, answered only after she is in the second */
+      const lateSetAside = async (title) => {
+        await go(A); await nav(page, 'فکر');
+        const held = await holdAnswer('**/set-aside');
+        await page.getByRole('listitem').filter({ hasText: title }).first().getByRole('button', { name: 'کارهای بیشتر برای فکر' }).click();
+        await page.getByRole('menuitem', { name: 'کنار گذاشتن' }).click();
+        await held.stored; await go(B); await page.getByText('چراغ راهرو').first().waitFor(); await held.release();
+        await page.getByText('در «فضای اول»: کنار گذاشته شد').first().waitFor();
+        await page.unroute('**/set-aside');
+      };
+      const news = page.getByRole('region', { name: 'اعلان‌ها' });
+      await guard('«واگرد» of the space she left never takes her away from what she is writing', async () => {
+        await lateSetAside('دفتر سبز');
+        await page.keyboard.press('n');
+        const field = page.getByRole('dialog').locator('textarea').first();
+        await field.fill('جملهٔ نیمه‌کاره');
+        await news.getByRole('button', { name: 'واگرد' }).first().click();
+        await news.getByText('اول نوشته یا پنجرهٔ باز این‌جا').first().waitFor();
+        assert.equal(await field.inputValue(), 'جملهٔ نیمه‌کاره');
+        await page.getByRole('button', { name: `فضا: ${B.name}`, includeHidden: true }).first().waitFor({ state: 'attached' });
+        await field.fill(''); await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+        await news.getByRole('button', { name: 'واگرد' }).last().click(); // still offered, and it works now
+        await page.getByRole('button', { name: `فضا: ${A.name}` }).first().waitFor();
+        await page.locator('main').getByText('دفتر سبز').first().waitFor();
+      });
+      await guard('«واگرد» of a space archived meanwhile says so and leaves her where she is', async () => {
+        await lateSetAside('دفتر سبز');
+        await api(A.id, 'POST', '/archive', {});
+        await news.getByRole('button', { name: 'واگرد' }).last().click();
+        await news.getByText('فضای «فضای اول» بایگانی شده است').first().waitFor();
+        await page.getByRole('button', { name: `فضا: ${B.name}` }).first().waitFor();
+        await page.locator('main').getByText('چراغ راهرو').first().waitFor();
+        await api(A.id, 'POST', '/archive', { archive: false });
+      });
       await guard('an approval answered late leaves the space she is in open to use', async () => {
         const o = (await api(A.id, 'POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId: root[A.id] })).object;
         await api(A.id, 'PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true });
@@ -2843,6 +2877,13 @@ try {
         assert.equal(await page.locator('[inert][aria-busy="true"]').count(), 0, 'the page takes no click');
         await page.getByText(`خانه: ${B.name}`).waitFor();
         await page.unroute('**/draft/approve');
+      });
+      await guard('«واگرد» of a space deleted meanwhile says so and leaves her where she is', async () => {
+        await lateSetAside('دفتر آبی');
+        await api(A.id, 'DELETE', '', { confirmName: A.name });
+        await news.getByRole('button', { name: 'واگرد' }).last().click();
+        await news.getByText('فضای «فضای اول» حذف شده است').first().waitFor();
+        await page.locator('main').getByText('چراغ راهرو').first().waitFor();
       });
     } finally {
       await ctx.close();

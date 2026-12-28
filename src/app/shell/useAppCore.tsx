@@ -15,6 +15,7 @@ import { defaultNodeId } from '../../core/nodeTree';
 import { openingSpace } from '../../core/openingSpace';
 import { useAiStatus } from '../../services/aiStatus';
 import { ownNotes } from '../../core/noteRecord';
+import { textInHand } from '../../services/freshBuild';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useToast, type ToastApi } from '../../ui';
 import { switchPage } from '../../ui/pageTransition';
@@ -135,18 +136,31 @@ export function useAppCore() {
     afterArrival.current = null;
     if (next.wid === currentWorkspaceId) next.go();
   }, [data, currentWorkspaceId]);
-  const toast = useMemo<ToastApi>(() => ({
-    ...appToast,
-    show: (t) => appToast.show({
-      ...t,
-      message: here() ? t.message : `در «${workspacesRef.current.find((w) => w.id === wid)?.name ?? 'فضای قبلی'}»: ${t.message}`,
-      ...(t.action ? { action: { ...t.action, onClick: () => {
-        if (here()) { t.action?.onClick?.(); return; }
-        afterArrival.current = { wid, go: () => t.action?.onClick?.() };
-        setCurrentWorkspaceId(wid);
-      } } } : {}),
-    }),
-  }), [appToast, here, wid]);
+  const toast = useMemo<ToastApi>(() => {
+    const nameOf = () => workspacesRef.current.find((w) => w.id === wid)?.name ?? 'فضای قبلی';
+    /** go back to this space and do it there; what she is writing where she is now is never left behind, and the press is offered again */
+    const goBack = async (label: string, act: () => void) => {
+      const offer = (intent: 'warning' | 'danger', message: string) => appToast.show({ intent, message, duration: 60_000, action: { label, onClick: () => void goBack(label, act) } });
+      const busy = () => textInHand() && !!offer('warning', `اول نوشته یا پنجرهٔ باز این‌جا را ذخیره کن یا ببند، بعد دوباره بزن تا به «${nameOf()}» برگردی.`);
+      if (busy()) return;
+      const name = nameOf();
+      try { setWs(await dataApi.bootstrap()); } catch (e) { offer('danger', errText(e)); return; }
+      const target = workspacesRef.current.find((w) => w.id === wid);
+      if (!target) { appToast.show({ intent: 'warning', message: `فضای «${name}» حذف شده است؛ این کار دیگر برنمی‌گردد.` }); return; }
+      if (target.archivedAt) { offer('warning', `فضای «${name}» بایگانی شده است؛ اول از «بایگانی و حذف‌های اخیر» برش گردان، بعد دوباره بزن.`); return; }
+      if (busy()) return;
+      afterArrival.current = { wid, go: act };
+      setCurrentWorkspaceId(wid);
+    };
+    return {
+      ...appToast,
+      show: (t) => appToast.show({
+        ...t,
+        message: here() ? t.message : `در «${nameOf()}»: ${t.message}`,
+        ...(t.action ? { action: { ...t.action, onClick: () => { const act = () => t.action?.onClick?.(); if (here()) act(); else void goBack(t.action!.label, act); } } } : {}),
+      }),
+    };
+  }, [appToast, here, wid, setWs]);
 
   /**
    * run an API call; failures are shown (never swallowed, never replaced by fake data). `onConflict` gets the stored state when the item
