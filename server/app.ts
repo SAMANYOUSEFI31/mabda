@@ -122,8 +122,8 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   }
   app.use('/api/ai', ai.router);
   const onServerError = (req: Request, err: unknown) => {
-    const e = err as { name?: string; message?: string; stack?: string };
-    try { errors.record(req.mabdaUser?.id ?? 'unknown', 'server', { name: e?.name, message: e?.message, stack: e?.stack, path: req.baseUrl + req.path }); } catch { /* reporting must never fail a request twice */ }
+    const e = err as { name?: string; code?: unknown; message?: string; stack?: string };
+    try { errors.record(req.mabdaUser?.id ?? 'unknown', 'server', { name: e?.name, code: e?.code, message: e?.message, stack: e?.stack, path: req.baseUrl + req.path }); } catch { /* reporting must never fail a request twice */ }
   };
   app.use('/api', createDataRouter({ repo, ai: ai.service, files, sourceFor, admin: adminEnabled() || opts.admin, clock: opts.clock, onServerError }).router);
 

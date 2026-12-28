@@ -91,10 +91,14 @@ export function cleanProps(raw: unknown): Props | undefined {
   return Object.keys(out).length ? out : undefined;
 }
 
+/** from the first quote mark of a kind to its last one, so a quote inside an item's name goes with it; to the end when it never closes (the
+ *  session replay masks the same way, src/ui/privacy.tsx) */
+const cutQuoted = (s: string): string => s.replace(/"[^]*"|«[^]*»|“[^]*”/g, '…').replace(/'[^]*'/g, '…').replace(/["«“][^]*$/, '…');
+
 /** the app's own words with every quoted part (a person's item name) cut out */
 export function uiLabel(v: string): string {
   // and everything after a «: », «—», «·» or «،» (the same rule as the session replay, src/ui/privacy.tsx → uiParts): titles like «ویرایش: <item title>» name the item after it
-  return v.split(/[:—·،]/)[0].replace(/«[^»]*»|"[^"]*"|'[^']*'|“[^”]*”/g, '…').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return cutQuoted(v.split(/[:—·،]/)[0]).replace(/\s+/g, ' ').trim().slice(0, 60);
 }
 
 /**

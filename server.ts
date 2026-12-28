@@ -5,6 +5,8 @@
 
 // first: .env must be read before any module reads process.env (the database path is read at import)
 import 'dotenv/config';
+import { messageOf } from './server/diagnostics.ts';
+import { scrubName } from './src/core/scrub.ts';
 import express from 'express';
 import compression from 'compression';
 import fs from 'node:fs';
@@ -93,9 +95,9 @@ async function verifyManagedModels() {
 // Now it is one line in the host's log and a report the owner sees in «افراد آزمون», like a fault inside a request. An uncaught
 // exception still ends the process (Node's own advice: its state is unknown) and the host starts it again.
 const reportFault = (kind: string, err: unknown) => {
-  const e = err as { name?: string; message?: string; stack?: string };
-  console.error(`[${kind}] ${e?.name ?? 'Error'}: ${e?.message ?? String(err)}`);
-  try { errors.record('server', 'server', { name: e?.name, message: e?.message, stack: e?.stack, path: `/${kind}` }); } catch { /* the database may be the fault */ }
+  const e = err as { name?: string; code?: unknown; message?: string; stack?: string };
+  console.error(`[${kind}] ${scrubName(e?.name)}: ${messageOf(e ?? {})}`);
+  try { errors.record('server', 'server', { name: e?.name, code: e?.code, message: e?.message, stack: e?.stack, path: `/${kind}` }); } catch { /* the database may be the fault */ }
 };
 process.on('unhandledRejection', (err) => reportFault('unhandled-rejection', err));
 process.on('uncaughtException', (err) => { reportFault('uncaught-exception', err); process.exit(1); });
