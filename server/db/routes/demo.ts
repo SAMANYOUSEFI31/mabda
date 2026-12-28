@@ -7,6 +7,7 @@ import type { Workspace } from '../../../src/types/index.ts';
 import { applyDemo } from '../demo.ts';
 import { applyLifeSample } from '../lifeSample/index.ts';
 import { RepoError } from '../repo.ts';
+import { isDevelopment } from '../../runMode.ts';
 
 export function registerDemoRoutes(ctx: RouteContext): void {
   const { repo, clock, router, scopeOf, body, wrap, wrapAsync, userOf } = ctx;
@@ -22,7 +23,7 @@ export function registerDemoRoutes(ctx: RouteContext): void {
     // a bulk rebuild: the owner (or the one local person) only, and only when the host has switched it on
     const role = req.mabdaUser?.role;
     if (role !== 'owner' && role !== 'local') throw new RepoError('forbidden', 'ساختن نمونهٔ کامل فقط برای صاحب محصول است.');
-    if (process.env.NODE_ENV === 'production' && !/^(1|on|true|yes)$/i.test(process.env.MABDA_ALLOW_SAMPLES ?? '')) throw new RepoError('forbidden', 'ساختن نمونهٔ کامل روی این سرور خاموش است (MABDA_ALLOW_SAMPLES).');
+    if (!isDevelopment() && !/^(1|on|true|yes)$/i.test(process.env.MABDA_ALLOW_SAMPLES ?? '')) throw new RepoError('forbidden', 'ساختن نمونهٔ کامل روی این سرور خاموش است (MABDA_ALLOW_SAMPLES).');
     const ws = await applyLifeSample(repo, userOf(req), clock());
     res.json({ workspaces: repo.listWorkspaces(userOf(req)), workspaceId: ws.id });
   }));

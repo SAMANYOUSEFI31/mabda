@@ -187,7 +187,8 @@ test('auth mode from the environment: production never starts open', () => {
   assert.ok('fatal' in resolveAuthMode({ NODE_ENV: 'production' }));
   assert.ok('fatal' in resolveAuthMode({ MABDA_OWNER_CODE: 'short' }));
   assert.deepEqual(resolveAuthMode({ NODE_ENV: 'production', MABDA_OWNER_CODE: OWNER_CODE }), { mode: 'invite', ownerCode: OWNER_CODE });
-  assert.deepEqual(resolveAuthMode({}), { mode: 'local' });
+  assert.ok('fatal' in resolveAuthMode({}), 'a forgotten NODE_ENV is not development');
+  assert.deepEqual(resolveAuthMode({ NODE_ENV: 'development' }), { mode: 'local' });
 });
 
 test('audit follow-ups: HSTS on HTTPS, a new owner key signs out older owner devices, the frozen AI cannot run with several people', async () => {

@@ -21,6 +21,7 @@ import { ErrorLog } from './diagnostics.ts';
 import { ActivityLog } from './activity.ts';
 import { isSampleNote, isSeededSpaceId } from './db/sampleIds.ts';
 import { lifeSampleOf } from './db/lifeSample/index.ts';
+import { isDevelopment } from './runMode.ts';
 
 export interface AppOptions {
   sessions?: SessionResolver; service?: AiService; clock?: () => Date; admin?: boolean;
@@ -47,6 +48,8 @@ export function createApp(db: SqlLike, opts: AppOptions = {}) {
   // the host's proxy terminates HTTPS: trust exactly the proxies in front (Render: one), so req.ip / req.secure are the visitor's
   app.set('trust proxy', opts.proxyHops ?? 1);
   app.disable('x-powered-by');
+  // express reads NODE_ENV itself, and unset means development to it: its own error page would then show the stack
+  app.set('env', isDevelopment() ? 'development' : 'production');
   app.use(securityHeaders);
   // the host's health check: no data, no sign-in
   app.get('/healthz', (_req, res) => { res.type('text/plain').send('ok'); });
