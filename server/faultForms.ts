@@ -8,7 +8,7 @@ export const SERVER_FORMS: readonly string[] = [
   // ours (server/diagnostics.test.ts fails when a message we throw has no form)
   'not a Mabda database dump', 'it is not a Mabda database', 'only a .sqlite file can take the place of a .sqlite file', 'the file is damaged (*)',
   'the copy is from a newer schema (#) than this database (#); update Mabda first', 'the copy has a table this database does not know: *',
-  'the write-ahead log is in use; the erased pages are still in it', 'an async route cannot be one transaction*', 'schema item not translated: *',
+  'the write-ahead log is in use; the erased pages are still in it', 'an async route cannot be one transaction*', '* says which row of the page this is, so it is not changed in place*', 'a write is done with run()', 'the act changed «*» and did not say it*', 'schema item not translated: *',
   'INSERT OR REPLACE: no primary key known for *', 'unsupported trigger: *', 'the sample builder never calls the AI (*)', 'life sample: no * thought containing *',
   'models.json: tier * needs at least one candidate model', 'models.json: tier * is missing effort *', 'models.json: بخش intelligence نیست',
   'createIntelligence: store یا db لازم است', 'پیکربندی لایهٔ هوش نامعتبر است:*', 'ترکیب نامعتبر:*', 'پیشنهاد پیدا نشد.', 'budgetTokens باید مثبت باشد',
