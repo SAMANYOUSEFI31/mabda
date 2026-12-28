@@ -9,7 +9,6 @@
  * Pure: the server (server/activity.ts) and the browser (src/services/activity.ts) both clean with these functions.
  */
 import { tehranDay, daysBetween } from './tehranDate.ts';
-import { cutQuoted } from './scrub.ts';
 
 export type ActivityKind = 'action' | 'ui';
 export type PropValue = string | number | boolean;
@@ -90,6 +89,10 @@ export function cleanProps(raw: unknown): Props | undefined {
   }
   return Object.keys(out).length ? out : undefined;
 }
+
+/** from the first quote mark of a kind to its last one, so a quote inside an item's name goes with it; to the end when it never closes (the
+ *  session replay masks the same way, src/ui/privacy.tsx) */
+const cutQuoted = (s: string): string => s.replace(/"[^]*"|«[^]*»|“[^]*”/g, '…').replace(/'[^]*'/g, '…').replace(/["«“][^]*$/, '…');
 
 /** the app's own words with every quoted part (a person's item name) cut out */
 export function uiLabel(v: string): string {
