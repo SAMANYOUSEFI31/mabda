@@ -1,0 +1,25 @@
+# Known faults in the packages the app is installed with. Apart from check.yml on purpose: an advisory published today must not stop a
+# pull request that has nothing to do with it. It runs every week, and on a pull request only when that changes the packages.
+# Red: `bun audit fix` writes the smallest safe versions into bun.lock; then the usual gates (docs/current/engineering/development.md).
+name: dependencies
+
+on:
+  schedule:
+    - cron: '30 4 * * 6'  # Saturday morning in Tehran
+  pull_request:
+    paths: ['package.json', 'bun.lock', '.github/workflows/dependencies.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4  # the same as the Dockerfile
+      - run: bun audit --audit-level=high
