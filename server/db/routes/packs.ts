@@ -55,7 +55,7 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     }
     const thoughtIds = Array.isArray(b.thoughtIds) ? [...new Set((b.thoughtIds as string[]).filter(Boolean))] : undefined;
     if (thoughtIds && thoughtIds.length > 12) throw new RepoError('invalid', 'حداکثر ۱۲ فکر را می‌توان برای یک درخواست انتخاب کرد.');
-    // one record per copy: an id that already has one is an earlier copy, whose answer may still be on its way (§۱۳۶)
+    // one record per copy: an id that already has one is an earlier copy, whose answer may still be on its way (§۱۳۴)
     const packId = typeof b.packId === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(b.packId) && !repo.getPack(s, b.packId) ? b.packId : newId('rq');
     const strings = (v: unknown): string[] | undefined => (Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === 'string' && !!x.trim()))] : undefined);
     const withChildren = typeof b.withChildren === 'boolean' ? b.withChildren : undefined;

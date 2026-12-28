@@ -122,7 +122,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   const [copied, setCopied] = useState(false);
   const [savingThought, setSavingThought] = useState(false);
   const [savedAsThought, setSavedAsThought] = useState(false);
-  /** the id of the NEXT copy, already in the preview's text. Every copy is its own request with its own record (§۱۳۶), so once copied the
+  /** the id of the NEXT copy, already in the preview's text. Every copy is its own request with its own record (§۱۳۴), so once copied the
    *  next change of the choices takes a new one: the answer of the first copy may still be on its way */
   const packId = useRef(newPackId());
   const packUsed = useRef(false);
@@ -192,7 +192,7 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
   }, [workspaceId, kind, request, scopeKey, withChildren, facets.join(), extraIds, excludeIds, thoughtIds]);
 
   // the line is optional (decisions §۲۴): many people ask in the other tool itself; the text then keeps a «درخواست من» place for it
-  // opened from a saved request that is not read yet: it is not a request about the whole space meanwhile (§۱۳۶)
+  // opened from a saved request that is not read yet: it is not a request about the whole space meanwhile (§۱۳۴)
   const ready = !hasMissingThoughts && !lost && started;
   const copy = async () => {
     setBusy('copy');

@@ -55,7 +55,7 @@ export class DataApiError extends Error {
   }
 }
 
-/** «there is no such record», told apart from «it could not be read»: any other failure stays a failure (decisions §۱۳۶) */
+/** «there is no such record», told apart from «it could not be read»: any other failure stays a failure (decisions §۱۳۴) */
 export const noRecord = (e: unknown): undefined => { if (e instanceof DataApiError && e.status === 404) return undefined; throw e; };
 
 const base = '/api';

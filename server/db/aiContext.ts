@@ -96,7 +96,7 @@ export function createContextSource(repo: Repo, files: FileService, userId: stri
     forGenerate(workspaceId, { targetNodeId, title, criteria, dependencyAssetIds }) {
       const s = scopeOf(workspaceId);
       const nodes = repo.listNodes(s);
-      // '*' (or none) = the whole workspace, a node that is gone is not (§۱۳۶); no node of the tree is special to the code. A given node → what is in force there.
+      // '*' (or none) = the whole workspace, a node that is gone is not (§۱۳۴); no node of the tree is special to the code. A given node → what is in force there.
       // The list IN FORCE is both what the model reads and where the guardrails come from
       if (targetNodeId && targetNodeId !== '*' && !nodes.some((n) => n.id === targetNodeId)) throw new AiError('bad_request', { message: SCOPE_LOST_FA, retryable: false });
       const inForce = targetNodeId && targetNodeId !== '*' ? effective(s, targetNodeId) : whole(s);

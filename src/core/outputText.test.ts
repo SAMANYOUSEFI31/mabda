@@ -110,7 +110,7 @@ test('her own correction keeps what the text was made from and its day: only her
   assert.deepEqual([answer.editedAt, answer.stillRight], [undefined, undefined], 'a text from elsewhere is not her correction, and was never judged');
 });
 
-test('an answer she gave belongs to one text on one basis: the same words from another request start with none (§۱۳۶)', () => {
+test('an answer she gave belongs to one text on one basis: the same words from another request start with none (§۱۳۴)', () => {
   const answered = [{ ids: ['a'], state: 'version:2' }];
   const v1 = out({ sourcePackId: 'rq_1', source: { kind: 'paste', at: '2026-01-01T00:00:00.000Z' }, usedContext: [{ id: 'a', version: 1 }], stillRight: answered });
   const between = out({ ...v1, content: 'متن دوم', sourcePackId: 'rq_2', stillRight: undefined });

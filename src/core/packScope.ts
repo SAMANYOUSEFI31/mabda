@@ -5,7 +5,7 @@
  * sections (src/core/effectiveContext.ts): their own, what they inherit from above, Constraints (and anything marked
  * «همه‌جا») — never a sibling's, never an expired or overridden one. With «با زیربخش‌ها» the sub-sections are read as
  * well; without it a sub-section is left out only because it was not picked. No section picked = the whole tree; sections that were
- * picked and are gone are NOT «nothing picked»: they are named as missing, and with none left nothing is read (decisions §۱۳۶).
+ * picked and are gone are NOT «nothing picked»: they are named as missing, and with none left nothing is read (decisions §۱۳۴).
  *
  * Both consumers read the same `Standing` map, so a pack and a request can never disagree about what is «in scope», and
  * the explanation shown to the user («از کجا آمد؟ / چرا نیامد؟») comes from the same data as the text that is copied.

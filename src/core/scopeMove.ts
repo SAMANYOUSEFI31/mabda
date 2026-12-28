@@ -1,7 +1,7 @@
 /**
  * «دامنهٔ اثر»: where does ONE piece of knowledge reach, and what changes if its home moves (to another section, or to
  * «همه‌جا»)? Said BEFORE it is confirmed, in the same spirit as `moveEffect`. The object is simulated as Confirmed so a
- * proposal also shows what it WOULD reach. The exceptions on it count: a section that set it aside does not get it (§۱۳۶). Pure.
+ * proposal also shows what it WOULD reach. The exceptions on it count: a section that set it aside does not get it (§۱۳۴). Pure.
  */
 
 import { saidText } from './said';
@@ -41,7 +41,7 @@ export function scopeEffect(nodes: TreeNode[], rels: ContextRelationship[], obje
  * stop to hold for them, and the other sections that begin or stop to get them. The two ends themselves are what she chose, so they
  * are not news; nothing else changed = no sentence. Each item keeps its own reach. No output becomes stale by a move: a place is not
  * part of an item's version. An item that sets another aside takes that with it: where the other one stops and starts to hold is said too
- * (§۱۳۶). One answer for the item's form and for several rows of the table.
+ * (§۱۳۴). One answer for the item's form and for several rows of the table.
  */
 export function itemsMoveEffect(items: ContextObject[], to: string, objects: ContextObject[], nodes: TreeNode[], rels: ContextRelationship[], now: When): { redLines: Said[]; reach: Said[] } {
   const going = items.filter((o) => o.nodeId !== to && !o.sample);

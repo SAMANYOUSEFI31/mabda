@@ -39,7 +39,7 @@ const pack = (p: Partial<Parameters<typeof buildContextPack>[0]> = {}) => buildC
 test('scopeSeeds: nothing picked = the whole tree; a ghost is ignored; «با زیربخش‌ها» expands to the sub-trees', () => {
   assert.equal(scopeSeeds(nodes, [], false).whole, true);
   const gone = scopeSeeds(nodes, ['ghost'], true);
-  assert.deepEqual([gone.whole, gone.seeds, gone.missing, scopeLost(gone)], [false, [], ['ghost'], true], 'only sections that are gone: nothing is read, never everything (§۱۳۶)');
+  assert.deepEqual([gone.whole, gone.seeds, gone.missing, scopeLost(gone)], [false, [], ['ghost'], true], 'only sections that are gone: nothing is read, never everything (§۱۳۴)');
   const some = scopeSeeds(nodes, ['prod', 'ghost'], false);
   assert.deepEqual([some.picked, some.missing, scopeLost(some), scopeLost(scopeSeeds(nodes, [], true))], [['prod'], ['ghost'], false, false]);
   assert.deepEqual(scopeSeeds(nodes, ['prod', 'ghost'], false).seeds, ['prod']);
@@ -194,7 +194,7 @@ test('«شروع از»: every choice sets the whole starting state; «از صف
   const ready = { kind: 'draft' as const, line: 'آماده', scopes: ['prod'] };
   const a = startState(ready, '', null, base);
   assert.deepEqual(a, { kind: 'draft', request: 'آماده', scopes: ['prod'], withChildren: true, facets: [], applied: 'آماده' });
-  // a section that is gone stays in the choice: the window says so, it does not become «کل فضا» (§۱۳۶)
+  // a section that is gone stays in the choice: the window says so, it does not become «کل فضا» (§۱۳۴)
   assert.deepEqual(startState({ scopes: ['gone'] }, '', null, base).scopes, ['gone']);
   // back to «از صفر»: the ready line, its kind and its sections all go
   assert.deepEqual(startState(null, a.request, a.applied, base), { kind: 'question', request: '', scopes: [], withChildren: true, facets: [], applied: null });

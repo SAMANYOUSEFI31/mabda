@@ -8,6 +8,7 @@ import { planNodeRemoval, purgeImpact, purgeObject, removeNode, undoRemoval } fr
 import { importLegacy, seedPayload } from './legacy.ts';
 import { applyDemo } from './demo.ts';
 import { treeOrder } from '../../src/core/nodeTree.ts';
+import { effectiveObjects } from '../../src/core/effectiveContext.ts';
 import { computeStaleAssets } from '../../src/core/impactEngine.ts';
 import type { GeneratedDeliverable, Workspace } from '../../src/types/index.ts';
 import { LIMITS } from '../../src/core/limits.ts';
@@ -1186,18 +1187,20 @@ test('a space gets its own colour when made, keeps it, and she can change it (sp
   assert.equal(repo.getWorkspace(U, 'old')?.color, 5, 'stored, so it never moves');
 });
 
-test('a proposal cannot set a red line aside; an exception that waited with one is written in the log when it is approved, and when that is undone (§۱۲۸)', () => {
+test('an exception recorded on a proposal waits: nothing is set aside until its approval; it is written in the log when it is approved, and when that is undone (§۱۲۸)', () => {
   const { repo, s } = fresh();
   const line = repo.createObject(s, { type: 'Constraint', provenance: 'User Input', title: 'بدون تخفیف', content: 'تخفیف نمی‌دهیم.', nodeId: 'business' });
   const by = repo.createObject(s, { type: 'Decision', status: 'Proposed', provenance: 'User Input', title: 'تخفیف عمده', content: 'تخفیف می‌دهیم.', nodeId: 'offer' });
-  assert.throws(() => repo.setOverride(s, by.id, line.id, { reason: 'عمده فرق دارد' }), /تأیید کن/);
-  // one stored before this rule
-  repo.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run('old_edge', s.userId, s.workspaceId, by.id, line.id, 'overrides', '2026-01-01T00:00:00.000Z');
+  const holds = () => effectiveObjects('offer', repo.engineObjects(s), repo.listNodes(s), repo.listRelationships(s), Date.now()).some((o) => o.id === line.id);
+  assert.equal(repo.setOverride(s, by.id, line.id, { reason: 'عمده فرق دارد' }).change?.reason, 'عمده فرق دارد');
+  assert.equal(holds(), true, 'the red line still holds there');
   const said = () => repo.listChanges(s, { objectId: by.id }).filter((c) => c.after && 'overrides' in c.after).map((c) => c.after!.overrides);
   assert.deepEqual(said(), []);
   repo.updateObject(s, by.id, { status: 'Confirmed' });
   assert.deepEqual(said(), [[line.id]]);
+  assert.equal(holds(), false);
   repo.updateObject(s, by.id, { status: 'Proposed' });
+  assert.equal(holds(), true);
   assert.deepEqual(said(), [[line.id], []]);
   repo.removeOverride(s, by.id, line.id, { reason: 'x' });
   assert.deepEqual(said(), [[line.id], []], 'one that only waited held nowhere: taking it away is no change of where the line applies');

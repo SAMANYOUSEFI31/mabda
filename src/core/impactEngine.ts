@@ -221,7 +221,7 @@ export function staleReasonsOf(d: Pick<GeneratedDeliverable, 'usedContext' | 'st
   const byId = new Map(objects.map((o) => [o.id, o]));
   const out: StaleReason[] = [];
   const seen = new Set<string>();
-  // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before its request was copied (§۱۰۴, §۱۳۶)
+  // the text's own day, not the record's: an answer brought back by «درخواست دوباره» already read every change before its request was copied (§۱۰۴, §۱۳۴)
   const builtAt = d.createdAt ? basisReadAt({ ...d, createdAt: d.createdAt }) : undefined;
   // read once, not once per used item: the log has no cap, and only a few of its rows are about where an item applies
   const scopeChanges = changes?.filter((c) => Array.isArray(c.before?.overrides) && Array.isArray(c.after?.overrides));

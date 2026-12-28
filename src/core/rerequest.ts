@@ -18,7 +18,7 @@ import type { RequestKind } from './aiRequest';
  * - with no recipe (a text she wrote herself, or an answer brought back without its request) the sections are where the basis lives,
  *   without their sub-sections: the closest thing to the request it never had, read from her own links, never from a guess.
  *   With neither, it is the whole space, as before.
- * A section that is gone since is passed on as it is: the window says it is gone, never opens on more than was asked (§۱۳۶).
+ * A section that is gone since is passed on as it is: the window says it is gone, never opens on more than was asked (§۱۳۴).
  */
 export interface RecordedRequest {
   request?: { scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[] };

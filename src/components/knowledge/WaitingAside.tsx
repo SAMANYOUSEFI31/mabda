@@ -10,7 +10,7 @@ import { SaidText } from '../shared/Names';
 import type { ContextObject, ContextRelationship, TreeNode } from '../../types';
 
 /** what approving a proposal sets aside, and where: approving it IS the approval of its exception, so every place she approves says it
- *  before the press (decisions §۱۲۸, §۱۳۶) */
+ *  before the press (decisions §۱۲۸, §۱۳۴) */
 export const WaitingAside: React.FC<{ item: ContextObject; replaces?: ContextObject; objects: ContextObject[]; nodes: TreeNode[]; relationships: ContextRelationship[] }> = ({ item, replaces, objects, nodes, relationships }) => {
   const aside = waitingExceptions(item, objects, nodes, relationships, replaces);
   if (!aside.length) return null;

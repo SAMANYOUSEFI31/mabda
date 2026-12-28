@@ -85,9 +85,11 @@ test('a request, a pack and the document carry where a red line applies, and whe
   assert.match(contextToMarkdown({ nodes, objects: all, relationships: rels, now: NOW }), /خط قرمز، در «فروش» و زیربخش‌هایش، جز در «عمده»،/);
 });
 
-test('the canvas does not offer an exception from a proposal', () => {
+test('the canvas offers an exception from a proposal, and says that it waits for its approval (§۱۳۴)', () => {
   const ex = (by: ContextObject) => connectOptions(by, line, nodes, []).find((x) => x.choice === 'exception');
-  assert.ok(ex(deal({ status: 'Proposed' }))?.blocked); assert.ok(ex(deal()) && !ex(deal())!.blocked);
+  const waits = ex(deal({ status: 'Proposed' })), holds = ex(deal());
+  assert.ok(waits && !waits.blocked && holds && !holds.blocked);
+  assert.match(waits.note!, /بعد از تأیید این پیشنهاد/); assert.doesNotMatch(holds.note!, /تأیید/);
 });
 
 test('no text of the app says «only this section» of a reach: it always has the sub-sections with it', () => {

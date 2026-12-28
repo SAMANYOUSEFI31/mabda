@@ -191,7 +191,7 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
               </div>
               {p.kind && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{KIND_LABEL[p.kind]}</Badge> {p.template}</p>}
               {p.instruction && <p className="body-sm text-text-subtle">{p.instruction}</p>}
-              <p className="caption text-text-subtle">{scope.whole ? 'کل فضا' : `${formatNumber(scope.picked.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}`}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>
+              {!lost && <p className="caption text-text-subtle">{scope.whole ? 'کل فضا' : `${formatNumber(scope.picked.length)} بخش${p.selection.withChildren ? ' + زیربخش‌ها' : ''}`}{p.selection.facets.length ? `، برچسب: ${listNames(p.selection.facets)}` : ''}</p>}
               {scope.missing.length > 0 && <p className="body-sm text-text-default" data-testid="pack-scope-missing">{lost ? 'بخشی که این درخواست درباره‌اش بود دیگر نیست. از «ویرایش» بخش دیگری انتخاب کن.' : scopeMissing(scope.missing.length)}</p>}
               <div className="flex flex-wrap gap-inline-xs">
                 <Button size="sm" variant="secondary" iconStart="Copy" disabled={lost} loading={busy === `c${p.id}`} onClick={() => copy(p)}>کپی</Button>

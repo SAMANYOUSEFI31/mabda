@@ -50,7 +50,7 @@ test('no basis and no request: the whole space, as before', () => {
   assert.deepEqual(r, { scopeNodeIds: [], extraIds: [], excludeIds: [], basisIds: [] });
 });
 
-test('a section or a basis that is gone never opens the request on the whole space (§۱۳۶)', () => {
+test('a section or a basis that is gone never opens the request on the whole space (§۱۳۴)', () => {
   // the item is deleted, but the output remembers where it stood
   assert.deepEqual(rerequestOf({ usedContext: [{ id: 'erased', version: 1, nodeId: 'gone' }] }, undefined, objects).scopeNodeIds, ['gone']);
   assert.deepEqual(rerequestOf({ usedContext: [{ id: 'erased', version: 1, nodeId: 'gone' }, ref('t1')] }, undefined, objects).scopeNodeIds, ['gone', 'a']);

@@ -13,7 +13,7 @@ export function textMadeAt(d: { createdAt: string; rebuildCount?: number; source
 }
 
 /** up to when the text has read the changes of its basis: a copied request carries what stood at the copy, however late its answer is pasted
- *  (§۱۳۶). A text with no request has read everything up to the day it was made */
+ *  (§۱۳۴). A text with no request has read everything up to the day it was made */
 export const basisReadAt = (d: { createdAt: string; rebuildCount?: number; source?: { at?: string }; askedAt?: string }): string => d.askedAt ?? textMadeAt(d);
 
 /** newest text first; equal days keep the order they came in */
@@ -53,7 +53,7 @@ export const textOf = (d: GeneratedDeliverable): EarlierOutputText => ({
 });
 
 /** which answer a text is: the request it came from and when it was brought back. The words alone do not say it: two requests with
- *  different bases can be answered in the same words (§۱۳۶) */
+ *  different bases can be answered in the same words (§۱۳۴) */
 const answerOf = (d: Pick<EarlierOutputText, 'source' | 'sourcePackId'>): string => JSON.stringify([d.sourcePackId ?? null, d.source?.at ?? null]);
 const basisOf = (d: Pick<EarlierOutputText, 'usedContext'>): string => (d.usedContext ?? []).map((r) => `${r.id}@${r.version}`).sort().join();
 

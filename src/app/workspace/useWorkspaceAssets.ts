@@ -108,7 +108,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   // the output's own basis (core/rerequest.ts, §۷۸): every truth «از چه ساخته شد» lists is in it, ticked, and one she took off
   // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
   const rerequestOutput = async (d: GeneratedDeliverable) => {
-    // «no record» and «could not be read» are two answers: the first opens on the basis alone, the second opens nothing (§۱۳۶)
+    // «no record» and «could not be read» are two answers: the first opens on the basis alone, the second opens nothing (§۱۳۴)
     const read = await attempt(async () => ({ pack: d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(noRecord) : undefined }));
     if (!read) return;
     const { pack } = read;

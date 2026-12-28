@@ -45,7 +45,7 @@ test('جابه‌جایی چند مورد: خط قرمزی که حاکم می‌
   assert.deepEqual(text([a], 'support'), []); // already there
 });
 
-// ── the exceptions count (§۱۳۶): what is said before the move is what the text and the tree read after it ──
+// ── the exceptions count (§۱۳۴): what is said before the move is what the text and the tree read after it ──
 const at = (id: string, nodeId: string, more: Partial<ContextObject> = {}) => ({ ...o, id, title: id, nodeId, createdAt: NOW, updatedAt: NOW, ...more }) as ContextObject;
 const aside = (by: string, target: string) => ({ id: `${by}-${target}`, sourceId: by, targetId: target, type: 'overrides' }) as unknown as ContextRelationship;
 const said = (e: { redLines: Said[]; reach: Said[] }) => [...e.redLines, ...e.reach].map(saidText);

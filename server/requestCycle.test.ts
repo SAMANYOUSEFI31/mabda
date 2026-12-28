@@ -1,5 +1,5 @@
 /**
- * The whole loop of a request over the real HTTP routes (decisions §۱۳۶): request → copy → an answer from another tool → output →
+ * The whole loop of a request over the real HTTP routes (decisions §۱۳۴): request → copy → an answer from another tool → output →
  * the basis changes → asked again → the next text of the SAME output, with every copy's answer resting on what THAT copy carried.
  */
 import test from 'node:test';

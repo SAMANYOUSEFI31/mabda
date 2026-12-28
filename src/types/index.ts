@@ -485,7 +485,7 @@ export interface GeneratedDeliverable {
   /** what the request it came from was for: its sections (empty = the whole space) and labels. Read from the request's record by the
    *  server on every read, never stored on the output (core/outputPlace.ts, decisions §۱۰۵) */
   madeFrom?: { nodeIds: string[]; facets?: string[] };
-  /** when that request was copied: the text has read its basis up to then, not up to the paste. Read from the record like `madeFrom` (§۱۳۶) */
+  /** when that request was copied: the text has read its basis up to then, not up to the paste. Read from the record like `madeFrom` (§۱۳۴) */
   askedAt?: string;
   /** «بخش و برچسب» she set herself; absent = what the records say (core/outputPlace.ts). An empty list is her choice of none */
   nodeIds?: string[];

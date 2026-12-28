@@ -34,7 +34,7 @@ export const packsMethods = {
       .map((r) => { const replaces = r.request ? parseRequest(r.request as string)?.replaces : undefined; return { id: r.id as string, title: r.title as string, tokens: r.tokens as number, createdAt: r.created_at as string, ...(replaces ? { replaces } : {}) }; });
   },
 
-  /** a section that is gone stays in the selection: dropping the last one would turn «that section» into «everything» (§۱۳۶) */
+  /** a section that is gone stays in the selection: dropping the last one would turn «that section» into «everything» (§۱۳۴) */
   cleanSelection(this: Repo, sel: Partial<PackSelection> | undefined): PackSelection {
     return {
       nodeIds: [...new Set((Array.isArray(sel?.nodeIds) ? sel!.nodeIds : []).filter((n): n is string => typeof n === 'string' && !!n))],
