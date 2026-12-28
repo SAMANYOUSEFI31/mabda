@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { computeStaleAssets } from './impactEngine';
-import { basisToOffer, cellsOf, draftOfParts, inForceOf, joinParts, kindUnsaid, madeFromParts, partsOf, takenFromChanged } from './outputParts';
+import { basisToOffer, draftOfParts, inForceOf, joinParts, kindUnsaid, madeFromParts, partsOf, takenFromChanged } from './outputParts';
 import { recordedPlace } from './outputPlace';
 import { goingBy, notGoingBy } from './outputTaken';
 import { provenanceOf } from './provenance';
@@ -63,7 +63,6 @@ test('rows are taken with the head of their table, neighbours in one table, two 
   assert.equal(joinParts(two, p, new Set([0])), '| روز | کار |\n| --- | --- |\n| شنبه | الف |');
   assert.equal(joinParts(two, p, new Set([0, 2, 3])), '| روز | کار |\n| --- | --- |\n| شنبه | الف |\n| دوشنبه | ج |\n\n| نام | عدد |\n|---|---|\n| یک | ۱ |');
   assert.deepEqual(partsOf('| یک | دو |\n| سه | چهار |').map((x) => x.kind), ['text']);
-  assert.deepEqual(cellsOf('| الف \\| ب | ج |'), ['الف | ب', 'ج']);
 });
 
 test('the form opens with the words, their own name and their trail; it never says she wrote them', () => {

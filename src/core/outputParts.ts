@@ -9,6 +9,7 @@ import { lineWords } from './noteDraft';
 import { builtFrom } from './outputTaken';
 import { textMadeAt } from './outputText';
 import { headId } from './rerequest';
+import { rowCells } from './tableRow';
 import { tehranDay } from './tehranDate';
 import { lineHash } from './thinkingMarkers';
 import { truthLabel } from './typedKind';
@@ -20,7 +21,6 @@ const BULLET = /^(?:[-*+•–—]|[\d۰-۹٠-٩]+[.)])\s+/;
 const FENCE = /^\s*(?:```|~~~)/;
 const plainHeading = (s: string) => s.replace(/[*_`]/g, '').trim();
 
-export const cellsOf = (row: string): string[] => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.replace(/\\\|/g, '|').trim());
 const RULE = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
 
 /** paragraphs, list items (with what is indented under them) and the rows of tables, in the order they stand. Nothing but headings and rules
@@ -39,7 +39,7 @@ export function partsOf(content: string): OutputPart[] {
       const headed = lines.length > 2 && RULE.test(lines[1]);
       // a table with no head, or nothing under it, is not a table to pick rows from: it stays whole
       if (!headed) out.push({ key: lineHash(markdown!), markdown: markdown!, kind: 'text', ...under });
-      else { const table = { n: tables++, head: lines.slice(0, 2).join('\n'), columns: cellsOf(lines[0]) }; for (const l of lines.slice(2)) out.push({ key: lineHash(l), markdown: l, kind: 'row', ...under, table }); }
+      else { const table = { n: tables++, head: lines.slice(0, 2).join('\n'), columns: rowCells(lines[0]) }; for (const l of lines.slice(2)) out.push({ key: lineHash(l), markdown: l, kind: 'row', ...under, table }); }
     } else if (open && markdown) out.push({ key: lineHash(markdown), markdown, kind: open.kind, ...under });
     open = null;
   };
@@ -81,7 +81,7 @@ export function draftOfParts(d: Pick<GeneratedDeliverable, 'id' | 'workspaceId' 
   const body = said?.rest.trim() || text;
   // a whole output keeps its name; pieces that all stand under one heading carry it; one sentence, or one row, names itself
   const heading = mine.length > 1 && mine.every((p) => p.heading === mine[0].heading) ? mine[0].heading : undefined;
-  const title = parts.length > 1 && mine.length === parts.length ? d.title : heading ?? (mine[0]?.table ? (mine.length > 1 ? d.title : guessTitle(cellsOf(mine[0].markdown).filter(Boolean).join('، '))) : guessTitle(body));
+  const title = parts.length > 1 && mine.length === parts.length ? d.title : heading ?? (mine[0]?.table ? (mine.length > 1 ? d.title : guessTitle(rowCells(mine[0].markdown).filter(Boolean).join('، '))) : guessTitle(body));
   const source: ObjectSource = { kind: 'asset', outputId: d.id, partKeys: mine.map((p) => p.key), quote: text.slice(0, 200), at: now };
   return {
     id: '', workspaceId: d.workspaceId, type: said?.rest.trim() ? said.label.kind : guessType(body), status: 'Confirmed', provenance: 'Asset Derived',
