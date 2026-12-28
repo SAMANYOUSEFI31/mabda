@@ -8,15 +8,18 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { KEEP_DAYS } from './backup.ts';
 import { restoreIfAsked, restoreIntoIfAsked } from './restore.ts';
 import { ActivityLog } from './activity.ts';
 import { Accounts } from './auth/accounts.ts';
 import { openDatabase } from './db/database.ts';
-import { deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
+import { deleteDeliverable, deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
+import { ERASED_TABLE, dropOldErasures } from './db/erasures.ts';
+import type { ErasedKind } from './db/erasures.ts';
 import { Repo } from './db/repo.ts';
-import { writeDump } from './db/sql/dump.ts';
+import { readDumpFile, writeDump } from './db/sql/dump.ts';
 import { SqliteDatabase } from './db/sql/sqlite.ts';
-import { migrate } from './db/migrations.ts';
+import { LATEST_VERSION, migrate } from './db/migrations.ts';
 import type { SqlDatabase } from './db/sql/types.ts';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'mabda-restore-'));
@@ -119,7 +122,7 @@ test('A17 · a restore does not bring back what people ended after that backup (
   const r = await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'd.jsonl.gz' });
   assert.ok(r.restored, r.error);
   stayedEnded(db, x);
-  assert.deepEqual({ ...r.keptGone, signIns: 0 }, { people: 1, spaces: 1, items: 1, signIns: 0 });
+  assert.deepEqual({ ...r.keptGone, signIns: 0 }, { people: 1, spaces: 1, items: 1, others: 0, signIns: 0 });
   // and the next restore, of the same old copy under another name, still knows
   fs.copyFileSync(path.join(dir, 'd.jsonl.gz'), path.join(dir, 'again.jsonl.gz'));
   assert.ok((await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'again.jsonl.gz' })).restored);
@@ -164,4 +167,104 @@ test('A08 · a database file carries the name of what it was restored from insid
   assert.deepEqual(now(), ['then']);
   assert.ok(!fs.existsSync(`${file}.restored-from`), 'nothing beside the data has to be written after it');
   assert.deepEqual(await restoreIfAsked(file, env), {}, 'a forgotten setting does nothing');
+});
+
+/** one of everything a person can delete by itself. A new kind does not compile until it is here */
+function oneOfEach(repo: Repo, s: { userId: string; workspaceId: string }): Record<ErasedKind, { id: string; end: () => unknown; there: () => boolean }> {
+  const node = repo.listNodes(s)[0].id;
+  const lives = (kind: ErasedKind, id: string) => !!repo.db.prepare(`SELECT 1 FROM ${ERASED_TABLE[kind]} WHERE id = ?`).get(id);
+  const row = (kind: ErasedKind, id: string, end: () => unknown) => ({ id, end, there: () => lives(kind, id) });
+  space(repo, s.userId, 'other');
+  const o = item(repo, s, 'موردِ رفتنی');
+  const n = repo.createNote(s, node, 'یادداشتِ رفتنی', { asNote: true });
+  const kept = repo.createNote(s, node, 'متنِ پیشینِ رفتنی', { asNote: true }); repo.updateNote(s, kept.id, 'متن امروز');
+  const lined = repo.createNote(s, node, '[فکر] فکرِ رفتنی'); const t = repo.listThoughts(s).find((x) => x.sourceNoteId === lined.id)!;
+  repo.saveDeliverable(s, { id: 'out1', workspaceId: s.workspaceId, specId: 'x', title: 'خروجیِ رفتنی', content: 'متن', usedContext: [], createdAt: '2026-12-01T00:00:00Z' } as never);
+  repo.saveSession(s, { id: 'ses1', workspaceId: s.workspaceId, title: 'گفتگوی رفتنی', createdAt: 't', updatedAt: 't', messages: [] } as never);
+  const f = repo.createFile(s, { name: 'فایلِ رفتنی', mime: 'text/plain', sizeBytes: 1, rawText: 'x', tokens: 1 });
+  const tpl = repo.saveTemplate(s, 'node', 'قالبِ رفتنی', {}), pack = repo.saveSavedPack(s, { name: 'بستهٔ رفتنی' });
+  const m = repo.addMeasurement(s, { metricId: repo.createMetric(s, { name: 'فروش', direction: 'up' }).id, value: 5 });
+  return {
+    space: row('space', 'other', () => deleteWorkspace(repo, s.userId, 'other')),
+    item: row('item', o.id, () => { repo.updateObject(s, o.id, { status: 'Archived' }); purgeObject(repo, s, o.id); }),
+    note: row('note', n.id, () => repo.deleteNote(s, n.id)),
+    thought: row('thought', t.id, () => repo.eraseThoughts(s, [t.id])),
+    output: row('output', 'out1', () => deleteDeliverable(repo, s, 'out1')),
+    session: row('session', 'ses1', () => repo.deleteSession(s, 'ses1')),
+    file: row('file', f.id, () => repo.deleteFile(s, f.id)),
+    template: row('template', tpl, () => repo.deleteTemplate(s.userId, tpl)),
+    pack: row('pack', pack.id, () => repo.deleteSavedPack(s, pack.id)),
+    measurement: row('measurement', m.id, () => repo.removeMeasurement(s, m.id)),
+    versions: { id: `note:${kept.id}`, end: () => repo.clearTextVersions(s, 'note', kept.id), there: () => repo.listTextVersions(s, 'note', kept.id).length > 0 },
+  };
+}
+
+test('A17 · whatever a person deleted by itself stays deleted, whichever kind; what was not deleted, or was undone, comes back', async () => {
+  const dir = tmp(), db = openDatabase(':memory:'), repo = new Repo(db), s = space(repo, 'a', 'w1');
+  const each = oneOfEach(repo, s), kinds = Object.keys(each) as ErasedKind[];
+  const stays = repo.createNote(s, repo.listNodes(s)[0].id, 'می‌ماند', { asNote: true }), undone = repo.createNote(s, repo.listNodes(s)[0].id, 'واگرد شد', { asNote: true });
+  await writeDump(db, path.join(dir, 'd.jsonl.gz'));
+  for (const k of kinds) { assert.ok(each[k].there(), k); each[k].end(); assert.ok(!each[k].there(), k); }
+  const row = db.prepare('SELECT * FROM notes WHERE id = ?').get(undone.id) as Record<string, unknown>;
+  repo.deleteNote(s, undone.id);
+  db.prepare(`INSERT INTO notes (${Object.keys(row).join(', ')}) VALUES (${Object.keys(row).map(() => '?').join(', ')})`).run(...Object.values(row));
+  db.prepare('DELETE FROM notes WHERE id = ?').run(stays.id); // a fault, not a person
+  // ids and a time: no word of hers, no name
+  const record = JSON.stringify(db.prepare("SELECT key, value FROM kv WHERE key LIKE 'erased:%'").all());
+  assert.ok(!/[\u0600-\u06ff]/.test(record), record);
+  const env = (f: string) => ({ MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: f });
+  const r = await restoreIntoIfAsked(db, env('d.jsonl.gz')); assert.ok(r.restored, r.error);
+  for (const k of kinds) assert.ok(!each[k].there(), `${k} came back`);
+  for (const n of [stays, undone]) assert.ok(repo.getNote(s, n.id));
+  // the mistake of restoring: the copy set aside brings the other state back
+  assert.ok((await restoreIntoIfAsked(db, env(fs.readdirSync(dir).find((f) => f.startsWith('before-restore-'))!))).restored);
+  assert.equal(repo.getNote(s, stays.id), undefined);
+  for (const k of kinds) assert.ok(!each[k].there(), k);
+  db.close();
+});
+
+test('A17 · the lines she ticked when she erased an item go again from the restored note, and the rest of the note stays', async () => {
+  const dir = tmp(), db = openDatabase(':memory:'), repo = new Repo(db), s = space(repo, 'a', 'w1');
+  const o = item(repo, s, 'رمز کارت من ۶۰۳۷۹۹۱۱ است'), n = repo.createNote(s, repo.listNodes(s)[0].id, 'خرید نان\nرمز کارت من ۶۰۳۷۹۹۱۱ است', { asNote: true });
+  await writeDump(db, path.join(dir, 'd.jsonl.gz'));
+  repo.updateObject(s, o.id, { status: 'Archived' }); purgeObject(repo, s, o.id, { notes: [n.id] });
+  assert.equal(repo.getNote(s, n.id)!.content, 'خرید نان');
+  const r = await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'd.jsonl.gz' }); assert.ok(r.restored, r.error);
+  assert.equal(repo.getNote(s, n.id)!.content, 'خرید نان');
+  db.close();
+});
+
+test('A17 · the record of a delete goes once no backup the server keeps can be older', () => {
+  const db = openDatabase(':memory:'), repo = new Repo(db), s = space(repo, 'a', 'w1');
+  repo.deleteNote(s, repo.createNote(s, repo.listNodes(s)[0].id, 'x', { asNote: true }).id);
+  const left = () => (db.prepare("SELECT key FROM kv WHERE key LIKE 'erased:%'").all()).length;
+  dropOldErasures(db, KEEP_DAYS, new Date(Date.now() + KEEP_DAYS * 86_400_000)); assert.equal(left(), 1);
+  dropOldErasures(db, KEEP_DAYS, new Date(Date.now() + (KEEP_DAYS + 2) * 86_400_000)); assert.equal(left(), 0);
+  db.close();
+});
+
+test('A17 · a new password, and every device it or «خروج» closed, survive the restore', async () => {
+  const dir = tmp(), db = openDatabase(':memory:'), accounts = new Accounts(db);
+  const a = accounts.signUp({ name: 'سارا', phone: '+989120000001', passwordHash: 'old', verified: true });
+  const lost = accounts.startSession(a.id), left = accounts.startSession(a.id);
+  await writeDump(db, path.join(dir, 'd.jsonl.gz'));
+  accounts.setPassword(a.id, 'new'); accounts.endSession(left.token);
+  const mine = accounts.startSession(a.id); accounts.endOtherSessions(a.id, mine.token);
+  assert.ok((await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'd.jsonl.gz' })).restored);
+  assert.equal(accounts.passwordHashOf(a.id), 'new');
+  for (const t of [lost, left]) assert.equal(accounts.bySession(t.token), undefined);
+  db.close();
+});
+
+test('an older Mabda\'s dump goes through every migration since; a newer one is refused with the reason', async () => {
+  const dir = tmp(), old = SqliteDatabase.open(':memory:'); migrate(old, 35);
+  old.prepare("INSERT INTO accounts (id, name, role, invite_hash, password_hash, created_at) VALUES ('a1', 'سارا', 'tester', 'link', 'pw', '2026-11-01')").run();
+  await writeDump(old, path.join(dir, 'old.jsonl.gz')); old.close();
+  const db = openDatabase(':memory:');
+  const r = await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'old.jsonl.gz' }); assert.ok(r.restored, r.error);
+  assert.deepEqual(db.prepare('SELECT password_hash, invite_hash FROM accounts').get(), { password_hash: 'pw', invite_hash: null }, 'migration 36: a password replaces the link');
+  const { header, rows } = readDumpFile(path.join(dir, 'old.jsonl.gz'));
+  fs.writeFileSync(path.join(dir, 'new.jsonl.gz'), zlib.gzipSync([{ ...header, schemaVersion: LATEST_VERSION + 1 }, ...rows].map((x) => JSON.stringify(x)).join('\n')));
+  assert.match((await restoreIntoIfAsked(db, { MABDA_BACKUP_DIR: dir, MABDA_RESTORE_FROM: 'new.jsonl.gz' })).error ?? '', /newer Mabda.*update Mabda first.*Nothing was changed/);
+  db.close();
 });

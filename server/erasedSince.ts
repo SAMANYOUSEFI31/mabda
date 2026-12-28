@@ -5,31 +5,42 @@
  * some of those, so bringing one back would quietly break them. The database being replaced still knows them; it is read first, and
  * the same acts are done again on what the backup brought, in the same transaction.
  *
- * Nothing new is recorded for this. It uses what is already there, and only what the backup does not know yet:
- *   everything of a person — the mark «حذف همهٔ داده‌ها» leaves (`legacy_import`, source «wiped»);
- *   a space                — its delete in the user-test record (`activity_events`: an id, never a name or a text);
- *   an item                — its `purged` change, which has no content;
- *   the way in             — an account's current link, phone, password and «خاموش», and only the sign-ins that are still open.
- * What it cannot know: a space erased before the owner cleared the record, a note or an output deleted by itself, and the other
- * places she ticked when she erased an item (no record says which). docs/current/operations/backup-restore.md says so.
+ * What was ended is known from, and only what the backup does not know yet:
+ *   anything a person deletes — what the delete itself writes down: ids and a time, for as long as a backup is kept (db/erasures.ts);
+ *   everything of a person    — the mark «حذف همهٔ داده‌ها» leaves (`legacy_import`, source «wiped»);
+ *   the way in                — an account's current link, phone, password and «خاموش», and only the sign-ins that are still open;
+ *   before §۱۳۷               — a space's delete in the user-test record, and an item's `purged` change, neither with any content.
+ * It is all in the database being replaced: when that one is lost, or the host puts its own copy back, nothing here can run.
+ * docs/current/operations/backup-restore.md says so.
  */
-import { deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
+import { deleteDeliverable, deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
 import { Repo } from './db/repo.ts';
+import { ALL_ERASED, ERASED_TABLE, parseErased } from './db/erasures.ts';
+import type { ErasedRow } from './db/erasures.ts';
 import type { SqlDatabase } from './db/sql/types.ts';
 
 type Row = Record<string, unknown>;
-export interface Since { wiped: Row[]; spaces: Row[]; items: Row[]; accounts: Row[]; sessions: string[] }
-export interface KeptGone { people: number; spaces: number; items: number; signIns: number }
+export interface Since { erased: ErasedRow[]; wiped: Row[]; spaces: Row[]; items: Row[]; accounts: Row[]; sessions: string[] }
+export interface KeptGone { people: number; spaces: number; items: number; /** notes, outputs, thoughts, files and the rest */ others: number; signIns: number }
 
 const WAY_IN = ['invite_hash', 'phone', 'phone_verified_at', 'password_hash', 'disabled_at'] as const;
 const all = (db: SqlDatabase, sql: string) => db.prepare(sql).all() as Row[];
+
+const split = (id: string): [string, string] => { const i = id.indexOf(':'); return [id.slice(0, i), id.slice(i + 1)]; };
 
 /** read from the database that is about to be replaced; one from an older version may not have every table yet */
 export function readSince(db: SqlDatabase): Since {
   const has = new Set(db.tables());
   const from = (table: string, sql: string) => (has.has(table) ? all(db, sql) : []);
   const cols = has.has('accounts') ? new Set(db.columns('accounts').map((c) => c.name)) : new Set<string>();
+  /** «واگرد» put it back: it was not ended */
+  const back = (r: ErasedRow) => {
+    const e = parseErased(r);
+    if (e.kind === 'versions') { const [kind, id] = split(e.id); return !!db.prepare('SELECT 1 FROM text_versions WHERE user_id = ? AND owner_kind = ? AND owner_id = ? AND kept_at <= ?').get(r.user_id, kind, id, e.at); }
+    return !!db.prepare(`SELECT 1 FROM ${ERASED_TABLE[e.kind]} WHERE id = ? AND user_id = ?`).get(e.id, r.user_id);
+  };
   return {
+    erased: (from('kv', ALL_ERASED) as unknown as ErasedRow[]).filter((r) => !back(r)),
     wiped: from('kv', "SELECT user_id, value FROM kv WHERE key = 'legacy_import'").filter((r) => /"source":"wiped"/.test(String(r.value))),
     // a space with that id that lives today (the sample, built again) was not erased
     spaces: has.has('workspaces') ? from('activity_events', "SELECT * FROM activity_events WHERE name = 'DELETE /workspaces/:wid' AND status = 200 AND space_id IS NOT NULL AND space_id NOT IN (SELECT id FROM workspaces)") : [],
@@ -42,7 +53,7 @@ export function readSince(db: SqlDatabase): Since {
 /** done on the restored data, inside the restore's own transaction */
 export function applySince(db: SqlDatabase, since: Since): KeptGone {
   const repo = new Repo(db);
-  const out: KeptGone = { people: 0, spaces: 0, items: 0, signIns: 0 };
+  const out: KeptGone = { people: 0, spaces: 0, items: 0, others: 0, signIns: 0 };
   for (const w of since.wiped) {
     const user = String(w.user_id);
     const mark = db.prepare("SELECT value FROM kv WHERE user_id = ? AND key = 'legacy_import'").get(user) as { value: string } | undefined;
@@ -57,13 +68,34 @@ export function applySince(db: SqlDatabase, since: Since): KeptGone {
     const names = Object.keys(e);
     db.prepare(`INSERT INTO activity_events (${names.join(', ')}) VALUES (${names.map(() => '?').join(', ')})`).run(...names.map((n) => e[n]));
   }
+  const news = since.erased.filter((r) => (db.prepare('SELECT value FROM kv WHERE user_id = ? AND key = ?').get(r.user_id, r.key) as { value: string } | undefined)?.value !== r.value);
+  const ticked = new Map(news.map((r) => [r.key, parseErased(r).copies]));
   for (const i of since.items) {
     const s = { userId: String(i.user_id), workspaceId: String(i.workspace_id) };
     if (!repo.getObjectAny(s, String(i.object_id))) continue;
     db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(i.object_id, s.workspaceId, s.userId);
-    purgeObject(repo, s, String(i.object_id));
+    purgeObject(repo, s, String(i.object_id), ticked.get(`erased:item:${s.workspaceId}:${String(i.object_id)}`));
     out.items++;
   }
+  for (const r of news) {
+    const e = parseErased(r), s = { userId: r.user_id, workspaceId: e.workspaceId };
+    if (e.kind === 'versions') out.others += repo.clearTextVersions(s, ...split(e.id)).length ? 1 : 0;
+    else if (db.prepare(`SELECT 1 FROM ${ERASED_TABLE[e.kind]} WHERE id = ? AND user_id = ?`).get(e.id, r.user_id)) {
+      if (e.kind === 'space') { deleteWorkspace(repo, r.user_id, e.id); out.spaces++; continue; }
+      if (e.kind === 'item') continue; // above, from its change
+      if (e.kind === 'note') repo.deleteNote(s, e.id);
+      else if (e.kind === 'output') deleteDeliverable(repo, s, e.id);
+      else if (e.kind === 'thought') repo.eraseThoughts(s, [e.id]);
+      else if (e.kind === 'session') repo.deleteSession(s, e.id);
+      else if (e.kind === 'file') repo.deleteFile(s, e.id);
+      else if (e.kind === 'template') repo.deleteTemplate(r.user_id, e.id);
+      else if (e.kind === 'pack') repo.deleteSavedPack(s, e.id);
+      else e.kind satisfies 'measurement', repo.removeMeasurement(s, e.id);
+      out.others++;
+    }
+  }
+  // the record comes along with its own time, so the next restore knows it too
+  for (const r of since.erased) db.prepare('INSERT OR REPLACE INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(r.user_id, r.key, r.value);
   // an empty database (a move to a new server, a lost disk) knows no one: everyone's way in is what the backup says
   if (since.accounts.length) {
     const known = since.accounts.filter((a) => db.prepare('SELECT 1 FROM accounts WHERE id = ?').get(a.id));

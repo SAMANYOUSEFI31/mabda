@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { recordErased } from '../erasures.ts';
 import { tehranDay } from '../../../src/core/tehranDate.ts';
 import type { Repo } from './index.ts';
 import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
@@ -191,6 +192,7 @@ export const metricsMethods = {
     if (!m) throw new RepoError('not_found', 'عدد پیدا نشد.');
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM measurements WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      recordErased(this.db, s.userId, { kind: 'measurement', id, workspaceId: s.workspaceId });
       this.recordChange(s, { objectId: `metric:${m.metricId}`, fromVersion: 1, toVersion: 1, kind: 'measurement_removed', meta: { actor: 'user', ...meta }, before: { measurementId: id, value: m.value, at: m.at, status: m.status } });
     })();
   },

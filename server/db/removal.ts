@@ -2,6 +2,7 @@ import { nowIso } from './clock.ts';
 import type { ContextObject, EarlierOutputText, GeneratedDeliverable, Thought, TreeNode, Workspace } from '../../src/types/index.ts';
 import { containsAny, nodeRemovalPlan, saysRemoved, scrubLines } from '../../src/core/removal.ts';
 import type { NodeRemovalPlan, RemovalMode } from '../../src/core/removal.ts';
+import { recordErased } from './erasures.ts';
 import { cleanEarlierTexts, cleanItemPasts, copiesMark, dropQuotesOf, findCopies, removedWords } from './purgeCopies.ts';
 import type { Copies } from './purgeCopies.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
@@ -249,6 +250,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     // the only thing left: a record that says nothing about the content
     // «واگرد» of something just made leaves nothing to tell: it was never there
     if (!opts.undo) repo.recordChange(s, { objectId: id, fromVersion: 0, toVersion: 0, kind: 'purged', meta: { actor: 'user', reason: 'یک مورد حذف دائمی شد' } });
+    if (!opts.undo) recordErased(repo.db, u, { kind: 'item', id, workspaceId: w, copies });
   })();
   flushErased(repo);
   return { purged: id, scrubbed: out };
@@ -529,9 +531,12 @@ export const restoreDeliverable = (repo: Repo, s: Scope, id: string) => patchDel
 export function deleteDeliverable(repo: Repo, s: Scope, id: string) {
   if (!repo.getDeliverable(s, id)) throw new RepoError('not_found', 'خروجی پیدا نشد.');
   const versions = repo.listTextVersions(s, 'output', id);
-  repo.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'output' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
-  repo.db.prepare('DELETE FROM deliverables WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
-  repo.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND item_ref = ?").run(s.workspaceId, s.userId, `asset:${id}`);
+  repo.db.transaction(() => {
+    repo.db.prepare("DELETE FROM text_versions WHERE owner_kind = 'output' AND owner_id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
+    repo.db.prepare('DELETE FROM deliverables WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+    repo.db.prepare("DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND item_ref = ?").run(s.workspaceId, s.userId, `asset:${id}`);
+    recordErased(repo.db, s.userId, { kind: 'output', id, workspaceId: s.workspaceId });
+  })();
   return versions;
 }
 
@@ -563,6 +568,7 @@ export function deleteWorkspace(repo: Repo, userId: string, id: string): { remov
     for (const t of tablesWith(repo, 'file_id')) { // chunks carry the workspace too, but be sure no orphan text is left
       if (t === 'file_chunks') repo.db.prepare('DELETE FROM file_chunks WHERE file_id NOT IN (SELECT id FROM files)').run();
     }
+    recordErased(repo.db, userId, { kind: 'space', id, workspaceId: id });
   })();
   flushErased(repo);
   return { removed };

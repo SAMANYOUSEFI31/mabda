@@ -7,6 +7,7 @@
  * `note_earlier_texts` (§۹۶). «مبنا» and thoughts keep their own versions (context_object_versions, thought_revisions).
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo.
  */
+import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
 import { RepoError, newId, now } from './shared.ts';
 import type { Scope } from './shared.ts';
@@ -66,6 +67,7 @@ export const textVersionsMethods = {
     const owner = ownerOf(kind);
     return this.db.transaction(() => {
       const gone = this.listTextVersions(s, owner, ownerId);
+      if (gone.length) recordErased(this.db, s.userId, { kind: 'versions', id: `${owner}:${ownerId}`, workspaceId: s.workspaceId });
       this.db.prepare('DELETE FROM text_versions WHERE owner_kind = ? AND owner_id = ? AND workspace_id = ? AND user_id = ?').run(owner, ownerId, s.workspaceId, s.userId);
       if (owner === 'note') this.db.prepare('DELETE FROM note_earlier_texts WHERE note_id = ? AND workspace_id = ? AND user_id = ?').run(ownerId, s.workspaceId, s.userId);
       else {

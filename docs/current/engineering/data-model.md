@@ -57,7 +57,7 @@ erDiagram
 | `activity_events` · `client_errors` · `usage_events` | رویداد آزمون · خطا · شمارندهٔ امکانات؛ هیچ‌کدام متن کاربر ندارد ([دادهٔ آزمون](../operations/test-data.md)) | نفر |
 | `chat_sessions` · `ledger` · `daily_usage` | گفتگو و مصرف AI مدیریت‌شده (فریز) | فضا |
 | `mcp_tokens` | تاریخی؛ همه باطل شده‌اند | فضا |
-| `kv` · `schema_migrations` | نشانه‌های کوچک سرور · مهاجرت‌های اجراشده | |
+| `kv` · `schema_migrations` | نشانه‌های کوچک سرور، و ردّ حذف‌ها (شناسه و زمان، ۱۵ روز؛ decisions §۱۳۷) · مهاجرت‌های اجراشده | |
 
 هر جدول تازه همین‌جا ردیف می‌گیرد؛ `scripts/docs.test.ts` می‌سنجد.
 

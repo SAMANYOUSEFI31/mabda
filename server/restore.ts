@@ -24,7 +24,7 @@ import type { KeptGone, Since } from './erasedSince.ts';
 export interface Restored { restored?: string; error?: string; rows?: number; /** what people had ended since the backup, ended again */ keptGone?: KeptGone; /** the current data could not be read, so that was not possible */ blind?: boolean }
 /** the end of the restore's log line: numbers only */
 export const restoreNote = (r: Restored): string => r.blind ? '; the database it replaced could not be read, so what people erased since that backup may be back'
-  : r.keptGone && Object.values(r.keptGone).some(Boolean) ? `; ended since that backup, so ended again: ${r.keptGone.people} people's data, ${r.keptGone.spaces} spaces, ${r.keptGone.items} items, ${r.keptGone.signIns} sign-ins` : '';
+  : r.keptGone && Object.values(r.keptGone).some(Boolean) ? `; ended since that backup, so ended again: ${r.keptGone.people} people's data, ${r.keptGone.spaces} spaces, ${r.keptGone.items} items, ${r.keptGone.others} other things, ${r.keptGone.signIns} sign-ins` : '';
 
 const removeFile = (file: string) => { for (const f of [file, `${file}-wal`, `${file}-shm`]) fs.rmSync(f, { force: true }); };
 /** a file (with its write-ahead log, if it has one) copied to a private place, where it can be opened without touching the original */
@@ -34,13 +34,14 @@ function privateCopy(src: string, to: string): void {
   if (fs.existsSync(`${src}-wal`)) fs.copyFileSync(`${src}-wal`, `${to}-wal`);
 }
 
+const newer = (v: number) => `it is from a newer Mabda (schema ${v}, this one is ${LATEST_VERSION}); update Mabda first`;
 /** throws unless this is a Mabda database this version can read (an empty or another app's database would otherwise be migrated into
  *  an empty Mabda and replace everything) */
 function mustBeMabda(db: SqlDatabase): void {
   const tables = db.tables();
   if (!tables.includes('schema_migrations') || !tables.includes('workspaces')) throw new Error('it is not a Mabda database');
   const v = currentVersion(db);
-  if (v > LATEST_VERSION) throw new Error(`it is from a newer Mabda (schema ${v}, this one is ${LATEST_VERSION}); update Mabda first`);
+  if (v > LATEST_VERSION) throw new Error(newer(v));
 }
 
 const isAddress = (asked: string) => /^postgres(ql)?:\/\//i.test(asked);
@@ -52,10 +53,10 @@ class Checked {
     /** its rows in place of `db`'s, with what `also` writes, in one transaction */
     readonly into: (db: SqlDatabase, also: () => void) => { rows: number },
     readonly close: () => void,
-    /** a SQLite source: the private copy itself, open */
+    /** a source from a file: the private copy itself, open */
     readonly copy?: SqliteDatabase,
   ) {}
-  /** `scratch`: where a SQLite file's private copy is made */
+  /** `scratch`: where a file's private copy is made */
   static async open(src: string, scratch: string): Promise<Checked> {
     if (isAddress(src)) {
       const pg = new PostgresDatabase(src);
@@ -63,9 +64,13 @@ class Checked {
     }
     if (isDump(src)) {
       await checkDumpFile(src);
-      return new Checked((db, also) => { const d = readDumpFile(src); return loadRows(db, d.rows, d.header, also); }, () => {});
-    }
-    privateCopy(src, scratch);
+      // into a database of its own schema version first, so an older copy goes through the same migrations as an older file
+      const d = readDumpFile(src), v = d.header.schemaVersion;
+      if (!(v <= LATEST_VERSION)) throw new Error(newer(v));
+      removeFile(scratch);
+      const made = SqliteDatabase.open(scratch);
+      try { migrate(made, v); loadRows(made, d.rows, d.header); } catch (e) { removeFile(scratch); throw e; } finally { made.close(); }
+    } else privateCopy(src, scratch);
     let lite: SqliteDatabase | undefined;
     const close = () => { lite?.close(); removeFile(scratch); };
     try { const db = lite = SqliteDatabase.open(scratch); whole(db.raw); mustBeMabda(db); migrate(db); return new Checked((to, also) => copyDatabase(db, to, also), close, db); } catch (e) { close(); throw e; }

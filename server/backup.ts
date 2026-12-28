@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { tehranDay } from '../src/core/tehranDate.ts';
+import { dropOldErasures } from './db/erasures.ts';
 import { asSql } from './db/sql/sqlite.ts';
 import type { SqlLike } from './db/sql/types.ts';
 
@@ -72,6 +73,7 @@ export async function dailyBackup(handle: SqlLike, dir: string, now: Date = new 
   await readBack(tmp, db.backupExt);
   fs.renameSync(tmp, file); // a half-written copy never has the final name
   dropOld(dir, now);
+  dropOldErasures(db, KEEP_DAYS, now); // no copy is left that they could be missing from
   return file;
 }
 
