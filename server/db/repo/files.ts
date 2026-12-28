@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
 import { RepoError, Scope, StoredChunk, newId, now, rowToFile, claimId } from './shared.ts';
 import type { FileStatus, StoredFile } from '../../../src/types/index.ts';
@@ -74,7 +75,7 @@ export const filesMethods = {
   deleteFile(this: Repo, s: Scope, id: string) {
     this.db.transaction(() => {
       this.db.prepare('DELETE FROM file_chunks WHERE file_id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
-      this.db.prepare('DELETE FROM files WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      if (this.db.prepare('DELETE FROM files WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId).changes) recordErased(this.db, s.userId, { kind: 'file', id, workspaceId: s.workspaceId });
     })();
   },
 

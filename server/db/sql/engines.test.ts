@@ -14,10 +14,10 @@ import { PostgresDatabase } from './postgres.ts';
 import { copyDatabase, readDumpFile, loadRows, writeDump } from './dump.ts';
 import { migrate, LATEST_VERSION } from '../migrations.ts';
 import { Repo } from '../repo.ts';
+import { restoreIntoIfAsked } from '../../restore.ts';
 import { createApp } from '../../app.ts';
 import { UNKNOWN_OUTCOME } from '../../../src/core/requestOutcome.ts';
 import type { AddressInfo } from 'node:net';
-import { restoreIntoIfAsked } from '../../backup.ts';
 import type { SqlDatabase } from './types.ts';
 
 const PG = process.env.MABDA_TEST_DATABASE_URL?.trim();

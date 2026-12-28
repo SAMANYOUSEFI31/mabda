@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
 import { Scope, claimId } from './shared.ts';
 import type { ChatSession } from '../../../src/types/index.ts';
@@ -21,6 +22,8 @@ export const sessionsMethods = {
   },
 
   deleteSession(this: Repo, s: Scope, id: string) {
-    this.db.prepare('DELETE FROM chat_sessions WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+    this.db.transaction(() => {
+      if (this.db.prepare('DELETE FROM chat_sessions WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId).changes) recordErased(this.db, s.userId, { kind: 'session', id, workspaceId: s.workspaceId });
+    })();
   },
 };

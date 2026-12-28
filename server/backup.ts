@@ -6,15 +6,15 @@
  * written), keeps the last 14 in MABDA_BACKUP_DIR (they outlive a deploy only if the host gives that folder a persistent disk; on
  * Chabokan it does not today: docs/current/operations/deploy.md), and the owner can download a fresh copy at any time
  * (an off-host copy: a disk can be lost too). Bringing one back = one setting in the host's dashboard (MABDA_RESTORE_FROM), applied
- * once at start-up, after the current database is itself saved aside.
+ * once at start-up (restore.ts).
  */
-import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import { tehranDay } from '../src/core/tehranDate.ts';
+import { dropOldErasures } from './db/erasures.ts';
 import { asSql } from './db/sql/sqlite.ts';
-import type { SqlDatabase, SqlLike } from './db/sql/types.ts';
+import type { SqlLike } from './db/sql/types.ts';
 
 export const KEEP_DAYS = 14;
 /** SQLite copies are database files (.sqlite); Postgres copies are portable dumps (.jsonl.gz, server/db/sql/dump.ts) */
@@ -30,16 +30,50 @@ export function listBackups(dir: string): Array<{ file: string; day: string; byt
     .sort((a, b) => b.day.localeCompare(a.day));
 }
 
-/** today's copy (Tehran day), if it is not there yet; then only the newest KEEP_DAYS are kept */
+/** files that are gone after the same time as a daily copy: the data set aside by a restore, and what an interrupted run left behind */
+const ASIDE = /^before-restore-(\d{4}-\d{2}-\d{2})T/;
+const LEFTOVER = /^(download-.*|\.restore-.*|.*\.part(\.jsonl)?)$/;
+const dayBefore = (now: Date, days: number) => tehranDay(new Date(now.getTime() - days * 86_400_000));
+
+/**
+ * «تا ۱۴ روز» is what a person who erases something is told, so nothing with their words stays longer in this folder: not a daily
+ * copy (a server that was off keeps no older one), not the data a restore set aside, not a half-made file.
+ */
+function dropOld(dir: string, now: Date): void {
+  const oldest = dayBefore(now, KEEP_DAYS);
+  listBackups(dir).forEach((b, i) => { if (i >= KEEP_DAYS || b.day <= oldest) fs.rmSync(b.file, { force: true }); });
+  for (const f of fs.readdirSync(dir)) {
+    const file = path.join(dir, f);
+    const day = ASIDE.exec(f)?.[1];
+    if (day ? day <= oldest : LEFTOVER.test(f) && now.getTime() - fs.statSync(file).mtimeMs > 86_400_000) fs.rmSync(file, { force: true });
+  }
+}
+
+/** a copy is only a copy when it can be read back: every page of a database file, every row of a dump. Throws when it cannot */
+export async function readBack(file: string, kind: string): Promise<void> {
+  if (kind === '.jsonl.gz') { const { checkDumpFile } = await import('./db/sql/dump.ts'); await checkDumpFile(file); return; }
+  const db = new Database(file, { fileMustExist: true });
+  try { whole(db); } finally { db.close(); }
+}
+/** every page and index of the file agrees with the others (a cut or damaged file does not) */
+export function whole(db: Database.Database): void {
+  const said = db.pragma('integrity_check(1)', { simple: true });
+  if (said !== 'ok') throw new Error(`the file is damaged (${String(said).split('\n')[0]})`);
+}
+
+/** today's copy (Tehran day), if it is not there yet, read back before it gets its name; then nothing older than KEEP_DAYS stays */
 export async function dailyBackup(handle: SqlLike, dir: string, now: Date = new Date()): Promise<string | undefined> {
   const db = asSql(handle);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `mabda-${tehranDay(now)}${db.backupExt}`);
   if (fs.existsSync(file)) return undefined;
   const tmp = `${file}.part`;
+  fs.rmSync(tmp, { force: true }); // one that failed its check is not written over
   await db.backupTo(tmp);
+  await readBack(tmp, db.backupExt);
   fs.renameSync(tmp, file); // a half-written copy never has the final name
-  for (const old of listBackups(dir).slice(KEEP_DAYS)) fs.rmSync(old.file, { force: true });
+  dropOld(dir, now);
+  dropOldErasures(db, KEEP_DAYS, now); // no copy is left that they could be missing from
   return file;
 }
 
@@ -48,7 +82,7 @@ export async function freshCopy(handle: SqlLike, dir: string, now: Date = new Da
   const db = asSql(handle);
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `download-${now.toISOString().replace(/[:.]/g, '-')}${db.backupExt}`);
-  await db.backupTo(file);
+  try { await db.backupTo(file); await readBack(file, db.backupExt); } catch (e) { fs.rmSync(file, { force: true }); throw e; }
   return file;
 }
 
@@ -59,81 +93,4 @@ export function scheduleDailyBackups(db: SqlLike, dir: string, clock: () => Date
   const t = setInterval(run, 60 * 60 * 1000);
   t.unref();
   return () => clearInterval(t);
-}
-
-/**
- * MABDA_RESTORE_FROM=<a backup file name or path>: before the database is opened, the named backup replaces it. The current
- * database is first copied aside (before-restore-…). Applied once: the marker file remembers which backup was restored, so a
- * forgotten setting does not roll the data back again on the next restart.
- */
-export function restoreIfAsked(dbFile: string, env: NodeJS.ProcessEnv = process.env, now: Date = new Date()): { restored?: string; error?: string } {
-  const asked = (env.MABDA_RESTORE_FROM ?? '').trim();
-  if (!asked || dbFile === ':memory:') return {};
-  const dir = backupDirFor(dbFile, env);
-  const src = path.isAbsolute(asked) ? asked : path.join(dir, asked);
-  const marker = `${dbFile}.restored-from`;
-  if (fs.existsSync(marker) && fs.readFileSync(marker, 'utf8').trim() === src) return {};
-  if (!fs.existsSync(src)) return { error: `MABDA_RESTORE_FROM: ${src} was not found. Nothing was changed.` };
-  fs.mkdirSync(dir, { recursive: true });
-  if (fs.existsSync(dbFile)) {
-    // fold the write-ahead log into the file first, so the copy set aside is complete
-    const cur = new Database(dbFile);
-    try { cur.pragma('wal_checkpoint(TRUNCATE)'); } finally { cur.close(); }
-    fs.copyFileSync(dbFile, path.join(dir, `before-restore-${now.toISOString().replace(/[:.]/g, '-')}.sqlite`));
-  }
-  for (const extra of ['-wal', '-shm']) fs.rmSync(dbFile + extra, { force: true });
-  fs.mkdirSync(path.dirname(dbFile), { recursive: true });
-  fs.copyFileSync(src, dbFile);
-  fs.writeFileSync(marker, src);
-  return { restored: src };
-}
-
-/** a dump (.jsonl.gz) is loaded into the open database, whichever engine; a .sqlite file on SQLite is swapped before opening */
-export const restoresIntoOpenDatabase = (env: NodeJS.ProcessEnv = process.env, onPostgres = false) => onPostgres || /\.jsonl\.gz$|^postgres(ql)?:\/\//i.test((env.MABDA_RESTORE_FROM ?? '').trim());
-
-/**
- * The same setting, applied to the open database (Postgres always; SQLite for a dump): MABDA_RESTORE_FROM names a dump
- * (.jsonl.gz) from the backup folder, or — on Postgres — a SQLite file: the old database of a SQLite install, which is how an
- * existing install moves its data into Postgres. A Postgres dump loaded into SQLite is the way back. Before anything is replaced the current data is dumped aside (before-restore-…). Applied once:
- * the name of what was restored is kept in the database itself (kv, user `__system__`), so a forgotten setting does nothing
- * on the next start.
- */
-export async function restoreIntoIfAsked(db: SqlDatabase, env: NodeJS.ProcessEnv = process.env, now: Date = new Date()): Promise<{ restored?: string; error?: string; rows?: number }> {
-  const asked = (env.MABDA_RESTORE_FROM ?? '').trim();
-  if (!asked) return {};
-  const { copyDatabase, loadRows, readDumpFile } = await import('./db/sql/dump.ts');
-  const { SqliteDatabase } = await import('./db/sql/sqlite.ts');
-  const { migrate } = await import('./db/migrations.ts');
-  const { DEFAULT_DB_PATH } = await import('./db/database.ts');
-  const dir = backupDirFor(DEFAULT_DB_PATH, env);
-  // a Postgres address: the live data of that database, copied at this moment (the way back from Postgres loses nothing)
-  const fromPostgres = /^postgres(ql)?:\/\//i.test(asked);
-  const src = fromPostgres ? asked : path.isAbsolute(asked) ? asked : path.join(dir, asked);
-  // what is remembered and printed: never a database address with its password
-  const label = fromPostgres ? `Postgres ${new URL(asked).host}${new URL(asked).pathname}` : src;
-  const mark = fromPostgres ? `postgres:${crypto.createHash('sha256').update(asked).digest('hex')}` : src;
-  const MARK = "SELECT value FROM kv WHERE user_id = '__system__' AND key = 'restored_from'";
-  if ((db.prepare(MARK).get() as { value: string } | undefined)?.value === mark) return {};
-  if (fromPostgres && db.dialect === 'postgres') return { error: 'MABDA_RESTORE_FROM names a Postgres database while DATABASE_URL is set; to go back to SQLite, remove DATABASE_URL first. Nothing was changed.' };
-  if (!fromPostgres && !fs.existsSync(src)) return { error: `MABDA_RESTORE_FROM: ${src} was not found. Nothing was changed.` };
-  fs.mkdirSync(dir, { recursive: true });
-  await db.backupTo(path.join(dir, `before-restore-${now.toISOString().replace(/[:.]/g, '-')}${db.backupExt}`));
-  let rows: number;
-  if (fromPostgres) {
-    const { PostgresDatabase } = await import('./db/sql/postgres.ts');
-    const pg = new PostgresDatabase(asked);
-    try { migrate(pg); rows = copyDatabase(pg, db).rows; } finally { pg.close(); }
-  } else if (src.endsWith('.jsonl.gz')) {
-    const d = readDumpFile(src);
-    rows = loadRows(db, d.rows, d.header.schemaVersion).rows;
-  } else {
-    // a SQLite file: read from a private copy brought to the current schema (the original stays as it was)
-    const copy = path.join(dir, `.restore-${process.pid}.sqlite`);
-    fs.copyFileSync(src, copy);
-    for (const extra of ['-wal', '-shm']) if (fs.existsSync(src + extra)) fs.copyFileSync(src + extra, copy + extra);
-    const lite = SqliteDatabase.open(copy);
-    try { migrate(lite); rows = copyDatabase(lite, db).rows; } finally { lite.close(); for (const f of [copy, `${copy}-wal`, `${copy}-shm`]) fs.rmSync(f, { force: true }); }
-  }
-  db.prepare("INSERT OR REPLACE INTO kv (user_id, key, value) VALUES ('__system__', 'restored_from', ?)").run(mark);
-  return { restored: label, rows };
 }

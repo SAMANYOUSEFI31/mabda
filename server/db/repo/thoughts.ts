@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { recordErased } from '../erasures.ts';
 import type { Repo } from './index.ts';
 import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
@@ -212,7 +213,7 @@ export const thoughtsMethods = {
     let n = 0;
     this.db.transaction(() => {
       for (const id of set) {
-        n += this.db.prepare('DELETE FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u).changes;
+        if (this.db.prepare('DELETE FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u).changes) { n++; recordErased(this.db, u, { kind: 'thought', id, workspaceId: w }); }
         this.db.prepare('DELETE FROM thought_revisions WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
         this.db.prepare('DELETE FROM thought_events WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
         this.db.prepare('DELETE FROM thought_about WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
