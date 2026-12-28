@@ -21,8 +21,15 @@ test('nested lock released child-first and double release are safe', () => {
 
 test('inert stays until the last holder releases, in any order', () => {
   const attrs = new Set<string>();
-  const el = { setAttribute: (k: string) => attrs.add(k), removeAttribute: (k: string) => attrs.delete(k) } as unknown as Element;
+  const el = { setAttribute: (k: string) => attrs.add(k), removeAttribute: (k: string) => attrs.delete(k), hasAttribute: (k: string) => attrs.has(k) } as unknown as Element;
   const a = holdInert([el]); const b = holdInert([el]);
   a(); assert.ok(attrs.has('inert'));
   b(); assert.ok(!attrs.has('inert'));
+});
+
+test('what was inert before a dialog opened stays inert after it closes (the copy that plays the last dialog\'s exit)', () => {
+  const attrs = new Set(['inert']);
+  const el = { setAttribute: (k: string) => attrs.add(k), removeAttribute: (k: string) => attrs.delete(k), hasAttribute: (k: string) => attrs.has(k) } as unknown as Element;
+  const a = holdInert([el]); const b = holdInert([el]);
+  a(); b(); assert.ok(attrs.has('inert'));
 });
