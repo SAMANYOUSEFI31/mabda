@@ -194,7 +194,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   // a list that was not read is not an empty one: she is told, and can ask again (§۱۳۴)
   const [packsFailed, setPacksFailed] = useState(false);
   const loadPacks = () => { setPacksFailed(false); dataApi.listPacks(workspaceId).then(setPacks).catch(() => setPacksFailed(true)); };
-  useEffect(loadPacks, [workspaceId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(loadPacks, [workspaceId]);
   useEffect(() => { const f = pendingImportFile(); if (!f) return; setPendingImportFile(null); void readFile(f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearBlockError = (id: string) => setBlockErrors((prev) => { if (!prev[id]) return prev; const next = { ...prev }; delete next[id]; return next; });
@@ -206,9 +206,12 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
   blocksRef.current = blocks;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const maps = useMemo(() => (res ? mapAnswer(blocksRef.current, { objects, nodes, pack: res.packId ? res.usedContext : null, thoughts: thoughtsAtParse, fromThoughts }) : new Map<string, BlockMapping>()), [res, shape, objects, nodes, thoughtsAtParse, fromThoughts]);
-  const choiceOf = (b: ParsedBlock, m: BlockMapping): Choice => ({ kind: b.kind, ...(m.newSection && onCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) });
   // a new item, or an item whose kind she changed, gets the mapping's choice; the choices she already made for the others stay
-  useEffect(() => { setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : { ...choiceOf(b, maps.get(b.id)!), ...(prev[b.id]?.asksBasis ? { asksBasis: true, dependsOn: prev[b.id].dependsOn } : {}) }]))); }, [maps]);
+  const canCreateSection = !!onCreateSection;
+  useEffect(() => {
+    const choiceOf = (b: ParsedBlock, m: BlockMapping): Choice => ({ kind: b.kind, ...(m.newSection && canCreateSection ? { action: m.action, nodeId: NEW_SECTION, newLabel: m.newSection.label, parentId: m.newSection.parentId } : { action: m.action, nodeId: m.nodeId }), ...(m.closesThought ? { closes: true } : {}) });
+    setChoice((prev) => Object.fromEntries(blocksRef.current.filter((b) => maps.has(b.id)).map((b) => [b.id, prev[b.id]?.kind === b.kind ? prev[b.id] : { ...choiceOf(b, maps.get(b.id)!), ...(prev[b.id]?.asksBasis ? { asksBasis: true, dependsOn: prev[b.id].dependsOn } : {}) }])));
+  }, [maps, canCreateSection]);
   const setKind = (id: string, kind: ParsedBlock['kind']) => { clearBlockError(id); setBlocks((bs) => bs.map((b) => (b.id === id ? { ...b, kind, kindGuessed: false } : b))); };
   const split = (id: string) => { clearBlockError(id); setBeforeMerge(null); setBlocks((bs) => bs.flatMap((b) => (b.id === id && !b.done ? normalizeParsedBlocks(splitBlock(b) ?? splitLines(b) ?? [b]) : [b]))); };
   /** in the edit box, at the cursor: what she typed so far is kept in the two pieces */

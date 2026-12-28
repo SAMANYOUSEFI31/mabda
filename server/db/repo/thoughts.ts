@@ -13,12 +13,22 @@ import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 import { addDays, tehranDay } from '../../../src/core/tehranDate.ts';
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-import { normalizeFa } from '../../../src/core/contextEngine.ts';
 import { lineOrigins } from '../../../src/core/noteEdits.ts';
 import { optionsOf } from '../../../src/core/decisionOptions.ts';
 import { keepsThoughtsOnly, onlyWords } from '../../../src/core/noteRecord.ts';
+import { aboutOf } from '../../../src/core/thoughtAbout.ts';
 import { lineHash, parseThinking } from '../../../src/core/thinkingMarkers.ts';
 import type { ContextObject, Note, ObjectSource, Thought, ThoughtKind, ThoughtRevision } from '../../../src/types/index.ts';
+
+/** what a thought's text names (`@«…»`) is stored as its «دربارهٔ», by the rule the page shows it by (decisions §۱۶۱). It only adds: a
+ *  link that is there stays, also when its item is archived later */
+function linkNamed(repo: Repo, s: Scope, thoughtId: string, text: string, at: string): void {
+  if (!text.includes('@«')) return;
+  const about = aboutOf(text, repo.listObjects(s), repo.listNodes(s));
+  const add = repo.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
+  for (const id of about.objectIds) add.run(thoughtId, 'object', id, s.userId, s.workspaceId, at);
+  for (const id of about.nodeIds) add.run(thoughtId, 'node', id, s.userId, s.workspaceId, at);
+}
 
 type ClosedAs = NonNullable<Thought['closedAs']>;
 /** how each closed thought that became no item was closed: the last closing in its history (a thought closed again was opened between) */
@@ -89,27 +99,7 @@ export const thoughtsMethods = {
     const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
     if (input.about?.length) {
       for (const target of input.about) insAbout.run(thought.id, target.kind, target.id, s.userId, s.workspaceId, at);
-    } else if (input.text.includes('@«')) {
-      const TOKEN = /@«([^»\n]+)»/g;
-      const matches = [...input.text.matchAll(TOKEN)];
-      if (matches.length > 0) {
-        const objects = this.listObjects(s);
-        const nodes = this.listNodes(s);
-        for (const m of matches) {
-          const k = normalizeFa(m[1].replace(/\s+/g, ' ').trim());
-          const wsObjs = objects.filter((o) => normalizeFa(o.title.replace(/\s+/g, ' ').trim()) === k);
-          if (wsObjs.length === 1) {
-            insAbout.run(thought.id, 'object', wsObjs[0].id, s.userId, s.workspaceId, at);
-            continue;
-          }
-          if (wsObjs.length > 1) continue;
-          const wsNodes = nodes.filter((n) => normalizeFa(n.label.replace(/\s+/g, ' ').trim()) === k);
-          if (wsNodes.length === 1) {
-            insAbout.run(thought.id, 'node', wsNodes[0].id, s.userId, s.workspaceId, at);
-          }
-        }
-      }
-    }
+    } else linkNamed(this, s, thought.id, input.text, at);
 
     return this.getThought(s, thought.id)!;
   },
@@ -234,28 +224,7 @@ export const thoughtsMethods = {
         this.db.prepare('INSERT INTO thought_revisions (thought_id,revision,user_id,workspace_id,before_text,after_text,at) VALUES (?,?,?,?,?,?,?)')
           .run(id, nextRevision, s.userId, s.workspaceId, cur.text, text, at);
       }
-      if (text.includes('@«')) {
-        const TOKEN = /@«([^»\n]+)»/g;
-        const matches = [...text.matchAll(TOKEN)];
-        if (matches.length > 0) {
-          const objects = this.listObjects(s);
-          const nodes = this.listNodes(s);
-          const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
-          for (const m of matches) {
-            const k = normalizeFa(m[1].replace(/\s+/g, ' ').trim());
-            const wsObjs = objects.filter((o) => normalizeFa(o.title.replace(/\s+/g, ' ').trim()) === k);
-            if (wsObjs.length === 1) {
-              insAbout.run(id, 'object', wsObjs[0].id, s.userId, s.workspaceId, at);
-              continue;
-            }
-            if (wsObjs.length > 1) continue;
-            const wsNodes = nodes.filter((n) => normalizeFa(n.label.replace(/\s+/g, ' ').trim()) === k);
-            if (wsNodes.length === 1) {
-              insAbout.run(id, 'node', wsNodes[0].id, s.userId, s.workspaceId, at);
-            }
-          }
-        }
-      }
+      linkNamed(this, s, id, text, at);
       // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
       const said: ThoughtEvent[] = [...(textChanged ? [{ event: 'revised', before: cur.text, after: text } as const] : []), ...(moved ? [{ event: 'moved', before: cur.nodeId, after: nextNodeId } as const] : [])];
       changeThought(this.db, s, id, {

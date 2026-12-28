@@ -9,7 +9,7 @@ import { installKeyboard } from './ui/keyboard';
 import { AiStatusProvider } from './services/aiStatus';
 import { installErrorReporting } from './services/errorReport';
 import { installActivity } from './services/activity';
-import { RootBoundary } from './app/shell/RootBoundary';
+import { FaultBoundary } from './app/FaultBoundary';
 import { SessionGate } from './app/shell/SessionGate';
 
 installErrorReporting();
@@ -20,7 +20,7 @@ installActivity();
 
 // the boundary is outermost: an error anywhere below (the providers too) shows a way back, never a white page
 createRoot(document.getElementById('root')!).render(
-  <RootBoundary>
+  <FaultBoundary place="root">
     <ToastProvider>
       <SessionGate>
         <AiStatusProvider>
@@ -28,7 +28,7 @@ createRoot(document.getElementById('root')!).render(
         </AiStatusProvider>
       </SessionGate>
     </ToastProvider>
-  </RootBoundary>,
+  </FaultBoundary>,
 );
 
 // installable app (PWA, decisions §۵۳): production only, so development never serves an old cached build

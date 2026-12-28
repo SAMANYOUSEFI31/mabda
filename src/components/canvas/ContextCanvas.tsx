@@ -302,7 +302,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   }, [scene.items, gx, gy, gw, gh, selection]);
   const shownIds = useMemo(() => new Set(shown.map((i) => i.id)), [shown]);
   const shownBoxes = useMemo(() => scene.boxes.filter((b) => b.x + b.w >= gx * SNAP - SNAP && b.x <= (gx + gw) * SNAP + SNAP && b.y + b.h >= gy * SNAP - SNAP && b.y <= (gy + gh) * SNAP + SNAP), [scene.boxes, gx, gy, gw, gh]);
-  const clusters = useMemo(() => (lod === 'far' && layoutEff !== 'overview' && shown.length > 900 ? clusterItems(shown, view.k) : null), [lod, shown, view.k]);
+  const clusters = useMemo(() => (lod === 'far' && layoutEff !== 'overview' && shown.length > 900 ? clusterItems(shown, view.k) : null), [lod, layoutEff, shown, view.k]);
 
   // ── lines: focus mode — the selection's lines are strong, the rest dim (never hidden) ──
   const selSet = useMemo(() => new Set(selection), [selection]);
@@ -380,7 +380,7 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
       out.push({ id: r.edge.id, text, x: at.x, y: at.y });
     }
     return out;
-  }, [routed, emphasized, hoverEdge, selectedEdge, headPx, headScale, obstacles, frames, winQ, view.k]);
+  }, [routed, emphasized, hoverEdge, selectedEdge, headPx, headScale, obstacles, frames, winQ, view.k, box]);
 
   // ── selection, search, reveal ──
   const select = useCallback((id: string, additive = false) => {
@@ -641,15 +641,14 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   const dragEnabled = layout === 'free';
 
   /** true: done, or asked in its own box */
-  const request = useCallback(async (payload: MovePayload): Promise<boolean> => {
+  const request = async (payload: MovePayload): Promise<boolean> => {
     const o = objectById.get(payload.objectId);
     if (!o) return false;
     const eff = moveEffect(o, p.reviewIds, payload.lane, payload.nodeId ?? o.nodeId);
     if (eff.needsConfirm) { setReason(''); setPending({ kind: 'backward', payload, title: o.title }); return true; }
     if (eff.kind === 'accept') { setReason(''); setPending({ kind: 'accept', payload, title: o.title }); return true; }
     return run(payload);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [objectById, p.reviewIds, scene]);
+  };
   const run = async (payload: MovePayload) => {
     setBusy(true);
     try { return await p.onMove(payload); } finally { setBusy(false); }
@@ -1142,6 +1141,8 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
     </div>
   );
 
+  useEffect(() => { if (!(isMobile && inspectorOpen)) bottomRoom.current = 0; }, [isMobile, inspectorOpen, bottomRoom]);
+
   if (!hasContent) {
     // the same empty place as its list or document, so the same picture in the same spot (figures.md): switching the view moves nothing
     return <div className="mb-page-frame">{mode === 'truth' ? p.empty : <EmptyState figure="thinking" title="بوم خالی است" description="با اولین مورد، کارت‌ها این‌جا می‌آیند." action={<Button variant="secondary" iconStart="Plus" onClick={p.onAddKnowledge}>افزودن</Button>} />}</div>;
@@ -1153,7 +1154,6 @@ export const ContextCanvas: React.FC<CanvasProps> = (p) => {
   // card seemed to do nothing but highlight). Not modal: the lines it explains stay visible and live above it, and the chosen card is
   // moved into the free upper part of the board (Apple Maps' place card, a non-modal bottom sheet)
   const phoneSheet = isMobile;
-  useEffect(() => { if (!(phoneSheet && inspectorOpen)) bottomRoom.current = 0; }, [phoneSheet, inspectorOpen, bottomRoom]);
   const inspector = (
     <aside data-testid="canvas-inspector" data-mode={phoneSheet ? 'sheet' : inspectorMode} data-no-pan="" className={`flex flex-col gap-stack-sm overflow-auto overscroll-contain border border-border-default ${phoneSheet ? 'absolute bottom-space-2 start-space-2 end-space-2 z-dropdown rounded-container bg-surface-overlay p-inset-md shadow-overlay' : floating ? 'absolute end-space-2 top-space-2 z-dropdown w-overlay-xs max-w-full rounded-control bg-surface-overlay p-inset-lg shadow-raised' : `rounded-control bg-surface-raised p-inset-lg ${fullscreen ? 'w-overlay-xs shrink-0' : 'lg:h-full lg:min-h-space-0 lg:w-overlay-xs lg:shrink-0'}`}`} style={phoneSheet ? { maxBlockSize: '55%' } : floating ? { maxBlockSize: 'calc(100% - 16px)' } : undefined} aria-label="بازرس: جزئیات مورد انتخاب‌شده" aria-live="polite">
       <div className="flex items-center justify-between gap-inline-sm">

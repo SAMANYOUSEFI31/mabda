@@ -108,7 +108,7 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
     ta?.focus();
     if (ta && document.activeElement === ta) return;
     const t = setTimeout(focusBox, 30); return () => clearTimeout(t);
-  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const several = hasSeveralLines(text);
   // a pasted answer (headings, lists, a table) is cut along its own shape in «پاسخ ابزار»; offered once, never moved for her

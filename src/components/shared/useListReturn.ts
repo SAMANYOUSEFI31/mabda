@@ -24,6 +24,6 @@ export function useListReturn(open: boolean, returned: boolean) {
     // after the dialog has taken the focus for itself
     const t = requestAnimationFrame(() => requestAnimationFrame(() => { put(); buttons()[row]?.focus({ preventScroll: true }); }));
     return () => cancelAnimationFrame(t);
-  }, [open, returned]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [open, returned]);
   return { host, leave };
 }
