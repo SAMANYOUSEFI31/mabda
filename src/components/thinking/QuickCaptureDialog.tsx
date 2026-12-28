@@ -201,7 +201,8 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
           <MentionTextarea
             label={note ? 'متن یادداشت' : 'چه چیزی به ذهنت رسید؟'} rows={4} structure={note ? 'lists' : undefined} value={text} onValueChange={write} objects={objects} pasteShape="box"
             placeholder={note ? 'بنویس یا بچسبان' : 'هر طولی، هر شکلی'}
-            // right under the words and always there: the box keeps its height and scrolls inside, so a long paste never pushes it away
+            // under the words and what helps to write them, above what it decides about them; the box keeps its height and scrolls inside,
+            // so a long paste never pushes it away
             under={keepTick}
             // a keyboard hint only where there is a keyboard; Persian first so the line reads in order (Latin keys sit at the end of each part)
             // what can be typed is taught once, by example, where it is typed; keys only where there is a keyboard
@@ -209,9 +210,10 @@ export const QuickCaptureDialog: React.FC<Props> = ({ open, onClose, nodes, obje
             // to break a line inside one. Ctrl/⌘+Enter lives on the button it presses (its tooltip and aria-keyshortcuts)
             // the typed kind («فرض: …») still works, but is not taught here: the optional kind chips right below are the one way shown
             // on the screen for free writing (§۸۴); the typed form is a shortcut, listed with the others («میان‌برهای صفحه‌کلید»)
-            hint={note ? 'هر خطش بعداً می‌تواند فکر شود.' : several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined}
+            hint={several && !touch && splitMode === 'line' ? 'Shift+Enter: خط در همین فکر' : undefined}
           />
         </div>
+        {note && <p className="body-sm text-text-subtle">هر خطش بعداً می‌تواند فکر شود.</p>}
         {structured && (
           <p className="body-sm flex flex-wrap items-center gap-inline-xs text-text-subtle" data-testid="smart-paste-note">
             <span>تیتر یا جدول دارد.</span>

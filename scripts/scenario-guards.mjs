@@ -1086,7 +1086,14 @@ try {
         await tick.click();
         assert.equal(await box.getByTestId('thought-kind').count() + await box.getByTestId('split-choice').count(), 0, 'a note is asked the questions of a thought');
         await box.getByRole('heading', { name: 'افزودن یادداشت' }).waitFor(); await box.getByRole('button', { name: 'افزودن یادداشت' }).waitFor();
-        await tick.click(); assert.deepEqual(await row(), kind, 'the kind was lost'); assert.equal(await box.locator('textarea').inputValue(), long);
+        await tick.click(); assert.deepEqual(await row(), kind, 'the kind was lost');
+        // each line a thought, one of them taken out: the same split and the same rows are back, and the tick stands still under the finger
+        const rows = async () => (await box.getByRole('button', { name: /^افزودن .* فکر$/ }).textContent()).trim();
+        const top = () => tick.evaluate((t) => Math.round(t.getBoundingClientRect().top + t.closest('.mb-dialog__body').scrollTop));
+        await box.getByTestId('split-choice').getByText('هر خط یک فکر', { exact: true }).click(); const all = await rows();
+        await box.getByRole('button', { name: /^برداشتن/ }).first().click(); const some = await rows(); assert.notEqual(some, all);
+        const at = await top(); await tick.click(); await box.getByLabel('متن یادداشت').waitFor(); assert.equal(await top(), at, 'the tick moved');
+        await tick.click(); assert.equal(await box.getByTestId('split-choice').getByRole('radio', { name: 'هر خط یک فکر' }).getAttribute('aria-checked'), 'true', 'the split was lost'); assert.equal(await rows(), some, 'a row taken out came back'); assert.equal(await box.locator('textarea').inputValue(), long);
         // to «مبنا» and back: the words and the tick
         await tick.click(); await radio(page, 'مبنا'); await box.locator('#context-content').waitFor(); await radio(page, 'فکر'); await box.getByLabel('متن یادداشت').waitFor();
         assert.equal(await tick.isChecked(), true, 'the tick did not come back with the words');
