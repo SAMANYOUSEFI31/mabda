@@ -12,6 +12,7 @@ export const UNKNOWN = 'پیام ناشناخته';
 
 /** what the browsers, React and our own page say. The first that fits is taken, so the exact ones stand before the loose ones */
 export const PAGE_FORMS: readonly string[] = [
+  'not stored', 'one act of this space at a time',
   UNKNOWN,
   // ours (server/diagnostics.test.ts fails when a message we throw has no form)
   'create failed', 'node delete failed', 'node op failed', 'step failed', 'non-error thrown', 'cycle in deliverable dependencies',

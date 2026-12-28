@@ -41,7 +41,7 @@ interface Props {
   /** `quiet`: the caller confirms it in its own words (a section made from a thought) */
   onCreate: (parentId: string, label: string, description: string, quiet?: boolean) => Promise<string>;
   onOpenCoach: (nodeId: string) => void;
-  onSaveProposals: (proposals: Array<{ type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string }>) => Promise<void>;
+  onSaveProposals: (proposals: Array<{ type: 'Fact' | 'Decision' | 'Constraint'; title: string; content: string; nodeId: string }>) => Promise<boolean>;
   onLedger: (ledger: LedgerEntry[]) => void;
   onRename: (nodeId: string, label: string, description: string) => Promise<void>;
   onMove: (nodeId: string, parentId: string, reason?: string) => Promise<void>;

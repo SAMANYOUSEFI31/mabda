@@ -135,5 +135,6 @@
  "DELETE /workspaces/:wid/files/:id",
  "GET /workspaces/:wid/backup",
  "POST /backup/restore",
+ "POST /workspaces/:wid/together",
  "use:<anonymous>:4"
 ]

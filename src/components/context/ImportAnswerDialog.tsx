@@ -392,7 +392,12 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     if (busy || applying || editingBlock) return;
     setBusy(true);
     let first: string | null = null;
-    try { for (const b of ready) if (!(await apply(b))) first ??= b.id; } finally { setBusy(false); setStayed(first ? { id: first } : null); }
+    try {
+      for (const b of ready) {
+        // eslint-disable-next-line no-await-in-loop -- each row of the answer is an act of its own and shows its own result; one bad row does not hold back the good ones
+        if (!(await apply(b))) first ??= b.id;
+      }
+    } finally { setBusy(false); setStayed(first ? { id: first } : null); }
   };
 
   /** what the request of this answer carried, as it stands today: any item of the answer may rest on some of it */
