@@ -84,6 +84,7 @@ test('sharedTopic (the shared words the inheritance news cites): only the whole 
   assert.deepEqual((await import('./mentions.ts')).sharedTopic('قیمت', 'قیمت بستهٔ هدیه'), ['قیمت']);
   assert.equal((await import('./mentions.ts')).sharedTopic('قیمت اشتراک ماهانه', 'قیمت بستهٔ هدیه'), null);
   assert.equal((await import('./mentions.ts')).sharedTopic('قیمت بستهٔ ویژه', 'قیمت بستهٔ هدیه'), null);
-  for (const [a, b] of [['قیمت اشتراک ماهانه', 'قیمت اشتراک سالانه'], ['کلاس زبان سارا', 'کلاس زبان علی'], ['زمان ارسال تهران', 'زمان ارسال شهرستان'], ['هدف پس‌انداز امسال', 'هدف پس‌انداز پارسال']]) assert.equal((await import('./mentions.ts')).sharedTopic(a, b), null, `${a} / ${b}`);
-  for (const [a, b] of [['ورزش', 'ورزش صبح'], ['ساعت کاری', 'ساعت کاری پنجشنبه'], ['سفر', 'سفر شمال']]) assert.ok((await import('./mentions.ts')).sharedTopic(a, b), `${a} / ${b}`);
+  const { sharedTopic } = await import('./mentions.ts');
+  for (const [a, b] of [['قیمت اشتراک ماهانه', 'قیمت اشتراک سالانه'], ['کلاس زبان سارا', 'کلاس زبان علی'], ['زمان ارسال تهران', 'زمان ارسال شهرستان'], ['هدف پس‌انداز امسال', 'هدف پس‌انداز پارسال']]) assert.equal(sharedTopic(a, b), null, `${a} / ${b}`);
+  for (const [a, b] of [['ورزش', 'ورزش صبح'], ['ساعت کاری', 'ساعت کاری پنجشنبه'], ['سفر', 'سفر شمال']]) assert.ok(sharedTopic(a, b), `${a} / ${b}`);
 });

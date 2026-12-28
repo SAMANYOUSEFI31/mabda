@@ -70,6 +70,16 @@ import { todayIso } from '../../core/tehranDate';
 import { LabelField, useLabelDraft } from '../shared/LabelField';
 import { clipWords, joinNames, listNames } from '../../core/said';
 
+/** what the form says beside the item itself; stored with it, all or none (§۱۵۴). Absent: not touched */
+export interface ItemExtras {
+  /** what this rests on (the whole list) */
+  dependsOn?: string[];
+  /** what rests on this (the whole list) */
+  affects?: string[];
+  monitor?: { draft: MonitorDraft; current?: Metric };
+}
+export interface SaveItemOptions extends ItemExtras { reason?: string; asDraft?: boolean; quiet?: boolean; /** the version this form was opened on */ shownAt?: string }
+
 interface ContextDetailModalProps {
   /** internal: the next round of «ثبت پشت‌سرهم» (set by the wrapper, never by a caller) */
   again?: { saved: number; switchable: boolean };
@@ -87,7 +97,7 @@ interface ContextDetailModalProps {
   /** resolves to the saved object, or undefined when the save failed (the caller already showed why) */
   /** a member of a concurrent unit: the surface where the whole unit is read and settled together */
   onOpenTogether?: (id: string) => void;
-  onSave: (saved: ContextDraft, opts?: { reason?: string; asDraft?: boolean; quiet?: boolean; linked?: string[]; /** the version this form was opened on */ shownAt?: string }) => Promise<ContextObject | undefined>;
+  onSave: (saved: ContextDraft, opts?: SaveItemOptions) => Promise<ContextObject | undefined>;
   /** the unapproved rewrite of this confirmed knowledge: approve (it replaces the text) / reject (it is dropped) */
   /** true once the server took it; on false (409 from another tab, a dropped line) the dialog stays open */
   /** the item as this dialog shows it, so the server can refuse when a newer one was stored */
@@ -105,8 +115,6 @@ interface ContextDetailModalProps {
   measurements?: Measurement[];
   /** the workspace's change log: when each decision was made (the vertical lines on a monitor's chart) */
   workspaceChanges?: Array<Pick<ContextChange, 'objectId' | 'kind' | 'at' | 'after'> & { before?: ContextChange['before'] }>;
-  /** saves the monitor of a truth after the truth itself is saved (a new truth only has an id then) */
-  onSaveMonitor?: (objectId: string, draft: MonitorDraft, current?: Metric) => Promise<void>;
   onStopMonitor?: (metricId: string) => Promise<void>;
   onRecordNumber?: (metricId: string, value: number) => Promise<boolean>;
   onConfirmNumber?: (measurementId: string) => Promise<void>;
@@ -116,7 +124,6 @@ interface ContextDetailModalProps {
   /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۵) */
   knownLabels?: string[];
   relationships?: ContextRelationship[];
-  onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<boolean>;
   /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
    *  item is a proposal (KnowledgeBatchBody) */
   onProposeBatch?: (items: BatchProposal[]) => Promise<boolean>;
@@ -233,13 +240,11 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   metrics = [],
   measurements = [],
   workspaceChanges = [],
-  onSaveMonitor,
   onStopMonitor,
   onRecordNumber,
   onConfirmNumber,
   onRemoveNumber,
   relationships = [],
-  onSetDependencies,
   onProposeBatch,
   thoughts = [],
   onOpenThinking: onOpenThinkingRaw,
@@ -341,7 +346,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const currentMonitor = isEditing && object ? monitorOf(object.id, metrics) : undefined;
   const linkable = unlinkedMetrics(metrics);
   const [monitor, setMonitor] = useState<MonitorDraft>(() => monitorDraftOf(currentMonitor ?? linkable.find((m) => m.id === linkMetricId), currentMonitor ? '' : linkable.some((m) => m.id === linkMetricId) ? linkMetricId! : ''));
-  const canMonitor = type === 'Fact' && !kindOpen && !!onSaveMonitor;
+  const canMonitor = type === 'Fact' && !kindOpen;
   const [promote, setPromote] = useState<null | { to: string; reason: string }>(null);
   const currentDeps = object && isEditing ? relationships.filter((r) => r.type === 'depends_on' && r.sourceId === object.id).map((r) => r.targetId) : [];
   const [deps, setDeps] = useState<string[]>(currentDeps);
@@ -486,23 +491,20 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       ...extras,
     };
 
-    // the dependency set is saved after the object itself (a new object only has an id once it exists)
+    // its links and its monitor are saved with it, all or none (§۱۵۴): a form that closed never left a part of itself behind
+    const extra: ItemExtras = {
+      ...(!sameDeps ? { dependsOn: deps } : {}),
+      ...(affectPlan(object?.id ?? '', effects, relationships).length ? { affects: effects } : {}),
+      ...(canMonitor && (monitor.on || currentMonitor) ? { monitor: { draft: monitor, current: currentMonitor } } : {}),
+    };
     // the dialog closes only when the server said yes (decisions §۵۳ ۲): a 409 (the same item changed in another tab) or a
     // dropped network keeps it open with her text, under the error, ready to save again. Before, it closed first and the text was lost
     const asDraft = confirmedEdit && !applyNow && (textChanged || !!object?.draft);
     const reason = isEditing && reasonAllowed(object!.status) && editReason.trim() ? editReason.trim() : undefined;
     setSaving(true); setSaveFailed(false);
     void saveThenClose(
-      // the links this form writes right after are part of the same act, so its «واگرد» takes them back too (`linked`)
-      () => onSave(updated, isEditing || reason || asDraft || goesOn || (!isEditing && deps.length + effects.length) ? { ...(isEditing ? { shownAt: object!.updatedAt } : {}), ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}), ...(!isEditing ? { linked: [...deps, ...effects] } : {}) } : undefined),
+      () => onSave(updated, { ...extra, ...(isEditing ? { shownAt: object!.updatedAt } : {}), ...(reason ? { reason } : {}), ...(asDraft ? { asDraft: true } : {}), ...(goesOn ? { quiet: true } : {}) }),
       goesOn ? () => { dropUnsent(); onAgain!(nodeId, 1, switchable); } : onClose,
-      async (saved) => {
-        const id = saved.id;
-        if (onSetDependencies && !sameDeps) await onSetDependencies(id, deps);
-        if (canMonitor && (monitor.on || currentMonitor)) await onSaveMonitor!(id, monitor, currentMonitor);
-        // «روی چه اثر دارد»: the same depends_on, written on the other side (the plan lists only the objects that change)
-        if (onSetDependencies) for (const step of affectPlan(id, effects, relationships)) await onSetDependencies(step.objectId, step.dependsOn);
-      },
     ).then((r) => { setSaving(false); if (r.ok) dropUnsent(); else setSaveFailed(true); });
   };
 
@@ -808,7 +810,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
           </ul>
         )}
 
-        {onSetDependencies && offered.length > 0 && <BasisOffer items={offered} nodes={nodes} picked={deps} onChange={setDeps} />}
+        {offered.length > 0 && <BasisOffer items={offered} nodes={nodes} picked={deps} onChange={setDeps} />}
 
         {isEditing && object && reviewNeed && onAcceptReview && (
           <Alert
@@ -831,7 +833,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             are named beside it while it is closed */}
         <div className="flex flex-wrap items-center gap-inline-sm">
           <Button type="button" size="sm" variant="ghost" iconStart={moreOpen ? 'ChevronUp' : 'ChevronDown'} aria-expanded={moreOpen} aria-controls="context-more" onClick={() => { if (!stopAtUnreadDate(document.getElementById('context-more'))) setMoreOpen((v) => !v); }}>جزئیات بیشتر</Button>
-          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'برچسب', isEditing ? 'بخش‌های دیگر' : null, onSetDependencies && candidates.length > 0 ? 'بر چه تکیه دارد؟' : null].filter(Boolean).join('، ')}</span>}
+          {!moreOpen && <span className="body-sm text-text-subtle">{[canHaveExamples({ type, reach: hasReachChoice(type) ? reach : object?.reach }) ? 'مثال' : null, canMonitor ? 'پایش عدد' : null, type === 'Decision' ? 'رکورد تصمیم' : null, type === 'Observation' ? null : 'اعتبار', 'برچسب', isEditing ? 'بخش‌های دیگر' : null, candidates.length > 0 ? 'بر چه تکیه دارد؟' : null].filter(Boolean).join('، ')}</span>}
         </div>
         {moreOpen && (
           <div id="context-more" className="flex flex-col gap-stack-md rounded-control border border-border-default p-inset-lg">
@@ -906,7 +908,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
             </section>
           );
         })()}
-        {onSetDependencies && candidates.length > 0 && (
+        {candidates.length > 0 && (
           <div className="flex flex-col gap-stack-md rounded-control-sm border border-border-subtle bg-surface-sunken p-inset-md" role="group" aria-label="ارتباط با مورد دیگر" data-testid="relations">
             <RelationPicker
               label="بر چه تکیه دارد؟"

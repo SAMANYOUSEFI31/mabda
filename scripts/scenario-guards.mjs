@@ -1493,6 +1493,35 @@ try {
       assert.ok((await cards()).whole > 0, 'back on a card');
     } finally { await ctx.close(); }
   });
+  await guard('§۱۵۴ tidying a board is one act: refused in the middle, no card has moved; done, «واگرد» takes all of them back', async () => {
+    const { ctx, page } = await open(1280);
+    try {
+      let wid;
+      page.on('request', (r) => { wid = r.url().match(/workspaces\/([^/]+)\/state/)?.[1] ?? wid; });
+      await freshSpace(page, 'نگهبان مرتب کردن', 'یک فکر');
+      const api = (method, path, data) => page.evaluate(async ([m, u, b]) => (await fetch(`/api/workspaces/${u}`, { method: m, headers: { 'content-type': 'application/json', 'x-mabda-kinds': '2' }, body: b ? JSON.stringify(b) : undefined })).json(), [method, `${wid}/${path}`, data]);
+      const ids = [];
+      for (const [n, [x, y]] of [[37, 500], [61, 41], [700, 333]].entries()) { const { note } = await api('POST', 'canvas/free/notes', { content: `یادداشت پراکندهٔ ${n + 1}` }); ids.push(note.id); await api('PUT', `canvas/free/items/${note.id}`, { x, y }); }
+      const places = async () => { const { canvas } = await api('GET', 'state'); return ids.map((id) => canvas.free.find((i) => i.itemRef === `note:${id}`)).map((i) => [i.x, i.y]); };
+      const was = await places();
+      await page.reload({ waitUntil: 'networkidle' });
+      await nav(page, 'فکر'); await radio(page, 'بوم');
+      const onPage = () => page.evaluate(() => [...document.querySelectorAll('[data-testid=canvas-stage] [data-item-id]')].map((e) => [e.dataset.itemId, e.style.transform || `${e.style.left},${e.style.top}`]).sort());
+      const seen = await onPage();
+      const tidy = async () => { await page.getByTestId('canvas-toolbar').getByRole('button', { name: 'بیشتر' }).click(); await page.getByRole('menuitem', { name: 'مرتب کردن' }).click(); };
+      // the second act of the list is for a note that is not there: the refusal is the server's own
+      await page.route('**/together', async (route) => { const sent = route.request().postDataJSON(); assert.ok(sent.acts.length > 1); sent.acts[1].path = sent.acts[1].path.replace(/[^/]+$/, 'gone'); await route.continue({ postData: JSON.stringify(sent) }); }, { times: 1 });
+      await tidy();
+      await page.getByText(/هیچ‌کدام از موردها ذخیره نشد/).first().waitFor();
+      assert.deepEqual(await places(), was, 'a part of the board moved'); assert.deepEqual(await onPage(), seen, 'the page shows a move that was not stored');
+      await tidy();
+      await page.getByText('مرتب شد: هر بخش').first().waitFor();
+      assert.notDeepEqual(await places(), was);
+      await page.locator('.mb-toast').getByRole('button', { name: 'واگرد' }).click();
+      await page.getByText('برگشت: مرتب کردن بوم').first().waitFor();
+      assert.deepEqual(await places(), was, '«واگرد» left a card behind');
+    } finally { await ctx.close(); }
+  });
   await guard('§۱۲۲ «نمای کلی» on a phone: from the whole, every «بزرگ‌نمایی» leaves a whole card beside the section names, none of them under a name', async () => {
     const { ctx, page } = await open(390);
     try {
@@ -1888,7 +1917,7 @@ try {
     const { ctx, page } = await open(390);
     try {
       const sent = [];
-      page.on('request', (r) => { if (r.method() === 'POST' && /\/objects$/.test(r.url())) sent.push(r.postDataJSON()); });
+      page.on('request', (r) => { if (r.method() === 'POST' && /\/(objects|together)$/.test(r.url())) sent.push(r.postDataJSON()); });
       await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
       const form = page.getByRole('dialog');
       await form.getByText('مبنا', { exact: true }).first().click();
@@ -2861,25 +2890,29 @@ try {
         assert.equal(await box.getByRole('textbox').first().inputValue(), 'جواب دو بار گم شد');
         await save(box);
         await box.waitFor({ state: 'hidden' });
+        // the question has its answer, so what said «معلوم نیست» is not true any more: it goes at once, not after its reading time
+        await page.locator('.mb-toast-slot', { hasText: 'معلوم نیست ذخیره شد' }).first().waitFor({ state: 'hidden', timeout: 1500 });
         assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
         await page.unroute('**/notes');
       });
-      await guard('several added together and one not stored: the text stays, and the next press goes on from there (§۱۳۵)', async () => {
-        let at = 0;
-        await page.route('**/objects', async (route) => { if (route.request().method() === 'POST' && ++at === 2) return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'انجام نشد. دوباره امتحان کن.' } }) }); return route.continue(); });
+      await guard('several added together and one refused: none is stored, the message names it, the text stays, and the next press stores all once (§۱۵۴)', async () => {
+        // the second one reaches the server without its words, so the refusal is the server's own
+        await page.route('**/together', async (route) => { const sent = route.request().postDataJSON(); sent.acts[1].body.title = ''; await route.continue({ postData: JSON.stringify(sent) }); }, { times: 1 });
         await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
         const box = page.getByRole('dialog');
         await box.getByRole('radio', { name: /مبنا/ }).click();
         await box.getByRole('button', { name: 'چند مورد', exact: true }).click();
         const text = 'گروهی یک\nگروهی دو\nگروهی سه';
+        const stored = async () => (await api('GET', '/state')).objects.map((o) => o.title).filter((t) => t.startsWith('گروهی')).sort();
         await box.getByRole('textbox').first().fill(text);
         await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
-        await page.getByText('انجام نشد. دوباره امتحان کن.').first().waitFor();
+        await page.getByText(/«گروهی دو»: .*هیچ‌کدام از موردها ذخیره نشد/).first().waitFor();
+        assert.deepEqual(await stored(), [], 'a part of the group was stored');
         assert.equal(await box.getByRole('textbox').first().inputValue(), text);
+        if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}-1280.png` });
         await box.getByRole('button', { name: /افزودن ۳ پیشنهاد/ }).click();
         await box.waitFor({ state: 'hidden' });
-        assert.deepEqual((await api('GET', '/state')).objects.map((o) => o.title).filter((t) => t.startsWith('گروهی')).sort(), ['گروهی دو', 'گروهی سه', 'گروهی یک']);
-        await page.unroute('**/objects');
+        assert.deepEqual(await stored(), ['گروهی دو', 'گروهی سه', 'گروهی یک']);
       });
       for (const [width, title] of [[1280, 'قیمت پایه'], [390, 'قیمت گوشی']]) await guard(`a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one, its choices in sight (${width}, §۱۳۵)`, async () => {
         const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: 'صد تومان', nodeId })).object;

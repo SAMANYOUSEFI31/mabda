@@ -159,6 +159,7 @@ function FileAdd({ nodeId, scoped, nodes, onClose, onUpload, onImportInstead }: 
       // one after another, so a failure says which file and keeps the rest of the list here to try again
       const left = [...files];
       while (left.length) {
+        // eslint-disable-next-line no-await-in-loop -- each file is an act of its own: the ones already stored are not sent again
         const ok = await onUpload(left[0], node);
         if (!ok) { setFiles(left); return; }
         left.shift();

@@ -201,3 +201,23 @@ test('owner can tag a tester as internal or assisted to exclude them from summar
     assert.equal(k.people.find((x: any) => x.id === a.person.id).role, 'internal');
   } finally { t.close(); }
 });
+
+test('several acts under one press are recorded as the acts they were; a refused list is one record, and neither holds a text (§۱۵۴)', async () => {
+  const t = await boot();
+  try {
+    const owner = t.browser(); await owner.join(OWNER_CODE);
+    const a = t.browser();
+    await a.join((await owner.call('POST', '/owner/people', { name: 'نفر ب' })).json.link.split('#join=')[1]);
+    await a.call('POST', '/consent', {});
+    await a.call('PUT', '/workspaces/ws_mine', { id: 'ws_mine', name: 'زندگی من', slug: 'my', description: '', purpose: 'personal', todayChatCount: 0, createdAt: '2026-11-01T00:00:00Z' });
+    const nodeId = (await a.call('GET', '/workspaces/ws_mine/state')).json.nodes[0].id;
+    const add = (title: string) => ({ method: 'POST', path: '/objects', body: { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content: SECRET, nodeId } });
+    const rows = () => (t.db.prepare("SELECT name, status, props FROM activity_events WHERE user_id <> 'owner' AND (name LIKE '%/objects' OR name LIKE '%/together') ORDER BY created_at, id").all() as Array<{ name: string; status: number; props: string }>);
+    assert.equal((await a.call('POST', '/workspaces/ws_mine/together', { acts: [add(SECRET), add('دوم')] })).status, 200);
+    assert.deepEqual(rows().map((r) => r.name), Array(2).fill('POST /workspaces/:wid/objects'));
+    assert.equal(new Set(rows().map((r) => JSON.parse(r.props).objectId)).size, 2, 'each with the item it made');
+    assert.equal((await a.call('POST', '/workspaces/ws_mine/together', { acts: [add('سوم'), add('')] })).status, 400);
+    assert.deepEqual(rows().slice(2).map((r) => [r.name, r.status]), [['POST /workspaces/:wid/together', 400]]);
+    assert.ok(!JSON.stringify(rows()).includes('راز'));
+  } finally { t.close(); }
+});
