@@ -1,5 +1,5 @@
 /**
- * The same act sent twice happens once (docs/decisions §۱۳۴; the page's half: src/core/requestOutcome.ts).
+ * The same act sent twice happens once (docs/decisions §۱۳۵; the page's half: src/core/requestOutcome.ts).
  *
  * A write names itself with a key. When its answer was given, the answer is kept for a while, and the same key gets the same answer
  * instead of a second write; while it is still running, the second one waits for it. Only answers of acts that were stored are kept: an

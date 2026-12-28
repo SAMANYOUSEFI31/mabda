@@ -1,5 +1,5 @@
 /**
- * What a write came to, when its answer did not come back (docs/decisions §۱۳۴).
+ * What a write came to, when its answer did not come back (docs/decisions §۱۳۵).
  *
  * A lost answer is not a failure: the server may have stored the act and only the reply was lost on the way (a phone changing masts, a
  * proxy giving up). So it is never said as «ذخیره نشد», and the same act sent again must not happen twice. Each write carries a key;

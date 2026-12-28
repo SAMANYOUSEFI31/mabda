@@ -170,7 +170,7 @@ test('Postgres: a dropped connection is opened again; one lost inside a transact
   } finally { pg.close(); }
 });
 
-test('Postgres: two servers on one database (a deploy): a check made in a transaction still holds when it writes (§۱۳۴)', pgOnly, () => {
+test('Postgres: two servers on one database (a deploy): a check made in a transaction still holds when it writes (§۱۳۵)', pgOnly, () => {
   const schema = `e_${crypto.randomBytes(5).toString('hex')}`;
   const a = new PostgresDatabase(PG!, { schema }); migrate(a);
   const b = new PostgresDatabase(PG!, { schema, timeoutMs: 1200 }); // its own connection: the other server

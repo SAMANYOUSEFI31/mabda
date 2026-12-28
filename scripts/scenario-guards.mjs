@@ -2558,7 +2558,7 @@ try {
     }
   }
 
-  { // a lost answer is not a failure, and a decision is about the text she read (§۱۳۴)
+  { // a lost answer is not a failure, and a decision is about the text she read (§۱۳۵)
     const WID = 'ws_lost', NAME = 'فضای جواب گم‌شده';
     const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${WID}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
     await api('PUT', '', { id: WID, name: NAME, slug: 'lost', description: '', purpose: 'work', startTemplate: 'work', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
@@ -2577,14 +2577,14 @@ try {
         return box;
       };
       const save = (box) => box.getByRole('button', { name: /^(ثبت|ذخیره|افزودن)/ }).last().click();
-      await guard('an answer lost once: she sees the result, and it is stored once (§۱۳۴)', async () => {
+      await guard('an answer lost once: she sees the result, and it is stored once (§۱۳۵)', async () => {
         await loseAnswers('**/notes', 1);
         const box = await writeNote('جواب یک بار گم شد'); await save(box);
         await page.getByText('یادداشت ثبت شد.').first().waitFor();
         assert.equal((await notes()).filter((n) => n.content.includes('یک بار گم شد')).length, 1);
         await page.unroute('**/notes');
       });
-      await guard('an answer lost twice: said as unknown, her text stays, and the next press does not make a second one (§۱۳۴)', async () => {
+      await guard('an answer lost twice: said as unknown, her text stays, and the next press does not make a second one (§۱۳۵)', async () => {
         await loseAnswers('**/notes', 2);
         const box = await writeNote('جواب دو بار گم شد'); await save(box);
         await page.getByText('معلوم نیست این کار ذخیره شد یا نه').first().waitFor();
@@ -2594,7 +2594,7 @@ try {
         assert.equal((await notes()).filter((n) => n.content.includes('دو بار گم شد')).length, 1);
         await page.unroute('**/notes');
       });
-      await guard('a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one (§۱۳۴)', async () => {
+      await guard('a draft replaced in another tab is not approved from an old dialog; the dialog then shows the new one (§۱۳۵)', async () => {
         const o = (await api('POST', '/objects', { type: 'Fact', status: 'Confirmed', provenance: 'User Input', title: 'قیمت پایه', content: 'صد تومان', nodeId })).object;
         const first = (await api('PATCH', `/objects/${o.id}`, { content: 'دویست تومان', asDraft: true })).object;
         await page.reload(); await page.getByText(`خانه: ${NAME}`).waitFor();

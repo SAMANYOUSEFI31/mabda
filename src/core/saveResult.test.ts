@@ -1,4 +1,4 @@
-/** What the page says and does when the answer to a write does not come (src/services/dataApi.ts `call`; docs/decisions §۱۳۴). */
+/** What the page says and does when the answer to a write does not come (src/services/dataApi.ts `call`; docs/decisions §۱۳۵). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ACT_HEADER, OpenActs, UNKNOWN_OUTCOME, actSignature, rowsOnce } from './requestOutcome';

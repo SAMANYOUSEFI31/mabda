@@ -1,5 +1,5 @@
 /**
- * The write boundary: one act is one write (docs/decisions §۱۳۴; docs/current/engineering/architecture.md → «مرز ذخیره»).
+ * The write boundary: one act is one write (docs/decisions §۱۳۵; docs/current/engineering/architecture.md → «مرز ذخیره»).
  *
  * Goal: what the person is told about a save is always what happened. Method: everything a changing request does — reading what is
  * stored, checking the version she saw, every write, and putting the answer together — is one transaction, and the answer leaves

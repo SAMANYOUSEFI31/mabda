@@ -65,7 +65,7 @@ export class Accounts {
     return (this.db.prepare('SELECT * FROM accounts ORDER BY created_at, id').all() as Array<Record<string, unknown>>).map(rowToAccount);
   }
 
-  /** the steps of one act (a code used up, a password, the devices signed out, the new sign-in): all of them or none (§۱۳۴) */
+  /** the steps of one act (a code used up, a password, the devices signed out, the new sign-in): all of them or none (§۱۳۵) */
   atOnce<T>(act: () => T): T { return this.db.transaction(act)() as T; }
 
   get(id: string): Account | undefined {

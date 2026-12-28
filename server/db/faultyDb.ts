@@ -1,4 +1,4 @@
-/** For tests only: a database that fails on purpose at a chosen statement, and a picture of everything in it (docs/decisions §۱۳۴). */
+/** For tests only: a database that fails on purpose at a chosen statement, and a picture of everything in it (docs/decisions §۱۳۵). */
 import type { SqlDatabase, SqlStatement } from './sql/types.ts';
 
 /** the server's own records of what happened (one row per request, one per fault): written beside the act on purpose, never part of it */

@@ -1,5 +1,5 @@
 /**
- * Signing in, a new account, a forgotten password, a phone and password on an account: each is one act (docs/decisions §۱۳۴). Cut at
+ * Signing in, a new account, a forgotten password, a phone and password on an account: each is one act (docs/decisions §۱۳۵). Cut at
  * any statement, the answer is an error and accounts, sign-ins and codes are as they were: the old password still works, and the code
  * from the SMS too, so trying again with the same code gets the person in.
  */

@@ -1,4 +1,4 @@
-# §۱۳۴. یک کار، یک نوشتن؛ و خبری که فقط آنچه معلوم است را می‌گوید (۱۴۰۵/۱۰/۰۷)
+# §۱۳۵. یک کار، یک نوشتن؛ و خبری که فقط آنچه معلوم است را می‌گوید (۱۴۰۵/۱۰/۰۷)
 
 **پرسش:** ممیزی بیرونی گفته بود چند کار تکه‌تکه ذخیره می‌شوند و گاهی خبر نادرست می‌دهند. درست بود؟ اگر بله، ریشه‌اش چیست؟
 
@@ -41,4 +41,4 @@
 
 **سنجیده نشد:** قطع واقعی برق یا شبکهٔ سرور زنده؛ گوشی واقعی روی اینترنت ضعیف.
 
-تست: `writeBoundary.test.ts`، `onceOnly.test.ts`، `signinAtOnce.test.ts`، `saveResult.test.ts`، `engines.test.ts`؛ نگهبان §۱۳۴ در `scripts/scenario-guards.mjs`.
+تست: `writeBoundary.test.ts`، `onceOnly.test.ts`، `signinAtOnce.test.ts`، `saveResult.test.ts`، `engines.test.ts`؛ نگهبان §۱۳۵ در `scripts/scenario-guards.mjs`.

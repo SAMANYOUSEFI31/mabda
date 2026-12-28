@@ -1,5 +1,5 @@
 /**
- * One act, one write (docs/decisions §۱۳۴): an answer that is an error means nothing was stored, whatever step it stopped at.
+ * One act, one write (docs/decisions §۱۳۵): an answer that is an error means nothing was stored, whatever step it stopped at.
  *
  * The check cuts every act below on purpose, once at every statement from its first write on: between two writes, and while the answer
  * is being put together after everything is written. Each cut must answer with an error AND leave every table exactly as it was. Nothing here knows how a route is built: a new step in the middle is cut too.
