@@ -1106,12 +1106,12 @@ try {
       await page.waitForFunction(() => (document.querySelector('main h1')?.textContent ?? '').startsWith('فکر:'));
       const notes = page.getByTestId('thinking-notes');
       await notes.getByText('یادداشت نگهبان ۸۴').waitFor();
-      assert.equal(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count(), at.count, 'exactly that section\'s notes');
+      assert.equal(await notes.locator('ul[aria-label="یادداشت‌ها"] > li').count(), at.count, 'exactly that section\'s notes');
       assert.equal(await page.locator('main [aria-label="فکرهای باز"]').count(), 0, 'the notes are a view of their own (§۱۲۵)');
       assert.equal(await page.getByRole('radio', { name: 'یادداشت‌ها' }).getAttribute('aria-checked'), 'true');
       // the section is the one filter; without it every note is there, in the same view
       await page.getByTestId('thinking-active-filters').getByRole('button').first().click();
-      assert.ok(await notes.locator('[aria-label="یادداشت‌های این بخش"] > li').count() >= at.count);
+      assert.ok(await notes.locator('ul[aria-label="یادداشت‌ها"] > li').count() >= at.count);
       // a view a link chose ends with the visit: «فکر» from the bar is the thoughts (§۹۸)
       await nav(page, 'خانه'); await nav(page, 'فکر');
       await page.locator('main [aria-label="فکرهای باز"]').waitFor();
@@ -1153,6 +1153,51 @@ try {
     } finally { await ctx.close(); }
   });
 
+  await guard('§۱۴۶ · the notes are one list, the newest written first: a new one is on top, an edit moves nothing, and each says its section unless the filter does', async () => {
+    for (const width of [1280, 390]) {
+      const { ctx, page } = await open(width);
+      try {
+        await sample(page); const id = Date.now();
+        // two notes in two sections, written one after the other
+        const labels = await page.evaluate(async ({ id }) => {
+          const headers = { 'Content-Type': 'application/json', 'x-mabda-user': localStorage.getItem('mabda_user_id') };
+          const w = (await (await fetch('/api/workspaces', { headers })).json()).workspaces.find((x) => x.name === 'قهوهٔ تخصصی آنلاین');
+          const st = await (await fetch(`/api/workspaces/${w.id}/state`, { headers })).json();
+          const two = [st.nodes[0], st.nodes.at(-1)];
+          for (const [i, n] of two.entries()) { await fetch(`/api/workspaces/${w.id}/notes`, { method: 'POST', headers, body: JSON.stringify({ nodeId: n.id, content: `ترتیب ${i} نگهبان ${id}` }) }); await new Promise((r) => setTimeout(r, 20)); }
+          return two.map((n) => n.label);
+        }, { id });
+        await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'فکر'); await radio(page, 'یادداشت‌ها');
+        const box = page.getByTestId('thinking-notes'); const rows = box.locator('ul[aria-label="یادداشت‌ها"] > li');
+        const mine = async () => (await rows.allTextContents()).slice(0, 2).map((t) => /ترتیب ([01]) /.exec(t)?.[1]);
+        await rows.filter({ hasText: `ترتیب 1 نگهبان ${id}` }).waitFor();
+        assert.deepEqual(await mine(), ['1', '0'], 'the last written is first, whatever its section');
+        for (const [i, label] of [labels[1], labels[0]].entries()) assert.ok((await rows.nth(i).textContent()).includes(label), 'each says its section');
+        await rows.nth(1).getByRole('button', { name: 'ویرایش یادداشت' }).click();
+        await box.getByRole('textbox', { name: 'ویرایش یادداشت' }).fill(`ترتیب 0 نگهبان ${id} ویرایش‌شده`); await box.getByRole('button', { name: 'ذخیره', exact: true }).click();
+        await rows.filter({ hasText: 'ویرایش‌شده' }).waitFor();
+        assert.deepEqual(await mine(), ['1', '0'], 'an edit does not move a note');
+        // one line is the whole note: one «⋯», with the line's way to «مبنا» in it; a second line brings the lines their own
+        await rows.nth(0).getByRole('button', { name: 'کارهای یادداشت' }).click(); await page.getByRole('menuitem', { name: 'به مبنا…' }).waitFor(); await page.getByRole('menuitem', { name: 'تبدیل به فکر' }).waitFor(); await page.keyboard.press('Escape');
+        assert.equal(await rows.nth(0).locator('.note-mark').count(), 0, 'two «⋯» for one line');
+        await rows.nth(1).getByRole('button', { name: 'ویرایش یادداشت' }).click();
+        await box.getByRole('textbox', { name: 'ویرایش یادداشت' }).fill(`ترتیب 0 نگهبان ${id}\nخط دوم`); await box.getByRole('button', { name: 'ذخیره', exact: true }).click();
+        await rows.nth(1).locator('.note-mark').nth(1).waitFor(); assert.equal(await rows.nth(1).locator('.note-mark').count(), 2); // (the words alone are in the open box too)
+        // written from here: on top, in sight
+        await page.getByRole('button', { name: 'افزودن', exact: true }).first().click();
+        await page.getByLabel('متن یادداشت').fill(`تازه‌ترین ${id}`); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
+        await rows.filter({ hasText: `تازه‌ترین ${id}` }).waitFor();
+        assert.ok((await rows.first().textContent()).includes(`تازه‌ترین ${id}`));
+        // one section: its box stands above, and a note written in it lands right under the box
+        await page.getByRole('button', { name: 'دیدن', exact: true }).last().click(); const field = box.getByLabel('یادداشت تازه'); await field.waitFor();
+        await field.fill(`از همین کادر ${id}`); await box.getByRole('button', { name: 'افزودن یادداشت', exact: true }).click();
+        await rows.filter({ hasText: `از همین کادر ${id}` }).waitFor();
+        assert.ok((await rows.first().textContent()).includes(`از همین کادر ${id}`));
+        assert.ok((await field.boundingBox()).y < (await rows.first().boundingBox()).y);
+      } finally { await ctx.close(); }
+    }
+  });
+
   await guard('§۱۱۷ · an edited note keeps what it said: «واگرد» right after the save, and «نسخه‌های قبلی» later; two edits lose neither text', async () => {
     for (const width of [1280, 390]) {
       const { ctx, page } = await open(width);
@@ -1160,7 +1205,7 @@ try {
         await sample(page); await nav(page, 'فکر');
         await radio(page, 'یادداشت‌ها');
         const box = page.getByTestId('thinking-notes'); const id = Date.now(); const say = (n) => `متن ${n} نگهبان ${id}`;
-        await box.getByRole('button', { name: /^افزودن یادداشت به/ }).first().click();
+        await page.getByRole('button', { name: 'افزودن', exact: true }).first().click(); // from this view the box is already a note's
         await page.getByLabel('متن یادداشت').fill(say('اول')); await page.getByRole('dialog').getByRole('button', { name: 'افزودن یادداشت' }).click(); await page.getByRole('dialog').waitFor({ state: 'hidden' });
         await page.getByRole('button', { name: 'دیدن', exact: true }).last().click(); await box.getByLabel('یادداشت تازه').waitFor(); // one section: its box is there
         const note = box.locator('li').filter({ hasText: `نگهبان ${id}` }).last(); await note.getByText(say('اول')).waitFor();

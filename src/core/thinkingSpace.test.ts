@@ -5,6 +5,7 @@ import { composeThought, guessThoughtKind, promotionTypesForThought } from './th
 import { parseThinking, thinkingOf } from './thinkingMarkers';
 import { DEFAULT_TREE_NODES } from './specs';
 import { buildDemo } from './demoData';
+import { PENDING_NOTE } from './pendingNote';
 import type { ContextObject } from '../types';
 import type { NoteThinkingItem } from './thinkingMarkers';
 
@@ -156,21 +157,23 @@ test('canvas «منتظر تو»: counts the whole space and opens exactly that 
   assert.equal(thinkingSpace(input, open).waiting.length, count, 'the list it opens holds exactly that many');
 });
 
-test('§۸۴ notes in «فکر»: grouped by section in tree order; a chosen section has its group even when empty; nothing lost or changed', () => {
+test('§۱۴۶ notes in «فکر»: one list, the newest written first, whatever was edited since; a section only takes away; nothing lost or changed', () => {
   const nodes = [
     { id: 'a', label: 'الف', description: '', order: 0 }, { id: 'a1', label: 'الف ۱', parentId: 'a', description: '', order: 0 },
     { id: 'b', label: 'ب', description: '', order: 1 },
   ];
   const note = (id: string, nodeId: string, createdAt: string) => ({ id, workspaceId: 'w', nodeId, content: `متن ${id}`, createdAt, updatedAt: createdAt });
   const notes = [note('n3', 'b', '2026-01-03'), note('n2', 'a1', '2026-01-02'), note('n1', 'a', '2026-01-04'), note('n0', 'a', '2026-01-01')];
-  const all = notesInScope(notes, nodes);
-  assert.deepEqual(all.map((g) => [g.nodeId, g.notes.map((n) => n.id)]), [['a', ['n0', 'n1']], ['a1', ['n2']], ['b', ['n3']]]);
-  assert.equal(all.flatMap((g) => g.notes).length, notes.length, 'every note is shown once');
-  assert.deepEqual(all.flatMap((g) => g.notes).find((n) => n.id === 'n2'), notes[1], 'the note itself is untouched');
-  assert.deepEqual(notesInScope(notes, nodes, 'a').map((g) => g.nodeId), ['a', 'a1'], 'a section and its sub-sections');
-  assert.deepEqual(notesInScope(notes, nodes, 'a', true).map((g) => g.nodeId), ['a'], '«فقط همین بخش»');
-  assert.deepEqual(notesInScope([], nodes, 'b'), [{ nodeId: 'b', notes: [] }], 'a section with no note still has a place to write one');
-  assert.deepEqual(notesInScope([], nodes), []);
+  notes[3].updatedAt = '2026-02-01'; // an edit, or a mark on one line, does not move a note
+  const ids = (list: typeof notes) => list.map((n) => n.id);
+  const before = structuredClone(notes);
+  assert.deepEqual(ids(notesInScope(notes, nodes)), ['n1', 'n3', 'n2', 'n0'], 'across sections, every note once');
+  assert.deepEqual(notes, before, 'the notes and their own order are untouched');
+  assert.deepEqual(ids(notesInScope(notes, nodes, 'a')), ['n1', 'n2', 'n0'], 'a section and its sub-sections');
+  assert.deepEqual(ids(notesInScope(notes, nodes, 'a', true)), ['n1', 'n0'], '«فقط همین بخش»');
+  assert.deepEqual(notesInScope([], nodes, 'b'), []);
+  const onItsWay = { ...notes[0], id: `${PENDING_NOTE}1`, createdAt: '2025-01-01' }; // the clock that dated it is behind
+  assert.equal(notesInScope([...notes, onItsWay], nodes)[0].id, onItsWay.id, 'a note on its way is the last one written');
 });
 
 test('§۱۲۵ a filter only takes away: every open thought is under exactly one kind, all kinds together are the whole list, and the closed ones follow the same kinds', () => {
