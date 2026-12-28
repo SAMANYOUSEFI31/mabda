@@ -8,17 +8,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { LIMITS } from '../src/core/limits';
 import { UI_EVENTS } from '../src/core/activity';
 import { KIND_ORDER, kindWord } from '../src/core/kinds';
 import { openDatabase } from '../server/db/database';
+import { indexRow } from './decisionsIndex';
 import { buildPack, PACK_FILE } from './docs-pack';
-import { CORE, FOLDER_MAPS, linksOf, LIVE, mapRows, MAPS, packedDocs } from './docsMap';
+import { CORE, FOLDER_MAPS, linksOf, LIVE, mapRows, MAPS, packedDocs, read } from './docsMap';
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' }).split('\n').filter((f) => f && existsSync(f));
-const read = (f: string) => readFileSync(f, 'utf8');
 const docs = files.filter((f) => f.startsWith('docs/') && f.endsWith('.md') && !MAPS.includes(f));
 
 const latin = (s: string) => s.replace(/[۰-۹]/g, (c) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(c)));
@@ -128,20 +128,25 @@ const sectionsOf = (f: string) => {
   return Array.from({ length: Number(b ?? a) - Number(a) + 1 }, (_, i) => `${Number(a) + i}${letter}`);
 };
 
-test('a decision is one file, its § is its file number, and the index has it once', () => {
+test('a decision is one file, its § is its file number, and none is shared', () => {
   assert.ok(numbered.length > 80);
   const all = numbered.flatMap(sectionsOf);
   assert.equal(new Set(all).size, all.length, 'a § has two files');
   assert.deepEqual(numbered.filter((f) => sectionsOf(f)[0] !== f.split('/')[2].split('-')[0].replace(/^0+/, '').replace('b', 'ب')), []);
-  const listed = [...read(ledger).matchAll(/^\| §\S+ \| \[.*?\]\((\d{3}[^)]*\.md)\) \|/gm)].map((m) => `docs/decisions/${m[1]}`);
-  assert.deepEqual([...listed].sort(), [...numbered].sort());
 });
 
-test('what a later decision changed is said in both places: under the old title and in the index', () => {
-  const links = (s: string) => [...s.matchAll(/\((\d{3}[^)]*\.md)\)/g)].map((m) => m[1]).sort().join(' ');
-  const index = new Map([...read(ledger).matchAll(/^\| §\S+ \| \[.*?\]\((\d{3}[^)]*\.md)\) \|(.*)$/gm)].map((m) => [`docs/decisions/${m[1]}`, links(m[2])]));
-  const marks = (f: string) => links(read(f).split('\n').filter((l) => /^> \*\*(عوض شد|بخشی عوض شد|بسته شد):/.test(l)).join('\n'));
-  assert.deepEqual(numbered.filter((f) => marks(f) !== index.get(f)), []);
+// it was written by hand, and every open pull request edited its last line: each merge put the others in conflict (decisions §۱۵۳)
+test('the index of the decisions is built from their files: the title, and what a later decision changed', () => {
+  const at = (n: string) => read(ledger).split('\n').find((l) => l.startsWith('| §') && l.split(' | ')[1]?.includes(`](${n}-`)) ?? '';
+  assert.match(at('085'), /^\| §۸۵ \| \[نام تب سوم: «مبنا» .*\]\(085-third-tab-name\.md\) \| .*\[§۹۳\]\(093-/);
+  assert.match(at('021'), /\| بسته شد: راه A ماند/);
+  assert.equal(numbered.filter((f) => !read(ledger).includes(`](${f.split('/')[2]})`)).length, 0);
+  assert.throws(() => indexRow('200-x.md', 'بی عنوان'), /first line/);
+  // the first thing under the title, so whoever opens the file sees at once what no longer holds
+  const isMark = (l: string) => /^>? ?\*\*(عوض شد|بخشی عوض شد|بسته شد)/.test(l);
+  assert.deepEqual(numbered.filter((f) => { const under = read(f).split('\n').slice(1).filter((l) => l.trim() && l.trim() !== '>'); const marks = under.filter(isMark).length; return !under.slice(0, marks).every(isMark); }), []);
+  // a mark in another shape would silently stay out of the index
+  assert.deepEqual(numbered.filter((f) => read(f).split('\n').some((l) => /^>? ?\*\*(عوض شد|بخشی عوض شد|بسته شد)/.test(l) && !/^> \*\*(عوض شد|بخشی عوض شد|بسته شد):\*\* .*\[§[^\]]+\]\(\d{3}/.test(l))), []);
 });
 
 test('every § cited from the decision ledger is in it', () => {

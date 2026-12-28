@@ -5,10 +5,10 @@
  * open outside the repository.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { CORE, corePart, packedDocs } from './docsMap';
+import { CORE, corePart, packedDocs, read } from './docsMap';
 
 const REPO = 'https://github.com/SAMANYOUSEFI31/mabda/blob/main';
 const absolute = (f: string, text: string) => text.replace(/\]\((?![a-z]+:|#)([^)\s]+)\)/g, (_, to: string) => `](${REPO}/${normalize(join(dirname(f), to))})`);
@@ -22,7 +22,7 @@ const SCOPE: Record<PackSize, string> = {
 };
 
 export function buildPack(size: PackSize, version: string): string {
-  const docs = size === 'core' ? CORE.map((p) => ({ file: p.file, text: corePart(p) })) : packedDocs().map((file) => ({ file, text: readFileSync(file, 'utf8') }));
+  const docs = size === 'core' ? CORE.map((p) => ({ file: p.file, text: corePart(p) })) : packedDocs().map((file) => ({ file, text: read(file) }));
   return [
     `# ${TITLE[size]}\n\nساخته‌شده از \`docs/\` در نسخهٔ ${version}؛ ویرایش نمی‌شود. ${SCOPE[size]} متن کامل، متن هر تصمیم و سابقه در [مخزن](${REPO}/docs/README.md) است.\n\n${docs.map((d, i) => `${i + 1}. \`${d.file}\``).join('\n')}`,
     ...docs.map((d) => `<!-- file: ${d.file} -->\n\n${absolute(d.file, d.text).trim()}`),

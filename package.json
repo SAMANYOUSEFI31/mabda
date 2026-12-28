@@ -19,7 +19,7 @@
     "clean": "rm -rf dist server.js",
     "typecheck": "tsc --noEmit && oxlint src",
     "lint": "oxlint src",
-    "test": "tsx --test src/core/*.test.ts src/ui/*.test.ts src/services/*.test.ts server/ai/*.test.ts server/db/*.test.ts server/db/sql/*.test.ts server/db/lifeSample/*.test.ts server/files/*.test.ts server/*.test.ts server/auth/*.test.ts server/intelligence/*.test.ts server/intelligence/providers/*.test.ts scripts/eval-intelligence/*.test.ts scripts/*.test.ts",
+    "test": "MABDA_CHECK_LINKS=1 tsx --test src/core/*.test.ts src/ui/*.test.ts src/services/*.test.ts server/ai/*.test.ts server/db/*.test.ts server/db/sql/*.test.ts server/db/lifeSample/*.test.ts server/files/*.test.ts server/*.test.ts server/auth/*.test.ts server/intelligence/*.test.ts server/intelligence/providers/*.test.ts scripts/eval-intelligence/*.test.ts scripts/*.test.ts",
     "tokens": "node scripts/tokens/build.mjs",
     "seed:life": "tsx scripts/seed-life.ts",
     "bench": "tsx bench/run.ts",

@@ -8,12 +8,12 @@ import { cleanEarlierTexts, cleanItemPasts, copiesMark, dropQuotesOf, findCopies
 import type { Copies } from './purgeCopies.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
 import { broughtBack, sectionGone } from '../../src/core/changeLog.ts';
-import { defaultNodeId } from '../../src/core/nodeTree.ts';
 import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
 import { builtFrom } from '../../src/core/outputTaken.ts';
 import { untieFromOutput } from './outputTie.ts';
 import { changeObject } from './objectRow.ts';
+import { restoreTarget } from './restoreTarget.ts';
 import { changeThought } from './thoughtRow.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
@@ -260,24 +260,6 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
   })();
   flushErased(repo);
   return { purged: id, scrubbed: out };
-}
-
-/**
- * Where knowledge goes back to: its own section if it still lives; else the nearest section above it that still lives
- * (the parents are read from the removal records); only when nothing is known, the first section.
- */
-export function restoreTarget(repo: Repo, s: Scope, nodeId: string): string {
-  const nodes = repo.listNodes(s);
-  const live = new Set(nodes.map((n) => n.id));
-  if (live.has(nodeId)) return nodeId;
-  const parentOf = new Map<string, string | undefined>();
-  for (const r of rows<{ payload: string }>(repo, "SELECT payload FROM removal_batches WHERE workspace_id = ? AND user_id = ? AND kind = 'node' ORDER BY created_at DESC", s.workspaceId, s.userId)) {
-    try { for (const n of (JSON.parse(r.payload) as NodeBatch).nodes ?? []) if (!parentOf.has(n.id)) parentOf.set(n.id, n.parentId); } catch { /* an unreadable old record says nothing */ }
-  }
-  const seen = new Set<string>();
-  let cur: string | undefined = nodeId;
-  while (cur && !live.has(cur) && !seen.has(cur)) { seen.add(cur); cur = parentOf.get(cur); }
-  return cur && live.has(cur) ? cur : defaultNodeId(nodes);
 }
 
 /**
