@@ -400,12 +400,14 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   const titleLeft = useMemo(() => !!object && !onDraft && title === object.title && isLeftoverTitle(object, changes), [object, onDraft, title, changes]);
   const titleStays = isEditing && titleTouched && !!body.trim() && title.trim() !== guessTitle(body) && (titleLeft || body.trim() !== ((onDraft ? object?.draft?.content : object?.content) ?? '').trim());
   const [tab, setTab] = useState<'edit' | 'history' | 'around'>('edit');
+  // a history that was not read is not a history with nothing in it (§۱۳۴)
+  const [historyFailed, setHistoryFailed] = useState(false), [historyTry, setHistoryTry] = useState(0);
   useEffect(() => {
     if (!isEditing || !object) return;
-    let live = true;
-    dataApi.changeLog(object.workspaceId, { objectId: object.id }).then((r) => { if (live) setChanges(r.changes); }).catch(() => { /* history is optional */ });
+    let live = true; setHistoryFailed(false);
+    dataApi.changeLog(object.workspaceId, { objectId: object.id }).then((r) => { if (live) setChanges(r.changes); }).catch(() => { if (live) setHistoryFailed(true); });
     return () => { live = false; };
-  }, [isEditing, object]);
+  }, [isEditing, object, historyTry]);
 
   const partners = useMemo(() => conflictPartners(allObjects, conflicts), [allObjects, conflicts]);
   const conflictWith = object ? partners.get(object.id) : undefined;
@@ -611,7 +613,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
       )}
       {tab === 'history' && isEditing && (
         <div className="flex flex-col gap-stack-md">
-          <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />
+          {historyFailed && <Alert intent="warning" action={<Button size="sm" variant="secondary" onClick={() => setHistoryTry((n) => n + 1)}>دوباره</Button>}>تاریخچه خوانده نشد.</Alert>}
+          {!(historyFailed && changes.length === 0) && <VersionHistoryView changes={changes} titleOf={titleOf} nodeLabel={(id) => labelOf(nodes, id, DELETED_SECTION)} />}
           {originOf(object?.id)}
           {(around?.groups.find((g) => g.id === 'source')?.items ?? []).filter((i) => !object?.source?.thoughtId && i.target?.type !== 'object').map((i) => {
             const go = i.target?.type === 'note' ? onOpenNote && (() => onOpenNote((i.target as { noteId: string }).noteId, (i.target as { nodeId: string }).nodeId)) : object?.source?.outputId ? onOpenAssets : undefined;

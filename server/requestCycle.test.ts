@@ -8,11 +8,14 @@ import type { AddressInfo } from 'node:net';
 import { createApp } from './app.ts';
 import { openDatabase } from './db/database.ts';
 import { PACK_MARKER_RE } from '../src/core/contextPack.ts';
+import { answerStale } from '../src/core/impactEngine.ts';
+import { withVersion } from '../src/core/outputText.ts';
 import { rerequestOf } from '../src/core/rerequest.ts';
 
 const W = 'ws_cycle';
 async function boot() {
-  const { app } = createApp(openDatabase(':memory:'), {});
+  const db = openDatabase(':memory:');
+  const { app } = createApp(db, {});
   const server = app.listen(0);
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/api`;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,7 +40,7 @@ async function boot() {
     assert.equal(saved.status, 200, JSON.stringify(saved.json));
     return { parsed: r, output: saved.json.deliverable, stale: saved.json.stale as Array<{ deliverableId: string; reasons: Array<{ kind: string }> }> };
   };
-  return { call, at, section, fact, state, bring, close: () => server.close() };
+  return { db, call, at, section, fact, state, bring, close: () => server.close() };
 }
 const markerOf = (md: string) => md.match(PACK_MARKER_RE)?.[1];
 const answer = (md: string, body: string) => `<!-- mabda-pack:${markerOf(md)} -->\n## خروجی: منو\n${body}`;
@@ -114,6 +117,80 @@ test('a saved request that is copied is a request too: its answer finds its basi
       assert.deepEqual(versionsOf(back.output.usedContext), [`${price.id}@1`]);
       assert.deepEqual(back.output.madeFrom.nodeIds, [menu]);
     }
+  } finally { t.close(); }
+});
+
+test('the same copy pressed again is the same request, from a window or a saved one; once the basis moved, or the request differs, it is another', async () => {
+  const t = await boot();
+  try {
+    const menu = await t.section('منو');
+    const price = await t.fact(menu, 'قیمت قهوه', 'قهوه ۸۰ هزار تومان است.');
+    const ask = async (request = 'متن منو') => (await t.call('POST', t.at('/ai-requests'), { kind: 'draft', request, scopeNodeIds: [menu], record: true, packId: `rq_${Math.random().toString(36).slice(2, 12)}` })).json;
+    const records = async () => (await t.call('GET', t.at('/packs'))).json.packs.length;
+    const one = await ask(), twice = await ask();
+    assert.equal(twice.packId, one.packId); assert.equal(markerOf(twice.markdown), one.packId, 'the text carries the id its record has');
+    assert.equal(await records(), 1);
+    assert.notEqual((await ask('متن دیگر')).packId, one.packId); assert.equal(await records(), 2);
+    await t.call('PATCH', t.at(`/objects/${price.id}`), { content: 'قهوه ۹۵ هزار تومان است.' });
+    assert.notEqual((await ask()).packId, one.packId); assert.equal(await records(), 3);
+    const saved = (await t.call('POST', t.at('/saved-packs'), { name: 'منو', kind: 'draft', template: 'خلاصه', selection: { nodeIds: [menu], withChildren: true } })).json.pack;
+    const copy = async () => (await t.call('POST', t.at(`/saved-packs/${saved.id}/copy`), {})).json;
+    const a = await copy(), b = await copy();
+    assert.equal(a.packId, b.packId); assert.equal(markerOf(b.markdown), a.packId); assert.equal(await records(), 4);
+    // a record of a copy is not a saved request, and it leaves with its space
+    assert.equal((await t.call('GET', t.at('/saved-packs'))).json.packs.length, 1);
+    assert.equal((await t.call('DELETE', t.at(''), { confirmName: 'کافه' })).status, 200);
+    assert.equal((t.db.prepare('SELECT COUNT(*) AS n FROM context_packs').get() as { n: number }).n, 0);
+  } finally { t.close(); }
+});
+
+test('a request about two sections, one of them gone: it goes on with the other, says so, and its record names only what was read', async () => {
+  const t = await boot();
+  try {
+    const menu = await t.section('منو'), team = await t.section('تیم');
+    await t.fact(menu, 'قیمت قهوه', 'قهوه ۸۰ هزار تومان است.'); await t.fact(await t.section('حقوق'), 'حقوق', 'سر ماه می‌دهیم.');
+    assert.equal((await t.call('DELETE', t.at(`/nodes/${team}`))).status, 200);
+    const r = (await t.call('POST', t.at('/ai-requests'), { kind: 'draft', request: '', scopeNodeIds: [menu, team], record: true })).json;
+    assert.equal(r.scope.missing, 1);
+    assert.match(r.markdown, /۸۰ هزار/); assert.doesNotMatch(r.markdown, /سر ماه/);
+    assert.deepEqual((await t.call('GET', t.at(`/packs/${r.packId}`))).json.pack.request.scopeNodeIds, [menu]);
+  } finally { t.close(); }
+});
+
+test('an answer to a request that was copied before §۱۳۴ still finds its basis: its record is read as it is', async () => {
+  const t = await boot();
+  try {
+    const menu = await t.section('منو');
+    const price = await t.fact(menu, 'قیمت قهوه', 'قهوه ۸۰ هزار تومان است.');
+    // the row the older build wrote (the same columns, the same shape of id)
+    t.db.prepare('INSERT INTO context_packs (id, user_id, workspace_id, title, refs, tokens, created_at, request) VALUES (?,?,?,?,?,?,?,?)')
+      .run('rq_older_build1', (t.db.prepare('SELECT user_id AS u FROM workspaces').get() as { u: string }).u, W, 'نوشتن متن — منو', JSON.stringify([{ id: price.id, version: 1 }]), 100, new Date().toISOString(), JSON.stringify({ kind: 'draft', request: 'منو', scopeNodeIds: [menu], withChildren: true, extraIds: [] }));
+    const got = await t.bring('<!-- mabda-pack:rq_older_build1 -->\n## خروجی: منو\nقهوه ۸۰ هزار تومان.', 'd1');
+    assert.deepEqual(versionsOf(got.output.usedContext), [`${price.id}@1`]); assert.equal(got.output.sourcePackId, 'rq_older_build1');
+  } finally { t.close(); }
+});
+
+test('an earlier text put back is judged on ITS basis: out of date when that moved, though the text it replaces was current and it had been answered before', async () => {
+  const t = await boot();
+  try {
+    const menu = await t.section('منو');
+    const price = await t.fact(menu, 'قیمت قهوه', 'قهوه ۸۰ هزار تومان است.');
+    const ask = async (more: object = {}) => (await t.call('POST', t.at('/ai-requests'), { kind: 'draft', request: 'منو', scopeNodeIds: [menu], record: true, ...more })).json;
+    const first = await t.bring(answer((await ask()).markdown, 'قهوه ۸۰ هزار تومان.'), 'd1');
+    // the first change is answered «هنوز درست است» on the first text
+    await t.call('PATCH', t.at(`/objects/${price.id}`), { content: 'قهوه ۸۵ هزار تومان است.' });
+    const reasons = (await t.state()).stale[0].reasons;
+    const said = await t.call('PUT', t.at('/deliverables/d1'), answerStale((await t.state()).deliverables[0], reasons));
+    assert.deepEqual(said.json.stale, []);
+    // then it changes again, and the next text is made from today's words
+    await t.call('PATCH', t.at(`/objects/${price.id}`), { content: 'قهوه ۹۵ هزار تومان است.' });
+    const second = await t.bring(answer((await ask({ replaces: 'd1' })).markdown, 'قهوه ۹۵ هزار تومان.'), 'unused');
+    assert.deepEqual(second.stale, []);
+    const cur = (await t.state()).deliverables[0], old = (await t.call('GET', t.at('/versions/output/d1'))).json.versions.find((v: { content: string }) => v.content.includes('۸۰ هزار'));
+    const back = await t.call('PUT', t.at('/deliverables/d1'), { ...withVersion(cur, old), expectedUpdatedAt: cur.updatedAt });
+    assert.equal(back.status, 200, JSON.stringify(back.json));
+    assert.deepEqual(back.json.stale.map((x: { deliverableId: string }) => x.deliverableId), ['d1']);
+    assert.deepEqual(versionsOf(back.json.deliverable.usedContext), versionsOf(first.output.usedContext));
   } finally { t.close(); }
 });
 

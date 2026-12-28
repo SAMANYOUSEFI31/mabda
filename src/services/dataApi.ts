@@ -314,7 +314,8 @@ export const dataApi = {
     call<{ result: CoachResultInfo; quota: CoachQuota; ledger: LedgerEntry[] }>('POST', `${ws(id)}/coach`, input),
 
   createPack: (id: string, input: { specId?: string; deliverableId?: string; nodeId?: string }) => call<PackInfo>('POST', `${ws(id)}/packs`, input),
-  getPack: (id: string, packId: string) => call<{ pack: { id: string; title: string; request?: { kind: import('../core/aiRequest').RequestKind; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; replaces?: string }; refs?: Array<{ id: string; version: number }> } }>('GET', `${ws(id)}/packs/${encodeURIComponent(packId)}`).then((r) => r.pack),
+  /** undefined = there is no such record; a read that failed throws, so no caller can take one for the other */
+  getPack: (id: string, packId: string) => call<{ pack: { id: string; title: string; request?: { kind: import('../core/aiRequest').RequestKind; request: string; scopeNodeIds: string[]; withChildren?: boolean; facets?: string[]; extraIds?: string[]; excludeIds?: string[]; replaces?: string }; refs?: Array<{ id: string; version: number }> } }>('GET', `${ws(id)}/packs/${encodeURIComponent(packId)}`).then((r) => r.pack).catch(noRecord),
   listPacks: (id: string) => call<{ packs: Array<{ id: string; title: string; tokens: number; createdAt: string; replaces?: string }> }>('GET', `${ws(id)}/packs`).then((r) => r.packs),
   parseImport: (id: string, input: { text: string; packId?: string }) => call<ImportParseResult>('POST', `${ws(id)}/imports/parse`, input),
 

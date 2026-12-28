@@ -9,6 +9,7 @@ import type { Scope } from '../repo.ts';
 import { RepoError } from '../repo.ts';
 import { renderSavedPack } from '../packs.ts';
 import { newId } from '../repo.ts';
+import { withMarker } from '../../../src/core/contextPack.ts';
 import { SCOPE_LOST_FA, scopeLost, scopeSeeds } from '../../../src/core/packScope.ts';
 
 export function registerSavedPacksRoutes(ctx: RouteContext): void {
@@ -35,8 +36,8 @@ export function registerSavedPacksRoutes(ctx: RouteContext): void {
     if (scopeLost(scope)) throw new RepoError('invalid', SCOPE_LOST_FA);
     const id = newId('rq');
     const r = renderSavedPack(repo, s, p, clock(), id);
-    repo.savePack(s, { title: p.name, refs: r.refs, tokens: r.tokens, request: { kind: p.kind ?? 'free', request: (p.kind ? p.template : p.instruction) ?? '', scopeNodeIds: scope.picked, withChildren: scope.withChildren, ...(p.selection.facets.length ? { facets: p.selection.facets } : {}) } }, id);
-    res.json({ packId: id, markdown: r.markdown });
+    const kept = repo.recordCopy(s, { title: p.name, refs: r.refs, tokens: r.tokens, request: { kind: p.kind ?? 'free', request: (p.kind ? p.template : p.instruction) ?? '', scopeNodeIds: scope.picked, withChildren: scope.withChildren, ...(p.selection.facets.length ? { facets: p.selection.facets } : {}) } }, id);
+    res.json({ packId: kept, markdown: withMarker(r.markdown, id, kept) });
   }));
   // a LIVE preview while a pack is being built or edited: the draft is resolved exactly as a saved one (same function, same text), nothing is stored
   router.post('/workspaces/:wid/saved-packs/preview', wrap((req, res) => {

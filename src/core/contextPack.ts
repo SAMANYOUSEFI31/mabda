@@ -64,6 +64,8 @@ export interface ContextPack {
 
 export const PACK_MARKER = (id: string) => `<!-- mabda-pack:${id} -->`;
 export const PACK_MARKER_RE = /<!--\s*mabda-pack:([A-Za-z0-9_-]+)\s*-->/;
+/** the same text under the id its record really has */
+export const withMarker = (markdown: string, id: string, kept: string): string => (id === kept ? markdown : markdown.replaceAll(PACK_MARKER(id), PACK_MARKER(kept)));
 
 export const RESPONSE_FORMAT = answerTemplate({ lead: 'پاسخ را فقط با این سرتیترهای سطح دو بده و بیرون از آن‌ها چیزی ننویس:' });
 

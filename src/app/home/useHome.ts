@@ -32,7 +32,7 @@ export function useHome(p: AppCoreScope & UsageCountersScope & ThinkingItemsScop
   const savedPacksWid = currentWorkspace?.id;
   useEffect(() => {
     if (!savedPacksWid) return;
-    dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => setSavedPackCount(0));
+    dataApi.listSavedPacks(savedPacksWid).then((r) => setSavedPackCount(r.packs.length)).catch(() => { /* not read: the way to them stays as it was, never «there is none» */ });
   }, [savedPacksWid, isPacksOpen, aiRequest]);
   const vf = visibleFeatures({
     now: new Date(), changes: data?.changes ?? [], relationships: data?.relationships ?? [], contradictions: contradictionGroups(contradictions).length,

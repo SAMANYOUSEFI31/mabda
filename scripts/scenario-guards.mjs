@@ -2563,7 +2563,7 @@ try {
   }
 
   step('§۱۳۴ · two copies, answers in reverse, asked again, a section that is gone: each output rests on its own request');
-  for (const [width, scheme] of [[390, 'light'], [1280, 'dark']]) {
+  for (const [width, scheme] of (process.env.SHOTS ? [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']] : [[390, 'light'], [1280, 'dark']])) {
     await guard(`the whole loop of a request at ${width}: every copy keeps its own basis, and a section that is gone never becomes everything (§۱۳۴)`, async () => {
       const wid = `ws_loop_${width}`, NAME = `کافهٔ ${width === 390 ? 'کوچک' : 'بزرگ'}`;
       const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${wid}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
@@ -2617,7 +2617,7 @@ try {
         // its request cannot be read just now: said, and no other request opens in its place
         await page.route('**/packs/rq_*', (r) => r.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: { code: 'internal', message: 'انجام نشد؛ دوباره امتحان کن.' } }) }));
         const again = page.getByRole('main').getByRole('button', { name: /^درخواست دوباره/ }).first();
-        await again.click(); await page.locator('.mb-toast').getByText(/دوباره/).first().waitFor(); assert.equal(await page.getByRole('dialog').count(), 0, 'a request opened though its record was not read'); await shot('4-not-read');
+        await again.click(); await page.locator('.mb-toast').getByText('درخواست قبلی این خروجی خوانده نشد').first().waitFor(); assert.equal(await page.getByRole('dialog').count(), 0, 'a request opened though its record was not read'); await shot('4-not-read');
         await page.unroute('**/packs/rq_*');
         await again.click(); await page.getByTestId('request-basis').waitFor(); await dialog().getByText('با ۱ مورد از مبنایت').waitFor();
         await dialog().getByRole('button', { name: 'کپی', exact: true }).click(); const third = await copied(1); assert.ok(third.includes('۹۵ هزار')); await shot('5-asked-again');
@@ -2641,6 +2641,59 @@ try {
     });
   }
 
+  step('§۱۳۴ · every place a proposal is approved names the rule it sets aside; a request about a section that is gone, one of two or all');
+  for (const [width, scheme] of (process.env.SHOTS ? [[390, 'light'], [1280, 'light'], [390, 'dark'], [1280, 'dark']] : [[390, 'light'], [1280, 'dark']])) {
+    await guard(`at ${width}, ${scheme}: Home, its own form, «تصمیم همزمان» and the canvas say what is set aside; the request says what is gone (§۱۳۴)`, async () => {
+      const wid = `ws_aside_${width}_${scheme}`, NAME = `فروشگاه ${{ 390: 'کوچک', 1280: 'بزرگ' }[width]} ${{ light: 'روز', dark: 'شب' }[scheme]}`;
+      const api = async (method, path, body) => { const r = await fetch(`${BASE}/api/workspaces/${wid}${path}`, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) }); assert.ok(r.ok, `${method} ${path} ${r.status}`); return r.json(); };
+      await api('PUT', '', { id: wid, name: NAME, slug: 'aside', description: '', purpose: 'work', startTemplate: 'blank', enabledSpecIds: [], todayChatCount: 0, createdAt: new Date().toISOString() });
+      const section = async (label, parentId) => (await api('POST', '/nodes', { label, ...(parentId ? { parentId } : {}) })).node.id;
+      const item = async (type, status, nodeId, title, content) => (await api('POST', '/objects', { type, status, provenance: 'User Input', nodeId, title, content })).object;
+      const sales = await section('فروش'), bulk = await section('عمده', sales), menu = await section('منو'), team = await section('تیم'), old = await section('حقوق');
+      const line = await item('Constraint', 'Confirmed', sales, 'بدون تخفیف', 'به هیچ‌کس تخفیف نمی‌دهیم.');
+      const by = await item('Decision', 'Proposed', bulk, 'تخفیف عمده', 'خرید بالای صد عدد ده درصد ارزان‌تر است.'), pair = await item('Decision', 'Proposed', bulk, 'کف سفارش', 'سفارش عمده از صد عدد شروع می‌شود.');
+      await item('Fact', 'Confirmed', menu, 'قیمت قهوه', 'قهوه ۸۰ هزار تومان است.');
+      await api('POST', `/objects/${by.id}/overrides`, { targetId: line.id, reason: 'مشتری عمده فرق دارد' });
+      const packs = {}; for (const [name, nodeIds] of [['منو و تیم', [menu, team]], ['حقوق', [old]]]) packs[name] = await api('POST', '/saved-packs', { name, kind: 'draft', template: 'خلاصه کن', selection: { nodeIds, withChildren: true } });
+      await api('DELETE', `/nodes/${team}`); await api('DELETE', `/nodes/${old}`);
+      const { ctx, page } = await open(width); await page.emulateMedia({ colorScheme: scheme });
+      const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: join(process.env.SHOTS, `approve-${width}-${scheme}-${n}.png`) }); } };
+      const dialog = () => page.getByRole('dialog').last();
+      const says = async (where) => { const w = where.getByTestId('waiting-exception').first(); await w.waitFor(); await w.scrollIntoViewIfNeeded(); assert.match(await w.innerText(), /«بدون تخفیف».*در «عمده»/s); };
+      const close = async () => { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
+      try {
+        await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
+        await page.locator('#waiting-row-proposals').click();
+        const card = page.locator('[data-knowledge=proposed]').filter({ hasText: 'تخفیف عمده' }).first();
+        await says(card); await shot('1-home');
+        if (width < 640) { await card.getByRole('button', { name: /^کارهای بیشتر/ }).first().click(); await page.getByRole('menuitem', { name: 'ویرایش' }).click(); } else await card.getByRole('button', { name: 'ویرایش', exact: true }).click();
+        await says(dialog()); await shot('2-own-form'); await close();
+        await nav(page, 'فکر'); await radio(page, 'بوم');
+        if (width > 640) { await page.getByRole('button', { name: /متناسب/ }).first().click(); await settled(page); }
+        const onBoard = page.locator('.canvas-card', { hasText: 'تخفیف عمده' }).first(); await onBoard.scrollIntoViewIfNeeded();
+        if (width > 640) await onBoard.click({ button: 'right' });
+        else { // a finger held on the card
+          const b = await onBoard.boundingBox(), cdp = await ctx.newCDPSession(page), at = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at }); await wait(900); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        }
+        await page.getByRole('menuitem', { name: /^تأیید/ }).click();
+        await says(dialog()); await shot('3-canvas'); await close();
+        // the two rest on each other: approved together, the same is said
+        await api('PUT', `/objects/${by.id}/dependencies`, { dependsOn: [pair.id] }); await api('PUT', `/objects/${pair.id}/dependencies`, { dependsOn: [by.id] });
+        await page.reload({ waitUntil: 'networkidle' }); await nav(page, 'خانه');
+        if (!(await page.getByRole('button', { name: /^تأیید…/ }).count())) await page.locator('#waiting-row-proposals').click();
+        await page.getByRole('button', { name: /^تأیید…/ }).first().click();
+        await says(dialog()); await shot('4-together'); await close();
+        // one of two sections is gone: said, and the rest can be copied; all gone: nothing to copy until she chooses
+        for (const [name, n, words, open_] of [['منو و تیم', '5-some-gone', /۱ بخش از بخش‌های این درخواست دیگر نیست؛ فقط بقیه خوانده می‌شود/, true], ['حقوق', '6-all-gone', /دیگر نیست\. بخش دیگری را انتخاب کن/, false]]) {
+          await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
+          await dialog().getByLabel(/^شروع از/).selectOption({ label: name });
+          const said = dialog().getByText(words); await said.waitFor(); await said.scrollIntoViewIfNeeded(); await page.waitForTimeout(500); await shot(n);
+          assert.equal(await dialog().getByRole('button', { name: 'کپی', exact: true }).isEnabled(), open_, name); await close();
+        }
+      } catch (e) { await shot('failed'); throw e; } finally { await ctx.close(); await fetch(`${BASE}/api/workspaces/${wid}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) }); }
+    });
+  }
   if (failures.length) { console.log(`== guards: ${failures.length} FAILED`); process.exitCode = 1; } else console.log('== guards: OK');
 } finally {
   await browser?.close();

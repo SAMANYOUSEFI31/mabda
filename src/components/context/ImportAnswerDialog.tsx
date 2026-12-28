@@ -191,7 +191,10 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
     } finally { setReading(false); }
   };
 
-  useEffect(() => { dataApi.listPacks(workspaceId).then((p) => { setPacks(p); }).catch(() => setPacks([])); }, [workspaceId]);
+  // a list that was not read is not an empty one: she is told, and can ask again (§۱۳۴)
+  const [packsFailed, setPacksFailed] = useState(false);
+  const loadPacks = () => { setPacksFailed(false); dataApi.listPacks(workspaceId).then(setPacks).catch(() => setPacksFailed(true)); };
+  useEffect(loadPacks, [workspaceId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const f = pendingImportFile(); if (!f) return; setPendingImportFile(null); void readFile(f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearBlockError = (id: string) => setBlockErrors((prev) => { if (!prev[id]) return prev; const next = { ...prev }; delete next[id]; return next; });
@@ -472,6 +475,7 @@ const Importer: React.FC<Props> = ({ initialPackId, workspaceId, onClose, nodes 
                 </Alert>
               )}
             </div>
+            {packsFailed && <Alert intent="warning" action={<Button size="sm" variant="secondary" onClick={loadPacks}>دوباره</Button>}>درخواست‌های قبلی‌ات خوانده نشد؛ فعلاً نمی‌شود این‌جا یکی را انتخاب کرد.</Alert>}
             <div className="flex flex-col gap-inline-sm sm:flex-row sm:items-end">
               {packs.length > 0 && <div className="sm:flex-1">
                 <Select label="این جواب کدام درخواست است؟ (اختیاری)" value={packId} onChange={(e) => setPackId(e.target.value)}

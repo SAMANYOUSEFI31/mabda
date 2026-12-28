@@ -22,6 +22,15 @@ export const packsMethods = {
     return { id, createdAt };
   },
 
+  /** the record of a copy, and the id its text must carry. A copy that repeats an earlier one — the same request on the same basis, with
+   *  nothing in «مبنا» changed since — IS that copy, so it adds no second record; any other copy is a new one (§۱۳۴) */
+  recordCopy(this: Repo, s: Scope, p: { title: string; refs: Array<{ id: string; version: number }>; tokens: number; request: PackRequest }, id: string): string {
+    const lastChange = (this.db.prepare('SELECT MAX(at) AS at FROM context_changes WHERE workspace_id = ? AND user_id = ?').get(s.workspaceId, s.userId) as { at: string | null } | undefined)?.at ?? '';
+    const same = this.db.prepare('SELECT id FROM context_packs WHERE workspace_id = ? AND user_id = ? AND title = ? AND refs = ? AND request = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1')
+      .get(s.workspaceId, s.userId, p.title, JSON.stringify(p.refs), JSON.stringify(p.request), lastChange) as { id: string } | undefined;
+    return same?.id ?? this.savePack(s, p, id).id;
+  },
+
   getPack(this: Repo, s: Scope, id: string): { id: string; title: string; specId?: string; deliverableId?: string; refs: Array<{ id: string; version: number }>; tokens: number; createdAt: string; request?: PackRequest } | undefined {
     const r = this.db.prepare('SELECT * FROM context_packs WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as Record<string, unknown> | undefined;
     return r ? { id: r.id as string, title: r.title as string, ...(r.spec_id ? { specId: r.spec_id as string } : {}), ...(r.deliverable_id ? { deliverableId: r.deliverable_id as string } : {}), refs: JSON.parse(r.refs as string), tokens: r.tokens as number, createdAt: r.created_at as string, ...(r.request ? { request: parseRequest(r.request as string) } : {}) } : undefined;

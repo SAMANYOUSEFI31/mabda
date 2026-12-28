@@ -14,7 +14,7 @@ import { tehranDay } from '../../core/tehranDate';
 import { currentSpecIds, purposeOf, starterSpecIds } from '../../core/specs';
 import { chooseStartTemplate } from '../../core/spaceTemplates';
 import { templateTree } from '../../core/startTemplate';
-import { dataApi, DataApiError, noRecord } from '../../services/dataApi';
+import { dataApi, DataApiError } from '../../services/dataApi';
 import { formatJalaliDate, formatNumber } from '../../ui';
 import { ledgerEntryFromUsage } from '../../core/ledger';
 import { titleFromMarkdown } from '../../core/blocks';
@@ -26,6 +26,11 @@ import { answerStale } from '../../core/impactEngine';
 import type { StaleReason } from '../../core/impactEngine';
 
 export type WorkspaceAssetsScope = ReturnType<typeof useWorkspaceAssets>;
+
+/** the same failure (its status still decides what happens next), saying WHAT was not read */
+const notRead = (e: unknown): never => {
+  throw e instanceof DataApiError && e.status !== 401 ? new DataApiError('درخواست قبلی این خروجی خوانده نشد؛ دوباره امتحان کن.', e.status, e.retryable, e.code) : e;
+};
 
 export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   const { ai, attempt, currentWorkspace, data, liveWorkspaces, newWsName, patch, reload, setActiveTab, setAiRequest, workspaceContexts, nodes, setCurrentWorkspaceId, setData, setIsNewWorkspaceModalOpen, setNewWsName, setWs, specs, toast, updateWorkspace, wid, workspacesRef } = p;
@@ -109,7 +114,7 @@ export function useWorkspaceAssets(p: AppCoreScope & UsageCountersScope) {
   // with «وصل کردن» stays out; with no record, the sections those truths live in (it opened on the whole space)
   const rerequestOutput = async (d: GeneratedDeliverable) => {
     // «no record» and «could not be read» are two answers: the first opens on the basis alone, the second opens nothing (§۱۳۴)
-    const read = await attempt(async () => ({ pack: d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(noRecord) : undefined }));
+    const read = await attempt(async () => ({ pack: d.sourcePackId ? await dataApi.getPack(wid, d.sourcePackId).catch(notRead) : undefined }));
     if (!read) return;
     const { pack } = read;
     const asked = pack?.request;

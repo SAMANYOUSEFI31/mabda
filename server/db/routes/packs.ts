@@ -6,7 +6,7 @@ import type { ParsedBlock } from '../../../src/core/answerParser.ts';
 import type { RouteContext } from './context.ts';
 import type { Scope } from '../repo.ts';
 import { KIND_LABEL, isRequestKind } from '../../../src/core/aiRequest.ts';
-import { PACK_MARKER_RE, buildContextPack } from '../../../src/core/contextPack.ts';
+import { PACK_MARKER_RE, buildContextPack, withMarker } from '../../../src/core/contextPack.ts';
 import { needsReview } from '../../../src/core/decisionGraph.ts';
 import { RepoError, newId } from '../repo.ts';
 import { enabledBuiltInSpecs } from '../../../src/core/specs.ts';
@@ -75,8 +75,8 @@ export function registerPacksRoutes(ctx: RouteContext): void {
     const replaces = typeof b.replaces === 'string' && repo.getDeliverable(s, b.replaces) ? b.replaces : undefined;
     // the sections are the ones that were read
     const spec = { kind: b.kind, request, scopeNodeIds: scope.picked, withChildren, ...(facets?.length ? { facets } : {}), extraIds: extraIds ?? [], ...(excludeIds?.length ? { excludeIds } : {}), ...(replaces ? { replaces } : {}) };
-    if (record) repo.savePack(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, packId);
-    res.json({ ...r, packId, recorded: record });
+    const kept = record ? repo.recordCopy(s, { title: `${KIND_LABEL[b.kind]} — ${(request || where).slice(0, 60)}`, refs: r.refs, tokens: r.tokens, request: spec }, packId) : packId;
+    res.json({ ...r, markdown: withMarker(r.markdown, packId, kept), packId: kept, recorded: record });
   }));
   router.get('/workspaces/:wid/packs', wrap((req, res) => { res.json({ packs: repo.listPacks(scopeOf(req)) }); }));
   router.get('/workspaces/:wid/packs/:id', wrap((req, res) => {
