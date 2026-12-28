@@ -10,5 +10,5 @@ export const isDevelopment = (env: NodeJS.ProcessEnv = process.env): boolean => 
 /** what is wrong with the built files, or null; asked before the database is opened */
 export function missingBuild(distPath: string): string | null {
   return fs.existsSync(path.join(distPath, 'index.html')) ? null
-    : `The built files are missing (${distPath}/index.html). Run \`bun run build\` before \`bun run start\`, or \`bun run dev\` to work on the code.`;
+    : `سرور بالا نیامد: فایل‌های ساخته‌شدهٔ برنامه نیستند (${distPath}/index.html). اول bun run build را اجرا کن، بعد bun run start. برای کار روی کد: bun run dev`;
 }
