@@ -14,6 +14,7 @@
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 import { effectiveFor, placesOf, reachOf } from './effectiveContext';
 import type { Origin } from './effectiveContext';
+import { KIND_ORDER, kindWord } from './kinds';
 import type { RequestKind } from './aiRequest';
 import { ancestorIds, subtreeIds , labelOf } from './nodeTree';
 import { formatJalaliDate, formatNumber } from '../ui/format';
@@ -223,4 +224,11 @@ export function startState(option: StartOption | null, current: string, applied:
     kind: option.kind ?? base.kind, request, scopes: option.scopes,
     withChildren: option.withChildren !== false, facets: option.facets ?? [], applied: option.line?.trim() ? option.line : null,
   };
+}
+
+/** what an approval sets aside, and where: «با تأیید این، خط قرمز «بدون تخفیف» در «عمده» …». The kind is said, once for the items of one
+ *  kind, because it is what makes her stop (§۱۳۴) */
+export function asideSaid(aside: Array<Pick<ContextObject, 'type' | 'title'>>, nodeLabel: string): Said {
+  const groups = [...new Set([...KIND_ORDER, ...aside.map((x) => x.type)])].map((type) => ({ type, names: aside.filter((x) => x.type === type).map((x) => x.title) })).filter((g) => g.names.length);
+  return ['با تأیید این، ', ...groups.flatMap((g, i): Said => [`${i ? ' و ' : ''}${kindWord(g.type)} `, { names: g.names }]), ` در «${nodeLabel}» و زیربخش‌هایش دیگر به کار نمی‌رود.`];
 }

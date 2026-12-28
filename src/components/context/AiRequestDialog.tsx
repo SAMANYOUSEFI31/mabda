@@ -421,7 +421,8 @@ const Inner: React.FC<Props> = ({ workspaceId, nodes, scopeNodeId, initialKind, 
         {!started && packsFailed && <Alert intent="danger" action={<Button size="sm" variant="secondary" onClick={() => setSavedAt((n) => n + 1)}>دوباره</Button>}>درخواست ذخیره‌شده خوانده نشد.</Alert>}
         {error && <Alert intent="danger">{error}</Alert>}
         {!result && !error && <div className="flex items-center gap-inline-sm text-text-subtle"><Spinner label="در حال ساخت" /><span className="body">در حال ساخت…</span></div>}
-        {result && (
+        {/* nothing is read until she chooses: a zero would only compete with the warning */}
+        {result && !lost && (
           <ClosedSection keepMounted title={<>با {formatNumber(result.included.length)} مورد از مبنایت — جزئیات</>}>
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <div className="flex flex-wrap items-center gap-inline-sm" aria-live="polite">

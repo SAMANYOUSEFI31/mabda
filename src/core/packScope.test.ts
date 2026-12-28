@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildContextPack } from './contextPack';
 import { buildAiRequest, explainOfRequest } from './aiRequest';
-import { coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeLost, scopeSeeds, standingOver, togglePickedSection } from './packScope';
+import { asideSaid, coveredDescendants, fromText, leftWhy, reachSentence, relationOf, scopeLost, scopeSeeds, standingOver, togglePickedSection } from './packScope';
+import { saidText } from './said';
 import { groupItems, groupLeft } from './scopeExplain';
 import type { ContextObject, ContextRelationship, TreeNode } from '../types';
 
@@ -204,4 +205,11 @@ test('«شروع از»: every choice sets the whole starting state; «از صف
   assert.equal(startState({ scopes: ['offer'], facets: ['قیمت'] }, 'آماده', 'آماده', base).request, '');
   // a pack's own settings come whole
   assert.deepEqual(startState({ kind: 'audit', scopes: ['offer'], withChildren: false, facets: ['قیمت'] }, '', null, base), { kind: 'audit', request: '', scopes: ['offer'], withChildren: false, facets: ['قیمت'], applied: null });
+});
+
+test('an approval names what it sets aside with its kind, once for each kind', () => {
+  const it = (type: string, title: string) => ({ type, title }) as Pick<ContextObject, 'type' | 'title'>;
+  assert.equal(saidText(asideSaid([it('Constraint', 'بدون تخفیف')], 'عمده')), 'با تأیید این، خط قرمز «بدون تخفیف» در «عمده» و زیربخش‌هایش دیگر به کار نمی‌رود.');
+  assert.equal(saidText(asideSaid([it('Constraint', 'الف'), it('Principle', 'ج'), it('Constraint', 'ب')], 'عمده')).match(/خط قرمز «الف» و «ب»/)?.length, 1);
+  assert.match(saidText(asideSaid([it('Constraint', 'الف'), it('Principle', 'ج')], 'عمده')), /اصل «ج»/);
 });

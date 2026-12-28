@@ -2659,7 +2659,7 @@ try {
       const { ctx, page } = await open(width); await page.emulateMedia({ colorScheme: scheme });
       const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: join(process.env.SHOTS, `approve-${width}-${scheme}-${n}.png`) }); } };
       const dialog = () => page.getByRole('dialog').last();
-      const says = async (where) => { const w = where.getByTestId('waiting-exception').first(); await w.waitFor(); await w.scrollIntoViewIfNeeded(); assert.match(await w.innerText(), /«بدون تخفیف».*در «عمده»/s); };
+      const says = async (where) => { const w = where.getByTestId('waiting-exception').first(); await w.waitFor(); await w.scrollIntoViewIfNeeded(); assert.match(await w.innerText(), /خط قرمز «بدون تخفیف».*در «عمده»/s); };
       const close = async () => { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'detached' }); };
       try {
         await page.getByRole('button', { name: /^فضا: / }).first().click(); await page.getByRole('menuitem', { name: new RegExp(NAME) }).first().click(); await page.getByText(`خانه: ${NAME}`).waitFor();
@@ -2689,7 +2689,7 @@ try {
           await page.getByRole('main').getByRole('button', { name: 'درخواست برای ابزار دیگر' }).first().click();
           await dialog().getByLabel(/^شروع از/).selectOption({ label: name });
           const said = dialog().getByText(words); await said.waitFor(); await said.scrollIntoViewIfNeeded(); await page.waitForTimeout(500); await shot(n);
-          assert.equal(await dialog().getByRole('button', { name: 'کپی', exact: true }).isEnabled(), open_, name); await close();
+          assert.equal(await dialog().getByRole('button', { name: 'کپی', exact: true }).isEnabled(), open_, name); assert.equal(await dialog().getByText(/^با .* مورد از مبنایت/).count(), open_ ? 1 : 0); await close();
         }
       } catch (e) { await shot('failed'); throw e; } finally { await ctx.close(); await fetch(`${BASE}/api/workspaces/${wid}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirmName: NAME }) }); }
     });

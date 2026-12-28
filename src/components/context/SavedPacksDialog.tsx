@@ -183,11 +183,11 @@ const Packs: React.FC<Props> = ({ workspaceId, nodes, objects, onClose, onOpenOb
             <li key={p.id} className="flex flex-col gap-stack-xs rounded-control border border-border-default p-inset-lg">
               <div className="flex flex-wrap items-center justify-between gap-inline-sm">
                 <span className="label text-text-default">{p.name}</span>
-                <span className="flex flex-wrap items-center gap-inline-xs">
+                {!lost && <span className="flex flex-wrap items-center gap-inline-xs">
                   {p.words !== undefined && <Badge intent="neutral" icon={false}>{formatNumber(p.words)} واژه</Badge>}
                   <Badge intent="neutral" icon={false}>{formatNumber(p.counts.confirmed)} مورد</Badge>
                   {p.counts.assumptions > 0 && <Badge intent="neutral" icon={false}>{formatNumber(p.counts.assumptions)} فرض</Badge>}
-                </span>
+                </span>}
               </div>
               {p.kind && <p className="body-sm text-text-subtle"><Badge intent="neutral" icon={false}>{KIND_LABEL[p.kind]}</Badge> {p.template}</p>}
               {p.instruction && <p className="body-sm text-text-subtle">{p.instruction}</p>}
