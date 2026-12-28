@@ -23,7 +23,7 @@ Node 22 و Bun لازم است: `bun install` و بعد `bun run dev`. بی هی
 
 | دستور | کار |
 | --- | --- |
-| `bun run typecheck` · `bun run test` · `bun run build` | سه دروازهٔ هر تحویل؛ هر سه سبز. build اول تازگی توکن‌ها و `check:design` را می‌سنجد |
+| `bun run typecheck` · `bun run test` · `bun run build` | سه دروازهٔ هر تحویل؛ هر سه سبز. typecheck قاعدهٔ قلاب‌های React را هم می‌سنجد (`oxlint`)؛ build اول تازگی توکن‌ها و `check:design` را می‌سنجد |
 | `bun run bench` | سنجهٔ حدس‌ها؛ حتی یک «غلط» رد است (`docs/current/engineering/bench.md`) |
 | `bun run test:guards` | نگهبان‌های رفتار رابط در مرورگر واقعی |
 | `bun run tokens` | ساختن CSS و تم از توکن‌ها |
@@ -43,6 +43,7 @@ CI (`.github/workflows/check.yml`) سه دروازه، `bench` و `test:guards` 
 | مسیر `/api` | `server/db/routes.manifest.test.ts` | فهرست و ترتیب مسیرها قرارداد است؛ `routes.manifest.json` را همراهش عوض کن |
 | هر دستور SQL | `server/db/userScope.test.ts` | بی شرط `user_id` است. برای درگاه پایگاه، آزمون‌ها را روی Postgres هم اجرا کن |
 | جدول یا ستون دارای متن کاربر | `server/db/purgeTrace.test.ts` · `server/db/workspaceBackup.test.ts` | حذف دائمی ردی می‌گذارد، یا پشتیبان فضا آن را برنمی‌گرداند |
+| ستون `…_id` تازه، یا هر حذف و جابه‌جایی | `server/db/links.test.ts` · همهٔ آزمون‌های سرور | پیوندی به چیزی می‌رسد که دیگر نیست. پیام: `an act leaves a link to nothing` |
 | نوع مورد یا فهرست بسته | `server/db/kindsCompat.test.ts` · `src/core/kinds.test.ts` | نسخهٔ قدیمی‌ترِ باز، نوع تازه را نمی‌شناسد |
 | حالت یک مورد (قدیمی، گذشته، پیشنهاد) | `src/core/oneState.test.ts` · `src/core/decisionPlace.test.ts` | دو جای برنامه دربارهٔ یک چیز دو حرف می‌زنند |
 | حدس یا هشدار | `src/core/heuristicPrecision.test.ts` · `bun run bench` | یک «غلط» هم رد است ([bench.md](bench.md)) |

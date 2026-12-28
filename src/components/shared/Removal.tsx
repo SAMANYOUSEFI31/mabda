@@ -95,19 +95,20 @@ export const PurgeDialog: React.FC<{ workspaceId: string; object: ContextObject 
   const [busy, setBusy] = useState(false);
   /** the list is asked for again when it was out of date at the last press; the message that says so stays above it */
   const [look, setLook] = useState<{ of?: string }>({});
+  const objectId = object?.id;
   useEffect(() => {
-    if (!object) { setError(null); return undefined; }
+    if (!objectId) { setError(null); return undefined; }
     let live = true;
     setImpact(null); setStep(1); setAck(false);
-    if (look.of !== object.id) setError(null);
-    dataApi.purgeImpact(workspaceId, object.id).then((r) => {
+    if (look.of !== objectId) setError(null);
+    dataApi.purgeImpact(workspaceId, objectId).then((r) => {
       if (!live) return;
       setImpact(r.impact);
       const sure = (k: Copy['kind']) => copiesOf(r.impact.copies).filter((c) => c.kind === k && c.sure).map((c) => c.id);
       setPicked({ notes: sure('notes'), thoughts: sure('thoughts'), sessions: sure('sessions'), deliverables: sure('deliverables'), items: sure('items') });
     }).catch((e) => { if (live) setError(e instanceof DataApiError ? e.message : 'انجام نشد. دوباره امتحان کن.'); });
     return () => { live = false; };
-  }, [workspaceId, object?.id, look]);
+  }, [workspaceId, objectId, look]);
   if (!object) return null;
   const toggle = (k: Copy['kind'], id: string) => setPicked((p) => ({ ...p, [k]: p[k].includes(id) ? p[k].filter((x) => x !== id) : [...p[k], id] }));
   const run = async () => {

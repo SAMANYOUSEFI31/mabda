@@ -18,7 +18,7 @@ import { foldLines, sayTables } from './markdownPlain';
 import type { ContextType } from '../types';
 import { normalizeFa } from './contextEngine';
 import { foldList } from './persianFold';
-
+import { rowCells } from './tableRow';
 export { KIND_WORD as TYPE_CHIP_FA } from './kinds'; // the chip word of a kind: the one table (src/core/kinds.ts)
 
 const PROHIBITION = foldList(['ممنوع است', 'ممنوع اند', 'ممنوع هستند', 'ممنوعه است', 'ممنوعه اند', 'ممنوع می باشد', 'مجاز نیست', 'مجاز نیستند', 'مجاز نیستیم', 'مجاز نمی باشد', 'اجازه نداریم', 'اجازه نمی دهیم', 'اجازه نمیدهیم', 'قدغن است', 'قدغن اند', 'غدغن است']);
@@ -165,8 +165,11 @@ function firstSentence(line: string): string {
  */
 export const guessTitle = (text: string): string => titleFrom(text, false);
 
+/** how a table's head was cut until §۱۶۰ (a cell's own pipe cut it in two): only to know a title that was saved then */
+const cutUntil160 = (row: string): string[] => row.split('|');
+
 /** `old`: the title the same text gave before §۱۱۲ (no «…», one word was enough), which the items saved until then still have */
-function titleFrom(text: string, old: boolean): string {
+function titleFrom(text: string, old: boolean, cellsIn: (row: string) => string[] = rowCells): string {
   const lines = text.replace(/\r/g, '').split('\n');
   let fence = false;
   const prose: string[] = [];
@@ -175,7 +178,7 @@ function titleFrom(text: string, old: boolean): string {
     if (/^\s*(```|~~~)/.test(l)) { fence = !fence; continue; }
     if (fence) continue;
     if (TABLE_RULE.test(l) && l.includes('-')) continue;
-    if (TABLE_ROW.test(l)) { if (!header.length) header.push(l.split('|').map((c) => plainLine(c)).filter(Boolean).join('، ')); continue; }
+    if (TABLE_ROW.test(l)) { if (!header.length) header.push(cellsIn(l).map((c) => plainLine(c)).filter(Boolean).join('، ')); continue; }
     const p = plainLine(l);
     if (p) prose.push(p);
   }
@@ -192,7 +195,7 @@ function titleFrom(text: string, old: boolean): string {
  * Is this title the text's own, or did she name the item herself? Nothing is stored about it: a title that is exactly what the text
  * gives is the text's (decisions §۱۰۱). Any other title is hers, and no change of the text touches it.
  */
-export const isAutoTitle = (title: string, text: string): boolean => !!text.trim() && (title.trim() === guessTitle(text) || title.trim() === titleFrom(text, true));
+export const isAutoTitle = (title: string, text: string): boolean => !!text.trim() && [guessTitle(text), titleFrom(text, false, cutUntil160), titleFrom(text, true, cutUntil160)].includes(title.trim());
 
 /** the title after the text changed: the text's own title follows it, hers stays */
 export const titleAfter = (title: string, before: string, after: string): string =>

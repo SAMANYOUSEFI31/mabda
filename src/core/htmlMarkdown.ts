@@ -9,6 +9,8 @@
  * Works on any DOM-like tree: the browser's own parser (`DOMParser`) in a text box, `parseHtml` below on the server.
  */
 
+import { cellText } from './tableRow';
+
 export interface HtmlNode {
   nodeType: number;
   nodeName: string;
@@ -65,7 +67,6 @@ function inline(n: HtmlNode, ctx: Ctx): string {
 }
 
 const tidy = (s: string) => s.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{2,}/g, '\n').trim();
-const cellText = (s: string) => s.replace(/\s*\n\s*/g, ' ').replace(/\|/g, '\\|').trim();
 
 /** a table's rows → a GFM table (the first row is the header, as in a spreadsheet); one row or one column is not a table */
 export function rowsToTable(rows: string[][]): string | null {

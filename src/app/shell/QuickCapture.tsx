@@ -60,7 +60,8 @@ export function QuickCapture({ createSection, activeTab, data, focusNodeId, hand
   const [node, setNode] = useState('');
   // another space: its own place too. A dialog opened while the space was still loading stays open (closing what she just opened
   // would lose her place); it takes the new space's draft and place
-  useEffect(() => { setNode(defaultSectionFor(focusNodeId, nodes)); }, [wid]);
+  // … and only then: a refreshed tree or a section opened behind the dialog does not move the place she picked in it
+  useEffect(() => { setNode(defaultSectionFor(focusNodeId, nodes)); }, [wid]); // eslint-disable-line react-hooks/exhaustive-deps
   // «ثبت پشت‌سرهم»: one preference for every kind of «افزودن» (src/components/shared/continuousAdd.ts)
   const [continuous, setContinuous] = useContinuous();
   /** opened from a scoped «+ فکر» (the thinking page): locked to «فکر», no switch */

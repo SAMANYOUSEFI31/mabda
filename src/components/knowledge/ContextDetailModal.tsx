@@ -390,7 +390,8 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
   }, [content, object?.id, allObjects, relationships, deps, turnedDown]);
   const turnDown = (targetId: string) => { const next = [...turnedDown, noKey(targetId)].slice(-200); setTurnedDown(next); try { localStorage.setItem('mabda.mentions.no', JSON.stringify(next)); } catch { /* optional */ } };
   const history = useMemo(() => versionHistory(changes), [changes]);
-  const earlier = useMemo(() => (object ? earlierLives(object.id, allObjects) : []), [object?.id, allObjects]);
+  const objectId = object?.id;
+  const earlier = useMemo(() => (objectId ? earlierLives(objectId, allObjects) : []), [objectId, allObjects]);
   // the thought an item came from is its earlier life, with every step it had there (decisions §۱۲۰)
   const originOf = (id?: string) => {
     const o = allObjects.find((x) => x.id === id);
