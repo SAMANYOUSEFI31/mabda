@@ -34,6 +34,9 @@ function pageState() {
   return { dialogOpen: dialogOpen(), editing, unsavedText };
 }
 
+/** is a dialog open or a text written that leaving this page would lose? */
+export const textInHand = (): boolean => { const s = pageState(); return s.dialogOpen || s.unsavedText; };
+
 async function servedBuild(): Promise<string | null> {
   try {
     const r = await fetch('/', { cache: 'no-store', credentials: 'same-origin' });

@@ -38,7 +38,7 @@ const ContextCanvas = lazyNamed(() => import('../../components/canvas/ContextCan
 export type RemovalAndDialogsScope = ReturnType<typeof useRemovalAndDialogs>;
 
 export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFocusScope & BoardsScope & UsageCountersScope & ThinkingItemsScope & Pick<WorkspaceAssetsScope, 'openVersions'>) {
-  const { activeTab, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
+  const { activeTab, appToast, askDeleteNote, attempt, canvasReveal, currentWorkspace, data, deliverables, focusScope, focusSection, goFocus, handleAcceptReview, handleAutoLayout, handleCanvasConnect, handleCanvasMove, reachOfChange, handleConvertItem, handleFreeNoteCreate, handleFreeNoteMove, handleNoteToKnowledge, handlePlaceObject, handleSetDependencies, handleUnplaceObject, handleUpdateNote, nodes, openContext, openNoteRow, openThinkingSpace, patch, previewNonce, previewTruth, reviewIdSet, reviewNeeds, setActiveTab, setCurrentWorkspaceId, setData, setEditingSpec, setIsCustomSpecModalOpen, setStatus, setWs, showImpact, staleIdSet, thoughtActs, openDecisionOptions, thinkAboutObject, handleNoteToThought, putNoteIn, openVersions, handleArchiveContext, thinking, toast, wid, workspaceContexts, workspaces } = p;
   const [demoDelete, setDemoDelete] = useState(false);
   const proposalBusy = useRef(new Set<string>());
   const handleArchiveWorkspace = async () => {
@@ -46,7 +46,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.archiveWorkspace(wid, true));
     if (!r || !ws0) return false;
     setWs(r.workspaces);
-    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.archiveWorkspace(ws0.id, false)).then((x) => { if (x) { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); } }); } } });
+    appToast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.archiveWorkspace(ws0.id, false)).then((x) => { if (x) { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); } }); } } });
     return true;
   };
   const handleDeleteWorkspace = async () => {
@@ -55,7 +55,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.deleteWorkspace(ws0.id, ws0.name));
     if (!r) return false;
     setWs(r.workspaces);
-    toast.show({ intent: 'success', message: `فضای «${ws0.name}» برای همیشه حذف شد.` });
+    appToast.show({ intent: 'success', message: `فضای «${ws0.name}» برای همیشه حذف شد.` });
     return true;
   };
   /** «حذف همهٔ داده‌ها»: the server empties every table of this user; the browser forgets its local preferences too. */
@@ -65,9 +65,9 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     setData(null); setWs(r.workspaces); setCurrentWorkspaceId('');
     try {
       forgetDeviceData(true);
-      toast.show({ intent: 'success', message: 'همهٔ داده‌ها برای همیشه پاک شد. برنامه خالی است.' });
+      appToast.show({ intent: 'success', message: 'همهٔ داده‌ها برای همیشه پاک شد. برنامه خالی است.' });
     } catch (e) {
-      toast.show({ intent: 'danger', message: `داده‌های سرور حذف شد، اما پاک‌سازی مرورگر انجام نشد. ${e instanceof Error ? e.message : 'دوباره تلاش کن.'}` });
+      appToast.show({ intent: 'danger', message: `داده‌های سرور حذف شد، اما پاک‌سازی مرورگر انجام نشد. ${e instanceof Error ? e.message : 'دوباره تلاش کن.'}` });
     }
     return true;
   };
@@ -90,7 +90,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     const r = await attempt(() => dataApi.deleteWorkspace(demo.id));
     if (!r) return;
     setWs(r.workspaces); setDemoDelete(false);
-    toast.show({ intent: 'success', message: 'فضای نمونه حذف شد؛ هر وقت خواستی از منوی حساب دوباره بسازش.' });
+    appToast.show({ intent: 'success', message: 'فضای نمونه حذف شد؛ هر وقت خواستی از منوی حساب دوباره بسازش.' });
   };
 
   /** create or replace a custom spec (the server refuses dependency cycles) */

@@ -368,7 +368,7 @@ export function Toast({ intent = 'info', children, action, onClose, className, a
 
 type Hold = 'hover' | 'focus' | 'press' | 'hidden';
 interface ToastItem { id: string; intent: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; ms: number; leaving?: boolean; holds: Hold[]; since: number }
-interface ToastApi {
+export interface ToastApi {
   show: (t: { intent?: StatusIntent; message: ReactNode; action?: { label: string; onClick?: () => void }; duration?: number }) => string;
   dismiss: (id: string) => void;
   /** she went on (another page; a dialog does it by itself): what was about the last step leaves (toastTime.ts `isOver`) */
@@ -517,6 +517,9 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     </ToastCtx.Provider>
   );
 }
+
+/** the same messages, spoken through `api` for everything inside (the app names the space a late message belongs to) */
+export const ToastVoice = ToastCtx.Provider;
 
 export function useToast(): ToastApi {
   const ctx = useContext(ToastCtx);

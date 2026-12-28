@@ -11,12 +11,12 @@ export { TextField, PasswordField, Textarea, Select, Checkbox, Switch, RadioGrou
 export type { TextFieldProps, TextareaProps, SelectProps, SelectOption } from './Forms.tsx';
 export { PageHead } from './PageHead.tsx';
 export type { PageAction } from './PageHead.tsx';
-export { Dialog, Toast, ToastProvider, useToast, Popover, AnchoredPanel, Menu, MenuChoiceRow, ContextMenu, preventClickThrough } from './Overlay.tsx';
+export { Dialog, Toast, ToastProvider, ToastVoice, useToast, Popover, AnchoredPanel, Menu, MenuChoiceRow, ContextMenu, preventClickThrough } from './Overlay.tsx';
 export { InfoTip } from './InfoTip.tsx';
 export { Tour, tourDue, markTourDone } from './Tour.tsx';
 export type { TourStep } from './Tour.tsx';
 export { useHints, setHintsOn } from './hints.ts';
-export type { DialogProps, MenuItem, MenuChoice, AnchorBox } from './Overlay.tsx';
+export type { DialogProps, ToastApi, MenuItem, MenuChoice, AnchorBox } from './Overlay.tsx';
 export { Tabs, SegmentedControl, Table, List, ListItem, BottomNav, NavItem, Breadcrumb, orderRows, useNavGlide } from './Navigation.tsx';
 export type { TabItem, TableColumn, TableSort } from './Navigation.tsx';
 export * from './format.ts';
