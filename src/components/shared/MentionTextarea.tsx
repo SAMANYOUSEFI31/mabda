@@ -40,6 +40,8 @@ interface Props {
   /** keep the shape of a pasted page (pasteShape.ts); a `full` box always does. A thought box does too: a thought that holds a
    *  list or a table is shown as one (ThinkingList), and a pasted answer's shape is what «وارد کردن» cuts it along */
   pasteShape?: PasteShape;
+  /** a control about the text itself, right under the box and above the structure bar, so a bar that comes and goes never moves it */
+  under?: React.ReactNode;
   /** opens as it reads, not as it is written: a table brought here from elsewhere is a grid, not pipes and dashes. «نوشتن» is one tap away */
   readFirst?: boolean;
 }
@@ -77,7 +79,7 @@ function put(el: HTMLTextAreaElement, ed: TextEdit, onValueChange: (t: string) =
  * no relationship is made here (the save step only SUGGESTS one; src/core/mentions.ts).
  * Keys while the list is open: ↑ ↓ move, Enter or Tab choose. The list closes when the caret leaves the `@word`.
  */
-export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, readFirst = false }) => {
+export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, objects, selfId, rows, required, placeholder, hint, error, id, structure, pasteShape, under, readFirst = false }) => {
   const uid = useId();
   const ta = useRef<HTMLTextAreaElement | null>(null);
   const [caret, setCaret] = useState(0);
@@ -170,8 +172,10 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
             {preview ? 'نوشتن' : 'پیش‌نمایش'}
           </Button>
         )}
-        below={structure && (
+        below={(under || structure) && (
           <>
+            {under}
+            {structure && <>
             {preview && (
               <div id={`${uid}-p`} role="region" aria-label="پیش‌نمایش متن" className="mb-md-preview rounded-control border border-border-default bg-surface-sunken px-inset-md py-inset-sm">
                 <Markdown>{value}</Markdown>
@@ -200,6 +204,7 @@ export const MentionTextarea: React.FC<Props> = ({ label, value, onValueChange, 
                 />
               )}
             </div>
+            </>}
           </>
         )}
       />

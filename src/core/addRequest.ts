@@ -9,17 +9,25 @@
  *  ابزار دیگر» she made here), a page, a message — is one more kind of the same «افزودن», not a door hidden in three «⋯» menus
  *  (the user, 2026-11-28). It opens the importer, which splits the text into items and says where each goes; nothing is saved
  *  without her. Named by the act, as the menus and the dialog title already are («وارد کردن متن»; the menus and the dialog title use one name since the 1405/09/13 audit) */
-/** «یادداشت» (decisions §۱۱۰): text she only keeps. It sits beside «فکر», where she sees both and what each is for */
+/** «یادداشت» is asked for by name where a place already says so (a section's «افزودن یادداشت», the palette), but it is not a door of its own in
+ *  the switch (decisions §۱۴۴): it lives in «فکر», so it is written in the thought's box, with one tick under the text */
 export type AddKind = 'thought' | 'note' | 'truth' | 'file' | 'answer';
-export const ADD_KINDS: Array<{ id: AddKind; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'note', label: 'یادداشت' }, { id: 'truth', label: 'مبنا' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
+export const ADD_KINDS: Array<{ id: Exclude<AddKind, 'note'>; label: string }> = [{ id: 'thought', label: 'فکر' }, { id: 'truth', label: 'مبنا' }, { id: 'file', label: 'فایل' }, { id: 'answer', label: 'وارد کردن' }];
 /** `scoped`: opened from a place that already says what is added (no kind switch in the dialog) */
-export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean }
+export interface AddRequest { kind: AddKind; text?: string; nodeId?: string; scoped?: boolean; /** she asked for a thought by name: the view she is in does not tick «یادداشت» */ named?: boolean }
 export const ADD_EVENT = 'mabda:add';
 
 /** the global «افزودن» opens on the lightest kind, «فکر», on EVERY page: the same button does the same thing everywhere
  *  (Nielsen 4), and a first visit to «منبع حقیقت» does not start with the longer knowledge form. Scoped entries say their own kind. */
 export function defaultAddKind(_page?: string): AddKind {
   return 'thought';
+}
+
+/** is «یادداشت است؛ فقط نگهش دار» ticked when the box opens (decisions §۱۴۴)? What she asked for by name wins; then the answer already given to
+ *  the words still in the box; then where she stands: on the notes, «افزودن» adds a note. Everywhere else a thought, whose mistake is seen */
+export function opensAsNote(o: { asked?: 'note' | 'thought'; draft?: boolean; notesInView: boolean }): boolean {
+  if (o.asked) return o.asked === 'note';
+  return o.draft ?? o.notesInView;
 }
 
 export function requestAdd(req: AddRequest): void {

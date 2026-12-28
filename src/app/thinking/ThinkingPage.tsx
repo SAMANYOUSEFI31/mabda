@@ -97,7 +97,7 @@ export function ThinkingPage({ openReading, thoughtActs, handleMoveNote, options
         own={spaceOwn}
         onOwnChange={setSpaceOwn}
         onNodeChange={(id) => { setSpaceNode(id); setSpaceOwn(false); }}
-        onNewThought={() => requestAdd({ kind: 'thought', nodeId: spaceNode, scoped: true })}
+        onNewThought={() => requestAdd({ kind: 'thought', nodeId: spaceNode, scoped: true, named: true })}
         onOptions={(item) => void openDecisionOptions(item)}
         optionTitles={(item) => optionsOfThought(item).map((o) => o.title)}
         onToKnowledge={handleConvertItem}

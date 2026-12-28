@@ -8,7 +8,7 @@ import { useAiStatus } from '../../services/aiStatus';
 import { ADD_KINDS, carryAddText, requestAdd } from '../../core/addRequest';
 import type { AddKind } from '../../core/addRequest';
 
-export const AddKindSwitch: React.FC<{ value: AddKind; text?: string; nodeId?: string; onLeave: (to: AddKind) => void }> = ({ value, text, nodeId, onLeave }) => {
+export const AddKindSwitch: React.FC<{ value: Exclude<AddKind, 'note'>; text?: string; nodeId?: string; onLeave: (to: AddKind) => void }> = ({ value, text, nodeId, onLeave }) => {
   // «فایل» keeps a file only so the managed AI can read it, and that is frozen: until then a kept file shows nothing but its name, so the
   // door is not offered (the text of a file comes in through «وارد کردن», which reads .txt .md .pdf .docx itself)
   const { managedEnabled } = useAiStatus();

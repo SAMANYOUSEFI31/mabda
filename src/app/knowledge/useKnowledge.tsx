@@ -40,7 +40,7 @@ export function useKnowledge(p: AppCoreScope & SearchAndFocusScope & UsageCounte
     switch (hit.id) {
       case 'record': openContext(null, focusNodeId ?? undefined); break;
       // the same «افزودن» as the top bar (فکر · حقیقت · فایل), after the palette has closed
-      case 'thought': setTimeout(() => requestAdd({ kind: 'thought' }), 120); break;
+      case 'thought': setTimeout(() => requestAdd({ kind: 'thought', named: true }), 120); break;
       case 'note': setTimeout(() => requestAdd({ kind: 'note' }), 120); break;
       case 'changes': setAllChangesOpen(true); break;
       case 'compare': setCompare({ mode: 'week', scopeNodeId: focusNodeId ?? undefined }); break;
