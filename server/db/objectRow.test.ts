@@ -1,7 +1,8 @@
-/** What always goes with a write of an item's row, whoever writes it. */
+/** What always goes with a write of an item's row, whoever writes it (decisions §۱۳۹). The one place itself: scripts/writers.test.ts. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { openDatabase } from './database.ts';
+import { changeObject } from './objectRow.ts';
 import { keepOne, undoKeep } from './removal.ts';
 import { Repo } from './repo.ts';
 
@@ -27,4 +28,17 @@ test('«واگرد» of keeping a proposal says that the red line it set aside h
   undoKeep(repo, s, kept.undoId!);
   assert.equal(repo.getObject(s, waiting.id)!.status, 'Proposed');
   assert.deepEqual(said(), [1, 0], 'a proposal sets nothing aside');
+});
+
+test('a new version keeps its text, and a change that says nothing says why', () => {
+  const { repo, add } = space();
+  const o = add('ساعت کار: ۹ تا ۵');
+  changeObject(repo, s, o.id, { content: '۹ تا ۶', version: 2, updatedAt: '2026-02-01T00:00:00Z' }, { fromVersion: 1, toVersion: 2, kind: 'edited', after: { content: '۹ تا ۶' } });
+  assert.deepEqual(repo.listVersions(s, o.id).map((v) => [v.version, v.content]), [[2, '۹ تا ۶'], [1, 'ساعت کار: ۹ تا ۵']]);
+  const lines = repo.listChanges(s, { objectId: o.id }).length;
+  changeObject(repo, s, o.id, { draft: null }, { quiet: 'a test' });
+  assert.equal(repo.listChanges(s, { objectId: o.id }).length, lines);
+  // @ts-expect-error a write without a word about its history is not typed
+  assert.throws(() => changeObject(repo, s, o.id, { title: 'x' }));
+  assert.equal(repo.getObject(s, o.id)!.title, 'ساعت کار: ۹ تا ۵', 'and stores nothing');
 });

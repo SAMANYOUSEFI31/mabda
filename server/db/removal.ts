@@ -12,6 +12,8 @@ import { pairKey } from '../../src/core/contradictionCandidates.ts';
 import { LIMITS, objectLimitMessage, workspaceLimitMessage } from '../../src/core/limits.ts';
 import { builtFrom } from '../../src/core/outputTaken.ts';
 import { untieFromOutput } from './outputTie.ts';
+import { changeObject } from './objectRow.ts';
+import { changeThought } from './thoughtRow.ts';
 import { RepoError, newId } from './repo.ts';
 import type { Repo, Scope } from './repo.ts';
 
@@ -104,7 +106,7 @@ export function undoCreate(repo: Repo, s: Scope, id: string, linked: readonly st
     if (thoughtId) { const t = repo.getThought(s, thoughtId); if (t && t.status !== 'open' && t.resolvedObjectId === id) repo.reopenThought(s, thoughtId); }
     // the output it was taken from went by it since that same act (§۱۱۶)
     untieFromOutput(repo, s, o);
-    repo.db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(id, s.workspaceId, s.userId);
+    changeObject(repo, s, id, { status: 'Archived' }, { quiet: 'undone: it is erased on the next line' });
     purgeObject(repo, s, id, {}, { undo: true });
   });
 }
@@ -160,7 +162,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     repo.db.prepare('DELETE FROM canvas_view_items WHERE workspace_id = ? AND user_id = ? AND item_ref = ?').run(w, u, `obj:${id}`);
     repo.db.prepare('DELETE FROM context_judgments WHERE object_id = ? AND workspace_id = ? AND user_id = ?').run(id, w, u);
     repo.db.prepare('DELETE FROM contradiction_judgments WHERE workspace_id = ? AND user_id = ? AND (a_id = ? OR b_id = ?)').run(w, u, id, id);
-    repo.db.prepare('UPDATE context_objects SET superseded_by_id = NULL WHERE workspace_id = ? AND user_id = ? AND superseded_by_id = ?').run(w, u, id);
+    for (const x of rows<{ id: string }>(repo, 'SELECT id FROM context_objects WHERE workspace_id = ? AND user_id = ? AND superseded_by_id = ?', w, u, id)) changeObject(repo, s, x.id, { supersededById: null }, { quiet: 'the pointer to an erased item goes with it' });
     // recorded packs keep only «which things were in it»: the id goes
     for (const p of rows<{ id: string; refs: string }>(repo, 'SELECT id, refs FROM context_packs WHERE workspace_id = ? AND user_id = ?', w, u)) {
       const refs = (JSON.parse(p.refs) as Array<{ id: string }>);
@@ -190,7 +192,7 @@ export function purgeObject(repo: Repo, s: Scope, id: string, copies: { notes?: 
     }
     // thoughts that were only ABOUT this knowledge, or became it, are not erased: the pointer goes and they say «منبع حذف‌شده»
     repo.db.prepare("DELETE FROM thought_about WHERE workspace_id = ? AND user_id = ? AND target_kind = 'object' AND target_id = ?").run(w, u, id);
-    repo.db.prepare('UPDATE thoughts SET resolved_object_id = NULL, resolved_removed = 1 WHERE workspace_id = ? AND user_id = ? AND resolved_object_id = ?').run(w, u, id);
+    for (const t of rows<{ id: string }>(repo, 'SELECT id FROM thoughts WHERE workspace_id = ? AND user_id = ? AND resolved_object_id = ?', w, u, id)) changeThought(repo.db, s, t.id, { resolvedObjectId: null, resolvedRemoved: true }, { quiet: 'the thought says «منبع حذف‌شده» itself' });
     for (const ev of rows<{ id: string; event_kind: string; before_value: string | null; after_value: string | null }>(repo, "SELECT id, event_kind, before_value, after_value FROM thought_events WHERE workspace_id = ? AND user_id = ? AND event_kind IN ('resolved','about_updated')", w, u)) {
       const clean = (v: string | null): string | null => {
         if (v === null) return v;
@@ -347,7 +349,7 @@ export function restoreObject(repo: Repo, s: Scope, id: string, nodeId?: string)
       : 'از بایگانی برگشت';
   return repo.db.transaction(() => {
     if (o.status === 'Superseded') {
-      repo.db.prepare('UPDATE context_objects SET superseded_by_id = NULL WHERE id = ? AND workspace_id = ? AND user_id = ?').run(id, s.workspaceId, s.userId);
+      changeObject(repo, s, id, { supersededById: null }, { quiet: 'the return itself is written below' });
       repo.db.prepare("DELETE FROM context_relationships WHERE workspace_id = ? AND user_id = ? AND target_id = ? AND type = 'supersedes'").run(s.workspaceId, s.userId, id);
       if (o.supersededById) {
         // forgetting the «kept:...» resolution lets the contradiction detector honestly re-evaluate this pair if she confirms it again
@@ -412,8 +414,7 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
     for (const x of objects.filter((x) => x.alsoIn?.some((p) => gone.has(p)))) {
       batch.alsoIn = { ...batch.alsoIn, [x.id]: x.alsoIn! };
       const left = x.alsoIn!.filter((p) => !gone.has(p));
-      repo.db.prepare('UPDATE context_objects SET also_in = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(left.length ? JSON.stringify(left) : null, x.id, s.workspaceId, s.userId);
-      repo.recordChange(s, { objectId: x.id, fromVersion: x.version, toVersion: x.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد` }, before: { alsoIn: x.alsoIn }, after: { alsoIn: left } });
+      changeObject(repo, s, x.id, { alsoIn: left.length ? left : null }, { fromVersion: x.version, toVersion: x.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد` }, before: { alsoIn: x.alsoIn }, after: { alsoIn: left } });
     }
     if (mode === 'move') {
       for (const x of objects.filter((x) => x.nodeId === id)) batch.objects[x.id] = id;
@@ -429,8 +430,8 @@ export function removeNode(repo: Repo, s: Scope, id: string, o: { mode?: Removal
         repo.updateObject(s, x.id, { status: 'Archived' }, { actor: 'user', reason: `بخش «${here.label}» با زیربخش‌هایش بایگانی شد` });
       }
       for (const x of notes.filter((x) => ownNodes.has(x.nodeId))) { batch.notes[x.id] = x.nodeId; repo.db.prepare('UPDATE notes SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
-      for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; repo.db.prepare('UPDATE thoughts SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
-      if (plan.target) repo.logThoughtMoves(s, Object.entries(batch.thoughts).map(([tid, from]) => ({ id: tid, from, to: plan.target! })));
+      for (const x of thoughts.filter((x) => ownNodes.has(x.nodeId))) { batch.thoughts[x.id] = x.nodeId; }
+      if (plan.target) repo.carryThoughts(s, Object.keys(batch.thoughts), plan.target);
       for (const x of files.filter((x) => x.nodeId && ownNodes.has(x.nodeId))) { batch.files[x.id] = x.nodeId!; repo.db.prepare('UPDATE files SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(plan.target, x.id, s.workspaceId, s.userId); }
       for (const smp of repo.listSampleObjects(s).filter((x) => ownNodes.has(x.nodeId))) { batch.samples.push(smp as unknown as Record<string, unknown>); }
       repo.deleteSamples(s, [...ownNodes]);
@@ -476,19 +477,19 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
     const exists = (id?: string) => !!id && (have.has(id) || b.nodes.some((n) => n.id === id));
     for (const n of b.nodes) ins.run(n.id, s.userId, s.workspaceId, exists(n.parentId) ? n.parentId : null, n.label, n.description, n.order);
     // only what is still where the removal put it comes back: a later move of hers is a newer decision than this undo
-    const back = (table: 'context_objects' | 'notes' | 'thoughts' | 'files', map: Record<string, string>): string[] => {
+    const back = (table: 'notes' | 'files', map: Record<string, string>): string[] => {
       if (!b.target) return [];
       const moved: string[] = [];
       for (const [id, nodeId] of Object.entries(map)) if (repo.db.prepare(`UPDATE ${table} SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ? AND node_id = ?`).run(nodeId, id, s.workspaceId, s.userId, b.target).changes) moved.push(id);
       return moved;
     };
     // what moves back is written down like any other move: knowledge gets its Change, a thought its «moved» event
-    for (const id of back('context_objects', b.mode === 'move' ? b.objects : {})) {
+    for (const [id, to] of Object.entries(b.mode === 'move' && b.target ? b.objects : {})) {
       const o = repo.getObjectAny(s, id);
-      if (o) repo.recordChange(s, { objectId: id, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { nodeId: b.target }, after: { nodeId: b.objects[id] } });
+      if (o && o.nodeId === b.target) changeObject(repo, s, id, { nodeId: to }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { nodeId: b.target }, after: { nodeId: to } });
     }
     back('notes', b.notes);
-    repo.logThoughtMoves(s, back('thoughts', b.thoughts ?? {}).map((id) => ({ id, from: b.target!, to: b.thoughts[id] })));
+    for (const [id, to] of Object.entries(b.target ? b.thoughts ?? {} : {})) if (repo.getThought(s, id)?.nodeId === b.target) repo.carryThoughts(s, [id], to);
     back('files', b.files);
     // a child section goes back under the removed one only if it is still where the removal put it (a later move of hers is newer)
     for (const c of b.children) repo.db.prepare('UPDATE tree_nodes SET parent_id = ?, ord = ? WHERE workspace_id = ? AND user_id = ? AND id = ? AND parent_id = ?').run(c.parentId ?? null, c.order, s.workspaceId, s.userId, c.id, b.target ?? '');
@@ -510,8 +511,7 @@ export function undoRemoval(repo: Repo, s: Scope, batchId: string): { nodes: Tre
       if (!cur) continue;
       const next = [...new Set([...(cur.alsoIn ?? []), ...before])].filter((p) => p !== cur.nodeId && live.has(p));
       if (next.length === (cur.alsoIn ?? []).length) continue;
-      repo.db.prepare('UPDATE context_objects SET also_in = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(next), oid, s.workspaceId, s.userId);
-      repo.recordChange(s, { objectId: oid, fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { alsoIn: cur.alsoIn ?? [] }, after: { alsoIn: next } });
+      changeObject(repo, s, oid, { alsoIn: next }, { fromVersion: cur.version, toVersion: cur.version, kind: 'edited', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` }, before: { alsoIn: cur.alsoIn ?? [] }, after: { alsoIn: next } });
     }
     repo.recordChange(s, { objectId: `node:${b.rootId}`, fromVersion: 0, toVersion: 0, kind: 'node_restored', meta: { actor: 'user', reason: `${row.label} — برگردانده شد.` } });
     repo.db.prepare('UPDATE removal_batches SET undone_at = ? WHERE id = ? AND user_id = ?').run(now(), batchId, s.userId);
@@ -643,12 +643,9 @@ export function undoKeep(repo: Repo, s: Scope, undoId: string) {
   return repo.withImpact(s, () => repo.db.transaction(() => {
     const t = now();
     const meta = { actor: 'user' as const, reason: 'واگرد نگه داشتن در تناقض' };
-    repo.db.prepare('UPDATE context_objects SET status = ?, superseded_by_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(b.loserStatus, t, loser.id, s.workspaceId, s.userId);
-    repo.recordChange(s, { objectId: loser.id, fromVersion: loser.version, toVersion: loser.version, kind: 'contradiction_resolved', meta, before: { status: 'Superseded', supersededById: winner.id }, after: { status: b.loserStatus } });
+    changeObject(repo, s, loser.id, { status: b.loserStatus, supersededById: null, updatedAt: t }, { fromVersion: loser.version, toVersion: loser.version, kind: 'contradiction_resolved', meta, before: { status: 'Superseded', supersededById: winner.id }, after: { status: b.loserStatus } });
     if (b.winnerStatus !== 'Confirmed') {
-      repo.db.prepare('UPDATE context_objects SET status = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(b.winnerStatus, t, winner.id, s.workspaceId, s.userId);
-      repo.recordChange(s, { objectId: winner.id, fromVersion: winner.version, toVersion: winner.version, kind: 'status_changed', meta, before: { status: 'Confirmed' }, after: { status: b.winnerStatus } });
-      repo.noteExceptionsTurn(s, winner.id, winner.version, winner.status, repo.getObject(s, winner.id)!.status);
+      changeObject(repo, s, winner.id, { status: b.winnerStatus, updatedAt: t }, { fromVersion: winner.version, toVersion: winner.version, kind: 'status_changed', meta, before: { status: 'Confirmed' }, after: { status: b.winnerStatus } });
     }
     const del = repo.db.prepare('DELETE FROM context_relationships WHERE id = ? AND workspace_id = ? AND user_id = ?');
     for (const id of b.rels) del.run(id, s.workspaceId, s.userId);

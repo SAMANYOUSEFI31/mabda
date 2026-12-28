@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
 import { ChangeMeta, RepoError, Scope, newId, now, rowToNode } from './shared.ts';
 import { canCreateUnder, canDelete, canMove, canRename, defaultNodeId, movedNodeTree, nextOrder } from '../../../src/core/nodeTree.ts';
@@ -53,16 +54,9 @@ export const nodesMethods = {
       const node = this.createNode(s, { parentId: input.parentId, label: input.label });
       let moved = 0;
       for (const id of notes) if (this.getNote(s, id)) { this.moveNoteToNode(s, id, node.id); moved += 1; }
-      const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
-      for (const id of thoughts) {
-        const t = this.db.prepare('SELECT node_id FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { node_id: string } | undefined;
-        if (!t) continue;
-        if (t.node_id !== node.id) {
-          this.db.prepare('UPDATE thoughts SET node_id = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(node.id, id, s.workspaceId, s.userId);
-          ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', t.node_id, node.id, 'user', now());
-        }
-        moved += 1;
-      }
+      const here = thoughts.filter((id) => !!this.getThought(s, id));
+      this.carryThoughts(s, here, node.id);
+      moved += here.length;
       this.withImpact(s, () => { for (const id of objects) if (this.getObject(s, id)) { this.updateObject(s, id, { nodeId: node.id }, { actor: 'user', reason: `در بخش تازهٔ «${node.label}» گذاشته شد` }); moved += 1; } });
       return { node, moved };
     })();
@@ -112,14 +106,10 @@ export const nodesMethods = {
       const target = nodes.find((n) => n.id === transferTo);
       if (transferTo) {
         // nothing is lost or archived in silence: every piece of knowledge that moves gets a Change that says why (and where)
-        for (const o of objects.filter((x) => x.nodeId === id)) this.recordChange(s, { objectId: o.id, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد؛ این دانش به «${target?.label ?? ''}» رفت` }, before: { nodeId: id }, after: { nodeId: transferTo } });
-        this.db.prepare('UPDATE context_objects SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
+        for (const o of objects.filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { fromVersion: o.version, toVersion: o.version, kind: 'edited', meta: { actor: 'user', reason: `بخش «${here.label}» حذف شد؛ این دانش به «${target?.label ?? ''}» رفت` }, before: { nodeId: id }, after: { nodeId: transferTo } });
+        for (const o of this.listSampleObjects(s).filter((x) => x.nodeId === id)) changeObject(this, s, o.id, { nodeId: transferTo }, { quiet: 'an example, not her knowledge' });
         this.db.prepare('UPDATE notes SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
-        this.db.prepare('UPDATE thoughts SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
-        // a section change is part of each thought's history (the same «moved» event as moving its note, repo/notes.ts)
-        const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
-        const at = now();
-        for (const t of thoughts.filter((x) => x.nodeId === id)) ev.run(newId('th_ev'), t.id, s.userId, s.workspaceId, 'moved', id, transferTo, 'user', at);
+        this.carryThoughts(s, thoughts.filter((x) => x.nodeId === id).map((t) => t.id), transferTo);
         this.db.prepare('UPDATE files SET node_id = ? WHERE workspace_id = ? AND user_id = ? AND node_id = ?').run(transferTo, s.workspaceId, s.userId, id);
         const kids = nodes.filter((n) => n.parentId === id);
         const base = nextOrder(nodes, transferTo);

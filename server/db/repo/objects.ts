@@ -4,6 +4,7 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import { readStatus, storedStatus } from '../../../src/core/contextStatus.ts';
+import { addObject, changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
 import { withAssumptions } from '../../../src/core/assumptions.ts';
 import { CONTEXT_TYPES, observedFields, ChangeMeta, ImpactResult, ObjectInput, RepoError, Scope, cleanAlsoIn, cleanFacets, newId, now, rowToObject, noAssumption, scopeFields, thinkingFields } from './shared.ts';
@@ -21,7 +22,7 @@ import { guessTitle } from '../../../src/core/knowledgeGuess.ts';
 
 export const objectsMethods = {
   setDraft(this: Repo, s: Scope, id: string, draft: ObjectDraft | null) {
-    this.db.prepare('UPDATE context_objects SET draft = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(draft ? JSON.stringify(draft) : null, id, s.workspaceId, s.userId);
+    changeObject(this, s, id, { draft }, { quiet: 'the approved text did not change; the draft itself is on the item' });
   },
 
   /** «تأیید»: the draft REPLACES the text — a normal confirmed edit (version + 1, a milestone in the history, the reason the user gave) */
@@ -104,11 +105,7 @@ export const objectsMethods = {
       .run(o.id, o.version, s.userId, s.workspaceId, o.type, o.title, o.content, at);
   },
 
-  insertObject(this: Repo, s: Scope, o: ContextObject) {
-    this.db.prepare(`INSERT INTO context_objects (id, user_id, workspace_id, type, status, provenance, title, content, node_id, superseded_by_id, created_at, updated_at, version, source, slot_key, reach, valid_until, assumption, review_by, decision_record, facets, sample, examples, draft, observed_on, also_in)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(o.id, s.userId, s.workspaceId, o.type, storedStatus(o), o.provenance, o.title, o.content, o.nodeId, o.supersededById ?? null, o.createdAt, o.updatedAt, o.version, o.source ? JSON.stringify(o.source) : null, o.slotKey ?? null, o.reach ?? null, o.validUntil ?? null, o.assumption ? 1 : null, o.reviewBy ?? null, o.record ? JSON.stringify(o.record) : null, o.facets ? JSON.stringify(o.facets) : null, o.sample ? 1 : null, o.examples ? JSON.stringify(o.examples) : null, o.draft ? JSON.stringify(o.draft) : null, o.observedOn ?? null, o.alsoIn?.length ? JSON.stringify(o.alsoIn) : null);
-    this.snapshot(s, o, o.createdAt);
-  },
+  insertObject(this: Repo, s: Scope, o: ContextObject) { addObject(this, s, o); },
 
   /**
    * Impact of a mutation = the outputs that are behind and the items that need a look after it, but not before. It reads the whole space
@@ -275,16 +272,17 @@ export const objectsMethods = {
       else if (cur.sample && this.objectSlots(s) <= 0) throw new RepoError('forbidden', objectLimitMessage());
       const contentChanged = (!!next.assumption !== !!cur.assumption) || recordSays(next.record) !== recordSays(cur.record) || next.title !== cur.title || next.content !== cur.content || next.type !== cur.type || JSON.stringify(next.examples ?? null) !== JSON.stringify(cur.examples ?? null) || next.reach !== cur.reach || next.validUntil !== cur.validUntil || next.observedOn !== cur.observedOn;
       if (contentChanged) next.version = cur.version + 1;
-      this.db.prepare('UPDATE context_objects SET type=?, status=?, provenance=?, title=?, content=?, node_id=?, version=?, updated_at=?, slot_key=?, reach=?, valid_until=?, assumption=?, review_by=?, decision_record=?, facets=?, sample=?, examples=?, observed_on=?, also_in=? WHERE id=? AND workspace_id=? AND user_id=?')
-        .run(next.type, storedStatus(next), next.provenance, next.title, next.content, next.nodeId, next.version, next.updatedAt, next.slotKey ?? null, next.reach ?? null, next.validUntil ?? null, next.assumption ? 1 : null, next.reviewBy ?? null, next.record ? JSON.stringify(next.record) : null, next.facets ? JSON.stringify(next.facets) : null, next.sample ? 1 : null, next.examples ? JSON.stringify(next.examples) : null, next.observedOn ?? null, next.alsoIn?.length ? JSON.stringify(next.alsoIn) : null, id, s.workspaceId, s.userId);
-      if (contentChanged) this.snapshot(s, next, next.updatedAt);
       // one record for a status transition, one for everything else that changed (edit / move / slot) — never silent
       const st = storedStatus(cur) !== storedStatus(next) ? { before: { status: storedStatus(cur) }, after: { status: storedStatus(next) } } : undefined;
-      if (st) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: cur.version, kind: statusChangeKind(storedStatus(cur), storedStatus(next)), meta, before: st.before, after: st.after });
-      if (st) this.noteExceptionsTurn(s, id, cur.version, cur.status, next.status);
       const rest = diffFields(cur, next, ['type', 'title', 'content', 'nodeId', 'slotKey', 'provenance', 'reach', 'validUntil', 'observedOn', 'assumption', 'reviewBy', 'record', 'facets', 'alsoIn', 'examples']);
       // a reason belongs to an edit of CONFIRMED knowledge; a suggestion carries none (src/core/versionHistory.ts)
-      if (rest) this.recordChange(s, { objectId: id, fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after });
+      changeObject(this, s, id, {
+        type: next.type, status: storedStatus(next), provenance: next.provenance, title: next.title, content: next.content, nodeId: next.nodeId, version: next.version, updatedAt: next.updatedAt,
+        slotKey: next.slotKey, reach: next.reach, validUntil: next.validUntil, assumption: next.assumption, reviewBy: next.reviewBy, record: next.record, facets: next.facets, sample: next.sample, examples: next.examples, observedOn: next.observedOn, alsoIn: next.alsoIn,
+      }, st || rest ? [
+        ...(st ? [{ fromVersion: cur.version, toVersion: cur.version, kind: statusChangeKind(storedStatus(cur), storedStatus(next)), meta, before: st.before, after: st.after }] : []),
+        ...(rest ? [{ fromVersion: cur.version, toVersion: next.version, kind: meta?.kind ?? 'edited', meta: reasonAllowed(cur.status) ? meta : { ...meta, reason: undefined }, before: rest.before, after: rest.after }] : []),
+      ] : { quiet: 'saved with nothing different' });
       // a proposal made from a thought and REFUSED gives the thought back: «نه، این حقیقت نیست» is not «این فکر را دور بینداز»
       // (it used to vanish from «فکر» with nothing left of it). Its «واگرد» (the proposal back from the archive) closes it again
       const fromThought = cur.source?.thoughtId ? this.getThought(s, cur.source.thoughtId) : undefined;
@@ -310,12 +308,11 @@ export const objectsMethods = {
       const t = now();
       const created: ContextObject = { id: newId('ctx'), workspaceId: s.workspaceId, type: input.type, ...readStatus(input.status ?? 'Confirmed'), provenance: input.provenance, title: input.title.trim(), content: input.content, nodeId: input.nodeId, version: old.version + 1, ...((input.slotKey ?? old.slotKey) ? { slotKey: (input.slotKey ?? old.slotKey)! } : {}), ...scopeFields({ reach: input.reach ?? old.reach, validUntil: input.validUntil ?? old.validUntil }), ...observedFields({ type: input.type, observedOn: input.observedOn ?? old.observedOn }, t), ...thinkingFields({ type: input.type, assumption: input.assumption ?? old.assumption, reviewBy: input.reviewBy ?? old.reviewBy, record: input.record ?? old.record }), ...(cleanFacets(input.facets ?? old.facets) ? { facets: cleanFacets(input.facets ?? old.facets) } : {}), ...(canHaveExamples({ type: input.type, reach: input.reach ?? old.reach }) && cleanExamples(input.examples ?? old.examples) ? { examples: cleanExamples(input.examples ?? old.examples) } : {}), createdAt: t, updatedAt: t };
       this.insertObject(s, created);
-      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, draft=NULL, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(created.id, t, oldId, s.workspaceId, s.userId);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)')
         .run(newId('rel'), s.userId, s.workspaceId, created.id, oldId, 'supersedes', t);
       this.carryDependencies(s, oldId, created.id);
       this.carryMonitor(s, oldId, created.id);
-      this.recordChange(s, { objectId: oldId, fromVersion: old.version, toVersion: created.version, kind: 'superseded', meta, before: { status: storedStatus(old) }, after: { status: 'Superseded', supersededById: created.id }, source: created.source });
+      changeObject(this, s, oldId, { status: 'Superseded', supersededById: created.id, draft: null, updatedAt: t }, { fromVersion: old.version, toVersion: created.version, kind: 'superseded', meta, before: { status: storedStatus(old) }, after: { status: 'Superseded', supersededById: created.id }, source: created.source });
       this.recordChange(s, { objectId: created.id, fromVersion: old.version, toVersion: created.version, kind: 'created', meta: { ...meta, reason: undefined }, after: { type: created.type, title: created.title, nodeId: created.nodeId, status: created.status, supersedes: oldId }, source: created.source });
       return created;
     })());
@@ -330,8 +327,9 @@ export const objectsMethods = {
     // so the card stayed in «فکر» and the margin kept counting it after the green «بی‌تغییر تأیید شد» (one state, one definition:
     // src/core/decisionGraph.ts needsReview). The Change below is the record of it; no second status record is written
     return this.db.transaction(() => {
-      if (o.reviewMark) this.db.prepare('UPDATE context_objects SET status=?, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?').run('Confirmed', new Date().toISOString(), objectId, s.workspaceId, s.userId);
-      this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'review_accepted', meta: { actor: 'user', ...meta } });
+      const said = { fromVersion: o.version, toVersion: o.version, kind: 'review_accepted', meta: { actor: 'user', ...meta } } as const;
+      if (o.reviewMark) changeObject(this, s, objectId, { status: 'Confirmed', updatedAt: now() }, said);
+      else this.recordChange(s, { objectId, ...said });
       const all = this.listChanges(s, { objectId });
       return all[all.length - 1];
     })();
@@ -386,15 +384,12 @@ export const objectsMethods = {
     const { value, impact } = this.withImpact(s, () => this.db.transaction(() => {
       const t = now();
       // a replaced item's waiting draft ends with it, on every way of replacing (as updateObject does for «Superseded»/«Archived»)
-      this.db.prepare("UPDATE context_objects SET status='Superseded', superseded_by_id=?, draft=NULL, updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(winnerId, t, loserId, s.workspaceId, s.userId);
       this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, winnerId, loserId, 'supersedes', t);
       this.carryDependencies(s, loserId, winnerId);
       this.carryMonitor(s, loserId, winnerId);
-      this.recordChange(s, { objectId: loserId, fromVersion: loser.version, toVersion: loser.version, kind: meta?.kind ?? 'contradiction_resolved', meta, before: { status: storedStatus(loser) }, after: { status: 'Superseded', supersededById: winnerId } });
+      changeObject(this, s, loserId, { status: 'Superseded', supersededById: winnerId, draft: null, updatedAt: t }, { fromVersion: loser.version, toVersion: loser.version, kind: meta?.kind ?? 'contradiction_resolved', meta, before: { status: storedStatus(loser) }, after: { status: 'Superseded', supersededById: winnerId } });
       if (storedStatus(winner) !== 'Confirmed') {
-        this.db.prepare("UPDATE context_objects SET status='Confirmed', updated_at=? WHERE id=? AND workspace_id=? AND user_id=?").run(t, winnerId, s.workspaceId, s.userId);
-        this.recordChange(s, { objectId: winnerId, fromVersion: winner.version, toVersion: winner.version, kind: statusChangeKind(storedStatus(winner), 'Confirmed'), meta, before: { status: storedStatus(winner) }, after: { status: 'Confirmed' } });
-        this.noteExceptionsTurn(s, winnerId, winner.version, winner.status, 'Confirmed');
+        changeObject(this, s, winnerId, { status: 'Confirmed', updatedAt: t }, { fromVersion: winner.version, toVersion: winner.version, kind: statusChangeKind(storedStatus(winner), 'Confirmed'), meta, before: { status: storedStatus(winner) }, after: { status: 'Confirmed' } });
       }
       return this.getObject(s, loserId)!;
     })());

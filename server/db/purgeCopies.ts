@@ -15,6 +15,7 @@ import type { ContextObject, GeneratedDeliverable, Note, ObjectSource, Thought }
 import { ERASED, anySaysRemoved, containsAny, onlySaysRemoved, saysRemoved, scrubLines, withoutRemoved, wordsOf } from '../../src/core/removal.ts';
 import type { RemovedWords } from '../../src/core/removal.ts';
 import { keepsThoughtsOnly, recordOf } from '../../src/core/noteRecord.ts';
+import { changeObject } from './objectRow.ts';
 import type { Repo, Scope } from './repo.ts';
 
 type Row = Record<string, unknown>;
@@ -148,7 +149,7 @@ export function dropQuotesOf(repo: Repo, s: Scope, thoughts: string[]): void {
     saveSource(repo, s, x.id, rest);
   }
 }
-const saveSource = (repo: Repo, s: Scope, id: string, src: ObjectSource) => repo.db.prepare('UPDATE context_objects SET source = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(src), id, s.workspaceId, s.userId);
+const saveSource = (repo: Repo, s: Scope, id: string, src: ObjectSource) => changeObject(repo, s, id, { source: src }, { quiet: 'the words were erased for good; a line about it would be a trace' });
 
 /** the past of the items she ticked loses the lines that say it; their versions keep their number, and what they say today stays */
 export function cleanItemPasts(repo: Repo, s: Scope, ids: string[], w: RemovedWords): number {

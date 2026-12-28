@@ -3,6 +3,7 @@
  * Part of the Repo (server/db/repo/index.ts): the methods are mixed into `Repo`, so `this` is the whole Repo and every
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
+import { sayThought } from '../thoughtRow.ts';
 import type { Repo } from './index.ts';
 import { ChangeMeta, RepoError, Scope, newId, now } from './shared.ts';
 import { WAITED_KINDS } from '../../../src/core/openDecisions.ts';
@@ -57,7 +58,7 @@ export const relationsMethods = {
       const t = now();
       for (const id of want) this.db.prepare('INSERT INTO context_relationships (id, user_id, workspace_id, source_id, target_id, type, created_at) VALUES (?,?,?,?,?,?,?)').run(newId('rel'), s.userId, s.workspaceId, objectId, id, 'depends_on', t);
       if (o) this.recordChange(s, { objectId, fromVersion: o.version, toVersion: o.version, kind: 'edited', meta, before: { dependsOn: have }, after: { dependsOn: want } });
-      else this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)').run(newId('th_ev'), objectId, s.userId, s.workspaceId, 'rests_on', JSON.stringify(have), JSON.stringify(want), 'user', t);
+      else sayThought(this.db, s, objectId, { event: 'rests_on', before: JSON.stringify(have), after: JSON.stringify(want) }, t);
     })();
     if (!o) return { relationships: this.listRelationships(s) };
     const all = this.listChanges(s, { objectId });

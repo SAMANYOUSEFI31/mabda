@@ -14,6 +14,7 @@
  * docs/current/operations/backup-restore.md says so.
  */
 import { deleteDeliverable, deleteWorkspace, purgeObject, wipeUser } from './db/removal.ts';
+import { changeObject } from './db/objectRow.ts';
 import { Repo } from './db/repo.ts';
 import { ALL_ERASED, ERASED_TABLE, parseErased } from './db/erasures.ts';
 import type { ErasedRow } from './db/erasures.ts';
@@ -73,7 +74,7 @@ export function applySince(db: SqlDatabase, since: Since): KeptGone {
   for (const i of since.items) {
     const s = { userId: String(i.user_id), workspaceId: String(i.workspace_id) };
     if (!repo.getObjectAny(s, String(i.object_id))) continue;
-    db.prepare("UPDATE context_objects SET status = 'Archived' WHERE id = ? AND workspace_id = ? AND user_id = ?").run(i.object_id, s.workspaceId, s.userId);
+    changeObject(repo, s, String(i.object_id), { status: 'Archived' }, { quiet: 'erased for good on the next line' });
     purgeObject(repo, s, String(i.object_id), ticked.get(`erased:item:${s.workspaceId}:${String(i.object_id)}`));
     out.items++;
   }

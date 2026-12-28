@@ -4,6 +4,8 @@
  * call and every transaction behaves exactly as when it was one class. See docs/current/engineering/architecture.md → «نقشهٔ پوشه‌ها».
  */
 import { recordErased } from '../erasures.ts';
+import { type ThoughtEvent, type ThoughtSaid, addThought, changeThought, sayThought } from '../thoughtRow.ts';
+import { changeObject } from '../objectRow.ts';
 import type { Repo } from './index.ts';
 import { RepoError, Scope, cleanFacets, newId, now, rowToThought } from './shared.ts';
 import { thoughtNextLookDays } from '../../../src/core/assumptions.ts';
@@ -81,13 +83,7 @@ export const thoughtsMethods = {
       ...(input.resolvedObjectId ? { resolvedObjectId: input.resolvedObjectId } : {}),
       createdAt: at, updatedAt: at,
     };
-    this.db.prepare(`INSERT INTO thoughts (id,user_id,workspace_id,node_id,kind,text,status,source_note_id,source_line,source_line_key,source_quote,inferred,resolved_object_id,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(thought.id, s.userId, s.workspaceId, thought.nodeId, thought.kind, thought.text, thought.status,
-      thought.sourceNoteId ?? null, thought.sourceLine ?? null, thought.sourceLineKey ?? null, thought.sourceQuote ?? null, thought.inferred ? 1 : 0,
-      thought.resolvedObjectId ?? null, thought.createdAt, thought.updatedAt);
-
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), thought.id, s.userId, s.workspaceId, 'created', null, thought.text, 'user', at);
+    addThought(this.db, s, thought);
     if (input.working) this.markWorking(s, thought.id, input.reviewBy ?? null, at);
 
     const insAbout = this.db.prepare('INSERT OR IGNORE INTO thought_about (thought_id,target_kind,target_id,user_id,workspace_id,created_at) VALUES (?,?,?,?,?,?)');
@@ -163,10 +159,6 @@ export const thoughtsMethods = {
     // Two steps of an entry's journey that nothing else says and that cannot be found out later, written only when SHE changed the note
     // (never on an import): the day a text already in a note became a thought (the thought itself carries the note's day), and a kind changed
     // by the line's own mark. The first is kept and not yet shown anywhere (`getThoughtHistory` passes it over)
-    const event = (id: string, kind: 'became_thought' | 'reclassified', was: string | null, is: string | null) => {
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), id, s.userId, s.workspaceId, kind, was, is, 'user', at);
-    };
     for (const p of pairs) {
       const { item, thought } = p;
       if (!thought) { // 4. really new
@@ -176,29 +168,25 @@ export const thoughtsMethods = {
           sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, inferred: item.inferred,
           at: note.createdAt,
         });
-        if (before !== undefined) event(made.id, 'became_thought', null, note.id);
+        if (before !== undefined) sayThought(this.db, s, made.id, { event: 'became_thought', after: note.id }, at);
         continue;
       }
       const kept = keepsKind(thought, item);
       const kind = kept || thought.status !== 'open' ? thought.kind : item.kind;
-      const inferred = (kept || thought.status !== 'open' ? thought.inferred : item.inferred) ? 1 : 0;
-      if (before !== undefined && kind !== thought.kind) event(thought.id, 'reclassified', thought.kind, kind);
+      const inferred = !!(kept || thought.status !== 'open' ? thought.inferred : item.inferred);
+      const said: ThoughtSaid = before !== undefined && kind !== thought.kind ? { event: 'reclassified', before: thought.kind, after: kind } : { quiet: 'only where its line sits, or an import' };
       if (p.edited) {
+        changeThought(this.db, s, thought.id, { kind, inferred, sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, sourceState: null, updatedAt: at }, said);
         if (thought.status === 'open') this.reviseThought(s, thought.id, item.text); // same id; cosmetic changes record nothing
-        this.db.prepare('UPDATE thoughts SET kind = ?, inferred = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-          .run(kind, inferred, item.line, item.hash, item.text, at, thought.id, s.workspaceId, s.userId);
         continue;
       }
-      if (thought.kind !== kind || !!thought.inferred !== !!inferred || thought.sourceLine !== item.line || thought.sourceState) {
-        this.db.prepare('UPDATE thoughts SET kind = ?, inferred = ?, source_line = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-          .run(kind, inferred, item.line, at, thought.id, s.workspaceId, s.userId);
+      if (thought.kind !== kind || !!thought.inferred !== inferred || thought.sourceLine !== item.line || thought.sourceState) {
+        changeThought(this.db, s, thought.id, { kind, inferred, sourceLine: item.line, sourceState: null, updatedAt: at }, said);
       }
     }
     for (const t of anchored) { // the line is gone: the thought stays, open, and says so
       if (used.has(t.id) || t.sourceState === 'line_deleted') continue;
-      this.db.prepare("UPDATE thoughts SET source_state = 'line_deleted', updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, t.id, s.workspaceId, s.userId);
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), t.id, s.userId, s.workspaceId, 'source_line_deleted', null, null, 'user', at);
+      changeThought(this.db, s, t.id, { sourceState: 'line_deleted', updatedAt: at }, { event: 'source_line_deleted' });
     }
   },
 
@@ -225,7 +213,7 @@ export const thoughtsMethods = {
         const src = JSON.parse(o.source) as ObjectSource;
         if (!src.thoughtId || !set.includes(src.thoughtId)) continue;
         const { thoughtId: _t, ...rest } = src;
-        this.db.prepare('UPDATE context_objects SET source = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(JSON.stringify(rest), o.id, w, s.userId);
+        changeObject(this, s, o.id, { source: rest }, { quiet: 'an erased thought leaves no trace, also not that it was here' });
       }
     })();
     return n;
@@ -245,12 +233,6 @@ export const thoughtsMethods = {
         const nextRevision = (this.db.prepare('SELECT COALESCE(MAX(revision),0)+1 AS n FROM thought_revisions WHERE thought_id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { n: number }).n;
         this.db.prepare('INSERT INTO thought_revisions (thought_id,revision,user_id,workspace_id,before_text,after_text,at) VALUES (?,?,?,?,?,?,?)')
           .run(id, nextRevision, s.userId, s.workspaceId, cur.text, text, at);
-        this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .run(newId('th_ev'), id, s.userId, s.workspaceId, 'revised', cur.text, text, 'user', at);
-      }
-      if (moved) {
-        this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-          .run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', cur.nodeId, nextNodeId, 'user', at);
       }
       if (text.includes('@«')) {
         const TOKEN = /@«([^»\n]+)»/g;
@@ -275,10 +257,12 @@ export const thoughtsMethods = {
         }
       }
       // a new wording is a new version (Context Replay: an output that carried a working assumption sees it changed); a cosmetic edit is not
-      const bump = textChanged ? 1 : 0;
-      this.db.prepare('UPDATE thoughts SET text = ?, node_id = ?, updated_at = ?, version = version + ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(text, nextNodeId, at, bump, id, s.workspaceId, s.userId);
-      // her labels, only when the caller names them (an old client does not, and must not clear them)
-      if (Array.isArray(opts?.facets)) { const f = cleanFacets(opts.facets); this.db.prepare('UPDATE thoughts SET facets = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(f ? JSON.stringify(f) : null, id, s.workspaceId, s.userId); }
+      const said: ThoughtEvent[] = [...(textChanged ? [{ event: 'revised', before: cur.text, after: text } as const] : []), ...(moved ? [{ event: 'moved', before: cur.nodeId, after: nextNodeId } as const] : [])];
+      changeThought(this.db, s, id, {
+        text, nodeId: nextNodeId, updatedAt: at, ...(textChanged ? { version: (cur.version ?? 1) + 1 } : {}),
+        // her labels, only when the caller names them (an old client does not, and must not clear them)
+        ...(Array.isArray(opts?.facets) ? { facets: cleanFacets(opts.facets) ?? null } : {}),
+      }, said.length ? said : { quiet: 'a cosmetic edit, or only its labels' });
       if (moved) this.recordFollowsThoughts(s, cur.sourceNoteId);
     })();
     return { thought: this.getThought(s, id)!, revisions: this.listThoughtRevisions(s, id) };
@@ -288,10 +272,7 @@ export const thoughtsMethods = {
     const cur = this.getThought(s, id);
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     const at = now();
-    this.db.prepare('UPDATE thoughts SET kind = ?, inferred = 0, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-      .run(kind, at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'reclassified', cur.kind, kind, 'user', at);
+    changeThought(this.db, s, id, { kind, inferred: false, updatedAt: at }, { event: 'reclassified', before: cur.kind, after: kind });
     return this.getThought(s, id)!;
   },
 
@@ -318,8 +299,7 @@ export const thoughtsMethods = {
       for (const t of targets) {
         ins.run(thoughtId, t.kind, t.id, s.userId, s.workspaceId, at);
       }
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), thoughtId, s.userId, s.workspaceId, 'about_updated', null, JSON.stringify(targets), 'user', at);
+      sayThought(this.db, s, thoughtId, { event: 'about_updated', after: JSON.stringify(targets) }, at);
     })();
     return this.getThought(s, thoughtId)!;
   },
@@ -545,10 +525,7 @@ export const thoughtsMethods = {
     } else if (resolution.nodeId) this.requireNode(s, resolution.nodeId);
     else throw new RepoError('invalid', 'نتیجهٔ تبدیل فکر مشخص نیست.');
     const at = now();
-    this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?")
-      .run(resolution.objectId ?? null, at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'resolved', 'open', resolution.objectId ?? resolution.nodeId, 'user', at);
+    changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: resolution.objectId ?? null, updatedAt: at }, { event: 'resolved', before: 'open', after: resolution.objectId ?? resolution.nodeId });
     return this.getThought(s, id)!;
   },
 
@@ -562,9 +539,7 @@ export const thoughtsMethods = {
     if (!cur) throw new RepoError('not_found', 'فکر پیدا نشد.');
     if (cur.status !== 'open') return cur;
     const at = now();
-    this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'set_aside', 'open', null, 'user', at);
+    changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: null, updatedAt: at }, { event: 'set_aside', before: 'open' });
     return this.getThought(s, id)!;
   },
 
@@ -586,9 +561,7 @@ export const thoughtsMethods = {
       if (row) this.putTextVersionsBack(s, 'note', note.id, this.listTextVersions(s, 'note', row.id));
       this.db.prepare('UPDATE notes SET created_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(cur.createdAt, note.id, s.workspaceId, s.userId);
       const at = now();
-      this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), id, s.userId, s.workspaceId, 'kept_as_note', 'open', note.id, 'user', at);
+      changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: null, updatedAt: at }, { event: 'kept_as_note', before: 'open', after: note.id });
       return { thought: this.getThought(s, id)!, note: this.getNote(s, note.id)! };
     })();
   },
@@ -598,9 +571,7 @@ export const thoughtsMethods = {
     if (cur.status === 'open') return cur;
     if (cur.refutedAt) throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
     const at = now();
-    this.db.prepare("UPDATE thoughts SET status = 'open', resolved_object_id = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'reopened', 'resolved', null, 'user', at);
+    changeThought(this.db, s, id, { status: 'open', resolvedObjectId: null, updatedAt: at }, { event: 'reopened', before: 'resolved' });
     return this.getThought(s, id)!;
   },
 
@@ -625,16 +596,20 @@ export const thoughtsMethods = {
     const note: Note = { id: newId('note'), workspaceId: s.workspaceId, nodeId, content, asThought: true, createdAt: at, updatedAt: at };
     this.db.transaction(() => {
       this.db.prepare('INSERT INTO notes (id, user_id, workspace_id, node_id, content, created_at, updated_at, as_thought) VALUES (?,?,?,?,?,?,?,1)').run(note.id, s.userId, s.workspaceId, nodeId, content, at, at);
-      this.db.prepare('UPDATE thoughts SET source_note_id = ?, source_line = ?, source_line_key = ?, source_quote = ?, source_state = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?')
-        .run(note.id, item.line, item.hash, item.text, at, id, s.workspaceId, s.userId);
+      changeThought(this.db, s, id, { sourceNoteId: note.id, sourceLine: item.line, sourceLineKey: item.hash, sourceQuote: item.text, sourceState: null, updatedAt: at }, { quiet: 'a place for its options; its words and kind are the same' });
     })();
     return { thought: this.getThought(s, id)!, note };
   },
 
-  /** thoughts that changed section by a step on something else (a section removed, or its removal undone): each gets its «moved» event */
-  logThoughtMoves(this: Repo, s: Scope, moves: Array<{ id: string; from: string; to: string }>, at: string = now()): void {
-    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
-    for (const m of moves) if (m.from !== m.to) ev.run(newId('th_ev'), m.id, s.userId, s.workspaceId, 'moved', m.from, m.to, 'user', at);
+  /**
+   * Thoughts that change section because of a step on something else (their note moved, a section was removed, or its removal undone). Each
+   * gets its «moved» event; the day it was last touched stays, as nobody touched the thought itself.
+   */
+  carryThoughts(this: Repo, s: Scope, ids: string[], to: string, at: string = now()): void {
+    for (const id of new Set(ids)) {
+      const t = this.db.prepare('SELECT node_id FROM thoughts WHERE id = ? AND workspace_id = ? AND user_id = ?').get(id, s.workspaceId, s.userId) as { node_id: string } | undefined;
+      if (t && t.node_id !== to) changeThought(this.db, s, id, { nodeId: to }, { event: 'moved', before: t.node_id, after: to }, at);
+    }
   },
 
   /** one thought to another section (a contradiction «هر دو درست‌اند؛ بخش‌ها را جدا کن» on an assumption), with its «moved» event */
@@ -644,18 +619,14 @@ export const thoughtsMethods = {
     this.requireNode(s, nodeId);
     if (cur.nodeId === nodeId) return cur;
     const at = now();
-    this.db.prepare('UPDATE thoughts SET node_id = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(nodeId, at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'moved', cur.nodeId, nodeId, 'user', at);
+    changeThought(this.db, s, id, { nodeId, updatedAt: at }, { event: 'moved', before: cur.nodeId, after: nodeId });
     this.recordFollowsThoughts(s, cur.sourceNoteId);
     return this.getThought(s, id)!;
   },
 
   /** the event + columns of «رویش کار می‌کنم» (one place, so a new thought and a raw one turned working are the same) */
   markWorking(this: Repo, s: Scope, id: string, reviewBy: string | null, at: string = now()): void {
-    this.db.prepare('UPDATE thoughts SET working_since = ?, review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, reviewBy, at, id, s.workspaceId, s.userId);
-    this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(newId('th_ev'), id, s.userId, s.workspaceId, 'working', null, reviewBy, 'user', at);
+    changeThought(this.db, s, id, { workingSince: at, reviewBy, updatedAt: at }, { event: 'working', after: reviewBy });
   },
 
   /**
@@ -669,11 +640,7 @@ export const thoughtsMethods = {
     if (reviewBy !== null && !DATE.test(reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
     if ((reviewBy ?? undefined) === cur.reviewBy) return cur;
     const at = now();
-    this.db.transaction(() => {
-      this.db.prepare('UPDATE thoughts SET review_by = ?, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(reviewBy, at, id, s.workspaceId, s.userId);
-      this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)')
-        .run(newId('th_ev'), id, s.userId, s.workspaceId, 'review_date', cur.reviewBy ?? null, reviewBy, 'user', at);
-    })();
+    changeThought(this.db, s, id, { reviewBy, updatedAt: at }, { event: 'review_date', before: cur.reviewBy, after: reviewBy });
     return this.getThought(s, id)!;
   },
 
@@ -691,12 +658,10 @@ export const thoughtsMethods = {
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض بازبینی شده و بسته است.');
     if (input.reviewBy !== undefined && input.reviewBy !== null && !DATE.test(input.reviewBy)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
     const at = now();
-    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
     if (input.working === true && !cur.workingSince) this.markWorking(s, id, input.reviewBy !== undefined ? input.reviewBy : cur.reviewBy ?? null, at);
     else if (input.working === false && cur.workingSince) {
       // its day stays: she stops sending it in requests, and says nothing about when she wants to see it again
-      this.db.prepare('UPDATE thoughts SET working_since = NULL, updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?').run(at, id, s.workspaceId, s.userId);
-      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'not_working', null, null, 'user', at);
+      changeThought(this.db, s, id, { workingSince: null, updatedAt: at }, { event: 'not_working' });
     } else if (input.reviewBy !== undefined) return this.setThoughtReview(s, id, input.reviewBy);
     return this.getThought(s, id)!;
   },
@@ -725,7 +690,6 @@ export const thoughtsMethods = {
     if (cur.status !== 'open') throw new RepoError('invalid', 'این فرض پیش‌تر بازبینی شده است.');
     const note = typeof input.note === 'string' ? input.note.trim().slice(0, 2000) : '';
     const at = now();
-    const ev = this.db.prepare('INSERT INTO thought_events (id,thought_id,user_id,workspace_id,event_kind,before_value,after_value,actor,at) VALUES (?,?,?,?,?,?,?,?,?)');
     if (input.verdict === 'later') {
       let next = input.reviewBy;
       if (next !== undefined && !DATE.test(next)) throw new RepoError('invalid', 'تاریخ بازبینی معتبر نیست.');
@@ -734,8 +698,7 @@ export const thoughtsMethods = {
     }
     return this.db.transaction(() => {
       if (input.verdict === 'wrong') {
-        this.db.prepare("UPDATE thoughts SET status = 'resolved', refuted_at = ?, working_since = COALESCE(working_since, ?), updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(at, at, at, id, s.workspaceId, s.userId);
-        ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'refuted', note || null, null, 'user', at);
+        changeThought(this.db, s, id, { status: 'resolved', refutedAt: at, workingSince: cur.workingSince ?? at, updatedAt: at }, { event: 'refuted', before: note || null });
         return { thought: this.getThought(s, id)! };
       }
       if (input.verdict !== 'right') throw new RepoError('invalid', 'نتیجهٔ بازبینی معتبر نیست.');
@@ -745,8 +708,7 @@ export const thoughtsMethods = {
         type: 'Fact', status: 'Confirmed', provenance: 'User Input', title, content, nodeId: cur.nodeId, ...(cur.facets ? { facets: cur.facets } : {}),
         source: { kind: 'user', thoughtId: id, quote: cur.text, reason: 'از فرض آمد: بازبینی شد و درست بود', at },
       }, { actor: 'user', reason: note ? `بازبینی فرض: درست بود (شاهد: ${note.slice(0, 120)})` : 'بازبینی فرض: درست بود' }, { reviewedAssumption: true });
-      this.db.prepare("UPDATE thoughts SET status = 'resolved', resolved_object_id = ?, working_since = COALESCE(working_since, ?), updated_at = ? WHERE id = ? AND workspace_id = ? AND user_id = ?").run(object.id, at, at, id, s.workspaceId, s.userId);
-      ev.run(newId('th_ev'), id, s.userId, s.workspaceId, 'confirmed', note || null, object.id, 'user', at);
+      changeThought(this.db, s, id, { status: 'resolved', resolvedObjectId: object.id, workingSince: cur.workingSince ?? at, updatedAt: at }, { event: 'confirmed', before: note || null, after: object.id });
       return { thought: this.getThought(s, id)!, object };
     })();
   },

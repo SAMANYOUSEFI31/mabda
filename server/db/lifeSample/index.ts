@@ -10,6 +10,7 @@
  */
 import crypto from 'node:crypto';
 import type { Repo } from '../repo.ts';
+import { changeObject } from '../objectRow.ts';
 import { RepoError } from '../repo.ts';
 import type { Workspace } from '../../../src/types/index.ts';
 import { importLegacy, seedPayload } from '../legacy.ts';
@@ -45,7 +46,8 @@ export async function applyLifeSample(repo: Repo, userId: string, now: Date = ne
     }
     repo.db.transaction(() => {
       // the story was told through the product's own routes, which record what a person writes; it is Mabda's example
-      repo.db.prepare("UPDATE context_objects SET provenance = 'Sample' WHERE workspace_id = ? AND user_id = ?").run(wid, userId);
+      const s = { userId, workspaceId: wid };
+      for (const o of repo.listObjects(s)) changeObject(repo, s, o.id, { provenance: 'Sample' }, { quiet: 'part of making the example' });
       repo.db.prepare('INSERT OR REPLACE INTO kv (user_id, key, value) VALUES (?, ?, ?)').run(userId, markerKey, JSON.stringify({ id: wid }));
     })();
     // only now the old copy goes (the one the seeder made — never any other space)
