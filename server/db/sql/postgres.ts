@@ -21,6 +21,8 @@ export class PostgresError extends Error {
 
 /** the link was lost while COMMIT was on its way: stored or not, nobody can say from here */
 export const COMMIT_UNKNOWN = 'MABDA_COMMIT_UNKNOWN';
+/** another server held the one-writer lock too long: nothing was begun, so nothing was stored */
+export const LOCK_BUSY = 'MABDA_LOCK_BUSY';
 
 type Reply = ({ ok: true; rows: Array<Record<string, unknown>>; changes: number; command?: string } | { ok: false; message: string; code?: string }) & { id?: number };
 
@@ -203,10 +205,14 @@ export class PostgresDatabase implements SqlDatabase {
     }) as unknown as Transaction<F>;
   }
 
+  /** the one-writer lock, waited for less than a statement may take: a refusal then comes from Postgres itself and the connection stays.
+   *  Only another SERVER can hold it (a deploy's overlap); inside one server the acts already come one after another */
   private begin() {
-    try { this.query("BEGIN; SELECT pg_advisory_xact_lock(hashtext('mabda ' || current_schema()))"); } catch (e) {
+    const wait = Math.floor(this.timeoutMs * 2 / 3);
+    try { this.query(`BEGIN; SET LOCAL lock_timeout = ${wait}; SELECT pg_advisory_xact_lock(hashtext('mabda ' || current_schema())); SET LOCAL lock_timeout = 0`); } catch (e) {
       // the lock was refused after BEGIN: a transaction left open here would swallow every later write
       try { this.query('ROLLBACK'); } catch { /* the original error matters more */ }
+      if ((e as { code?: string }).code === '55P03') throw new PostgresError('another server is writing', LOCK_BUSY, 'BEGIN');
       throw e;
     }
   }

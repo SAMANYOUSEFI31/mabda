@@ -44,22 +44,24 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
   const handleArchiveWorkspace = async () => {
     const ws0 = currentWorkspace;
     const r = await attempt(() => dataApi.archiveWorkspace(wid, true));
-    if (!r || !ws0) return;
+    if (!r || !ws0) return false;
     setWs(r.workspaces);
-    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void dataApi.archiveWorkspace(ws0.id, false).then((x) => { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); }); } } });
+    toast.show({ intent: 'success', message: `فضای «${ws0.name}» بایگانی شد؛ همه‌چیزش سر جایش است.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.archiveWorkspace(ws0.id, false)).then((x) => { if (x) { setWs(x.workspaces); setCurrentWorkspaceId(ws0.id); } }); } } });
+    return true;
   };
   const handleDeleteWorkspace = async () => {
     const ws0 = currentWorkspace;
-    if (!ws0) return;
+    if (!ws0) return false;
     const r = await attempt(() => dataApi.deleteWorkspace(ws0.id, ws0.name));
-    if (!r) return;
+    if (!r) return false;
     setWs(r.workspaces);
     toast.show({ intent: 'success', message: `فضای «${ws0.name}» برای همیشه حذف شد.` });
+    return true;
   };
   /** «حذف همهٔ داده‌ها»: the server empties every table of this user; the browser forgets its local preferences too. */
   const handleDeleteEverything = async () => {
     const r = await attempt(() => dataApi.deleteAccountData(WIPE_WORDS));
-    if (!r) return;
+    if (!r) return false;
     setData(null); setWs(r.workspaces); setCurrentWorkspaceId('');
     try {
       forgetDeviceData(true);
@@ -67,6 +69,7 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
     } catch (e) {
       toast.show({ intent: 'danger', message: `داده‌های سرور حذف شد، اما پاک‌سازی مرورگر انجام نشد. ${e instanceof Error ? e.message : 'دوباره تلاش کن.'}` });
     }
+    return true;
   };
   /** an output: «بایگانی» comes back; «حذف» is for the throwaway — the page keeps a copy and offers «واگرد» */
   const handleArchiveDeliverable = async (d: GeneratedDeliverable) => {
@@ -262,13 +265,15 @@ export function useRemovalAndDialogs(p: AppCoreScope & NotesScope & SearchAndFoc
               onOverride={async (byId, targetId, reason) => {
                 const r = await attempt(() => dataApi.setOverride(wid, byId, targetId, reason ?? ''));
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                return !!r;
               }}
               onRemoveOverride={async (byId, targetId) => {
                 const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));
                 if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+                return !!r;
               }}
               onOpenNote={openNoteRow}
-              onMoveNoteNode={async (noteId, nodeId) => { await putNoteIn(noteId, nodeId); }}
+              onMoveNoteNode={putNoteIn}
               onSetDependencies={handleSetDependencies}
               onCreateNote={handleFreeNoteCreate}
               onMoveNote={handleFreeNoteMove}

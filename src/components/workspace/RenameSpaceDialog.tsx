@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Dialog, TextField } from '../../ui';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 /** the longest a space's name may be: the bar and the menu show it whole or end it in «…», and a name is a name, not a sentence */
 export const SPACE_NAME_MAX = 60;
@@ -24,7 +25,7 @@ export function RenameSpaceDialog({ open, name, onClose, onRename }: { open: boo
     if (!next) { setError('نام فضا را بنویس.'); document.getElementById('rename-space-name')?.focus(); return; }
     if (next === name) { onClose(); return; }
     setBusy(true);
-    try { if (await onRename(next)) onClose(); } finally { setBusy(false); }
+    try { await clearOnceSaved(() => onRename(next), onClose); } finally { setBusy(false); }
   };
   return (
     <Dialog

@@ -454,13 +454,38 @@ export function ToastProvider({ children, max = 3 }: { children: ReactNode; max?
     document.addEventListener('visibilitychange', vis);
     return () => { document.removeEventListener('visibilitychange', vis); Object.values(clocks.current).forEach((c) => clearTimeout(c.timer)); };
   }, [hold]);
+  // overlays.md «جای خودش را می‌گیرد»: the room the messages take (--toast-room). On a phone the body of an open sheet gives them
+  // that room instead of lying under them, and what she just pressed, with the controls beside it, stays in sight above the message about it
+  const stack = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = stack.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    let pressed: Element | null = null, had = 0;
+    // (a «مطمئنی؟» over the sheet is part of the same press: its button is gone with it, the one that opened it stays)
+    const press = (e: PointerEvent) => { const t = e.target as Element | null; if (!el.contains(t) && !t?.closest('.mb-dialog-layer.is-alert')) pressed = t?.closest('button, a, input, textarea, select, label') ?? null; };
+    const ro = new ResizeObserver(() => {
+      const room = Math.round(el.getBoundingClientRect().height);
+      if (room) root.style.setProperty('--toast-room', `${room}px`); else root.style.removeProperty('--toast-room');
+      if (room > had) {
+        const at = [pressed, document.activeElement].find((x) => x?.isConnected && x.closest('.mb-dialog__body'));
+        // with the controls beside it: a refused choice is made again from the same row, whatever it wrapped to
+        const row = at?.parentElement, body = at?.closest('.mb-dialog__body');
+        (row && body && row !== body && row.offsetHeight <= body.clientHeight ? row : at)?.scrollIntoView({ block: 'nearest' });
+      }
+      had = room;
+    });
+    ro.observe(el);
+    document.addEventListener('pointerdown', press, true);
+    return () => { ro.disconnect(); document.removeEventListener('pointerdown', press, true); root.style.removeProperty('--toast-room'); };
+  }, []);
   const live = items.filter((t) => !t.leaving);
   return (
     <ToastCtx.Provider value={{ show, dismiss, settle }}>
       {children}
       {/* no document on a server render (a test renders cards to text): the stack is only for the browser */}
       {typeof document !== 'undefined' && createPortal(
-      <div className="mb-toast-stack" role="region" aria-label="اعلان‌ها">
+      <div ref={stack} className="mb-toast-stack" role="region" aria-label="اعلان‌ها">
         {/* A live region that is born already filled is often not read (VoiceOver, some NVDA builds), so two regions stay
             mounted for the app's whole life and only their text changes; the visible toasts stay silent. */}
         <div className="sr-only" aria-live="polite" aria-atomic="true">{live.filter((t) => t.intent !== 'danger').at(-1)?.message}</div>

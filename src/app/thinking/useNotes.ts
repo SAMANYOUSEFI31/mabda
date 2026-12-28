@@ -82,15 +82,16 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     setOptionsItemKey(item.key);
   };
   const handleChooseOption = async (p: { question: string; chosen: { title: string; text: string }; others: Array<{ title: string; reason: string }> }) => {
-    if (!optionsItem?.id) return;
+    if (!optionsItem?.id) return false;
     const r = await attempt(() => dataApi.createObject(wid, {
       type: 'Decision', status: 'Proposed', provenance: 'User Input', title: clipWords(p.chosen.title, 80), content: p.chosen.text, nodeId: optionsItem.nodeId,
       record: recordOfChoice(p.question, p.chosen.title, p.others),
       source: { kind: 'note', thoughtId: optionsItem.id, noteId: optionsItem.noteId, lineKey: optionsItem.sourceLineKey ?? optionsItem.hash, quote: optionsItem.text, at: new Date().toISOString() },
     }));
-    if (!r) throw new Error('create failed');
+    if (!r) return false;
     patch((d) => ({ ...d, objects: [r.object, ...d.objects], relationships: r.relationships, thoughts: r.thoughts }));
     toast.show({ intent: 'success', message: `تصمیم ثبت شد؛ ${formatNumber(p.others.length)} گزینهٔ دیگر با دلیل ماندند. در «خانه» منتظر تأیید توست.`, ...(activeTab !== 'home' ? { duration: 10000, action: { label: 'مرور', onClick: () => openThinkingSpace(optionsItem.nodeId, ['waiting']) } } : {}) });
+    return true;
   };
   /** optimistic: the note shows on the press (marked pending until the server has it); a failure takes it away again and
    * returns false, so the writer keeps her text (NodeNotes puts it back in the field) */
@@ -127,9 +128,10 @@ export function useNotes(p: AppCoreScope & SearchAndFocusScope & ThinkingItemsSc
     return !!r;
   };
   const handleMoveNote = async (note: Note, nodeId: string) => {
-    if (!(await putNoteIn(note.id, nodeId))) return;
+    if (!(await putNoteIn(note.id, nodeId))) return false;
     const name = nodes.find((n) => n.id === nodeId)?.label;
     toast.show({ intent: 'success', message: `یادداشت به ${name ? `«${name}»` : 'بخش تازه'} رفت.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void putNoteIn(note.id, note.nodeId).then((ok) => { if (ok) toast.show({ intent: 'success', message: 'برگشت.' }); }); } } });
+    return true;
   };
   /**
    * `base` = the note's `updatedAt` as it was when she began editing (the edit is of THAT text). If the stored note changed since

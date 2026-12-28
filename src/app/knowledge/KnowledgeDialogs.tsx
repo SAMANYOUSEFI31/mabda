@@ -118,7 +118,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
     <Deferred when={!!optionsItem}><DecisionOptionsDialog
       open={!!optionsItem} onClose={() => setOptionsItemKey(null)} item={optionsItem} noteContent={optionsNote?.content ?? ''}
       objects={workspaceContexts} nodes={nodes} relationships={data?.relationships ?? []}
-      onChangeNote={async (content) => { if (optionsNote && !(await handleUpdateNote(optionsNote.id, content))) throw new Error('not saved'); }}
+      onChangeNote={async (content) => !!optionsNote && (await handleUpdateNote(optionsNote.id, content)) !== false}
       onChoose={handleChooseOption}
       onAskAi={(text) => { setOptionsItemKey(null); setAiRequest({ scopeNodeId: optionsItem?.nodeId ?? '', kind: 'decision', request: text }); }}
     /></Deferred>
@@ -133,6 +133,7 @@ export function KnowledgeDialogs({ arrange, thinkAboutObject, openNoteRow, handl
         const r = await dataApi.setOverride(wid, byId, targetId, reason);
         patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
         toast.show({ intent: 'success', message: `کنار گذاشته شد؛ در «${labelOf(nodes, effectNodeId ?? '', '')}» و زیربخش‌هایش دیگر به کار نمی‌رود.` });
+        return true;
       }}
       onRemoveOverride={async (byId, targetId) => {
         const r = await attempt(() => dataApi.removeOverride(wid, byId, targetId));

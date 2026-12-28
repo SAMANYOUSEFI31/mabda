@@ -37,7 +37,7 @@ interface Props {
   onToThought: (noteId: string) => Promise<void>;
   /** «تغییر بخش…» (§۱۲۶) */
   nodes: TreeNode[];
-  onMove: (note: Note, nodeId: string) => Promise<void>;
+  onMove: (note: Note, nodeId: string) => Promise<boolean>;
   onCreateSection?: (label: string, parentId?: string) => Promise<string | null>;
   /** «نسخه‌های قبلی»: what it said before each edit (§۱۱۷) */
   onVersions: (noteId: string) => void;

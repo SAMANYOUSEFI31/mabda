@@ -42,17 +42,19 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
   const handleCanvasMove = async (m: MovePayload) => {
     const before = data?.objects.find((o) => o.id === m.objectId);
     const r = await attempt(() => dataApi.canvasMove(wid, m));
-    if (!r) return;
+    if (!r) return false;
     applyBundle(r);
     const after = r.objects.find((o) => o.id === m.objectId);
     if (before?.status === 'Proposed' && after?.status === 'Confirmed') {
       const used = deliverables.filter((d) => d.usedContext?.some((u) => u.id === m.objectId)).length;
       toast.show({ intent: 'success', message: used ? `«${after.title}» تأیید شد؛ ${formatNumber(used)} خروجی تو از آن استفاده می‌کنند.` : `«${after.title}» تأیید شد و حالا در مبناست.` });
     }
+    return true;
   };
   const handleCanvasConnect = async (c: Parameters<typeof dataApi.canvasConnect>[1]) => {
     const r = await attempt(() => dataApi.canvasConnect(wid, c));
     if (r) applyBundle(r);
+    return !!r;
   };
   const handleFreeNoteCreate = async (n: { content: string; x: number; y: number; nodeId?: string }): Promise<boolean> => {
     const r = await attempt(() => dataApi.freeNoteCreate(wid, n));
@@ -70,10 +72,12 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // (a section moved or tidied sends many at once), and laying it over them put those cards back where they were
     const mine = r?.canvas.free.find((i) => i.itemRef === `obj:${id}`);
     if (mine) patch((d) => ({ ...d, canvas: { ...d.canvas, free: d.canvas.free.map((i) => (i.itemRef === mine.itemRef ? mine : i)) } }));
+    return !!r;
   };
   const handleUnplaceObject = async (id: string) => {
     const r = await attempt(() => dataApi.freeObjectRemove(wid, id));
     if (r) patch((d) => ({ ...d, canvas: r.canvas }));
+    return !!r;
   };
   const handleNoteToKnowledge = async (id: string, type: ContextType) => {
     // an observation's day is hers to say: the form opens, filled in (§۹۸)
@@ -128,6 +132,7 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     const seen = livingRelations(data?.relationships ?? [], data?.thoughts ?? []).filter((x) => x.type === 'depends_on' && x.sourceId === objectId).map((x) => x.targetId);
     const r = await attempt(() => dataApi.setDependencies(wid, objectId, dependsOn, seen));
     if (r) patch((d) => ({ ...d, relationships: r.relationships, changes: r.changes, stale: r.stale }));
+    return !!r;
   };
   /** «پذیرفتن بدون تغییر» / «هنوز درست است» — writes a review_accepted Change (and puts a stored «Needs Review» back to Confirmed):
    *  the one «قدیمی» state (decisionGraph.needsReview) disappears everywhere at once */
@@ -201,13 +206,15 @@ export function useBoards(p: AppCoreScope & SearchAndFocusScope & UsageCountersS
     // the server's change log now holds every step (the edits' «نسخه‌ها», the confirmations): one quiet reload brings it whole
     void reload(wid);
     toast.show({ intent: 'success', message: confirmed ? 'تصمیم همزمان تأیید شد.' : 'ذخیره شد.' });
+    return true;
   };
 
   /** «بایگانی» is the default way to take knowledge away: history, versions and sources stay; «واگرد» puts it back as it was */
   const handleArchiveContext = async (id: string) => {
     const o0 = workspaceContexts.find((x) => x.id === id);
     const impact = await setStatus(id, 'Archived');
-    if (impact) showImpact(impact);
+    if (!impact) return; // not stored: `setStatus` said why, and «بایگانی شد» would be false
+    showImpact(impact);
     if (o0) toast.show({ intent: 'success', message: `«${o0.title}» بایگانی شد؛ تاریخچه‌اش می‌ماند.`, duration: 10000, action: { label: 'واگرد', onClick: () => { void attempt(() => dataApi.restoreObject(wid, id)).then((r) => { if (r) patch((d) => ({ ...d, objects: d.objects.map((x) => (x.id === id ? r.object : x)), stale: r.stale, ...(r.thoughts ? { thoughts: r.thoughts } : {}) })); }); } } });
   };
 

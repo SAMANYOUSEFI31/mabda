@@ -22,7 +22,7 @@ export const DangerDialog: React.FC<{
   description?: React.ReactNode;
   children?: React.ReactNode;
   confirmLabel: string;
-  onConfirm: () => Promise<void> | void;
+  onConfirm: () => Promise<unknown> | void;
   /** the user must type these exact words (a workspace name, the words of «حذف همهٔ داده‌ها») */
   typed?: { phrase: string; label: string };
   /** a tick the user must give: «می‌دانم که برنمی‌گردد» */

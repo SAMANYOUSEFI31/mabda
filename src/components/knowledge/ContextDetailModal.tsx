@@ -7,7 +7,7 @@ import { Names, SaidText } from '../shared/Names';
 import { MoveEffectNote } from '../shared/MoveEffectNote';
 import { itemMenu, notHere } from '../shared/itemMenu';
 import type { Contradiction } from '../../types';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ContextDraft, ContextObject, RedlineExample, Metric, MetricDirection, GeneratedDeliverable, ContextProvenance, ContextRelationship, ContextStatus, ContextType, TreeNode } from '../../types';
 import { dependentsOf, planDecisions, unitOf } from '../../core/decisionGraph';
 import { openDecisionNodes } from '../../core/openDecisions';
@@ -56,7 +56,7 @@ import { metricLabel, monitorOf, parseNumber, unlinkedMetrics } from '../../core
 import { MonitorFields, MonitorPanel, clearPendingMonitorLink, monitorDraftOf, monitorDraftOk, takePendingMonitorLink } from '../metrics/Monitor';
 import type { MonitorDraft } from '../metrics/Monitor';
 import { dataApi } from '../../services/dataApi';
-import { saveThenClose } from '../../core/saveFlow';
+import { saveThenClose, clearOnceSaved } from '../../core/saveFlow';
 import { useContinuous } from '../shared/continuousAdd';
 import { DateField, stopAtUnreadDate, Alert, Badge, Button, Card, Checkbox, Dialog, Icon, Menu, Nuqta, SegmentedControl, Select, Tabs, TextField, Textarea, formatJalaliDate, formatNumber, type DialogProps } from '../../ui';
 import { NodePicker, NodePickerField } from '../structure/NodePicker';
@@ -104,7 +104,7 @@ interface ContextDetailModalProps {
   /** saves the monitor of a truth after the truth itself is saved (a new truth only has an id then) */
   onSaveMonitor?: (objectId: string, draft: MonitorDraft, current?: Metric) => Promise<void>;
   onStopMonitor?: (metricId: string) => Promise<void>;
-  onRecordNumber?: (metricId: string, value: number) => Promise<void>;
+  onRecordNumber?: (metricId: string, value: number) => Promise<boolean>;
   onConfirmNumber?: (measurementId: string) => Promise<void>;
   onRemoveNumber?: (measurementId: string) => Promise<void>;
 
@@ -112,7 +112,7 @@ interface ContextDetailModalProps {
   /** every label of the space («مبنا», «فکر» and «خروجی‌ها»: one list, decisions §۱۰۵) */
   knownLabels?: string[];
   relationships?: ContextRelationship[];
-  onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<void> | void;
+  onSetDependencies?: (objectId: string, dependsOn: string[]) => Promise<boolean>;
   /** a NEW piece of knowledge: «چند حقیقت با هم» turns this same box into the batch entry, with what she wrote still in it; every
    *  item is a proposal (KnowledgeBatchBody) */
   onProposeBatch?: (items: BatchProposal[]) => Promise<boolean>;
@@ -176,6 +176,14 @@ const NO_LABELS: string[] = [];
 export const ContextDetailModal: React.FC<ContextDetailModalProps> = (props) => {
   const [round, setRound] = useState<{ n: number; node: string; saved: number; switchable: boolean }>({ n: 0, node: '', saved: 0, switchable: false });
   useEffect(() => { if (!props.isOpen) setRound((r) => (r.n ? { n: 0, node: '', saved: 0, switchable: false } : r)); }, [props.isOpen]);
+  // the same item, opened again under her because its text turned out newer (`showNow`): she is asked to read it and decide again, so
+  // the box with that text and its choices is what she sees, not the top of the sheet
+  const id = props.isOpen ? props.object?.id : undefined;
+  const shown = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (id && shown.current === id) document.querySelector('.mb-dialog-layer:not([data-state=closed]) [data-decide]')?.scrollIntoView({ block: 'nearest' });
+    shown.current = id;
+  }, [id, props.opening]);
   if (!props.isOpen) return null;
   const onAgain = (node: string, count: number, switchable: boolean) => {
     document.documentElement.setAttribute('data-add-switch', '');
@@ -509,9 +517,10 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
     setSaving(true);
     try {
       const n = batch.lines.length;
-      if (!(await onProposeBatch(batch.proposals()))) return;
-      dropUnsent();
-      if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else onClose();
+      await clearOnceSaved(() => onProposeBatch(batch.proposals()), () => {
+        dropUnsent();
+        if (goesOn) onAgain!(batch.node || nodeId, n, switchable); else onClose();
+      });
     } finally { setSaving(false); }
   };
   const title_ = isEditing
@@ -663,6 +672,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {isEditing && object?.status === 'Proposed' && onDecideProposal && !unit?.concurrent && (() => {
           const { replaces } = proposalContext(object, allObjects);
           return (
+            <div data-decide>
             <Alert intent="info" title="پیشنهاد">
               <div className="flex flex-col gap-stack-sm">
                 <p className="body-sm text-text-default">{replaces ? `اگر بپذیری، جای «${replaces.title}» را می‌گیرد.` : 'تا تأیید نکنی، به مبنا نمی‌رود.'}</p>
@@ -673,6 +683,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
                 </div>
               </div>
             </Alert>
+            </div>
           );
         })()}
         {/* its date passed: said with the one thing that brings it back, which stood unsaid under «جزئیات بیشتر» */}
@@ -684,6 +695,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
         {/* the waiting draft is said BEFORE the editor it is about: «ادامهٔ ویرایش پیش‌نویس» puts the draft right under this notice
             and focuses it, so nothing changes out of sight (it sat under the editor, and the text changed above the fold; §۴۹) */}
         {object?.draft && (
+          <div data-decide>
           <Alert intent="info" title="یک پیش‌نویس در انتظار تأیید داری">
             <div className="flex flex-col gap-stack-sm">
               <p className="body-sm text-text-default">{/* the notice sits ABOVE the editor (§۴۹): «زیر» is where the text is */}
@@ -703,6 +715,7 @@ const ContextDetailForm: React.FC<ContextDetailModalProps> = ({
               </div>
             </div>
           </Alert>
+          </div>
         )}
         {/* سطح ۱: یک جعبهٔ متن، یک عنوان خودکار، سه چیپ نوع و یک چیپ بخش */}
         <MentionTextarea

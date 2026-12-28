@@ -32,7 +32,7 @@ import { AuthError } from '../auth/accounts.ts';
 import { FileExtractError } from '../files/extract.ts';
 import { ActDone } from './doneActs.ts';
 import { RepoError } from './repo.ts';
-import { COMMIT_UNKNOWN } from './sql/postgres.ts';
+import { COMMIT_UNKNOWN, LOCK_BUSY } from './sql/postgres.ts';
 import { UNKNOWN_OUTCOME } from '../../src/core/requestOutcome.ts';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
@@ -78,6 +78,7 @@ export function createDataRouter(deps: DataRouterDeps): { router: Router; files:
       deps.onServerError?.(req, err);
       // the link to the database died while the commit was on its way: nobody can say «انجام نشد» here, so it is not said
       if ((err as { code?: string })?.code === COMMIT_UNKNOWN) return void res.status(500).json({ error: { code: 'unknown_outcome', message: UNKNOWN_OUTCOME, retryable: true } });
+      if ((err as { code?: string })?.code === LOCK_BUSY) return void res.status(503).json({ error: { code: 'busy', message: 'سرور مشغول ذخیرهٔ کار دیگری بود و این کار انجام نشد. چند ثانیه دیگر دوباره بزن.', retryable: true } });
       return void res.status(500).json({ error: { code: 'internal', message: 'انجام نشد؛ مشکلی در سرور پیش آمد و گزارشش ثبت شد. دوباره امتحان کن.', retryable: true } });
     }
     const a = toAiError(err);

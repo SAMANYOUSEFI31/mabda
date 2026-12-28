@@ -16,6 +16,7 @@ import { NodePickerField, NodePlaceChip } from '../structure/NodePicker';
 import { Button, DateField, Dialog, IconButton, SegmentedControl, Textarea, formatNumber } from '../../ui';
 import { KIND_ORDER, kindWord } from '../../core/kinds';
 import { todayIso } from '../../core/tehranDate';
+import { clearOnceSaved } from '../../core/saveFlow';
 
 const NO_SECTION = [{ value: '', label: 'بدون بخش مشخص' }];
 
@@ -114,7 +115,7 @@ export const KnowledgeBatchDialog: React.FC<Props> = ({ open, onClose, nodes, de
   const save = async () => {
     if (!batch.lines.length || busy) return;
     setBusy(true);
-    try { if (!(await onPropose(batch.proposals()))) return; setText(''); onClose(); } finally { setBusy(false); }
+    try { await clearOnceSaved(() => onPropose(batch.proposals()), () => { setText(''); onClose(); }); } finally { setBusy(false); }
   };
   return (
     <Dialog
